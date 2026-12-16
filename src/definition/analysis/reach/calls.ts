@@ -120,20 +120,18 @@ export function calledExterns(
 /** The keys of the host's externs a run of the start keyed `key` may call, sorted. */
 export function calledHostExterns(definition: Definition, key: string): string[] {
   return [...calledFromStarts(definition, [key])]
-    .flatMap((index) => {
-      const entry = entryAt(definition, 'functions', index);
-      return entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [];
-    })
+    .flatMap((index) => hostExternKey(entryAt(definition, 'functions', index)))
     .sort(compareOrdered);
 }
 
 /** The keys of the host's externs `definition` holds. */
 export function heldHostExterns(definition: Definition): ReadonlySet<string> {
-  return new Set(
-    definition.functions.flatMap((entry) =>
-      entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [],
-    ),
-  );
+  return new Set(definition.functions.flatMap(hostExternKey));
+}
+
+/** `entry`'s key if it is a host extern, as a list of none or one. */
+function hostExternKey(entry: Definition['functions'][number]): string[] {
+  return entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [];
 }
 
 const namedCaches = new WeakMap<Definition, ReadonlySet<Node>>();
