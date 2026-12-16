@@ -264,6 +264,7 @@ describe('member completion offers only what resolves there', () => {
     ['10-expressions-and-operators/02-operators/keyed-members.ista', 'self.m[key].scope'],
     ['10-expressions-and-operators/02-operators/invalid-keyed-members.ista', 'self.m[key].scope'],
     ['05-declarations/04-shared-structs/values-invalid-shared-structs.ista', 'log?->value.push'],
+    ['10-expressions-and-operators/02-operators/keyed-reads.ista', 't.size'],
   ])('at %s, %s', (name, written) => {
     expect(unresolvedOffers(corpusSite(name, written))).toEqual([]);
   });

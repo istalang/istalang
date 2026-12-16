@@ -1,7 +1,9 @@
 /**
  * What a call reads before its arguments, by its callee (§6.1, §6.2, §6.4): a function value's type,
  * or for `x.f(…)` the receiver's and what `f` means on it, read once for the call
- * (calls.ts). A function named reads nothing first: its arguments choose it.
+ * (calls.ts). A function named reads nothing first: its arguments choose it. A callee or receiver
+ * written as a struct literal is read in the call's scope, so the call's inference settles its type
+ * arguments (§8.1); any other part read first is read settled.
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -21,7 +23,7 @@ import { accessOwner } from '../../../types/written/names/named-types.ts';
 import { type CalledRead, readGetter, readKeyed } from '../access/getter-reads.ts';
 import { readsThroughNamespace } from '../access/member-access.ts';
 import { stops } from '../stopped-operations.ts';
-import { readReceiver } from './method-receivers.ts';
+import { joinsItsCall, readReceiver } from './method-receivers.ts';
 
 function calleeRead(context: BodyContext, node: Call): CalleeRead {
   if (node.isOptional) {
@@ -83,7 +85,10 @@ export function calledValue(context: BodyContext, node: Call): CalledValue | und
         return { type: context.chains.target(context, node) };
       }
       return {
-        type: callee.kind === 'Identifier' ? context.expression(callee) : context.settled(callee),
+        type:
+          callee.kind === 'Identifier' || joinsItsCall(callee)
+            ? context.expression(callee)
+            : context.settled(callee),
       };
   }
 }
