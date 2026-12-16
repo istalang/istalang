@@ -13,7 +13,7 @@
 import { expect } from 'vitest';
 import { checkProgram } from '../../../src/compiler/checker/check.ts';
 import { suitesOf } from '../../../src/compiler/compile.ts';
-import { lower, lowerTests } from '../../../src/compiler/lowering/lower.ts';
+import { lowerStarts, lowerTests } from '../../../src/compiler/lowering/lower.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
@@ -38,7 +38,8 @@ const settledAndValid = oncePerDefinition((definition) => {
 });
 
 /** A program lowered and left unoptimized. */
-const unoptimizing: Relowering = (checker, main) => lower(checker, main);
+const unoptimizing: Relowering = (checker, main) =>
+  lowerStarts(checker, main, undefined).definition;
 
 async function programAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   expect(await observedWith(subject, { relowering: unoptimizing })).toEqual(

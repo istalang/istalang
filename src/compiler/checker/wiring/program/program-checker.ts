@@ -75,11 +75,13 @@ import { traitObjectsOf } from '../../resolution/conformance/trait-objects.ts';
 import { programRootGoals } from '../../resolution/conformance/witnesses/root-goals.ts';
 import { Annotations } from '../../rules/annotations/index.ts';
 import { JsonForms } from '../../rules/boundary/json-forms.ts';
+import { startInstancesOf } from '../../rules/boundary/start-instances.ts';
 import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import type { StartInstance, StartName } from '../../surface/calls/start-names.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
@@ -173,6 +175,7 @@ export class ProgramChecker implements CheckerContext {
   readonly #parameters: Parameters;
   readonly #bodies: Bodies;
   readonly #statics: StaticFunctions;
+  readonly startInstance: (name: StartName) => StartInstance;
   readonly #conditions: Conditions;
   readonly #notedChecks: NotedChecks;
   readonly #moduleChecks: ModuleChecks;
@@ -227,6 +230,7 @@ export class ProgramChecker implements CheckerContext {
     this.#statics = new StaticFunctions(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
     this.#notedChecks = new NotedChecks(this);
+    this.startInstance = startInstancesOf(this, (module) => this.#notedChecks.checkNoted(module));
     this.lifetimes = new Lifetimes(this);
     this.#moduleChecks = new ModuleChecks(
       this,

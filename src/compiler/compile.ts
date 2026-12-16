@@ -32,11 +32,11 @@ import {
   type DescribedModule,
   type DescribedRoots,
   describeProgram,
-  lower,
   lowerStarts,
   lowerTests,
   type Suite,
 } from './lowering/lower.ts';
+import type { StartClash, UnnamedStart } from './lowering/synthesized/boundary/start-names.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';
@@ -125,7 +125,9 @@ type Compilation =
   /** The entry module declares no `live async fn main()` (§17.1), and no start was named. */
   | { readonly kind: 'noMain' }
   /** Each of `names` names no function a host may start (§17.3). */
-  | { readonly kind: 'unstartable'; readonly names: readonly string[] }
+  | { readonly kind: 'unstartable'; readonly names: readonly UnnamedStart[] }
+  /** Each of `clashes` is a key of starts of several functions, which no host tells apart. */
+  | { readonly kind: 'clashingStarts'; readonly clashes: readonly StartClash[] }
   /** Each of `names` names no top-level constant of the program's own modules. */
   | { readonly kind: 'unconstant'; readonly names: readonly string[] };
 
@@ -145,7 +147,7 @@ const compiled = new WeakMap<Program, Map<string, Compilation>>();
 
 /**
  * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1); with
- * `starts`, of only the functions those name (`namesStart`, `ista build --start`), `main` among them
+ * `starts`, of only the starts those name (`startsNamed`, `ista build --start`), `main` among them
  * only if named, so a program a host only starts by name needs none; with `describe`, its interface
  * described too, the top-level constants it names exported, each function they hold kept as a start.
  */
@@ -177,25 +179,33 @@ function compile(
   if (named === undefined && main === undefined) {
     return { kind: 'noMain' };
   }
+  const names = named === undefined ? undefined : { entry, written: named };
   if (describe !== undefined) {
-    return compiledDescribed(program, { main, names: named, constants: describe.constants });
+    return compiledDescribed(program, { main, names, constants: describe.constants });
   }
-  if (starts === undefined) {
-    return main === undefined
-      ? { kind: 'noMain' }
-      : { kind: 'compiled', definition: optimize(lower(checkProgram(program), main)) };
+  const { definition, unnamed, clashes } = lowerStarts(checkProgram(program), main, names);
+  return (
+    refusedStarts({ unnamed, clashes }) ?? { kind: 'compiled', definition: optimize(definition) }
+  );
+}
+
+/** Why a build's starts can't be listed: names naming none, then keys naming several. */
+function refusedStarts({
+  unnamed,
+  clashes,
+}: Pick<ReturnType<typeof lowerStarts>, 'unnamed' | 'clashes'>): Compilation | undefined {
+  if (unnamed.length > 0) {
+    return { kind: 'unstartable', names: unnamed };
   }
-  const { definition, unnamed } = lowerStarts(checkProgram(program), main, starts);
-  return unnamed.length === 0
-    ? { kind: 'compiled', definition: optimize(definition) }
-    : { kind: 'unstartable', names: unnamed };
+  return clashes.length > 0 ? { kind: 'clashingStarts', clashes } : undefined;
 }
 
 /** `program` compiled from `roots` with its interface described (`compileProgram`). */
 function compiledDescribed(program: Program, roots: DescribedRoots): Compilation {
   const lowered = describeProgram(checkProgram(program), roots);
-  if (lowered.unnamed.length > 0) {
-    return { kind: 'unstartable', names: lowered.unnamed };
+  const refused = refusedStarts(lowered);
+  if (refused !== undefined) {
+    return refused;
   }
   if (lowered.unnamedConstants.length > 0) {
     return { kind: 'unconstant', names: lowered.unnamedConstants };

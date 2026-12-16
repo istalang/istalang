@@ -58,9 +58,11 @@ export function keyOf(
   checker: LoweringChecker,
   declaration: FunctionDeclaration | VariableDeclaration,
   parameters: readonly KeyedParameter[],
+  typeArguments: readonly Type[] = [],
 ): string {
   const signature: ExternSignature = {
     ...declaredNameOf(checker, declaration),
+    typeArguments: typeArguments.map((type) => keyType(checker, type)),
     parameters: parameters.map((parameter) => ({
       type: keyType(checker, parameter.type),
       passing: passingOf(parameter),

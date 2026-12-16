@@ -95,8 +95,18 @@ function stoppedBy(
       environment.writeError(`ista: ${path} declares no 'live async fn main()'.\n`);
       return { exit: exitCodes.problems };
     case 'unstartable':
-      for (const name of compilation.names) {
-        environment.writeError(`ista: ${path} has no function a host may start named '${name}'.\n`);
+      for (const { text, reasons } of compilation.names) {
+        environment.writeError(`ista: ${path} has no function a host may start named '${text}'.\n`);
+        for (const reason of reasons) {
+          environment.writeError(`  ${reason}\n`);
+        }
+      }
+      return { exit: exitCodes.problems };
+    case 'clashingStarts':
+      for (const { key, functions } of compilation.clashes) {
+        environment.writeError(
+          `ista: ${path} has starts of ${functions.map((name) => `'${name}'`).join(' and ')} both keyed '${key}'; rename one.\n`,
+        );
       }
       return { exit: exitCodes.problems };
     case 'unconstant':
