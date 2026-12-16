@@ -127,15 +127,15 @@ export function methodsNamed(
   return calledTaking(checker, candidates, receiver).methods;
 }
 
-/** Every method and getter of a receiver of type `receiver` seen from `module`, whatever its name. */
+/** Every method and getter of `receiver` seen from `module`, whatever its name. */
 export function everyMember(
   checker: CheckerContext,
   module: ModuleId,
-  receiver: Type,
+  receiver: LookedUpReceiver,
 ): TakingMembers {
   return {
-    ...calledTaking(checker, receiverCandidates(checker, module, receiver), { type: receiver }),
-    keyed: keyedIndexes(checker, module, receiver),
+    ...calledTaking(checker, receiverCandidates(checker, module, receiver.type), receiver),
+    keyed: keyedIndexes(checker, module, receiver.type),
   };
 }
 

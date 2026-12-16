@@ -23,6 +23,7 @@
 import { uniqueFunctions } from '../../binder/function-names.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
+import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import { stops } from '../constructs/expressions/stopped-operations.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import {
@@ -38,6 +39,7 @@ import type { LookupQueries, ReadMember, TypeMembers } from '../surface/denotati
 import { namedStorage } from '../surface/fields/checked-field.ts';
 import { nameableField } from '../surface/fields/checked-keys.ts';
 import { fieldsSharedBy } from '../surface/fields/named-variants.ts';
+import type { TypedProducer } from '../types/fitting/producer.ts';
 import { substitute } from '../types/parts/substitution.ts';
 import { associatedDeclarationsOn } from '../types/traits/conditions/known.ts';
 import { fieldMembersOf } from '../types/traits/fields/field-reads.ts';
@@ -54,24 +56,30 @@ const noMembers: TypeMembers = {
 };
 
 /**
- * The checker's `accessibleMembersOf`: a type's methods, getters and keyed indexes are kept as an
- * entry per module and spelling of the type, since a tool asks again at every access to it; only
- * what the access and the variants decide is read afresh. The key is the spelling, not the type's
- * identity, as what is found reads through the receiver as written (types/identity/type-keys.ts).
+ * The checker's `accessibleMembersOf`: a receiver's methods, getters and keyed indexes are kept as
+ * an entry per module, spelling of its type and digits it was written with, since a tool asks
+ * again at every access to it; only what the access and the variants decide is read afresh. The key
+ * is the spelling, not the type's identity, as what is found reads through the receiver as written
+ * (types/identity/type-keys.ts). The receiver is what the access's target produces, as a read of
+ * the member looks it up (member-meaning.ts `membersOfAccess`): a constant of exact digits read as a
+ * `Float` is a `Decimal` method's `self` too (§3.4).
  */
 export function accessibleMembers(checker: CheckerContext): LookupQueries['accessibleMembersOf'] {
   const everyMembers = checker.entries.table({
     name: 'every member',
-    compute: (_key: string, { module, type }: { readonly module: ModuleId; readonly type: Type }) =>
-      everyMember(checker, module, type),
+    compute: (
+      _key: string,
+      { module, receiver }: { readonly module: ModuleId; readonly receiver: TypedProducer },
+    ) => everyMember(checker, module, receiver),
   });
   return (module, type, access, variants) => {
     if (stops(type)) {
       return noMembers;
     }
+    const receiver = checker.producerOf(module, access?.target, type);
     const { methods, getters, keyed } = everyMembers.get(
-      `${module}\0${checker.typeKeys.spelledKey(type)}`,
-      { module, type },
+      `${module}\0${checker.typeKeys.spelledKey(type)}\0${digitsKey(receiver.numeric)}`,
+      { module, receiver },
     );
     const callable = (candidates: readonly Candidate[]) =>
       access === undefined ? candidates : callableThrough(checker, access, candidates);
@@ -85,7 +93,7 @@ export function accessibleMembers(checker: CheckerContext): LookupQueries['acces
       ),
       variants: (type.kind === 'nominal' ? checker.variantsOf(type) : undefined) ?? [],
       methods: uniqueFunctions(callable(methods.met)),
-      getters: gettersOf(checker, type, callable(getters.met)),
+      getters: gettersOf(checker, receiver, callable(getters.met)),
       keys: keyed.flatMap((each) =>
         keyNamesOf(each).map((name) => ({
           name,
@@ -108,15 +116,23 @@ function staticsOf(
   return declarationsOf(staticCandidatesThrough(checker, module, type));
 }
 
-/** Each getter of `candidates` once, giving what its call on a value of `type` gives. */
+/** The digits a receiver was written with, as an entry's key: none for most. */
+function digitsKey(numeric: NumericSource | undefined): string {
+  if (numeric === undefined) {
+    return '';
+  }
+  return numeric.kind === 'integer' ? `integer ${numeric.value}` : `fraction ${numeric.spelling}`;
+}
+
+/** Each getter of `candidates` once, giving what its call on `receiver` gives. */
 function gettersOf(
   checker: CheckerContext,
-  type: Type,
+  receiver: TypedProducer,
   candidates: readonly Candidate[],
 ): readonly ReadMember[] {
   return uniqueFunctions(candidates).map((candidate) => {
     const result = candidateSignature(checker, candidate).result();
-    const taken = selfInference(checker, candidate, { type });
+    const taken = selfInference(checker, candidate, receiver);
     const read =
       taken === undefined
         ? result

@@ -1,20 +1,39 @@
+/**
+ * Formatting every corpus and std module through the protocol gives what `ista fmt` writes: the
+ * canonical format with the spellings checking settles (formatter/format.ts `formatCheckedModule`),
+ * as one edit of the whole text, or none where the text is canonical already or its banner
+ * disables formatting. What checking settles is keyed by the program's own nodes, so a module the
+ * program holds is formatted from its tree there; one it doesn't, unchecked.
+ */
+
 import { describe, expect, it } from 'vitest';
 import { DocumentFormattingRequest } from 'vscode-languageserver/node';
-import { formatModule } from '../../../../formatter/format.ts';
-import { corpusDocuments, sharedCorpusClient } from '../../corpus-client.test-kit.ts';
+import { formattingOf } from '../../../../compiler/compile.ts';
+import { formatCheckedModule, formatModule } from '../../../../formatter/format.ts';
+import {
+  corpusDocuments,
+  corpusDocumentsOf,
+  corpusProgram,
+  sharedCorpusClient,
+} from '../../corpus-client.test-kit.ts';
 
 const client = sharedCorpusClient();
 
 describe('formatting a document', () => {
   it.each(corpusDocuments)(
-    'gives the canonical format as one edit of the whole text, or none, as its banner asks: $uri',
+    'gives the canonical format as one edit of the whole text, or none, as its banner asks: $name',
     async ({ uri, text, tree }) => {
       const edits =
         (await client().connection.sendRequest(DocumentFormattingRequest.type, {
           textDocument: { uri },
           options: { tabSize: 8, insertSpaces: false },
         })) ?? [];
-      const formatted = formatModule(tree) ?? text;
+      const module = corpusDocumentsOf.moduleOf(uri);
+      const checked = corpusProgram.modules.get(module)?.tree;
+      const formatted =
+        (checked === undefined
+          ? formatModule(tree)
+          : formatCheckedModule(checked, () => formattingOf(corpusProgram, module))) ?? text;
       const lines = text.split('\n');
       const whole = {
         start: { line: 0, character: 0 },

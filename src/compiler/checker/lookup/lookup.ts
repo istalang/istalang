@@ -21,6 +21,7 @@ import { signatureOf } from '../resolution/choosing/choice.ts';
 import { valuedMember } from '../resolution/choosing/members/member-clashes.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
 import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
+import { upperBoundOf } from '../types/conditions/reading/guarantees.ts';
 import { heldTypes } from '../types/properties/value-walk.ts';
 import { boundText } from '../types/text/condition-text.ts';
 import { typeText } from '../types/text/type-text.ts';
@@ -104,6 +105,12 @@ export class Lookup implements LookupQueries {
       knownOf(this.#checker, type),
       conditionSpelling(this.#checker, type),
     );
+  }
+
+  upperBoundOf(type: Type): Type | undefined {
+    return type.kind === 'parameter' || type.kind === 'associated'
+      ? upperBoundOf(knownOf(this.#checker, type))
+      : undefined;
   }
 
   namesReadByName(module: ModuleId): ReadonlySet<string> {

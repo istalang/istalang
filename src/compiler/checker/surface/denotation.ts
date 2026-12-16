@@ -155,6 +155,12 @@ export interface LookupQueries {
    */
   readonly boundTextOf: (type: Type) => string | undefined;
   /**
+   * The type every value of `type`, a named open type (a type parameter, an associated type), is
+   * below as the condition it is known by says (`S: S1 | S2` is below `S1 | S2`); undefined for any
+   * other type, or one known by no relation or trait.
+   */
+  readonly upperBoundOf: (type: Type) => Type | undefined;
+  /**
    * The names `module` reads by name rather than through a declaration (§8.2, proposal 22 Rule 1):
    * what each trait requires, and every shape's entries, written in braces or converted from a
    * struct type by `extends` or `any`.

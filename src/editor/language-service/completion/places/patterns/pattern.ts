@@ -7,7 +7,7 @@
  *   a union's members those whose name selects one member; the names of that type and of what a
  *   pattern on a union selects (§11.3, checker/types/written/patterns/pattern-types.ts), and the
  *   namespaces, which qualify a variant, a struct or a constant; against an `any` type the types a
- *   downcast may name; `_`; and the literal keywords whose literal selects a member (`true` and
+ *   downcast may name; against a type parameter what its bound offers; `_`; and the literal keywords whose literal selects a member (`true` and
  *   `false` a `Bool`, `none` an optional), all of them where the type isn't known, as a literal
  *   pattern has the matched value's own type. A variant another case of the `match` already takes
  *   whole is marked covered, for ranking, a call pattern's when it binds what its fields hold
@@ -82,7 +82,9 @@ function patternStarts(
   pattern: HeadedPattern,
 ): readonly Candidate[] {
   const { checker, module } = cursor;
-  const type = expectedTypeAt(cursor, place);
+  const expected = expectedTypeAt(cursor, place);
+  // A type parameter's value is of a type below its bound, which says what the pattern may name.
+  const type = expected && (checker.lookup.upperBoundOf(expected) ?? expected);
   const known = type !== undefined && type.kind !== 'error';
   const members = known ? membersOf(type) : [];
   const fieldsOfVariant: FieldsOfVariant = (name) =>

@@ -81,7 +81,7 @@ function misplaced(
 
 describe('the outline', () => {
   it.each(corpusDocuments)(
-    'lists every declaration with its members: $uri',
+    'lists every declaration with its members: $name',
     async ({ uri, tree }) => {
       const symbols = ((await client().connection.sendRequest(DocumentSymbolRequest.type, {
         textDocument: { uri },
