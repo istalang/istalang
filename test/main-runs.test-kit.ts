@@ -3,8 +3,9 @@
  * live `main` that runs an ista function in a context of its own (§17.1), and the one way a test
  * compiles and runs a snippet, through the batched primitive (conformance/harness/batch.ts), so a
  * snippet runs on the goldens' run path, its manual clock and seed, as every conformance case does.
- * A test module's tests build there too, and run through `reportsOfDefinition`, the runner the
- * batch's suites run on, which a test of the runner's own options (filter, timeout, clock) calls.
+ * A test module, written (`testModule`), builds there too, and runs through `reportsOfDefinition`,
+ * the runner the batch's suites run on, with the runner's own options (filter, timeout, clock); a
+ * test reads each test's outcome as its title and how it went (`outcomesOf`).
  *
  * A run's value is its outcome; a test of how a run ends reads its ending as the goldens show it
  * (`{ outcome }`, `{ panic, frame }`, `{ unsettled }`).
@@ -133,4 +134,26 @@ export async function mainGives(
   ...declarations: string[]
 ): Promise<unknown> {
   return await programGives(programRunning(result, body, ...declarations));
+}
+
+/** Each report as its title and how it went, with a failure's message. */
+export function outcomesOf(reports: readonly TestReport[]): readonly string[] {
+  return reports.map(({ title, outcome }) =>
+    outcome.kind === 'failed'
+      ? `${title}: failed: ${outcome.message}`
+      : `${title}: ${outcome.kind}`,
+  );
+}
+
+/** A test module: the imports the runner tests' programs use, then `body`. */
+export function testModule(body: string): string {
+  return [
+    "import Suite, Test, test, group, skip, only, assert, assertEq, FakeClock, FakeQueue, mock, calls, handle from '/std/testing'",
+    "import idle, reaches, waitingAt, state from '/std/testing'",
+    "import Decodable from '/std/json'",
+    "import * as testing from '/std/testing'",
+    "import * as time from '/std/time'",
+    "import Time, Duration from '/std/time'",
+    body,
+  ].join('\n');
 }

@@ -17,8 +17,9 @@ import { lower, lowerTests } from '../../../src/compiler/lowering/lower.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
-import { outcomesOf, reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
+import { reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
 import type { ProgramSubject, SuiteSubject } from '../../golden/subjects.ts';
+import { outcomesOf } from '../../main-runs.test-kit.ts';
 import {
   type Check,
   definitionHeld,

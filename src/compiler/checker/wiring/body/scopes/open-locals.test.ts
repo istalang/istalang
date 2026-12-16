@@ -8,9 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../../compile.test-kit.ts';
-import { relatedReported, reported } from '../../../check.test-kit.ts';
+import { diagnosedMain, relatedReported, reported } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { inF } from './open-locals.test-kit.ts';
 
@@ -18,8 +16,7 @@ const { localUses, noMember } = checkerDiagnostics;
 
 /** The messages reported for `text` as module `main.ista`. */
 function messagesOf(text: string): readonly string[] {
-  const program = stdProgramOf({ 'main.ista': text });
-  return diagnosedAt(program, 'main.ista').diagnostics.map(({ message }) => message);
+  return diagnosedMain(text).diagnostics.map(({ message }) => message);
 }
 
 describe('a choice made now on an open local (Rule 2)', () => {
