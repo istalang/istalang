@@ -6,23 +6,32 @@
  *
  * - A program stating its ending and one stating nothing (a spec example's, a demo's) are kinds
  *   apart, since checks hold each to different things.
+ * - A program of a batch (a conformance chapter's) compiles in its batch: its compile is the
+ *   batch's, which it starts by its own key, and what checks derive of a Definition or a program
+ *   (an encoding, a lowering again, what holds of a Definition alone) is kept by that Definition
+ *   or program, so derived once for the batch. A check needing the program's own text compiled
+ *   asks for it alone (`compiledAloneOf`).
  * - A run updating what tests record (`-u`, ../updating.ts) records what the checks that record
  *   something see (`recording`), instead of checking it; one process then sweeps every subject, so
  *   each file recorded has one writer.
  */
 
 import { testProgramOf } from '../../src/cli/commands/test.ts';
-import { compileTests } from '../../src/compiler/compile.ts';
+import { type Checker, checkProgram } from '../../src/compiler/checker/check.ts';
+import { compileTests, mainOf } from '../../src/compiler/compile.ts';
 import type { Program } from '../../src/compiler/program/program.ts';
-import { type EncodedDefinition, encodeDefinition } from '../../src/definition/definition.ts';
+import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
+import type { EncodedDefinition } from '../../src/definition/definition.ts';
 import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
+import type { CaseCompiled, Prepare } from '../conformance/harness/batch.ts';
 import { conformanceFiles } from '../conformance/harness/tree.ts';
 import type { Observation } from '../golden/observation.ts';
 import {
   type Compiled,
   compiledAt,
+  encodedDefinitionOf,
   observeCompiled,
   suiteDirectory,
 } from '../golden/pipeline/index.ts';
@@ -113,15 +122,31 @@ export function sweptFor(swept: Swept, kind: string): Swept {
     : { ...swept, subject: { ...swept.subject, paths } };
 }
 
-const compiles = new WeakMap<ProgramSubject, ReturnType<typeof compiledAt>>();
-const encodings = new WeakMap<ProgramSubject, EncodedDefinition>();
-const observations = new WeakMap<ProgramSubject, Promise<Observation>>();
+const compiles = new WeakMap<ProgramSubject, Map<Prepare | undefined, CaseCompiled>>();
+const alone = new WeakMap<ProgramSubject, ReturnType<typeof compiledAt>>();
 
-/** `subject` compiled; throws the first error it reports, every time it is asked. */
-export function compiledOf(subject: ProgramSubject): Compiled {
-  const compiled = memo(compiles, subject, () =>
-    compiledAt(subject.directory, subject.path, subject.text),
+/**
+ * `subject` compiled, `prepare` done first to its module: its batch's compile, or its own without
+ * one; throws the first error it reports, every time it is asked.
+ */
+export function compiledOf(subject: ProgramSubject, prepare?: Prepare): CaseCompiled {
+  return memo(
+    memo(compiles, subject, () => new Map()),
+    prepare,
+    () =>
+      subject.batched?.batch.compiled(subject.batched.key, prepare) ?? {
+        ...compiledAloneOf(subject, prepare),
+        start: {},
+      },
   );
+}
+
+/** `subject` compiled as a program of its own, batched or not; throws as `compiledOf` does. */
+export function compiledAloneOf(subject: ProgramSubject, prepare?: Prepare): Compiled {
+  const compiled =
+    prepare === undefined
+      ? memo(alone, subject, () => compiledAt(subject.directory, subject.path, subject.text))
+      : compiledAt(subject.directory, subject.path, subject.text, { prepare });
   if ('problem' in compiled) {
     throw new Error(`${subject.name} doesn't compile: ${compiled.problem}`);
   }
@@ -130,7 +155,50 @@ export function compiledOf(subject: ProgramSubject): Compiled {
 
 /** `subject`'s Definition encoded, as a host deploys it. */
 export function encodedOf(subject: ProgramSubject): EncodedDefinition {
-  return memo(encodings, subject, () => encodeDefinition(compiledOf(subject).definition));
+  return encodedDefinitionOf(compiledOf(subject).definition);
+}
+
+/**
+ * `holds`, holding of a Definition alone, held once per Definition however many subjects share it,
+ * as a batch's programs do.
+ */
+export function oncePerDefinition(
+  holds: (definition: Definition) => Held,
+): (definition: Definition) => Held {
+  const held = new WeakMap<Definition, Held>();
+  return (definition) => memo(held, definition, () => holds(definition));
+}
+
+/**
+ * A check of programs that holds of each one's Definition alone, so once per Definition however
+ * many programs share it.
+ */
+export function definitionCheck(holds: (definition: Definition) => Held): Check {
+  const held = oncePerDefinition(holds);
+  const ofProgram = (_: undefined, { subject }: { readonly subject: ProgramSubject }) =>
+    held(compiledOf(subject).definition);
+  return { holds: { stating: ofProgram, example: ofProgram } };
+}
+
+/** A way of lowering a program again, which a check holds beside the program's compile. */
+export type Relowering = (checker: Checker, main: FunctionDeclaration) => Definition;
+
+const relowerings = new WeakMap<Program, Map<Relowering, Definition>>();
+
+/** `subject`'s program lowered again as `relowering` does, once per program however many share it. */
+export function reloweredOf(subject: ProgramSubject, relowering: Relowering): Definition {
+  const { program, entry } = compiledOf(subject);
+  return memo(
+    memo(relowerings, program, () => new Map()),
+    relowering,
+    () => {
+      const main = mainOf(program, entry);
+      if (main === undefined) {
+        throw new Error(`${subject.name} has no main.`);
+      }
+      return relowering(checkProgram(program), main);
+    },
+  );
 }
 
 const suiteCompiles = new WeakMap<SuiteSubject, SuiteCompiled>();
@@ -153,9 +221,12 @@ export function suiteCompiledOf(subject: SuiteSubject): SuiteCompiled {
   });
 }
 
+const observations = new WeakMap<ProgramSubject, Promise<Observation>>();
+
 /** What `subject` showed run as the goldens run it. */
 export function observedOf(subject: ProgramSubject): Promise<Observation> {
-  return memo(observations, subject, () =>
-    observeCompiled(compiledOf(subject).definition, subject),
-  );
+  return memo(observations, subject, () => {
+    const { definition, start } = compiledOf(subject);
+    return observeCompiled(definition, subject, start);
+  });
 }

@@ -2,7 +2,8 @@
  * The corpus sweep: every subject (swept.ts) compiled once, every check (checks.ts) run over what
  * that compile gave, a test per subject and check.
  *
- * - It runs in slices, one per `slice-<n>.sweep.test.ts` beside this module (test/slices.ts).
+ * - It runs in slices, one per `slice-<n>.sweep.test.ts` beside this module (test/slices.ts), a
+ *   batch's subjects dealt to one slice together, which compiles the batch once for them all.
  *   Recording runs every subject in the first slice: each file recorded has one writer.
  * - A subject's checks run one after another, on a visit of it (swept.ts `visitOf`) that goes once
  *   they are done, so what they derived of it once, its compile first, goes with it.
@@ -111,5 +112,12 @@ function subjectsOf(file: string): readonly Swept[] {
   if (recording) {
     return slice.index === 0 ? sweptSubjects : [];
   }
-  return slice.of(sweptSubjects);
+  return slice.of([...Map.groupBy(sweptSubjects, dealtWith).values()]).flat();
+}
+
+/** What `swept` is dealt to a slice with: its batch, so a batch compiles in one slice; or itself. */
+function dealtWith(swept: Swept): unknown {
+  return (swept.kind === 'stating' || swept.kind === 'example') && swept.subject.batched
+    ? swept.subject.batched.batch
+    : swept;
 }

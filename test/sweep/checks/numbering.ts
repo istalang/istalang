@@ -7,18 +7,13 @@
 
 import { expect } from 'vitest';
 import { numberBackwards } from '../../../src/compiler/compile.test-kit.ts';
-import { encodeDefinition } from '../../../src/definition/definition.ts';
-import { compiledAt } from '../../golden/pipeline/index.ts';
+import { encodedDefinitionOf } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, encodedOf } from '../swept.ts';
+import { type Check, compiledOf, encodedOf } from '../swept.ts';
 
 function writtenAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { directory, path, text, name } = subject;
-  const twin = compiledAt(directory, path, text, { prepare: numberBackwards });
-  if ('problem' in twin) {
-    throw new Error(`${name} numbered backwards doesn't compile: ${twin.problem}`);
-  }
-  expect(encodeDefinition(twin.definition).hash).toBe(encodedOf(subject).hash);
+  const twin = compiledOf(subject, numberBackwards);
+  expect(encodedDefinitionOf(twin.definition).hash).toBe(encodedOf(subject).hash);
   return 1;
 }
 

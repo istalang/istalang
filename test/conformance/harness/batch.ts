@@ -10,6 +10,9 @@
  *   were lowered into, on the goldens' run path (../../golden/pipeline/), so a batch shows what the
  *   goldens show. A suite's tests run in one test run, on the manual clock `reportsOfDefinition`
  *   moves to each wait, and each report goes back to the module declaring its suite.
+ * - A case's compile is the batch's, so what holds a case many ways (the sweep's modes) compiles
+ *   each way once per batch: a way that prepares the program first (`compiledAt`'s `prepare`)
+ *   prepares every case's module, on a program of its own.
  * - When the batch doesn't build, a case is built alone, so a failure names the case that caused
  *   it rather than failing every case beside it.
  */
@@ -34,7 +37,7 @@ import type { Start } from '../../../src/runtime/program.ts';
 import type { TestReport } from '../../../src/runtime/testing/run-tests.ts';
 import { reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
 import type { Ending, Observation } from '../../golden/observation.ts';
-import { observeCompiled } from '../../golden/pipeline/index.ts';
+import { type Compiled, observeCompiled } from '../../golden/pipeline/index.ts';
 
 /** The prefix a project module's id adds to its key (program.test-kit.ts `idOf`). */
 const projectPrefix = /^\/pkg\//u;
@@ -44,10 +47,23 @@ export interface Running {
   readonly crashEveryAwait?: boolean;
 }
 
+/** Done to a program loaded before it compiles, to each case's module: `compiledAt`'s `prepare`. */
+export type Prepare = (program: Program, module: ModuleId) => void;
+
+/** A case compiled: the program and module it lowered from, its Definition and the start running it. */
+export interface CaseCompiled extends Compiled {
+  readonly start: Start;
+}
+
 /** How a test of a case went: a test's report, or the failure of a case whose suites can't build. */
 export type CaseReport = Pick<TestReport, 'title' | 'outcome'>;
 
 export interface Batch {
+  /**
+   * Case `key` compiled, `prepare` done first to each case: the batch's Definition, or the case's
+   * alone when the batch doesn't build; throws when neither does.
+   */
+  readonly compiled: (key: string, prepare?: Prepare) => CaseCompiled;
   /** The diagnostics of case `key`, checked as a module of the batch. */
   readonly diagnostics: (key: string) => ModuleDiagnostics;
   /** What running case `key`'s `main` shows. */
@@ -58,16 +74,30 @@ export interface Batch {
 
 /** The cases `roots` of `files`, every file by default, as one batch; `files` serve their imports. */
 export function batchOf(files: Files, roots: readonly string[] = Object.keys(files)): Batch {
-  const programs = new Map<string, Program>();
-  /** The program of the cases `keys`, loaded once. */
-  const programOf = (keys: readonly string[]) =>
-    memo(programs, keys.join('\n'), () => stdProgramOf(files, undefined, keys));
+  const programs = new Map<Prepare | undefined, Map<string, Program>>();
+  /** The program of the cases `keys`, loaded once, `prepare` done to each. */
+  const programOf = (keys: readonly string[], prepare?: Prepare) =>
+    memo(
+      memo(programs, prepare, () => new Map()),
+      keys.join('\n'),
+      () => {
+        const program = stdProgramOf(files, undefined, keys);
+        for (const key of keys) {
+          prepare?.(program, idOf(key));
+        }
+        return program;
+      },
+    );
   const batched = () => programOf(roots);
+  const caseCompiled = (key: string, prepare?: Prepare) =>
+    startOf(programOf(roots, prepare), roots, key) ??
+    startOf(programOf([key], prepare), [key], key) ??
+    failed(key, programOf([key], prepare));
   return {
+    compiled: caseCompiled,
     diagnostics: (key) => diagnosedIn(batched(), key),
     observe: async (key, running = {}) => {
-      const { definition, start } =
-        startOf(batched(), roots, key) ?? startOf(programOf([key]), [key], key) ?? failed(key);
+      const { definition, start } = caseCompiled(key);
       return await observeCompiled(
         definition,
         { directory: '', path: key, text: files[key] ?? '' },
@@ -112,23 +142,23 @@ function diagnosedIn(program: Program, key: string): ModuleDiagnostics {
   return diagnose(program).get(idOf(key)) ?? failed(key, program);
 }
 
-/**
- * The Definition of `program`, rooted at `roots`, and the start running case `key`'s `main`;
- * undefined when the program doesn't compile.
- */
+/** Case `key` of `program`, rooted at `roots`, compiled; undefined when the program doesn't compile. */
 function startOf(
   program: Program,
   roots: readonly string[],
   key: string,
-): { readonly definition: Definition; readonly start: Start } | undefined {
-  const entry = roots.find((root) => mainOf(program, idOf(root)) !== undefined);
-  const compiled = entry === undefined ? undefined : compileProgram(program, idOf(entry));
-  if (compiled?.kind !== 'compiled') {
+): CaseCompiled | undefined {
+  const root = roots.find((each) => mainOf(program, idOf(each)) !== undefined);
+  const entry = root === undefined ? undefined : idOf(root);
+  const compiled = entry === undefined ? undefined : compileProgram(program, entry);
+  if (entry === undefined || compiled?.kind !== 'compiled') {
     return undefined;
   }
   const { definition } = compiled;
   const start = definition.starts.find((each) => each.key === `${idOf(key)}.main()`);
-  return start === undefined ? undefined : { definition, start: { key: start.key } };
+  return start === undefined
+    ? undefined
+    : { program, entry, definition, start: { key: start.key } };
 }
 
 /** The reports of running `definition`, `program`'s tests, by the key of the case declaring each suite. */
