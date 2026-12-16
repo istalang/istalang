@@ -7,7 +7,7 @@
  */
 
 import { expect, it } from 'vitest';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { endedAs } from './built-program.test-kit.ts';
@@ -130,7 +130,7 @@ function expectedOutputs(): string[] {
 const externs = { '/pkg/main.pause(Int)': (n: bigint) => Promise.resolve(n) };
 
 it('reaches the same places from a debug and a release build as the program computes', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, async () => {
   const debug = await endedAs(builtModule(definition), externs);
   expect(JSON.parse(debug)).toEqual(expectedOutputs());
@@ -155,7 +155,7 @@ const panicking = [
 const panickedRun = /^panicked: /u;
 
 it('unwinds a panic through held values the same in a debug and a release build', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, async () => {
   const { definition: broken } = compiledEncoded(panicking);
   const debug = await endedAs(builtModule(broken), undefined);

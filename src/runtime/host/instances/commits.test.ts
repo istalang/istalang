@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { liveMain, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import type { LogRecord } from '../../instance-state.ts';
@@ -19,9 +20,9 @@ describe('a panicked segment', () => {
     const text = compiledEncoded(
       lines(
         "import * as log from '/std/log'",
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         'ista async fn child() -> Int: 1',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+        liveMain('Int'),
         'ista async fn _main() -> Int:',
         '  log.info("lost")',
         '  spawn child()',

@@ -7,7 +7,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
 import { isMethod } from '../../../../compiler/syntax/declarations/function-roles.ts';
@@ -249,7 +249,7 @@ describe('member completion offers only what resolves there', () => {
     expect(offered).toEqual(expect.arrayContaining(['map', 'length']));
   });
 
-  it('at member accesses of the corpus', { timeout: slowTestTimeout }, () => {
+  it('at member accesses of the corpus', { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...corpusSites), (site) => {
         expect(unresolvedOffers(site), siteText(site)).toEqual([]);

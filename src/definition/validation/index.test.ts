@@ -6,15 +6,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { definitionOf, mainProgram } from '../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
 import { compileTests } from '../../compiler/compile.ts';
-import { definitionOf } from '../../compiler/lowering/tables/folding/folding.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { codeEntry, externEntry, programOf, withModeChanged } from '../definition.test-kit.ts';
 import { encodeDefinition, readDefinition } from '../definition.ts';
 import type { DictionaryItem } from '../tables/dictionaries.ts';
 import type { Definition } from '../tables/index.ts';
-
 import { validationIssues } from './index.ts';
 
 /** What a `passes` item holds for one pass. */
@@ -38,12 +37,12 @@ describe('the call rule over the purpose', () => {
     const encoded = encodeDefinition(compiled.definition);
     expect(() => readDefinition(encoded.bytes)).not.toThrow();
     const changed = withModeChanged(encoded, {
-      name: '/pkg/main.test.ista.suite',
+      name: '/pkg/main.test.suite',
       from: 'simple',
       to: 'live',
     });
     expect(() => readDefinition(changed.bytes)).toThrow(
-      'suite s: ista code may not call /pkg/main.test.ista.suite.',
+      'suite s: ista code may not call /pkg/main.test.suite.',
     );
   });
 });
@@ -128,13 +127,15 @@ describe('a code entry', () => {
 describe('a slot read by pass', () => {
   /** A program whose `total` runs its field loop at run time, folded over two field counts. */
   const looping = definitionOf(
-    'Int',
-    'total(struct{x: 1, y: 2}) + total(struct{x: 1, y: 2, z: 3})',
-    lines(
-      'fn total<S: {[_]: Int}>(self: S) -> Int:',
-      '  let n = 0',
-      '  for _, v in ...self: n = n + v',
-      '  n',
+    mainProgram(
+      'Int',
+      'total(struct{x: 1, y: 2}) + total(struct{x: 1, y: 2, z: 3})',
+      lines(
+        'fn total<S: {[_]: Int}>(self: S) -> Int:',
+        '  let n = 0',
+        '  for _, v in ...self: n = n + v',
+        '  n',
+      ),
     ),
   );
   /** `looping` with the first item of each of its first dictionary's `passes` items changed. */

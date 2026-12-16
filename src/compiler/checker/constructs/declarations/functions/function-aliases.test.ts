@@ -4,8 +4,8 @@
  * conformance tests (test/conformance/05-declarations/05-annotations/).
  */
 import { expect, it } from 'vitest';
+import { definitionOf } from '../../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { mainDefinition } from '../../../../compile.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 
@@ -27,7 +27,7 @@ it('keeps a source spelling out of the host start table', () => {
   const main = `fn identity(n: Int) -> Int: n
 @AliasFor{"identity"} fn other(n: Int) -> Int
 live async fn main() -> Int: other(3)`;
-  expect(mainDefinition(main).starts.map(({ key }) => key)).toEqual([
+  expect(definitionOf(main).starts.map(({ key }) => key)).toEqual([
     '/pkg/main.main()',
     '/pkg/main.identity(Int)',
   ]);

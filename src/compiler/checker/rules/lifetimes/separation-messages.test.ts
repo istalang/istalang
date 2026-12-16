@@ -11,7 +11,7 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { renderDiagnostics } from '../../../../foundation/diagnostics/render.ts';
 import { loadProject } from '../../../../project/project.ts';
@@ -56,7 +56,7 @@ function errorsWith(...edits: readonly (readonly [string, string])[]): string {
 
 describe('the ownership messages, read off FormBuilder as a library shows them', () => {
   it('suggests sendable or inert where two plain function parameters may share', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const errors = errorsWith(
       ['open: sendable fn', 'open: fn'],
@@ -70,7 +70,7 @@ describe('the ownership messages, read off FormBuilder as a library shows them',
   });
 
   it('names the other holder of a value a wait may copy, in one report', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const errors = errorsWith(['clone(open(none).validate(value))', 'open(none).validate(value)']);
     expect(errors.match(extraHolderReport)).toHaveLength(1);

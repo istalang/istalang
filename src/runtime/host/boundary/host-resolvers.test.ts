@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { collectWhile } from '../../../../test/garbage.ts';
+import { liveMain } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import type { EncodedDefinition } from '../../../definition/definition.ts';
 import type { Advanced } from '../../instance-state.ts';
@@ -29,7 +30,8 @@ function liveProgram(): EncodedDefinition {
       '      n',
       '    case time.delay(5ms):',
       '      0',
-      'live async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): 0',
+      liveMain(),
+      'ista async fn _main(): 0',
     ].join('\n'),
   );
 }

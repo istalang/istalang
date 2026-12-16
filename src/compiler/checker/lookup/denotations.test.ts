@@ -138,7 +138,7 @@ describe('what an identifier denotes', () => {
 });
 
 /** The codes of `diagnostics`, in order. */
-function codesOf(diagnostics: readonly Diagnostic<Span, string>[]): readonly number[] {
+function codesIn(diagnostics: readonly Diagnostic<Span, string>[]): readonly number[] {
   return diagnostics.map(({ code }) => code);
 }
 
@@ -155,7 +155,7 @@ fn main() -> (Opt<Int>, Opt<Int>, Opt<Int>, Opt<Int>): (Some(value: 1), Opt.Some
     described(checker.lookup.denotationsOf(module, named(name, nth)));
 
   it('answers its name with the variant, of the enum type the call has', () => {
-    expect(codesOf(checker.diagnosticsOf(module))).toEqual([fieldlessCalled, fieldlessCalled]);
+    expect(codesIn(checker.diagnosticsOf(module))).toEqual([fieldlessCalled, fieldlessCalled]);
     expect(at('Some', 1)).toEqual(['variant Some: Opt<Int>']);
     expect(at('Some', 2)).toEqual(['variant Some: Opt<Int>']);
     expect(at('Empty', 1)).toEqual(['variant Empty: Opt<Int>']);
@@ -181,7 +181,7 @@ fn f(p: Pair):
     );
     const atLoop = (name: string, nth: number) =>
       described(looped.checker.lookup.denotationsOf(looped.module, looped.named(name, nth)));
-    expect(codesOf(looped.checker.diagnosticsOf(looped.module))).toEqual([fieldlessCalled]);
+    expect(codesIn(looped.checker.diagnosticsOf(looped.module))).toEqual([fieldlessCalled]);
     expect(atLoop('Some', 1)).toEqual(['variant Some: Opt<Int>', 'variant Some: Opt<String>']);
     expect(atLoop('value', 1)).toEqual(['field value: Int', 'field value: String']);
     expect(atLoop('Empty', 1)).toEqual(['variant Empty: Opt<Int>']);

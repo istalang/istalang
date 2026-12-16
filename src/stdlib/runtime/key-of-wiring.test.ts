@@ -5,18 +5,8 @@
  */
 
 import { expect, it } from 'vitest';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
+import { programGives } from '../../../test/main-runs.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import { startToEnd, testRuntime } from '../../runtime/runtime.test-kit.ts';
-
-/** The JSON `main` ends with, beside the modules `others`. */
-async function mainGives(main: string, others: Record<string, string> = {}): Promise<unknown> {
-  const ended = await startToEnd(testRuntime(), compiledEncoded(main, others));
-  if (ended.kind !== 'finished') {
-    throw new Error(`main didn't finish: ${JSON.stringify(ended)}`);
-  }
-  return JSON.parse(ended.outcome);
-}
 
 it('keys a function named from another module, and one held in a constant of a wider type', async () => {
   const others = {
@@ -39,7 +29,7 @@ it('keys a function named from another module, and one held in a constant of a w
     '    runtime.keyOf(forms.takes)',
     '  ]',
   );
-  expect(await mainGives(main, others)).toEqual([
+  expect(await programGives(main, others)).toEqual([
     'true',
     '/pkg/forms.approve(Int)',
     '/pkg/forms.later(Int)',
@@ -61,5 +51,5 @@ it('gives a static function no key, and ista code the keys live code has', async
     '    case Ok(found): found',
     '    case _: []',
   );
-  expect(await mainGives(main)).toEqual(['/pkg/main.inc(Int)', null]);
+  expect(await programGives(main)).toEqual(['/pkg/main.inc(Int)', null]);
 });

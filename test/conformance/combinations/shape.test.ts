@@ -55,7 +55,7 @@ describe('the combination engine, seeded', () => {
   });
 
   it('holds at least 100 equivalence sets, each of two spellings or more', async () => {
-    const generation = (await generationsAt('quick')).find(({ name }) => name === 'equivalences');
+    const generation = (await generationsAt('slow')).find(({ name }) => name === 'equivalences');
     const membersBySet = Map.groupBy(
       [...(generation?.runs ?? []), ...(generation?.checks ?? [])],
       ({ name }) => name.split(' · ')[0],

@@ -8,14 +8,14 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../timeouts.ts';
-import { runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { longTestTimeout } from '../timeouts.ts';
 
 const names = ['delta', 'alpha', 'omega', 'beta'];
 
 describe('writes through a generic key commute with the substituted program', () => {
   it('a key of several names, or of one, converts each write as writing the field by name does', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(
@@ -41,8 +41,8 @@ describe('writes through a generic key commute with the substituted program', ()
             `concrete(&b, "${written}")`,
             `c.${written} = 3`,
             `[${read('a')}, ${read('b')}, ${read('c')}]`,
-          ].join('\n  ');
-          expect(await runMain('Array<Int>', body, declarations)).toEqual([3, 3, 3]);
+          ].join('\n');
+          expect(await mainGives('Array<Int>', body, ...declarations)).toEqual([3, 3, 3]);
         },
       ),
       { numRuns: 12 },

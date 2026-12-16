@@ -7,6 +7,10 @@
  * the files they come from.
  */
 
+import {
+  sourceExtension,
+  withoutSourceExtension,
+} from '../../foundation/language/names/source-files.ts';
 import { isTestModulePath } from '../../foundation/language/well-known/testing.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import { stdLiterals } from '../../stdlib/std-literals.ts';
@@ -25,12 +29,15 @@ import {
 
 export type Files = Readonly<Record<string, string>>;
 
-/** The id of the in-memory module `key`. */
+/**
+ * The id of the in-memory module `key`, as a project ids the file: its path without `.ista`
+ * (§13.1), whether the key names the file (`a.test.ista`) or the module (`a.test`).
+ */
 export function idOf(key: string): ModuleId {
-  return projectModuleId(key);
+  return projectModuleId(withoutSourceExtension(key));
 }
 
-/** A loader serving `files`, each the project module at its key. */
+/** A loader serving `files`, each the project module at its key, a test module as its file says. */
 export function memoryLoader(files: Files): ModuleLoader {
   const modules = new Map<string, LocatedModule>(
     Object.entries(files).map(([key, text]) => [
@@ -38,15 +45,14 @@ export function memoryLoader(files: Files): ModuleLoader {
       {
         id: idOf(key),
         label: key,
-        isTest: isTestModulePath(key),
+        isTest: isTestModulePath(`${idOf(key)}${sourceExtension}`),
         read: () => text,
       },
     ]),
   );
-  // A path names a file with `.ista` implied (§13.1), so `./a.test` finds a key `a.test.ista`.
   return (path, importer) => {
     const id = importedModuleId(path, importer);
-    return id === undefined ? undefined : (modules.get(id) ?? modules.get(`${id}.ista`));
+    return id === undefined ? undefined : modules.get(id);
   };
 }
 

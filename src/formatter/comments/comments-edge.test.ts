@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import { roundTripOf } from '../format.test-kit.ts';
 import { formatText } from '../format.ts';
@@ -22,7 +23,7 @@ const inputs = [
   '# only\n\n# comments\n',
   '@Suite{"s"}\n# comment\nfn f(): 1\n',
   'fn f():\n  @Waypoint{"w"}\n  # comment\n  const x = 1\n  x\n',
-  "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main(\n  # c\n) -> Int: 1\n",
+  `${runtimeImport}\n${liveMain('Int')}\nista async fn _main(\n  # c\n) -> Int: 1\n`,
   'fn f(x: Int\n  # c\n) -> Int: x\n',
   'const a = [await # c\n  f(x)]\n',
   'const a = [not await\n  # c\n  x]\n',

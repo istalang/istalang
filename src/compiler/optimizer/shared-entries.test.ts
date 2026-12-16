@@ -7,6 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { liveMain } from '../../../test/main-runs.test-kit.ts';
 import { type Renumbering, renumbered } from '../../definition/references.ts';
 import { codeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
@@ -65,7 +66,7 @@ const sources = [
     '  await runtime.commit()',
     '  n + log->value.length()',
     '',
-    'live async fn main() -> Int: await runtime.run(runtime.id()) step(3)',
+    liveMain('Int', 'step(3)'),
   ],
 ].map((lines) => lines.join('\n'));
 

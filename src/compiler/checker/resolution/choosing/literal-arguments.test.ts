@@ -9,25 +9,12 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
-import { decodeJson } from '../../../../definition/formats/codec.ts';
-import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
-import { compiledEncoded } from '../../../compile.test-kit.ts';
-
-/** What `async fn main() -> Future<String>: body` gives after `declarations`. */
-async function outcome(declarations: readonly string[], body: string): Promise<unknown> {
-  const source = [
-    ...declarations,
-    "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
-    `  ${body}`,
-  ].join('\n');
-  const state = await startToEnd(testRuntime(), compiledEncoded(source));
-  return state.kind === 'finished' ? decodeJson(String(state.outcome)) : state;
-}
+import { mainGives } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 
 describe('a literal argument of items with types of their own', () => {
   it('agrees with the literal written where the parameter type is expected', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const items = fc.array(fc.integer({ min: -9, max: 9 }), { minLength: 1, maxLength: 4 });
     await fc.assert(
@@ -40,8 +27,12 @@ describe('a literal argument of items with types of their own', () => {
           '    sum += v ?? 0',
           '  sum',
         ];
-        expect(await outcome(declarations, `\`\${total([${written}])}\``)).toEqual(
-          await outcome(declarations, `const xs: Array<Int?> = [${written}]\n  \`\${total(xs)}\``),
+        expect(await mainGives('String', `\`\${total([${written}])}\``, ...declarations)).toEqual(
+          await mainGives(
+            'String',
+            `const xs: Array<Int?> = [${written}]\n\`\${total(xs)}\``,
+            ...declarations,
+          ),
         );
       }),
       { numRuns: 15 },

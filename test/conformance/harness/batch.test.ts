@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { mainProgram } from '../../main-runs.test-kit.ts';
 import { batchOf } from './batch.ts';
-
-const imports = "import * as runtime from '/std/runtime'\n";
 
 /** A whole program whose `main` gives `value`. */
 function giving(value: number): string {
-  return `${imports}live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: ${value}\n`;
+  return `${mainProgram('Int', String(value))}\n`;
 }
 
 /** A test module of one suite titled `title`, holding `tests`. */
@@ -106,5 +105,31 @@ describe('a batch of suites', () => {
       kind: 'failed',
       message: expect.stringContaining("bad.test.ista can't be built:"),
     });
+  });
+});
+
+describe('a batch a toolchain crash stops', () => {
+  it('compiles each other case alone, the crashing one failing by itself', () => {
+    const batch = batchOf({ 'fine.ista': giving(1), 'crashing.ista': giving(2) });
+    const crash = (_program: unknown, module: string) => {
+      if (module.endsWith('crashing')) {
+        throw new Error('crash');
+      }
+    };
+    const starts = batch.compiled('fine.ista', crash).definition.starts.map(({ key }) => key);
+    expect(starts).toContain('/pkg/fine.main()');
+    expect(starts).not.toContain('/pkg/crashing.main()');
+    expect(() => batch.compiled('crashing.ista', crash)).toThrow('crash');
+  });
+});
+
+describe('a batch whose case declares a transient', () => {
+  it('keeps that case apart, as every async future of a program holds its transients (§16)', () => {
+    const withTransient = `fn counted() -> Int:\n  transient let n = 0\n  n\n${giving(2)}`;
+    const batch = batchOf({ 'plain.ista': giving(1), 'transient.ista': withTransient });
+    const loaded = (key: string) => [...batch.compiled(key).program.modules.keys()];
+    expect(loaded('plain.ista')).toContain('/pkg/plain');
+    expect(loaded('plain.ista')).not.toContain('/pkg/transient');
+    expect(loaded('transient.ista')).not.toContain('/pkg/plain');
   });
 });

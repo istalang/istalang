@@ -14,10 +14,10 @@
 
 import { lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { sourceExtension } from '../../foundation/language/names/source-files.ts';
 import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { testModuleSuffix } from '../../foundation/language/well-known/testing.ts';
 import type { PackageFile } from '../../packages/hash.ts';
-import { sourceExtension } from '../file-loader.ts';
 import { slashedPath } from '../project-files.ts';
 import { findSources } from '../sources.ts';
 

@@ -24,6 +24,7 @@
  */
 
 import fc from 'fast-check';
+import { liveMain, runtimeImport } from '../../main-runs.test-kit.ts';
 import { indented } from './generated.ts';
 import { events, holderHelpers, holders, type Kind, kinds } from './holding.ts';
 import { contexts } from './templates/holders.ts';
@@ -207,9 +208,9 @@ function programOf(steps: readonly Step[]): DenseProgram {
   const reads = places.map(({ at, kind }) => `(${kind.read(at)})`);
   return {
     text: [
-      "import * as runtime from '/std/runtime'",
+      runtimeImport,
       ...new Set([...holderHelpers, ...declarations]),
-      'live async fn main() -> String: await runtime.run(runtime.id()) _main()',
+      liveMain('String'),
       'ista async fn _main() -> String:',
       ...lines.map((line) => `  ${line}`),
       `  [${reads.join(', ')}].join("|")`,

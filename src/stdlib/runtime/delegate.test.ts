@@ -9,7 +9,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { compiledEncoded, encodedDespiteCycles } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition, KeyedDefinition } from '../../definition/definition.ts';
@@ -148,7 +148,7 @@ describe('delegate', () => {
   });
 
   it('runs every job a committed segment still holds once, and none withdrawn or discarded', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(

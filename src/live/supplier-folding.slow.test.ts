@@ -7,7 +7,7 @@
  */
 
 import { expect, it } from 'vitest';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { reachedFromStarts } from '../definition/analysis/reached.ts';
 import { supplierDemo, supplierForm } from './bench-programs.test-kit.ts';
 
@@ -45,7 +45,7 @@ const ceilings = {
 const codeCeiling = 710;
 
 it('the supplier form reaches no more entries of a declaration than folding leaves', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, () => {
   const definition = supplierDemo();
   const reached = [...reachedFromStarts(definition, [supplierForm]).functions].flatMap((index) => {
@@ -63,7 +63,7 @@ it('the supplier form reaches no more entries of a declaration than folding leav
 });
 
 it('the supplier form reaches one entry for each extern: a generic extern folds whatever its types', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, () => {
   const definition = supplierDemo();
   const keys = [...reachedFromStarts(definition, [supplierForm]).functions].flatMap((index) => {

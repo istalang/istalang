@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { compiledEncoded } from '../../src/compiler/compile.test-kit.ts';
 import { startToEnd, testRuntime } from '../../src/runtime/runtime.test-kit.ts';
+import { mainProgram } from '../main-runs.test-kit.ts';
 
 describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)', () => {
   it('converts `Array<Int>` into `Array<Int?>`, persists across a commit, and round-trips through JSON', async () => {
@@ -20,12 +21,8 @@ describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)
       '  case Ok(xs): (xs[0] ?? 0) + (xs[1] ?? 0) + (xs[2] ?? 0)',
       '  case Err(_): -1',
       '`${text}:${decoded}`',
-    ].join('\n  ');
-    const source = [
-      ...decls,
-      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
-      `  ${body}`,
     ].join('\n');
+    const source = mainProgram('String', body, ...decls);
     const env = testRuntime();
     const ended = await startToEnd(env, compiledEncoded(source));
     expect(env.store.commits.length).toBeGreaterThan(0);

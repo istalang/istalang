@@ -18,7 +18,7 @@
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { formBuilder, sampleForm, sampleForms } from '../../test/form-builder.ts';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { loadProject } from '../project/project.ts';
@@ -37,7 +37,7 @@ const finished = /^[[{"]/u;
 describe('a FormBuilder form built for release', () => {
   it.each(sampleForms().map(({ name }) => name))(
     '%s ends as its debug build does',
-    { timeout: slowTestTimeout },
+    { timeout: longTestTimeout },
     async (name) => {
       const { demo, host } = sampleForm(name);
       const { program, named } = loadProject(formBuilder, [demo], { root: formBuilder });

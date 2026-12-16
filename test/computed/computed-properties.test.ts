@@ -10,8 +10,9 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { compareOrdered } from '../../src/foundation/language/values/order.ts';
-import { slowTestTimeout } from '../timeouts.ts';
-import { compareWrittenTypes, runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { longTestTimeout } from '../timeouts.ts';
+import { compareWrittenTypes } from '../written-types.test-kit.ts';
 import { generatedFieldsArbitrary, sameComputedType } from './computed.test-kit.ts';
 
 describe('a rest through a union member an instantiation collapses', () => {
@@ -38,8 +39,8 @@ describe('a rest through a union member an instantiation collapses', () => {
       'const g3 = matchTupleG<(Pair, Int)>((p, 5))',
       'const g4 = matchTupleG<String>((p, 5))',
       '`${g1}:${g2}:${m1}:${g3}:${g4}`',
-    ].join('\n  ');
-    expect(await runMain('String', body, declarations)).toBe('60:60:60:65:65');
+    ].join('\n');
+    expect(await mainGives('String', body, ...declarations)).toBe('60:60:60:65:65');
   });
 });
 
@@ -65,13 +66,13 @@ describe('a struct that is also iterable', () => {
       'for k, (n, label) in ...pairs:',
       '  fields.push(`${k}:${n}:${label}`)',
       '`${iterated}|${fields.join(",")}`',
-    ].join('\n  ');
-    expect(await runMain('String', body, declarations)).toBe('99|a:1:one,b:2:two');
+    ].join('\n');
+    expect(await mainGives('String', body, ...declarations)).toBe('99|a:1:one,b:2:two');
   });
 });
 
 describe('every computed construct over a generated struct', () => {
-  it('agrees with its fields in name order', { timeout: slowTestTimeout }, async () => {
+  it('agrees with its fields in name order', { timeout: longTestTimeout }, async () => {
     await fc.assert(
       fc.asyncProperty(generatedFieldsArbitrary, async (fields) => {
         const [first] = fields;
@@ -98,8 +99,8 @@ describe('every computed construct over a generated struct', () => {
           `const rebuilt: ShapeGen = struct{${first.name}, for k, v in ...rest: [k]: v}`,
           `const readFirst = s["${first.name}"] == ${first.name}`,
           '`${keys.join(",")}|${copied == rebuilt}|${readFirst}`',
-        ].join('\n  ');
-        expect(await runMain('String', body, declarations)).toBe(
+        ].join('\n');
+        expect(await mainGives('String', body, ...declarations)).toBe(
           `${sorted.map((field) => field.name).join(',')}|true|true`,
         );
       }),
@@ -129,7 +130,7 @@ describe('generic code over computed types, instantiated', () => {
   ];
 
   it('agrees with the same code written for the type substituted', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(typeArguments, async ({ type, value, other }) => {
@@ -154,8 +155,8 @@ describe('generic code over computed types, instantiated', () => {
           `const c3 = mappedG<(${type})>(p) == mappedM(p)`,
           `const c4 = restG<(${type})>(p) == restM(p)`,
           '`${c1}:${c2}:${c3}:${c4}`',
-        ].join('\n  ');
-        expect(await runMain('String', body, declarations)).toBe('true:true:true:true');
+        ].join('\n');
+        expect(await mainGives('String', body, ...declarations)).toBe('true:true:true:true');
       }),
       { numRuns: 15 },
     );

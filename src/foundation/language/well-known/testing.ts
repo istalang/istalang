@@ -3,6 +3,8 @@
  * checks, and how a test module's file is named.
  */
 
+import { sourceExtension } from '../names/source-files.ts';
+
 /**
  * The testing module's functions the toolchain calls or checks (§18): the runner's listing and
  * running of a suite's tests, `mock`, whose target must name a function, and `handle`, whose type
@@ -16,7 +18,7 @@ export const testingFunctions = {
 } as const;
 
 /** What a test module's file name ends with (§18). */
-export const testModuleSuffix = '.test.ista';
+export const testModuleSuffix = `.test${sourceExtension}`;
 
 /** Whether the file at `path` holds a test module (§18), by its name. */
 export function isTestModulePath(path: string): boolean {

@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { mainProgram } from '../../../test/main-runs.test-kit.ts';
 import { specCode } from '../../../test/spec-examples.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
@@ -23,27 +24,26 @@ const laterRejected = /^panic: The host's \/pkg\/main\.later rejected: no\n/u;
 const requestsFailed = /^panic: The host's \/pkg\/main\.receive rejected: no more requests\n/u;
 
 /** A program receiving an order from a host queue and charging it through the host. */
-const program = [
-  "import Decodable from '/std/json'\nimport * as runtime from '/std/runtime'",
+const program = mainProgram(
+  'String',
+  [
+    'const order = await runtime.delegate { orders().receive() }',
+    'if order.amount > limit:',
+    '  return "too much"',
+    'match charge(order.id, order.amount):',
+    '  case Ok(value): "paid " + value',
+    '  case Err(error): "failed " + error.message',
+  ].join('\n'),
+  "import Decodable from '/std/json'",
   'struct Order:',
   '  id: String',
   '  amount: Int',
-  '',
   'extern sendable struct Queue<T: Sendable>',
   'extern live async fn receive<T: Decodable>(self: Queue<T>) -> T',
   'extern fn orders() -> Queue<Order>',
   'extern fn charge(id: String, amount: Int) -> Result<String>',
   'extern limit: Int',
-  '',
-  'live async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:',
-  '  const order = await runtime.delegate { orders().receive() }',
-  '  if order.amount > limit:',
-  '    return "too much"',
-  '  match charge(order.id, order.amount):',
-  '    case Ok(value): "paid " + value',
-  '    case Err(error): "failed " + error.message',
-  '',
-].join('\n');
+);
 
 /** A host module answering the program's externs, `charge` and the queued order as given. */
 function host(order: string, charge: string): string {
@@ -233,13 +233,14 @@ describe('ista run --host', () => {
         'const band = Band{low: 2}',
         '',
       ].join('\n'),
-      'main.ista': [
-        "import * as limits from '/pkg/limits'\nimport * as runtime from '/std/runtime'",
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int:',
-        '  const band = limits.band',
-        '  limits.floor + limits.ceiling + band.low + limits.band.low',
-        '',
-      ].join('\n'),
+      'main.ista': mainProgram(
+        'Int',
+        [
+          'const band = limits.band',
+          'limits.floor + limits.ceiling + band.low + limits.band.low',
+        ].join('\n'),
+        "import * as limits from '/pkg/limits'",
+      ),
       'host.mjs': "export default { '/pkg/limits.ceiling': () => 3 };\n",
     });
     expect(await ista(root, 'run', 'main.ista', '--host', 'host.mjs')).toEqual({
@@ -251,17 +252,15 @@ describe('ista run --host', () => {
 
   it("reads a host function's undefined as JSON.stringify writes it", async () => {
     const root = project({
-      'main.ista': [
+      'main.ista': mainProgram(
+        'Bool',
+        ['note("a")', 'lookup() == none and found().name == none'].join('\n'),
         'struct Found:',
         '  name: String?',
         'extern fn note(text: String)',
         'extern fn lookup() -> Int?',
         'extern fn found() -> Found',
-        "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
-        '  note("a")',
-        '  lookup() == none and found().name == none',
-        '',
-      ].join('\n'),
+      ),
       'host.mjs': [
         'export default {',
         "  '/pkg/main.note(String)': () => {},",
@@ -280,13 +279,14 @@ describe('ista run --host', () => {
 
   it('panics the live code waiting on a promise that rejects, though another still pends', async () => {
     const root = project({
-      'main.ista': [
+      'main.ista': mainProgram(
+        'String',
+        [
+          'const failing = runtime.delegate later("fail")',
+          'await runtime.delegate later("ok")',
+        ].join('\n'),
         'extern live async fn later(name: String) -> String',
-        "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
-        '  const failing = runtime.delegate later("fail")',
-        '  await runtime.delegate later("ok")',
-        '',
-      ].join('\n'),
+      ),
       'host.mjs': [
         'export default {',
         "  '/pkg/main.later(String)': (name) =>",
@@ -319,8 +319,10 @@ describe('ista run --host', () => {
   it("runs spec §20.1's purchase in place, to the outcome its charge gives", async () => {
     const { run, ...logged } = await runSpec([
       ...specCode('20.1 Purchase approval', (code) => !code.includes('spawn purchase')),
-      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
-      '    await purchase(PurchaseRequest{id: "p1", item: "laptop", amount: 900})',
+      mainProgram(
+        'String',
+        'await purchase(PurchaseRequest{id: "p1", item: "laptop", amount: 900})',
+      ),
     ]);
     expect(run).toEqual({ code: 0, out: '"paid: r-p1-900"\n', err: '' });
     expect(logged).toEqual(purchased);
@@ -334,9 +336,7 @@ describe('ista run --host', () => {
       ...specCode('20.3 Broadcast with expiry').map((code) =>
         code.replace("import * as time from '/std/time'\n", ''),
       ),
-      "import * as runtime from '/std/runtime'\nlive async fn main() -> String: await runtime.run(runtime.id()) _main()\nista async fn _main() -> String:",
-      '    await announce("hello", ["ann", "bob"], 10ms)',
-      '    "done"',
+      mainProgram('String', 'await announce("hello", ["ann", "bob"], 10ms)\n"done"'),
     ]);
     expect(run).toEqual({ code: 0, out: '"done"\n', err: '' });
     expect(logged).toEqual({

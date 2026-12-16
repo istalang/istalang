@@ -8,9 +8,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
-import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
-import { compiledEncoded } from '../../../compile.test-kit.ts';
+import { mainGives } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 
 /** A type to write values of, and how source writes it. */
 type Shape =
@@ -98,20 +97,11 @@ const initializers = shapes.chain((shape) =>
 );
 
 describe('computed constants', () => {
-  it('equal their initializer run as a local', { timeout: slowTestTimeout }, async () => {
+  it('equal their initializer run as a local', { timeout: longTestTimeout }, async () => {
     await fc.assert(
       fc.asyncProperty(initializers, async ({ type, value }) => {
-        const main = [
-          `const computed: ${type} = ${value}`,
-          '',
-          "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
-          `  const local: ${type} = ${value}`,
-          '  computed == local',
-        ].join('\n');
-        expect(await startToEnd(testRuntime(), compiledEncoded(main))).toEqual({
-          kind: 'finished',
-          outcome: 'true',
-        });
+        const body = [`const local: ${type} = ${value}`, 'computed == local'].join('\n');
+        expect(await mainGives('Bool', body, `const computed: ${type} = ${value}`)).toBe(true);
       }),
       { numRuns: 40 },
     );

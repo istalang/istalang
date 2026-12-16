@@ -15,7 +15,7 @@ import {
 } from 'vscode-languageserver/node';
 import { brokenText } from '../../../test/broken.ts';
 import { conformanceFiles } from '../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
 import { checked, fileUriOf, projectProgram } from './diagnostics.test-kit.ts';
 import { connectedClient } from './server.test-kit.ts';
@@ -50,7 +50,7 @@ function checkedAs(root: string, text: string) {
 
 describe('the diagnostics an open document gets', () => {
   it("follow each change, as ista check would report the changed file's", {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const root = tempProject({ 'main.ista': '' });
     const uri = fileUriOf(join(root, 'main.ista'));

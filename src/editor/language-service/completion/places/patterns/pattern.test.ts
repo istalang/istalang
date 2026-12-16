@@ -10,7 +10,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../../compiler/checker/check.ts';
 import { extentIn, nodesUnder } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { type Diagnostic, isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -160,7 +160,7 @@ function fieldMisfitsOf({ text, start, end, open, named }: (typeof fieldSites)[n
 }
 
 describe('pattern completion offers what fits the matched value', () => {
-  it('at the start of the corpus patterns', { timeout: slowTestTimeout }, () => {
+  it('at the start of the corpus patterns', { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...patternSites), (site) => {
         expect(misfitsOf(site)).toEqual([]);
@@ -169,7 +169,7 @@ describe('pattern completion offers what fits the matched value', () => {
     );
   });
 
-  it('offering the word each corpus pattern starts with', { timeout: slowTestTimeout }, () => {
+  it('offering the word each corpus pattern starts with', { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...wordSites), ({ site: { text, start, end }, word }) => {
         fc.pre(errorsIn(text, text, start, end).length === 0);
@@ -180,7 +180,7 @@ describe('pattern completion offers what fits the matched value', () => {
     );
   });
 
-  it("in the corpus struct patterns' braces", { timeout: slowTestTimeout }, () => {
+  it("in the corpus struct patterns' braces", { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...fieldSites), (site) => {
         expect(fieldMisfitsOf(site)).toEqual([]);

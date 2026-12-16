@@ -18,12 +18,10 @@ import { differenceOf, meetOf, unionOf } from '../src/compiler/checker/types/alg
 import { isBelow } from '../src/compiler/checker/types/algebra/questions.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
 import type { TypeRules } from '../src/compiler/checker/types/type/type-rules.ts';
-import { compiledEncoded } from '../src/compiler/compile.test-kit.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../src/compiler/syntax/declarations/type-declarations.ts';
-import { decodeJson } from '../src/definition/formats/codec.ts';
-import { startToEnd, testRuntime } from '../src/runtime/runtime.test-kit.ts';
-import { slowTestTimeout } from './timeouts.ts';
+import { programGives } from './main-runs.test-kit.ts';
+import { longTestTimeout } from './timeouts.ts';
 
 /** Each value as source writes it, and the one-value type naming it (its own, for a nominal). */
 const values: readonly (readonly [string, string])[] = [
@@ -154,11 +152,10 @@ function disagreementsWith(answers: readonly (readonly boolean[])[]): readonly s
 
 describe('the algebra', () => {
   it('agrees with the run time on which value is in which type', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
-    const state = await startToEnd(testRuntime(), compiledEncoded(oracleProgram()));
-    expect(state.kind).toBe('finished');
-    const answers = decodeJson(String(state.kind === 'finished' ? state.outcome : '[]'));
+    const answers = await programGives(oracleProgram());
+    expect(Array.isArray(answers)).toBe(true);
     expect(disagreementsWith(answers as readonly (readonly boolean[])[])).toEqual([]);
   });
 });

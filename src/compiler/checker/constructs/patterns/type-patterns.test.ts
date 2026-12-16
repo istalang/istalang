@@ -7,10 +7,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
-import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
+import { mainGives } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { entityOfName, stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
@@ -36,30 +35,27 @@ const emailDeclarations = [
 
 describe('type patterns', () => {
   it('match exactly the values converted from their type into an any', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const converted = fc.oneof(
       ...typedValues.map(([type, literals]) => literals.map((literal) => ({ type, literal }))),
     );
     await fc.assert(
       fc.asyncProperty(converted, async ({ type, literal }) => {
-        const main = [
-          emailDeclarations,
-          "import * as runtime from '/std/runtime'\nlive async fn main() -> Array<Bool>: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Array<Bool>:",
-          `  const value: any(Stringable) = ${literal}`,
-          `  [${testedTypes.map((tested) => `value is ${tested}`).join(', ')}]`,
+        const body = [
+          `const value: any(Stringable) = ${literal}`,
+          `[${testedTypes.map((tested) => `value is ${tested}`).join(', ')}]`,
         ].join('\n');
-        expect(await startToEnd(testRuntime(), compiledEncoded(main))).toEqual({
-          kind: 'finished',
-          outcome: JSON.stringify(testedTypes.map((tested) => tested === type)),
-        });
+        expect(await mainGives('Array<Bool>', body, emailDeclarations)).toEqual(
+          testedTypes.map((tested) => tested === type),
+        );
       }),
       { numRuns: 30 },
     );
   });
 
   it('cover every literal of their type in an open value, so a later literal is unreachable', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const literalTyped = typedValues.filter(([type]) => ['Int', 'Bool', 'String'].includes(type));
     const heads = ['fn f(value: any(Stringable)) -> Int:', 'fn f<T>(value: T) -> Int:'];

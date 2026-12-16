@@ -12,15 +12,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { liveMain, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import { startToEnd, type TestRuntime, testRuntime } from '../../runtime.test-kit.ts';
 import { lentPlaceChanged } from '../holders/lifetimes/lends.ts';
 
-const running = [
-  "import * as runtime from '/std/runtime'",
-  'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-];
+const running = [runtimeImport, liveMain('Int')];
 
 /** A runtime counting the nodes its writes copy. */
 function counting(): { test: TestRuntime; copied: () => number } {
@@ -138,7 +136,7 @@ describe('a lend a termination unwinds', () => {
     });
     const program = compiledEncoded(
       lines(
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         "import * as time from '/std/time'",
         'extern shared struct Lease',
         'extern fn open(name: String) -> Lease',
@@ -149,7 +147,7 @@ describe('a lend a termination unwinds', () => {
         '  const first = row[0]',
         '  row[99] = first',
         'fn dispose(self: Pack): poke(&self->rows[0])',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
+        liveMain('Int'),
         'ista async fn _main() -> Int:',
         '  const pack = new Pack{rows: [[open("a")]]}',
         '  await time.delay(1s)',
