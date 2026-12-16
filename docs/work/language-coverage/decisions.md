@@ -132,3 +132,10 @@ tags: [decisions, autopilot]
   The phases share no files.
 - **Alternatives:** fix must-fix only and leave the rest as todo items; run one serial fix phase.
 - **Shows in:** `plan.md § P8a–c`, `debts.md`.
+
+## A suite recording a bug in both markers and tests carries both labels, with one id
+- **Question:** the plan said a suite carries `failing(` alone. But `rest-clones.test.ista`'s `#~^ 5233` marker records B903's wrong warning, and without `#@ known-bug` that marker reads as correct behaviour.
+- **Decided:** design §5 now says a suite whose markers record a bug carries `#@ known-bug: B<id>` for the markers and `failing("B<id>: …")` for the tests, with one id.
+- **Why:** each label covers what it can label; dropping the header would teach a wrong rule.
+- **Alternatives:** drop the header, so 5233 reads as correct.
+- **Shows in:** `design.md §5`, P8c's diff.
