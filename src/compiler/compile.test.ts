@@ -6,13 +6,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { invalidPrograms } from '../../test/conformance/harness/tree.ts';
-import { reportedIn } from '../foundation/diagnostics/diagnostic.test-kit.ts';
+import { codesIn, reportedIn } from '../foundation/diagnostics/diagnostic.test-kit.ts';
 import { stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { binderDiagnostics } from './binder/diagnostics.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { diagnosedAt } from './compile.test-kit.ts';
-import { compileProgram, diagnose, diagnoseModule } from './compile.ts';
+import { compileProgram, diagnose, diagnoseModule, type ModuleDiagnostics } from './compile.ts';
 import { programDiagnostics } from './program/diagnostics.ts';
 import { idOf, programOf } from './program/program.test-kit.ts';
 import type { Program } from './program/program.ts';
@@ -66,12 +66,12 @@ describe('diagnostics, whatever order modules are asked in', () => {
   const main = "import Box from '/pkg/lib'\nfn first(box: Box<Int>) -> Int: box.first";
 
   /** The codes each module reports, by module key. */
-  function codesByModule(
+  function reportedByModule(
     program: Program,
     keys: readonly string[],
   ): Record<string, readonly number[]> {
     return Object.fromEntries(
-      keys.map((key) => [key, diagnosedAt(program, key).diagnostics.map(({ code }) => code)]),
+      keys.map((key) => [key, codesIn(diagnosedAt(program, key).diagnostics)]),
     );
   }
 
@@ -80,9 +80,9 @@ describe('diagnostics, whatever order modules are asked in', () => {
     programOf({ lib, main }, { roots, roles: stdRoles(), loaders: [stdlibLoader()] });
 
   it('reports a constraint where it is written, however the program was entered', () => {
-    const libFirst = codesByModule(enteredFrom(['lib', 'main']), ['lib', 'main']);
-    const mainFirst = codesByModule(enteredFrom(['main', 'lib']), ['main', 'lib']);
-    const libAlone = codesByModule(enteredFrom(['lib']), ['lib']);
+    const libFirst = reportedByModule(enteredFrom(['lib', 'main']), ['lib', 'main']);
+    const mainFirst = reportedByModule(enteredFrom(['main', 'lib']), ['main', 'lib']);
+    const libAlone = reportedByModule(enteredFrom(['lib']), ['lib']);
     expect(libFirst).toEqual(mainFirst);
     expect(libFirst.lib).toEqual(libAlone.lib);
     expect(libAlone.lib).toEqual([checkerDiagnostics.notConforming.code]);
@@ -104,16 +104,17 @@ describe('a cycle growing through defaults of two modules', () => {
       'fn making<U>() -> Built<U>?: none',
     ].join('\n'),
   };
-  const codesIn = (key: string, diagnostics: readonly { readonly code: number }[] | undefined) =>
-    [key, diagnostics?.map(({ code }) => code)] as const;
+  /** `key` beside the codes of `diagnostics`, so a failure names the module. */
+  const keyedCodes = (key: string, diagnostics: ModuleDiagnostics['diagnostics'] | undefined) =>
+    [key, diagnostics && codesIn(diagnostics)] as const;
 
   it('is reported at each field, whichever module is diagnosed, alone or with the other', () => {
     const expanding = [checkerDiagnostics.expandingType.code];
     const whole = diagnose(stdProgramOf(files));
     for (const key of ['built', 'building']) {
       const alone = diagnoseModule(stdProgramOf(files), idOf(key)).diagnostics;
-      expect(codesIn(key, alone)).toEqual([key, expanding]);
-      expect(codesIn(key, whole.get(idOf(key))?.diagnostics)).toEqual([key, expanding]);
+      expect(keyedCodes(key, alone)).toEqual([key, expanding]);
+      expect(keyedCodes(key, whole.get(idOf(key))?.diagnostics)).toEqual([key, expanding]);
     }
   });
 });

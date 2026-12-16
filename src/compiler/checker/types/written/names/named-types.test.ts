@@ -6,10 +6,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkedApart } from '../../../check.test-kit.ts';
+import { checkedApart, diagnosedMain } from '../../../check.test-kit.ts';
 
 const main = [
   "import helper from '/pkg/other'",
@@ -24,8 +23,7 @@ const withEnum = `enum Decision { Rejected(by: String), Expired }\n${helper}`;
 
 describe('a bare variant no enum is expected of', () => {
   it('is reported alike whatever enums an imported module declares beside what it imports', () => {
-    const diagnosticsBeside = (other: string) =>
-      diagnosedAt(stdProgramOf({ main, other }), 'main').diagnostics;
+    const diagnosticsBeside = (other: string) => diagnosedMain(main, { other }).diagnostics;
     expect(diagnosticsBeside(withEnum)).toEqual(diagnosticsBeside(helper));
   });
 

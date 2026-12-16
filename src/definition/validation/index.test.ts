@@ -6,9 +6,11 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, programRunning } from '../../../test/main-runs.test-kit.ts';
-import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
-import { compileTests } from '../../compiler/compile.ts';
+import {
+  definitionOf,
+  programRunning,
+  testDefinitionOf,
+} from '../../../test/main-runs.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { codeEntry, externEntry, programOf, withModeChanged } from '../definition.test-kit.ts';
 import { encodeDefinition, readDefinition } from '../definition.ts';
@@ -21,20 +23,15 @@ type PassRead = Extract<DictionaryItem, { readonly kind: 'passes' }>['items'][nu
 
 describe('the call rule over the purpose', () => {
   it("refuses a test's suite that ista code may not call", () => {
-    const compiled = compileTests(
-      stdProgramOf({
-        'main.test.ista': [
-          "import Suite, Test, test from '/std/testing'",
-          'fn passes() -> Unit: ()',
-          '@Suite{"s"}',
-          'fn suite() -> Array<Test>: [test("t", passes)]',
-        ].join('\n'),
-      }),
+    const definition = testDefinitionOf(
+      [
+        "import Suite, Test, test from '/std/testing'",
+        'fn passes() -> Unit: ()',
+        '@Suite{"s"}',
+        'fn suite() -> Array<Test>: [test("t", passes)]',
+      ].join('\n'),
     );
-    if (compiled.kind !== 'compiled') {
-      throw new Error(`The test module didn't compile (${compiled.kind}).`);
-    }
-    const encoded = encodeDefinition(compiled.definition);
+    const encoded = encodeDefinition(definition);
     expect(() => readDefinition(encoded.bytes)).not.toThrow();
     const changed = withModeChanged(encoded, {
       name: '/pkg/main.test.suite',

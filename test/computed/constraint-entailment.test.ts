@@ -8,10 +8,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { codesOf } from '../../src/compiler/checker/check.test-kit.ts';
+import { codesOf, diagnosedMain } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
 
 const traits = [
@@ -27,23 +25,20 @@ const traits = [
 
 /** The diagnostics of passing a value meeting `given` where `needed` is expected. */
 function passing(given: string, needed: string): readonly number[] {
-  return codesOf(
+  return codesOf([
     ...traits,
     `fn needs<S: ${needed}>(s: S): ()`,
     `fn gives<S: ${given}>(s: S): needs(s)`,
-  );
+  ]);
 }
 
 describe('a struct constraint implied by another', () => {
   it('checks each extra field occurrence while recovering a declaration with duplicate names', () => {
-    const p = stdProgramOf({
-      'main.ista': [
-        'struct Duplicate { x: Int, x: String }',
-        'fn need<T: { [_]: Int }>(v: T): ()',
-        'fn use(value: Duplicate): need(value)',
-      ].join('\n'),
-    });
-    const errors = diagnosedAt(p, 'main.ista').diagnostics;
+    const errors = diagnosedMain([
+      'struct Duplicate { x: Int, x: String }',
+      'fn need<T: { [_]: Int }>(v: T): ()',
+      'fn use(value: Duplicate): need(value)',
+    ]).diagnostics;
     expect(
       errors.find((error) => error.code === checkerDiagnostics.unmetCondition.code)?.message,
     ).toContain("Field 'x: String'");
@@ -79,11 +74,11 @@ const valueArbitrary = fc.subarray(['a', 'b', 'c']).chain((names) =>
 
 /** Whether the struct `value` meets the struct constraint `constraint`. */
 function meets(constraint: string, value: string): boolean {
-  const codes = codesOf(
+  const codes = codesOf([
     ...traits,
     `fn takes<S: ${constraint}>(s: S): ()`,
     `fn f(): takes(${value})`,
-  );
+  ]);
   return codes.length === 0;
 }
 
@@ -115,10 +110,7 @@ describe('a trait implied by another', () => {
       'fn needs<S: { [_]: Holds<Int> }>(s: S): ()',
       'fn gives<S: { [_]: Holds<String> }>(s: S): needs(s)',
     ];
-    const { diagnostics } = diagnosedAt(
-      stdProgramOf({ 'main.ista': lines.join('\n') }),
-      'main.ista',
-    );
+    const { diagnostics } = diagnosedMain(lines);
     expect(diagnostics.map((each) => each.message).join('\n')).toContain('Holds<Int>');
   });
 });
@@ -130,10 +122,7 @@ describe('a mapped struct type whose keys are not known yet', () => {
       'fn needs<S: { [_]: Show }>(s: S): ()',
       'fn gives<S: { [_]: Int }>(s: { zeta: Bool, [F in "alpha" | keyof(S)]: Bool }): needs(s)',
     ];
-    const { diagnostics } = diagnosedAt(
-      stdProgramOf({ 'main.ista': lines.join('\n') }),
-      'main.ista',
-    );
+    const { diagnostics } = diagnosedMain(lines);
     expect(diagnostics.map((each) => each.message).join('\n')).toContain("'alpha: Bool'");
   });
 });

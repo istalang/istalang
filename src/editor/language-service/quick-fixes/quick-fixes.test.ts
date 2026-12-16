@@ -1,16 +1,11 @@
 /** Every fix in the table, applied, leaves its module free of the diagnostic that offered it. */
 import { describe, expect, it } from 'vitest';
+import { codesOf } from '../../../compiler/checker/check.test-kit.ts';
 import { diagnoseModule } from '../../../compiler/compile.ts';
 import { isProblem } from '../../../foundation/diagnostics/diagnostic.ts';
 import { applyEdits } from '../../../foundation/text/edits.ts';
 import { mainProgram } from '../language-service.test-kit.ts';
 import { quickFixesAt } from './quick-fixes.ts';
-
-/** The codes `text`'s diagnostics have, as `main.ista`. */
-function codesOf(text: string): number[] {
-  const { program, module } = mainProgram(text);
-  return diagnoseModule(program, module).diagnostics.map(({ code }) => code);
-}
 
 /** The fixes offered anywhere in `text`, as `main.ista`. */
 function fixesIn(text: string) {

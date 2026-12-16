@@ -7,8 +7,7 @@
 import { describe, expect, it } from 'vitest';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
-import { parameterTypesOf } from '../../check.test-kit.ts';
+import { diagnosedMain, parameterTypesOf } from '../../check.test-kit.ts';
 import { isFailure } from '../../contexts/goals.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -117,7 +116,7 @@ describe('a trait unmet at a nested position', () => {
       'fn f<T: Box<Named>>(t: T) -> Int: 0',
       'fn g() -> Int: f(Box{v: 1})',
     ].join('\n');
-    const { diagnostics } = diagnosedAt(stdProgramOf({ main }), 'main');
+    const { diagnostics } = diagnosedMain(main);
     expect(diagnostics.map(({ code, message }) => [code, message])).toEqual([
       [
         checkerDiagnostics.notConforming.code,
