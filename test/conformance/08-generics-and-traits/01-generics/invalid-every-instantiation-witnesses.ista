@@ -1,0 +1,69 @@
+# A value in a tree of components that meets the trait at no instantiation is the error at that
+# value, against the type its collection goes into (§8.1): a field's, or a chosen call's
+# parameter's, never the first item's, whatever the other children give.
+
+trait Component<E>:
+  fn draw(self: Self) -> Array<E>
+
+struct Stat { label: String }
+fn draw<E>(self: Stat) -> Array<E>: []
+
+struct Respond<E> { label: String, value: E }
+fn draw<E>(self: Respond<E>) -> Array<E>: [self.value]
+
+struct Card<E> { title: String, children: Array<any(Component<E>)> = [] }
+fn draw<E>(self: Card<E>) -> Array<E>: self.children.flatMap(fn c: c.draw())
+
+struct Bad { label: String }
+
+struct Panel { title: String }
+fn op_call<E>(self: Panel, children: Array<any(Component<E>)>) -> Card<E>:
+  Card{title: self.title, children}
+
+fn panel<E>(title: String, children: Array<any(Component<E>)>) -> Card<E>: Card{title, children}
+
+enum Did { Cancel, Done }
+
+fn other() -> any(Component<Did>):
+  Card{title: "Leave", children: [
+  #~^ 5101 `Card{title: "Leave", children: [`
+    Stat{label: "Days"}
+    Respond{label: "Cancel", value: 3}
+  ]}
+
+fn missing() -> any(Component<Did>):
+  Card{title: "Leave", children: [
+    Stat{label: "Days"}
+    Bad{label: "x"}
+    #~^ 5101 `Bad{label: "x"}`
+    Respond{label: "Cancel", value: Did.Cancel}
+  ]}
+
+fn called() -> any(Component<Did>):
+  panel("Leave", [Stat{label: "Days"}, Bad{label: "x"}, Respond{label: "Cancel", value: Did.Cancel}])
+  #~^ 5101 `Bad{label: "x"}`
+
+fn calledThroughStruct() -> any(Component<Did>):
+  Panel{title: "Leave"}([Stat{label: "Days"}, Bad{label: "x"}, Respond{label: "Cancel", value: Did.Cancel}])
+  #~^ 5101 `Bad{label: "x"}`
+
+fn mapped() -> Map<String, any(Component<Did>)>:
+  ["days": Stat{label: "Days"}, "bad": Bad{label: "x"}]
+  #~^ 5101 `Bad{label: "x"}`
+
+fn twice<S>(a: any(Component<S>), b: any(Component<S>)) -> Int: 0
+
+fn twoArguments() -> Int:
+  twice(Stat{label: "Days"}, Bad{label: "x"})
+  #~^ 5001 `Bad{label: "x"}`
+
+fn wrongInstantiation() -> Array<any(Component<Did>)>:
+  [Stat{label: "Days"}, Respond{label: "Cancel", value: 3}]
+  #~^ 5101 `Respond{label: "Cancel", value: 3}`
+
+fn ids<T>(xs: Array<T>) -> Array<T>: xs
+
+fn uninferred() -> Array<Array<Int>>:
+  ids([[1], ["x"]])
+  #~^ 5100 `ids([[1], ["x"]])`
+  #~^^ 5301 `["x"]`

@@ -26,6 +26,11 @@
  *   variables among them, can't be asked whether it meets one until they are known, so what its
  *   witnesses' signatures propose stands; a nominal one's are its declaration's own instance's,
  *   the receiver binding exactly (§8.2), so one search per declaration serves them all.
+ * - A parameter no witness binds, one generic in it (`fn draw<E>(self: Stat) -> Array<E>`), is
+ *   met at every type there (`everyArgument`), which relating binds nothing through (§8.1): a type
+ *   holding no type parameter is asked whether it meets the trait at the trait's own parameter
+ *   there, which stands for each, so a witness parameter with bounds proposes nothing; one holding
+ *   type parameters isn't asked, as no proposal of it is, its meeting judged once they are known.
  */
 
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
@@ -34,15 +39,19 @@ import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { traitBoundFits } from '../../../types/fitting/fit/index.ts';
-import type {
-  MetInstantiation,
-  ProposedInstantiation,
+import {
+  type EveryArgument,
+  type MetInstantiation,
+  type ProposedArgument,
+  type ProposedInstantiation,
+  type ProposedTraitBound,
+  proposedAt,
+  sameProposedInstantiation,
 } from '../../../types/fitting/met-instantiation.ts';
-import { sameNormalForm, sameTraitBound } from '../../../types/identity/identity.ts';
 import {
   type Substitution,
   substitute,
-  substituteTraitBound,
+  substituteTraitBoundBy,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
@@ -58,6 +67,7 @@ import {
   type Type,
 } from '../../../types/type/index.ts';
 import { type Trait, traitParametersOf } from '../../../types/type/traits/trait.ts';
+import type { TypeRules } from '../../../types/type/type-rules.ts';
 import type { Variance } from '../../../types/type/variance-lattice.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';
 import { signatureOf } from '../../choosing/choice.ts';
@@ -132,11 +142,12 @@ function fittingInstantiations(
     return [];
   }
   const sought = { trait: traitBound.trait, arguments: traitBound.arguments, variances, free: [] };
-  return proposedFor(checker, found, sought).flatMap(({ traitBound: each }) =>
-    traitBoundFits(each, traitBound, checker.fitting) && meetsTraitAt(site, found, each)
+  return proposedFor(checker, found, sought).flatMap(({ traitBound: proposed }) => {
+    const each = proposedAt(proposed, traitBound);
+    return traitBoundFits(each, traitBound, checker.fitting) && meetsTraitAt(site, found, each)
       ? [each]
-      : [],
-  );
+      : [];
+  });
 }
 
 /**
@@ -160,10 +171,7 @@ export function proposedInstantiations(
   const own = nominalType(found.entity, typeParametersOf(typeParameters).map(parameterType));
   const given = substitutionFor(typeParameters, found.arguments);
   const rules = checker.typeRules;
-  return kept(own).map(({ self, traitBound }) => ({
-    self: substitute(self, given, rules),
-    traitBound: substituteTraitBound(traitBound, given, rules),
-  }));
+  return kept(own).map((proposed) => substituteProposed(proposed, given, rules));
 }
 
 /**
@@ -191,7 +199,11 @@ export function instantiationsOf(
     return proposed;
   }
   const site = searchSite(checker);
-  return proposed.filter(({ traitBound }) => meetsTraitAt(site, found, traitBound));
+  // A position met at every type is asked at the trait's own parameter, which stands for each.
+  const own = { trait, arguments: parameters.map(parameterType) };
+  return proposed.filter(({ traitBound }) =>
+    meetsTraitAt(site, found, proposedAt(traitBound, own)),
+  );
 }
 
 /**
@@ -209,9 +221,7 @@ function proposedFor(
       .map((traitBound) => ({ self: found, traitBound })),
     ...instantiationsMet(checker, found, sought),
   ];
-  const same = (first: ProposedInstantiation, second: ProposedInstantiation) =>
-    sameNormalForm(first.self, second.self) && sameTraitBound(first.traitBound, second.traitBound);
-  return distinctItems(proposed, same);
+  return distinctItems(proposed, sameProposedInstantiation);
 }
 
 /**
@@ -231,7 +241,7 @@ interface Sought {
  * The instantiations of the trait `found`'s witness candidates make, met or not: every combination
  * of what each requirement's candidates and each required field, stored or a getter's, find,
  * agreeing. One leaving a
- * parameter neither found nor sought is none.
+ * parameter neither found nor sought meets every instantiation there.
  */
 function instantiationsMet(
   checker: CheckerContext,
@@ -294,7 +304,8 @@ function instantiationsMet(
 
 /**
  * What `binding` proposes: the trait at what it found, or else was sought, met by `found` as the
- * type's own parameters it found make it; none where a parameter is neither found nor sought.
+ * type's own parameters it found make it; at every type where a parameter is neither, a witness
+ * generic in it leaving it to whoever asks.
  */
 function proposalOf(
   checker: CheckerContext,
@@ -302,12 +313,9 @@ function proposalOf(
   binding: Binding,
   { trait, arguments: sought, free }: Sought,
 ): readonly ProposedInstantiation[] {
-  const instantiated = traitParametersOf(trait).map(
-    (parameter, index) => binding.get(parameter) ?? sought[index],
+  const instantiated: ProposedTraitBound['arguments'] = traitParametersOf(trait).map(
+    (parameter, index) => binding.get(parameter) ?? sought[index] ?? everyArgument,
   );
-  if (!instantiated.every((each) => each !== undefined)) {
-    return [];
-  }
   const receiver = new Map(free.flatMap((key) => receiverEntry(binding, key)));
   const meeting = receiver.size === 0 ? found : substitute(found, receiver, checker.typeRules);
   return [{ self: meeting, traitBound: { trait, arguments: instantiated } }];
@@ -317,4 +325,25 @@ function proposalOf(
 function receiverEntry(binding: Binding, key: OpenKey): readonly (readonly [OpenKey, Type])[] {
   const type = binding.get(key);
   return type === undefined ? [] : [[key, type]];
+}
+
+/** The one argument proposed at every type (`EveryArgument`). */
+const everyArgument: EveryArgument = { kind: 'every' };
+
+/** `proposed` with `substitution` applied to each type it proposes; every type stays every type. */
+function substituteProposed(
+  proposed: ProposedInstantiation,
+  substitution: Substitution,
+  rules: TypeRules,
+): ProposedInstantiation {
+  return {
+    self: substitute(proposed.self, substitution, rules),
+    traitBound: substituteTraitBoundBy(
+      proposed.traitBound,
+      substitution,
+      rules,
+      (substituted, argument: ProposedArgument) =>
+        argument.kind === 'every' ? argument : substituted(argument),
+    ),
+  };
 }
