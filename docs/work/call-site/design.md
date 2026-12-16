@@ -33,7 +33,7 @@ tags: [call-site, design]
 ## Which call is "the call"
 
 - The running function is the innermost function value or declaration whose body is executing:
-  a lambda's site is the call that invoked the lambda.
+  a lambda reading the site reads its own, the unknown site, since only value calls reach it.
 - A function's parameter defaults are its own: `fn f(key = runtime.callSite())` gets the site of
   the `f(...)` call. A struct field default reading it gets the struct literal's site.
 - One source call expression is one site, whatever lowering makes of it: generic instances,
