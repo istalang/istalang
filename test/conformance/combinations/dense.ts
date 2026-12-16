@@ -112,12 +112,12 @@ interface Place {
  * `context` declares for it, or nothing where the case doesn't fit it.
  */
 function passedThrough(context: Context, place: Place, name: string) {
+  // A kind is a case's type part (templates.ts `Typed`): the case is the kind at the place.
   const passed: Case = {
+    ...place.kind,
     name,
-    type: place.kind.type,
     value: `clone(${place.at})`,
     outcome: JSON.stringify(place.shows),
-    ...(place.kind.optional ? { optional: true } : {}),
   };
   if (context.fits?.(passed) === false) {
     return;

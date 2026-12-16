@@ -19,22 +19,19 @@
  */
 
 import { capitalized } from './generated.ts';
+import type { Typed } from './templates.ts';
 
-/** A kind of value: its type, how it is made, how it reads as text, and that text. */
-export interface Kind {
-  readonly type: string;
+/** A kind of value: how it is made, how it reads as text, and that text. */
+export interface Kind extends Typed {
   readonly make: string;
   /** Its value at `place` as text, a `String` expression. */
   readonly read: (place: string) => string;
   readonly shows: string;
-  readonly declarations?: readonly string[];
   /** A write in place to its value at `place`, a `let` variable, and what it reads as after. */
   readonly write?: { readonly line: (place: string) => string; readonly shows: string };
   /** The words a parameter of its type takes (§6.1): none for a primitive, a handle, an optional
    *  or a union of them, `esc` alone for a function value, both for every other value type. */
   readonly words?: readonly Word[];
-  /** Whether its type holds `none`. */
-  readonly optional?: true;
   /** Whether only ista code makes or reads it (§9.1): an ista function makes it, or a wait reads it. */
   readonly ista?: true;
 }

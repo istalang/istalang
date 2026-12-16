@@ -13,7 +13,7 @@
  */
 
 import type { RunEquivalence } from './equivalences.ts';
-import { capitalized } from './generated.ts';
+import { capitalized, indented } from './generated.ts';
 
 /** What a head and a body read: each type they name, by the name they read it by. */
 type Types = Readonly<Record<string, string>>;
@@ -66,7 +66,7 @@ export function spelledSet(set: SpelledSet): RunEquivalence {
       ...declarations,
       ...Object.entries(spellings).flatMap(([spelling, { binders = '', types }]) => [
         `fn ${functionOf(name, spelling)}${binders}${head(types)}:`,
-        ...body(types, functionOf(name, spelling)).map((line) => `  ${line}`),
+        ...indented(body(types, functionOf(name, spelling))),
       ]),
     ],
     members: Object.fromEntries(

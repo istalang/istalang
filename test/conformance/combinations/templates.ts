@@ -11,19 +11,28 @@
  *   them once, so any set of cases in one context is one module.
  * - A context a case can't go into says so (`fits`), as a `T?` taking an optional case, whose
  *   `none` it can't tell from its own.
+ * - Every value of the engine is `Typed`: a case adds its expression and outcome, a kind
+ *   (holding.ts) how it is made and read back, and an equivalence set (equivalences.ts) is a case
+ *   spelled several ways, each member run as a case with no context holding it (`runOf`).
  */
 
-import type { GeneratedRun, Mark, RunBody } from './generated.ts';
+import { type GeneratedRun, type Mark, type RunBody, runName } from './generated.ts';
 
-/** A typed expression, and its value as a run's outcome shows it (JSON text). */
-export interface Case {
-  readonly name: string;
+/** What every value of the engine states of its type. */
+export interface Typed {
+  /** As source writes it. */
   readonly type: string;
-  readonly value: string;
-  readonly outcome: string;
+  /** What its expression needs declared, one line each, a declaration's own lines indented. */
   readonly declarations?: readonly string[];
   /** Whether its type holds `none`. */
-  readonly optional?: boolean;
+  readonly optional?: true;
+}
+
+/** A typed expression, and its value as a run's outcome shows it (JSON text). */
+export interface Case extends Typed {
+  readonly name: string;
+  readonly value: string;
+  readonly outcome: string;
 }
 
 /** A template with a hole an expression goes into. */
@@ -50,24 +59,25 @@ export function contextRuns(
   contexts: readonly Context[],
 ): readonly GeneratedRun[] {
   return contexts.flatMap((context) =>
-    cases
-      .filter((each) => context.fits?.(each) ?? true)
-      .map((each): GeneratedRun => {
-        const { body, declarations = [], modules = {} } = context.holding(each);
-        return {
-          name: `${context.name} · ${each.name}`,
-          declarations: [
-            ...(each.declarations ?? []),
-            ...(context.declarations ?? []),
-            ...declarations,
-          ],
-          modules: { ...context.modules, ...modules },
-          body,
-          type: each.type,
-          mark: context.mark ?? 'ista',
-          persisted: context.persisted ?? false,
-          expected: { outcome: each.outcome },
-        };
-      }),
+    cases.filter((each) => context.fits?.(each) ?? true).map((each) => runOf(each, context)),
   );
+}
+
+/** The run of `each` held by `context`, or alone, its value the body, where no context holds it. */
+export function runOf(each: Case, context?: Context): GeneratedRun {
+  const {
+    body,
+    declarations = [],
+    modules = {},
+  } = context?.holding(each) ?? { body: [each.value] };
+  return {
+    name: context === undefined ? each.name : runName(context.name, each.name),
+    declarations: [...(each.declarations ?? []), ...(context?.declarations ?? []), ...declarations],
+    modules: { ...context?.modules, ...modules },
+    body,
+    type: each.type,
+    mark: context?.mark ?? 'ista',
+    persisted: context?.persisted ?? false,
+    expected: { outcome: each.outcome },
+  };
 }

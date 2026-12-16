@@ -12,7 +12,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../main-runs.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
-import { generatedFieldsArbitrary } from './computed.test-kit.ts';
+import { generatedFieldsArbitrary } from './generated-fields.test-kit.ts';
 
 /** Runs `lines` as `main`'s body, giving a String. */
 async function runText(

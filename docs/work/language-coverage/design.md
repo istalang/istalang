@@ -241,8 +241,9 @@ helpers, the hand-written wrapper template, the duplicate `codesOf`s and `defini
 second project loader and run path the research lists (`research/test-infrastructure.md` §5) are
 deleted or folded in. Two loaders stay, one per input, both compiling through `compileProgram`
 and running through the goldens' `observeCompiled` with one `Prepare`: a project on disk (golden
-programs and scenarios, sweep subjects, their host modules) loads as `ista` loads it
-(`compiledAt`, `loadProject`); in-memory cases load through `batchOf` (`stdProgramOf`). Reading a
+programs and scenarios, sweep subjects read from disk, their host modules) loads as `ista` loads
+it (`compiledAt`, `loadProject`); in-memory cases load through `batchOf` (`stdProgramOf`): the
+tree's batches, the combination engine's modules and dense draws, snippets. Reading a
 disk project into memory for `batchOf` would be a second project loader, skipping the layout and
 mounts `loadProject` reads.
 
