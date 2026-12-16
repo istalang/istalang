@@ -63,7 +63,7 @@ export function withImplicitMark(
   return { typeParameters: [binder], mark: namedType(span, binder.name) };
 }
 
-/** `K' in Persistence`, empty at `span`. */
+/** The implicit mark parameter, `in Persistence`, named `implicitMarkName` and empty at `span`. */
 function implicitBinder(span: AnchoredSpan): TypeBinder {
   const persistence = identifier(span, wellKnown.persistence.name);
   return {

@@ -116,10 +116,13 @@ export class Scope {
     return new Scope(undefined, true);
   }
 
-  /** The module's top-level scope around this one, which sees its declarations, imports and the prelude's. */
-  topLevel(): Scope {
+  /**
+   * The outermost scope around this one, past the module's top level: what a name looks up from it
+   * linking resolves past the module's own declarations and imports, as the prelude's.
+   */
+  universe(): Scope {
     let scope: Scope = this;
-    while (scope.#isLocal && scope.#parent !== undefined) {
+    while (scope.#parent !== undefined) {
       scope = scope.#parent;
     }
     return scope;
