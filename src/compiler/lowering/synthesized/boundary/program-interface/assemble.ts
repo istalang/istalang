@@ -31,8 +31,6 @@ export type InterfaceOutcome =
 interface BuiltProgram {
   /** The optimized Definition, the module described. */
   readonly definition: Definition;
-  /** The keys of the host externs it holds, which `described` lists. */
-  readonly held: ReadonlySet<string>;
   readonly packages: ReadonlyMap<string, PackageIdentity>;
   /** The leaves the leaves' program wrote, in order. */
   readonly leaves: readonly ConstantLeaf[];
@@ -43,7 +41,7 @@ interface BuiltProgram {
 /** The interface `described` and `built` make. */
 export function assembledInterface(
   described: DescribedInterface,
-  { definition, held, packages, leaves, written }: BuiltProgram,
+  { definition, packages, leaves, written }: BuiltProgram,
 ): InterfaceOutcome {
   if (described.problems.length > 0) {
     return { kind: 'problems', problems: described.problems };
@@ -64,7 +62,7 @@ export function assembledInterface(
       types: described.types,
       starts: described.starts.map((start) => ({
         ...start,
-        calls: calledHostExterns(definition, start.key, held),
+        calls: calledHostExterns(definition, start.key),
       })),
       externs: described.externs.map((extern) => ({
         ...extern,
@@ -78,15 +76,6 @@ export function assembledInterface(
       ),
     },
   };
-}
-
-/** The keys of the host's externs `definition` holds. */
-export function heldHostExterns(definition: Definition): ReadonlySet<string> {
-  return new Set(
-    definition.functions.flatMap((entry) =>
-      entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [],
-    ),
-  );
 }
 
 /** `json` with each leaf's hole filled by what its codec wrote. */

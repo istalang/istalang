@@ -29,6 +29,68 @@ export function typesIn(reference: TypeReference): readonly number[] {
   }
 }
 
+/** A function type, as a reference names one. */
+export type FunctionTypeReference = Extract<TypeReference, { readonly kind: 'function' }>;
+
+/** What a value of a type holds as it is: the function values it is, and the entries its values are. */
+export interface HeldParts {
+  readonly functions: readonly FunctionTypeReference[];
+  readonly types: readonly number[];
+}
+
+/**
+ * What a value of `reference` holds as it is, a tuple's elements' included: never what a function
+ * takes or gives, nor what a `&` reference's place holds, which the reference doesn't hold.
+ */
+export function heldIn(reference: TypeReference): HeldParts {
+  switch (reference.kind) {
+    case 'function':
+      return { functions: [reference], types: [] };
+    case 'tuple': {
+      const elements = reference.elements.map(heldIn);
+      return {
+        functions: elements.flatMap(({ functions }) => functions),
+        types: elements.flatMap(({ types }) => types),
+      };
+    }
+    case 'named':
+      return { functions: [], types: [reference.type] };
+    case 'primitive':
+    case 'reference':
+      return { functions: [], types: [] };
+    default: {
+      const unhandled: never = reference;
+      return unhandled;
+    }
+  }
+}
+
+/**
+ * What a value of the type entry `entry` holds: its type arguments (an `Array`'s items), and its
+ * fields, its variants' fields or its shared value; an extern type holds only its arguments.
+ */
+export function partsOfEntry(entry: RunType): readonly TypeReference[] {
+  const own = ((): readonly TypeReference[] => {
+    switch (entry.kind) {
+      case 'struct':
+        return entry.fields.map(({ type }) => type);
+      case 'enum':
+        return entry.variants.flatMap(({ fields }) => fields.map(({ type }) => type));
+      case 'shared':
+        return [{ kind: 'named', type: entry.value }];
+      case 'alias':
+        return [entry.type];
+      case 'extern':
+        return [];
+      default: {
+        const unhandled: never = entry;
+        return unhandled;
+      }
+    }
+  })();
+  return [...entry.arguments, ...own];
+}
+
 /**
  * Whether a value of `reference` may reach a disposable: a function value as its type's `Send`
  * says (§7.4), and a reference what its place holds.

@@ -6,7 +6,7 @@
 import { describe, expect, it } from 'vitest';
 import { definitionOf, liveMain, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import type { Definition } from '../../tables/index.ts';
-import { reachedFromStarts } from './reached.ts';
+import { reachedFromStarts } from './reached.test-kit.ts';
 
 /**
  * A program with two starts, `main` and `ofPoint`, each running its own instance of `wrap`: one
