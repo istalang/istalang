@@ -45,6 +45,7 @@ import {
 import type { TypeNode } from '../syntax/types/index.ts';
 import type { TypeLevel } from '../syntax/types/readings.ts';
 import { Cursor, type CursorKind } from './cursor/index.ts';
+import { endsLine } from './cursor/tokens.ts';
 import { parserDiagnostics } from './diagnostics.ts';
 
 /** How the grammar reads an opener on the next line of a list (§2.1). */
@@ -391,7 +392,7 @@ export class Parser implements SegmentBases {
   get nextSpan(): Span {
     const { kind } = this.cursor;
     const at = this.cursor.previousEnd;
-    return kind === 'lineBreak' || kind === 'end' ? { start: at, end: at } : this.cursor.token.span;
+    return endsLine(kind) ? { start: at, end: at } : this.cursor.token.span;
   }
 
   /** Reports that `expected` should come next, pointing at what is there instead. */

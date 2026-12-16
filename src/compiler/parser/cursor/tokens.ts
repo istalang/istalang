@@ -9,6 +9,11 @@ export interface Indentation {
   readonly columnOf: (token: Token) => number;
 }
 
+/** Whether `kind` ends the line: a line break, or the end of the text, which ends its last line. */
+export function endsLine(kind: TokenKind | 'lineBreak'): boolean {
+  return kind === 'lineBreak' || kind === 'end';
+}
+
 const endOfNothing: Token = { kind: 'end', span: { start: 0, end: 0 }, firstOnLine: true };
 
 export function tokenAt(tokens: readonly Token[], index: number): Token {

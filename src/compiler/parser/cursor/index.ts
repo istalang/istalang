@@ -58,7 +58,14 @@ import {
   topLevelRegion,
   unbracketedRegion,
 } from './regions.ts';
-import { endsAngleList, type Indentation, lineHeadOf, restAfterAngle, tokenAt } from './tokens.ts';
+import {
+  endsAngleList,
+  endsLine,
+  type Indentation,
+  lineHeadOf,
+  restAfterAngle,
+  tokenAt,
+} from './tokens.ts';
 
 /** What stands in for the next token where a line break ends the current construct. */
 interface LineBreak {
@@ -183,7 +190,7 @@ export class Cursor {
   /** Consumes the next token. A line break or the end is never consumed: it is returned as is. */
   advance(): CursorToken {
     const { token } = this;
-    if (token.kind === 'lineBreak' || token.kind === 'end') {
+    if (endsLine(token.kind)) {
       return token;
     }
     const raw = this.#rawAt(this.#index);
