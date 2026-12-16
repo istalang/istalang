@@ -31,6 +31,7 @@ import { completeInference, settlingOf } from '../../../types/inference/complete
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
 import { expectationIn } from '../../../types/inference/system-reading.ts';
+import { mentionsError } from '../../../types/parts/type-parts.ts';
 import type { LiteralType, OpenKey, Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
@@ -243,17 +244,18 @@ function joinedCollection(
 
 /**
  * The type arguments `destination`, solved, asks of the literal: an array's item, a map's key and
- * value, as a literal checked against it reads them (literals.ts); none for any other.
+ * value, as a literal checked against it reads them (literals.ts); none for any other, nor where
+ * it solved to the error type, as a parameter its call couldn't infer: that says nothing of where
+ * the items go, so they agree on their own, reporting what disagrees.
  */
 function destinedArguments(
   checker: CheckerContext,
   destination: Type | undefined,
   inference: Inference,
 ): readonly Type[] | undefined {
+  const solved = destination === undefined ? undefined : inference.solved(destination);
   const target =
-    destination === undefined
-      ? undefined
-      : collectionTarget(checker, inference.solved(destination));
+    solved === undefined || mentionsError(solved) ? undefined : collectionTarget(checker, solved);
   switch (target?.kind) {
     case 'array':
       return [target.item];

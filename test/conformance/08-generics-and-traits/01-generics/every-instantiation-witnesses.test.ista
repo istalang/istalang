@@ -41,6 +41,21 @@ fn panel() -> any(Component<Did>):
 fn panelItems() -> any(Component<Did>):
   Panel{title: "Leave"}(items(Stat{label: "Days"}, Respond{label: "Cancel", value: Did.Cancel}))
 
+fn nested() -> any(Component<Did>):
+  Card{title: "Leave", children: [
+    Card{title: "Inner", children: [Stat{label: "Days"}, Respond{label: "Done", value: Did.Done}]}
+    Stat{label: "Left"}
+  ]}
+
+fn mapped() -> Map<String, any(Component<Did>)>:
+  ["days": Stat{label: "Days"}, "done": Respond{label: "Done", value: Did.Done}]
+
+fn onlyStats<E>() -> Array<any(Component<E>)>: [Stat{label: "a"}, Stat{label: "b"}]
+
+fn counted() -> Array<any(Component<Did>)>: onlyStats()
+
+fn twice<S>(a: any(Component<S>), b: any(Component<S>)) -> Array<S>: [...a.draw(), ...b.draw()]
+
 @Suite{"a witness generic in a trait's parameter"}
 fn suite() -> Array<Test>: [
   test(
@@ -62,5 +77,21 @@ fn suite() -> Array<Test>: [
   test(
     "leaves a call's parameter to its other arguments"
     fn(): assertEq(take(Stat{label: "Days"}, Did.Done), [Did.Done])
+  )
+  test(
+    "leaves it so at any depth of nesting"
+    fn(): assertEq(nested().draw(), [Did.Done])
+  )
+  test(
+    "leaves it so in a map literal's values"
+    fn(): assertEq(mapped()["done"].draw(), [Did.Done])
+  )
+  test(
+    "leaves it to the caller where nothing else bounds it"
+    fn(): assertEq(counted().length(), 2)
+  )
+  test(
+    "leaves one argument's parameter to the other argument"
+    fn(): assertEq(twice(Stat{label: "a"}, Respond{label: "b", value: Did.Cancel}), [Did.Cancel])
   )
 ]
