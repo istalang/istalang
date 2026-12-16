@@ -73,8 +73,9 @@ export function renamed(program: Program, use: NamePlace, newName: string) {
 }
 
 /**
- * Whether `use` reaches what `declaring` declares through a renaming import's or re-export's alias, and is among
- * the names denoting that alias: such a use is the alias's, not the export's (§13.1).
+ * Whether `use` reaches what `declaring` declares through a renaming import's or re-export's
+ * alias, and is among the names denoting that alias: such a use is the alias's, not the export's
+ * (§13.1).
  */
 export function isAliasUse(program: Program, declaring: NamePlace, use: NamePlace): boolean {
   const reached = nameAt(program, use.module, spanOfUse(program, use).start)?.declarations ?? [];
