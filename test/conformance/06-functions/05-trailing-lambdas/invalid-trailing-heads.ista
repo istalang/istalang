@@ -1,0 +1,18 @@
+# The heads a trailing lambda follows (§6.5): after a literal or an operator expression none follows
+# on its line, so its `{` ends nothing (2001). A value and no function before the short form is an item likely missing its comma,
+# whatever its head (5642).
+
+struct Stat { label: String }
+fn draw(x: Int) -> Int: x
+
+fn aStructLiteralMissingAComma(): _ = [Stat{label: "a"} draw(1)]
+#~^ 5642 `Stat{label: "a"}`
+
+fn anIndexMissingAComma(xs: Array<Int>): _ = [xs[0] draw(1)]
+#~^ 5642 `xs[0]`
+
+fn aLiteral(): _ = 1 { 2 }
+#~^ 2001 `{`
+
+fn anOperatorExpression(a: Int): _ = a + 1 { 2 }
+#~^ 2001 `{`

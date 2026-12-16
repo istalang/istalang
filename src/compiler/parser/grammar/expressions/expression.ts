@@ -237,8 +237,8 @@ export function startsExpression(parser: Parser): boolean {
   );
 }
 
-/** A second bare operand would be stranded. A trailing lambda and a struct literal both require
- * a name-shaped left operand. Only the two-word infix `not in` can follow, as startsExpression tests. */
+/** A second bare operand would be stranded. A literal takes no trailing lambda (`canTakeTrailing`)
+ * and builds no struct. Only the two-word infix `not in` can follow, as startsExpression tests. */
 function canFollowRegex(parser: Parser): boolean {
   const { cursor } = parser;
   if (cursor.startsLineInList() || cursor.atFollowingClause || !parser.startsExpression()) {
