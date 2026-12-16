@@ -132,10 +132,7 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
     context.scopes.holds(request.expected);
   // A candidate meets the scope's variables only through what it is given or expected to give;
   // where neither holds one, its system starts empty, and committing it adds its own.
-  const { applying, choice } = chosenCall(context, request, {
-    scope: meetsScope ? scope : undefined,
-    openArguments: openArguments.length > 0,
-  });
+  const { applying, choice } = chosenCall(context, request, meetsScope ? scope : undefined);
   if (choice.kind !== 'chosen') {
     const knownTie =
       choice.kind === 'several' &&
@@ -180,27 +177,16 @@ function viewedBy(
 }
 
 /**
- * How `request` is applied, its candidates' systems copies of `scope`'s, and the one it chooses:
- * among them as what it is given stands; where that is open in the scope and none takes it so,
- * again once what only a default decides of it is fixed to that default (`Scopes.fixDefaults`),
- * as it will settle, so it doesn't fail here where it would choose once the scope settles.
+ * How `request` is applied, its candidates' systems copies of `scope`'s, and the one it chooses
+ * (`chooseCall`, which settles what its arguments hold and chooses again where none takes them).
  */
 function chosenCall(
   context: BodyContext,
   request: CallRequest,
-  {
-    scope,
-    openArguments,
-  }: { readonly scope: Inference | undefined; readonly openArguments: boolean },
+  scope: Inference | undefined,
 ): { readonly applying: CallApplication; readonly choice: CallChoice } {
   const applying = applicationOf(context, request, scope);
-  const choice = chooseCall(context, applying);
-  const types = request.arguments.map(({ type }) => type);
-  if (choice.kind === 'chosen' || !openArguments || !context.scopes.fixDefaults(types)) {
-    return { applying, choice };
-  }
-  const retried = applicationOf(context, request, context.scopes.root);
-  return { applying: retried, choice: chooseCall(context, retried) };
+  return { applying, choice: chooseCall(context, applying) };
 }
 
 /** How `request` is applied, its candidates' systems copies of `scope`'s, if one is open. */
@@ -221,10 +207,11 @@ function applicationOf(
     typeArguments: request.typeArguments,
     expected: request.expected,
     scope,
-    none: (reasons) => {
+    none: (reasons, given) => {
       const hint = request.hint?.();
       if (hint === undefined) {
-        explainNone(context, request, reasons);
+        const read = written.map((argument, index) => ({ ...argument, type: given[index]?.type }));
+        explainNone(context, { ...request, arguments: read }, reasons);
       } else {
         context.report(hint);
       }

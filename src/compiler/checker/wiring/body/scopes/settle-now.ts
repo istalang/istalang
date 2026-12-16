@@ -43,6 +43,8 @@ export interface SettlingNow {
   readonly standing: ReadonlySet<OpenKey>;
   readonly locals: LocalsSettledNow | undefined;
   readonly reporting: VariableReporting;
+  /** Of the type's variables, those the choice settles, the rest left open; every one if not given. */
+  readonly among?: ((variable: OpenKey) => boolean) | undefined;
 }
 
 /** `type`, read by a choice made now at `site`, with what it holds settled and fixed (the banner). */
@@ -51,8 +53,9 @@ export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): 
   locals?.readByChoices(type, system, site);
   const settlingOf: SettlingOf = (variable) =>
     locals?.settlingOf(variable) ?? now.settlingOf(variable);
-  system.fixJointly(type, settlingOf, { site, standing: now.standing });
-  for (const variable of openIn(fixedIn(type, system.reading), system.reading)) {
+  const { among = () => true } = now;
+  system.fixJointly(type, settlingOf, { site, standing: now.standing, among });
+  for (const variable of openIn(fixedIn(type, system.reading), system.reading).filter(among)) {
     if (locals !== undefined && locals.settlingOf(variable) !== undefined) {
       locals.reportUnsettled(variable, system);
     } else {

@@ -50,8 +50,7 @@ import { computedTypesIn, openKeysIn } from '../../../../types/parts/type-parts.
 import { formDecidedBy } from '../../../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../../../types/type/index.ts';
 import type { OpenLocals } from '../open-locals.ts';
-import { settledNow } from '../settle-now.ts';
-import type { VariableReporting } from '../undecided.ts';
+import { type SettlingNow, settledNow } from '../settle-now.ts';
 import { ScopePlaceholders } from './placeholders.ts';
 
 /** What settling a scope does through the body context. */
@@ -272,7 +271,11 @@ export class ConstraintScope {
    * `type`, read by a choice made now at `site`, with what it holds settled in the scope's system
    * (../settle-now.ts), each placeholder giving what it waits on judged first, as settling would.
    */
-  settledNow(type: Type, site: NodeOf<string>, reporting: VariableReporting): Type {
+  settledNow(
+    type: Type,
+    site: NodeOf<string>,
+    { reporting, among }: Pick<SettlingNow, 'reporting' | 'among'>,
+  ): Type {
     const system = this.lending;
     if (system === undefined) {
       return type;
@@ -284,6 +287,7 @@ export class ConstraintScope {
       standing: this.#standing(),
       locals: this.#locals,
       reporting,
+      among,
     });
   }
 
