@@ -23,7 +23,9 @@
  *   reformatting counts for nothing, and neither does how the compiler's tree holds it, which may
  *   change from one release to the next. Rejected: the tree's nodes (a field renamed would re-key
  *   what users keep), the formatter and scanning the text again, which only the compiler's front
- *   may. test/golden/caller-keys.test.ts holds how keys are spelled.
+ *   may. Whitespace inside a string literal is layout too, so two lambdas apart only there are
+ *   alike: no key, and warned, never a key that changes. test/golden/caller-keys.test.ts holds how
+ *   keys are spelled.
  * - A type still open, as a body that failed to check leaves a lambda's, is spelled `?`: such a
  *   program never lowers, so the key is only the checker's, for its warning.
  */
@@ -36,6 +38,8 @@ import {
   type FunctionDeclaration,
   isCallerParameter,
 } from '../../../syntax/declarations/functions.ts';
+import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
+import type { EnumDeclaration, Variant } from '../../../syntax/declarations/type-declarations.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { isNode, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/index.ts';
@@ -111,16 +115,25 @@ export class CallerKeys implements CallerKeyQueries {
 
   /** A field's default: its struct's or enum's qualified name, its variant's and its own. */
   #fieldKey(module: ModuleId, field: DeclaredField): string | undefined {
-    const holders = this.#checker.inputs.holdersOf(module, field);
-    const owner = holders.find((holder) => isFieldsOwner(holder));
-    if (owner === undefined || !isFieldsOwner(owner)) {
+    const place = this.#fieldPlace(module, field);
+    if (place === undefined) {
       return undefined;
     }
-    const variant = holders.find((holder) => holder.kind === 'Variant');
-    const names = [variant, field].flatMap((each) =>
-      each !== undefined && 'name' in each ? [each.name.text] : [],
+    const names = [place.variant, field].flatMap((each) =>
+      each === undefined ? [] : [each.name.text],
     );
-    return [qualifiedNameOf(this.#checker, owner), ...names].join('.');
+    return [qualifiedNameOf(this.#checker, place.owner), ...names].join('.');
+  }
+
+  /** The struct or enum declaring `field`, and the variant it is among, for an enum's. */
+  #fieldPlace(
+    module: ModuleId,
+    field: DeclaredField,
+  ): { readonly owner: FieldsOwner; readonly variant: Variant | undefined } | undefined {
+    const holders = this.#checker.inputs.holdersOf(module, field);
+    const owner = holders.find((holder): holder is FieldsOwner => isFieldsOwner(holder));
+    const variant = holders.find((holder): holder is Variant => holder.kind === 'Variant');
+    return owner === undefined ? undefined : { owner, variant };
   }
 
   /** A lambda or a local function, keyed from its parent among its siblings (the banner). */
@@ -191,18 +204,14 @@ export class CallerKeys implements CallerKeyQueries {
 
   /** The checked defaults of the fields `field` is among (§5.2). */
   #fieldDefaults(module: ModuleId, field: DeclaredField): CheckedBody | undefined {
-    const holders = this.#checker.inputs.holdersOf(module, field);
-    const owner = holders.find((holder) => isFieldsOwner(holder));
-    const variant = holders.find((holder) => holder.kind === 'Variant');
-    if (owner === undefined || !isFieldsOwner(owner)) {
-      return undefined;
+    const place = this.#fieldPlace(module, field);
+    const { owner, variant } = place ?? {};
+    if (owner?.kind !== 'EnumDeclaration') {
+      const fields = owner === undefined ? undefined : fieldsFunctionOf(owner);
+      return fields === undefined ? undefined : this.#checker.defaultsOf(fields);
     }
-    const fields = owner.kind === 'EnumDeclaration' ? undefined : fieldsFunctionOf(owner);
-    const variantFields =
-      owner.kind === 'EnumDeclaration' && variant?.kind === 'Variant'
-        ? fieldsFunctionOf(owner, variant)
-        : fields;
-    return variantFields === undefined ? undefined : this.#checker.defaultsOf(variantFields);
+    const fields = variant === undefined ? undefined : fieldsFunctionOf(owner, variant);
+    return fields === undefined ? undefined : this.#checker.defaultsOf(fields);
   }
 
   /** `nested`'s code: its source text, its comments and whitespace taken out (the banner). */
@@ -269,13 +278,10 @@ function isKeyed(tree: SyntaxTree, node: SyntaxNode): node is Keyed {
   }
 }
 
-/** Whether `node` declares fields with defaults, a field's default called as its declaration. */
-function isFieldsOwner(
-  node: SyntaxNode,
-): node is Extract<
-  SyntaxNode,
-  { kind: 'StructDeclaration' | 'SharedStructDeclaration' | 'EnumDeclaration' }
-> {
+/** A declaration whose fields may have defaults, a field's default called as its declaration. */
+type FieldsOwner = DeclaredStruct | EnumDeclaration;
+
+function isFieldsOwner(node: SyntaxNode): node is FieldsOwner {
   return (
     node.kind === 'StructDeclaration' ||
     node.kind === 'SharedStructDeclaration' ||
