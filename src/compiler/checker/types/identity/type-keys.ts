@@ -44,7 +44,9 @@
  *   field was written at, an `any`'s trait bounds, a union's members and a meet's parts in written
  *   order, and the type `match` use an error type carries. A recursive type spells its graph by its
  *   nodes' spellings and labels, `~i` where a node is reached again, so one spelling closed twice,
- *   by one checker or two, spells alike. Two types are alike in every part
+ *   by one checker or two, spells alike. A key spells each distinct part once and refers to it by
+ *   number elsewhere, so it grows with the type's distinct parts, never with how often an alias
+ *   repeats one (foundation's `SpelledParts`). Two types are alike in every part
  *   (`sameNormalFormSpelled`) exactly when their spelled keys are equal. A result computed from a
  *   type's spelling, such as a type `match`'s reduction, is kept by this key, never by the type's,
  *   so it never answers one spelling with another's: a later revision would otherwise keep nodes an
@@ -53,6 +55,7 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { SpelledParts } from '../../../../foundation/structures/spelled-parts.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasUse } from '../type/alias-uses.ts';
 import type { MappedParts, MappedType, MatchType, RecursiveGraph } from '../type/computed-types.ts';
@@ -364,7 +367,11 @@ function unreducedKeyOf(unreduced: UnreducedUse, key: (type: Type) => string): s
 }
 
 function spelledKey(type: Type): string {
-  return memo(spelledKeys, type, () => spelledWith(type, spelledKey));
+  return memo(spelledKeys, type, () => {
+    const parts = new SpelledParts(spelledWith);
+    parts.refOf(type);
+    return parts.table();
+  });
 }
 
 /** `type`'s spelled key, each type it is built from spelled by `key`. */
@@ -373,21 +380,19 @@ function spelledWith(type: Type, key: (part: Type) => string): string {
 }
 
 /**
- * The spelling of a recursive type's graph (the banner): each node's body and label spelled, a
- * node of the graph reached again inside one as `~i`; computed once per graph, which never changes.
+ * The spelling of a recursive type's graph (the banner): each node's body and label spelled, its
+ * parts once each, a node of the graph reached again inside one as `~i`; computed
+ * once per graph, which never changes.
  */
 function spelledGraph(graph: RecursiveGraph): string {
   return memo(spelledGraphs, graph, () => {
-    const key = (part: Type): string => {
-      if (part.kind === 'recursive' && part.graph === graph) {
-        return `~${part.node}`;
-      }
-      return holdsRecursion(part) ? spelledWith(part, key) : spelledKey(part);
-    };
-    const nodes = graph.nodes.map(
-      (body, index) => `${key(body)}${aliasKeyOf(graph.labels[index], key)}`,
+    const parts = new SpelledParts<Type>((part, key) =>
+      part.kind === 'recursive' && part.graph === graph ? `~${part.node}` : spelledWith(part, key),
     );
-    return `~[${nodes.join(';')}]`;
+    const nodes = graph.nodes.map(
+      (body, index) => `${parts.refOf(body)}${aliasKeyOf(graph.labels[index], parts.refOf)}`,
+    );
+    return `${parts.table()}~[${nodes.join(';')}]`;
   });
 }
 
