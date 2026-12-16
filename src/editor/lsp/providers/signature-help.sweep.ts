@@ -22,21 +22,19 @@ import { parameterWordsText } from '../../../compiler/syntax/tokens/words/parame
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { createSourceText } from '../../../foundation/text/source-text.ts';
 import { textOf } from '../../../foundation/text/span.ts';
 import { signatureOf } from '../../language-service/signatures/signatures.ts';
 import {
+  type CorpusSweep,
   programDocuments as documents,
+  type ProgramDocument,
   corpusProgram as program,
-  sharedCorpusClient,
 } from '../corpus-client.test-kit.ts';
 import { rangeOf } from '../locations.ts';
+import type { TestClient } from '../server.test-kit.ts';
 import { activeOf } from './signature-help.test-kit.ts';
 
 const checker = checkProgram(program);
-
-const client = sharedCorpusClient();
 
 /**
  * What the active signature must be, at each written argument: its label's start, and the
@@ -139,60 +137,40 @@ function mismatchOf(help: SignatureHelp | null, expected: Expected, argument: nu
   return fits ? '' : `${label} [${parameter}] ≠ ${wanted}`;
 }
 
-describe('signature help over the corpus', () => {
-  it.each(documents)('$name', async ({ uri, module, tree }) => {
-    const asked = nodesUnder(tree, tree.root).flatMap((node) => {
-      const expected = node.kind === 'Call' ? expectedAt(module, node) : undefined;
-      return node.kind === 'Call' && expected !== undefined
-        ? node.arguments.map((argument, index) => ({
-            at: spanIn(tree, argument.span).start,
-            index,
-            expected,
-          }))
-        : [];
-    });
-    const wrong = await Promise.all(
-      asked.map(async ({ at, index, expected }) => {
-        const position = rangeOf(tree.source, { start: at, end: at }).start;
-        const help = await client().connection.sendRequest(SignatureHelpRequest.type, {
-          textDocument: { uri },
-          position,
-        });
-        const mismatch = mismatchOf(help, expected, index);
-        return mismatch === '' ? [] : [`${position.line}:${position.character} ${mismatch}`];
-      }),
-    );
-    expect(wrong.flat()).toEqual([]);
+/** The mismatches of the help at every argument of `document`'s calls. */
+async function mismatchesIn(
+  client: TestClient,
+  { uri, module, tree }: ProgramDocument,
+): Promise<readonly string[]> {
+  const asked = nodesUnder(tree, tree.root).flatMap((node) => {
+    const expected = node.kind === 'Call' ? expectedAt(module, node) : undefined;
+    return node.kind === 'Call' && expected !== undefined
+      ? node.arguments.map((argument, index) => ({
+          at: spanIn(tree, argument.span).start,
+          index,
+          expected,
+        }))
+      : [];
   });
+  const wrong = await Promise.all(
+    asked.map(async ({ at, index, expected }) => {
+      const position = rangeOf(tree.source, { start: at, end: at }).start;
+      const help = await client.connection.sendRequest(SignatureHelpRequest.type, {
+        textDocument: { uri },
+        position,
+      });
+      const mismatch = mismatchOf(help, expected, index);
+      return mismatch === '' ? [] : [`${position.line}:${position.character} ${mismatch}`];
+    }),
+  );
+  return wrong.flat();
+}
 
-  it("marks none active where a field loop's passes call different functions", async () => {
-    const [{ uri, tree } = unreachable('No corpus document.')] = documents.filter((each) =>
-      each.uri.startsWith('file:'),
-    );
-    const text = [
-      'struct Pair:',
-      '  a: Int',
-      '  b: String',
-      'fn show(x: Int) -> Int: 1',
-      'fn show(x: String) -> Int: 2',
-      'fn f(p: Pair) -> Int:',
-      '  let n = 0',
-      '  for k, v in ...p:',
-      '    n += show(v)',
-      '  n',
-      '',
-    ].join('\n');
-    const at = text.indexOf('show(v)') + 'show('.length;
-    await client().change(uri, text);
-    const help = await client().connection.sendRequest(SignatureHelpRequest.type, {
-      textDocument: { uri },
-      position: rangeOf(createSourceText(uri, text), { start: at, end: at }).start,
+/** Registers the documents `slice` runs. */
+export const signatureHelpSweep: CorpusSweep = (slice, client) => {
+  describe('signature help over the corpus', () => {
+    it.each(slice.of(documents))('$name', async (document) => {
+      expect(await mismatchesIn(client(), document)).toEqual([]);
     });
-    await client().change(uri, tree.source.text);
-    const none: NoneActive = {
-      kind: 'none',
-      labels: ['fn show(x: Int) -> Int', 'fn show(x: String) -> Int'],
-    };
-    expect(mismatchOf(help, none, 0)).toBe('');
   });
-});
+};

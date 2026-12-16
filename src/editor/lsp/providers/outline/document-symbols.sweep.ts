@@ -6,9 +6,7 @@ import { targetNames } from '../../../../compiler/syntax/patterns/readings.ts';
 import { type Identifier, isMissingName } from '../../../../compiler/syntax/tree/node.ts';
 import { type AnchoredSpan, spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
-import { corpusDocuments, sharedCorpusClient } from '../../corpus-client.test-kit.ts';
-
-const client = sharedCorpusClient();
+import { type CorpusSweep, corpusDocuments } from '../../corpus-client.test-kit.ts';
 
 /** A declared name, and the names of the members declared inside it. */
 interface Declared {
@@ -79,33 +77,39 @@ function misplaced(
     });
 }
 
-describe('the outline', () => {
-  it.each(corpusDocuments)(
-    'lists every declaration with its members: $name',
-    async ({ uri, tree }) => {
-      const symbols = ((await client().connection.sendRequest(DocumentSymbolRequest.type, {
-        textDocument: { uri },
-      })) ?? []) as readonly DocumentSymbol[];
-      const lines = lineMapOf(tree.source);
-      const keyOf: KeyOf = (span) => {
-        const { start, end } = spanIn(tree, span);
-        const from = lines.positionAt(start);
-        const to = lines.positionAt(end);
-        return `${from.line}:${from.column}-${to.line}:${to.column}`;
-      };
-      const bySelection = new Map<string, DocumentSymbol>();
-      const index = (list: readonly DocumentSymbol[]) => {
-        for (const symbol of list) {
-          const { start, end } = symbol.selectionRange;
-          bySelection.set(`${start.line}:${start.character}-${end.line}:${end.character}`, symbol);
-          index(symbol.children ?? []);
-        }
-      };
-      index(symbols);
-      const declared = tree.root.items.flatMap((item) =>
-        item.kind === 'Invalid' ? [] : declaredBy(item),
-      );
-      expect(misplaced(declared, undefined, bySelection, keyOf)).toEqual([]);
-    },
-  );
-});
+/** Registers the documents `slice` runs. */
+export const documentSymbolsSweep: CorpusSweep = (slice, client) => {
+  describe('the outline', () => {
+    it.each(slice.of(corpusDocuments))(
+      'lists every declaration with its members: $name',
+      async ({ uri, tree }) => {
+        const symbols = ((await client().connection.sendRequest(DocumentSymbolRequest.type, {
+          textDocument: { uri },
+        })) ?? []) as readonly DocumentSymbol[];
+        const lines = lineMapOf(tree.source);
+        const keyOf: KeyOf = (span) => {
+          const { start, end } = spanIn(tree, span);
+          const from = lines.positionAt(start);
+          const to = lines.positionAt(end);
+          return `${from.line}:${from.column}-${to.line}:${to.column}`;
+        };
+        const bySelection = new Map<string, DocumentSymbol>();
+        const index = (list: readonly DocumentSymbol[]) => {
+          for (const symbol of list) {
+            const { start, end } = symbol.selectionRange;
+            bySelection.set(
+              `${start.line}:${start.character}-${end.line}:${end.character}`,
+              symbol,
+            );
+            index(symbol.children ?? []);
+          }
+        };
+        index(symbols);
+        const declared = tree.root.items.flatMap((item) =>
+          item.kind === 'Invalid' ? [] : declaredBy(item),
+        );
+        expect(misplaced(declared, undefined, bySelection, keyOf)).toEqual([]);
+      },
+    );
+  });
+};
