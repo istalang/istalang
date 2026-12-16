@@ -13,11 +13,13 @@
  *
  * A run of every project (`npm run test:full`, `verify`) runs both.
  *
- * `quick` runs its files unisolated: the files a worker runs share one module graph, so they parse
- * the std modules once (`stdProgramOf`) and the compiler stays JIT-warm, which roughly halves the
- * project's CPU time. Module state is therefore shared across files: a test keeps nothing but what
- * it derives from its inputs, nothing that hangs on which files ran before. A sweep too long for
- * one file runs in slices side by side (test/slices.ts).
+ * Both projects run their files unisolated: the files a worker runs share one module graph, so they
+ * import the toolchain and parse the std modules once (`stdProgramOf`) and the compiler stays
+ * JIT-warm, which roughly halves quick's CPU time. Module state is therefore shared across files: a
+ * test keeps nothing but what it derives from its inputs, nothing that hangs on which files ran
+ * before, and a kit's cleanup goes through test/teardowns.ts, since a hook at its top level would
+ * bind to the first file alone. A sweep too long for one file runs in slices side by side
+ * (test/slices.ts).
  *
  * A test's limit, longer than vitest's 5 s since suites of several worktrees run side by side,
  * and the long one, are in test/timeouts.ts; test/limit-reporter.ts warns of a test or hook
@@ -65,6 +67,7 @@ export default defineConfig({
   test: {
     server: { deps: { external: [/\/dist\//u] } },
     testTimeout,
+    isolate: false,
     setupFiles: ['test/teardowns-setup.ts'],
     // A sweep's test titled by a file names it whole, as `-t` must match it.
     taskTitleValueFormatTruncate: 0,
@@ -76,7 +79,6 @@ export default defineConfig({
           name: 'quick',
           // Each project hands its workers whether the run updates what tests record (-u).
           globalSetup: ['test/updating-setup.ts'],
-          isolate: false,
           include: tests,
           exclude: [...configDefaults.exclude, ...slowTests, ...typeTests],
           benchmark: { include: [] },
@@ -87,6 +89,9 @@ export default defineConfig({
         test: {
           name: 'slow',
           globalSetup: ['scripts/build-before-tests.ts', 'test/updating-setup.ts'],
+          // A worker keeps what the kits of every file it ran derived (the corpus program, the
+          // swept subjects): measured up to 3.1 GB, near V8's default old space of 4 GB.
+          execArgv: ['--max-old-space-size=8192'],
           include: slowTests,
         },
       },
