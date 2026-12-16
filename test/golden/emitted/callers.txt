@@ -1,0 +1,1902 @@
+"use strict";
+const site = new Error();
+const { equal, contextConstant, makeContextConstant, callValue, start, unreachableHere, fuel } = rt;
+const { callValue0, callValue1, callValue2, callValue3 } = rt.closureCalls;
+const { hold, cloned, pin, letGo, unwound } = rt.lifetimes;
+const { tuple, struct, variant, array, closure, mapOf, items, entries, cell, append, appendEntry, intoUnion, literalOf } = rt.builders;
+const { nonZero, intPower, shiftLeft, shiftRight, floatCompare, intFromFloat } = rt.primitives;
+const { load, storeRegister, storeCell, storeReference, reference, lend, endLend } = rt.places;
+const { sharedTransient, shareTransient, unshareTransient } = rt.transients;
+const { concat } = rt.fuel;
+const { ofEntry: instance, ofDictionaries: instances } = rt.instances;
+const { current: currentExecution } = rt.executions;
+const { rebound, startsHere } = rt.slots;
+const { parked: PARKED, stopped: STOPPED, stop: STOP, notRebound: NOT_REBOUND } = rt.signals;
+const I = instances([87,87,103,103,103,31,31,1,1,1,83,83,83,66,66,40,40,45,45,45,45,45,35,35,68,68,38,38,58,58,58,58,58,13,13,13,13,13,13,13,13,79,79,99,99,99,99,99,99,99,99,64,64,15,15,53,53,53,53,67,67,67,67]);
+const D = [[I[53], I[41]], [I[54], I[42]], [21], [52], [53], [I[2]], [I[3]], [{"kind":"named","type":1}], [{"kind":"named","type":7}], [{"kind":"primitive","name":"Int"}], [{"kind":"named","type":1}], [{"kind":"named","type":7}], [{"kind":"primitive","name":"Int"}], [I[10], instance(5), I[7]], [I[11], instance(9), I[8]], [{"kind":"named","type":34}, {"kind":"named","type":28}], [{"kind":"named","type":37}, {"kind":"named","type":29}], [I[55]], [I[56]], [I[57]], [instance(61)], [I[58]], [{"kind":"named","type":28}], [{"kind":"named","type":29}], [{"kind":"named","type":28}, {"kind":"named","type":34}], [{"kind":"named","type":29}, {"kind":"named","type":37}], [I[22], I[24], 47], [I[23], I[25], 48], [I[33], I[59], I[17]], [I[34], I[60], I[18]], [I[35], I[61], I[19]], [I[37], instance(89), I[20]], [I[38], I[62], I[21]], [{"kind":"named","type":3}], [{"kind":"named","type":4}], [{"kind":"named","type":5}], [{"kind":"named","type":6}], [{"kind":"named","type":7}], [{"kind":"named","type":9}], [{"kind":"named","type":10}], [{"kind":"named","type":50}], [I[28]], [I[29]], [{"kind":"named","type":3}, {"kind":"named","type":0}], [{"kind":"named","type":4}, {"kind":"named","type":1}], [{"kind":"named","type":5}, {"kind":"named","type":18}], [{"kind":"named","type":6}, {"kind":"named","type":38}], [{"kind":"named","type":7}, {"kind":"primitive","name":"Int"}], [{"kind":"named","type":9}, {"kind":"function","reachesDisposable":true,"parameters":[],"result":{"kind":"primitive","name":"Unit"}}], [{"kind":"named","type":10}, {"kind":"function","reachesDisposable":true,"parameters":[{"kind":"primitive","name":"Bool"}],"result":{"kind":"primitive","name":"Unit"}}], [{"kind":"named","type":50}, {"kind":"named","type":54}], [{"kind":"reference","to":{"kind":"named","type":5}}, {"kind":"named","type":18}], [{"kind":"reference","to":{"kind":"named","type":10}}, {"kind":"function","reachesDisposable":true,"parameters":[{"kind":"primitive","name":"Bool"}],"result":{"kind":"primitive","name":"Unit"}}], [instance(47)], [instance(72)], [23], [24], [25], [27], [I[43]], [I[44]], [I[45]], [I[48]]];
+const x1 = rt.sharedNative(1, {"parameters":[{"type":{"kind":"slot","slot":0}},{"type":{"kind":"named","type":54}}],"result":{"kind":"named","type":54}}, (cl, slot) => D[cl.dictionary][slot]);
+const x2 = rt.native(2, {"parameters":[{"kind":"reference","to":{"kind":"named","type":5}},{"kind":"named","type":16},{"kind":"named","type":5}],"result":{"kind":"primitive","name":"Unit"}});
+const x13 = rt.sharedNative(13, {"parameters":[{"type":{"kind":"slot","slot":0}}],"result":{"kind":"primitive","name":"Int"}}, (cl, slot) => D[cl.dictionary][slot]);
+const x16 = rt.native(16, {"parameters":[{"kind":"named","type":51},{"kind":"primitive","name":"String"}],"result":{"kind":"primitive","name":"Int"}});
+const x35 = rt.sharedNative(35, {"parameters":[{"type":{"kind":"slot","slot":0}}],"result":{"kind":"primitive","name":"Bool"}}, (cl, slot) => D[cl.dictionary][slot]);
+const x40 = rt.sharedNative(40, {"parameters":[{"type":{"kind":"slot","slot":0}}],"result":{"kind":"slot","slot":1}}, (cl, slot) => D[cl.dictionary][slot]);
+const x41 = rt.native(41, {"parameters":[{"kind":"named","type":30},{"kind":"primitive","name":"Int"}],"result":{"kind":"primitive","name":"Unit"}});
+const x44 = rt.native(44, {"parameters":[{"kind":"named","type":51},{"kind":"primitive","name":"Int"}],"result":{"kind":"named","type":54}});
+const x49 = rt.native(49, {"parameters":[{"kind":"primitive","name":"String"}],"result":{"kind":"primitive","name":"Never"}});
+const x50 = rt.native(50, {"parameters":[{"kind":"named","type":13}],"result":{"kind":"primitive","name":"Int"}});
+const x51 = rt.native(51, {"parameters":[{"kind":"named","type":51},{"kind":"primitive","name":"String"}],"result":{"kind":"primitive","name":"Bool"}});
+const x52 = rt.native(52, {"parameters":[{"kind":"named","type":16}],"result":{"kind":"tuple","elements":[{"kind":"primitive","name":"Int"},{"kind":"primitive","name":"Int"}]}});
+const x64 = rt.sharedNative(64, {"parameters":[{"type":{"kind":"slot","slot":0}},{"type":{"kind":"slot","slot":1}}],"result":{"kind":"primitive","name":"Unit"}}, (cl, slot) => D[cl.dictionary][slot]);
+const x68 = rt.sharedNative(68, {"parameters":[{"type":{"kind":"slot","slot":0}}],"result":{"kind":"slot","slot":1}}, (cl, slot) => D[cl.dictionary][slot]);
+const x69 = rt.native(69, {"parameters":[{"kind":"primitive","name":"String"}],"result":{"kind":"primitive","name":"Never"}});
+const x77 = rt.native(77, {"parameters":[{"kind":"named","type":16}],"result":{"kind":"primitive","name":"Int"}});
+const x83 = rt.sharedNative(83, {"parameters":[{"type":{"kind":"slot","slot":0}}],"result":{"kind":"named","type":50}}, (cl, slot) => D[cl.dictionary][slot]);
+const x88 = rt.native(88, {"parameters":[{"kind":"named","type":13}],"result":{"kind":"named","type":6}});
+const x90 = rt.native(90, {"parameters":[{"kind":"named","type":13}],"result":{"kind":"primitive","name":"Bool"}});
+const x91 = rt.native(91, {"parameters":[{"kind":"named","type":30},{"kind":"function","reachesDisposable":true,"parameters":[],"result":{"kind":"primitive","name":"Unit"}}],"result":{"kind":"primitive","name":"Unit"}});
+const x93 = rt.native(93, {"parameters":[{"kind":"function","reachesDisposable":true,"parameters":[],"result":{"kind":"primitive","name":"Unit"}}],"result":{"kind":"primitive","name":"Unit"}});
+const x95 = rt.native(95, {"parameters":[{"kind":"named","type":13},{"kind":"named","type":38},{"kind":"function","reachesDisposable":true,"parameters":[{"kind":"primitive","name":"Int"}],"result":{"kind":"primitive","name":"Unit"}},{"kind":"function","reachesDisposable":true,"parameters":[],"result":{"kind":"primitive","name":"Unit"}}],"result":{"kind":"primitive","name":"Unit"}});
+const x99 = rt.sharedNative(99, {"parameters":[{"type":{"kind":"slot","slot":0}},{"type":{"kind":"primitive","name":"Int"}}],"result":{"kind":"slot","slot":1}}, (cl, slot) => D[cl.dictionary][slot]);
+const x100 = rt.native(100, {"parameters":[],"result":{"kind":"primitive","name":"String"}});
+const x101 = rt.native(101, {"parameters":[{"kind":"named","type":30}],"result":{"kind":"primitive","name":"Unit"}});
+function f0(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+    r1 = f18(r0, undefined, undefined, undefined);
+    return r1;
+}
+function f3(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0;
+    r0 = start(63, [], undefined);
+    return r0;
+}
+function f4(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8;
+  try {
+    r2 = "/pkg/main.twice(Int, Int) argument 1";
+    r3 = f70(r0, r2);
+    r4 = f107(r3);
+    r5 = "/pkg/main.twice(Int, Int) argument 2";
+    r6 = f70(r1, r5);
+    r7 = f107(r6);
+    r8 = f78(r4, r7);
+    letGo(r3, r6); return r8;
+  } catch (error) { unwound(error, r3, r6); throw error; }
+}
+function f5(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5;
+  try {
+    r1 = "side";
+    r2 = r0.fields[0];
+    r3 = f11(r2);
+    r4 = mapOf([[r1, r3]]);
+    r5 = variant(54, 6, [r4]);
+    return r5;
+  } catch (error) { unwound(error, r3); throw error; }
+}
+function f6(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2;
+    r2 = callValue1(r0, r1);
+    return r2;
+}
+function f7(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0 = cl.captures[0], r1, r2;
+    r1 = r0; hold(r1);
+    r2 = null;
+    letGo(r1); return r2;
+}
+function f8(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0, r1, r2;
+    r0 = array([]);
+    r1 = struct(44, [r0]);
+    r2 = cell(r1, true, false);
+    return r2;
+}
+function f9(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8, r9;
+  try {
+    r1 = array([]);
+    r2 = f58(r0, I[31]);
+    for (;;) {
+      if (--fuel.left < 0) fuel.ranOut(); r3 = callValue0(r2);
+      if ((r3.variant === 0)) {
+        r4 = r3.fields[0];
+        r5 = r4;
+        r6 = f11(r5);
+        r1 = append(r1, r6); r6 = undefined;
+        r3 = letGo(r3);
+        
+      } else {
+        r7 = r1; hold(r7);
+        letGo(r1, r2, r3);
+        r8 = r7; hold(r8);
+        r9 = variant(54, 5, [r8]);
+        letGo(r7); return r9;
+      }
+    }
+  } catch (error) { unwound(error, r1, r2, r3, r6); throw error; }
+}
+function f10(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4;
+  try {
+    r1 = "/pkg/main.area(/pkg/main.Rect) argument 1";
+    r2 = f92(r0, r1);
+    r3 = f108(r2);
+    r4 = f47(r3);
+    letGo(r2, r3); return r4;
+  } catch (error) { unwound(error, r2, r3); throw error; }
+}
+function f11(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7;
+  try {
+      r1 = x83(r0, I[12]);
+      r2 = x13(r1, I[40]);
+      r3 = 1n;
+      r4 = equal(r2, r3);
+      if (r4) {
+        r5 = 0n;
+        r6 = x99(r1, r5, I[50]);
+        letGo(r1);
+        
+      } else {
+        r1 = letGo(r1);
+        r7 = f54(r0);
+        r6 = x1(r0, r7, I[9]);
+        letGo(r7);
+      }
+    return r6;
+  } catch (error) { unwound(error, r1, r7); throw error; }
+}
+function f12(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6;
+  try {
+    r1 = load("cell", r0, []);
+    r2 = r1.fields[0];
+    r3 = r2; hold(r3);
+    r4 = array([]);
+    storeCell(r0, [{ kind: 'field', index: 0 }], r4, true); r4 = undefined;
+    r5 = 0n;
+    r6 = x99(r3, r5, I[47]);
+    letGo(r3);
+    return r6;
+  } catch (error) { unwound(error, r3, r4); throw error; }
+}
+function f14(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18;
+  try {
+      r2 = f56(r0, r1);
+      if ((r2.variant === 0)) {
+        r6 = r2.fields[0];
+        r7 = "side";
+        r8 = f55(r1, r7);
+        r9 = f94(r6, r7, r1);
+        if ((r9.variant === 0)) {
+          r12 = r9.fields[0];
+          r13 = f70(r12, r8);
+          if ((r13.variant === 0)) {
+            r16 = r13.fields[0];
+            r17 = r16; hold(r17);
+            r18 = struct(1, [r17]);
+            r5 = variant(20, 0, [r18]);
+          } else {
+            r14 = r13.fields[0];
+            r15 = r14; hold(r15);
+            r5 = variant(20, 1, [r15]);
+            
+          }
+        } else {
+          r10 = r9.fields[0];
+          r11 = r10; hold(r11);
+          r5 = variant(20, 1, [r11]);
+          
+        }
+      } else {
+        r3 = r2.fields[0];
+        r4 = r3; hold(r4);
+        r5 = variant(20, 1, [r4]);
+        
+      }
+    letGo(r2, r9, r13); return r5;
+  } catch (error) { unwound(error, r2, r9); throw error; }
+}
+function f15(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+  const d = D[cl.dictionary];
+    r1 = callValue1(d[0], r0);
+    return r1;
+}
+function f17(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0 = cl.captures[0], r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13;
+  try {
+    r1 = load("cell", r0, []);
+    r2 = r1.fields[3];
+    r3 = r2; hold(r3);
+    r4 = f97(r0);
+    r5 = f58(r3, I[30]);
+    for (;;) {
+      if (--fuel.left < 0) fuel.ranOut(); r6 = callValue0(r5);
+      if ((r6.variant === 0)) {
+        r7 = r6.fields[0];
+        r8 = r7; hold(r8);
+        r9 = load("cell", r8, []);
+        r10 = r9.fields[1];
+        r11 = r10; hold(r11);
+        r12 = f102(r11, undefined);
+        r11 = letGo(r11);
+        r8 = letGo(r8);
+        r6 = letGo(r6);
+        
+      } else {
+        letGo(r5, r6);
+        r13 = null;
+        letGo(r3); return r13;
+      }
+    }
+  } catch (error) { unwound(error, r3, r5, r6, r8, r11); throw error; }
+}
+function f18(r0, r1, r2, r3, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15;
+  try {
+    b5: {
+      b4: {
+        if (r1 !== undefined) { break b4; }
+        r4 = variant(33, 0, []);
+        r5 = r4;
+        break b5;
+      }
+      r5 = r1; hold(r5);
+    }
+    b10: {
+      b9: {
+        if (r2 !== undefined) { break b9; }
+        r6 = false;
+        r7 = r6;
+        break b10;
+      }
+      r7 = r2;
+    }
+    b15: {
+      b14: {
+        if (r3 !== undefined) { break b14; }
+        r8 = array([]);
+        r9 = r8;
+        break b15;
+      }
+      r9 = r3; hold(r9);
+    }
+    r10 = r0;
+    r11 = r9; hold(r11);
+    r12 = r5; hold(r12);
+    r13 = r7;
+    r14 = struct(41, [r10, r11, r12, r13]);
+    r15 = cell(r14, true, true, 37);
+    letGo(r5, r9); return r15;
+  } catch (error) { unwound(error, r5); throw error; }
+}
+function f19(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8, r9;
+  try {
+    r1 = load("cell", r0, []);
+    r2 = r1.fields[0];
+    r3 = cloned(r2);
+    r4 = f58(r3, I[32]);
+    r3 = letGo(r3);
+    for (;;) {
+      if (--fuel.left < 0) fuel.ranOut(); r5 = callValue0(r4);
+      if ((r5.variant === 0)) {
+        r6 = r5.fields[0];
+        r7 = r6; hold(r7);
+        r8 = callValue0(r7);
+        r7 = letGo(r7);
+        r5 = letGo(r5);
+        
+      } else {
+        letGo(r4, r5);
+        r9 = null;
+        return r9;
+      }
+    }
+  } catch (error) { unwound(error, r3, r4, r5, r7); throw error; }
+}
+function f20(frame) {
+  if (--fuel.left < 0) fuel.ranOut();
+  const cl = frame.closure;
+  let [r0, r1, r2] = frame.registers;
+  let pc = frame.parkedAt === undefined ? 0 : 3 + frame.parkedAt;
+  for (;;) switch (pc) {
+  case 0:
+    r1 = 1n;
+    r2 = r0 + r1;
+    if (frame.stopping) { return STOPPED; } return r2;
+  }
+}
+function f21(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15;
+  try {
+      r2 = load("cell", r0, []);
+      r3 = r2.fields[1];
+      r4 = r3; hold(r4);
+      r5 = load("cell", r4, []);
+      r6 = r5.fields[3];
+      if ((r6.variant === 0)) {
+        r7 = true;
+        
+      } else {
+        r7 = false;
+      }
+      r8 = !r7;
+      if (r8) {
+        r9 = false;
+        
+      } else {
+        r10 = variant(35, 1, [], false);
+        storeCell(r4, [{ kind: 'field', index: 3 }], r10, false);
+        r11 = load("cell", r0, []);
+        r12 = r11.fields[0];
+        r13 = r12; hold(r13);
+        r14 = callValue(r13, [r1], [0]);
+        if (r14) {
+          r9 = true;
+          
+        } else {
+          r15 = variant(35, 4, [], false);
+          storeCell(r4, [{ kind: 'field', index: 3 }], r15, false);
+          r9 = false;
+        }
+      }
+    letGo(r4, r13); return r9;
+  } catch (error) { unwound(error, r4, r13); throw error; }
+}
+function f22(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+  try {
+    r2 = x40(r0, I[16]);
+    r3 = load("cell", r0, []);
+    r4 = r3.fields[0];
+    r5 = r4;
+    r6 = variant(32, 0, [r2, r5]);
+    r7 = f29(r6, undefined, undefined, undefined);
+    r6 = letGo(r6);
+    r8 = x40(r7, I[15]);
+    r9 = closure(26, [r8]);
+    r10 = reference("cell", r0, [{ kind: 'field', index: 1 }]);
+    r11 = x64(r10, r9, I[52]);
+    letGo(r9);
+    r12 = r7; hold(r12);
+    letGo(r7); return r12;
+  } catch (error) { unwound(error, r6, r7, r9); throw error; }
+}
+function f23(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+    r1 = f105(r0);
+    return r1;
+}
+function f24(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7;
+      r2 = x16(r0, r1);
+      r3 = 1n;
+      r4 = -r3;
+      r5 = equal(r2, r4);
+      if (r5) {
+        r6 = variant(54, 3, []);
+        
+      } else {
+        r7 = x44(r0, r2);
+        r6 = r7;
+      }
+    return r6;
+}
+function f25(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4;
+  try {
+    r1 = load("cell", r0, []);
+    r2 = r1.fields[1];
+    r3 = r2; hold(r3);
+    r4 = f48(r3);
+    letGo(r3); return r4;
+  } catch (error) { unwound(error, r3); throw error; }
+}
+function f26(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1 = cl.captures[0], r2, r3, r4, r5, r6;
+  try {
+    b7: {
+      b6: {
+        r2 = f38(r1, I[26]);
+        if (!(r2.variant === 0)) { break b6; }
+        r3 = r2.fields[0];
+        r4 = r3; hold(r4);
+        r5 = true;
+        break b7;
+      }
+      r5 = false;
+    }
+      if (r5) {
+        letGo(r2);
+        r6 = f102(r4, r0);
+        letGo(r4);
+        
+      } else {
+        letGo(r4, r2);
+        r6 = null;
+      }
+    return r6;
+  } catch (error) { unwound(error, r4); throw error; }
+}
+function f27(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2;
+    r2 = r0 + r1;
+    return r2;
+}
+function f28(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1 = cl.captures[0], r2 = cl.captures[1], r3 = cl.captures[2], r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14;
+  try {
+    b7: {
+      b6: {
+        r4 = f32(r1);
+        if (!(r4.variant === 0)) { break b6; }
+        r5 = r4.fields[0];
+        r6 = r5; hold(r6);
+        r7 = true;
+        break b7;
+      }
+      r7 = false;
+    }
+    b27: {
+        if (r7) {
+            letGo(r4);
+            r8 = load("cell", r6, []);
+            r9 = r8.fields[2];
+            if ((r9.variant === 0)) {
+              r10 = true;
+              
+            } else {
+              r10 = false;
+            }
+          if (r10) {
+            r11 = array([r0]);
+            storeCell(r2, [{ kind: 'field', index: 0 }], r11, true); r11 = undefined;
+            r12 = f57(r6, r3);
+            r13 = true;
+            break b27;
+          } else {
+            r14 = null;
+            r6 = letGo(r6);
+            
+          }
+        } else {
+          r6 = letGo(r6, r4);
+          r14 = null;
+        }
+      r13 = false;
+    }
+    letGo(r6); return r13;
+  } catch (error) { unwound(error, r6, r11); throw error; }
+}
+function f29(r0, r1, r2, r3, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15;
+    b5: {
+      b4: {
+        if (r1 !== undefined) { break b4; }
+        r4 = variant(35, 0, [], false);
+        r5 = r4;
+        break b5;
+      }
+      r5 = r1;
+    }
+    b10: {
+      b9: {
+        if (r2 !== undefined) { break b9; }
+        r6 = array([]);
+        r7 = r6;
+        break b10;
+      }
+      r7 = r2; hold(r7);
+    }
+    b15: {
+      b14: {
+        if (r3 !== undefined) { break b14; }
+        r8 = false;
+        r9 = r8;
+        break b15;
+      }
+      r9 = r3;
+    }
+    r10 = r7; hold(r10);
+    r11 = r0; hold(r11);
+    r12 = r9;
+    r13 = r5;
+    r14 = struct(42, [r10, r11, r12, r13]);
+    r15 = cell(r14, true, true, 34);
+    letGo(r7); return r15;
+}
+function f30(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2;
+    r1 = 3n;
+    r2 = r0 + r1;
+    return r2;
+}
+function f31(r0, r1, r2, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r3, r4, r5, r6, r7, r8, r9;
+  const d = D[cl.dictionary];
+    r3 = "expected ";
+    r4 = concat(r3, r2);
+    r5 = ", found ";
+    r6 = concat(r4, r5);
+    r7 = f60(r0);
+    r8 = concat(r6, r7);
+    r9 = f103(r1, r8, d[0]);
+    return r9;
+}
+function f32(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+    r1 = f38(r0, I[27]);
+    return r1;
+}
+function f33(r0, r1, r2, r3, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17;
+  try {
+    b5: {
+      b4: {
+        if (r0 !== undefined) { break b4; }
+        r4 = array([]);
+        r5 = r4;
+        break b5;
+      }
+      r5 = r0; hold(r5);
+    }
+    b10: {
+      b9: {
+        if (r1 !== undefined) { break b9; }
+        r6 = false;
+        r7 = r6;
+        break b10;
+      }
+      r7 = r1;
+    }
+    b15: {
+      b14: {
+        if (r2 !== undefined) { break b14; }
+        r8 = array([]);
+        r9 = r8;
+        break b15;
+      }
+      r9 = r2; hold(r9);
+    }
+    b20: {
+      b19: {
+        if (r3 !== undefined) { break b19; }
+        r10 = array([]);
+        r11 = r10;
+        break b20;
+      }
+      r11 = r3; hold(r11);
+    }
+    r12 = r9; hold(r12);
+    r13 = r11; hold(r13);
+    r14 = r7;
+    r15 = r5; hold(r15);
+    r16 = struct(40, [r12, r13, r14, r15]);
+    r17 = cell(r16, true, true);
+    letGo(r5, r9, r11); return r17;
+  } catch (error) { unwound(error, r5, r9); throw error; }
+}
+function f34(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23;
+  try {
+    b6: {
+      b5: {
+        if (!(r1.variant === 1)) { break b5; }
+        r2 = r1.fields[0];
+        r3 = r2;
+        r4 = true;
+        break b6;
+      }
+      r4 = false;
+    }
+      if (r4) {
+        r5 = variant(49, 0, [r3]);
+        
+      } else {
+        r5 = variant(49, 1, []);
+      }
+    r6 = 0n;
+    r7 = variant(49, 0, [r6]);
+    r8 = x13(r0, I[39]);
+    r9 = variant(17, 1, [r8]);
+    r10 = 1n;
+    r11 = struct(16, [r9, r7, r10]); r7 = undefined;
+    r12 = f82(r11);
+    r11 = letGo(r11);
+    for (;;) {
+      if (--fuel.left < 0) fuel.ranOut(); r13 = callValue0(r12);
+      if ((r13.variant === 0)) {
+          r14 = r13.fields[0];
+          r15 = r14;
+          r16 = r15;
+          r17 = variant(49, 0, [r16]);
+          r18 = equal(r17, r5);
+          r19 = !r18;
+          if (r19) {
+            letGo(r17);
+            r20 = x99(r0, r15, I[49]);
+            r21 = false;
+            r22 = callValue1(r20, r21);
+            r20 = letGo(r20);
+            
+          } else {
+            letGo(r17);
+            r22 = null;
+          }
+        r13 = letGo(r13);
+        
+      } else {
+        letGo(r5);
+        letGo(r12, r13);
+        r23 = null;
+        return r23;
+      }
+    }
+  } catch (error) { unwound(error, r5, r7, r11, r12, r13, r20); throw error; }
+}
+function f36(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1 = cl.captures[0], r2 = cl.captures[1], r3, r4;
+    r3 = r0 * r2;
+    r4 = r1 + r3;
+    return r4;
+}
+function f37(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+    r1 = null;
+    return r1;
+}
+function f38(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3;
+  const d = D[cl.dictionary];
+      r1 = x35(r0, d[0]);
+      if (r1) {
+        r2 = x68(r0, d[1]);
+        r3 = variant(d[2], 0, [r2]);
+        
+      } else {
+        r3 = variant(d[2], 1, []);
+      }
+    return r3;
+}
+function f39(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8, r9, r10;
+  try {
+    b7: {
+      b6: {
+        r1 = f98(r0);
+        if (!(r1.variant === 0)) { break b6; }
+        r2 = r1.fields[0];
+        r3 = r2; hold(r3);
+        r4 = true;
+        break b7;
+      }
+      r4 = false;
+    }
+      if (r4) {
+        b20: {
+          letGo(r1);
+          r5 = load("cell", r3, []);
+          r6 = r5.fields[3];
+          r7 = !r6;
+          r8 = r7;
+          if (r7) { break b20; }
+          r9 = load("cell", r3, []);
+          r10 = r9.fields[2];
+          if ((r10.variant === 0)) {
+            r8 = true;
+            
+          } else {
+            r8 = false;
+          }
+        }
+        letGo(r3);
+        
+      } else {
+        letGo(r3, r1);
+        r8 = false;
+      }
+    return r8;
+  } catch (error) { unwound(error, r3); throw error; }
+}
+function f42(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2;
+    r1 = "json";
+    r2 = f84(r0, r1, undefined);
+    return r2;
+}
+function f43(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5;
+    b8: {
+      b7: {
+        r1 = true;
+        storeCell(r0, [{ kind: 'field', index: 3 }], r1, false);
+        r2 = load("cell", r0, []);
+        r3 = r2.fields[2];
+        if (!(r3.variant === 1)) { break b7; }
+        r4 = true;
+        break b8;
+      }
+      r4 = false;
+    }
+      if (r4) {
+        r5 = f86(r0);
+        
+      } else {
+        r5 = null;
+      }
+    return r5;
+}
+function f45(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8;
+  const d = D[cl.dictionary];
+    r2 = 0n;
+    r3 = cell(r2, false, true);
+    r4 = r3; hold(r4);
+    r5 = r0; hold(r5);
+    r6 = r1; hold(r6);
+    r7 = closure(d[0].function, [r4, r5, r6], true, d[0].dictionary);
+    r8 = r7; hold(r8);
+    letGo(r1, r3, r7); return r8;
+}
+function f46(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6;
+  try {
+    r2 = f73(r0);
+    r3 = reference("cell", r2, [{ kind: 'field', index: 3 }]);
+    r4 = x64(r3, r1, I[51]);
+    r5 = f96(r2);
+    r6 = r2; hold(r6);
+    letGo(r2); return r6;
+  } catch (error) { unwound(error, r2); throw error; }
+}
+function f47(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3;
+    r1 = r0.fields[1];
+    r2 = r0.fields[0];
+    r3 = r1 * r2;
+    return r3;
+}
+function f48(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8, r9, r10;
+      r1 = load("cell", r0, []);
+      r2 = r1.fields[3];
+      if ((r2.variant === 0)) {
+        r3 = true;
+        
+      } else {
+        r3 = false;
+      }
+    b11: {
+      r4 = r3;
+      if (!r3) { break b11; }
+      r5 = load("cell", r0, []);
+      r6 = r5.fields[2];
+      r4 = !r6;
+    }
+    b14: {
+      r7 = r4;
+      if (!r4) { break b14; }
+      r7 = f39(r0);
+    }
+    if (r7) {
+      r8 = "A resolver was let go of unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn.";
+      r9 = x69(r8);
+      throw unreachableHere();
+    } else {
+      r10 = f102(r0, undefined);
+      return r10;
+    }
+}
+function f53(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0 = cl.captures[0], r1 = cl.captures[1], r2 = cl.captures[2], r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16;
+  const d = D[cl.dictionary];
+      r3 = load("cell", r0, []);
+      r4 = r3;
+      r5 = variant(49, 0, [r4]);
+      r6 = equal(r5, r1);
+      if (r6) {
+        letGo(r5);
+        r7 = variant(d[0], 1, []);
+        
+      } else {
+        letGo(r5);
+        r8 = load("cell", r0, []);
+        r9 = r8;
+        r10 = 1n;
+        r11 = r9 + r10;
+        storeCell(r0, [], r11, false);
+        r12 = load("cell", r0, []);
+        r13 = r12;
+        r14 = 1n;
+        r15 = r13 - r14;
+        r16 = callValue1(r2, r15);
+        r7 = variant(d[0], 0, [r16]);
+      }
+    return r7;
+}
+function f54(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2;
+    r1 = r0;
+    r2 = variant(54, 2, [r1]);
+    return r2;
+}
+function f55(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4;
+    r2 = ".";
+    r3 = concat(r0, r2);
+    r4 = concat(r3, r1);
+    return r4;
+}
+function f56(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8;
+  try {
+    b11: {
+      b5: {
+        if (!(r0.variant === 6)) { break b5; }
+        r2 = r0.fields[0];
+        r3 = r2; hold(r3);
+        r4 = variant(52, 0, [r3]);
+        break b11;
+      }
+      r5 = r0; hold(r5);
+      r6 = intoUnion(r5, {"kind":"members","variants":[0,1,2,3,4,5,null]}, 55);
+      r7 = intoUnion(r6, {"kind":"members","variants":[0,1,2,3,4,5]}, 54);
+      r8 = "an object";
+      r4 = f31(r7, r1, r8, I[6]);
+      letGo(r7);
+    }
+    return r4;
+  } catch (error) { unwound(error, r7); throw error; }
+}
+function f57(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8, r9, r10;
+  try {
+      r2 = r1;
+      r3 = variant(33, 1, [r2]);
+      storeCell(r0, [{ kind: 'field', index: 2 }], r3, true); r3 = undefined;
+      r4 = load("cell", r0, []);
+      r5 = r4.fields[0];
+      r6 = r5;
+      r7 = x41(r6, r1);
+      r8 = load("cell", r0, []);
+      r9 = r8.fields[3];
+      if (r9) {
+        r10 = f86(r0);
+        
+      } else {
+        r10 = null;
+      }
+    return r10;
+  } catch (error) { unwound(error, r3); throw error; }
+}
+function f58(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5;
+  const d = D[cl.dictionary];
+  try {
+    r1 = x13(r0, d[0]);
+    r2 = variant(49, 0, [r1]);
+    r3 = r0; hold(r3);
+    r4 = closure(d[1].function, [r3], true, d[1].dictionary);
+    { const h1 = r4; r4 = undefined; r5 = f45(r2, h1, d[2]); }
+    letGo(r2); return r5;
+  } catch (error) { unwound(error, r2, r4); throw error; }
+}
+function f59(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0, r1;
+    r0 = 1n;
+    r1 = struct(1, [r0]);
+    return r1;
+}
+function f60(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+    b22: {
+      b3: {
+        if (!(r0.variant === 3)) { break b3; }
+        r1 = "null";
+        break b22;
+      }
+      b6: {
+        if (!(r0.variant === 0)) { break b6; }
+        r1 = "a boolean";
+        break b22;
+      }
+      b9: {
+        if (!(r0.variant === 2)) { break b9; }
+        r1 = "an integer";
+        break b22;
+      }
+      b12: {
+        if (!(r0.variant === 1)) { break b12; }
+        r1 = "a number";
+        break b22;
+      }
+      b15: {
+        if (!(r0.variant === 4)) { break b15; }
+        r1 = "a string";
+        break b22;
+      }
+      b18: {
+        if (!(r0.variant === 5)) { break b18; }
+        r1 = "an array";
+        break b22;
+      }
+      b21: {
+        if (!(r0.variant === 6)) { break b21; }
+        r1 = "an object";
+        break b22;
+      }
+      throw unreachableHere();
+    }
+    return r1;
+}
+function f61(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0 = cl.captures[0], r1 = cl.captures[1], r2 = cl.captures[2], r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16;
+      r3 = load("cell", r0, []);
+      r4 = r3;
+      r5 = variant(49, 0, [r4]);
+      r6 = equal(r5, r1);
+      if (r6) {
+        letGo(r5);
+        r7 = variant(26, 1, []);
+        
+      } else {
+        letGo(r5);
+        r8 = load("cell", r0, []);
+        r9 = r8;
+        r10 = 1n;
+        r11 = r9 + r10;
+        storeCell(r0, [], r11, false);
+        r12 = load("cell", r0, []);
+        r13 = r12;
+        r14 = 1n;
+        r15 = r13 - r14;
+        r16 = callValue1(r2, r15);
+        r7 = variant(26, 0, [r16]);
+      }
+    return r7;
+}
+function f62(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5;
+  try {
+    b9: {
+      b8: {
+        r1 = load("cell", r0, []);
+        r2 = r1.fields[1];
+        if (!(r2.variant === 1)) { break b8; }
+        r3 = r2.fields[0];
+        r4 = r3; hold(r4);
+        r5 = f62(r4);
+        letGo(r4);
+        break b9;
+      }
+      r5 = r0; hold(r5);
+    }
+    return r5;
+  } catch (error) { unwound(error, r4); throw error; }
+}
+function f63(frame) {
+  if (--fuel.left < 0) fuel.ranOut();
+  const cl = frame.closure;
+  let [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40, r41] = frame.registers;
+  try {
+  let pc = frame.parkedAt === undefined ? 0 : 49 + frame.parkedAt;
+  for (;;) switch (pc) {
+  case 0:
+    r0 = closure(30, []);
+    r1 = closure(78, []);
+    r2 = 4n;
+    r3 = f78(r2, undefined);
+    r4 = 4n;
+    r5 = 3n;
+    r6 = f78(r4, r5);
+    r7 = 2n;
+    r8 = struct(1, [r7]);
+    r9 = f59();
+    r10 = array([r8, r9]); r8 = r9 = undefined;
+    r11 = f87(r10, I[1]);
+    r12 = 2n;
+    r13 = 3n;
+    r14 = struct(0, [r13, r12]);
+    r15 = array([r14]); r14 = undefined;
+    r16 = f87(r15, I[0]);
+    r17 = 1n;
+    r18 = f6(r0, r17);
+    r0 = letGo(r0);
+    r19 = closure(71, []);
+    r20 = 5n;
+    r21 = f6(r19, r20);
+    r22 = 6n;
+    r23 = 1n;
+    r24 = callValue2(r1, r22, r23);
+    r1 = letGo(r1);
+    r25 = 1n;
+    r26 = 2n;
+    r27 = struct(0, [r26, r25]);
+    r28 = variant(39, 0, [r27]); r27 = undefined;
+    r29 = f23(r28);
+    r30 = 7n;
+    r31 = start(20, [r30], undefined);
+    r32 = frame.execution;
+    r33 = f0(r32);
+    r34 = f8();
+    r35 = 0n;
+    r36 = f81(r33, r35, r34);
+    r37 = f106(r31, r36);
+    r36 = letGo(r36);
+    r38 = f43(r33);
+    if (frame.stopping) { pc = 47; continue; } frame.parkedAt = 42; frame.registers = [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40, r41]; return PARKED;
+  case 91:
+    r39 = frame.decision; frame.decision = undefined; if (r39 === STOP) { pc = 47; continue; }
+    r40 = f12(r34);
+    r33 = letGo(r33);
+    r41 = array([r3, r6, r11, r16, r18, r21, r24, r29, r40]);
+    if (frame.stopping) { letGo(r10, r15, r19, r28, r31, r41); return STOPPED; } letGo(r10, r15, r19, r28, r31); return r41;
+  case 47:
+    letGo(r10, r15, r19, r28, r31, r33);
+    return STOPPED;
+  }
+  } catch (error) { unwound(error, r0, r1, r8, r9, r10, r14, r15, r19, r28, r31, r33, r36); throw error; }
+}
+function f65(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1 = cl.captures[0], r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+  try {
+    r2 = load("cell", r1, []);
+    r3 = r2.fields[3];
+    r4 = cloned(r3);
+    r5 = f97(r1);
+    r6 = f58(r4, I[30]);
+    for (;;) {
+      if (--fuel.left < 0) fuel.ranOut(); r7 = callValue0(r6);
+      if ((r7.variant === 0)) {
+        r8 = r7.fields[0];
+        r9 = r8; hold(r9);
+        r10 = r0;
+        r11 = f21(r9, r10);
+        r9 = letGo(r9);
+        r7 = letGo(r7);
+        
+      } else {
+        letGo(r6, r7);
+        r12 = null;
+        letGo(r4); return r12;
+      }
+    }
+  } catch (error) { unwound(error, r4, r6, r7, r9); throw error; }
+}
+function f66(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7;
+  const d = D[cl.dictionary];
+  try {
+      r1 = x83(r0, d[0]);
+      r2 = x13(r1, I[40]);
+      r3 = 1n;
+      r4 = equal(r2, r3);
+      if (r4) {
+        r5 = 0n;
+        r6 = x99(r1, r5, I[50]);
+        letGo(r1);
+        
+      } else {
+        r1 = letGo(r1);
+        r7 = callValue1(d[1], r0);
+        r6 = x1(r0, r7, d[2]);
+        letGo(r7);
+      }
+    return r6;
+  } catch (error) { unwound(error, r1, r7); throw error; }
+}
+function f67(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1 = cl.captures[0], r2;
+  const d = D[cl.dictionary];
+    r2 = x99(r1, r0, d[0]);
+    return r2;
+}
+function f70(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8;
+  try {
+    b11: {
+      b5: {
+        if (!(r0.variant === 2)) { break b5; }
+        r2 = r0.fields[0];
+        r3 = r2;
+        r4 = variant(21, 0, [r3]);
+        break b11;
+      }
+      r5 = r0; hold(r5);
+      r6 = intoUnion(r5, {"kind":"members","variants":[0,1,null,2,3,4,5]}, 56);
+      r7 = intoUnion(r6, {"kind":"members","variants":[0,1,3,4,5,6]}, 54);
+      r8 = "an integer";
+      r4 = f31(r7, r1, r8, I[5]);
+      letGo(r7);
+    }
+    return r4;
+  } catch (error) { unwound(error, r7); throw error; }
+}
+function f71(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+    r1 = f78(r0, undefined);
+    return r1;
+}
+function f72(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3;
+    r1 = r0.fields[0];
+    r2 = r0.fields[0];
+    r3 = r1 * r2;
+    return r3;
+}
+function f73(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12;
+  try {
+      r1 = x88(r0);
+      r2 = x13(r1, I[36]);
+      r3 = 1n;
+      r4 = equal(r2, r3);
+      if (r4) {
+        r5 = 0n;
+        r6 = x99(r1, r5, I[46]);
+        
+      } else {
+        r7 = f33(undefined, undefined, undefined, undefined);
+        r8 = r7; hold(r8);
+        r9 = closure(65, [r8]);
+        r10 = r7; hold(r10);
+        r11 = closure(17, [r10]);
+        r12 = x95(r0, r7, r9, r11);
+        r6 = r7; hold(r6);
+      }
+    letGo(r1, r7, r9, r11); return r6;
+  } catch (error) { unwound(error, r1, r7, r9, r11); throw error; }
+}
+function f74(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2;
+      if ((r0.variant === 0)) {
+        r1 = true;
+        
+      } else {
+        r1 = false;
+      }
+    b10: {
+      r2 = r1;
+      if (r1) { break b10; }
+      b9: {
+        if (!(r0.variant === 4)) { break b9; }
+        r2 = true;
+        break b10;
+      }
+      r2 = false;
+    }
+    return r2;
+}
+function f75(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4;
+  try {
+    r1 = "/pkg/main.area(/pkg/main.Square) argument 1";
+    r2 = f14(r0, r1);
+    r3 = f108(r2);
+    r4 = f72(r3);
+    letGo(r2, r3); return r4;
+  } catch (error) { unwound(error, r2, r3); throw error; }
+}
+function f76(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6;
+      r1 = true;
+      storeCell(r0, [{ kind: 'field', index: 2 }], r1, false);
+      r2 = load("cell", r0, []);
+      r3 = r2.fields[1];
+      if ((r3.variant === 0)) {
+        r4 = r3.fields[1];
+        r5 = r4;
+        r6 = variant(45, 0, [r5]);
+        
+      } else {
+        r6 = variant(45, 1, []);
+      }
+    return r6;
+}
+function f78(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4;
+    b5: {
+      b4: {
+        if (r1 !== undefined) { break b4; }
+        r2 = 2n;
+        r3 = r2;
+        break b5;
+      }
+      r3 = r1;
+    }
+    r4 = r0 * r3;
+    return r4;
+}
+function f79(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8;
+  const d = D[cl.dictionary];
+  try {
+    r2 = array([]);
+    r3 = f58(r0, d[0]);
+    for (;;) {
+      if (--fuel.left < 0) fuel.ranOut(); r4 = callValue0(r3);
+      if ((r4.variant === 0)) {
+        r5 = r4.fields[0];
+        r6 = r5; hold(r6);
+        r7 = callValue1(r1, r6);
+        r6 = letGo(r6);
+        r2 = append(r2, r7);
+        r4 = letGo(r4);
+        
+      } else {
+        r8 = r2; hold(r8);
+        letGo(r2, r3, r4); return r8;
+      }
+    }
+  } catch (error) { unwound(error, r2, r3, r4, r6); throw error; }
+}
+function f80(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0;
+    r0 = f59();
+    return r0;
+}
+function f81(r0, r1, r2, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r3, r4, r5, r6, r7, r8, r9;
+  try {
+    r3 = x40(r0, I[16]);
+    r4 = r2;
+    r5 = r1;
+    r6 = closure(28, [r3, r4, r5]);
+    r7 = f22(r0, r1);
+    r8 = struct(43, [r6, r7]);
+    r9 = cell(r8, true, true, 18);
+    return r9;
+  } catch (error) { unwound(error, r6); throw error; }
+}
+function f82(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18;
+  try {
+      r1 = r0.fields[2];
+      r2 = r1;
+      r3 = r0.fields[0];
+      if ((r3.variant === 0)) {
+        r4 = x77(r0);
+        r5 = variant(49, 1, []);
+        r6 = tuple([r4, r5]);
+        
+      } else {
+        r7 = x52(r0);
+        r8 = r7.elements[0];
+        r9 = r8;
+        r10 = r7.elements[1];
+        r11 = r10;
+        letGo(r7);
+        r12 = variant(49, 0, [r11]);
+        r6 = tuple([r9, r12]);
+      }
+    r13 = r6.elements[0];
+    r14 = r13;
+    r15 = r6.elements[1];
+    r16 = r15; hold(r16);
+    letGo(r6);
+    r17 = closure(36, [r14, r2]);
+    { const h1 = r17; r17 = undefined; r18 = f45(r16, h1, I[20]); }
+    letGo(r16);
+    return r18;
+  } catch (error) { unwound(error, r16, r17); throw error; }
+}
+function f84(r0, r1, r2, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r3, r4, r5, r6, r7, r8;
+    b5: {
+      b4: {
+        if (r2 !== undefined) { break b4; }
+        r3 = x100();
+        r4 = r3;
+        break b5;
+      }
+      r4 = r2;
+    }
+    r5 = r1;
+    r6 = r0;
+    r7 = r4;
+    r8 = struct(11, [r5, r6, r7]);
+    return r8;
+}
+function f85(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11;
+  try {
+    r1 = load("cell", r0, []);
+    r2 = r1.fields[1];
+    r3 = cloned(r2);
+    r4 = load("cell", r0, []);
+    r5 = r4.fields[2];
+    r6 = r5; hold(r6);
+    r7 = f34(r3, r6);
+    r6 = letGo(r6);
+    r3 = letGo(r3);
+    r8 = load("cell", r0, []);
+    r9 = r8.fields[0];
+    r10 = r9;
+    r11 = x101(r10);
+    return r11;
+  } catch (error) { unwound(error, r3, r6); throw error; }
+}
+function f86(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8;
+  try {
+    r1 = load("cell", r0, []);
+    r2 = r1.fields[1];
+    r3 = cloned(r2);
+    r4 = array([]);
+    storeCell(r0, [{ kind: 'field', index: 1 }], r4, true); r4 = undefined;
+    r5 = load("cell", r0, []);
+    r6 = r5.fields[2];
+    r7 = r6; hold(r7);
+    r8 = f34(r3, r7);
+    letGo(r7);
+    letGo(r3); return r8;
+  } catch (error) { unwound(error, r3, r4, r7); throw error; }
+}
+function f87(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5;
+  const d = D[cl.dictionary];
+  try {
+    r1 = closure(15, [], true, d[0].dictionary);
+    r2 = f79(r0, r1, d[1]);
+    r3 = 0n;
+    r4 = closure(27, []);
+    r5 = f109(r2, r3, r4);
+    letGo(r1, r2, r4); return r5;
+  } catch (error) { unwound(error, r1, r2, r4); throw error; }
+}
+function f89(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1 = cl.captures[0], r2;
+    r2 = x99(r1, r0, I[47]);
+    return r2;
+}
+function f92(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29;
+  try {
+      r2 = f56(r0, r1);
+      if ((r2.variant === 0)) {
+        r6 = r2.fields[0];
+        r7 = "h";
+        r8 = f55(r1, r7);
+        r9 = f94(r6, r7, r1);
+        if ((r9.variant === 0)) {
+          r12 = r9.fields[0];
+          r13 = f70(r12, r8);
+          if ((r13.variant === 0)) {
+            r16 = r13.fields[0];
+            r17 = "w";
+            r18 = f55(r1, r17);
+            r19 = f94(r6, r17, r1);
+            if ((r19.variant === 0)) {
+              r22 = r19.fields[0];
+              r23 = f70(r22, r18);
+              if ((r23.variant === 0)) {
+                r26 = r23.fields[0];
+                r27 = r16; hold(r27);
+                r28 = r26; hold(r28);
+                r29 = struct(0, [r27, r28]);
+                r5 = variant(19, 0, [r29]);
+              } else {
+                r24 = r23.fields[0];
+                r25 = r24; hold(r25);
+                r5 = variant(19, 1, [r25]);
+                
+              }
+            } else {
+              r20 = r19.fields[0];
+              r21 = r20; hold(r21);
+              r5 = variant(19, 1, [r21]);
+              
+            }
+          } else {
+            r14 = r13.fields[0];
+            r15 = r14; hold(r15);
+            r5 = variant(19, 1, [r15]);
+            
+          }
+        } else {
+          r10 = r9.fields[0];
+          r11 = r10; hold(r11);
+          r5 = variant(19, 1, [r11]);
+          
+        }
+      } else {
+        r3 = r2.fields[0];
+        r4 = r3; hold(r4);
+        r5 = variant(19, 1, [r4]);
+        
+      }
+    letGo(r2, r9, r13, r19, r23); return r5;
+  } catch (error) { unwound(error, r2, r9, r13, r19); throw error; }
+}
+function f94(r0, r1, r2, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r3, r4, r5, r6, r7;
+      r3 = x51(r0, r1);
+      if (r3) {
+        r4 = f24(r0, r1);
+        r5 = variant(53, 0, [r4]);
+        
+      } else {
+        r6 = f55(r2, r1);
+        r7 = "missing";
+        r5 = f103(r6, r7, I[4]);
+      }
+    return r5;
+}
+function f96(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40;
+  try {
+    r1 = false;
+    r2 = load("cell", r0, []);
+    r3 = r2.fields[3];
+    r4 = r3; hold(r4);
+    r5 = x13(r4, I[35]);
+    r4 = letGo(r4);
+    for (;;) {
+      if (--fuel.left < 0) fuel.ranOut(); r6 = 0n;
+      r7 = (r5 < r6 ? -1n : r5 > r6 ? 1n : 0n);
+      r8 = r7 > 0n;
+      if (r8) {
+        b63: {
+          r9 = 1n;
+          r5 = r5 - r9;
+          r10 = load("cell", r0, []);
+          r11 = r10.fields[3];
+          r12 = r11; hold(r12);
+          r13 = x99(r12, r5, I[45]);
+          r12 = letGo(r12);
+          r14 = load("cell", r13, []);
+          r15 = r14.fields[1];
+          r16 = r15; hold(r16);
+          r17 = f104(r16);
+          if ((r17.variant === 0)) {
+            r16 = letGo(r16);
+            r1 = true;
+            r18 = null;
+            
+          } else {
+            b32: {
+              if (!(r17.variant === 3)) { break b32; }
+              r16 = letGo(r16);
+              r19 = true;
+              storeCell(r0, [{ kind: 'field', index: 2 }], r19, false);
+              r18 = null;
+              break b63;
+            }
+            b49: {
+              if (!(r17.variant === 1)) { break b49; }
+              r16 = letGo(r16);
+              r20 = true;
+              storeCell(r0, [{ kind: 'field', index: 2 }], r20, false);
+              r21 = array([]);
+              r22 = r5;
+              r23 = variant(49, 0, [r22]);
+              r24 = 1n;
+              r25 = r5 + r24;
+              r26 = variant(17, 1, [r25]);
+              r27 = 1n;
+              r28 = struct(16, [r26, r23, r27]); r23 = undefined;
+              r29 = reference("cell", r0, [{ kind: 'field', index: 3 }]);
+              r30 = x2(r29, r28, r21);
+              r21 = r28 = letGo(r21, r28);
+              r18 = null;
+              break b63;
+            }
+            b65: {
+              if (!(r17.variant === 2)) { break b65; }
+              r16 = letGo(r16);
+              r31 = array([]);
+              r32 = r5;
+              r33 = variant(49, 0, [r32]);
+              r34 = 1n;
+              r35 = r5 + r34;
+              r36 = variant(17, 1, [r35]);
+              r37 = 1n;
+              r38 = struct(16, [r36, r33, r37]); r33 = undefined;
+              r39 = reference("cell", r0, [{ kind: 'field', index: 3 }]);
+              r40 = x2(r39, r38, r31);
+              r31 = r38 = letGo(r31, r38);
+              r18 = null;
+              break b63;
+            }
+            throw unreachableHere();
+          }
+        }
+        r13 = letGo(r13);
+        
+      } else {
+        return r1;
+      }
+    }
+  } catch (error) { unwound(error, r4, r12, r13, r16, r21, r23, r28, r31, r33, r38); throw error; }
+}
+function f97(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4;
+  try {
+    r1 = array([]);
+    storeCell(r0, [{ kind: 'field', index: 3 }], r1, true); r1 = undefined;
+    r2 = array([]);
+    storeCell(r0, [{ kind: 'field', index: 0 }], r2, true); r2 = undefined;
+    r3 = array([]);
+    storeCell(r0, [{ kind: 'field', index: 1 }], r3, true);
+    r4 = null;
+    return r4;
+  } catch (error) { unwound(error, r1, r2, r3); throw error; }
+}
+function f98(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5;
+      r1 = load("cell", r0, []);
+      r2 = r1.fields[1];
+      if ((r2.variant === 0)) {
+        r3 = r2.fields[0];
+        r4 = r3;
+        r5 = f32(r4);
+        
+      } else {
+        r5 = variant(48, 1, []);
+      }
+    return r5;
+}
+function f102(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18;
+  try {
+    b5: {
+      b4: {
+        if (r1 !== undefined) { break b4; }
+        r2 = false;
+        r3 = r2;
+        break b5;
+      }
+      r3 = r1;
+    }
+    b34: {
+      r4 = load("cell", r0, []);
+      r5 = r4.fields[3];
+      r6 = r5;
+      r7 = f74(r6);
+      if (r7) {
+          if (r3) {
+            r8 = variant(35, 3, [], false);
+            
+          } else {
+            r8 = variant(35, 2, [], false);
+          }
+        storeCell(r0, [{ kind: 'field', index: 3 }], r8, false);
+        r9 = load("cell", r0, []);
+        r10 = r9.fields[0];
+        r11 = r10; hold(r11);
+        r12 = array([]);
+        storeCell(r0, [{ kind: 'field', index: 0 }], r12, true); r12 = undefined;
+        r13 = f58(r11, I[32]);
+        for (;;) {
+          if (--fuel.left < 0) fuel.ranOut(); r14 = callValue0(r13);
+          if ((r14.variant === 0)) {
+            r15 = r14.fields[0];
+            r16 = r15; hold(r16);
+            r17 = x93(r16);
+            r16 = letGo(r16);
+            r14 = letGo(r14);
+            
+          } else {
+            letGo(r13, r14);
+            r18 = null;
+            letGo(r11);
+            break b34;
+          }
+        }
+      } else {
+        r18 = null;
+      }
+    }
+    return r18;
+  } catch (error) { unwound(error, r11, r12, r13, r14, r16); throw error; }
+}
+function f103(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6;
+  const d = D[cl.dictionary];
+    r2 = ": ";
+    r3 = concat(r0, r2);
+    r4 = concat(r3, r1);
+    r5 = f42(r4);
+    r6 = variant(d[0], 1, [r5]);
+    return r6;
+}
+function f104(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22;
+  try {
+    b6: {
+      b5: {
+        r1 = load("cell", r0, []);
+        r2 = r1.fields[3];
+        if (!(r2.variant === 3)) { break b5; }
+        r3 = true;
+        break b6;
+      }
+      r3 = false;
+    }
+    b60: {
+      if (r3) {
+        r4 = variant(36, 2, [], false);
+        
+      } else {
+          r5 = load("cell", r0, []);
+          r6 = r5.fields[3];
+          if ((r6.variant === 0)) {
+            r7 = true;
+            
+          } else {
+            r7 = false;
+          }
+        r8 = !r7;
+        if (r8) {
+          r4 = variant(36, 1, [], false);
+          
+        } else {
+          r9 = load("cell", r0, []);
+          r10 = r9.fields[1];
+          if ((r10.variant === 0)) {
+            b31: {
+              b24: {
+                r11 = f98(r0);
+                if (!(r11.variant === 1)) { break b24; }
+                r16 = variant(46, 1, []);
+                break b31;
+              }
+              r12 = r11.fields[0];
+              r13 = load("cell", r12, []);
+              r14 = r13.fields[2];
+              r15 = r14; hold(r15);
+              r16 = variant(46, 0, [r15]);
+              
+            }
+            b37: {
+              b36: {
+                if (!(r16.variant === 0)) { break b36; }
+                r17 = r16.fields[0];
+                if (!(r17.variant === 0)) { break b36; }
+                r18 = true;
+                break b37;
+              }
+              r18 = false;
+            }
+            if (r18) {
+              letGo(r16, r11);
+              r4 = variant(36, 0, [], false);
+              
+            } else {
+              letGo(r16, r11);
+              r4 = variant(36, 1, [], false);
+              
+            }
+          } else {
+            b50: {
+              if (!(r10.variant === 1)) { break b50; }
+              r19 = r10.fields[0];
+              r20 = r19; hold(r20);
+              r4 = f104(r20);
+              letGo(r20);
+              break b60;
+            }
+            b53: {
+              if (!(r10.variant === 2)) { break b53; }
+              r4 = variant(36, 0, [], false);
+              break b60;
+            }
+            b59: {
+              if (!(r10.variant === 3)) { break b59; }
+              r21 = r10.fields[0];
+              r22 = r21; hold(r22);
+              r4 = callValue0(r22);
+              letGo(r22);
+              break b60;
+            }
+            throw unreachableHere();
+          }
+        }
+      }
+    }
+    return r4;
+  } catch (error) { unwound(error, r11, r20, r22); throw error; }
+}
+function f105(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2;
+    switch (r0.variant) {
+      case 0:
+        r1 = r0.fields[0];
+        r2 = f47(r1);
+        return r2;
+        break;
+      default: throw unreachableHere();
+    }
+}
+function f106(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17;
+  try {
+    b13: {
+      b12: {
+        r2 = load("cell", r1, []);
+        r3 = r2.fields[1];
+        r4 = r3; hold(r4);
+        r5 = r0; hold(r5);
+        r6 = closure(7, [r5]);
+        r7 = f62(r4);
+        r8 = f76(r7);
+        if (!(r8.variant === 0)) { break b12; }
+        r9 = r8.fields[0];
+        r10 = r9;
+        r11 = true;
+        break b13;
+      }
+      r11 = false;
+    }
+      if (r11) {
+        r7 = letGo(r8, r7);
+        r12 = x91(r10, r6);
+        
+      } else {
+        r7 = letGo(r8, r7);
+        r12 = null;
+      }
+      r13 = x90(r0);
+      if (r13) {
+        r14 = x50(r0);
+        r15 = f21(r1, r14);
+        r16 = null;
+        
+      } else {
+        r17 = f46(r0, r1);
+        r16 = f19(r17);
+        letGo(r17);
+      }
+    letGo(r4, r6); return r16;
+  } catch (error) { unwound(error, r4, r6, r7, r17); throw error; }
+}
+function f107(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6;
+  try {
+    if ((r0.variant === 0)) {
+      r1 = r0.fields[0];
+      r2 = r1;
+      
+      return r2;
+    } else {
+      b11: {
+        if (!(r0.variant === 1)) { break b11; }
+        r3 = r0.fields[0];
+        r4 = r3; hold(r4);
+        r5 = r4.fields[1];
+        r6 = x49(r5);
+        letGo(r4);
+        throw unreachableHere();
+      }
+      throw unreachableHere();
+    }
+  } catch (error) { unwound(error, r4); throw error; }
+}
+function f108(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5, r6;
+  try {
+    if ((r0.variant === 0)) {
+      r1 = r0.fields[0];
+      r2 = r1; hold(r2);
+      
+      return r2;
+    } else {
+      b11: {
+        if (!(r0.variant === 1)) { break b11; }
+        r3 = r0.fields[0];
+        r4 = r3; hold(r4);
+        r5 = r4.fields[1];
+        r6 = x49(r5);
+        letGo(r4);
+        throw unreachableHere();
+      }
+      throw unreachableHere();
+    }
+  } catch (error) { unwound(error, r4); throw error; }
+}
+function f109(r0, r1, r2, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r3, r4, r5, r6;
+  try {
+    r3 = f58(r0, I[31]);
+    for (;;) {
+      if (--fuel.left < 0) fuel.ranOut(); r4 = callValue0(r3);
+      if ((r4.variant === 0)) {
+        r5 = r4.fields[0];
+        r6 = r5;
+        r1 = callValue(r2, [r1, r6], [0]);
+        r4 = letGo(r4);
+        
+      } else {
+        letGo(r3, r4);
+        return r1;
+      }
+    }
+  } catch (error) { unwound(error, r3, r4); throw error; }
+}
+return { site, entries: [f0, x1, x2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, x13, f14, f15, x16, f17, f18, f19, f20, f21, f22, f23, f24, f25, f26, f27, f28, f29, f30, f31, f32, f33, f34, x35, f36, f37, f38, f39, x40, x41, f42, f43, x44, f45, f46, f47, f48, x49, x50, x51, x52, f53, f54, f55, f56, f57, f58, f59, f60, f61, f62, f63, x64, f65, f66, f67, x68, x69, f70, f71, f72, f73, f74, f75, f76, x77, f78, f79, f80, f81, f82, x83, f84, f85, f86, f87, x88, f89, x90, x91, f92, x93, f94, x95, f96, f97, f98, x99, x100, x101, f102, f103, f104, f105, f106, f107, f108, f109], arities: [1, 2, -1, 0, 2, 1, 2, 0, 0, 1, 1, 1, 1, 1, 2, 1, -1, 0, 4, 1, -1, 2, 2, 1, 2, 1, 1, 2, 1, 4, 1, 3, 1, 4, 2, 1, 1, 1, 1, 1, 1, -1, 1, 1, -1, 2, 2, 1, 1, -1, -1, -1, -1, 0, 1, 2, 2, 2, 1, 0, 1, 0, 1, -1, 2, 1, 1, 1, 1, -1, 2, 1, 1, 1, 1, 1, 1, -1, 2, 2, 0, 3, 1, 1, 3, 1, 1, 1, -1, 1, -1, -1, 2, -1, 3, -1, 1, 1, 1, 2, -1, -1, 2, 2, 1, 1, 2, 1, 1, 3] };

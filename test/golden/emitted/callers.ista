@@ -1,0 +1,35 @@
+# A program of every kind of call, held to the JavaScript it emits (emitted.test.ts): direct and
+# generic calls, methods and statics, trait-constrained and `any` calls, lambdas, value calls,
+# defaults and async calls.
+
+trait Shape:
+  fn area(self: Self) -> Int
+
+struct Square { side: Int }
+struct Rect { w: Int, h: Int }
+
+fn area(self: Square) -> Int: self.side * self.side
+fn area(self: Rect) -> Int: self.w * self.h
+fn Square.unit() -> Square: Square{1}
+
+fn twice(x: Int, by: Int = 2) -> Int: x * by
+fn total<T: Shape>(shapes: Array<T>) -> Int: shapes.map(fn s: s.area()).reduce(0, fn(a, b): a + b)
+fn apply(f: fn(Int) -> Int, x: Int) -> Int: f(x)
+fn boxed(shape: any(Shape)) -> Int: shape.area()
+
+async fn later(x: Int) -> Int: x + 1
+
+live async fn main() -> Array<Int>:
+  const add = fn(x: Int): x + 3
+  const named = twice
+  [
+    twice(4),
+    twice(4, by: 3),
+    total([Square{2}, Square.unit()]),
+    total([Rect{w: 2, h: 3}]),
+    apply(add, 1),
+    apply(fn x: twice(x), 5),
+    named(6, 1),
+    boxed(Rect{w: 1, h: 2}),
+    await later(7),
+  ]
