@@ -526,3 +526,35 @@ holder is a variable "of the executions that are live").
 Recommended: (a), the list in §15.4 naming the awaitables a case holds, not the values its call
 takes. B900 and its marks (`winner-argument-disposal.ista`, grid `schedules`) follow the answer.
 
+
+# p4d
+
+## Qp4d-1 · §4.6 · Can a top-level union case holding `infer` beside fixed members ever match?
+
+```ista
+type Opt<T> = match T:
+  case infer V | None: V      # never matches a known subject today
+  case _: Never
+type Item<T> = match (T,):
+  case (infer V | None,): V   # matches: Item<Int?> = Int
+  case _: Never
+```
+
+§4.6 says "a variable standing beside other members of a union, `infer T | None`, binds what the
+type has beyond them; the members holding no variable match first". At a case's top level the
+subject distributes first (each member of `Int | None` meets the case alone), so a union pattern
+whose fixed members must all be present never finds them: `case infer V | None:` and
+`case Box<infer V> | Int:` match no known subject. The spec's own `infer T | None` reading works
+only inside a position, as in `match (T,)`. The std's `RowOf` relies on such a pattern not matching
+a plain `Result`.
+
+- (a) Keep it, and say so: a top-level union case holding `infer` reads its members together, so
+  it matches only where the subject isn't taken apart; the checker warns that such a case never
+  runs (an unreachable-case warning, as 5422 is for other patterns).
+- (b) Read a top-level union case holding `infer` member by member, as an `or` (fixed members
+  optional), so `case infer V | None:` binds `V = Int` for `Int?`. This breaks `RowOf` in
+  `/std/_attempts`, whose cases would need rewriting.
+
+Recommended: (a), the narrower change: today's meaning stays, and the warning tells a writer the
+case never runs. `_` members are settled already (7f678be27): a bare union holding only `_` reads
+as an `or`, as proposal 22 Rule 2 says.
