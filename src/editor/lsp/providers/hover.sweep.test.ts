@@ -5,7 +5,8 @@
  * written type, at its last name, a literal type at its literal. There, a name shows each of its
  * types (a literal type that is a key, the field it names), and any other node its own, or those
  * of the node it shows as (hover.ts `shownAs`): the `x->` of `x->f` none, being the member read's
- * link, as `.` is, and a short form's block none, its call showing. A node holding no offset (a `Missing` one) has nothing to hover over.
+ * link, as `.` is, and a short form's block none, its call showing. A node holding no offset (a
+ * `Missing` one) has nothing to hover over.
  */
 
 import { describe, expect, it } from 'vitest';
