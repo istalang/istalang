@@ -15,7 +15,7 @@
 
 import { isDeepStrictEqual } from 'node:util';
 import { expect } from 'vitest';
-import { diagnosticsWithoutPlaces } from '../../../src/compiler/compile.test-kit.ts';
+import { problemsFormattingKeeps } from '../../../src/compiler/compile.test-kit.ts';
 import { parseText } from '../../../src/compiler/parser/parse.test-kit.ts';
 import type { ImportDeclaration } from '../../../src/compiler/syntax/declarations/module-directives.ts';
 import type { SyntaxTree } from '../../../src/compiler/syntax/tree/index.ts';
@@ -52,8 +52,8 @@ async function formatsAlike(subject: ProgramSubject, tree: SyntaxTree): Promise<
     throw new Error(`${subject.name} formatted doesn't compile: ${formatted.problem}`);
   }
   const original = compiledOf(subject);
-  expect(diagnosticsWithoutPlaces(formatted.program)).toEqual(
-    diagnosticsWithoutPlaces(original.program),
+  expect(problemsFormattingKeeps(formatted.program)).toEqual(
+    problemsFormattingKeeps(original.program),
   );
   if (!isDeepStrictEqual(withoutPlaces(formatted.definition), withoutPlaces(original.definition))) {
     const shown = await observeCompiled(formatted.definition, { ...subject, text });
