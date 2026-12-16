@@ -68,7 +68,7 @@ interface Share {
   readonly gridStrength: number;
 }
 
-/** Each tier's share (the banner): quick's samples keep about 60 context runs and ¼ of the sets. */
+/** Each tier's share (the banner): quick's samples keep one in 11 context runs (86 of 930) and ¼ of the sets. */
 export const shares = {
   quick: { contextsOneIn: 11, setsOneIn: 4, gridStrength: 2 },
   slow: { contextsOneIn: 1, setsOneIn: 1, gridStrength: 3 },
