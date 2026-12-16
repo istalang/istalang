@@ -64,91 +64,87 @@ export function substitutionFor(
 
 /** `type` with every type parameter in `substitution` replaced, built by the program's `rules`. */
 export function substitute(type: Type, substitution: Substitution, rules: TypeRules): Type {
-  if (substitution.size === 0) {
-    return type;
-  }
-  if (substituting !== undefined) {
-    const done = memo(
-      memo(substituting, rules, () => new WeakMap()),
-      substitution,
-      () => new Map(),
-    );
-    return memo(done, type, () => substitutedOnce(type, substitution, rules));
-  }
-  substituting = new WeakMap();
-  try {
-    return substitute(type, substitution, rules);
-  } finally {
-    substituting = undefined;
-  }
+  return substitutedIn(substituting(substitution, rules), type);
 }
 
 /**
- * What the outermost `substitute` running has substituted so far, by rules and substitution: a
- * type written through an alias is substituted both as it expands and as it is written, each of
- * its arguments reached twice, so through nested aliases a type shared by both is reached once per
- * path, twice as many at every level (`N4<N4<…>>`), unless each is substituted once. Kept for one
- * outermost call only, never longer: the rules may answer a type differently later, while the
- * checker is still working out what it reaches. Threading the cache through each part's mapper
- * instead was rejected: every helper here and `mapChildren`'s callbacks would carry it.
+ * One substitution being applied: what it replaces, the rules building what it gives, and each type
+ * it has substituted so far. A type written through an alias is substituted both as it expands and
+ * as it is written, each of its arguments reached twice, so through nested aliases a type shared by
+ * both is reached once per path, twice as many at every alias (`N4<N4<…>>`), unless each is
+ * substituted once. What it substituted is kept for the one application only, never longer: the
+ * rules may answer a type differently later, while the checker is still working out what it reaches.
  */
-let substituting: WeakMap<TypeRules, WeakMap<Substitution, Map<Type, Type>>> | undefined;
+interface Substituting {
+  readonly substitution: Substitution;
+  readonly rules: TypeRules;
+  readonly done: Map<Type, Type>;
+}
 
-/** `type` with `substitution` applied, its parts through `substitute`. */
-function substitutedOnce(type: Type, substitution: Substitution, rules: TypeRules): Type {
+/** An application of `substitution`, built by `rules`, that has substituted nothing yet. */
+function substituting(substitution: Substitution, rules: TypeRules): Substituting {
+  return { substitution, rules, done: new Map() };
+}
+
+/** `type` with `applying`'s substitution applied, each type once. */
+function substitutedIn(applying: Substituting, type: Type): Type {
+  if (applying.substitution.size === 0) {
+    return type;
+  }
+  return memo(applying.done, type, () => substitutedOnce(applying, type));
+}
+
+/** `type` with `applying`'s substitution applied, its parts through `substitutedIn`. */
+function substitutedOnce(applying: Substituting, type: Type): Type {
+  const { substitution, rules } = applying;
   if (type.alias?.kind === 'associated') {
-    const of = substitute(type.alias.of, substitution, rules);
+    const of = substitutedIn(applying, type.alias.of);
     return rules.associatedType(of, type.alias.name) ?? errorType;
   }
   if (type.kind === 'function') {
-    const packed = substitutedPack(type, substitution, rules);
+    const packed = substitutedPack(applying, type);
     if (packed !== undefined) {
-      return asWritten(type, packed, substitution, rules);
+      return asWritten(applying, type, packed);
     }
   }
   if (isBareOpen(type)) {
     const replaced = substitution.get(keyOf(type));
     if (replaced !== undefined) {
-      return asWritten(type, valuesTuple(replaced), substitution, rules);
+      return asWritten(applying, type, valuesTuple(replaced));
     }
   }
   if (type.kind === 'any') {
-    return substituteAny(type, substitution, rules);
+    return anyIn(applying, type);
   }
   if (type.kind === 'mapped') {
-    return asWritten(type, substituteMapped(type, substitution, rules), substitution, rules);
+    return asWritten(applying, type, mappedIn(applying, type));
   }
   return mapChildren(
     type,
-    (child) => substitute(child, substitution, rules),
+    (child) => substitutedIn(applying, child),
     rules,
-    (part) => substituteSpelling(part, substitution, rules),
+    (part) => spellingIn(applying, part),
   );
 }
 
 /**
- * The function type `type` with `substitution` applied, where it replaces its pack: the pack's
- * tuple flattens into parameters passed as its items are (§8.1), so a pack forwards its items'
- * words, which the tuple standing for the same pack as a value drops (`valuesTuple`); undefined
- * where `substitution` leaves its pack.
+ * The function type `type` with `applying`'s substitution applied, where it replaces its pack: the
+ * pack's tuple flattens into parameters passed as its items are (§8.1), so a pack forwards its
+ * items' words, which the tuple standing for the same pack as a value drops (`valuesTuple`);
+ * undefined where the substitution leaves its pack.
  */
-function substitutedPack(
-  type: FunctionType,
-  substitution: Substitution,
-  rules: TypeRules,
-): FunctionType | undefined {
+function substitutedPack(applying: Substituting, type: FunctionType): FunctionType | undefined {
   const { pack } = type;
   const bound =
     pack?.kind === 'parameter' || pack?.kind === 'variable'
-      ? substitution.get(keyOf(pack))
+      ? applying.substitution.get(keyOf(pack))
       : undefined;
   if (bound === undefined) {
     return undefined;
   }
-  const fixed = substitute(
+  const fixed = substitutedIn(
+    applying,
     functionType({ ...type, alias: undefined, pack: undefined }),
-    substitution,
-    rules,
   );
   return fixed.kind === 'function' ? functionType({ ...fixed, pack: bound }) : undefined;
 }
@@ -158,22 +154,30 @@ function keyOf(type: TypeParameterType | VariableType): OpenKey {
   return type.kind === 'parameter' ? type.declaration : type.variable;
 }
 
+/** `applying`'s substitution but for what `bound` binds: an application of its own. */
+function without(applying: Substituting, bound: readonly OpenKey[]): Substituting {
+  const outer = new Map(applying.substitution);
+  for (const key of bound) {
+    outer.delete(key);
+  }
+  return substituting(outer, applying.rules);
+}
+
 /**
- * A mapped struct type with `substitution` applied, never to the parameter it binds (§5.2): its
- * keys and named fields first, then its value together with each key, once its keys are known
- * (type/type-rules.ts `mappedType`).
+ * A mapped struct type with `applying`'s substitution applied, never to the parameter it binds
+ * (§5.2): its keys and named fields first, then its value together with each key, once its keys are
+ * known (type/type-rules.ts `mappedType`).
  */
-function substituteMapped(type: MappedParts, substitution: Substitution, rules: TypeRules): Type {
-  const outer = new Map(substitution);
-  outer.delete(type.parameter);
-  const map = (child: Type) => substitute(child, outer, rules);
-  return rules.mappedType(
+function mappedIn(applying: Substituting, type: MappedParts): Type {
+  const outer = without(applying, [type.parameter]);
+  const map = (child: Type) => substitutedIn(outer, child);
+  return applying.rules.mappedType(
     {
       ...type,
       named: type.named.map((field) => ({ ...field, type: map(field.type) })),
       keys: map(type.keys),
     },
-    outer,
+    outer.substitution,
   );
 }
 
@@ -183,17 +187,21 @@ export function substituteAny(
   substitution: Substitution,
   rules: TypeRules,
 ): AnyType {
-  const outer = new Map(substitution);
-  for (const { trait } of type.traitBounds) {
-    outer.delete(trait);
-  }
-  const mapped = mapParts(type, (child) => substitute(child, outer, rules));
+  return anyIn(substituting(substitution, rules), type);
+}
+
+/** An `any` type with `applying`'s substitution applied, but never to the `Self` it binds. */
+function anyIn(applying: Substituting, type: AnyType): AnyType {
+  const outer = without(
+    applying,
+    type.traitBounds.map(({ trait }) => trait),
+  );
+  const mapped = mapParts(type, (child) => substitutedIn(outer, child));
   // Built again by its constructor, which drops a trait bound the others now imply (§8.3).
   return asWritten(
+    applying,
     type,
-    mapped === type ? type : anyOf(mapped.traitBounds, rules),
-    substitution,
-    rules,
+    mapped === type ? type : anyOf(mapped.traitBounds, applying.rules),
   );
 }
 
@@ -207,11 +215,11 @@ export function substituteKept<
     TypeParameterType | UnionType | MeetType | DifferenceType | RecursiveType | ComputedType
   >,
 >(type: Kept, substitution: Substitution, rules: TypeRules): Kept {
+  const applying = substituting(substitution, rules);
   return asWritten(
+    applying,
     type,
-    mapParts(type, (child) => substitute(child, substitution, rules)),
-    substitution,
-    rules,
+    mapParts(type, (child) => substitutedIn(applying, child)),
   );
 }
 
@@ -220,24 +228,21 @@ export function substituteKept<
  * itself when substituting changed neither (parts/type-parts.ts keeps a type alike).
  */
 function asWritten<Substituted extends Type>(
+  applying: Substituting,
   type: Type,
   substituted: Substituted,
-  substitution: Substitution,
-  rules: TypeRules,
 ): Substituted {
-  return mappedAsWritten(type, substituted, (part) =>
-    substituteSpelling(part, substitution, rules),
-  );
+  return mappedAsWritten(type, substituted, (part) => spellingIn(applying, part));
 }
 
 /** A member operand still names its instantiated bound after inference replaces it with a literal. */
-function substituteSpelling(part: Type, substitution: Substitution, rules: TypeRules): Type {
-  const actual = substitute(part, substitution, rules);
-  const bound = part.alias === undefined ? unionStoodFor(part, rules) : undefined;
+function spellingIn(applying: Substituting, part: Type): Type {
+  const actual = substitutedIn(applying, part);
+  const bound = part.alias === undefined ? unionStoodFor(part, applying.rules) : undefined;
   if (bound === undefined) {
     return actual;
   }
-  const range = substitute(bound, substitution, rules);
+  const range = substitutedIn(applying, bound);
   return actual === part && range === bound
     ? actual
     : aliasedAs(actual, {
@@ -253,9 +258,10 @@ export function substituteTraitBound(
   substitution: Substitution,
   rules: TypeRules,
 ): TraitBound {
+  const applying = substituting(substitution, rules);
   return {
     ...traitBound,
-    arguments: traitBound.arguments.map((argument) => substitute(argument, substitution, rules)),
+    arguments: traitBound.arguments.map((argument) => substitutedIn(applying, argument)),
   };
 }
 

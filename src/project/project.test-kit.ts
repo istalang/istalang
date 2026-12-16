@@ -1,25 +1,41 @@
 /**
  * Real projects on disk for tests: each is a fresh temporary directory, removed after the test that
- * made it, so loading and the CLI are exercised against the file system the way users meet them.
+ * made it, or after the test file for one its tests share, so loading and the CLI are exercised
+ * against the file system the way users meet them.
  */
 
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach } from 'vitest';
+import { afterAll, afterEach } from 'vitest';
 
 const projects: string[] = [];
+const sharedProjects: string[] = [];
 
-afterEach(() => {
-  for (const root of projects.splice(0)) {
+/** Removes the projects of `made`. */
+function removed(made: string[]): void {
+  for (const root of made.splice(0)) {
     rmSync(root, { recursive: true, force: true });
   }
-});
+}
+
+afterEach(() => removed(projects));
+afterAll(() => removed(sharedProjects));
 
 /** A temporary directory holding `files`, by path relative to it; returns its absolute path. */
 export function tempProject(files: Readonly<Record<string, string>>): string {
+  return written(files, projects);
+}
+
+/** `tempProject`, kept until the test file is done: a project its tests share. */
+export function sharedTempProject(files: Readonly<Record<string, string>>): string {
+  return written(files, sharedProjects);
+}
+
+/** A temporary directory holding `files`, listed in `made` for removal. */
+function written(files: Readonly<Record<string, string>>, made: string[]): string {
   const root = mkdtempSync(join(tmpdir(), 'ista-cli-'));
-  projects.push(root);
+  made.push(root);
   for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(root, path)), { recursive: true });
     writeFileSync(join(root, path), text);

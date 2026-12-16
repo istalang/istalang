@@ -24,6 +24,32 @@ describe('a batch of whole programs', () => {
     expect((await batch.observe('two')).ending).toEqual({ outcome: '2' });
   });
 
+  it('compiles every case into one Definition, each started by its own key', () => {
+    const batch = batchOf({ one: giving(1), two: giving(2) });
+    const [one, two] = [batch.compiled('one'), batch.compiled('two')];
+    expect(two.definition).toBe(one.definition);
+    expect(two.program).toBe(one.program);
+    expect([one.start.key, two.start.key]).toEqual(['/pkg/one.main()', '/pkg/two.main()']);
+  });
+
+  it('prepares every case’s module, on a program of its own, before compiling', () => {
+    const batch = batchOf({ one: giving(1), two: giving(2) });
+    const prepared: string[] = [];
+    const compiled = batch.compiled('one', (_, module) => {
+      prepared.push(module);
+    });
+    expect(prepared).toEqual(['/pkg/one', '/pkg/two']);
+    expect(compiled.program).not.toBe(batch.compiled('one').program);
+  });
+
+  it('compiles a case alone when a case beside it doesn’t build, naming that case', () => {
+    const batch = batchOf({ good: giving(3), broken: `${giving(4)}fn bad(): nope\n` });
+    expect(batch.compiled('good').definition.starts.map(({ key }) => key)).toContain(
+      '/pkg/good.main()',
+    );
+    expect(() => batch.compiled('broken')).toThrow("broken can't be built:");
+  });
+
   it('builds a program alone when a case beside it doesn’t build, naming that case', async () => {
     const batch = batchOf({ good: giving(3), broken: `${giving(4)}fn bad(): nope\n` });
     expect((await batch.observe('good')).ending).toEqual({ outcome: '3' });

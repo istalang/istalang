@@ -7,26 +7,29 @@
  */
 
 import { expect } from 'vitest';
-import { checkProgram } from '../../../src/compiler/checker/check.ts';
-import { mainOf } from '../../../src/compiler/compile.ts';
 import { lower } from '../../../src/compiler/lowering/lower.ts';
 import { StdLowering } from '../../../src/compiler/lowering/tables/std/std-lowering.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
-import { encodeDefinition } from '../../../src/definition/definition.ts';
+import { encodedDefinitionOf } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, encodedOf } from '../swept.ts';
+import {
+  type Check,
+  encodedOf,
+  heldNamingItsFile,
+  type Relowering,
+  reloweredOf,
+} from '../swept.ts';
+
+/** A program lowered and optimized with a std lowering of its own, its functions last first. */
+const loweredAlone: Relowering = (checker, main) =>
+  optimize(lower(checker, main, { std: new StdLowering(), order: (count) => count - 1 }));
 
 function loweredAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { program, entry } = compiledOf(subject);
-  const main = mainOf(program, entry);
-  if (main === undefined) {
-    throw new Error(`${subject.name} has no main.`);
-  }
-  const alone = optimize(
-    lower(checkProgram(program), main, { std: new StdLowering(), order: (count) => count - 1 }),
-  );
-  expect(encodeDefinition(alone).hash).toBe(encodedOf(subject).hash);
-  return 1;
+  return heldNamingItsFile(subject, (each) => {
+    const alone = reloweredOf(each, loweredAlone);
+    expect(encodedDefinitionOf(alone).hash).toBe(encodedOf(each).hash);
+    return 1;
+  });
 }
 
 export const stdReuse: Check = { holds: { stating: loweredAlike, example: loweredAlike } };
