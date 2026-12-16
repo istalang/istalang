@@ -60,3 +60,29 @@ export function handlerOf<
 ): (context: Context, item: Item, ...args: Args) => Result {
   return handlerBy('kind', handlers, item);
 }
+
+/** Handlers for some kinds of `Item`; the rest fall to the default its lookup names (`handlerOrElse`). */
+export type SomeHandlers<
+  Context,
+  Item extends { readonly kind: string },
+  Args extends readonly unknown[],
+  Result,
+> = Partial<Handlers<Context, Item, Args, Result>>;
+
+/** The handler of `item`'s kind in `handlers`, or `otherwise` for a kind the table leaves out. */
+export function handlerOrElse<
+  Context,
+  Item extends { readonly kind: string },
+  Args extends readonly unknown[],
+  Result,
+>(
+  handlers: SomeHandlers<Context, Item, Args, Result>,
+  item: Item,
+  otherwise: (context: Context, item: Item, ...args: Args) => Result,
+): (context: Context, item: Item, ...args: Args) => Result {
+  const kind: Item['kind'] = item.kind;
+  const handler = handlers[kind] as
+    | ((context: Context, item: Item, ...args: Args) => Result)
+    | undefined;
+  return handler ?? otherwise;
+}
