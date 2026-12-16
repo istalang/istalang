@@ -24,11 +24,11 @@ const samples = new WeakMap<readonly string[], ReadonlySet<string>>();
 
 /** Of `names`, a group's, the sample (the banner), taken once however often it is asked. */
 export function sampleOf(names: readonly string[]): ReadonlySet<string> {
-  return memo(samples, names, () => sampled(names));
+  return memo(samples, names, () => firstByHash(names));
 }
 
 /** Of `names`, the first by hash, as many as the sample takes. */
-function sampled(names: readonly string[]): ReadonlySet<string> {
+function firstByHash(names: readonly string[]): ReadonlySet<string> {
   const byHash = names
     .map((name) => ({ name, hash: hashOf(name) }))
     .toSorted((first, second) => compareOrdered(first.hash, second.hash));
