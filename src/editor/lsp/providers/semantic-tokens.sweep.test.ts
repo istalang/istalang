@@ -1,3 +1,10 @@
+/**
+ * Highlighting every corpus and std module, through the protocol: every token but punctuation gets
+ * a kind, a literal its literal's, a keyword `keyword`; no token overlaps another or crosses a line.
+ * An angle brackets a list of types unless it stands between a comparison's or a shift's operands,
+ * which the tree tells apart independently of the highlighter's own reading (angle-brackets.ts).
+ */
+
 import { describe, expect, it } from 'vitest';
 import { scan } from '../../../compiler/parser/parse.ts';
 import type { Token } from '../../../compiler/syntax/tokens/index.ts';
@@ -6,6 +13,7 @@ import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
+import { insideMisparsedItem } from '../../language-service/language-service.test-kit.ts';
 import { corpusDocuments, sharedCorpusClient } from '../corpus-client.test-kit.ts';
 
 const client = sharedCorpusClient();
@@ -41,22 +49,6 @@ function comparesAt(tree: SyntaxTree, token: Token): boolean {
 }
 
 const angles = new Set(['<', '>', '>>']);
-
-/**
- * Whether `token` is one the parser couldn't read as written: under a parse error, or skipped into
- * an `Invalid` node. Such an angle neither compares nor brackets a list, so no role is expected of
- * it (`Array<` left open, a list after a select case's bound name).
- */
-function isUnread(tree: SyntaxTree, token: Token): boolean {
-  const covers = ({ start, end }: { start: number; end: number }) =>
-    start <= token.span.start && token.span.end <= end;
-  return (
-    tree.diagnostics.some(({ span }) => covers(span)) ||
-    nodesUnder(tree, tree.root).some(
-      (node) => node.kind === 'Invalid' && covers(spanIn(tree, node.span)),
-    )
-  );
-}
 
 /** The kind a token must be shown as: `undefined` for punctuation, `''` for a name, of any kind. */
 function expectedType(token: Token, tree: SyntaxTree): string | undefined {
@@ -106,8 +98,10 @@ describe('highlighting', () => {
         const named = token.kind === 'identifier' && type !== undefined;
         return `${token.kind} at ${keyOf(token.span.start)} shown as ${named ? '' : type}`;
       };
+      // An angle in an item the parser refused neither compares nor brackets a list as written.
+      const misparsed = insideMisparsedItem(tree);
       const expected = (token: Token) =>
-        angles.has(token.kind) && isUnread(tree, token)
+        angles.has(token.kind) && misparsed(token.span)
           ? shown(token)
           : `${token.kind} at ${keyOf(token.span.start)} shown as ${expectedType(token, tree)}`;
       const tokens = allTokens(scan(tree.source).tokens);
