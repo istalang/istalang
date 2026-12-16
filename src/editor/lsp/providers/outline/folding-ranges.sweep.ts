@@ -6,9 +6,8 @@ import { extentIn, nodesUnder } from '../../../../compiler/syntax/tree/traversal
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import { allTokensOf } from '../../../language-service/reading/tokens.ts';
-import { corpusDocuments, sharedCorpusClient } from '../../corpus-client.test-kit.ts';
-
-const client = sharedCorpusClient();
+import { type CorpusSweep, corpusDocuments } from '../../corpus-client.test-kit.ts';
+import type { TestClient } from '../../server.test-kit.ts';
 
 interface Fold {
   readonly startLine: number;
@@ -87,41 +86,43 @@ function bracketFoldables(
   });
 }
 
-async function foldsOf(uri: string): Promise<readonly Fold[]> {
+async function foldsOf(client: TestClient, uri: string): Promise<readonly Fold[]> {
   return (
-    (await client().connection.sendRequest(FoldingRangeRequest.type, { textDocument: { uri } })) ??
-    []
+    (await client.connection.sendRequest(FoldingRangeRequest.type, { textDocument: { uri } })) ?? []
   );
 }
 
-describe('folding', () => {
-  it.each(corpusDocuments)(
-    'covers every block, item list and bracket list spanning lines: $name',
-    async ({ uri, tree }) => {
-      const folds = await foldsOf(uri);
-      const lines = lineMapOf(tree.source);
-      const lineOf = (offset: number) => lines.positionAt(offset).line;
-      const uncovered = [
-        ...layoutFoldables(tree, lineOf),
-        ...bracketFoldables(tree, lineOf),
-      ].flatMap(({ what, span, earliest }) => {
-        const first = lineOf(span.start);
-        const last = lineOf(Math.max(span.start, span.end - 1));
-        const covered = folds.some(
-          (fold) => fold.startLine >= earliest && fold.startLine <= first && fold.endLine >= last,
-        );
-        return last === first || covered ? [] : [`${what} on lines ${first}-${last}`];
-      });
-      expect(uncovered).toEqual([]);
-    },
-  );
+/** Registers the documents `slice` runs. */
+export const foldingRangesSweep: CorpusSweep = (slice, client) => {
+  describe('folding', () => {
+    it.each(slice.of(corpusDocuments))(
+      'covers every block, item list and bracket list spanning lines: $name',
+      async ({ uri, tree }) => {
+        const folds = await foldsOf(client(), uri);
+        const lines = lineMapOf(tree.source);
+        const lineOf = (offset: number) => lines.positionAt(offset).line;
+        const uncovered = [
+          ...layoutFoldables(tree, lineOf),
+          ...bracketFoldables(tree, lineOf),
+        ].flatMap(({ what, span, earliest }) => {
+          const first = lineOf(span.start);
+          const last = lineOf(Math.max(span.start, span.end - 1));
+          const covered = folds.some(
+            (fold) => fold.startLine >= earliest && fold.startLine <= first && fold.endLine >= last,
+          );
+          return last === first || covered ? [] : [`${what} on lines ${first}-${last}`];
+        });
+        expect(uncovered).toEqual([]);
+      },
+    );
 
-  it.each(corpusDocuments)(
-    'folds nothing within one line, and once per line: $name',
-    async ({ uri }) => {
-      const folds = await foldsOf(uri);
-      expect(folds.filter((fold) => fold.endLine <= fold.startLine)).toEqual([]);
-      expect(new Set(folds.map((fold) => fold.startLine)).size).toBe(folds.length);
-    },
-  );
-});
+    it.each(slice.of(corpusDocuments))(
+      'folds nothing within one line, and once per line: $name',
+      async ({ uri }) => {
+        const folds = await foldsOf(client(), uri);
+        expect(folds.filter((fold) => fold.endLine <= fold.startLine)).toEqual([]);
+        expect(new Set(folds.map((fold) => fold.startLine)).size).toBe(folds.length);
+      },
+    );
+  });
+};
