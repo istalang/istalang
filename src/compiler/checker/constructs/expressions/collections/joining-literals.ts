@@ -7,8 +7,13 @@
  * settle on a type the call's parameter gives, as `take([t(), "a"])` does for a `Json` one.
  *
  * Once its system settles, a literal's items agree on what its type parameters settled to, as they
- * would on the types expected of them (literals.ts), each fitted to them; where nothing settles a
- * parameter, they agree on their own, which reports what disagrees.
+ * would on the types expected of them (literals.ts), each fitted to them. Where nothing settles a
+ * parameter, they agree on what the literal goes into, its destination: the type expected of it,
+ * else what a call chosen to take it takes there (`Scopes.destine`), as an item of a literal
+ * checked against an expected type is (literals.ts), so the item that doesn't fit is the error
+ * where it stands. Only with none, they agree on their own, which reports what disagrees. The
+ * destination's bound on the literal's variable can't say it: an item refusing it refuses the bound
+ * (inference/system/bounding/binding.ts), and the match then holds by converting the items.
  */
 
 import type { WellKnownDeclaration } from '../../../../../foundation/language/well-known/index.ts';
@@ -20,11 +25,13 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { holdsEach, joinOf } from '../../../types/fitting/join.ts';
 import { completeInference, settlingOf } from '../../../types/inference/complete.ts';
 import { Inference } from '../../../types/inference/infer.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
 import { expectationIn } from '../../../types/inference/system-reading.ts';
+import { mentionsError } from '../../../types/parts/type-parts.ts';
 import type { LiteralType, OpenKey, Type } from '../../../types/type/index.ts';
 import { parameterType } from '../../../types/type/index.ts';
 import { neverType } from '../../../types/type/primitives.ts';
@@ -65,25 +72,30 @@ export function checkArray(
   expected: Type | undefined,
 ): Type {
   return context.scopes.isOpen
-    ? checkJoiningArray(context, node)
+    ? checkJoiningArray(context, node, expected)
     : checkArrayLiteral(context, node, expected);
 }
 
 /** A map literal, as `checkArray` checks an array literal. */
 export function checkMap(context: BodyContext, node: MapLiteral, expected: Type | undefined): Type {
   return context.scopes.isOpen
-    ? checkJoiningMap(context, node)
+    ? checkJoiningMap(context, node, expected)
     : checkMapLiteral(context, node, expected);
 }
 
-/** The collection literal joining a scope: its declaration, and its node. */
+/** The collection literal joining a scope: its declaration, its node, and the type expected of it. */
 interface JoiningCollection {
   readonly declaration: WellKnownDeclaration;
   readonly node: ArrayLiteral | MapLiteral;
+  readonly expected: Type | undefined;
 }
 
 /** An array literal joining the current scope: an `Array<T>` its elements bound. */
-function checkJoiningArray(context: BodyContext, node: ArrayLiteral): Type {
+function checkJoiningArray(
+  context: BodyContext,
+  node: ArrayLiteral,
+  expected: Type | undefined,
+): Type {
   const elements = node.elements.map((element) =>
     element.kind === 'Spread'
       ? { produced: spreadItems(context, element, undefined), literal: undefined }
@@ -91,7 +103,7 @@ function checkJoiningArray(context: BodyContext, node: ArrayLiteral): Type {
   );
   return joinedCollection(
     context,
-    { declaration: wellKnown.array, node },
+    { declaration: wellKnown.array, node, expected },
     [elements],
     ([produced = []], [item] = []) =>
       arrayOf(context.checker, agreedElement(context, node.elements, produced, item)),
@@ -99,7 +111,7 @@ function checkJoiningArray(context: BodyContext, node: ArrayLiteral): Type {
 }
 
 /** A map literal joining the current scope: a `Map<K, V>` its keys and values bound. */
-function checkJoiningMap(context: BodyContext, node: MapLiteral): Type {
+function checkJoiningMap(context: BodyContext, node: MapLiteral, expected: Type | undefined): Type {
   const keys: Item[] = [];
   const values: Item[] = [];
   // Each spread with the position its pairs take among the keys and values.
@@ -123,7 +135,7 @@ function checkJoiningMap(context: BodyContext, node: MapLiteral): Type {
   }
   return joinedCollection(
     context,
-    { declaration: wellKnown.map, node },
+    { declaration: wellKnown.map, node, expected },
     [keys, values],
     ([producedKeys = [], producedValues = []], settled) => {
       const [expectedKey, expectedValue] = settled ?? [];
@@ -167,7 +179,7 @@ type Agreement = (
  */
 function joinedCollection(
   context: BodyContext,
-  { declaration, node }: JoiningCollection,
+  { declaration, node, expected }: JoiningCollection,
   items: readonly (readonly Item[])[],
   agree: Agreement,
 ): Type {
@@ -197,11 +209,15 @@ function joinedCollection(
     }
   }
   const settling = itemsSettling(checker, parameters, items);
+  let destination = expected;
   return context.scopes.join({
     node,
     inference,
     type: inference.open(wellKnownOf(checker, declaration, parameters.map(parameterType))),
     settling,
+    destined: (type) => {
+      destination = type;
+    },
     complete: () => {
       const completion = completeInference(checker, parameters, inference, settling);
       const settled = completion.kind === 'complete' ? completion.typeArguments : undefined;
@@ -211,18 +227,43 @@ function joinedCollection(
           type: settledItem(context, item, settled?.[index], inference),
         })),
       );
-      // What they go into decides where it bounded them; else they agree on their own, which
-      // reports an item that disagrees as such.
+      // What they go into decides where it bounded them; else its destination does, and only with
+      // none they agree on their own, which reports an item that disagrees as such.
+      const destined = destinedArguments(checker, destination, inference);
       const taken = parameters.map((parameter, index) =>
         expectationIn(inference.open(parameterType(parameter)), inference.reading) !== undefined ||
         (settled?.[index] !== undefined &&
           holdsEach(settled[index], produced[index] ?? [], checker))
           ? settled?.[index]
-          : undefined,
+          : destined?.[index],
       );
-      return agree(produced, settled === undefined ? undefined : taken);
+      return agree(produced, settled === undefined && destined === undefined ? undefined : taken);
     },
   });
+}
+
+/**
+ * The type arguments `destination`, solved, asks of the literal: an array's item, a map's key and
+ * value, as a literal checked against it reads them (literals.ts); none for any other, nor where
+ * it solved to the error type, as a parameter its call couldn't infer: that says nothing of where
+ * the items go, so they agree on their own, reporting what disagrees.
+ */
+function destinedArguments(
+  checker: CheckerContext,
+  destination: Type | undefined,
+  inference: Inference,
+): readonly Type[] | undefined {
+  const solved = destination === undefined ? undefined : inference.solved(destination);
+  const target =
+    solved === undefined || mentionsError(solved) ? undefined : collectionTarget(checker, solved);
+  switch (target?.kind) {
+    case 'array':
+      return [target.item];
+    case 'map':
+      return target.arguments;
+    default:
+      return undefined;
+  }
 }
 
 /**

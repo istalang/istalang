@@ -1,0 +1,97 @@
+# A witness generic in a trait's parameter meets every instantiation of it, so a value of its type
+# relates into an `any` of that trait as giving nothing there, and the other values give it
+# (§8.1): a tree of components infers its event type from the expected type and from its leaves.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Component<E>:
+  fn draw(self: Self) -> Array<E>
+
+struct Stat { label: String }
+fn draw<E>(self: Stat) -> Array<E>: []
+
+struct Respond<E> { label: String, value: E }
+fn draw<E>(self: Respond<E>) -> Array<E>: [self.value]
+
+struct Card<E> { title: String, children: Array<any(Component<E>)> = [] }
+fn draw<E>(self: Card<E>) -> Array<E>: self.children.flatMap(fn c: c.draw())
+
+struct Panel { title: String }
+fn op_call<E>(self: Panel, children: Array<any(Component<E>)>) -> Card<E>:
+  Card{title: self.title, children}
+
+enum Did { Cancel, Done }
+
+fn take<S>(c: any(Component<S>), s: S) -> Array<S>: [...c.draw(), s]
+
+fn items<T>(a: T, b: T) -> Array<T>: [a, b]
+
+fn leave() -> any(Component<Did>):
+  Card{title: "Leave", children: [
+    Stat{label: "Days"}
+    Respond{label: "Cancel", value: Did.Cancel}
+  ]}
+
+fn leaveFirst() -> any(Component<Did>):
+  Card{title: "Leave", children: [Respond{label: "Cancel", value: Did.Cancel}, Stat{label: "Days"}]}
+
+fn panel() -> any(Component<Did>):
+  Panel{title: "Leave"}([Stat{label: "Days"}, Respond{label: "Cancel", value: Did.Cancel}])
+
+fn panelItems() -> any(Component<Did>):
+  Panel{title: "Leave"}(items(Stat{label: "Days"}, Respond{label: "Cancel", value: Did.Cancel}))
+
+fn nested() -> any(Component<Did>):
+  Card{title: "Leave", children: [
+    Card{title: "Inner", children: [Stat{label: "Days"}, Respond{label: "Done", value: Did.Done}]}
+    Stat{label: "Left"}
+  ]}
+
+fn mapped() -> Map<String, any(Component<Did>)>:
+  ["days": Stat{label: "Days"}, "done": Respond{label: "Done", value: Did.Done}]
+
+fn onlyStats<E>() -> Array<any(Component<E>)>: [Stat{label: "a"}, Stat{label: "b"}]
+
+fn counted() -> Array<any(Component<Did>)>: onlyStats()
+
+fn twice<S>(a: any(Component<S>), b: any(Component<S>)) -> Array<S>: [...a.draw(), ...b.draw()]
+
+@Suite{"a witness generic in a trait's parameter"}
+fn suite() -> Array<Test>: [
+  test(
+    "leaves a tree's parameter to its other children and its expected type"
+    fn(): assertEq(leave().draw(), [Did.Cancel])
+  )
+  test(
+    "leaves it so whichever child comes first"
+    fn(): assertEq(leaveFirst().draw(), [Did.Cancel])
+  )
+  test(
+    "leaves it so through a callable struct's children"
+    fn(): assertEq(panel().draw(), [Did.Cancel])
+  )
+  test(
+    "leaves it so through a generic call building the children"
+    fn(): assertEq(panelItems().draw(), [Did.Cancel])
+  )
+  test(
+    "leaves a call's parameter to its other arguments"
+    fn(): assertEq(take(Stat{label: "Days"}, Did.Done), [Did.Done])
+  )
+  test(
+    "leaves it so at any depth of nesting"
+    fn(): assertEq(nested().draw(), [Did.Done])
+  )
+  test(
+    "leaves it so in a map literal's values"
+    fn(): assertEq(mapped()["done"].draw(), [Did.Done])
+  )
+  test(
+    "leaves it to the caller where nothing else bounds it"
+    fn(): assertEq(counted().length(), 2)
+  )
+  test(
+    "leaves one argument's parameter to the other argument"
+    fn(): assertEq(twice(Stat{label: "a"}, Respond{label: "b", value: Did.Cancel}), [Did.Cancel])
+  )
+]

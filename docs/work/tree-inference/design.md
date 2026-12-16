@@ -18,7 +18,13 @@ A type whose witness is generic in a trait parameter the receiver doesn't name (
 
 ## The misfit diagnostic
 
-When a joined collection's item variable can't settle because an upper bound (a field's or parameter's item type) refuses an item, the error is that item's misfit against the expected item type (5001 at the item), not the first-item agreement 5301. One cause, one diagnostic: ex2's double report goes.
+A collection literal joining a constraint scope agrees its items, once the scope settles, on what its type parameters settled to where something bounded them. Where nothing did, it agrees them on its **destination**: the type it goes into, solved. Only with none do its items agree on their own (5301, naming the first item).
+
+- Why not the bound: the destination's upper bound on the literal's item variable is refused by an item that can't relate (`Bad`), inside the exact-conversion probe, which rolls back; the match then holds by converting the items. So the system keeps nothing that names the destination.
+- The destination is told, non-speculatively, by whoever decides it:
+  - a struct literal's field: the `expected` its value is checked against, which a joining array or map keeps (it used to drop it in an open scope);
+  - a call's parameter, once the call is chosen (never while candidates are probed): `Scopes.destine(argument node, parameter type open in the chosen call's inference)`, delivered to the scope member that is that node (`ScopeMember.destined`).
+- Agreeing on it goes through the same agreement `checkArrayLiteral` and `checkMapLiteral` use with an expected type (`agreedElement` / `agreeOn`), its item types read by `collectionTarget`: the item that doesn't fit is the error where it stands (5101/5001), as for a literal outside a scope. One cause, one diagnostic.
 
 ## Literal callees and receivers
 
