@@ -8,9 +8,6 @@
 import Inbox from '/std/inbox'
 import assertEq, Suite, Test, test from '/std/testing'
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value = [...log->value, text]
-
 ista fn sendMany(box: Inbox<Int>, count: Int) -> Unit:
   for n in 0..count:
     const sent: Unit = box.send(n)
@@ -23,12 +20,11 @@ ista async fn sendsNeverWait() -> (Int, Int, Int):
 
 ista async fn watch<T>(inbox: WeakRef<Inbox<T>>, log: Shared<Array<String>>, told: String):
   await inbox.disposed()
-  note(log, told)
+  log->value.push(told)
 
 ista async fn everyWatcherTold() -> (Array<String>, Array<String>):
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
-  let before = empty
+  const log = new Shared<Array<String>>{value: []}
+  let before: Array<String> = []
   const (a, b, c) = {
     const box = Inbox.create<Int>()
     const weak = WeakRef(box)
@@ -43,11 +39,10 @@ ista async fn everyWatcherTold() -> (Array<String>, Array<String>):
 
 shared struct Token { log: Shared<Array<String>> }
 
-ista fn dispose(self: Token): note(self->log, "message deleted")
+ista fn dispose(self: Token): self->log->value.push("message deleted")
 
 ista async fn deletedBeforeSignals() -> Array<String>:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const (a, b) = {
     const box = Inbox.create<Token>()
     box.send(new Token{log: log})

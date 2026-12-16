@@ -2,7 +2,12 @@
 # (§11.3).
 
 import assertEq, Suite, Test, test from '/std/testing'
-import rejectedBy from './imported-variant-facts-cases'
+import Decision from './imported-variant-facts-lib'
+
+fn rejectedBy() -> String:
+  const d: Decision = Decision.Rejected(by: "ann")
+  if d is Rejected(...): d.by else: "-"
+  #~^ 5421 `d is Rejected(...)`
 
 @Suite{"imported variant facts"}
 fn suite() -> Array<Test>: [

@@ -14,8 +14,7 @@ live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const s = Slot.create<Int>()
   const running = waiter(s, log)
   await s.put(7)

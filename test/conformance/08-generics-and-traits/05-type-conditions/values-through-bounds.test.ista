@@ -61,6 +61,12 @@ fn f2<T: Point?>(t: T) -> Int:
 ista async fn runs2() -> String:
   `${f2(Point{x: 1, y: 2})} ${f2(none)}`
 
+# runs through a struct type's bound
+fn summed<T: Point>(t: T) -> Int: t.x + t.y
+#~^ 5841 `Point`
+ista async fn runsStructTypeBound() -> String:
+  `${summed(Point{x: 1, y: 2})} ${summed(Point{x: 4, y: 5})}`
+
 @Suite{"a program reading values through bounds"}
 fn suite() -> Array<Test>: [
   test(
@@ -94,5 +100,9 @@ fn suite() -> Array<Test>: [
   test(
     "runs `${f(Point{x: 1, y: 2})} ${f(none)}`"
     async fn(): assertEq(await runs2(), "2 7")
+  )
+  test(
+    "runs through a struct type's bound"
+    async fn(): assertEq(await runsStructTypeBound(), "3 9")
   )
 ]
