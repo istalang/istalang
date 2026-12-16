@@ -229,8 +229,9 @@ Acceptance:
 
 Once P4c samples the corpus, the editor and LSP corpus sweeps reach their assertions and fail
 over the new trees: completion 40, formatting 8, definition 4, semantic-tokens 2, signature-help
-2, hover 1, references 1, rename 1, plus rename.sweep's stale `/computed/` filter (`debts.md`
-lists each). Fix each one at its cause in the language service, pinned by a test of its own.
+2, hover 1, references 1, rename 1, rename.sweep's stale `/computed/` filter, and
+`navigation/references.test.ts` missing 36 uses through renaming imports, import lists, imported
+constants in patterns and ADL (`debts.md` lists each). Fix each one at its cause in the language service, pinned by a test of its own.
 
 Acceptance:
 
