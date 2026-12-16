@@ -43,7 +43,7 @@ interface Corpus {
 
 /**
  * The corpus project: each chapter's sample of the tree's files and every file of the tree they
- * import, in path order, written once for the run (corpus-setup.ts).
+ * import, in path order, written once for the run (test/corpus-setup.ts).
  */
 export const corpus: Corpus = {
   directory: `${inject('corpusDirectory')}/`,

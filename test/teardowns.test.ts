@@ -54,9 +54,10 @@ describe('a cleanup queued for the file running', () => {
     whenFileDone(() => {
       ran = true;
     });
+    expect(ran).toBe(false);
   });
 
-  it('runs when the file is done, as the setup has it', async () => {
+  it('runs once the file is done, when its queue drains', async () => {
     expect(ran).toBe(false);
     await fileDone();
     expect(ran).toBe(true);
