@@ -24,8 +24,7 @@ live async fn worker(gate: Gate, log: Shared<Array<String>>) -> Unit:
       log->value.push("slept " + String(slept))
 
 live async fn main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const pending: Array<Resolver<Int, Live>> = []
   const gate = Gate{waiting: new Shared{value: clone(pending)}}
   const running = worker(gate, log)

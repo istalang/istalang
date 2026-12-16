@@ -22,7 +22,6 @@ live async fn guarded(log: Shared<Array<String>>):
   debit(log)
 
 live async fn main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   await guarded(log)
   log->value.join(", ")

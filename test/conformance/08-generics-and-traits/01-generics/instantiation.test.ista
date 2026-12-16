@@ -162,19 +162,18 @@ ista async fn runsStructParametersFieldPut() -> String:
 fn wrap5<T>(x: T) -> (T,)?: x
 fn merge<T>(x: T) -> (T,) | (Deferred<Never>?,): x
 fn boxed<T>(x: Box2<T>) -> Box2<T> | Box2<Deferred<Never>?>: x
-fn note(log: Shared<String>, s: String): log->value = log->value + s
 ista async fn releasesDisposableInstanceConvertsIn() -> String:
-  const log = new Shared{value: ""}
-  const wrapped = wrap5(onExit(fn(): note(log, "w")))
-  const merged = merge<Deferred<Never>>(onExit(fn(): note(log, "m")))
-  const box = boxed<Deferred<Never>>(Box2{v: onExit(fn(): note(log, "b"))})
-  note(log, "1")
+  const log = new Shared<Array<String>>{value: []}
+  const wrapped = wrap5(onExit(fn(): log->value.push("w")))
+  const merged = merge<Deferred<Never>>(onExit(fn(): log->value.push("m")))
+  const box = boxed<Deferred<Never>>(Box2{v: onExit(fn(): log->value.push("b"))})
+  log->value.push("1")
   drop wrapped
-  note(log, "2")
+  log->value.push("2")
   drop merged
-  note(log, "3")
+  log->value.push("3")
   drop box
-  log->value
+  log->value.join("")
 
 # runs a struct parameter's keys and an associated type, each laid out per instance
 struct P2 { x: Int, yy: Int }

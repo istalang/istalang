@@ -16,8 +16,7 @@ live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const jobs = Inbox.create<Int>()
   { const running = worker(jobs, log); jobs.send(3) }
   log->value.push("job unhandled")

@@ -46,8 +46,7 @@ ista async fn tried(log: Shared<Array<String>>) -> Int:
   await try { await blocked(log) } catch fn(_): { log->value.push("handler called"); 0 }
 
 ista async fn losingTry() -> Array<String>:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   await select:
     case time.delay(1ms): log->value.push("winner runs")
     case tried(log): log->value.push("never")

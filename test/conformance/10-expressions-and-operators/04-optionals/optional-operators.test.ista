@@ -3,7 +3,125 @@
 # redundant chain; running a redundant operator.
 
 import assertEq, Suite, Test, test from '/std/testing'
-import (givesValueNeverEvaluatingFallback, givesValueThroughWithoutLeavingFunction, keepsChainOptionalArgumentsEvaluatedOnce, runsEachInstanceMakesOptionalNot, readsCopyChainKeepsValueWhen, givesCopyThroughToo, evaluatesOperandOnceWhateverOperator, skipsArgumentsWhereChainReadsNone, stillPropagatesErrorResult, stillGivesValueOk, propagatesNoneOnlyIntoOptionalResult, runsNoneNestedOptional, runsNoneNestedOptional2, takesBoxedValueRightSideOnly, takesBoxedValueRightSideOnly2) from './optional-operators-cases'
+
+fn plus(self: Int, n: Int) -> Int: self + n
+
+fn tick(count: &Int) -> Int:
+  count += 1
+  count
+
+fn choose<T>(x: T, y: T) -> T: x ?? y
+
+struct Tagged { tags: Array<Int> }
+
+fn bumped(r: Result<Int, String>) -> Result<Int, String>: Ok(r? + 1)
+
+fn loud(count: &Int) -> Int:
+  count += 1
+  -1
+
+ista async fn givesValueNeverEvaluatingFallback() -> Array<Int>:
+  let count = 0
+  const five = 5
+  [five ?? loud(&count), five!, count]
+  #~^ 5406 `five` #~^ 5406 `five`
+
+fn kept(x: Int) -> Int: x? + 1
+#~^ 5406 `x`
+
+ista async fn givesValueThroughWithoutLeavingFunction() -> Int:
+  kept(4)
+
+ista async fn keepsChainOptionalArgumentsEvaluatedOnce() -> Array<Int>:
+  let count = 0
+  const three = 3
+  const chained: Int? = three?.plus(tick(&count))
+  #~^ 5406 `three`
+  [chained ?? -1, count]
+
+fn lifted<T>(x: T) -> T?: x?
+
+ista async fn runsEachInstanceMakesOptionalNot() -> Array<Int>:
+  const absent: Int? = none
+  [choose<Int>(3, 5), choose<Int?>(absent, 5) ?? -1, choose<Int?>(2, 5) ?? -1,
+   lifted<Int>(7) ?? -1, lifted<Int?>(absent) ?? -1]
+
+ista async fn readsCopyChainKeepsValueWhen() -> Array<Int>:
+  let source = Tagged{tags: [1]}
+  const copied: Array<Int>? = clone(source?.tags)
+  #~^ 5406 `source`
+  source.tags.push(2)
+  [(copied ?? []).length(), source.tags.length()]
+
+ista async fn givesCopyThroughToo() -> Array<Int>:
+  let source = [1]
+  const viaQuestion = clone(source)?
+  #~^ 5406 `clone(source)`
+  const viaBang = clone(source)!
+  #~^ 5406 `clone(source)`
+  source.push(2)
+  [viaQuestion.length(), viaBang.length(), source.length()]
+
+ista async fn evaluatesOperandOnceWhateverOperator() -> Array<Int>:
+  let count = 0
+  const coalesced = tick(&count) ?? tick(&count)
+  #~^ 5406 `tick(&count)`
+  const propagated = tick(&count)?
+  #~^ 5406 `tick(&count)`
+  const forced = tick(&count)!
+  #~^ 5406 `tick(&count)`
+  const chained: Int? = tick(&count)?.plus(10)
+  #~^ 5406 `tick(&count)`
+  [coalesced, propagated, forced, chained ?? -1, count]
+
+ista async fn skipsArgumentsWhereChainReadsNone() -> Array<Int>:
+  let count = 0
+  const absent = none as Int?
+  [absent?.plus(tick(&count)) ?? -1, count]
+
+ista async fn stillPropagatesErrorResult() -> String:
+  const given: Result<Int, String> = Err("boom")
+  match bumped(given):
+    case Ok(value): `ok ${value}`
+    case Err(reason): `err ${reason}`
+
+ista async fn stillGivesValueOk() -> String:
+  const given: Result<Int, String> = Ok(4)
+  match bumped(given):
+    case Ok(value): `ok ${value}`
+    case Err(reason): `err ${reason}`
+
+fn bumpedInPropagates(x: Int?) -> Int?:
+  const inner = x?
+  inner + 1
+
+ista async fn propagatesNoneOnlyIntoOptionalResult() -> Array<Int>:
+  const absent: Int? = none
+  [bumpedInPropagates(absent) ?? -9, bumpedInPropagates(4) ?? -9]
+
+ista async fn runsNoneNestedOptional() -> Int:
+  const absent: Int?? = none
+  const kept = choose<Int??>(absent, 3)
+  kept ?? 0 ?? 0
+  #~^ 5406 `kept ?? 0`
+
+ista async fn runsNoneNestedOptional2() -> Bool:
+  choose<None>(none, none) == none
+  #~^ 5421 `choose<None>(none, none) == none`
+
+ista async fn takesBoxedValueRightSideOnly() -> Int:
+  const boxed: any(Sendable) = none
+  const read = boxed ?? 5
+  match read:
+    case Int as n: n
+    case _: -1
+
+ista async fn takesBoxedValueRightSideOnly2() -> Int:
+  const boxed: any(Sendable) = 4
+  const read = boxed ?? 5
+  match read:
+    case Int as n: n
+    case _: -1
 
 @Suite{"optional-operators"}
 fn suite() -> Array<Test>: [
