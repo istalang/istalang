@@ -7,14 +7,18 @@
  *   Recording runs every subject in the first slice: each file recorded has one writer.
  * - A subject's checks run one after another, on a visit of it (swept.ts `visitOf`) that goes once
  *   they are done, so what they derived of it once, its compile first, goes with it.
- * - A slice ends by showing each check held of something there, so a check gone vacuous fails
- *   rather than passing.
+ * - A slice ends by showing each check held of something there, and in each batch it holds, so a
+ *   check gone vacuous fails rather than passing, and a check skipping programs (a sample, a
+ *   predicate) keeps each batch, a conformance chapter, among those it holds. A test a check skips
+ *   shows skipped, with its reason, and counts as no run.
  * - A conformance file opting out of a mode (`#@ modes: -<check> (<reason>)`) has no test of that
  *   check, a chapter's suites leaving it out (`sweptFor`), so its reason, a filed bug's id most
  *   often, stands where the check would.
  */
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { memo } from '../../src/foundation/structures/memo/index.ts';
+import type { Batched } from '../golden/subjects.ts';
 import { sliceOf } from '../slices.ts';
 import { slowTestTimeout } from '../timeouts.ts';
 import { checks } from './checks.ts';
@@ -22,13 +26,14 @@ import {
   type Held,
   optedOut,
   recording,
+  type Skipped,
   type Swept,
   sweptFor,
   sweptSubjects,
   visitOf,
 } from './swept.ts';
 
-type Handler = (context: undefined, swept: Swept) => Held | Promise<Held>;
+type Handler = (context: undefined, swept: Swept) => Held | Skipped | Promise<Held | Skipped>;
 
 /** What one check did in a slice: the subjects it ran on, and how much it held of them. */
 interface Tally {
@@ -50,13 +55,23 @@ export function sweepSlice(file: string): void {
   const tallies = new Map(
     Object.keys(checks).map((kind) => [kind, { registered: 0, ran: 0, held: 0 }]),
   );
+  /** Each check's tally over each batch the slice holds, by batch and check. */
+  const batchTallies = new Map<string, Tally>();
   for (const swept of subjectsOf(file)) {
-    describeSubject(swept, tallies);
+    describeSubject(swept, (kind) => [
+      tallies.get(kind) as Tally,
+      ...batchOf(swept).map((batch) =>
+        memo(batchTallies, `${batch}: ${kind}`, () => ({ registered: 0, ran: 0, held: 0 })),
+      ),
+    ]);
   }
 
   it('holds each check it ran of something', () => {
-    const vacuous = [...tallies].filter(([, { ran, held }]) => ran > 0 && held === 0);
-    expect(vacuous.map(([kind]) => kind)).toEqual([]);
+    expect(vacuousIn(tallies)).toEqual([]);
+  });
+
+  it('holds each check it ran of something in each batch', () => {
+    expect(vacuousIn(batchTallies)).toEqual([]);
   });
 
   afterAll(() => {
@@ -71,8 +86,27 @@ export function sweepSlice(file: string): void {
   });
 }
 
-/** Registers a test per check of `swept`, each run on one visit of it, counted in `tallies`. */
-function describeSubject(swept: Swept, tallies: ReadonlyMap<string, Tally>): void {
+/** The tallies of `tallies`, by what they count, that ran and held nothing. */
+function vacuousIn(tallies: ReadonlyMap<string, Tally>): readonly string[] {
+  return [...tallies].filter(([, { ran, held }]) => ran > 0 && held === 0).map(([name]) => name);
+}
+
+/** The batch `swept` compiles in, as its tallies name it; none for a subject alone. */
+function batchOf(swept: Swept): readonly string[] {
+  const batched = batchedOf(swept);
+  return batched === undefined ? [] : [`${swept.group} ${batched.name}`];
+}
+
+/** Where `swept` compiles in a batch; undefined for a subject compiled alone. */
+function batchedOf(swept: Swept): Batched | undefined {
+  return swept.kind === 'stating' || swept.kind === 'example' ? swept.subject.batched : undefined;
+}
+
+/**
+ * Registers a test per check of `swept`, each run on one visit of it, counted in each tally
+ * `talliesOf` gives for its check.
+ */
+function describeSubject(swept: Swept, talliesOf: (kind: string) => readonly Tally[]): void {
   const skipped = optedOut(swept.subject.name);
   const held = Object.entries(checks).flatMap(([kind, check]) => {
     const handler = skipped.has(kind)
@@ -95,12 +129,20 @@ function describeSubject(swept: Swept, tallies: ReadonlyMap<string, Tally>): voi
       visiting.current = undefined;
     });
     for (const { kind, handler } of held) {
-      const tally = tallies.get(kind) as Tally;
-      tally.registered += 1;
+      const counting = talliesOf(kind);
+      for (const tally of counting) {
+        tally.registered += 1;
+      }
       // biome-ignore lint/suspicious/useExpect: each check asserts what it holds (checks/).
-      it(kind, { timeout: slowTestTimeout }, async () => {
-        tally.ran += 1;
-        tally.held += await handler(undefined, sweptFor(visiting.current as Swept, kind));
+      it(kind, { timeout: slowTestTimeout }, async (context) => {
+        const holding = await handler(undefined, sweptFor(visiting.current as Swept, kind));
+        if (typeof holding !== 'number') {
+          return context.skip(holding.skipped);
+        }
+        for (const tally of counting) {
+          tally.ran += 1;
+          tally.held += holding;
+        }
       });
     }
   });
@@ -117,7 +159,5 @@ function subjectsOf(file: string): readonly Swept[] {
 
 /** What `swept` is dealt to a slice with: its batch, so a batch compiles in one slice; or itself. */
 function dealtWith(swept: Swept): unknown {
-  return (swept.kind === 'stating' || swept.kind === 'example') && swept.subject.batched
-    ? swept.subject.batched.batch
-    : swept;
+  return batchedOf(swept)?.batch ?? swept;
 }

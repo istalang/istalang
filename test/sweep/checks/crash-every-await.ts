@@ -32,7 +32,14 @@ import {
   type ProgramSubject,
   type SuiteSubject,
 } from '../../golden/subjects.ts';
-import { type Check, compiledOf, observedOf, type Swept, suiteCompiledOf } from '../swept.ts';
+import {
+  type Check,
+  compiledOf,
+  observedOf,
+  type Skipped,
+  type Swept,
+  suiteCompiledOf,
+} from '../swept.ts';
 
 /**
  * Whether code of `definition` among the functions `reached` stops mid-run where a read-back
@@ -52,6 +59,11 @@ function suspends(definition: Definition, reached: Iterable<number>): boolean {
 
 /** How many shuffled builds of a Definition read-backs take turns over (the banner). */
 const shuffledBuildCount = 2;
+
+/** Why a run that never `suspends` is skipped. */
+const neverSuspends: Skipped = {
+  skipped: 'reaches no ista code that parks: it commits at its end alone, read back nowhere',
+};
 
 const shuffledBuilds = new WeakMap<Definition, Map<number, CompiledProgram>>();
 
@@ -80,7 +92,7 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
   // Its own start in a batch's Definition; every start of one compiled for it alone.
   const keys = start.key === undefined ? definition.starts.map(({ key }) => key) : [start.key];
   if (!suspends(definition, reachedFromStarts(definition, keys).functions)) {
-    return 0;
+    return neverSuspends;
   }
   let readBacks = 0;
   const crashing = await observeCompiled(
@@ -110,11 +122,11 @@ async function testsAlike(
   { group, subject }: Swept & { readonly subject: SuiteSubject },
 ) {
   if (group !== conformanceSuitesGroup) {
-    return 0;
+    return { skipped: 'a suite of no conformance chapter: what it tests replays show (above)' };
   }
   const { definition } = suiteCompiledOf(subject);
   if (!suspends(definition, definition.functions.keys())) {
-    return 0;
+    return neverSuspends;
   }
   const crashing = outcomesOf(await reportsOfDefinition(definition, { crashEveryAwait: true }));
   expect(crashing).toEqual(outcomesOf(await reportsOfDefinition(definition)));

@@ -213,6 +213,25 @@ Speed fixes (P1b):
 - **Compiler sweeps move to slow:** `order-*`, `revisions-*`, `lookup`, `flow`, `reuse`, and
   whole-corpus files of similar cost.
 
+Slow-tier cost (P4c), the slow tier spending each mode where it can find something:
+
+- **Batched programs:** a conformance chapter's whole programs, and a combination generation's
+  programs, compile as one batch (`batchOf`), dealt whole to one sweep slice; each stays a subject
+  of its own, started by its key. What checks derive of a program or a Definition (an encoding, a
+  build, a lowering again, a check of the Definition alone such as the verifier, ownership mutants,
+  catches) is kept by that program or Definition, so derived once per batch. A batch that doesn't
+  build falls back to its case alone.
+- **Skips say why:** a check skipping a subject it can't observe returns its reason, shown as a
+  skipped test: crash-every-await skips a run reaching no `ista` code holding a `park` (it commits at
+  its end alone, read back nowhere), read from the compiled program. Each slice holds every check
+  it ran of something in each batch it holds, so a skip never empties a chapter of a mode.
+- **Samples:** a quarter of a group, one at least, by name hash (`sample.ts`): the formatter round
+  trip formats each batch's sample (compiled alone, against the program compiled alone), the editor
+  sweeps serve each chapter's sample with what it imports as a project of its own, and the checker
+  and parser edit sweeps edit each chapter's sample. Whole-tree properties of one module each are
+  held by the quick tier's conformance runner over every file.
+- **Read-backs** take turns over two shuffled builds of a Definition, shared by its starts.
+
 One way per job (P5, after the moves): the TS tests that remain after P3 compile and run snippets
 only through the batched primitive and read codes through one `codesOf`. The seven `_main`-wrapper
 helpers, the hand-written wrapper template, the duplicate `codesOf`s and `definitionOf`s, and the

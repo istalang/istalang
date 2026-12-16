@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-15
+last_updated: 2026-12-16
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
 
@@ -21,7 +21,8 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - build the flow of a test's function `subject`, from its body or a whole source, with its checker → `subjectFlow`, `checkedSubject` (`src/compiler/checker/rules/flow/build/flow.test-kit.ts`); never a lookup of `subject` of your own
 - read where a node of a program's module stands in its text → `textSpanOf` (`src/compiler/program/program.test-kit.ts`)
 - read every conformance module, its kind (whole program, suite, checked) and directives → `conformanceFiles`, `fileOf`, `moduleKeyOf`, `conformanceDirectory` (`test/conformance/harness/tree.ts`)
-- compile many `.ista` cases as one program and read each case's diagnostics, run its `main`, or run its suites, a case that breaks the batch built alone so it names itself → `batchOf`; how a case's run ended, or why it couldn't be built → `endedIn` (`test/conformance/harness/batch.ts`); never a loop compiling one program per case
+- compile many `.ista` cases as one program and read each case's diagnostics, compile (`compiled`, a `prepare` done to every case's module first), run its `main`, or run its suites, a case that breaks the batch built alone so it names itself → `batchOf`; how a case's run ended, or why it couldn't be built → `endedIn` (`test/conformance/harness/batch.ts`); never a loop compiling one program per case
+- run something too costly for every conformance file on a stable sample (a quarter of a group, one at least, by name hash) → `sampleOf`, each chapter's → `sampledByChapter`, as a temporary project with what the sample imports → `sampledTree` (`test/conformance/harness/sample.ts`)
 - read or write a conformance file's markers and directives, or fit a module's diagnostics to its markers → `markersOf`, `directivesOf`, `markedIn`, `fitOf`, `withMarkers`, `withEnding`, `markerText`; a run's ending as a directive states it, a panic by its message → `endingAsStated` (`test/conformance/harness/stated.ts`)
 - record expectations instead of checking them (conformance markers and outcomes, goldens) → `updating`, vitest's `-u` (`test/updating.ts`)
 - test a value through every feature it may pass through, spellings the spec gives one meaning, or dimensions whose values meet in a run → the combination engine (`test/conformance/combinations/`: cases and contexts `templates/`, equivalence sets `equivalences/`, grids `grids/`, read from their folders by `generationsAt`); never a hand-enumerated list of combinations
@@ -37,7 +38,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - generate random operator trees → `operatorTree`, `printFull`, `printMinimal`, `shapeOf` (`src/compiler/parser/grammar/expressions/precedence.test-kit.ts`)
 - make a real project on disk, removed after the test → `tempProject`; write a file whose mtime is settled, as a kept reading of the disk asks (`DiskReadings`) → `settledFile` (`src/project/project.test-kit.ts`)
 - talk LSP to a language server in memory (open, change, close documents; await published diagnostics, failing on an error the server logs; read highlighting decoded), or share one client among a file's tests → `connectedClient`, `sharedClient`, `TestClient` (`src/editor/lsp/server.test-kit.ts`)
-- run a property over every corpus and std module open in one language server, shared by a file's tests and ready once the server has checked them → `sharedCorpusClient`, `corpusDocuments` (`src/editor/lsp/corpus-client.test-kit.ts`)
+- run a property over every corpus (the tree's `sampledTree`) and std module open in one language server, shared by a file's tests and ready once the server has checked them → `sharedCorpusClient`, `corpusDocuments`, `corpus` (`src/editor/lsp/corpus-client.test-kit.ts`)
 - state the diagnostics a language server must publish, as `ista check` reports them → `checked`, `projectProgram`, `fileUriOf` (`src/editor/lsp/diagnostics.test-kit.ts`)
 - read a signature help answer's active signature and parameter → `activeOf` (`src/editor/lsp/providers/signature-help.test-kit.ts`)
 - ask a language server for definitions or references by position, against the corpus project loaded apart → `definitionsAt`, `referencesAt`, `namesOf`, `positionOf` (`src/editor/lsp/providers/navigation/navigation.test-kit.ts`)
@@ -47,7 +48,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - state what a language server must answer over the corpus, from the corpus project loaded apart, and its open documents there → `corpusProgram`, `programDocuments`, `ProgramDocument` (`src/editor/lsp/corpus-client.test-kit.ts`)
 - tell whether a resolved name was looked up in scope (not a qualified tail, a declaring name or an ADL callee) → `isLookedUp` (`src/compiler/binder/bind.test-kit.ts`)
 - build an in-memory `Program` or `ModuleLoader`, or list the modules a test owns (all but std) → `programOf`, `memoryLoader`, `idOf`, `moduleAt`, `ownModules`, `loadedPaths` (`src/compiler/program/program.test-kit.ts`)
-- edit a module's text as an editor does (random edit sequences, or one name renamed inside one function's body), over the corpus and std test modules → `editSequences`, `applied`, `editInsideBody`, `bodyEditChoices`, `editedTexts`, `stdTests` (`src/compiler/parser/edits.test-kit.ts`)
+- edit a module's text as an editor does (random edit sequences, or one name renamed inside one function's body), over the corpus and std test modules → `editSequences`, `applied`, `editInsideBody`, `bodyEditChoices`, `editedTexts`, `stdTests`; a slow sweep's, each chapter's sample → `sampledEditedTexts` (`src/compiler/parser/edits.test-kit.ts`)
 - build a `Program` with the prelude or all std modules (cached) → `preludeProgramOf`, `stdProgramOf`, `boundReport` (`src/compiler/binder/bind.test-kit.ts`)
 - inspect bound entities by name occurrence in source order → `namesIn`, `entityOfName`, `declaringName` (`src/compiler/binder/bind.test-kit.ts`)
 - sweep every name the binder resolved over the corpus and std modules → `boundCorpus`, `resolvedNames` (`src/compiler/binder/bind.test-kit.ts`)
@@ -70,9 +71,10 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - check what a program, suite or host scenario shows when run against what was recorded before the IR-first rewrite, or add a subject or scenario → the goldens (`test/golden/golden.md`; `subjects.ts`, `scenarios/`, `pipeline/` the one seam a pipeline replaces)
 - run a long sweep in slices side by side, its items dealt round `<sweep>-<n>.sweep.test.ts` files (`<sweep>-<n>.test.ts` in the quick tier) → `sliceOf` (`test/slices.ts`)
 - give a test, or the hook setting its tests up, a limit: the default, or the long one for work over many whole programs → `testTimeout`, `slowTestTimeout` (`test/timeouts.ts`); a test or hook past a third of its limit is warned of at the run's end (`test/limit-reporter.ts`)
-- check something of every compiled corpus program, example and demo, compiling each once → a row of the corpus sweep (`test/sweep/checks.ts`; what a row reads of a subject, derived once: `compiledOf`, `encodedOf`, `observedOf` in `test/sweep/swept.ts`)
+- check something of every compiled corpus program, example and demo, compiling each once (a conformance chapter's or a combination generation's as one batch) → a row of the corpus sweep (`test/sweep/checks.ts`; what a row reads of a subject, derived once per batch: `compiledOf`, `encodedOf`, `observedOf`, a lowering again → `reloweredOf`, the program's own text alone → `compiledAloneOf`; a row holding of a Definition alone → `definitionCheck`, `oncePerDefinition`; a subject a row can't observe → return `Skipped` with its reason, in `test/sweep/swept.ts`)
 - a Definition without where its code stands (spans, line starts), to compare two layouts of one program → `withoutPlaces` (`src/definition/definition.test-kit.ts`); a program's diagnostics positions aside → `diagnosticsWithoutPlaces` (`src/compiler/compile.test-kit.ts`)
 - a Definition's verified code with a dropped let-go or a dropped or doubled hold, which the verifier must refuse → `brokenMutants` (`src/definition/validation/ownership.test-kit.ts`)
+- encode a Definition, or build what a world runs of it (its tables and code, as `deploy` takes them), once however many runs and checks ask → `encodedDefinitionOf`, `worldProgramOf` (`test/golden/pipeline/index.ts`)
 - read what a run shows as a pipeline-independent observation (ending, log lines, host-call lines) → `Observation`, `logLine`, `hostCallLine`, `panicEnding` (`test/golden/observation.ts`)
 - time the build (`dist/`), the code that ships, in a benchmark, not the sources through vitest's module runner → `built`; the build's folder, for a file written or read there → `distRoot` (`test/built-modules.test-kit.ts`); only the slow project builds it, so a test using either is named `*.slow.test.ts`, and a quick one asking fails
 - run a test in the slow tier, which `npm test` skips: whole-corpus work → `*.sweep.test.ts`; the build run as users run it, Git repositories or a whole example app → `*.slow.test.ts` (`vitest.config.ts`)
