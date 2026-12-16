@@ -294,11 +294,15 @@ The debts P4e left, and the task branch's cohesion hits (each `debts.md` line na
 - hover defers to another node one way, and joins `Found`s in one place;
 - each editor corpus sweep states a property the language service can't meet by restating its own
   rules, so a corpus file needs no exclusion of its own;
-- `npm run cohesion` passes (`testedFit`'s home, `src/foundation/structures` grouped).
+- `npm run cohesion` and `npm run knip` pass;
+- P5's leftovers: one loader for one program text, and the run-path rule enforced by a lint or
+  dependency rule instead of prose;
+- the two quick TS tests P4e broke (union fields, key hover), settled by the spec, and the
+  `host-resolvers` flake.
 
 Acceptance:
 
-- `npm run cohesion` passes.
+- `npm run cohesion`, `npm run knip` and the whole quick suite pass.
 - The `unmetTrait` wording has a conformance file that failed before its fix.
 - No editor sweep lists an exclusion that copies a service rule; each still passes on the sample.
 - Each listed debt is ticked; every test that passed before still passes.
