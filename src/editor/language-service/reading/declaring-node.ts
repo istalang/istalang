@@ -28,7 +28,7 @@ export interface DeclaringName {
 }
 
 const declaringNames: Handlers<Checker, Declared, [], DeclaringName | undefined> = {
-  // A block's `it` is declared by no text (§6.5).
+  // A block's `it` and a function's `__caller` are declared by no text (§6.5, §6.1).
   variable: ({ bindings }, { entity }) =>
     isImplicitParameter(entity) ? undefined : named(bindings.moduleOf(entity), entity.name),
   field: (_, { field }) => {

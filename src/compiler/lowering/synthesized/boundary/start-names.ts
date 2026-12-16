@@ -13,6 +13,7 @@
  *   the checker refuses gives the name the checker's reasons.
  */
 
+import { namesDeclaration } from '../../../checker/surface/qualified-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import {
   declaredStartShapeOf,
@@ -23,7 +24,6 @@ import { bodyOf } from '../../../syntax/tree/index.ts';
 import type { Lowering } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { startDeclarationOf } from '../../tables/entries.ts';
-import { namesDeclaration } from '../../tables/keys/names.ts';
 import { readStartName } from './start-name-text.ts';
 import { ownItemsIn, type Startable, startableOf } from './starts.ts';
 

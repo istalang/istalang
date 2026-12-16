@@ -17,89 +17,13 @@
  *   alike in two programs over one std is one type in both (std/std-lowering.ts).
  */
 
-import { qualifiedName } from '../../../../foundation/language/well-known/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { qualifiedNameOf, qualifiedTraitNameOf } from '../../../checker/surface/qualified-names.ts';
 import type { IdentitySpelling } from '../../../checker/types/identity/type-keys/structure.ts';
-import type { NominalDeclaration, Type } from '../../../checker/types/type/index.ts';
-import { isTrait, type Trait, traitNameOf } from '../../../checker/types/type/traits/trait.ts';
-import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type {
-  ContextConstantDeclaration,
-  ExternConstantDeclaration,
-} from '../../../syntax/declarations/index.ts';
-import type {
-  TraitDeclaration,
-  TypeAliasDeclaration,
-} from '../../../syntax/declarations/type-declarations.ts';
-import { targetNames } from '../../../syntax/patterns/readings.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
+import type { Type } from '../../../checker/types/type/index.ts';
+import { isTrait } from '../../../checker/types/type/traits/trait.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-
-/**
- * A declaration lowering names: a function, a type, a top-level constant, an extern one or a
- * context one.
- */
-type NamedDeclaration =
-  | FunctionDeclaration
-  | NominalDeclaration
-  | TraitDeclaration
-  | TypeAliasDeclaration
-  | VariableDeclaration
-  | ExternConstantDeclaration
-  | ContextConstantDeclaration;
-
-/**
- * A declaration's name, qualified by its module's canonical name: `/std/time.delay`,
- * `/std/prelude.Optional`;
- * a top-level constant's is its first name's.
- */
-export function qualifiedNameOf(checker: LoweringChecker, declaration: NamedDeclaration): string {
-  return qualifiedName(declaredNameOf(checker, declaration));
-}
-
-/**
- * Whether `name` names `declaration` as a person names one, on a command line (`ista build --start`,
- * `--const`): by its qualified name, or by its declared name alone.
- */
-export function namesDeclaration(
-  checker: LoweringChecker,
-  name: string,
-  declaration: NamedDeclaration,
-): boolean {
-  const declared = declaredNameOf(checker, declaration);
-  return name === qualifiedName(declared) || name === declared.name;
-}
-
-/** A declaration's name and its module's canonical name, which `qualifiedNameOf` joins. */
-export function declaredNameOf(
-  checker: LoweringChecker,
-  declaration: NamedDeclaration,
-): { readonly module: string; readonly name: string } {
-  return { module: checker.moduleOf(declaration), name: nameOf(declaration) };
-}
-
-function nameOf(declaration: NamedDeclaration): string {
-  switch (declaration.kind) {
-    case 'FunctionDeclaration':
-      return declaredFunctionName(declaration);
-    case 'VariableDeclaration':
-      return declaration.targets.flatMap(targetNames)[0]?.text ?? '_';
-    default:
-      return declaration.name.text;
-  }
-}
-
-/**
- * A trait as table keys and extern keys spell it, wherever it is named, its `Self` included: the
- * one seam a trait with no declaration to qualify (types/type/traits/trait.ts) spells itself
- * through.
- */
-export function qualifiedTraitNameOf(checker: LoweringChecker, trait: Trait): string {
-  // A converted trait is its fields, the same in every program: no module qualifies it.
-  return trait.kind === 'ConvertedTrait' ? traitNameOf(trait) : qualifiedNameOf(checker, trait);
-}
 
 /** `type`'s table key (the banner), computed once per key of each program. */
 export function tableKey(checker: LoweringChecker, type: Type): string {

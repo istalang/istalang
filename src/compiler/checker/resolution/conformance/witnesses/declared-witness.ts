@@ -194,7 +194,7 @@ export function fieldGetterSignature(self: Type, fieldType: () => Type): Require
   return {
     owner: 0,
     typeParameters: [],
-    parameters: [{ ...receiver, hasDefault: false, rest: undefined }],
+    parameters: [{ ...receiver, hasDefault: false, namedOnly: false, rest: undefined }],
     result: fieldType,
     kind: () => simpleKind,
   };

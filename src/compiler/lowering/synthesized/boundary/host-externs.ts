@@ -28,6 +28,7 @@ import {
   type FunctionInstance,
   substitutionOf,
 } from '../../../checker/surface/calls/witness-closing/index.ts';
+import { qualifiedNameOf } from '../../../checker/surface/qualified-names.ts';
 import type { AwaitedType } from '../../../checker/types/type/functions/futures.ts';
 import { awaitedOf, futureOf } from '../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
@@ -42,7 +43,6 @@ import { awaitFuture } from '../../flow/waits/prelude.ts';
 import type { HostExternDeclaration } from '../../tables/entries.ts';
 import { rootInstance } from '../../tables/instances/index.ts';
 import { keyOf, keyType } from '../../tables/keys/extern-keys.ts';
-import { qualifiedNameOf } from '../../tables/keys/names.ts';
 import { SynthesizedCode } from '../index.ts';
 import { codecCall } from './codec-calls.ts';
 import { emitInbound, inboundOf } from './inbound.ts';

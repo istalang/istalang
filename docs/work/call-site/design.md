@@ -1,8 +1,8 @@
 ---
-description: final state of __caller — the implicit caller parameter, runtime.Caller, how callers are keyed (named functions and lambdas) and which calls pass it; read before building or reviewing call-site
+description: final state of __caller — the implicit caller parameter, Caller, how callers are keyed (named functions and lambdas) and which calls pass it; read before building or reviewing call-site
 status: active
-applies_to: stdlib/runtime, compiler/checker, compiler/lowering, definition, codegen
-last_updated: 2026-12-16
+applies_to: stdlib/prelude, compiler/parser, compiler/checker, compiler/lowering, definition
+last_updated: 2026-12-17
 tags: [call-site, design]
 ---
 # call-site — design
@@ -13,8 +13,10 @@ the caller's name.
 ## `__caller`: sugar for a parameter
 
 - A named function (top-level function, method or static) that names `__caller` in its body,
-  its defaults, or any lambda or local `fn` inside it gets a parameter
-  `__caller: runtime.Caller?`, defaulting to `none`. No other function changes.
+  or any lambda or local `fn` inside it, gets a parameter `__caller: Caller?`, defaulting to
+  `none`, after its written ones. No other function changes. Its own defaults can't read it: a
+  default sees only the parameters before it (§6.1), and `__caller` must be last so a value of
+  the shorter type, called by position, leaves it to its default.
 - Lambdas and local `fn`s take no defaulted or named parameters (§6.4), so they never declare
   it: naming `__caller` inside one reads the enclosing named function's parameter, captured like
   any other. As callers, local `fn`s are keyed as lambdas (§6.4: a local `fn` is a lambda bound
@@ -37,17 +39,19 @@ the caller's name.
   on `any(X)` values, host starts, natives calling closures, `dispose`, remote context calls.
 - Functions without `__caller` and calls that pass none emit exactly what they emit today.
 
-## `runtime.Caller`
+## `Caller` (prelude)
 
-- An `extern struct` with a text payload, built only by the compiler and the `runtime` module,
-  like `time.Zone`: no literal, no fields, no conversion from `String`.
+- An `extern struct` in the prelude, so every module's `__caller` has its type without an
+  import, with a text payload, built only by the compiler and `Caller.parse`, like `time.Zone`:
+  no literal, no fields, no conversion from `String`.
 - `==` and map keys from the extern payload; `Encodable`, `Decodable`, `Stringable`, `Parsable`
   over its one text (`json.encodeText` / `json.decodeText`), accepting only the canonical form.
 - The text: 16 lowercase hex digits, the first 8 bytes of SHA-256 over the caller's key
   spelling. Digest and hex are the function keys' (`definition/keys/function-keys.ts`,
   generalized to name a digest of any spelling). Same in debug and release builds; leaks no
   location (§17.3).
-- A `Caller` in a compile-time constant has a constant form (extern payload, as `Decimal`).
+- A call passes the key as a constant: the `Caller?` union's variant holding the extern value
+  (`memberConstant`). No new Definition form, so the format version stays.
 
 ## Keying the caller
 
@@ -70,9 +74,10 @@ The key is the caller's durable identity, never a source position.
   to rule 2, re-keying it and every lambda inside it. The spec says so plainly.
 - Type text is the lambda's inferred function type by the canonical structure-key walk
   (`structureKeyOf`) with the qualified-name identity spelling, never the display printer, so
-  hover changes never re-key. A type parameter is spelled by its declaration and position, so all
-  instances agree. Body text is the body's token texts from the scanner (trivia dropped by
-  construction), never the formatter.
+  hover changes never re-key. A type parameter is spelled by its name, which its function, in the
+  key already, declares once, so all instances agree. Body text is the body's nodes, each its
+  kind and the words and values it holds (trivia dropped by construction), never the formatter;
+  rescanning the text would reach into the compiler's front from the checker.
 - The qualified-name spelling has one home the checker reaches: moved down from
   `lowering/tables/keys/names.ts` into the checker (lowering's keys then use it), or passed in
   through the existing `IdentitySpelling` seam. No second spelling of a declaration.
@@ -86,6 +91,5 @@ The key is the caller's durable identity, never a source position.
 
 ## Spec and docs
 
-§6.1 (the `__caller` parameter and reserved name), §19.2 `runtime` row (`Caller`), §17.4 row
-(its JSON form), the warning's code, `docs/arch/definition.md` and `codegen.md` if their text is
-touched, the reuse index.
+§6.1 (the `__caller` parameter, reserved name and callers' keys), §19.1 (`Caller`), §17.4 row
+(its JSON form), codes 4028, 4029 and 5190, `docs/arch/architecture.md`, the reuse index.

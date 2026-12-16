@@ -84,6 +84,14 @@ export function bindFunction(
     bindMark(binder, node, inner);
   }
   bindParameters(binder, node, inner);
+  if (node.kind === 'FunctionDeclaration' && node.caller?.name !== undefined) {
+    // The parser's `__caller` (§6.1): no convention, since no code names it so.
+    binder.declare(
+      inner,
+      node.caller.name,
+      variableEntity(binder.module, node.caller.name, node.caller),
+    );
+  }
   if (node.returnType !== undefined) {
     binder.walk.type(binder, node.returnType, inner);
   }

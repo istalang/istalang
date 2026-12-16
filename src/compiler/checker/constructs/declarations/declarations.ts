@@ -40,6 +40,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkHostBoundary, crossesToHost } from '../../rules/boundary/host-boundary.ts';
+import { checkKeylessCalls } from '../../rules/callers/keyless-calls.ts';
 import { checkDisposeDeclaration, isDisposeFunction } from '../../rules/disposal/disposal.ts';
 import {
   checkConstantKinds,
@@ -114,6 +115,7 @@ function checkFunction(
   checker.defaultsOf(node);
   checker.resultOf(node);
   checker.bodyOf(node);
+  checkKeylessCalls(checker, module, node);
   checkStatedTypeParameters(checker, module, node);
   hintTraitsForAny(checker, module, node);
   checkMemberName(checker, module, node);

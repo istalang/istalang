@@ -2,7 +2,8 @@
  * Function declarations (§5.2, §6.1, §6.2, §8.2): top-level and local functions, getters
  * (`fn get full(self: Person)`), static functions declared on a type (`fn Duration.zero()`), trait
  * requirements, and extern functions. An unmarked async one with no type parameters is generic over
- * its mark, which the parser adds (implicit-marks.ts).
+ * its mark, and one whose body reads `__caller` takes it, both of which the parser adds
+ * (implicit-marks.ts, implicit-callers.ts).
  *
  * `get` makes a getter only before a name, since `fn get(`, `fn get<` and `fn get.` name a function
  * `get`, and nothing else may follow a function's name. A trait requires a field instead, which a
@@ -32,6 +33,7 @@ import { documentedBy, type WithDocstring } from '../layout/docstrings.ts';
 import { parseDocumentedStatementBody } from '../parts/bodies/blocks.ts';
 import { parseParameters } from '../parts/functions.ts';
 import { parseFunctionHead } from '../parts/heads.ts';
+import { callerPlace, implicitCaller } from './implicit-callers.ts';
 import { withImplicitMark } from './implicit-marks.ts';
 import { parseTypeParameters } from './type-parameters.ts';
 
@@ -58,16 +60,18 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
     parser.report(parserDiagnostics.misplacedGetter(getter, misplaced));
   }
   const qualifiers = qualifiersOf(modifiers);
+  const isLocal = place === 'item' && !parser.isModuleItem(start);
   const { typeParameters, mark: headMark } = withImplicitMark(parser, {
     qualifiers,
     mark,
     typeParameters: parseTypeParameters(parser),
     isExtern,
-    isLocal: place === 'item' && !parser.isModuleItem(start),
+    isLocal,
     name,
   });
   const hasParameters = cursor.at('(');
   const parameters = hasParameters ? parseParameters(parser) : missingParameters(parser);
+  const callerAt = hasParameters ? callerPlace(parser, { isExtern, isLocal }) : undefined;
   const returnType = cursor.eat('->') === undefined ? undefined : parser.type();
   const { value: body, doc, headerEnd } = parseFunctionBody(parser, form, start);
   const declaration: FunctionDeclaration = {
@@ -82,6 +86,7 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
     name,
     typeParameters,
     parameters,
+    caller: implicitCaller(parser, callerAt, body),
     returnType,
     ...documentedBy(doc),
   };

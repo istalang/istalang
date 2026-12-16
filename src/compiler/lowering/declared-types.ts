@@ -48,6 +48,7 @@ import type {
 } from '../checker/types/type/index.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import { isCallerParameter } from '../syntax/declarations/functions.ts';
 import type { ExternConstantDeclaration } from '../syntax/declarations/index.ts';
 import type { Expression } from '../syntax/expressions/index.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
@@ -71,7 +72,10 @@ type RawReader =
 /** The checker as lowering holds it: every reader but those of declared types (the banner). */
 export type LoweringChecker = Omit<Checker, RawReader>;
 
-/** A function's signature as written, for identity questions only, never laid out (the banner). */
+/**
+ * A function's signature as written, for identity questions only, never laid out (the banner): its
+ * written parameters, never the `__caller` the parser adds.
+ */
 interface WrittenSignature {
   readonly parameters: readonly SignatureParameter[];
   readonly result: Type;
@@ -172,7 +176,8 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
     flowOf: (body, root) => body.flowOf(root, checker),
     nestedFlowOf: (body, node) => body.nestedFlowOf(node, checker),
     writtenSignatureOf: (declaration) => ({
-      parameters: checker.parametersOf(declaration),
+      // Its `__caller` is the parser's (§6.1): a key, a start and the host see none.
+      parameters: checker.parametersOf(declaration).filter(({ node }) => !isCallerParameter(node)),
       result: checker.resultOf(declaration),
     }),
     writtenConstantOf: (declaration) => checker.constantOf(declaration),
