@@ -88,6 +88,24 @@ export function referencesIn<Kind extends ReferenceKind | CodeReferenceKind = Re
   return references;
 }
 
+/**
+ * What the closure values `value`, of `schema`, holds run: function values, which holding names
+ * and never calls (../analysis/calls.ts).
+ */
+export function closuresIn(schema: ZodSchema, value: unknown): readonly ClosureTarget[] {
+  const targets: ClosureTarget[] = [];
+  renumbered(schema, value, {
+    instance: {
+      reference: (reference) => reference,
+      closure: (target) => {
+        targets.push(target);
+        return target;
+      },
+    },
+  });
+  return targets;
+}
+
 /** How a part's value is walked, its references renumbered. */
 interface Walk {
   visit: (value: unknown, renumbering: Renumbering) => unknown;

@@ -1,8 +1,7 @@
 /**
  * What a Definition's starts reach: every function, type, constant and dictionary a path of
- * references leads to: what a program narrowed to those starts would ship, and the externs a host
- * approves for a start (its interface, `ista build --interface`): those of the host's externs the
- * Definition holds (`heldHostExterns`) that the start reaches (`reachedHostExterns`).
+ * references leads to: what a program narrowed to those starts would ship. A function only named
+ * as a value ships, as one called does; what a start may call is ./calls.ts's.
  *
  * References are found by walking each table's schema (../references.ts), so a reference a new
  * instruction or table field makes is followed as it is declared. An entry's `body` is not: it only
@@ -11,7 +10,6 @@
  * and renaming a type changes the count; a program built for the starts alone names one of its own.
  */
 
-import { compareOrdered } from '../../foundation/language/values/order.ts';
 import { nodesReachedFrom } from '../../foundation/structures/graphs/reachable.ts';
 import { type ReferenceKind, referencesIn } from '../references.ts';
 import { dictionary } from '../tables/dictionaries.ts';
@@ -28,10 +26,10 @@ export interface Reached {
   readonly dictionaries: ReadonlySet<number>;
 }
 
-type Table = keyof Reached;
+export type Table = keyof Reached;
 
 /** A table entry, as one string, so the walk's nodes compare by value. */
-type Node = `${Table}:${number}`;
+export type Node = `${Table}:${number}`;
 
 /** What `definition`'s starts keyed `keys` reach: their entries and their outcome's encoders. */
 export function reachedFromStarts(definition: Definition, keys: readonly string[]): Reached {
@@ -49,13 +47,19 @@ export function reachedFromStarts(definition: Definition, keys: readonly string[
     dictionaries: new Set(),
   };
   for (const node of nodesReachedFrom(roots, (from) => referencedBy(definition, from))) {
-    const [table, index] = node.split(':') as [Table, string];
-    reached[table].add(Number(index));
+    const [table, index] = partsOf(node);
+    reached[table].add(index);
   }
   return reached;
 }
 
-const schemas = {
+/** The table and index `node` names. */
+export function partsOf(node: Node): readonly [Table, number] {
+  const [table, index] = node.split(':') as [Table, string];
+  return [table, Number(index)];
+}
+
+export const schemas = {
   functions: functionDefinition,
   types: typeDefinition,
   constants: value,
@@ -64,15 +68,14 @@ const schemas = {
 
 /** The entries `node`'s entry refers to. */
 function referencedBy(definition: Definition, node: Node): readonly Node[] {
-  const [table, at] = node.split(':') as [Table, string];
-  const index = Number(at);
+  const [table, index] = partsOf(node);
   const entry =
     table === 'functions' ? runOf(definition.functions[index]) : definition[table][index];
   return referencesOf(schemas[table], entry);
 }
 
 /** `entry` as a run reads it: without the `body` only `==` reads (the banner). */
-function runOf(entry: Definition['functions'][number] | undefined): unknown {
+export function runOf(entry: Definition['functions'][number] | undefined): unknown {
   if (entry === undefined) {
     return entry;
   }
@@ -81,7 +84,10 @@ function runOf(entry: Definition['functions'][number] | undefined): unknown {
 }
 
 /** The entries `part`, of `schema`, refers to; a module is no entry a start reaches. */
-function referencesOf(schema: Parameters<typeof referencesIn>[0], part: unknown): readonly Node[] {
+export function referencesOf(
+  schema: Parameters<typeof referencesIn>[0],
+  part: unknown,
+): readonly Node[] {
   return referencesIn(schema, part).flatMap(({ kind, id }) =>
     kind === 'module' ? [] : [`${tableOf[kind]}:${id}` as const],
   );
@@ -93,27 +99,3 @@ const tableOf = {
   constant: 'constants',
   dictionary: 'dictionaries',
 } as const satisfies Record<Exclude<ReferenceKind, 'module'>, Table>;
-
-/** The keys of the host's externs `definition` holds. */
-export function heldHostExterns(definition: Definition): ReadonlySet<string> {
-  return new Set(
-    definition.functions.flatMap((entry) =>
-      entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [],
-    ),
-  );
-}
-
-/** The keys of the host externs, among `held`, the start keyed `key` reaches, sorted. */
-export function reachedHostExterns(
-  definition: Definition,
-  key: string,
-  held: ReadonlySet<string>,
-): string[] {
-  const { functions } = reachedFromStarts(definition, [key]);
-  return [...functions]
-    .flatMap((index) => {
-      const entry = definition.functions[index];
-      return entry?.kind === 'extern' && held.has(entry.key) ? [entry.key] : [];
-    })
-    .sort(compareOrdered);
-}

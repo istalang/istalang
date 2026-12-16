@@ -18,7 +18,7 @@
  * value's leaves, lowered apart, so the module described holds none of it.
  */
 
-import { heldHostExterns } from '../../definition/analysis/reached.ts';
+import { heldHostExterns } from '../../definition/analysis/calls.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules, runtimeModule } from '../../foundation/language/well-known/index.ts';

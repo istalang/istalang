@@ -99,12 +99,12 @@ const forms = [approve, reject]
 const title = { kind: 'named', name: '/pkg/main.Title', arguments: [] };
 
 describe('what an interface tells a host', () => {
-  it('lists each start with its signature and the host externs it reaches', async () => {
+  it('lists each start with its signature and the host externs it may call', async () => {
     const written = await built({ 'main.ista': hosted }, '--start', 'approve', '--start', 'reject');
     expect(written).toMatchObject({
       packages: {},
       starts: [
-        { key: '/pkg/main.reject(Int)', reaches: [] },
+        { key: '/pkg/main.reject(Int)', calls: [] },
         {
           key: '/pkg/main.approve(Int)',
           mark: null,
@@ -112,9 +112,33 @@ describe('what an interface tells a host', () => {
           parameters: [{ name: 'amount', type: { kind: 'primitive', name: 'Int' } }],
           result: { schema: { type: 'integer' } },
           location: '/pkg/main:18:4',
-          reaches: ['/pkg/main.approver', '/pkg/main.store(String, Int)'],
+          calls: ['/pkg/main.approver', '/pkg/main.store(String, Int)'],
         },
       ],
+    });
+  });
+
+  it('lists a function a start only names under none of its calls', async () => {
+    const written = await built({ 'main.ista': named }, '--start', 'view', '--start', 'submit');
+    expect(callsOf(written)).toEqual({
+      '/pkg/main.view()': [],
+      '/pkg/main.submit(Int)': ['/pkg/main.record(Int)'],
+    });
+  });
+
+  it('lists what a function value another start stored runs under the start calling it', async () => {
+    const written = await built({ 'main.ista': stored }, '--start', 'register', '--start', 'fire');
+    expect(callsOf(written)).toEqual({
+      '/pkg/main.register()': [],
+      '/pkg/main.fire(Int)': ['/pkg/main.record(Int)'],
+    });
+  });
+
+  it("lists a delegated job's calls under every start its context runs", async () => {
+    const written = await built({ 'main.ista': delegating }, '--start', 'queue', '--start', 'pure');
+    expect(callsOf(written)).toEqual({
+      '/pkg/main.queue()': ['/pkg/main.notify(Int)'],
+      '/pkg/main.pure(Int)': ['/pkg/main.notify(Int)'],
     });
   });
 
@@ -394,3 +418,39 @@ describe("an exported constant's walk", () => {
     );
   });
 });
+
+/** Each start's calls in `written`, by its key. */
+function callsOf(written: Awaited<ReturnType<typeof built>>): Record<string, string[]> {
+  if (!('starts' in written)) {
+    throw new Error(written.err);
+  }
+  return Object.fromEntries(written.starts.map(({ key, calls }) => [key, calls]));
+}
+
+/** A start naming a function that calls an extern, which it never calls (proposal 28, §5). */
+const named = `import * as runtime from '/std/runtime'
+
+extern fn record(x: Int) -> Int
+
+ista fn submit(x: Int) -> Int: record(x)
+ista fn view() -> String?: runtime.keyOf(submit)
+`;
+
+/** One start storing a function value in context state, another calling what it holds. */
+const stored = `extern fn record(x: Int) -> Int
+
+fn submit(x: Int) -> Int: record(x)
+fn pure(x: Int) -> Int: x
+ista const handler = new Shared<sendable fn(Int) -> Int>{value: pure}
+ista fn register(): handler->value = submit
+ista fn fire(x: Int) -> Int: handler->value(x)
+`;
+
+/** A start delegating a job that calls a host's extern, and one beside it delegating none. */
+const delegating = `import * as runtime from '/std/runtime'
+
+extern live fn notify(x: Int) -> Int
+
+ista async fn queue() -> Int: await runtime.delegate(live async fn() -> Int: notify(1))
+ista fn pure(x: Int) -> Int: x
+`;

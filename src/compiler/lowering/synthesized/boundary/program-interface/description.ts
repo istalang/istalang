@@ -97,7 +97,7 @@ export interface DescribedInterface {
     | FunctionDeclaration
     | ExternConstantDeclaration
     | undefined;
-  readonly starts: readonly Omit<InterfaceStart, 'reaches'>[];
+  readonly starts: readonly Omit<InterfaceStart, 'calls'>[];
   readonly externs: readonly DescribedExtern[];
   readonly constants: readonly DescribedConstant[];
   readonly types: ProgramInterface['types'];
@@ -221,7 +221,7 @@ function describedStart(
   lowering: Lowering,
   startable: Startable,
   typed: Typed,
-): Omit<InterfaceStart, 'reaches'> {
+): Omit<InterfaceStart, 'calls'> {
   const declaration = startDeclarationOf(startable.target);
   const names = parameterNamesOf(lowering, declaration);
   return {
