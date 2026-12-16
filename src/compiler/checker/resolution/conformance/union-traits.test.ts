@@ -10,7 +10,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
-import { reported } from '../../check.test-kit.ts';
+import { codesOf } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 const { notConforming, severalTraits } = checkerDiagnostics;
@@ -28,7 +28,7 @@ const named = [
 
 /** The codes reported for `lines` after `named`. */
 function codesAfterNamed(...lines: readonly string[]): readonly number[] {
-  return reported([...named, ...lines].join('\n')).codes;
+  return codesOf([...named, ...lines].join('\n'));
 }
 
 /** The messages reported for `lines` after `named`. */

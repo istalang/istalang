@@ -10,9 +10,9 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { sourceExtension } from '../../../../foundation/language/names/source-files.ts';
 import { isControlCharacter } from '../../../../foundation/text/code-points.ts';
 import { contentHash, type PackageFile } from '../../../../packages/hash.ts';
-import { sourceExtension } from '../../../../project/file-loader.ts';
 import { manifestFileName } from '../../../../project/package-root.ts';
 import { licenseName, packageFilesIn } from '../../../../project/vendor/package-files.ts';
 import { type FetchedCommit, symlinkMode, type TreeEntry } from './git.ts';

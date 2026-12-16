@@ -4,13 +4,14 @@
  * context, externs on both sides of an await, and a delegated live call.
  */
 
+import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import type { HostCall, HostExterns } from '../boundary/host-natives.ts';
 
 const source = lines(
   "import * as random from '/std/random'",
-  "import * as runtime from '/std/runtime'",
+  runtimeImport,
   "import * as time from '/std/time'",
   "import Inbox from '/std/inbox'",
   'extern fn note(text: String) -> Int',

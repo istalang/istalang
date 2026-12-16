@@ -11,7 +11,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../compile.test-kit.ts';
 import { parseText } from '../parser/parse.test-kit.ts';
@@ -83,7 +83,7 @@ function reportedAtCut({ text, from, at }: Cut): readonly string[] {
 }
 
 describe('a name cut short', () => {
-  it('is reported by the parser alone', { timeout: slowTestTimeout }, () => {
+  it('is reported by the parser alone', { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...cuts), (cut) => {
         expect(reportedAtCut(cut), cut.site).toEqual([]);

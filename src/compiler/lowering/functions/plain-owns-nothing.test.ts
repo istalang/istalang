@@ -7,21 +7,26 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { effectOf } from '../../../definition/instructions/effects.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
 import { lifetimeOf } from '../../../definition/tables/type-facts.ts';
 import { stdProgramOf } from '../../binder/bind.test-kit.ts';
 import { checkProgram } from '../../checker/check.ts';
-
 import { mainOf } from '../../compile.ts';
 import { idOf } from '../../program/program.test-kit.ts';
 import { lower } from '../lower.ts';
 
-const program = `
-import * as runtime from '/std/runtime'
-
-enum Mode:
+const program = programRunning(
+  undefined,
+  `const bump = counter()
+let total = 0
+for i in [1, 2, 3]:
+  const p = scale(Point{x: i, y: i}, bump())
+  total += p.x + p.y
+String(total)`,
+  `enum Mode:
   On
   Off
 
@@ -43,16 +48,8 @@ fn counter() -> fn() -> Int:
     step += 1
     step
   next
-
-live async fn main(): await runtime.run(runtime.id()) _main()
-ista async fn _main():
-  const bump = counter()
-  let total = 0
-  for i in [1, 2, 3]:
-    const p = scale(Point{x: i, y: i}, bump())
-    total += p.x + p.y
-  String(total)
-`;
+`,
+);
 
 /** Every register a let-go or a return's `releasing` names in `definition` (`effectOf`), as `entry: rN at pc (kind)`, by lifetime. */
 function letGoRegisters(definition: Definition): Record<'plain' | 'counted', string[]> {
@@ -76,7 +73,7 @@ function letGoRegisters(definition: Definition): Record<'plain' | 'counted', str
 
 describe('plain values own nothing', () => {
   it('lowering lets go of no register holding a plain value, and still of counted ones', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const built = stdProgramOf({ main: program });
     const checker = checkProgram(built);

@@ -8,8 +8,8 @@
 
 import { globSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { sourceExtension } from '../foundation/language/names/source-files.ts';
 import { vendorFolderName } from '../packages/hash.ts';
-import { sourceExtension } from './file-loader.ts';
 import { manifestFileName, packageFileOf, packageRootOf } from './package-root.ts';
 import { type DiskReading, DiskReadings } from './project-files.ts';
 

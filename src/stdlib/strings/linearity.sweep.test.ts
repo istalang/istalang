@@ -12,10 +12,8 @@
 
 import process from 'node:process';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import type { EncodedDefinition } from '../../definition/definition.ts';
-import { testRuntime } from '../../runtime/runtime.test-kit.ts';
+import { programEnding, programRunning } from '../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 
 /** Each operation, as the expression giving an Int that runs it over `n` items. */
 const operations: Readonly<Record<string, (n: number) => string>> = {
@@ -33,19 +31,17 @@ const operations: Readonly<Record<string, (n: number) => string>> = {
 const samples = 5;
 
 /** The program whose `main` gives what `expression` does. */
-function program(expression: string): EncodedDefinition {
-  return compiledEncoded(`import * as runtime from '/std/runtime'
-import * as strings from '/std/strings'
-import Decimal from '/std/decimal'
-
-fn decimalText(text: String) -> String:
+function program(expression: string): string {
+  return programRunning(
+    'Int',
+    expression,
+    "import * as strings from '/std/strings'",
+    "import Decimal from '/std/decimal'",
+    `fn decimalText(text: String) -> String:
   match Decimal.parse(text):
     case Ok(value): String(value)
-    case Err(error): panic(error.message)
-
-live async fn main() -> Int: await runtime.run(runtime.id()) _main()
-ista async fn _main() -> Int: ${expression}
-`);
+    case Err(error): panic(error.message)`,
+  );
 }
 
 /** The CPU time this process has spent, in milliseconds. */
@@ -59,15 +55,16 @@ interface Run {
   readonly ended: string;
 }
 
-/** `expression`'s program, deployed: each call starts it once more, and gives its CPU time. */
+/** `expression`'s program, compiled once: each call runs it once more, and gives its CPU time. */
 function deployedRun(expression: string): () => Promise<Run> {
-  const deployed = testRuntime().runtime.deploy(program(expression));
-  let started = 0;
+  const text = program(expression);
   return async () => {
-    started += 1;
     const before = cpuTime();
-    const { state } = await deployed.start(`sample ${started}`);
-    return { time: cpuTime() - before, ended: state.kind };
+    const ending = await programEnding(text);
+    return {
+      time: cpuTime() - before,
+      ended: 'outcome' in ending ? 'finished' : 'unfinished',
+    };
   };
 }
 
@@ -76,7 +73,7 @@ const fastest = (runs: readonly Run[]): number => Math.min(...runs.map(({ time }
 describe('string code', () => {
   it.each(Object.entries(operations))(
     '%s takes time linear in its text',
-    { timeout: slowTestTimeout },
+    { timeout: longTestTimeout },
     async (_, operation) => {
       const runSmall = deployedRun(operation(4000));
       const runLarge = deployedRun(operation(40_000));

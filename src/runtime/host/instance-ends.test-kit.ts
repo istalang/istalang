@@ -3,6 +3,7 @@
  * step or the host heard logged.
  */
 
+import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import type { LogRecord } from '../instance-state.ts';
 import { testRuntime } from '../runtime.test-kit.ts';
 
@@ -28,7 +29,7 @@ export function heard() {
 
 export const leases = [
   "import * as log from '/std/log'",
-  "import * as runtime from '/std/runtime'",
+  runtimeImport,
   'shared struct Lease { name: String }',
   'fn dispose(self: Lease): log.info("disposed " + self->name)',
 ];

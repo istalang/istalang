@@ -7,9 +7,9 @@
 import { Decimal } from 'decimal.js';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { mainGives } from '../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { decimalJsRoundings, type Rounding, roundings } from '../math/rounding-oracle.test-kit.ts';
-import { mainGives } from '../prelude/prelude.test-kit.ts';
 
 /** Exact arithmetic, whose text never takes an exponent. */
 const exact = Decimal.clone({
@@ -128,7 +128,7 @@ fn d(text: String) -> Decimal:
 
 describe('decimal arithmetic', () => {
   // Each run compiles a program over the whole decimal module: long-limit work (test/timeouts.ts).
-  it('agrees with decimal.js on every operation', { timeout: slowTestTimeout }, async () => {
+  it('agrees with decimal.js on every operation', { timeout: longTestTimeout }, async () => {
     await fc.assert(
       fc.asyncProperty(cases, async (generated) => {
         const each = generated.flatMap(expressions);

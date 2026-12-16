@@ -9,7 +9,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { programRunning } from '../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
@@ -19,8 +20,17 @@ import { idOf } from '../program/program.test-kit.ts';
 import { lower } from './lower.ts';
 import { StdLowering } from './tables/std/std-lowering.ts';
 
-const main = [
-  "import * as runtime from '/std/runtime'",
+const main = programRunning(
+  'Int',
+  [
+    'const later: ista async fn() -> Int = one',
+    'const named: Array<any(Named)> = [bySms(), Email{to: "a"}, byPost()]',
+    'const maybes: Array<Int?> = widened([1, 2])',
+    'const delegated = await runtime.delegate(fn() -> Int: 4)',
+    'if isEmail(named[1]) and made(1) == made([1]) and maybes.length() == 2:',
+    '  return delegated + (await later())',
+    '0',
+  ].join('\n'),
   'trait Named:',
   '  fn name(self: Self) -> String',
   'struct Email { to: String }',
@@ -37,16 +47,7 @@ const main = [
   '  if named is Email as email: return email.to == "a"',
   '  false',
   'fn widened(values: Array<Int>) -> Array<Int?>: values',
-  'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-  'ista async fn _main() -> Int:',
-  '  const later: ista async fn() -> Int = one',
-  '  const named: Array<any(Named)> = [bySms(), Email{to: "a"}, byPost()]',
-  '  const maybes: Array<Int?> = widened([1, 2])',
-  '  const delegated = await runtime.delegate(fn() -> Int: 4)',
-  '  if isEmail(named[1]) and made(1) == made([1]) and maybes.length() == 2:',
-  '    return delegated + (await later())',
-  '  0',
-].join('\n');
+);
 
 /** The program's checker, made once; throws where the program has an error. */
 function checkedProgram() {
@@ -64,7 +65,7 @@ function checkedProgram() {
 
 describe('a program lowered', () => {
   it('gives one Definition whichever pending entry lowering takes next', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const { checker, entry } = checkedProgram();
     const hashOf = (order?: (count: number) => number) =>

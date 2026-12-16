@@ -13,7 +13,7 @@ import { idOf } from '../../../../program/program.test-kit.ts';
 import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
-import { reported } from '../../../check.test-kit.ts';
+import { codesOf } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { inF } from './open-locals.test-kit.ts';
 
@@ -112,6 +112,6 @@ describe('a settled body', () => {
   );
 
   it.each(reachingPrograms)('is checked without errors: $name', ({ text }) => {
-    expect(reported(text).codes).toEqual([]);
+    expect(codesOf(text)).toEqual([]);
   });
 });

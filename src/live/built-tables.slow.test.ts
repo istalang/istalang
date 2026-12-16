@@ -7,7 +7,7 @@
  */
 
 import { expect, it } from 'vitest';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import type { HostCall } from '../runtime/host/boundary/host-natives.ts';
@@ -92,7 +92,7 @@ const expected = [
 ];
 
 it('gives the same results from a debug and a release build, constants of every kind included', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, async () => {
   const debug = await endedAs(builtModule(definition), externs);
   expect(JSON.parse(debug)).toEqual(expected);

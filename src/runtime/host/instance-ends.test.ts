@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition } from '../../definition/definition.ts';
@@ -17,7 +18,9 @@ import { heard, leases, messages } from './instance-ends.test-kit.ts';
 describe('a spawned instance', () => {
   it('disposes the call its outcome awaits as it is terminated, and a disposable outcome as it finishes', async () => {
     const text = compiledEncoded(
-      lines(
+      programRunning(
+        'Int',
+        ['_ = spawn worker()', '_ = spawn makesLease()', '0'].join('\n'),
         "import * as time from '/std/time'",
         ...leases,
         'ista async fn boomAfterDelay() -> Unit:',
@@ -32,11 +35,6 @@ describe('a spawned instance', () => {
         'ista async fn makesLease() -> Lease:',
         '  await time.delay(5ms)',
         '  new Lease{name: "awaited"}',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-        'ista async fn _main() -> Int:',
-        '  _ = spawn worker()',
-        '  _ = spawn makesLease()',
-        '  0',
       ),
     );
     const test = testRuntime();
@@ -49,16 +47,13 @@ describe('a spawned instance', () => {
 
   it("disposes its root's own defers before the outcome the root returns, spawned as a call or as a function value", async () => {
     const text = compiledEncoded(
-      lines(
+      programRunning(
+        'Int',
+        ['_ = spawn make()', '_ = spawn(make)', '0'].join('\n'),
         ...leases,
         'ista async fn make() -> Lease:',
         '  const cleanup = onExit(fn(): log.info("defer"))',
         '  new Lease{name: "out"}',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-        'ista async fn _main() -> Int:',
-        '  _ = spawn make()',
-        '  _ = spawn(make)',
-        '  0',
       ),
     );
     const { test, logged } = heard();
@@ -68,20 +63,20 @@ describe('a spawned instance', () => {
   });
   it('is terminated at once when isolated and it panics, keeping its panic (§17.1 runtime.isolate)', async () => {
     const text = compiledEncoded(
-      lines(
-        "import * as runtime from '/std/runtime'",
+      programRunning(
+        'String',
+        [
+          'const doubled = await (spawn child(21)).result()',
+          'const isolated = await runtime.isolate(fn(): broken())',
+          'match (doubled, isolated):',
+          '  case (Ok(value), Err(error)): "" + value + " " + error.code + " " + error.message',
+          '  case _: "unexpected"',
+        ].join('\n'),
         "import * as time from '/std/time'",
         'ista async fn child(n: Int) -> Int:',
         '  await time.delay(10ms)',
         '  n * 2',
         'fn broken() -> Int: panic("broken")',
-        'live async fn main() -> String: await runtime.run(runtime.id()) _main()',
-        'ista async fn _main() -> String:',
-        '  const doubled = await (spawn child(21)).result()',
-        '  const isolated = await runtime.isolate(fn(): broken())',
-        '  match (doubled, isolated):',
-        '    case (Ok(value), Err(error)): "" + value + " " + error.code + " " + error.message',
-        '    case _: "unexpected"',
       ),
     );
     const test = testRuntime();
@@ -101,7 +96,7 @@ function spawnedFrom(...body: readonly string[]): EncodedDefinition {
   return compiledEncoded(
     lines(
       "import * as time from '/std/time'",
-      "import * as runtime from '/std/runtime'",
+      runtimeImport,
       ...body,
       'ista async fn spawner() -> Int:',
       '  spawn parent()',
@@ -184,7 +179,7 @@ describe('a panic', () => {
       });
       const text = compiledEncoded(
         lines(
-          "import * as runtime from '/std/runtime'",
+          runtimeImport,
           'extern fn record(text: String)',
           'ista async fn boom() -> Int: panic("boom")',
           caller,
@@ -218,8 +213,9 @@ describe('a terminated instance', () => {
       },
     });
     const text = compiledEncoded(
-      lines(
-        "import * as runtime from '/std/runtime'",
+      programRunning(
+        'Int',
+        ['_ = spawn root()', '0'].join('\n'),
         "import * as time from '/std/time'",
         'extern shared struct Lease',
         'extern fn makeLease(name: String) -> Lease',
@@ -240,10 +236,6 @@ describe('a terminated instance', () => {
         '  const secondWorker = worker("b", true)',
         '  await time.delay(5ms)',
         '  panic("root")',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-        'ista async fn _main() -> Int:',
-        '  _ = spawn root()',
-        '  0',
       ),
     );
     await startToEnd(test, text, { instance: 'p' });

@@ -16,7 +16,7 @@ import {
   pathLockedOf,
 } from '../../../../src/project/packages/packages.test-kit.ts';
 import { tempProject } from '../../../../src/project/project.test-kit.ts';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { ValidatedForm } from './document.ts';
 import { libraryFor } from './generate.ts';
 import { generate } from './module.ts';
@@ -139,7 +139,7 @@ describe('the generator', () => {
   });
 
   it('writes a module that checks in a package mounting the library', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const doc = formRequiring(requirements);
     const module = generate(doc, 'probe.form.json', '/lib/forms/form-builder');

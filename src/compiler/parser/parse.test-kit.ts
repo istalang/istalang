@@ -89,6 +89,17 @@ export function lines(...source: readonly string[]): string {
   return source.join('\n');
 }
 
+/** `head`, then `body`'s lines indented under it: a block written as at a module's top level. */
+export function blockUnder(head: string, body: string): string {
+  return [
+    head,
+    ...body
+      .trimEnd()
+      .split('\n')
+      .map((line) => `  ${line}`),
+  ].join('\n');
+}
+
 /** The dump of an expression statement. */
 export function expressionStatement(expression: string): string {
   return `(ExpressionStatement ${expression})`;

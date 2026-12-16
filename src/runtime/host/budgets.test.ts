@@ -7,6 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { Refusal } from '../refusal.ts';
@@ -18,7 +19,7 @@ import { snapshotFormat } from './instances/snapshot/format.ts';
 /** `main` calling `bump`, then `spin`, in the context "c": `spin` changes the count, then loops on. */
 const spinning = compiledEncoded(
   lines(
-    "import * as runtime from '/std/runtime'",
+    runtimeImport,
     'ista const count = new Shared<Int>{value: 0}',
     'ista fn bump() -> Int:',
     '  count->value += 1',
@@ -70,7 +71,7 @@ const working = compiledEncoded(
 /** `fill` filling the context it is called into with `n` items, which `fillIn` calls from live code. */
 const filling = compiledEncoded(
   lines(
-    "import * as runtime from '/std/runtime'",
+    runtimeImport,
     'ista const items = new Shared<Array<Int>>{value: []}',
     'ista async fn fill(n: Int) -> Int:',
     '  for i in 0..n: items->value.push(i)',

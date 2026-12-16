@@ -4,21 +4,6 @@
  */
 
 import type { Definition } from '../../../../definition/tables/index.ts';
-import { compiledEncoded } from '../../../compile.test-kit.ts';
-import { lines } from '../../../parser/parse.test-kit.ts';
-
-/** The Definition of a program whose `main` gives `result` by `body`, beside `declarations`. */
-export function definitionOf(result: string, body: string, declarations: string): Definition {
-  return compiledEncoded(
-    lines(
-      declarations,
-      "import * as runtime from '/std/runtime'",
-      `live async fn main() -> ${result}: await runtime.run(runtime.id()) _main()`,
-      `ista async fn _main() -> ${result}:`,
-      ...body.split('\n').map((line) => `  ${line}`),
-    ),
-  ).definition;
-}
 
 /** The names of `definition`'s entries a dictionary is of, each with how many it has. */
 export function sharedEntries(definition: Definition): Map<string, number> {

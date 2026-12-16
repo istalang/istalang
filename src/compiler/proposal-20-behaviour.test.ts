@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { mainGives } from '../stdlib/prelude/prelude.test-kit.ts';
+import { mainGives } from '../../test/main-runs.test-kit.ts';
 
 describe('a trailing lambda runs as the lambda it is', () => {
   const kept = [

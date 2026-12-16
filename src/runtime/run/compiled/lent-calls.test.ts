@@ -12,78 +12,71 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programEnding, programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
-import { startToEnd, type TestRuntime, testRuntime } from '../../runtime.test-kit.ts';
+import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 import { lentPlaceChanged } from '../holders/lifetimes/lends.ts';
 
-const running = [
-  "import * as runtime from '/std/runtime'",
-  'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-];
-
-/** A runtime counting the nodes its writes copy. */
-function counting(): { test: TestRuntime; copied: () => number } {
+/**
+ * How `_main` ends, its `body` written unindented beside `declarations`, run counting the nodes its
+ * writes copy, and that count.
+ */
+async function ran(body: string, ...declarations: string[]) {
   let copied = 0;
-  const test = testRuntime({
-    holderTestMode: {
-      copied: () => {
-        copied += 1;
-      },
+  const holderTestMode = {
+    copied: () => {
+      copied += 1;
     },
-  });
-  return { test, copied: () => copied };
+  };
+  const ending = await programEnding(
+    programRunning('Int', body, ...declarations),
+    {},
+    {
+      observing: { holderTestMode },
+    },
+  );
+  return { ending, copied };
 }
-
-/** How `_main`, written as `body`, ends, and the nodes its writes copied. */
-async function ran(...body: string[]) {
-  const { test, copied } = counting();
-  const state = await startToEnd(test, compiledEncoded(lines(...running, ...body)));
-  return { state, copied: copied() };
-}
-
-const finished = (outcome: string) => ({ kind: 'finished', outcome });
 
 describe('an element lent to a call', () => {
   it("is written in place, an array's or a map's", async () => {
     expect(
       await ran(
+        [
+          'let rows = [[1], [2], [3]]',
+          'grow(&rows[1])',
+          'let named = ["a": [1]]',
+          'grow(&named["a"])',
+          'const grown = named["a"]',
+          'rows[1].length() * 10 + grown.length()',
+        ].join('\n'),
         'fn grow(row: &Array<Int>): row.push(9)',
-        'ista async fn _main() -> Int:',
-        '  let rows = [[1], [2], [3]]',
-        '  grow(&rows[1])',
-        '  let named = ["a": [1]]',
-        '  grow(&named["a"])',
-        '  const grown = named["a"]',
-        '  rows[1].length() * 10 + grown.length()',
       ),
-    ).toEqual({ state: finished('22'), copied: 0 });
+    ).toEqual({ ending: { outcome: '22' }, copied: 0 });
   });
 
   it('is written in a copy where another holder shares its container, which keeps its own', async () => {
-    const { state, copied } = await ran(
+    const { ending, copied } = await ran(
+      [
+        'let rows = [[1], [2], [3]]',
+        'const kept = clone(rows)',
+        'grow(&rows[1])',
+        'rows[1].length() * 10 + kept[1].length()',
+      ].join('\n'),
       'fn grow(row: &Array<Int>): row.push(9)',
-      'ista async fn _main() -> Int:',
-      '  let rows = [[1], [2], [3]]',
-      '  const kept = clone(rows)',
-      '  grow(&rows[1])',
-      '  rows[1].length() * 10 + kept[1].length()',
     );
-    expect(state).toEqual(finished('21'));
+    expect(ending).toEqual({ outcome: '21' });
     expect(copied).toBeGreaterThan(0);
   });
 
   it('lends its own element on, which is written in place too', async () => {
     expect(
       await ran(
+        ['let table = [[[1]], [[2]]]', 'growFirst(&table[1])', 'table[1][0].length()'].join('\n'),
         'fn grow(row: &Array<Int>): row.push(9)',
         'fn growFirst(rows: &Array<Array<Int>>): grow(&rows[0])',
-        'ista async fn _main() -> Int:',
-        '  let table = [[[1]], [[2]]]',
-        '  growFirst(&table[1])',
-        '  table[1][0].length()',
       ),
-    ).toEqual({ state: finished('2'), copied: 0 });
+    ).toEqual({ ending: { outcome: '2' }, copied: 0 });
   });
 
   it.each([
@@ -94,19 +87,25 @@ describe('an element lent to a call', () => {
     ],
     ['a key the map holds no entry for', '&named["z"]', 'The map holds no such key.'],
   ])('panics on %s, as indexing does', async (_, place, message) => {
-    const { state } = await ran(
+    const { ending } = await ran(
+      [
+        'let rows = [[1], [2], [3]]',
+        'let named = ["a": [1]]',
+        `grow(${place})`,
+        'rows.length() + named.size()',
+      ].join('\n'),
       'fn grow(row: &Array<Int>): row.push(9)',
-      'ista async fn _main() -> Int:',
-      '  let rows = [[1], [2], [3]]',
-      '  let named = ["a": [1]]',
-      `  grow(${place})`,
-      '  rows.length() + named.size()',
     );
-    expect(state).toMatchObject({ kind: 'panicked', message });
+    expect(ending).toMatchObject({ panic: message });
   });
 
   it("panics where a write the checker can't see replaces what it holds", async () => {
-    const { state } = await ran(
+    const { ending } = await ran(
+      [
+        'const store = new Store{rows: [[1], [2]]}',
+        'grow(&store->rows[0], Replacer{store: store})',
+        'store->rows.length()',
+      ].join('\n'),
       'shared struct Store { rows: Array<Array<Int>> }',
       'trait Acts { fn act(self: Self) }',
       'struct Replacer { store: Store }',
@@ -115,12 +114,8 @@ describe('an element lent to a call', () => {
       '  acting.act()',
       '  row = clone(row)',
       '  row.push(1)',
-      'ista async fn _main() -> Int:',
-      '  const store = new Store{rows: [[1], [2]]}',
-      '  grow(&store->rows[0], Replacer{store: store})',
-      '  store->rows.length()',
     );
-    expect(state).toMatchObject({ kind: 'panicked', message: lentPlaceChanged });
+    expect(ending).toMatchObject({ panic: lentPlaceChanged });
   });
 });
 
@@ -137,8 +132,13 @@ describe('a lend a termination unwinds', () => {
       },
     });
     const program = compiledEncoded(
-      lines(
-        "import * as runtime from '/std/runtime'",
+      programRunning(
+        'Int',
+        [
+          'const pack = new Pack{rows: [[open("a")]]}',
+          'await time.delay(1s)',
+          'pack->rows.length()',
+        ].join('\n'),
         "import * as time from '/std/time'",
         'extern shared struct Lease',
         'extern fn open(name: String) -> Lease',
@@ -149,11 +149,6 @@ describe('a lend a termination unwinds', () => {
         '  const first = row[0]',
         '  row[99] = first',
         'fn dispose(self: Pack): poke(&self->rows[0])',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-        'ista async fn _main() -> Int:',
-        '  const pack = new Pack{rows: [[open("a")]]}',
-        '  await time.delay(1s)',
-        '  pack->rows.length()',
       ),
     );
     await startToEnd(test, program);

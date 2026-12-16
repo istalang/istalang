@@ -6,10 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import { decodeJson } from '../../../definition/formats/codec.ts';
-import { startToEnd, testRuntime } from '../../../runtime/runtime.test-kit.ts';
-import { compiledEncoded } from '../../compile.test-kit.ts';
+import { programGives } from '../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 
 /** What `main` gives, run counted, and how many nodes its writes copied. */
 async function ranCounting(
@@ -22,13 +20,13 @@ async function ranCounting(
       copies += 1;
     },
   };
-  const state = await startToEnd(testRuntime({ holderTestMode }), compiledEncoded(main));
-  return { gives: state.kind === 'finished' ? decodeJson(state.outcome) : state, copies };
+  const gives = await programGives(main, {}, { observing: { holderTestMode } });
+  return { gives, copies };
 }
 
 describe('a variable at its last use', () => {
   it('leaves its value to another holder, which changes it in place', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 live async fn main() -> Array<Int>:
@@ -41,7 +39,7 @@ live async fn main() -> Array<Int>:
   });
 
   it('still holds its value where it is read after the write, which copies', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 live async fn main() -> Array<Int>:
@@ -54,7 +52,7 @@ live async fn main() -> Array<Int>:
   });
 
   it('hands its value to a mut parameter, reassigned from the call', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 fn grown(mut xs: Array<Int>, x: Int) -> Array<Int>:
@@ -71,7 +69,7 @@ live async fn main() -> Array<Int>:
   });
 
   it('hands a reduce accumulator to each call of its callback', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 fn folded<T, A>(items: Array<T>, mut initial: A, f: fn(mut A, T) -> A) -> A:
@@ -86,7 +84,7 @@ live async fn main() -> Array<Int>:
   });
 
   it('keeps a value the caller reads after handing it to a mut parameter', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 fn grown(mut xs: Array<Int>, x: Int) -> Array<Int>:
@@ -102,7 +100,7 @@ live async fn main() -> Array<Int>:
   });
 
   it('that may reach a disposable hands it only to a receiver let go of no earlier', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 fn grown(mut fs: Array<fn() -> Int>, x: Int) -> Array<fn() -> Int>:
@@ -120,7 +118,7 @@ live async fn main() -> Array<Int>:
   });
 
   it('that may reach a disposable hands it to a variable of an enclosing block', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 fn gathered(nested: Bool) -> Array<Int>:
@@ -142,7 +140,7 @@ live async fn main() -> Array<Int>:
 
 describe('a held read at its last use', () => {
   it('lets go of its copy, so a write after it on the same value changes it in place', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 fn grown(xs: &Array<Int>):
@@ -159,7 +157,7 @@ live async fn main() -> Array<Int>:
   });
 
   it('lets go before a later write of the same statement', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 fn grown(xs: &Array<Int>):
@@ -174,7 +172,7 @@ live async fn main() -> Array<Int>:
   });
 
   it('in a header lets go before the body writes, as pop tests the length first', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
 live async fn main() -> Array<Int?>:
@@ -187,7 +185,7 @@ live async fn main() -> Array<Int?>:
   });
 
   it('that may reach a disposable lets go at its statement end, as §16 releases temporaries', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { gives } = await ranCounting(`
 shared struct Lease:

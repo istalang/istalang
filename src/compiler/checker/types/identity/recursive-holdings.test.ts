@@ -8,9 +8,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { mainGives } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { reportedNothing } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
 
@@ -61,7 +61,7 @@ function readersOf(depth: number): string {
 
 describe('a member of a recursive union flattened into a recursive union', () => {
   it('is selected by type patterns at every level, through a chain of any length, one type', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(

@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
 import { isComposite } from '../../../../definition/values/values.ts';
 import { startToEnd, testRuntime } from '../../../runtime.test-kit.ts';
 import { snapshotFormat } from './format.ts';
@@ -14,8 +14,9 @@ import { snapshotFormat } from './format.ts';
 /** A spawned instance `p/1` waiting on a timer with `held` holding an array, then pushing to `ys`. */
 function waitingWith(held: string) {
   return compiledEncoded(
-    lines(
-      "import * as runtime from '/std/runtime'",
+    programRunning(
+      'Int',
+      ['_ = spawn child()', '0'].join('\n'),
       "import * as time from '/std/time'",
       'ista async fn child() -> Array<Int>:',
       '  const xs = [1, 2, 3]',
@@ -23,10 +24,6 @@ function waitingWith(held: string) {
       '  await time.delay(10ms)',
       '  ys.push(4)',
       '  [...xs, ...ys]',
-      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-      'ista async fn _main() -> Int:',
-      '  _ = spawn child()',
-      '  0',
     ),
   );
 }

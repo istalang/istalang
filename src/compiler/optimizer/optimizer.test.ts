@@ -6,13 +6,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { definitionOf } from '../../../test/main-runs.test-kit.ts';
 import { codeEntry, programOf } from '../../definition/definition.test-kit.ts';
 import type { Instruction } from '../../definition/instructions/instruction.ts';
 import type { CodeFunction, RegisterEntry } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import type { TypeReference } from '../../definition/tables/types.ts';
 import { validationIssues } from '../../definition/validation/index.ts';
-import { mainDefinition } from '../compile.test-kit.ts';
 import { optimize } from './index.ts';
 
 const int: RegisterEntry = { type: { kind: 'primitive', name: 'Int' }, borrowed: false };
@@ -201,7 +201,7 @@ describe('the optimizer, on code written by hand', () => {
 });
 
 describe('the optimizer, on compiled programs', () => {
-  const definition = mainDefinition(
+  const definition = definitionOf(
     [
       'fn mix(n: Int) -> Int:',
       '  let total = 0',

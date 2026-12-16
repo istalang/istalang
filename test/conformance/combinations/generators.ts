@@ -17,6 +17,7 @@
 import { readdirSync } from 'node:fs';
 import fc from 'fast-check';
 import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
+import { sampleOf } from '../harness/sample.ts';
 import type { StatedEnding } from '../harness/tree.ts';
 import {
   type CheckedEquivalence,
@@ -72,9 +73,16 @@ export async function generationsAt(tier: Tier): Promise<readonly Generation[]> 
     templates.flatMap(({ cases = [] }) => cases),
     templates.flatMap(({ contexts = [] }) => contexts),
   );
+  const allRunSets = equivalences.flatMap(({ runSets = [] }) => runSets);
+  const allCheckedSets = equivalences.flatMap(({ checkedSets = [] }) => checkedSets);
   const equivalence = {
-    runs: equivalenceRuns(equivalences.flatMap(({ runSets = [] }) => runSets)),
-    checks: equivalenceChecks(equivalences.flatMap(({ checkedSets = [] }) => checkedSets)),
+    runs: equivalenceRuns(allRunSets),
+    checks: equivalenceChecks(allCheckedSets),
+  };
+  // Quick draws whole sets, so a drawn set still compares every spelling of it (design §4, §7).
+  const quickEquivalence = {
+    runs: equivalenceRuns(sampledSets(allRunSets)),
+    checks: equivalenceChecks(sampledSets(allCheckedSets)),
   };
   const gridsAt = (strength: number) =>
     grids.map(({ grid }) => ({
@@ -88,7 +96,9 @@ export async function generationsAt(tier: Tier): Promise<readonly Generation[]> 
       runs: tier === 'quick' ? sampled(allContextRuns, quickContextRuns) : allContextRuns,
       checks: [],
     },
-    { name: 'equivalences', ...equivalence },
+    tier === 'quick'
+      ? { name: 'equivalences (a sample of its sets)', ...quickEquivalence }
+      : { name: 'equivalences', ...equivalence },
     ...gridsAt(tier === 'quick' ? 2 : 3),
   ];
   const marks = Object.assign(
@@ -142,6 +152,12 @@ function markedCheck(
   return Array.isArray(observed)
     ? { ...check, knownBug: { bug, observed } }
     : unreachable(`${bug} marks the check ${check.name} with an ending, as a run's`);
+}
+
+/** The sample of `sets` quick runs, by their names (../harness/sample.ts). */
+function sampledSets<Set extends { readonly name: string }>(sets: readonly Set[]): readonly Set[] {
+  const drawn = sampleOf(sets.map(({ name }) => name));
+  return sets.filter(({ name }) => drawn.has(name));
 }
 
 /** `count` of `runs`, drawn from the seed, in their order. */

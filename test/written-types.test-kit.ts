@@ -1,25 +1,21 @@
 /**
  * Black-box probes of written types, shared by the union (docs/proposals/3-union-types.md) and
  * computed-type (docs/proposals/4-computed-types.md) tests: resolving written types through the
- * checker, comparing their identity, keys and assignability, compiling and running snippets in
- * memory, and querying hover and completion.
+ * checker, comparing their identity, keys and assignability, and querying hover and completion.
  */
 
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
-import { reported } from '../src/compiler/checker/check.test-kit.ts';
+import { codesOf } from '../src/compiler/checker/check.test-kit.ts';
 import { type Checker, checkProgram } from '../src/compiler/checker/check.ts';
 import { sameNormalForm } from '../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../src/compiler/checker/types/identity/type-keys.ts';
 import { typeText } from '../src/compiler/checker/types/text/type-text.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
-import { compiledDefinition } from '../src/compiler/compile.test-kit.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../src/compiler/syntax/declarations/functions.ts';
-import type { Definition } from '../src/definition/tables/index.ts';
 import { completionsAt } from '../src/editor/language-service/completion/index.ts';
 import { hoverAt } from '../src/editor/language-service/hover/index.ts';
 import { programAt } from '../src/editor/language-service/language-service.test-kit.ts';
-import { mainOutcome } from '../src/stdlib/prelude/prelude.test-kit.ts';
 
 /** A checked program with `declarations` and a probe function `fn _probe(...parameters)`. */
 interface ProbedTypes {
@@ -52,7 +48,7 @@ export function resolveWrittenTypes(
       ? checker.parametersOf(probe as FunctionDeclaration).map((param) => param.type)
       : [];
   const syntaxErrors = (mod?.tree.diagnostics ?? []).map((d) => d.code);
-  const diagnosticCodes = reported(source).codes;
+  const diagnosticCodes = codesOf(source);
   return { checker, types, syntaxErrors, diagnosticCodes };
 }
 
@@ -97,21 +93,7 @@ export function spelledTypeOf(
   return first === undefined ? undefined : typeText(first);
 }
 
-/** Diagnostic codes reported when checking `lines` as `main.ista` beside the std modules. */
-export function codesOf(...lines: readonly string[]): readonly number[] {
-  return reported(lines.join('\n')).codes;
-}
-
-/** `mainOutcome` of `_main`'s `body` as written under its head, after the lines `declarations`. */
-export async function runMain(
-  result: string,
-  body: string,
-  declarations: readonly string[] = [],
-): Promise<unknown> {
-  return await mainOutcome(result, body, declarations.join('\n'));
-}
-
-/** A String template giving each of `calls`, joined by `|`: a `runMain` body running them all. */
+/** A String template giving each of `calls`, joined by `|`: a `mainGives` body running them all. */
 export function joinedCalls(calls: readonly string[]): string {
   return `\`${calls.map((call) => `\${${call}}`).join('|')}\``;
 }
@@ -126,9 +108,4 @@ export function hoverCodeAt(...lines: readonly string[]): readonly string[] | un
 export function completionNamesAt(...lines: readonly string[]): readonly string[] {
   const { program, module, offset } = programAt(...lines);
   return completionsAt(program, module, offset).items.map(({ name }) => name);
-}
-
-/** Compiles `lines` as `main` beside the std modules and returns its `Definition`. */
-export function definitionOf(...lines: readonly string[]): Definition {
-  return compiledDefinition(stdProgramOf({ main: lines.join('\n') }), 'main');
 }

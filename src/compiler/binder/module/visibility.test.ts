@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';
 import { idOf, moduleAt, textSpanOf } from '../../program/program.test-kit.ts';
@@ -206,7 +206,7 @@ const spots: readonly (readonly [string, string, readonly string[], readonly str
 
 describe('visibleAt', () => {
   it('holds, at every name a lookup resolved, that name as it resolved', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const unseen = boundCorpus().flatMap(({ program, modules }) => {
       const bindings = bindProgram(program);
@@ -279,7 +279,7 @@ describe('visibleAt', () => {
   });
 
   it("holds before a block's first statement what its first statement sees", {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     expect(boundCorpus().flatMap(blocksSeeingMoreThanBefore)).toEqual([]);
   });

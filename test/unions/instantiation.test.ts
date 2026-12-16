@@ -12,8 +12,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../timeouts.ts';
-import { runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { longTestTimeout } from '../timeouts.ts';
 
 /** A type argument as written, and values of it, as written. */
 interface TypeArgument {
@@ -137,7 +137,7 @@ function comparisons(type: string, value: string): readonly string[] {
 
 describe('generic code over unions, instantiated (§8.1)', () => {
   it('gives what the same code written for the type argument gives', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(typeArgument, async ({ text, values }) => {
@@ -146,7 +146,7 @@ describe('generic code over unions, instantiated (§8.1)', () => {
           ...named.map(({ name, value }) => `const ${name}: (${text}) = ${value}`),
           `[${named.flatMap(({ name }) => comparisons(text, name).map((each) => `\`${each}\``)).join(', ')}]`,
         ];
-        const outcome = await runMain('Array<String>', body.join('\n  '), declarations(text));
+        const outcome = await mainGives('Array<String>', body.join('\n'), ...declarations(text));
         expect(outcome, `T = ${text}`).toEqual(
           named.flatMap(({ name }) => comparisons(text, name).map(() => 'true')),
         );

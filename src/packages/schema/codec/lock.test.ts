@@ -7,7 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { diagnose } from '../../../compiler/compile.ts';
 import { formatText } from '../../../formatter/format.ts';
 import { reportedIn } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
@@ -99,7 +99,7 @@ describe('a lockfile', () => {
       );
       // Compiles a lockfile each run: program after program, the long limit's kind of work.
     },
-    slowTestTimeout,
+    longTestTimeout,
   );
 
   it('reports a copy path, a name and a version that are wrong where they are written', () => {

@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { idOf } from '../../../src/compiler/program/program.test-kit.ts';
+import type { Program } from '../../../src/compiler/program/program.ts';
+import { programRunning } from '../../main-runs.test-kit.ts';
 import { batchOf } from './batch.ts';
-
-const imports = "import * as runtime from '/std/runtime'\n";
 
 /** A whole program whose `main` gives `value`. */
 function giving(value: number): string {
-  return `${imports}live async fn main() -> Int: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Int: ${value}\n`;
+  return `${programRunning('Int', String(value))}\n`;
 }
 
 /** A test module of one suite titled `title`, holding `tests`. */
@@ -106,5 +107,67 @@ describe('a batch of suites', () => {
       kind: 'failed',
       message: expect.stringContaining("bad.test.ista can't be built:"),
     });
+  });
+});
+
+describe('a batch a toolchain crash stops', () => {
+  /** A `prepare` crashing on the module `name`, as a checker's broken invariant throws. */
+  const crashingOn =
+    (name: string) =>
+    (_program: Program, module: string): void => {
+      if (module.endsWith(name)) {
+        throw new Error('crash');
+      }
+    };
+  /** A `prepare` crashing only on a program holding both `first` and `second`. */
+  const crashingTogether =
+    (first: string, second: string) =>
+    (program: Program): void => {
+      if (program.modules.has(idOf(first)) && program.modules.has(idOf(second))) {
+        throw new Error('crash');
+      }
+    };
+  const files = { 'fine.ista': giving(1), 'crashing.ista': giving(2) };
+
+  it('compiles and checks each other case alone, the crashing one failing by itself', () => {
+    const batch = batchOf(files);
+    const crash = crashingOn('crashing');
+    const starts = batch.compiled('fine.ista', crash).definition.starts.map(({ key }) => key);
+    expect(starts).toContain('/pkg/fine.main()');
+    expect(starts).not.toContain('/pkg/crashing.main()');
+    expect(() => batch.compiled('crashing.ista', crash)).toThrow('crash');
+    expect(batch.diagnostics('fine.ista', crash).diagnostics).toEqual([]);
+    expect(() => batch.diagnostics('crashing.ista', crash)).toThrow('crash');
+  });
+
+  it('fails every case, naming the batch, where only the cases together crash', () => {
+    const batch = batchOf(files);
+    const crash = crashingTogether('fine.ista', 'crashing.ista');
+    const together = 'The batch of 2 cases crashed, though no case alone does';
+    for (const key of Object.keys(files)) {
+      expect(() => batch.compiled(key, crash), key).toThrow(together);
+      expect(() => batch.diagnostics(key, crash), key).toThrow(together);
+    }
+  });
+});
+
+describe('a batch whose case declares a transient', () => {
+  it('keeps that case apart, as every async future of a program holds its transients (§16)', () => {
+    const withTransient = `fn counted() -> Int:\n  transient let n = 0\n  n\n${giving(2)}`;
+    const batch = batchOf({ 'plain.ista': giving(1), 'transient.ista': withTransient });
+    const loaded = (key: string) => [...batch.compiled(key).program.modules.keys()];
+    expect(loaded('plain.ista')).toContain('/pkg/plain');
+    expect(loaded('plain.ista')).not.toContain('/pkg/transient');
+    expect(loaded('transient.ista')).not.toContain('/pkg/plain');
+  });
+
+  it('keeps apart a case importing a module that declares one', () => {
+    const helper = 'fn counted() -> Int:\n  transient let n = 0\n  n\n';
+    const user = `import counted from './helper'\n${giving(2)}`;
+    const batch = batchOf({ 'plain.ista': giving(1), 'user.ista': user, 'helper.ista': helper }, [
+      'plain.ista',
+      'user.ista',
+    ]);
+    expect([...batch.compiled('plain.ista').program.modules.keys()]).not.toContain('/pkg/helper');
   });
 });
