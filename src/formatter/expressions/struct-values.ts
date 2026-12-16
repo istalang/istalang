@@ -9,8 +9,8 @@
  *   or under a literal that keeps its braces stays in braces, broken across lines when long.
  * - Only what both forms can say moves: named fields, a spread first, a struct comprehension last.
  *   A single field given without its name keeps its braces (§3.2), and a value with a comment in it,
- *   right before it or after its last line, or a blank line between its entries keeps the form it
- *   was written in.
+ *   right before it or after its last line, or, written indented, a blank line between its
+ *   entries keeps the form it was written in.
  * - `struct{…}` names no type, so its indented form opens on the lines below, with nothing after
  *   the opening.
  */
@@ -28,7 +28,7 @@ import { extentIn, parentOf } from '../../compiler/syntax/tree/traversal.ts';
 import { lineStartAt } from '../../foundation/text/line-map.ts';
 import { whitespaceStart } from '../comments/comments.ts';
 import { bracedOrIndented } from '../layout/compact.ts';
-import { hasComments, keepsItsLines } from '../layout/item-lines.ts';
+import { hasComments, holdsComments, keepsItsLines } from '../layout/item-lines.ts';
 import type { Printer } from '../printer.ts';
 import { entryRows } from './entry-rows.ts';
 
@@ -116,9 +116,24 @@ function movesForm(printer: Printer, value: StructValue): boolean {
     !comprehendsEarlier &&
     !hasComments(printer, value) &&
     !commentedBefore(printer, value) &&
-    !keepsItsLines(printer, value, entries) &&
+    !keepsWrittenLines(printer, value, entries) &&
     opensIndentedValue(printer, value)
   );
+}
+
+/**
+ * Whether `value`'s lines have no place in the other form: a comment in them, or, written indented,
+ * a blank line between entries, which its rows print and braces wouldn't. In braces a blank line
+ * means nothing, as braces print none.
+ */
+function keepsWrittenLines(
+  printer: Printer,
+  value: StructValue,
+  entries: readonly SyntaxNode[],
+): boolean {
+  return value.kind === 'IndentedValue'
+    ? keepsItsLines(printer, value, entries)
+    : holdsComments(printer, value);
 }
 
 /**

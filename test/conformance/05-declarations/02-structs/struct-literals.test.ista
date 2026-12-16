@@ -12,6 +12,7 @@ fn matched() -> Int:
   match s:
     case S{b}: b
     case _: 0
+    #~^ 5401 `_`
 
 fn returnedField() -> Int:
   match returned():

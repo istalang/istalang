@@ -36,7 +36,7 @@ Three file kinds, distinguished by name:
 
 | File | Holds | Asserts |
 |---|---|---|
-| `<rule>.test.ista` | `/std/testing` suites, many tests | each test passes; the file checks clean |
+| `<rule>.test.ista` | `/std/testing` suites, many tests | each test passes; the file reports exactly what it marks |
 | `<rule>.ista` with `#~` markers | programs that must be rejected, many errors per file | exactly the marked diagnostics |
 | `<rule>.ista` with `#@ outcome:`/`#@ panic:` | one whole program (a panic ending the run, the run's end, a live `main`) | the run's outcome |
 

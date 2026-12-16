@@ -2,7 +2,8 @@
  * `ista fmt` over the corpus: on a copy of it, beside a module with syntax errors it must leave
  * alone, it formats every module, and `ista fmt --check` then lists nothing, so the format the
  * command writes is the format it accepts. The corpus's modules that aren't programs it runs (the
- * invalid programs, the module corpora) report the same diagnostics after it as before; that each
+ * invalid programs, the module corpora) report the same problems after it as before, respelled
+ * maybe but never another (`problemsFormattingKeeps`); that each
  * program it runs, rewritten so, does what it did is the corpus sweep's (sweep/checks/formatting.ts),
  * which compiles each once.
  *
@@ -16,7 +17,7 @@ import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ista, type Run } from '../src/cli/cli.test-kit.ts';
 import { checkProgram } from '../src/compiler/checker/check.ts';
-import { diagnosticsWithoutPlaces } from '../src/compiler/compile.test-kit.ts';
+import { problemsFormattingKeeps } from '../src/compiler/compile.test-kit.ts';
 import { diagnose } from '../src/compiler/compile.ts';
 import { parseText } from '../src/compiler/parser/parse.test-kit.ts';
 import type { Program } from '../src/compiler/program/program.ts';
@@ -94,8 +95,11 @@ describe('ista fmt over the corpus', () => {
     expect(formatted.badSyntax).toBe(badSyntax.text);
   });
 
-  it('leaves what the modules it runs no program of report as it was', () => {
-    expect(diagnosticsWithoutPlaces(formatted.project)).toEqual(diagnosticsWithoutPlaces(original));
+  // Diagnosing every module of the tree is long-limit work, as the `beforeAll` is.
+  it('leaves what the modules it runs no program of report as it was', {
+    timeout: slowTestTimeout,
+  }, () => {
+    expect(problemsFormattingKeeps(formatted.project)).toEqual(problemsFormattingKeeps(original));
   });
 });
 

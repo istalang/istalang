@@ -43,6 +43,7 @@ fn which(x: any(Sendable)) -> String:
     case _: "other"
 
 fn forced(x: Plain | any(Sendable)) -> String: which(x!)
+#~^ 5411 `x!`
 
 ista async fn forcedNone() -> String: forced(none)
 

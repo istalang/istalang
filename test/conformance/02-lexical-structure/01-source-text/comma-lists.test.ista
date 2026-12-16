@@ -35,6 +35,7 @@ fn listForms() -> String:
   const m: Mapped<{ count: Int }> = struct{id: req.value, count: b.area()}
   const t = describe(struct{title: "form", note: 10})
   `${t}:${m.id}:${m.count}:${xs[0]}:${Color.Green is Color}:${Decision.Approved is Decision}`
+  #~^ 5421 `Color.Green is Color` #~^ 5421 `Decision.Approved is Decision`
 
 @Suite{"comma lists"}
 fn suite() -> Array<Test>: [

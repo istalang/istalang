@@ -40,6 +40,7 @@ ista async fn singleSteps() -> String:
     case s: s
   const cVal = match c:
     case String: 0
+    #~^ 5422 `String`
     case fnVal: await fnVal(10)
   const dVal = match d:
     case Int as n: n
@@ -49,6 +50,7 @@ ista async fn singleSteps() -> String:
     case tup: tup.0
   const gText = match g:
     case Bool: "b"
+    #~^ 5422 `Bool`
     case s: s
   `${aText}|${bText}|${cVal}|${dVal}|${eVal}|${gText}`
 
@@ -58,6 +60,7 @@ fn widened() -> String:
   const wider: String | Int = wide
   match wider:
     case Int as n: String(n)
+    #~^ 5422 `Int as n`
     case s: s
 
 fn builtFromMember() -> String:
@@ -70,15 +73,21 @@ fn builtFromMember() -> String:
   const pSum = match pt:
     case Point{x, y}: x + y
     case _: 0
+    #~^ 5401 `_`
   const aLen = arr?.length() ?? -1
+  #~^ 5406 `arr`
   const mLen = mp?.size() ?? -1
+  #~^ 5406 `mp`
   const fRes = match fnU:
     case String: 0
+    #~^ 5422 `String`
     case f: f(4)
   const cRes = match col:
     case Red: "r"
     case Green: "g"
+    #~^ 5422 `Green`
     case Int: "i"
+    #~^ 5422 `Int`
   `${pSum}:${aLen}:${mLen}:${fRes}:${cRes}:${lit}`
 
 struct NotFound { id: String }

@@ -14,8 +14,9 @@
  *   reused whole. A trait heading its members' segments is reused only with all of them, since its
  *   node holds them.
  * - A body is reused when its text is alike and its function's header was, which decides the column
- *   it is laid out from. A reused header whose body changed keeps its node with the new body: a
- *   function's identity is its header (syntax/tree/index.ts).
+ *   it is laid out from. Its span runs to the last token its parse read, a separator recovery took
+ *   after its last statement included (layout/bodies.ts). A reused header whose body changed keeps
+ *   its node with the new body: a function's identity is its header (syntax/tree/index.ts).
  * - Old runs are matched to new ones by text, in order, so an item moved or repeated is found too.
  *   The module's own segment (its root and docstring), the comments and the diagnostics are always
  *   the new parse's.

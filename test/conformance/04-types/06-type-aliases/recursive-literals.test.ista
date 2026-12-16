@@ -109,6 +109,7 @@ fn suite() -> Array<Test>: [
   test("an array of arithmetic beside a spread passed as an argument builds as Json, as after return", fn(): assertEq((passedArraySpread(), returnedArraySpread()), (parsed("[[2], 1, 2]"), parsed("[[2], 1, 2]"))))
   test("a spread two levels down passed as an argument builds as Json, as after return", fn(): assertEq((passedDeepSpread(), returnedDeepSpread()), (parsed("[{\"a\": [1, 2, \"b\"]}, 3]"), parsed("[{\"a\": [1, 2, \"b\"]}, 3]"))))
   test("arithmetic beside a nested array builds into an alias of its own", fn(): assertEq(ownAlias() is Tree, true))
+  #~^ 5421 `ownAlias() is Tree`
   test("overloads choose a literal of mixed items as one of plain items", fn(): assertEq(g([t(), "a"]) + k([t(), [1 + 1]]), 11))
   test("the more specific of two overloads building a mixed literal is chosen", fn(): assertEq(a([t(), "a"]), 2))
   test("a literal of agreeing items keeps its own type, choosing and inferring by it", fn(): assertEq(f([t(), 1 + 1]) + first([t(), t()]) + same((t(), 1), (t(), 1)), 5))

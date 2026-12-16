@@ -12,6 +12,7 @@
 import type { Statement } from '../../../syntax/statements/index.ts';
 import type { FieldLoop, For, While } from '../../../syntax/statements/loops.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
+import { endsLine } from '../../cursor/tokens.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { parseHeaderBody } from '../parts/bodies/blocks.ts';
@@ -43,7 +44,7 @@ export function parseLabelled(
   const label = parser.identifier('a label');
   const start = parser.startOf(label);
   const labelled = parser.cursor.kindAt(1);
-  if (labelled === 'lineBreak') {
+  if (endsLine(labelled)) {
     parser.report(parserDiagnostics.misplacedLabel(parser.textSpanOf(label.span), label.text));
     parseHeaderBody(parser, start);
     return { kind: 'Invalid', span: parser.spanFrom(start) };

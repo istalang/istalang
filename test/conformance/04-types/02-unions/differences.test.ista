@@ -93,6 +93,7 @@ fn unionLiteral() -> Int:
   const c: (Int - 0)? = 3
   const d: Int - 0 | String = 4
   (c ?? 0) + width(d)
+  #~^ 5406 `c`
 
 type L<T> = (T & any(Stringable), L<T>)?
 

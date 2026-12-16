@@ -10,6 +10,7 @@ type Chain = (Int, Chain?)
 
 fn force(c: Chain?) -> Int:
   const got = c!
+  #~^ 5411 `c!`
   return got.0
 
 fn orElse(c: Chain?) -> Int:
