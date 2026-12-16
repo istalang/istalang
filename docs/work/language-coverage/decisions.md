@@ -171,3 +171,9 @@ tags: [decisions, autopilot]
 - Why: TypeScript doesn't follow structural matches on rename either (least surprise), and the
   earlier editor set-aside decision took the same line.
 - Alternatives: (a) changes rename semantics beyond peers; (b) needs fit analysis in the editor.
+
+## Verify skips slow when quick fails; `npm test` bails (human's call)
+
+- `test:full` (and so `verify`) runs the quick tier, then the slow tier only if quick passed; each
+  runs to the end, so one run shows all of its failures. `npm test` (agents' iteration) bails at the
+  first failure. AGENTS.md says so.
