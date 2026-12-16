@@ -65,6 +65,7 @@ export default defineConfig({
   test: {
     server: { deps: { external: [/\/dist\//u] } },
     testTimeout,
+    setupFiles: ['test/teardowns-setup.ts'],
     // A sweep's test titled by a file names it whole, as `-t` must match it.
     taskTitleValueFormatTruncate: 0,
     reporters: ['default', new LimitReporter()],

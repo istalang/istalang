@@ -3,7 +3,8 @@
  * would over a process's pipes. No maintained harness exists for this; the client is the protocol
  * connection the library itself is built on.
  *
- * Clients are shut down once their test file is done, so one server can serve every test of a file.
+ * Clients are shut down once their test file is done (test/teardowns.ts), so one server can serve
+ * every test of a file.
  * A client never sends `exit`, which would end the test's process, as the protocol has it end the
  * server's.
  *
@@ -14,7 +15,7 @@
 
 import { PassThrough } from 'node:stream';
 import { pathToFileURL } from 'node:url';
-import { afterAll, beforeAll } from 'vitest';
+import { beforeAll } from 'vitest';
 import {
   type ClientCapabilities,
   type CompletionItem,
@@ -38,15 +39,10 @@ import {
   StreamMessageReader,
   StreamMessageWriter,
 } from 'vscode-languageserver/node';
+import { whenFileDone } from '../../../test/teardowns.ts';
 import { addToGroup } from '../../foundation/structures/collections/groups.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { serveLanguage } from './server.ts';
-
-const shutdowns: (() => Promise<void>)[] = [];
-
-afterAll(async () => {
-  await Promise.all(shutdowns.splice(0).map((shutdown) => shutdown()));
-});
 
 /** A client connected to a server for the project at `root`. */
 export interface TestClient {
@@ -111,7 +107,7 @@ export async function connectedClient(
     new StreamMessageReader(toClient),
     new StreamMessageWriter(toServer),
   );
-  shutdowns.push(async () => {
+  whenFileDone(async () => {
     await connection.sendRequest(ShutdownRequest.type);
     connection.dispose();
     toServer.end();

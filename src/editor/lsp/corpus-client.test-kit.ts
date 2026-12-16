@@ -50,7 +50,7 @@ interface Corpus {
 
 /**
  * The corpus project: each chapter's sample of the tree's files and every file of the tree they
- * import, in path order, written once for the test file, which removes it once done.
+ * import, in path order, written once for the worker, which removes it once done.
  */
 export const corpus: Corpus = sampledCorpus();
 
