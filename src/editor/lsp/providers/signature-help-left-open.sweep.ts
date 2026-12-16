@@ -4,10 +4,10 @@
  * follows, a function declared further down included, so the two are compared with each other
  * rather than with the whole module's help.
  *
- * It drives the corpus workspace (`readEdited`), loaded as the server loads the corpus, not the protocol: a server
- * re-diagnoses every open document once changes pause, which a loaded machine makes happen between
- * a cut's own changes, so each cut cost a whole corpus pass. The checker takes over from the corpus
- * checked whole, as the server's does once it has published.
+ * It drives the corpus workspace (`readEdited`), loaded as the server loads the corpus, not the
+ * protocol: a server re-diagnoses every open document once changes pause, which a loaded machine
+ * makes happen between a cut's own changes, so each cut cost a whole corpus pass. The checker
+ * takes over from the corpus checked whole, as the server's does once it has published.
  *
  * Every cut rebuilds the program, so a property samples `cutsPerTest` of them in each of `tests`
  * long-limit tests (test/timeouts.ts), dealt round the editor sweeps' slices.
@@ -37,7 +37,7 @@ function helpIn(module: ModuleId, text: string, offset: number): string {
   });
 }
 
-/** Where help at the end of `text` cut at `end` differs from the help the cut closed by `)` gets. */
+/** Where help at the end of `text` cut at `end` differs from the help the cut closed by `)` has. */
 function leftOpenMismatch(module: ModuleId, text: string, end: number): readonly string[] {
   const cut = text.slice(0, end);
   const open = helpIn(module, cut, end);
