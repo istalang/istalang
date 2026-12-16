@@ -84,7 +84,7 @@ export function hasComments(printer: Printer, node: SyntaxNode): boolean {
  * whatever that line ends with, whichever node it was placed on. A compressed form would part
  * either from its code.
  */
-function holdsComments(printer: Printer, node: SyntaxNode): boolean {
+export function holdsComments(printer: Printer, node: SyntaxNode): boolean {
   const extent = extentIn(printer.tree, node);
   if (printer.commentsIn(extent).length > 0) {
     return true;

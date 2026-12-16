@@ -129,6 +129,17 @@ describe('a struct value', () => {
     );
   });
 
+  // A blank line in braces means nothing (whitespace.test.ts), and braces print none; in an
+  // indented value one keeps its form, whose rows print it.
+  it('switches from braces whatever blank lines part its entries, keeping an indented one', () => {
+    const fields = [`x: ${named(30)},`, '', `y: ${named(30)},`];
+    expect(formatText(lines('const p = Point{', ...fields.map((each) => `  ${each}`), '}'))).toBe(
+      lines('const p = Point:', `  x: ${named(30)}`, `  y: ${named(30)}`),
+    );
+    const indented = lines('const p = Point:', '  x: 1', '', '  y: 2');
+    expect(formatText(indented)).toBe(indented);
+  });
+
   it('keeps its braces where no indented value opens, and its single unnamed field', () => {
     const call = lines('fn f():', `  g(Point{x: ${named(30)}, y: ${named(30)}})`);
     expect(formatText(call)).toBe(
