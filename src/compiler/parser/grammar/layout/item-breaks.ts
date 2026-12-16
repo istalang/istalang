@@ -17,6 +17,9 @@
  *   parts from the rest of its line: glued to what follows (`-1`, against `- 1`), or alone at its line's end (a lone
  *   `..`, the range open at both ends). So every line a broken list puts one item on reads back as
  *   that item.
+ * A line a block in the item ended at (bodies.ts) separates, whatever starts it: the block ends
+ * the item, as one ends a statement outside brackets, so only `elif` and `else`, which continue
+ * their `if` (continuations.ts), may continue it there.
  * A spaced symbol continues only when deeper than its item's first line. The list diagnoses a
  * shallower continuation when it consumes the separator; all queries stay pure.
  *
@@ -62,6 +65,9 @@ export function itemBreak(
   const { cursor } = parser;
   if (!cursor.startsLineInList(ahead)) {
     return 'continuation';
+  }
+  if (cursor.endsBlockInList(ahead)) {
+    return 'separator';
   }
   const token = cursor.peek(ahead);
   if (itemOpeners.has(token.kind) || cursor.provisionalSlash(ahead, 'glued')) {
