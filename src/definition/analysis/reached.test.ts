@@ -1,11 +1,11 @@
 /**
- * What a start reaches (reached.ts) measures what a program built for that start alone
+ * What a start reaches (reached.test-kit.ts) measures what a program built for that start alone
  * ships: an entry outside it never counts, whatever the names that order a declaration's instances.
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, liveMain, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
-import type { Definition } from '../../tables/index.ts';
+import { definitionOf, liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import type { Definition } from '../tables/index.ts';
 import { reachedFromStarts } from './reached.test-kit.ts';
 
 /**
