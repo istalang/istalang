@@ -3,14 +3,18 @@
  * resolved by looking it up in scope, the name is offered, unless checking rejects it as no
  * annotation, which an annotation's place doesn't offer; at every member the identifier query
  * answers, after its `.`, `?.`, `->` or `?->`, or as a qualified name's later segment in a type or
- * a pattern, the member is offered. A name inside an error the checker reports, or inside a pattern
- * or comparison its operands' types rule out (§11.3, §11.1), is aside: completion offers what fits
- * where it is written, as a pattern offers what its subject may hold, not a type the subject can't
- * be. So is a pattern's bare name given type arguments (`case Some<Int>(n)`), which select among a
- * union's instances of one enum: a pattern's start offers only what selects alone (§11.3); a bare
- * variant where nothing is expected, which completion leaves to be typed (§5.3); an import's name
- * another import of its module lists too, offered to one of them; and a name of an item the parser
- * refused, where completion offers what the grammar admits.
+ * a pattern, the member is offered.
+ *
+ * Some names are withheld instead, and the sweep checks that they are, so neither side of the rule
+ * erodes as the corpus grows: a pattern's bare name given type arguments (`case Some<Int>(n)`),
+ * which select among a union's instances of one enum, since a pattern's start offers only what
+ * selects alone (§11.3); a bare variant where nothing is expected, which completion leaves to be
+ * typed (§5.3, ET-11); and an import's name another import of its module lists too, which the file
+ * imports already. Each is read of the syntax, binder and checker, never of completion.
+ *
+ * A name in text the toolchain refused has no expectation: inside an error the checker reports,
+ * inside a pattern or comparison its operands' types rule out (§11.3, §11.1), or in an item the
+ * parser refused, completion offers what fits where it is written, which that text needn't.
  *
  * It runs in slices, one per `completion-corpus-<n>.sweep.test.ts` beside this module
  * (test/slices.ts), each with a server of its own. The names are dealt round the slices, not the
@@ -44,8 +48,14 @@ import { rangeOf } from '../locations.ts';
 
 const checker = checkProgram(program);
 
-/** The names of `document` completion must offer where they are written. */
-function namesToOffer(document: ProgramDocument): readonly Identifier[] {
+/** A name completion must offer where it is written, or must withhold there. */
+interface Expected {
+  readonly name: Identifier;
+  readonly offered: boolean;
+}
+
+/** The names of `document` completion must offer, or withhold, where they are written. */
+function namesExpected(document: ProgramDocument): readonly Expected[] {
   const { module, tree } = document;
   const notAnnotations = checker
     .diagnosticsOf(module)
@@ -68,16 +78,16 @@ function namesToOffer(document: ProgramDocument): readonly Identifier[] {
   const inError = insideReportedError({ program, module, tree });
   const importedAgain = new Set(namesImportedAgain(document));
   const misparsed = insideMisparsedItem(tree);
-  return [...scoped, ...members].filter(
-    (name) =>
-      !(
-        inError(name) ||
+  return [...scoped, ...members]
+    .filter((name) => !(inError(name) || misparsed(spanIn(tree, name.span))))
+    .map((name) => ({
+      name,
+      offered: !(
         selectedByTypes.has(name) ||
         importedAgain.has(name) ||
-        misparsed(spanIn(tree, name.span)) ||
         isUnaskedBareVariant(document, name)
       ),
-  );
+    }));
 }
 
 /**
@@ -115,9 +125,9 @@ function namesImportedAgain({ module }: ProgramDocument): readonly Identifier[] 
     .map(({ name }) => name);
 }
 
-/** Every name to offer, with its document. */
+/** Every name expected, with its document. */
 const names = documents.flatMap((document) =>
-  namesToOffer(document).map((name) => ({ document, name })),
+  namesExpected(document).map((expected) => ({ document, ...expected })),
 );
 
 /** Registers the names of the slice `file` (its `import.meta.url`), against a server of its own. */
@@ -125,7 +135,7 @@ export function completionCorpusSlice(file: string): void {
   const client = sharedCorpusClient();
   const dealt = sliceOf(file).of(names);
   const byDocument = documents.flatMap((document) => {
-    const own = dealt.filter((each) => each.document === document).map(({ name }) => name);
+    const own = dealt.filter((each) => each.document === document);
     return own.length === 0
       ? []
       : [{ name: document.name, uri: document.uri, tree: document.tree, names: own }];
@@ -135,15 +145,16 @@ export function completionCorpusSlice(file: string): void {
     it.each(byDocument)(
       '$name',
       async ({ uri, tree, names: own }) => {
-        const unoffered = await Promise.all(
-          own.map(async (name) => {
+        const wrong = await Promise.all(
+          own.map(async ({ name, offered }) => {
             const position = rangeOf(tree.source, spanIn(tree, name.span)).end;
             const items = await client().completed({ textDocument: { uri }, position });
-            const offered = items.some(({ label }) => label === name.text);
-            return offered ? [] : [`${position.line}:${position.character} ${name.text}`];
+            const shown = items.some(({ label }) => label === name.text);
+            const at = `${position.line}:${position.character} ${name.text}`;
+            return shown === offered ? [] : [offered ? `${at} unoffered` : `${at} offered`];
           }),
         );
-        expect(unoffered.flat()).toEqual([]);
+        expect(wrong.flat()).toEqual([]);
       },
       longTestTimeout,
     );

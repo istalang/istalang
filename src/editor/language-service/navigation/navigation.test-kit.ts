@@ -13,8 +13,7 @@ import { idOf } from '../../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import { isSamePlace, type NamePlace, nameAt, spanOfUse } from './declarations.ts';
-import { namesDenoting } from './references.ts';
+import { type NamePlace, spanOfUse } from './declarations.ts';
 import { type NameEdit, renameEdits } from './rename.ts';
 
 /**
