@@ -36,3 +36,15 @@ tags: [decisions, autopilot]
 - **Why:** these are fixes in checker, parser, formatter and conformance files, while P4c owns the sweep infrastructure. Splitting them keeps P4c's diff measurable, and P5 needs a green slow tier.
 - **Alternatives:** have P4c fix them (mixes cost work with bug fixes); fix them at the end before `task done` (late and serial).
 - **Shows in:** `plan.md § P4d`, `task.yaml`.
+
+## The checker and parser sweeps also sample (order, revisions, reuse)
+- **Question:** the revisions-1..4 (~775 s wall) and order-1..4 (~590 s) sweeps run over every tree file. Sample them like the editor, given that the sample may drop the modules where P4d's failures show?
+- **Decided:** sample all three through the shared `sampleOf`. P4d pins each failure with its own test.
+- **Why:** the same rule you set for the formatter. A failure stays covered by a test aimed at it, not by luck of a sweep's corpus.
+- **Alternatives:** sample order only and leave revisions/reuse whole (keeps ~775 s); wait for P4d first (serializes the two).
+- **Shows in:** P4c's diff (`parser/edits.test-kit.ts`, `order.sweep.ts`); P4d's pinned tests.
+
+## 61 LSP sweep failures unmasked go to P4d
+- **Decided:** the LSP sweep failures over tree files (completion 42, formatting 8, definition 4, semantic-tokens 2, signature-help 2, hover 1, references 1), unmasked once the OOM was gone, are added to P4d's scope.
+- **Why:** they were hidden failures from before P4c, not P4c regressions, and P4d is the phase for those failures.
+- **Shows in:** `debts.md`, P4d's report.
