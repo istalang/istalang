@@ -110,21 +110,6 @@ export function canTakeTrailing(node: SyntaxNode): boolean {
   return postfixHeads.has(node.kind) || isCamelHead(node);
 }
 
-/**
- * Whether `node`'s empty `()` may be left out before its trailing lambda, `head { … }` reading the
- * same as `head() { … }`: a head that takes one, unless a call taking none yet, which would take
- * the lambda itself (`f()() { … }`); never an optional call's.
- */
-export function readsWithoutParentheses(node: Call): boolean {
-  const { callee } = node;
-  return (
-    !node.isOptional &&
-    node.arguments.length === 0 &&
-    canTakeTrailing(callee) &&
-    !joinsTrailing(callee)
-  );
-}
-
 /** Whether a trailing lambda written after `node` is its own: a call taking none yet (§6.5). */
 export function joinsTrailing(node: SyntaxNode): node is Call {
   return node.kind === 'Call' && (node as Call).trailing === undefined;
