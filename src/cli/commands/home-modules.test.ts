@@ -4,14 +4,14 @@
  * a clash with a home module's function is reported at its declaration.
  */
 import { describe, expect, it } from 'vitest';
-import { mainProgram } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-runs.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
 const oneError = /1 error, 0 warnings\.\n$/u;
 
 /** A program whose `_main` gives `body`'s array, written as at a module's top level. */
-const entry = (body: string) => `${mainProgram('Array<Int>', body)}\n`;
+const entry = (body: string) => `${programRunning('Array<Int>', body)}\n`;
 
 describe('home modules through the CLI', () => {
   it('runs one declaration reached by import, re-export, namespace and call, through a project math', async () => {

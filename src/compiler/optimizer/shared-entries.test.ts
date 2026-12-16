@@ -7,7 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { liveMain } from '../../../test/main-runs.test-kit.ts';
+import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { type Renumbering, renumbered } from '../../definition/references.ts';
 import { codeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
@@ -51,7 +51,7 @@ const sources = [
     '  total + counts.size()',
   ],
   [
-    "import * as runtime from '/std/runtime'",
+    runtimeImport,
     'shared struct Lease:',
     '  name: String',
     '  log: Shared<Array<String>>',
@@ -66,7 +66,7 @@ const sources = [
     '  await runtime.commit()',
     '  n + log->value.length()',
     '',
-    liveMain('Int', 'step(3)'),
+    liveMain('Int', { call: 'step(3)' }),
   ],
 ].map((lines) => lines.join('\n'));
 

@@ -18,7 +18,7 @@
  */
 
 import { unreachable } from '../../../src/foundation/structures/unreachable.ts';
-import { runtimeImport } from '../../main-runs.test-kit.ts';
+import { contextRun, runtimeImport } from '../../main-runs.test-kit.ts';
 import type { StatedEnding } from '../harness/tree.ts';
 
 /** The code a body runs in (§9.1). */
@@ -136,7 +136,7 @@ function moduleOfRuns(runs: readonly GeneratedRun[]): RunModule {
       '()',
     );
   const [ista, live] = [of('ista'), of('live')];
-  const istaPart = ista.length === 0 ? '()' : 'await runtime.run(runtime.id()) _main()';
+  const istaPart = ista.length === 0 ? '()' : contextRun('_main()');
   const text = [
     runtimeImport,
     ...declarationsOf(order),

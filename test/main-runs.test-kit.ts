@@ -23,8 +23,16 @@ export const runtimeImport = "import * as runtime from '/std/runtime'";
  * The live function `live`, giving a `result` (none when undefined), that runs the ista call `call`
  * in a context of its own: what a program's live code does to run ista code (§17.1).
  */
-export function liveMain(result?: string, call = '_main()', live = 'main'): string {
-  return `live async fn ${live}()${gives(result)}: await runtime.run(runtime.id()) ${call}`;
+export function liveMain(
+  result?: string,
+  { call = '_main()', live = 'main' }: { readonly call?: string; readonly live?: string } = {},
+): string {
+  return `live async fn ${live}()${gives(result)}: ${contextRun(call)}`;
+}
+
+/** The ista call `call`, run in a context of its own from live code, awaited (§17.1). */
+export function contextRun(call: string): string {
+  return `await runtime.run(runtime.id()) ${call}`;
 }
 
 /** A function head's result: ` -> result`, or nothing when `result` is undefined. */
@@ -37,13 +45,14 @@ function gives(result: string | undefined): string {
  * `declarations`: `body`, one line or several, is `_main`'s body written as at a module's top
  * level, each line indented under `_main` here.
  */
-export function mainProgram(
+export function programRunning(
   result: string | undefined,
   body: string,
   ...declarations: string[]
 ): string {
+  // Declarations a host test shares may hold the runtime's import already: it is written once.
   return [
-    ...declarations,
+    ...declarations.filter((line) => line !== runtimeImport),
     runtimeImport,
     liveMain(result),
     blockUnder(`ista async fn _main()${gives(result)}:`, body),
@@ -83,13 +92,13 @@ export async function programGives(
   return outcomeOf(ending);
 }
 
-/** What a program whose ista `_main` gives `result` gives (`mainProgram`). */
+/** What a program whose ista `_main` gives `result` gives (`programRunning`). */
 export async function mainGives(
   result: string,
   body: string,
   ...declarations: string[]
 ): Promise<unknown> {
-  return await programGives(mainProgram(result, body, ...declarations));
+  return await programGives(programRunning(result, body, ...declarations));
 }
 
 /** `ending`'s outcome read from JSON, or `ending` itself when the run didn't finish. */

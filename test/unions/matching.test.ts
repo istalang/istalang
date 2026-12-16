@@ -9,7 +9,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reported } from '../../src/compiler/checker/check.test-kit.ts';
+import { codesOf, reported } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { mainGives } from '../main-runs.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
@@ -117,7 +117,7 @@ describe('fast-check properties: union exhaustiveness and collapse (note 12)', (
           '  match x:',
           completeCases,
         ].join('\n');
-        expect(reported(completeSource).codes).toEqual([]);
+        expect(codesOf(completeSource)).toEqual([]);
 
         const dropped = dropIndex % members.length;
         const target = members[dropped];
@@ -138,7 +138,7 @@ describe('fast-check properties: union exhaustiveness and collapse (note 12)', (
         const incompleteCodes =
           incompleteCases.length === 0
             ? [checkerDiagnostics.nonExhaustiveMatch.code]
-            : reported(incompleteSource).codes;
+            : codesOf(incompleteSource);
         expect(incompleteCodes).toContain(checkerDiagnostics.nonExhaustiveMatch.code);
       }),
       { numRuns: 35 },

@@ -29,10 +29,10 @@ struct Box<T>:
 
 fn wrap<T>(value: T) -> Box<T>: Box{value: value}
 
-${liveMain('Bool', '_ofEnum()')}
+${liveMain('Bool', { call: '_ofEnum()' })}
 ista async fn _ofEnum() -> Bool: wrap(${enumName}.On).value == ${enumName}.On
 
-${liveMain('Int', '_ofPoint()', 'ofPoint')}
+${liveMain('Int', { call: '_ofPoint()', live: 'ofPoint' })}
 ista async fn _ofPoint() -> Int: wrap(Point{x: 1}).value.x
 `);
 }

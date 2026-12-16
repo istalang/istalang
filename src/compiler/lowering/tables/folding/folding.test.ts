@@ -6,13 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import {
-  definitionOf,
-  liveMain,
-  mainGives,
-  mainProgram,
-  runtimeImport,
-} from '../../../../../test/main-runs.test-kit.ts';
+import { definitionOf, mainGives, programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { readsDictionary } from '../../../../definition/tables/extern-signature.ts';
 import { renderDiagnostics } from '../../../../foundation/diagnostics/render.ts';
 import { heard, leases } from '../../../../runtime/host/instance-ends.test-kit.ts';
@@ -39,7 +33,7 @@ const boxes = lines(
 describe('folding instances', () => {
   it('shares one entry among instances whose code differs only in what a slot holds', () => {
     const definition = definitionOf(
-      mainProgram('(Box<Foo>, Box<Bar>)', '(wrap(Foo{a: 1}), wrap(Bar{b: 2}))', boxes),
+      programRunning('(Box<Foo>, Box<Bar>)', '(wrap(Foo{a: 1}), wrap(Bar{b: 2}))', boxes),
     );
     expect(entriesNamed(definition, '/pkg/main.wrap')).toEqual(['/pkg/main.wrap<_>']);
     expect(sharedEntries(definition).get('/pkg/main.wrap<_>')).toBe(2);
@@ -51,7 +45,7 @@ describe('folding instances', () => {
       'fn tagged<T, U>(value: T, tag: U) -> Box<T>: Box{value: value}',
     );
     const definition = definitionOf(
-      mainProgram(
+      programRunning(
         '(Box<Foo>, Box<Bar>)',
         '(tagged(Foo{a: 1}, 1), tagged(Bar{b: 2}, 2))',
         declarations,
@@ -69,7 +63,7 @@ describe('folding instances', () => {
     );
     const body = '[picker<Foo, Foo>()(Foo{a: 1}), picker<Foo, Bar | Baz>()(Baz{c: 1})]';
     expect(await mainGives('Array<Bool>', body, declarations)).toEqual([true, false]);
-    const definition = definitionOf(mainProgram('Array<Bool>', body, declarations));
+    const definition = definitionOf(programRunning('Array<Bool>', body, declarations));
     expect(entriesNamed(definition, '/pkg/main.first').length).toBe(2);
     expect(entriesNamed(definition, '/pkg/main.picker')).toEqual([
       '/pkg/main.picker<#/pkg/main.Foo<>, _>',
@@ -78,7 +72,7 @@ describe('folding instances', () => {
 
   it('keeps apart instances whose values are held differently', () => {
     const definition = definitionOf(
-      mainProgram('(Box<Int>, Box<String>)', '(wrap(1), wrap("one"))', boxes),
+      programRunning('(Box<Int>, Box<String>)', '(wrap(1), wrap("one"))', boxes),
     );
     expect(new Set(entriesNamed(definition, '/pkg/main.wrap'))).toEqual(
       new Set(['/pkg/main.wrap<Int>', '/pkg/main.wrap<String>']),
@@ -113,7 +107,7 @@ describe('folding instances', () => {
       '[describe<Abc, Zed>(abc), describe<Zed, Abc>(abc), `${depth(Abc{a: 1}, 3)}${depth(Zed{z: 1}, 2)}`]',
     );
     expect(await mainGives('Array<String>', body, declarations)).toEqual(['first', 'second', '32']);
-    const { functions } = definitionOf(mainProgram('Array<String>', body, declarations));
+    const { functions } = definitionOf(programRunning('Array<String>', body, declarations));
     const code = (name: string) =>
       functions.flatMap((entry) =>
         entry.name === name && entry.kind === 'code' ? entry.instructions : [],
@@ -133,7 +127,7 @@ describe('folding instances', () => {
     );
     const body = '`${depth(Foo{a: 1}, 3)}${depth(Bar{b: 1}, 2)}`';
     expect(await mainGives('String', body, declarations)).toBe('32');
-    const { functions, dictionaries } = definitionOf(mainProgram('String', body, declarations));
+    const { functions, dictionaries } = definitionOf(programRunning('String', body, declarations));
     const depths = functions.flatMap((entry, at) =>
       entry.name.startsWith('/pkg/main.depth<') ? [at] : [],
     );
@@ -152,14 +146,15 @@ describe('folding instances', () => {
     const body = 'tally(Foo{a: 1}, fn(): tally(Bar{b: 1}, fn(): tally(Foo{a: 2}, fn(): 0)))';
     // The inner tally<Foo> counts 2 on the outer one's count, which tally<Bar> doesn't share.
     expect(await mainGives('Int', body, declarations)).toBe(212);
-    const definition = definitionOf(mainProgram('Int', body, declarations));
+    const definition = definitionOf(programRunning('Int', body, declarations));
     expect(entriesNamed(definition, '/pkg/main.tally')).toEqual(['/pkg/main.tally<_>']);
   });
 
   it('reads a snapshot back with each instance of a shared async entry as it was', async () => {
-    const program = lines(
+    const program = programRunning(
+      'Int',
+      ['_ = spawn child()', '0'].join('\n'),
       boxes,
-      runtimeImport,
       "import * as time from '/std/time'",
       'ista async fn held<T>(value: T) -> Box<T>:',
       '  const built = Box{value: value}',
@@ -170,10 +165,6 @@ describe('folding instances', () => {
       '  const foo = await held(Foo{a: 1})',
       '  const concrete = Box{value: Foo{a: 1}}',
       '  foo == concrete and (await bar) == Box{value: Bar{b: 2}} and json.encode(foo) == json.encode(concrete)',
-      liveMain('Int'),
-      'ista async fn _main() -> Int:',
-      '  _ = spawn child()',
-      '  0',
     );
     const encoded = compiledEncoded(program);
     expect(entriesNamed(encoded.definition, '/pkg/main.held')).toEqual(['/pkg/main.held<_>']);
@@ -220,17 +211,16 @@ describe('folding instances', () => {
 
   it('disposes a disposable a shared entry holds, as one held concretely, in reverse creation order', async () => {
     const text = compiledEncoded(
-      lines(
+      programRunning(
+        'Int',
+        ['const a = wrap(new Lease{name: "a"})', 'const b = wrap(new Other{name: "b"})', '0'].join(
+          '\n',
+        ),
         ...leases,
         'shared struct Other { name: String }',
         'fn dispose(self: Other): log.info("disposed other " + self->name)',
         'struct Box<T> { value: T }',
         'fn wrap<T>(value: T) -> Box<T>: Box{value: value}',
-        liveMain('Int'),
-        'ista async fn _main() -> Int:',
-        '  const a = wrap(new Lease{name: "a"})',
-        '  const b = wrap(new Other{name: "b"})',
-        '  0',
       ),
     );
     expect(entriesNamed(text.definition, '/pkg/main.wrap')).toEqual(['/pkg/main.wrap<_>']);
@@ -240,9 +230,10 @@ describe('folding instances', () => {
   });
 
   it('keeps an async transient per instance of a shared entry across snapshots', async () => {
-    const program = lines(
+    const program = programRunning(
+      'Int',
+      ['_ = spawn child()', '0'].join('\n'),
       boxes,
-      runtimeImport,
       "import * as time from '/std/time'",
       'ista async fn tally<T>(value: T, inner: ista async fn() -> Int) -> Int:',
       '  transient let count = 0',
@@ -252,10 +243,6 @@ describe('folding instances', () => {
       'ista async fn leaf() -> Int: 0',
       'ista async fn child() -> Int:',
       '  await tally(Foo{a: 1}, ista async fn(): await tally(Bar{b: 1}, ista async fn(): await tally(Foo{a: 2}, leaf)))',
-      liveMain('Int'),
-      'ista async fn _main() -> Int:',
-      '  _ = spawn child()',
-      '  0',
     );
     const encoded = compiledEncoded(program);
     expect(entriesNamed(encoded.definition, '/pkg/main.tally')).toEqual(['/pkg/main.tally<_>']);
@@ -280,7 +267,7 @@ describe('folding externs', () => {
 
   it("shares one entry among a generic extern's instances, each dictionary holding its types", async () => {
     expect(await mainGives('Int', lengths, boxes)).toBe(3);
-    const definition = definitionOf(mainProgram('Int', lengths, boxes));
+    const definition = definitionOf(programRunning('Int', lengths, boxes));
     const [shared, ...others] = entriesNamed(definition, '/std/prelude.length');
     expect(others).toEqual([]);
     const index = definition.functions.findIndex(({ name }) => name === shared);

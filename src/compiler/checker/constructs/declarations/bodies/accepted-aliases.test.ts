@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { mainProgram } from '../../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 
@@ -55,7 +55,7 @@ const dataBuilt = fc
 
 /** A program of the helpers, `A`, `B` and a struct whose `Data` is a type `match`, all used. */
 function programText(a: string, b: string, data: string): string {
-  return mainProgram(
+  return programRunning(
     'Int',
     '0',
     ...helpers,

@@ -5,7 +5,7 @@
  */
 
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
-import { codesOf, reported } from '../src/compiler/checker/check.test-kit.ts';
+import { codesOf } from '../src/compiler/checker/check.test-kit.ts';
 import { type Checker, checkProgram } from '../src/compiler/checker/check.ts';
 import { sameNormalForm } from '../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../src/compiler/checker/types/identity/type-keys.ts';
@@ -48,7 +48,7 @@ export function resolveWrittenTypes(
       ? checker.parametersOf(probe as FunctionDeclaration).map((param) => param.type)
       : [];
   const syntaxErrors = (mod?.tree.diagnostics ?? []).map((d) => d.code);
-  const diagnosticCodes = reported(source).codes;
+  const diagnosticCodes = codesOf(source);
   return { checker, types, syntaxErrors, diagnosticCodes };
 }
 

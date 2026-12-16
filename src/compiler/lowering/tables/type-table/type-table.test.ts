@@ -5,10 +5,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainProgram } from '../../../../../test/main-runs.test-kit.ts';
+import { definitionOf, programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 
-const main = mainProgram(
+const main = programRunning(
   'Int',
   ['const m = step(none)', 'return first((7, none)) ?? 0'].join('\n'),
   'type Chain = (Int, Chain?)',

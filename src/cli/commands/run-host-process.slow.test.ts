@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { mainProgram } from '../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../test/main-runs.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { istaProcess } from '../cli.test-kit.ts';
 
@@ -27,7 +27,7 @@ describe('ista run --host as a process', () => {
   it("exits 1, panicking, when the host's promise fails, although another promise never settles", () => {
     const run = runProcess(
       [
-        mainProgram(
+        programRunning(
           'Int',
           'const pending = runtime.delegate never()\nawait runtime.delegate bad()',
           'extern live async fn never() -> Int',
@@ -46,7 +46,13 @@ describe('ista run --host as a process', () => {
 
   it("exits 1, saying where main waits, when the host's only promise never settles", () => {
     const run = runProcess(
-      [mainProgram('Int', 'await runtime.delegate never()', 'extern live async fn never() -> Int')],
+      [
+        programRunning(
+          'Int',
+          'await runtime.delegate never()',
+          'extern live async fn never() -> Int',
+        ),
+      ],
       ["  '/pkg/main.never()': () => new Promise(() => {}),"],
     );
     expect(run.err).toMatch(mainStuck);

@@ -5,12 +5,12 @@
  */
 
 import { expect, it } from 'vitest';
-import { programGives } from '../../../test/main-runs.test-kit.ts';
+import { programGives, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 
 it('gives the start key of a function value, and none where no start is it', async () => {
   const program = lines(
-    "import * as runtime from '/std/runtime'",
+    runtimeImport,
     'struct Wire { run: fn(Int) -> Int?, also: fn(Int) -> Int }',
     'fn inc(n: Int) -> Int: n + 1',
     'fn same(n: Int) -> Int: n + 1',
@@ -43,7 +43,7 @@ it('gives the start key of a function value, and none where no start is it', asy
 
 it("gives ista code a live function's key, and none for a value that is no function", async () => {
   const program = lines(
-    "import * as runtime from '/std/runtime'",
+    runtimeImport,
     'live async fn form(n: Int) -> Int: n',
     'struct Wire { run: live async fn(Int) -> Int }',
     'ista fn keys(wire: Wire) -> Array<String?>: [runtime.keyOf(wire.run), runtime.keyOf(3)]',

@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { reported } from '../../../check.test-kit.ts';
+import { codesOf } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
 /** Signatures of `f`, as written after its name. */
@@ -86,7 +86,7 @@ type Signature = (typeof signatures)[number];
 /** Whether declaring `f` with `first`, then with `second`, reports a clash. */
 function clashes(first: Signature, second: Signature): boolean {
   const text = `trait Show { fn show(self: Self) -> String }\nstruct Point { x: Int }\nstruct Box<T> { value: T }\nfn f${first} -> Int: 1\nfn f${second} -> Int: 2\n`;
-  return reported(text).codes.includes(checkerDiagnostics.overloadClash.code);
+  return codesOf(text).includes(checkerDiagnostics.overloadClash.code);
 }
 
 describe('overload clashes', () => {

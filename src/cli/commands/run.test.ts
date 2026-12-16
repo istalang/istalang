@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { liveMain, mainProgram, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { subsetOutcome, subsetSource } from '../../../test/subset.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
@@ -20,19 +20,19 @@ describe('ista run', () => {
   });
 
   it('prints a struct outcome as an object keyed by field name', async () => {
-    const text = mainProgram(undefined, 'P{y: "b", x: 1}', 'struct P { x: Int, y: String }');
+    const text = programRunning(undefined, 'P{y: "b", x: 1}', 'struct P { x: Int, y: String }');
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
     expect(run).toEqual({ code: 0, out: '{"x":1,"y":"b"}\n', err: '' });
   });
 
   it('prints a float JSON cannot hold as null, as JavaScript does', async () => {
-    const text = mainProgram(undefined, '1e308 * 10.0');
+    const text = programRunning(undefined, '1e308 * 10.0');
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
     expect(run).toEqual({ code: 0, out: 'null\n', err: '' });
   });
 
   it('writes each committed log record to the error stream as a line of JSON', async () => {
-    const text = mainProgram(
+    const text = programRunning(
       'Int',
       'log.warn("careful", struct{n: 2})\n1',
       "import * as log from '/std/log'",
@@ -51,7 +51,7 @@ describe('ista run', () => {
   it('reports warnings on the error stream and still runs', async () => {
     const run = await ista(
       project({
-        'main.ista': mainProgram(undefined, 'let x = 1\nx'),
+        'main.ista': programRunning(undefined, 'let x = 1\nx'),
       }),
       'run',
       'main.ista',
@@ -64,7 +64,7 @@ describe('ista run', () => {
   it('runs nothing when the program has errors, reporting them', async () => {
     const run = await ista(
       project({
-        'main.ista': mainProgram(undefined, '1 - "a"'),
+        'main.ista': programRunning(undefined, '1 - "a"'),
       }),
       'run',
       'main.ista',
@@ -90,37 +90,27 @@ describe('ista run', () => {
   });
 
   it('reports a spawned instance that panics on the error stream and exits 1 (§17.1)', async () => {
-    const text = [
-      runtimeImport,
+    const text = programRunning(
+      'Int',
+      ['spawn bad()', 'await time.delay(20ms)', '42'].join('\n'),
       "import * as time from '/std/time'",
       'ista async fn bad(): panic("spawned boom")',
-      liveMain('Int'),
-      'ista async fn _main() -> Int:',
-      '  spawn bad()',
-      '  await time.delay(20ms)',
-      '  42',
-      '',
-    ].join('\n');
+    );
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
     expect(run.code).toBe(1);
     expect(run.err).toContain('spawned boom');
   });
 
   it('reports a spawned instance that panics while the runtime serves its jobs (§17.1)', async () => {
-    const text = [
-      runtimeImport,
+    const text = programRunning(
+      'Int',
+      ['spawn bad()', 'await time.delay(20ms)', '41 + (await runtime.delegate one())'].join('\n'),
       "import * as time from '/std/time'",
       'live async fn one() -> Int: 1',
       'ista async fn bad():',
       '  await time.delay(5ms)',
       '  panic("spawned boom")',
-      liveMain('Int'),
-      'ista async fn _main() -> Int:',
-      '  spawn bad()',
-      '  await time.delay(20ms)',
-      '  41 + (await runtime.delegate one())',
-      '',
-    ].join('\n');
+    );
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
     expect(run.code).toBe(1);
     expect(run.err).toContain('spawned boom');

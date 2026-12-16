@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
@@ -463,7 +464,7 @@ fn f():
 });
 
 describe('a value sent to another instance', () => {
-  const sending = `import * as runtime from '/std/runtime'
+  const sending = `${runtimeImport}
 ista async fn echo(xs: Array<Int>) -> Array<Int>: xs
 `;
 

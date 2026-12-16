@@ -3,14 +3,12 @@
  * host answering it with a receipt, counting its calls.
  */
 
+import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 
 export const chargeKey = '/pkg/main.charge(String)';
 
-export const header = [
-  "import * as runtime from '/std/runtime'",
-  'extern live async fn charge(id: String) -> String',
-];
+export const header = [runtimeImport, 'extern live async fn charge(id: String) -> String'];
 
 /** A host's `charge` of an order's id. */
 type Charge = (id: string) => Promise<string>;

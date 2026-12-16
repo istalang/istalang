@@ -7,7 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { liveMain, runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
+import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { encodeDefinition } from '../../../../definition/definition.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -16,6 +16,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import type { Checker } from '../../../checker/check.ts';
 import { checkProgram } from '../../../checker/check.ts';
 import { diagnose, mainOf, suitesOf } from '../../../compile.ts';
+import { blockUnder } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { lower, lowerTests } from '../../lower.ts';
 import { StdLowering } from './std-lowering.ts';
@@ -27,66 +28,54 @@ const programs = [
   {
     name: 'generic instances over the std and over its own types',
     files: {
-      main: [
-        runtimeImport,
+      main: programRunning(
+        'Int',
+        [
+          'const sums = [Money{cents: 1}, Money{cents: 2}].map(fn(m: Money) -> Int: m.cents)',
+          'const named: Map<String, Int> = ["a": 1]',
+          'sums[0] + (named.get("a") ?? 0) + [1, 2].filter(fn(n: Int) -> Bool: n > 1).length()',
+        ].join('\n'),
         'struct Money:\n  cents: Int',
-        liveMain('Int'),
-        'ista async fn _main() -> Int:',
-        '  const sums = [Money{cents: 1}, Money{cents: 2}].map(fn(m: Money) -> Int: m.cents)',
-        '  const named: Map<String, Int> = ["a": 1]',
-        '  sums[0] + (named.get("a") ?? 0) + [1, 2].filter(fn(n: Int) -> Bool: n > 1).length()',
-      ].join('\n'),
+      ),
     },
   },
   {
     name: 'closures compared, a union and an optional',
     files: {
-      main: [
-        runtimeImport,
+      main: programRunning(
+        'Int',
+        [
+          'const pick: Int | String = "a"',
+          'const maybe: Int? = none',
+          'if made(1) == made([1]) and pick is String:',
+          '  return maybe ?? 2',
+          '0',
+        ].join('\n'),
         'fn made<T>(x: T) -> fn() -> Int: fn() -> Int: 1',
-        liveMain('Int'),
-        'ista async fn _main() -> Int:',
-        '  const pick: Int | String = "a"',
-        '  const maybe: Int? = none',
-        '  if made(1) == made([1]) and pick is String:',
-        '    return maybe ?? 2',
-        '  0',
-      ].join('\n'),
+      ),
     },
   },
   {
     name: 'a delegated job, which reaches the job server',
     files: {
-      main: [
-        runtimeImport,
-        liveMain('Int'),
-        'ista async fn _main() -> Int: await runtime.delegate(fn() -> Int: 4)',
-      ].join('\n'),
+      main: programRunning('Int', 'await runtime.delegate(fn() -> Int: 4)'),
     },
   },
   {
     name: 'a std generic at an optional',
     files: {
-      main: [
-        runtimeImport,
-        jsonImport,
-        liveMain('Int'),
-        'ista async fn _main() -> Int:',
-        parsed('String?'),
-      ].join('\n'),
+      main: programRunning('Int', parsed('String?'), jsonImport),
     },
   },
   {
     name: 'a std generic at an optional of a type parameter, instantiated at an optional',
     files: {
-      main: [
-        runtimeImport,
+      main: programRunning(
+        'Int',
+        'decoded<String?>()',
         jsonImport,
-        'fn decoded<T: json.Decodable>() -> Int:',
-        parsed('T?'),
-        liveMain('Int'),
-        'ista async fn _main() -> Int: decoded<String?>()',
-      ].join('\n'),
+        blockUnder('fn decoded<T: json.Decodable>() -> Int:', parsed('T?')),
+      ),
     },
   },
   {
@@ -131,7 +120,7 @@ function flatMapTests(before: string): string {
 
 /** A body parsing `"null"` as a `type`, through the std's `json.parse`. */
 function parsed(type: string): string {
-  return `  match json.parse<${type}>("null"):\n    case Ok(_): 1\n    case Err(_): 0`;
+  return `match json.parse<${type}>("null"):\n  case Ok(_): 1\n  case Err(_): 0`;
 }
 
 type Subject = (typeof programs)[number];

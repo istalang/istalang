@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { programRunning, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
@@ -99,7 +99,9 @@ describe("an instance's context constants", () => {
 
   it('stop a call one holds as it is let go of, its cleanup running after the constants made later', async () => {
     const text = compiledEncoded(
-      lines(
+      programRunning(
+        'Int',
+        ['_ = spawn _reads()', '0'].join('\n'),
         "import * as time from '/std/time'",
         ...leases,
         'ista async fn worker() -> Int:',
@@ -114,10 +116,6 @@ describe("an instance's context constants", () => {
         '  const call = pending',
         '  const lease = later',
         '  0',
-        liveMain('Int'),
-        'ista async fn _main() -> Int:',
-        '  _ = spawn _reads()',
-        '  0',
       ),
     );
     const { test, logged } = heard();
@@ -127,18 +125,19 @@ describe("an instance's context constants", () => {
 
   it('outlive a call into their instance still running as it is terminated, its caller gone', async () => {
     const text = compiledEncoded(
-      lines(
+      programRunning(
+        'Int',
+        [
+          'const cleanup = onExit(fn(): log.info("main exit"))',
+          '_touch()',
+          'await time.delay(1s)',
+          'panic("boom")',
+        ].join('\n'),
         "import * as time from '/std/time'",
         ...leases,
         'ista const later = new Lease{name: "later"}',
         'ista fn _touch():',
         '  const lease = later',
-        'ista async fn _main() -> Int:',
-        '  const cleanup = onExit(fn(): log.info("main exit"))',
-        '  _touch()',
-        '  await time.delay(1s)',
-        '  panic("boom")',
-        liveMain('Int'),
       ),
     );
     const test = testRuntime();
@@ -180,7 +179,9 @@ describe("an instance's context constants", () => {
  */
 async function finishedHoldingEachOther(bCleanup: string, ...declarations: readonly string[]) {
   const text = compiledEncoded(
-    lines(
+    programRunning(
+      'Int',
+      ['_ = spawn _reads()', '0'].join('\n'),
       "import * as time from '/std/time'",
       ...leases,
       ...declarations,
@@ -201,10 +202,6 @@ async function finishedHoldingEachOther(bCleanup: string, ...declarations: reado
       '  const x = a',
       '  const y = b',
       '  await time.delay(10ms)',
-      '  0',
-      liveMain('Int'),
-      'ista async fn _main() -> Int:',
-      '  _ = spawn _reads()',
       '  0',
     ),
   );

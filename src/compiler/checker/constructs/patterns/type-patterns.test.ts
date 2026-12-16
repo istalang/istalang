@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { entityOfName, stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { reported } from '../../check.test-kit.ts';
+import { codesOf } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 const words = /^[a-z ]{0,6}$/u;
@@ -74,7 +74,7 @@ describe('type patterns', () => {
           `    case ${typed.literal}: 2`,
           '    case _: 3',
         ].join('\n');
-        expect(reported(main).codes).toEqual([checkerDiagnostics.unreachableCase.code]);
+        expect(codesOf(main)).toEqual([checkerDiagnostics.unreachableCase.code]);
       }),
       { numRuns: 30 },
     );

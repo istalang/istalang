@@ -9,7 +9,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainProgram } from '../../../../../../test/main-runs.test-kit.ts';
+import { definitionOf, programRunning } from '../../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { lines } from '../../../../parser/parse.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
@@ -151,7 +151,7 @@ describe('identity, typeKey, normal forms, substitution and union absorption (§
 describe('a recursive type in a compiled program (docs/arch/definition.md)', () => {
   const entryNames = (main: string, others: Files = {}) =>
     definitionOf(main, others).types.map((entry) => entry.name);
-  const program = mainProgram(
+  const program = programRunning(
     'Int',
     lines('const f: Forest = [1, [2]]', 'return size(f)'),
     "import Tree from '/pkg/a'",

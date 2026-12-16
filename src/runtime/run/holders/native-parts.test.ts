@@ -9,7 +9,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { valueSemanticsWays } from '../../../../test/golden/pipeline/index.ts';
-import { liveMain, programGives } from '../../../../test/main-runs.test-kit.ts';
+import { programGives, programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 
 /** A case: the `ista` function body returning an `Array<Int>`, and what it must give. */
@@ -173,9 +173,10 @@ function committing(body: string): string {
     .join('\n');
 }
 
-const text = `import * as runtime from '/std/runtime'
-
-const grid: Array<Array<Int>> = [[1], [2]]
+const text = programRunning(
+  'Array<Array<Int>>',
+  `[${cases.map((_, at) => `case${at}()`).join(', ')}, ${cases.map((_, at) => `await committed${at}()`).join(', ')}]`,
+  `const grid: Array<Array<Int>> = [[1], [2]]
 
 fn bumped(xs: Array<Int> = [1]) -> Int:
   let ys = clone(xs)
@@ -185,12 +186,8 @@ fn bumped(xs: Array<Int> = [1]) -> Int:
 fn grow(xs: &Array<Int>): xs.push(7)
 
 ${cases.map(({ body }, at) => `fn case${at}() -> Array<Int>:${body}\n`).join('\n')}
-${cases.map(({ body }, at) => `ista async fn committed${at}() -> Array<Int>:${committing(body)}\n`).join('\n')}
-${liveMain('Array<Array<Int>>')}
-
-ista async fn _main() -> Array<Array<Int>>:
-  [${cases.map((_, at) => `case${at}()`).join(', ')}, ${cases.map((_, at) => `await committed${at}()`).join(', ')}]
-`;
+${cases.map(({ body }, at) => `ista async fn committed${at}() -> Array<Int>:${committing(body)}\n`).join('\n')}`,
+);
 
 /**
  * The ways value semantics must hold in, counts audited without checking each copy for its `clone`:
