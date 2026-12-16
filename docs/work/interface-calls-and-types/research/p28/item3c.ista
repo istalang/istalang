@@ -1,7 +1,0 @@
-struct Box { n: Int }
-fn op_call(self: Box, f: fn() -> Int) -> Int: self.n + f()
-
-fn main():
-  const b = Box{n: 1}() { 2 }
-  const k = Box{n: 1}
-  const c = k { 2 }

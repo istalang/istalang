@@ -1,5 +1,0 @@
-struct Home { left: Int }
-struct Away { left: Int }
-struct Page { title: String, view: Home | Away, run: fn(Int) -> Int }
-fn pure(x: Int) -> Int: x
-const home = Page{title: "Home", view: Away{left: 0}, run: pure}

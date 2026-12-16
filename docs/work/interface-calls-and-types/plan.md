@@ -24,7 +24,7 @@ over direct calls plus, wherever an invocation through a function value is reach
 the program names; it replaces `reaches` in the interface (format version unchanged: no programs exist).
 
 Criteria:
-- `research/p5b`'s register/fire program: `register` calls `[]`, `fire` calls `[/pkg/main.record(Int)]`.
+- the register/fire program (research § Q2): `register` calls `[]`, `fire` calls `[/pkg/main.record(Int)]`.
 - §5's example in a buildable form (`ista fn view() -> String: runtime.keyOf(submit)`, `submit`
   calling `record`): `view` calls `[]`, `submit` calls `[record]`.
 - A property test: for every program it runs (the conformance/example corpus at least), every
@@ -38,9 +38,9 @@ Scope: `design.md` § Constant types. A `--const` export carries its root `type`
 and externs do; annotations gain `schema`; a union part no codec can write fails the build.
 
 Criteria:
-- `research/p6/main.ista`'s `home` exports `type` = `Page<Home>`'s key type and a `schema` `$ref`
+- research § Q3 `home` (`Page<Home>`) exports `type` = `Page<Home>`'s key type and a `schema` `$ref`
   into `types.write`, whose `$defs` give `Page<Home>` and `Home`; `opt` likewise with `Home?`.
-- `research/p6/union.ista` fails the build at the `view` part, with the checker's existing
+- research § Q4 `view: Home | Away` fails the build at the `view` part, with the checker's existing
   "no codec" rule's message; the same constant with `view: Home?` builds.
 - Every annotation in an interface has `{type, schema, value}`.
 - §6's example (`Page<V>`, `home`) builds and exports with its type.

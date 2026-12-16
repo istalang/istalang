@@ -1,8 +1,0 @@
-struct Box { n: Int }
-fn op_call(self: Box, f: fn() -> Int) -> Int: self.n + f()
-
-fn mk() -> fn(fn() -> Int) -> Int: fn(f): f()
-
-fn main():
-  const xs = [Box{n: 1}]
-  const a = xs[0] { 2 }

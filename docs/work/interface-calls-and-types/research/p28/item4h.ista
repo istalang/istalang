@@ -1,7 +1,0 @@
-fn g(xs: Array<Int>) -> Array<Fn<(), Int>>:
-  [
-    fn(): 1
-    fn():
-      const y = 2
-      y
-  ]

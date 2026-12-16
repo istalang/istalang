@@ -1,6 +1,0 @@
-enum Status { Waiting, Done }
-fn badges(status: Status) -> Array<String>:
-  const m = match status:
-    case Waiting: "waiting"
-    case Done: "done"
-  ["Leave", m]
