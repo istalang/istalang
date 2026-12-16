@@ -303,6 +303,6 @@ The debts P4e left, and the task branch's cohesion hits (each `debts.md` line na
 Acceptance:
 
 - `npm run cohesion`, `npm run knip` and the whole quick suite pass.
-- The `unmetTrait` wording has a conformance file that failed before its fix.
+- The `unmetTrait` wording has a test that failed before its fix (conformance markers state codes, not messages).
 - No editor sweep lists an exclusion that copies a service rule; each still passes on the sample.
 - Each listed debt is ticked; every test that passed before still passes.
