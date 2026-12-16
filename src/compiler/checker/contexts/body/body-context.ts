@@ -285,6 +285,4 @@ export interface Chains {
    */
   readonly target: (context: BodyContext, link: Expression) => Type;
   readonly chainOf: (link: Expression) => ChainLink | undefined;
-  /** Whether `node`, its target checked, continues an optional chain, which its value then ends. */
-  readonly continues: (node: Expression) => boolean;
 }

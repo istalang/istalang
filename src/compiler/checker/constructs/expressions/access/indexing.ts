@@ -15,6 +15,7 @@
  */
 
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
+import { isOptionallyChained } from '../../../../syntax/expressions/access/chains.ts';
 import type { Index } from '../../../../syntax/expressions/access/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
@@ -86,7 +87,7 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
       hint: () => insideOptional(node.target.span, container, '['),
     });
   // A link continuing an optional chain is called in a scope of its own, as a call continuing one is.
-  return context.chains.continues(node) ? context.scopes.isolated(resolve) : resolve();
+  return isOptionallyChained(node) ? context.scopes.isolated(resolve) : resolve();
 }
 
 /** Whether a struct type declares an `op_index` taking its value, which a key gives way to (§10.2). */

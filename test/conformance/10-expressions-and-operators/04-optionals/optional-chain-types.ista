@@ -1,5 +1,5 @@
 # The types an optional chain gives (§10.4): `?.` wraps a plain value once and keeps an optional one
-# as it is, a chain carries on through a plain link, `??` gives the plain type with a plain right
+# as it is, a chain carries on through a plain link, a method's included, `??` gives the plain type with a plain right
 # side and an optional with an optional one, and refuses a plain result where its right side is
 # optional. `!` is warned of wherever written, and on a value that isn't optional only as doing
 # nothing. A `&self` method through a chain has no place to act on.
@@ -20,6 +20,16 @@ fn keepsOptional(outer: Outer?, plain: Plain?):
 
 fn throughPlainLink(outer: Outer?, plain: Plain?):
   const v: Int? = plain?.inner.code
+  v
+
+struct Box { value: Inner }
+
+fn unboxed(self: Box) -> Inner: self.value
+
+fn coded(self: Inner) -> Int: self.code
+
+fn throughMethodLinks(box: Box?):
+  const v: Int? = box?.unboxed().coded()
   v
 
 fn plainFallback(outer: Outer?, plain: Plain?):
