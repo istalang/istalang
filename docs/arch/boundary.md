@@ -241,11 +241,14 @@ CLI's one run gives (`cli/program-interface.ts`).
 
 A constant holding functions has no codec, yet its JSON must be the codecs' to the last tag and
 digit. Its value is walked at compile time (`constant-export.ts`) through every part whose codec is
-derived, as the encoder shapes it from the same form; each function is written as its start key;
+derived, as the encoder shapes it from the same form, a union's member only where the union has a
+codec (an optional, literals), refused elsewhere as untagged; each function is written as its start key;
 every other part is a *leaf*, written by its own codec (its type's, or a field's `@JsonBigInt`) in one
 run of a program of the build's own (`constant-leaves.ts`), lowered apart from the
 module it describes, its text read exactly. A property test holds a function-free constant's walked
-JSON equal to what its codec writes.
+JSON equal to what its codec writes, and admitted by its schema. A constant, and every annotation,
+carries its root type and its schema as written, the shape a start's result has; its parts' types
+are those its schema's named types give, never listed per part.
 
 ## Packages
 
