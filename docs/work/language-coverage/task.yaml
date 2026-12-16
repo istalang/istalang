@@ -61,7 +61,11 @@ phases:
     title: Slow-tier failures
     needs: [p4a, p4b]
     worktree: own
+  - id: p4e
+    title: Editor sweeps
+    needs: [p4c]
+    worktree: own
   - id: p5
     title: One run path
-    needs: [p3a, p3b, p3c, p3d, p3e, p3f, p3g, p3h, p3i, p4a, p4b, p4c, p4d]
+    needs: [p3a, p3b, p3c, p3d, p3e, p3f, p3g, p3h, p3i, p4a, p4b, p4c, p4d, p4e]
     worktree: own

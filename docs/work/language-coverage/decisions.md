@@ -55,3 +55,10 @@ tags: [decisions, autopilot]
 - **Why:** a rewrite would drop the runtime checks the suites exist for. One rule replaces two (no double standards).
 - **Alternatives:** rewrite the suites to check clean.
 - **Shows in:** P4d's diff (the chapter runner, 13 suites, `design.md §2`).
+
+## New phase P4e: editor sweeps
+- **Question:** P4d found 59 editor/LSP sweep failures over the new trees (language-service bugs), as much work as the rest of P4d. They reproduce only on P4c's sampled corpus. Keep them in P4d, or split them out?
+- **Decided:** a new phase P4e that needs only P4c and starts once P4c merges, parallel to P4d. It owns those failures and rename.sweep's stale `/computed/` filter. P4d keeps the compiler, parser, formatter and harness failures. P5 waits for P4e.
+- **Why:** a different subsystem (the language service) with its own reproduction (P4c's corpus). Splitting shortens the critical path and keeps each diff about one layer.
+- **Alternatives:** P4d takes them after P4c merges (serial, one huge diff); file them as debts (the slow tier stays red).
+- **Shows in:** `plan.md § P4e`, `task.yaml`.
