@@ -255,19 +255,20 @@ export function diagnosticsOf(checker: Checker, modules: readonly ModuleId[]) {
   return new Map(modules.map((module) => [module, checker.diagnosticsOf(module)]));
 }
 
-/** The types of the parameters of the function `name` that `main.ista` of `program` declares. */
+/** The types of the parameters of the function `name` that module `key` of `program` declares. */
 export function parameterTypesOf(
   checker: Checker,
   program: Program,
   name: string,
+  key = 'main.ista',
 ): readonly Type[] {
   const declaration = program.modules
-    .get(idOf('main.ista'))
+    .get(idOf(key))
     ?.tree.root.items.find(
       (item): item is FunctionDeclaration =>
         item.kind === 'FunctionDeclaration' && item.name.text === name,
     );
   return declaration === undefined
-    ? unreachable(`main.ista declares no function '${name}'.`)
+    ? unreachable(`${key} declares no function '${name}'.`)
     : checker.parametersOf(declaration).map((parameter) => parameter.type);
 }

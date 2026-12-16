@@ -6,14 +6,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { batchOf } from '../../../../../../test/conformance/harness/batch.ts';
 import { programRunning } from '../../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-
-import { compileProgram, diagnose } from '../../../../compile.ts';
-import { programModule } from '../../../../program/modules.ts';
-import { idOf } from '../../../../program/program.test-kit.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { parameterTypesOf } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { computedTypesIn, errorIn } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -79,31 +75,33 @@ function unexplained(type: Type): string | undefined {
     : undefined;
 }
 
+/** A program each draw: its `A`, `B` and `S.Data` built through the aliases. */
+const programBuilt = fc
+  .tuple(typeBuilt, typeBuilt, dataBuilt)
+  .map(([a, b, data]) => programText(a, b, data));
+
 describe('a program the checker accepts', () => {
+  // A draw is a batch of programs, each a case, so the std modules are checked and lowered once
+  // per batch rather than once per program; the accepted cases lower as a batch of their own.
   it('uses no type a diagnostic should have explained, and lowers', {
     timeout: longTestTimeout,
   }, () => {
     fc.assert(
-      fc.property(typeBuilt, typeBuilt, dataBuilt, (a, b, data) => {
-        const program = stdProgramOf({ main: programText(a, b, data) });
-        const errors = [...diagnose(program).values()]
-          .flatMap(({ diagnostics }) => diagnostics)
-          .filter((diagnostic) => diagnostic.severity === 'error');
-        if (errors.length > 0) {
-          return;
+      fc.property(fc.array(programBuilt, { minLength: 1, maxLength: 30, size: 'max' }), (texts) => {
+        const files = Object.fromEntries(texts.map((text, at) => [`case${at}`, text]));
+        const checked = batchOf(files);
+        const accepted = Object.keys(files).filter(
+          (key) =>
+            !checked.diagnostics(key).diagnostics.some(({ severity }) => severity === 'error'),
+        );
+        const lowered = batchOf(files, accepted);
+        for (const key of accepted) {
+          const { program } = lowered.compiled(key);
+          const types = parameterTypesOf(checkProgram(program), program, 'f', key);
+          expect(types.map(unexplained)).toEqual(types.map(() => undefined));
         }
-        const f = programModule(program, idOf('main')).tree.root.items.find(
-          (item): item is FunctionDeclaration =>
-            item.kind === 'FunctionDeclaration' && item.name.text === 'f',
-        );
-        const types = f === undefined ? [] : checkProgram(program).parametersOf(f);
-        expect(types.map((parameter) => unexplained(parameter.type))).toEqual(
-          types.map(() => undefined),
-        );
-        expect(compileProgram(program, idOf('main')).kind).toBe('compiled');
       }),
-      { numRuns: 300 },
+      { numRuns: 20 },
     );
-    // Each run checks a program whole, static lifetimes' summaries included.
   });
 });

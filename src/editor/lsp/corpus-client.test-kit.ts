@@ -11,6 +11,7 @@
  */
 
 import { pathToFileURL } from 'node:url';
+import { inject } from 'vitest';
 import type { Diagnostic } from 'vscode-languageserver/node';
 import { sampledWithImports } from '../../../test/conformance/harness/sample.ts';
 import type { ConformanceFile } from '../../../test/conformance/harness/tree.ts';
@@ -21,7 +22,6 @@ import { type ModuleId, stdModuleId } from '../../compiler/program/module-ids.ts
 import type { Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
-import { sharedTempProject } from '../../project/project.test-kit.ts';
 import { stdModuleSources } from '../../stdlib/std-sources.ts';
 import { Workspace } from '../language-service/workspace.ts';
 import { projectDocuments } from './locations.ts';
@@ -50,17 +50,12 @@ interface Corpus {
 
 /**
  * The corpus project: each chapter's sample of the tree's files and every file of the tree they
- * import, in path order, written once for the test file, which removes it once done.
+ * import, in path order, written once for the run (test/corpus-setup.ts).
  */
-export const corpus: Corpus = sampledCorpus();
-
-function sampledCorpus(): Corpus {
-  const files = sampledWithImports();
-  const directory = sharedTempProject(
-    Object.fromEntries(files.map(({ name, text }) => [name, text])),
-  );
-  return { directory: `${directory}/`, files };
-}
+export const corpus: Corpus = {
+  directory: `${inject('corpusDirectory')}/`,
+  files: sampledWithImports(),
+};
 
 export const corpusDocumentsOf = projectDocuments(corpus.directory, () => corpusNothingOpen);
 
