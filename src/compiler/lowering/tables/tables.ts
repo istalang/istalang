@@ -325,9 +325,11 @@ export class DefinitionTables {
     // Two declarations a key can't tell apart share one start entry: each is kept, so the build is
     // refused for their clash (`ListedStart`).
     const { key, entry, runs } = start;
-    if (
-      !this.#starts.some((listed) => listed.row.key === key && sameStarted(listed.started, started))
-    ) {
+    const declaration = declarationListed(started);
+    const listed = this.#starts.some(
+      (each) => each.row.key === key && declarationListed(each.started) === declaration,
+    );
+    if (!listed) {
       const target = { kind: 'entry', function: entry } as const;
       this.#starts.push({ started, row: { key, function: index, encode, target, runs } });
     }
@@ -360,6 +362,7 @@ export class DefinitionTables {
         types: [...this.types.entries],
         functions,
         constants: this.#constants,
+        // One row per key: a build whose keys clash is still finished before it is refused for them.
         starts: [...new Map(this.listedStarts().map(({ row }) => [row.key, row])).values()],
         purpose,
       },
@@ -382,9 +385,7 @@ export interface ListedStart {
   readonly row: Start;
 }
 
-/** Whether `first` and `second` start the same declaration's function, or are both the leaves. */
-function sameStarted(first: StartedEntry, second: StartedEntry): boolean {
-  return first.kind === 'start' && second.kind === 'start'
-    ? startDeclarationOf(first.target) === startDeclarationOf(second.target)
-    : first.kind === second.kind;
+/** What a start listed as `started` starts: a function's declaration, or where the leaves stand. */
+export function declarationListed(started: StartedEntry) {
+  return started.kind === 'start' ? startDeclarationOf(started.target) : started.anchor;
 }

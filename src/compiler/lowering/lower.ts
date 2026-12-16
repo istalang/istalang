@@ -21,14 +21,13 @@
 import { heldHostExterns } from '../../definition/analysis/reach/calls.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import { languageModules, runtimeModule } from '../../foundation/language/well-known/index.ts';
-import { jobFunctions } from '../../foundation/language/well-known/jobs.ts';
+import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Checker } from '../checker/check.ts';
-import { stdModuleId } from '../program/module-ids.ts';
 import type { PackageIdentity } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
+import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
 import type { Lowering } from './context.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import {
@@ -62,12 +61,11 @@ import {
   startableOf,
   startables,
 } from './synthesized/boundary/starts.ts';
-import { startDeclarationOf } from './tables/entries.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
 import { qualifiedNameOf } from './tables/keys/names.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
-import { DefinitionTables, type ListedStart } from './tables/tables.ts';
+import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
 
 /**
  * What a caller may choose of a lowering: the std lowering to take entries over from, the
@@ -186,7 +184,7 @@ function lowerProgram<Prepared>(
     definition,
     unnamed,
     clashes: clashesIn(checker, listed),
-    listed: listed.map(({ started }) => startableListed(lowering, started)),
+    listed: listed.flatMap(({ started }) => startableListed(lowering, started)),
     prepared,
   };
 }
@@ -194,25 +192,24 @@ function lowerProgram<Prepared>(
 /** Nothing added to a program's lowering. */
 const preparingNothing: Preparing<undefined> = () => ({ starts: [], prepared: undefined });
 
-/** What a program's start listed as `started` is to a host; a program's starts are functions'. */
-function startableListed(lowering: Lowering, started: ListedStart['started']): Startable {
+/** What a function's start listed as `started` is to a host; none for the leaves'. */
+function startableListed(
+  lowering: Lowering,
+  started: ListedStart['started'],
+): readonly Startable[] {
   return started.kind === 'start'
-    ? (startableOf(lowering, started.target) ??
-        unreachable('A start was listed for what no host can start.'))
-    : unreachable("A program's starts are functions' alone.");
+    ? [
+        startableOf(lowering, started.target) ??
+          unreachable('A start was listed for what no host can start.'),
+      ]
+    : [];
 }
 
 /** The keys of `listed` naming starts of different declarations. */
 function clashesIn(checker: Checker, listed: readonly ListedStart[]): readonly StartClash[] {
   const byKey = Map.groupBy(listed, ({ row }) => row.key);
   return [...byKey].flatMap(([key, each]) => {
-    const declarations = new Set(
-      each.map(({ started }) =>
-        started.kind === 'start'
-          ? startDeclarationOf(started.target)
-          : unreachable("A program's starts are functions' alone."),
-      ),
-    );
+    const declarations = new Set(each.map(({ started }) => declarationListed(started)));
     return declarations.size < 2
       ? []
       : [
@@ -373,31 +370,17 @@ function lowerFromStarts(
  * server, which lowering asks for as it reaches an instance of `delegate`.
  */
 function lowerReached(checker: Checker, tables: DefinitionTables): FunctionId | undefined {
-  const jobs = jobDeclarationsOf(checker);
+  const runtime = runtimeFunctionsOf(checker);
   const server =
-    jobs === undefined
+    runtime === undefined
       ? undefined
-      : ({ kind: 'instance', instance: rootInstance(checker, jobs.server) } as const);
+      : ({ kind: 'instance', instance: rootInstance(checker, runtime.jobServer) } as const);
   tables.lowerReached((entry) => {
-    const delegates = entry.kind === 'instance' && entry.instance.declaration === jobs?.delegate;
+    const delegates = entry.kind === 'instance' && entry.instance.declaration === runtime?.delegate;
     if (delegates && server !== undefined) {
       tables.index(server);
     }
     return loweredEntry({ checker, tables }, entry);
   });
   return server === undefined ? undefined : tables.numbered(server);
-}
-
-/** The runtime module's `delegate` and the job server serving what it queues; none without it. */
-function jobDeclarationsOf(
-  checker: Checker,
-): { readonly delegate: FunctionDeclaration; readonly server: FunctionDeclaration } | undefined {
-  const runtime = stdModuleId(runtimeModule);
-  if (!checker.program.modules.has(runtime)) {
-    return undefined;
-  }
-  const declared = (name: string): FunctionDeclaration =>
-    checker.topLevelFunctions(runtime, name)[0] ??
-    unreachable(`The runtime module declares no '${name}'.`);
-  return { delegate: declared(jobFunctions.delegate), server: declared(jobFunctions.server) };
 }

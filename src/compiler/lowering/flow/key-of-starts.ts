@@ -7,34 +7,41 @@
  * - **At the call, while the worklist runs:** only the call has its argument, and only the entry's
  *   instance knows what a type parameter stands for; the start listed queues its entries as any
  *   other does, so a chain of such starts settles with the worklist.
- * - **A function value known only at run time** (a parameter, a field, a lambda) lists nothing: its
- *   key is found among the starts the build lists, as before.
+ * - **A function value known only at run time** (a parameter, a field, a variable, a lambda) lists
+ *   nothing: its key is found among the starts the build lists.
+ * - Here, beside the call's writing (operations.ts), since it reads the flow: what a value was made
+ *   of, through the flow's own record of where each value is written.
  * - A function no host can start isn't listed, and its `keyOf` gives none.
  */
 
-import { runtimeModule } from '../../../foundation/language/well-known/index.ts';
-import { keyOfFunction } from '../../../foundation/language/well-known/start-keys.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
-import type { Argument, FlowFunction, ValueId } from '../../checker/surface/flow/flow-ir.ts';
-import { stdModuleId } from '../../program/module-ids.ts';
+import type { Argument, ValueId } from '../../checker/surface/flow/flow-ir.ts';
+import { usesOf } from '../../checker/surface/flow/uses.ts';
 import type { ClosedCall } from '../calls/closed-calls.ts';
-import type { FunctionContext } from '../context.ts';
+import { runtimeFunctionsOf } from '../calls/runtime-functions.ts';
 import { listStart, startableOf } from '../synthesized/boundary/starts.ts';
+import type { FlowWriter } from './writer.ts';
 
-/** Lists the start a call of `closed`, given `given` in `flow`, asks for when it calls `keyOf`. */
+/** Lists the start a call of `closed`, given `given`, asks for when it calls `keyOf`. */
 export function listKeyOfStart(
-  context: FunctionContext,
-  flow: FlowFunction,
+  writer: FlowWriter,
   { closed, given }: { readonly closed: ClosedCall; readonly given: readonly Argument[] },
 ): void {
-  if (!callsKeyOf(context, closed)) {
+  const { context } = writer;
+  const keyOf = runtimeFunctionsOf(context.checker)?.keyOf;
+  if (closed.kind === 'dispatch' || keyOf === undefined || closed.instance.declaration !== keyOf) {
     return;
   }
   const [argument] = given;
-  const named = argument?.kind === 'value' ? functionNamedBy(flow, argument.value) : undefined;
+  const named = argument?.kind === 'value' ? functionNamedBy(writer, argument.value) : undefined;
   const target = named === undefined ? undefined : context.closed(named);
   if (target === undefined || target.kind === 'dispatch') {
     return;
+  }
+  if (context.checker.isStd(context.module)) {
+    // A std entry is kept for later programs unlowered (tables/std/std-reuse.ts), its starts unlisted.
+    unreachable('Std code takes no key of a function known at the call.');
   }
   const startable = startableOf(context, { kind: 'instance', instance: target.instance });
   if (startable !== undefined) {
@@ -42,32 +49,20 @@ export function listKeyOfStart(
   }
 }
 
-/** Whether `closed` calls the runtime module's `keyOf`. */
-function callsKeyOf({ checker }: FunctionContext, closed: ClosedCall): boolean {
-  if (closed.kind === 'dispatch') {
-    return false;
-  }
-  const { declaration } = closed.instance;
-  return (
-    declaration.name.text === keyOfFunction &&
-    checker.moduleOf(declaration) === stdModuleId(runtimeModule)
-  );
-}
-
 /**
- * The function named as a value that `value` is, through the copies passing it on; none for any
- * other, and for a value written more than once, a variable's, whose function only a run knows.
+ * The function named as a value that `value` is, through the temporaries passing it on, each
+ * written once (the flow's uses, usesOf); none for any other, and for a variable, whose function
+ * only a run knows.
  */
-function functionNamedBy(flow: FlowFunction, value: ValueId): ResolvedCall | undefined {
-  const writes = flow.blocks.flatMap(({ operations }) =>
-    operations.filter((operation) => 'into' in operation && operation.into === value),
-  );
-  const [only] = writes;
-  if (writes.length !== 1 || only === undefined) {
+function functionNamedBy(writer: FlowWriter, value: ValueId): ResolvedCall | undefined {
+  const { flow } = writer;
+  const [only, ...more] = usesOf(flow).writes.get(value) ?? [];
+  if (writer.valueOf(value).kind === 'variable' || only === undefined || more.length > 0) {
     return undefined;
   }
-  if (only.op === 'make') {
-    return only.made.kind === 'function' ? only.made.call : undefined;
+  const operation = flow.blocks[only.block]?.operations[only.index];
+  if (operation?.op === 'make') {
+    return operation.made.kind === 'function' ? operation.made.call : undefined;
   }
-  return only.op === 'copy' ? functionNamedBy(flow, only.from) : undefined;
+  return operation?.op === 'copy' ? functionNamedBy(writer, operation.from) : undefined;
 }

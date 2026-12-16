@@ -5,7 +5,10 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
-import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
+import {
+  type InstanceReference,
+  instanceKey,
+} from '../../../definition/tables/instance-reference.ts';
 import type { Cell } from './cell.ts';
 
 /** A transient: the register of an instance holding its cell, so each instance has its own (§7.1). */
@@ -82,8 +85,7 @@ export class TransientScope {
 }
 
 function keyOf({ instance, register }: Transient): string {
-  const id = instance.kind === 'entry' ? `f${instance.function}` : `d${instance.dictionary}`;
-  return `${id}:${register}`;
+  return `${instanceKey(instance)}:${register}`;
 }
 
 function isCounted(cell: Cell): boolean {

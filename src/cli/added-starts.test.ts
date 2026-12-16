@@ -64,6 +64,19 @@ describe('the starts keyOf adds', () => {
     ]);
   });
 
+  it('adds nothing for a variable, whose function only a run knows, a local function changing it', async () => {
+    const main = `${runtimeImport}
+fn same<T>(t: T) -> T: t
+live async fn main() -> String?:
+  let f = same<Int>
+  fn change():
+    f = same<Int>
+  change()
+  runtime.keyOf(f)
+`;
+    expect(await startKeys({ 'main.ista': main }, '--start', 'main')).toEqual(['/pkg/main.main()']);
+  });
+
   it("refuses a build where a start keyOf adds shares another's key", async () => {
     const files = {
       'main.ista': `import * as other from '/pkg/main.Approval'\n${keyed}\nfn otherKey() -> String?: runtime.keyOf(other.render)`,
@@ -142,5 +155,65 @@ describe('two instances of one generic function as starts', () => {
     const build = { constants: ['a', 'b'] };
     expect(await startedGives(twoInstances.loaded, build, key('A'), [1n])).toEqual({ a: 1n });
     expect(await startedGives(twoInstances.loaded, build, key('B'), [2n])).toEqual({ b: 2n });
+  });
+});
+
+describe('what a whole build finds of a constant, and only a whole build', () => {
+  const held = `${runtimeImport}
+fn w<T>(t: T) -> T: t
+enum Choice { Fn(f: fn(Int) -> Int), Nothing }
+struct Holder:
+  list: Array<fn(Int) -> Int>
+  byName: Map<String, fn(Bool) -> Bool>
+  maybe: (fn(String) -> String)?
+  pair: (Int, fn(Float) -> Float)
+  choice: Choice
+const holder = Holder{list: [w<Int>], byName: ["k": w<Bool>], maybe: w<String>, pair: (1, w<Float>), choice: Choice.Fn(w<Int>)}
+fn mk<T>() -> fn() -> String?: fn() -> String?: runtime.keyOf(w<T>)
+fn byDefault<T>(key: String? = runtime.keyOf(w<T>)) -> String?: key
+live async fn main() -> Array<String?>: [mk<Int>()(), byDefault<Bool>()]
+`;
+  const instance = (type: string) => `/pkg/main.w<${type}>(${type})`;
+
+  it('finds a function in an array, a map, an optional, a tuple and a variant', async () => {
+    const keys = await startKeys({ 'main.ista': held });
+    expect(keys).toEqual(
+      expect.arrayContaining(['Bool', 'Float', 'Int', 'String'].map(instance)),
+    );
+  });
+
+  it("adds a constant's functions to no build that names its starts", async () => {
+    expect(await startKeys({ 'main.ista': held }, '--start', 'main')).toEqual([
+      '/pkg/main.main()',
+      instance('Bool'),
+      instance('Int'),
+    ]);
+  });
+
+  it('knows the instance of a keyOf in a lambda and in a default of a generic function', async () => {
+    expect(await startedGives(held, { names: ['main'] }, '/pkg/main.main()', [])).toEqual([
+      instance('Int'),
+      instance('Bool'),
+    ]);
+  });
+
+  it('runs each instance of a live async function over a trait, held by one constant', async () => {
+    const source = `import * as json, Encodable from '/std/json'
+struct A { a: Int }
+struct B { b: Int }
+trait Loads:
+  live async fn Self.load(x: Int) -> Self
+live async fn A.load(x: Int) -> A: A{a: x}
+live async fn B.load(x: Int) -> B: B{b: x}
+live async fn page<V: Loads & Encodable>(x: Int) -> json.Json: json.encode(await V.load(x))
+struct Pages { x: live async fn(Int) -> json.Json, y: live async fn(Int) -> json.Json }
+const both = Pages{x: page<A>, y: page<B>}
+live async fn main() -> Int: 1
+`;
+    const key = (letter: string) => `/pkg/main.page</pkg/main.${letter}>(Int)`;
+    for (const build of [{ constants: ['both'] }, {}]) {
+      expect(await startedGives(source, build, key('A'), [3n])).toEqual({ a: 3n });
+      expect(await startedGives(source, build, key('B'), [4n])).toEqual({ b: 4n });
+    }
   });
 });

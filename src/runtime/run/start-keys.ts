@@ -13,10 +13,7 @@
  * - Derived from the run tables alone, memoized by them.
  */
 
-import {
-  type InstanceReference,
-  instanceRunning,
-} from '../../definition/tables/instance-reference.ts';
+import { instanceKey, instanceRunning } from '../../definition/tables/instance-reference.ts';
 import type { RunTables } from '../../definition/tables/run-tables.ts';
 import { isComposite, type Value } from '../../definition/values/values.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
@@ -32,24 +29,17 @@ export function startKeyOf(tables: RunTables, value: Value): string | undefined 
     return inner === undefined ? undefined : startKeyOf(tables, inner);
   }
   return inner === undefined
-    ? keysByTarget(tables).get(targetKey(instanceRunning(value.function, value.dictionary)))
+    ? keysByTarget(tables).get(instanceKey(instanceRunning(value.function, value.dictionary)))
     : undefined;
 }
 
 const keysByTargets = new WeakMap<RunTables, ReadonlyMap<string, string>>();
 
-/** Each start's key by the instance it targets (`targetKey`). */
+/** Each start's key by the instance it targets (`instanceKey`). */
 function keysByTarget(tables: RunTables): ReadonlyMap<string, string> {
   return memo(
     keysByTargets,
     tables,
-    () => new Map(tables.starts.map(({ key, target }) => [targetKey(target), key])),
+    () => new Map(tables.starts.map(({ key, target }) => [instanceKey(target), key])),
   );
-}
-
-/** What tells an instance apart: its entry, or its dictionary where the entry is shared. */
-function targetKey(instance: InstanceReference): string {
-  return instance.kind === 'entry'
-    ? `entry ${instance.function}`
-    : `instance ${instance.dictionary}`;
 }

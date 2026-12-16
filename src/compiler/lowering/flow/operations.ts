@@ -363,7 +363,7 @@ function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
   const { context } = writer;
   const { span } = site;
   const closed = context.closed(call);
-  listKeyOfStart(context, writer.flow, { closed, given });
+  listKeyOfStart(writer, { closed, given });
   const passed = passedArguments(writer, given);
   // A case hands its resolver to what it waits on, which keeps it if it is to decide the wait.
   const done =
