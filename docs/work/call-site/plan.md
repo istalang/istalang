@@ -7,7 +7,7 @@ last_updated: 2026-12-16
 
 Process: one phase, forked from the lead, with review and QA. `__caller` is sugar for a defaulted
 parameter plus a caller key, one chain (reserved name and keying in the checker → passing in
-lowering → `CallSite` in the std); splitting buys only branch overhead. The merge review is
+lowering → `Caller` in the std); splitting buys only branch overhead. The merge review is
 skipped because the phase review sees the whole merged diff. Final state: `design.md`. Research:
 `research/` (written for an earlier per-call-site design; its findings on calls, lowering, keys
 and opaque std types still hold).
