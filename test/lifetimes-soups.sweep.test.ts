@@ -8,9 +8,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
+import { diagnosedMain } from '../src/compiler/checker/check.test-kit.ts';
 import { isCycle } from '../src/compiler/checker/rules/lifetimes/lifetimes.test-kit.ts';
-import { diagnosedAt } from '../src/compiler/compile.test-kit.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { cyclicPrograms } from './cyclic-programs/index.ts';
 import { programGives, programRunning } from './main-runs.test-kit.ts';
@@ -138,8 +137,7 @@ function programOf(body: readonly string[], extra: readonly string[] = []): stri
 
 describe('static lifetimes over fragment soups', () => {
   it('declares what the soups share checking clean, so a soup is rejected only for its own', () => {
-    const program = stdProgramOf({ main: programOf([]) });
-    expect(diagnosedAt(program, 'main').diagnostics.filter(isError)).toEqual([]);
+    expect(diagnosedMain(programOf([])).diagnostics.filter(isError)).toEqual([]);
   });
 
   it('accepts and runs inert closures in handles closing cycles with disposables nearby', async () => {
@@ -168,8 +166,7 @@ describe('static lifetimes over fragment soups', () => {
       'for watcher in clone(w->watchers): watcher()',
     ];
     const text = programOf(body, extra);
-    const program = stdProgramOf({ main: text });
-    expect(diagnosedAt(program, 'main').diagnostics.filter(isError)).toEqual([]);
+    expect(diagnosedMain(text).diagnostics.filter(isError)).toEqual([]);
     expect(await programGives(text)).toBe(0);
   });
 
@@ -179,8 +176,7 @@ describe('static lifetimes over fragment soups', () => {
     await fc.assert(
       fc.asyncProperty(fc.array(fc.constantFrom(...fragments), { maxLength: 8 }), async (body) => {
         const text = programOf(body);
-        const program = stdProgramOf({ main: text });
-        const errors = diagnosedAt(program, 'main').diagnostics.filter(isError);
+        const errors = diagnosedMain(text).diagnostics.filter(isError);
         expect(errors.filter((error) => !isCycle(error))).toEqual([]);
         const ended = errors.length > 0 ? 'rejected' : await programGives(text);
         expect(['rejected', 0]).toContain(ended);
@@ -193,8 +189,7 @@ describe('static lifetimes over fragment soups', () => {
     'rejects $name, which closes a cycle at run time',
     async ({ body, extra = [] }) => {
       const text = programOf(body, extra);
-      const program = stdProgramOf({ main: text });
-      const errors = diagnosedAt(program, 'main').diagnostics.filter(isError);
+      const errors = diagnosedMain(text).diagnostics.filter(isError);
       expect(errors.filter((error) => !isCycle(error))).toEqual([]);
       const ended = errors.length > 0 ? 'rejected' : await programGives(text);
       expect(ended).toBe('rejected');

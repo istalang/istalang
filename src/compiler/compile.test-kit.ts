@@ -21,7 +21,7 @@ import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { bindProgram } from './binder/bind.ts';
 import { checkProgram } from './checker/check.ts';
 import { isCycle } from './checker/rules/lifetimes/lifetimes.test-kit.ts';
-import { typeKeys } from './checker/types/identity/type-keys.ts';
+import { typeKeys } from './checker/types/identity/type-keys/index.ts';
 import { diagnose, type ModuleDiagnostics, mainOf } from './compile.ts';
 import { lower } from './lowering/lower.ts';
 import { optimize } from './optimizer/index.ts';
@@ -72,7 +72,8 @@ function validEncoded(definition: Definition): EncodedDefinition {
  * The encoded Definition of the program rooted at `main`, with every std module, though static
  * lifetimes rejects its cycles (design.md §7): lowering reads no verdict of the rule, so tests run
  * such programs anyway, those the rule over-rejects (docs/work/done/static-lifetimes/findings.md).
- * Throws at any other error.
+ * Throws at any other error. It can't compile through the batched primitive, which refuses a
+ * program reporting any error, so it lowers here, the one compile that reads past an error.
  */
 export function encodedDespiteCycles(main: string): EncodedDefinition {
   const program = stdProgramOf({ main });

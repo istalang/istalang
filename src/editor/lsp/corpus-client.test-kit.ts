@@ -6,23 +6,16 @@
  * there.
  */
 
-import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { sampledByChapter } from '../../../test/conformance/harness/sample.ts';
-import {
-  type ConformanceFile,
-  conformanceDirectory,
-  conformanceFiles,
-} from '../../../test/conformance/harness/tree.ts';
+import { sampledWithImports } from '../../../test/conformance/harness/sample.ts';
+import type { ConformanceFile } from '../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { parse, scan } from '../../compiler/parser/parse.ts';
 import { type ModuleId, stdModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
-import { moduleIdIn } from '../../project/file-loader.test-kit.ts';
 import { sharedTempProject } from '../../project/project.test-kit.ts';
-import { loadProject } from '../../project/project.ts';
 import { stdModuleSources } from '../../stdlib/std-sources.ts';
 import { projectDocuments } from './locations.ts';
 import { projectProgramLoader } from './project-loader.ts';
@@ -55,13 +48,7 @@ interface Corpus {
 export const corpus: Corpus = sampledCorpus();
 
 function sampledCorpus(): Corpus {
-  const { program } = loadProject(
-    conformanceDirectory,
-    sampledByChapter(conformanceFiles).map(({ name }) => join(conformanceDirectory, name)),
-  );
-  const files = conformanceFiles.filter(({ name }) =>
-    program.modules.has(moduleIdIn(join(conformanceDirectory, name), conformanceDirectory)),
-  );
+  const files = sampledWithImports();
   const directory = sharedTempProject(
     Object.fromEntries(files.map(({ name, text }) => [name, text])),
   );

@@ -14,7 +14,8 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Checker } from '../../../check.ts';
 import { optionalInner } from '../../identity/identity.ts';
-import { type AnonymousStructKey, typeKeys } from '../../identity/type-keys.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
+import type { AnonymousStructKey } from '../../identity/type-keys/structure.ts';
 import type { NominalDeclaration, Type } from '../../type/index.ts';
 import { entityType } from './named-types.ts';
 

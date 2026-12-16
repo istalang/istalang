@@ -10,14 +10,12 @@
  */
 
 import { expect } from 'vitest';
-import { observeCompiled } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, observedOf } from '../swept.ts';
+import { type Check, observedOf, observedWith } from '../swept.ts';
 
 async function copiesAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { definition, start } = compiledOf(subject);
-  const copying = await observeCompiled(definition, subject, start, {
-    holderTestMode: { copiesEveryWrite: true, audits: true },
+  const copying = await observedWith(subject, {
+    observing: { holderTestMode: { copiesEveryWrite: true, audits: true } },
   });
   expect(copying).toEqual(await observedOf(subject));
   return 1;

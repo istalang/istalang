@@ -5,8 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
+import { diagnosedMain } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 describe('a type found where a value must have it exactly', () => {
@@ -30,9 +29,9 @@ describe('a type found where a value must have it exactly', () => {
         '  let g = fn(a: Int) -> (Int, String): (1, "a")',
         `  return ap(&g, ${value})`,
       ].join('\n');
-      expect(
-        diagnosedAt(stdProgramOf({ main }), 'main').diagnostics.map((d) => [d.code, d.message]),
-      ).toEqual([[code, message]]);
+      expect(diagnosedMain(main).diagnostics.map((d) => [d.code, d.message])).toEqual([
+        [code, message],
+      ]);
     },
   );
 });
@@ -57,7 +56,7 @@ describe('member parameters (§8.1)', () => {
       'fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Table<R>, field: K, value: R[K]) -> Int: 0',
       use,
     ].join('\n');
-    const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': keyed }), 'main.ista');
+    const { diagnostics } = diagnosedMain(keyed);
     expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([message]);
   });
 });

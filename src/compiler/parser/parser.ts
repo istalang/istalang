@@ -13,7 +13,8 @@
  * gets its span anchored to the segment being parsed (syntax/tree/positions.ts), and reading a
  * node's position back goes through the segments' starts, which the tree keeps. Layout starts a
  * header segment for each item of a module or a trait standing on lines of its own, and a function
- * that is such an item parses its body as a segment of its own (`inFunctionBody`).
+ * that is such an item parses its body as a segment of its own (`inFunctionBody`); where the parse
+ * stands among them is ./segment-places.ts, and the bodies parsed are ./function-bodies.ts.
  *
  * Speculation settles two ambiguities: `name<…>(` against a comparison (§8.1), and `a, b = …`
  * against a comma that belongs to an enclosing call. An attempt that reports anything is undone
@@ -26,27 +27,23 @@ import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import { lineMapOf } from '../../foundation/text/line-map.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
-import { type FunctionDeclaration, nestedFunctionSpan } from '../syntax/declarations/functions.ts';
+import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { Declaration } from '../syntax/declarations/index.ts';
 import type { Expression } from '../syntax/expressions/index.ts';
 import type { PrecedenceLevel } from '../syntax/expressions/operators/precedence.ts';
 import type { Pattern } from '../syntax/patterns/index.ts';
-import type { Block, Statement } from '../syntax/statements/index.ts';
+import type { Statement } from '../syntax/statements/index.ts';
 import type { TemplateValue, Token, TokenKind } from '../syntax/tokens/index.ts';
 import type { ContextualWord } from '../syntax/tokens/words/keywords.ts';
-import type { SyntaxNode } from '../syntax/tree/index.ts';
 import type { Identifier, Invalid, Missing } from '../syntax/tree/node.ts';
-import {
-  type AnchoredSpan,
-  type Segment,
-  type SegmentBases,
-  spanIn,
-} from '../syntax/tree/positions.ts';
+import { type AnchoredSpan, spanIn } from '../syntax/tree/positions.ts';
 import type { TypeNode } from '../syntax/types/index.ts';
 import type { TypeLevel } from '../syntax/types/readings.ts';
 import { Cursor, type CursorKind } from './cursor/index.ts';
 import { endsLine } from './cursor/tokens.ts';
 import { parserDiagnostics } from './diagnostics.ts';
+import { FunctionBodies } from './function-bodies.ts';
+import { SegmentPlaces } from './segment-places.ts';
 
 /** How the grammar reads an opener on the next line of a list (§2.1). */
 export type ListItemStart = 'always' | 'glued' | 'never';
@@ -95,34 +92,23 @@ export interface Grammar {
  */
 export const nestingLimit = 200;
 
-/**
- * Where the parser is among segments: the one it anchors spans to, where it starts, and where the
- * item of a header segment starts, past its annotations.
- */
-interface Place {
-  readonly segment: Segment;
-  readonly base: number;
-  readonly itemStart: number | undefined;
-}
-
-export class Parser implements SegmentBases {
+export class Parser {
   #cursor: Cursor;
   readonly #source: SourceText;
   readonly #grammar: Grammar;
   readonly #diagnostics: Diagnostic[] = [];
-  readonly #bodies = new Map<FunctionDeclaration, Block>();
-  readonly #bases = new Map<Segment, number>();
-  #place: Place;
   #speculationDepth = 0;
   readonly #nesting: { depth: number };
+  /** Where the parse stands among segments, and where each starts in the text. */
+  readonly segments = new SegmentPlaces();
+  /** The body of each function parsed. */
+  readonly bodies = new FunctionBodies();
 
   constructor(source: SourceText, cursor: Cursor, grammar: Grammar, nesting = { depth: 0 }) {
     this.#source = source;
     this.#cursor = cursor;
     this.#nesting = nesting;
     this.#grammar = grammar;
-    this.#place = { segment: { kind: 'module' }, base: 0, itemStart: undefined };
-    this.#bases.set(this.#place.segment, 0);
   }
 
   get cursor(): Cursor {
@@ -153,36 +139,19 @@ export class Parser implements SegmentBases {
     this.#diagnostics.push(diagnostic);
   }
 
-  /**
-   * The body of each function parsed, which the tree holds apart from the function
-   * (syntax/tree/index.ts), functions the parser let go of since included: a parse undone, a node
-   * made Invalid.
-   */
-  get recordedBodies(): ReadonlyMap<FunctionDeclaration, Block> {
-    return this.#bodies;
-  }
-
-  /** Where each segment parsed starts in the text. */
-  get bases(): ReadonlyMap<Segment, number> {
-    return this.#bases;
-  }
-
   /** `span`, text positions in the segment being parsed, anchored to that segment. */
-  anchor({ start, end }: Span): AnchoredSpan {
-    const { segment, base } = this.#place;
-    // Before a header's first token is read, the end of the last one read lies in the segment
-    // before; a position there, where an empty node is taken to stand, is the header's start.
-    return { segment, from: Math.max(0, start - base), to: Math.max(0, end - base) };
+  anchor(span: Span): AnchoredSpan {
+    return this.segments.anchor(span);
   }
 
   /** Starts a header segment at the next token, where a module's or a trait's item starts. */
   startHeader(): void {
-    this.#enter({ kind: 'header' }, this.cursor.token.span.start);
+    this.segments.enter('header', this.cursor.token.span.start);
   }
 
   /** Marks the next token as where the item of the header segment begun last starts. */
   markItemStart(): void {
-    this.#place = { ...this.#place, itemStart: this.cursor.token.span.start };
+    this.segments.markItemStart(this.cursor.token.span.start);
   }
 
   /**
@@ -191,69 +160,23 @@ export class Parser implements SegmentBases {
    * it when it is nested in one, as a local function is.
    */
   inFunctionBody<Result>(start: number, parse: () => Result): Result {
-    if (!this.isHeaderItem(start)) {
+    if (!this.segments.isHeaderItem(start)) {
       return parse();
     }
-    return this.restoringSegment(() => {
-      this.#enter({ kind: 'body' }, this.cursor.previousEnd);
+    return this.segments.restoring(() => {
+      this.segments.enter('body', this.cursor.previousEnd);
       return parse();
     });
   }
 
-  /**
-   * Whether the item starting at `start` is the one the header segment being parsed was begun
-   * for, whose body or members then take segments of their own, as nothing nested does.
-   */
-  isHeaderItem(start: number): boolean {
-    const { segment, itemStart } = this.#place;
-    return segment.kind === 'header' && start === itemStart;
-  }
-
-  /** Runs `parse`, then parses on in the segment, and for the item, current before it. */
-  restoringSegment<Result>(parse: () => Result): Result {
-    const place = this.#place;
-    const result = parse();
-    this.#place = place;
-    return result;
-  }
-
-  #enter(segment: Segment, base: number): void {
-    this.#bases.set(segment, base);
-    this.#place = { segment, base, itemStart: undefined };
-  }
-
   /** The text positions of `span`, which this parser anchored. */
   textSpanOf(span: AnchoredSpan): Span {
-    return spanIn(this, span);
+    return spanIn(this.segments, span);
   }
 
   /** Where `node`, which this parser made, starts in the text. */
   startOf(node: { readonly span: AnchoredSpan }): number {
     return this.textSpanOf(node.span).start;
-  }
-
-  /** Records `body` as `declaration`'s. */
-  addBody(declaration: FunctionDeclaration, body: Block): void {
-    this.#bodies.set(declaration, body);
-  }
-
-  /**
-   * The span `node` covers with the body recorded for it: a local function's, header and body, in
-   * one segment; any other node's own.
-   */
-  wholeSpanOf(node: SyntaxNode): AnchoredSpan {
-    return node.kind === 'FunctionDeclaration'
-      ? nestedFunctionSpan(node, this.#bodies.get(node))
-      : node.span;
-  }
-
-  /** Gives `from`'s body, if it has one, to `to`, the same function made anew. */
-  moveBody(from: FunctionDeclaration, to: FunctionDeclaration): void {
-    const body = this.#bodies.get(from);
-    if (body !== undefined) {
-      this.#bodies.delete(from);
-      this.#bodies.set(to, body);
-    }
   }
 
   /**

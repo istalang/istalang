@@ -12,19 +12,14 @@
 import { expect } from 'vitest';
 import { lower } from '../../../src/compiler/lowering/lower.ts';
 import type { Observation } from '../../golden/observation.ts';
-import { observeCompiled } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, observedOf, type Relowering, reloweredOf } from '../swept.ts';
+import { type Check, observedOf, observedWith, type Relowering } from '../swept.ts';
 
 /** A program lowered without folding a constant. */
 const unfolding: Relowering = (checker, main) => lower(checker, main, { fold: false });
 
 async function unfoldedAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const shown = await observeCompiled(
-    reloweredOf(subject, unfolding),
-    subject,
-    compiledOf(subject).start,
-  );
+  const shown = await observedWith(subject, { relowering: unfolding });
   expect(placed(shown)).toEqual(placed(await observedOf(subject)));
   return 1;
 }

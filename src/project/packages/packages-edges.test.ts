@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { diagnose } from '../../compiler/compile.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';
+import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { loadProject } from '../project.ts';
 import {
@@ -32,16 +33,12 @@ const throughOwnMount = /\/lib\/e\/deep/u;
 const neverImported = /version|upward/u;
 
 /** The codes reported for `module` when the project's `files` are the roots. */
-function codesIn(root: string, files: readonly string[], module: string): readonly number[] {
+function rootedCodesOf(root: string, files: readonly string[], module: string): readonly number[] {
   const { program } = loadProject(
     root,
     files.map((file) => join(root, file)),
   );
-  return (
-    diagnose(program)
-      .get(module as ModuleId)
-      ?.diagnostics.map(({ code }) => code) ?? []
-  );
+  return codesIn(diagnose(program).get(module as ModuleId)?.diagnostics ?? []);
 }
 
 describe('an import of a nested identity', () => {
@@ -64,13 +61,15 @@ describe('an internal module', () => {
 
   it("is refused to the root's re-export of its path too", () => {
     const root = project({ ...app(''), files }, dependencies);
-    expect(codesIn(root, ['again.ista'], '/pkg/again')).toEqual([internalImport]);
+    expect(rootedCodesOf(root, ['again.ista'], '/pkg/again')).toEqual([internalImport]);
   });
 
   it("is the root's own to name, from its modules and its tests", () => {
     const root = project({ ...app(''), files }, dependencies);
-    expect(codesIn(root, ['own/use.ista', 'own/use.test.ista'], '/pkg/own/use')).toEqual([]);
-    expect(codesIn(root, ['own/use.ista', 'own/use.test.ista'], '/pkg/own/use.test')).toEqual([]);
+    expect(rootedCodesOf(root, ['own/use.ista', 'own/use.test.ista'], '/pkg/own/use')).toEqual([]);
+    expect(rootedCodesOf(root, ['own/use.ista', 'own/use.test.ista'], '/pkg/own/use.test')).toEqual(
+      [],
+    );
   });
 
   it('is refused when only a folder on its path starts with `_`', () => {
@@ -85,7 +84,7 @@ describe('an internal module', () => {
       },
       [deep, ...dependencies.slice(1)],
     );
-    expect(codesIn(root, ['a.ista'], '/pkg/a')).toEqual([internalImport]);
+    expect(rootedCodesOf(root, ['a.ista'], '/pkg/a')).toEqual([internalImport]);
   });
 
   it("is a nested dependency's own, refused to the dependency above it", () => {
@@ -99,7 +98,7 @@ describe('an internal module', () => {
       inner,
       ...dependencies.slice(2),
     ]);
-    expect(codesIn(root, ['main.ista'], '/lib/d/peek')).toEqual([internalImport]);
+    expect(rootedCodesOf(root, ['main.ista'], '/lib/d/peek')).toEqual([internalImport]);
   });
 });
 
@@ -222,9 +221,9 @@ describe('the std is a package of its own', () => {
       [needsEndings, ...dependencies.slice(1)],
     );
     const files = ['main.ista', 'again.ista', 'a.test.ista'];
-    expect(codesIn(root, files, '/pkg/again')).toContain(internalImport);
-    expect(codesIn(root, files, '/pkg/a.test')).toContain(internalImport);
-    expect(codesIn(root, files, '/lib/d/endings')).toContain(internalImport);
+    expect(rootedCodesOf(root, files, '/pkg/again')).toContain(internalImport);
+    expect(rootedCodesOf(root, files, '/pkg/a.test')).toContain(internalImport);
+    expect(rootedCodesOf(root, files, '/lib/d/endings')).toContain(internalImport);
   });
 
   it("keeps its private names from a user's test, while the test sees its own package's", () => {
@@ -242,8 +241,8 @@ describe('the std is a package of its own', () => {
       dependencies,
     );
     const files = ['main.ista', 'own.test.ista', 'std.test.ista'];
-    expect(codesIn(root, files, '/pkg/own.test')).toEqual([]);
-    expect(codesIn(root, files, '/pkg/std.test')).not.toEqual([]);
+    expect(rootedCodesOf(root, files, '/pkg/own.test')).toEqual([]);
+    expect(rootedCodesOf(root, files, '/pkg/std.test')).not.toEqual([]);
   });
 });
 

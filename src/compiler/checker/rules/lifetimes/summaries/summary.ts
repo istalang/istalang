@@ -26,7 +26,7 @@
  */
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
-import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { cyclePathOf } from '../findings/reports.ts';
 import {

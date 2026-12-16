@@ -10,7 +10,7 @@ import { namedSpelling } from '../type/alias-uses.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
-import { typeKeys } from './type-keys.ts';
+import { typeKeys } from './type-keys/index.ts';
 
 /** The recursive type equal to `type` among the nodes of the graphs it reaches (the banner). */
 export function folded(type: Type): Type {

@@ -593,8 +593,6 @@
       "src/compiler/checker/types/inference/variable-bounds.ts=26",
       // The condition record: a condition, its two kinds of alternative and a shape, one type each.
       "src/compiler/checker/types/type/conditions/conditions.ts=12",
-      // A condition's readers, each one question asked of what it guarantees in every alternative.
-      "src/compiler/checker/types/conditions/reading/guarantees.ts=11",
       // The algebra's surface: constructors (a union of each one's answer among them), the normal
       // form of a difference's right side, and the none-questions lowering asks.
       "src/compiler/checker/types/algebra/index.ts=16",

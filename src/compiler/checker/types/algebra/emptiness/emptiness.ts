@@ -29,7 +29,7 @@ import {
   openUpperBoundOf,
   unionStoodFor,
 } from '../../conditions/reading/open-bounds.ts';
-import { typeKeys } from '../../identity/type-keys.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import {
   type Answer,
   budgetAnswer,

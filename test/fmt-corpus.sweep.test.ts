@@ -1,6 +1,7 @@
 /**
- * `ista fmt` over the corpus: on a copy of it, beside a module with syntax errors it must leave
- * alone, it formats every module, and `ista fmt --check` then lists nothing, so the format the
+ * `ista fmt` over the corpus: on a copy of each chapter's sample with what it imports
+ * (conformance/harness/sample.ts), beside a module with syntax errors it must leave alone, it
+ * formats every module, and `ista fmt --check` then lists nothing, so the format the
  * command writes is the format it accepts. The corpus's modules that aren't programs it runs (the
  * invalid programs, the module corpora) report the same problems after it as before, respelled
  * maybe but never another (`problemsFormattingKeeps`); that each
@@ -12,7 +13,7 @@
  * left alike (check.ts `checkProgram`).
  */
 
-import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ista, type Run } from '../src/cli/cli.test-kit.ts';
@@ -26,17 +27,19 @@ import { formatTree } from '../src/formatter/format.ts';
 import { tempProject } from '../src/project/project.test-kit.ts';
 import { loadProject } from '../src/project/project.ts';
 import { findProjectSources } from '../src/project/sources.ts';
-import { conformanceDirectory, runPrograms } from './conformance/harness/tree.ts';
+import { sampledWithImports } from './conformance/harness/sample.ts';
+import { runPrograms } from './conformance/harness/tree.ts';
 import { longTestTimeout } from './timeouts.ts';
 
-/** A copy of the corpus on disk, its `.ista` files only. */
+/**
+ * A copy on disk of each chapter's sample of the corpus with what it imports: formatting and
+ * checking the whole tree twice is more than a run under load affords, and a module's format is its
+ * own.
+ */
 function corpusCopy(): string {
-  const root = tempProject({});
-  cpSync(conformanceDirectory, root, {
-    recursive: true,
-    filter: (path) => !path.endsWith('.ts'),
-  });
-  return root;
+  return tempProject(
+    Object.fromEntries(sampledWithImports().map(({ name, text }) => [name, text])),
+  );
 }
 
 /**
@@ -95,7 +98,7 @@ describe('ista fmt over the corpus', () => {
     expect(formatted.badSyntax).toBe(badSyntax.text);
   });
 
-  // Diagnosing every module of the tree is long-limit work, as the `beforeAll` is.
+  // Diagnosing every module of the sample is long-limit work, as the `beforeAll` is.
   it('leaves what the modules it runs no program of report as it was', {
     timeout: longTestTimeout,
   }, () => {

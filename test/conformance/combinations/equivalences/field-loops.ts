@@ -5,6 +5,9 @@
  * order, give one value. A loop whose pass reads a field's value as only one type allows still
  * checks every pass, the others as code that never runs (§11.1, §4.1), and gives the same.
  *
+ * - A pass matching its key against one field's name, and its value against each type, rules out
+ *   every case but its own (§11.3): the loop over the struct and the passes by hand agree, and a
+ *   generic loop does too where it matches keys alone, its other fields' types unknown (§8.1).
  * - Each struct is a draw of fields in any declaration order (generated-fields.test-kit.ts), drawn
  *   from the engine's seed, so a set is the same on every run and its name rebuilds it.
  * - A set's struct and functions are named for it, so sets share a combined module.
@@ -54,9 +57,12 @@ function structOf(set: string, fields: readonly GeneratedField[]): Struct {
   };
 }
 
-/** A loop's three spellings, each a function's head and body after its name. */
+/**
+ * A loop's spellings, each a function's head and body after its name: generic, over the concrete
+ * struct, and written out by hand, the generic one left out where a pass needs its value's type.
+ */
 interface Spellings {
-  readonly generic: string;
+  readonly generic?: string;
   readonly concrete: string;
   readonly written: string;
 }
@@ -170,8 +176,84 @@ function ruledOut(at: number, fields: readonly GeneratedField[]): RunEquivalence
   );
 }
 
+/** What a pass reads of its field's value, and what that reading shows of a field. */
+interface ValueReading {
+  /** The lines binding `kind` from the value `v`. */
+  readonly lines: (v: string) => readonly string[];
+  readonly shows: (field: GeneratedField) => string;
+}
+
+/** Each field type a pass's `match` tells apart, and the letter its kind shows it by. */
+const kinds: readonly { readonly type: GeneratedField['type']; readonly letter: string }[] = [
+  { type: 'Int', letter: 'i' },
+  { type: 'String', letter: 's' },
+  { type: 'Bool', letter: 'b' },
+];
+
+/** A pass matching its value against each type, every case but its field's ruled out (§11.3). */
+const byType: ValueReading = {
+  lines: (v) => [
+    `    const kind = match ${v}:`,
+    ...kinds.map(({ type, letter }) => `      case ${type} as x: \`${letter}\${x}\``),
+  ],
+  shows: (field) =>
+    `${kinds.find(({ type }) => type === field.type)?.letter ?? ''}${String(literalValue(field))}`,
+};
+
+/** A pass reading nothing of its value, as a generic loop must, its other fields' types unknown. */
+const keysAlone: ValueReading = { lines: () => ['    const kind = ""'], shows: () => '' };
+
+/** A loop's passes matching each key against `target`'s name, reading each value by `reading`. */
+function matchingLoop(at: number, fields: readonly GeneratedField[], reading: ValueReading) {
+  const target = (fields[(at + 1) % fields.length] as GeneratedField).name;
+  const pass = (v: string, k: string) => [
+    ...reading.lines(v),
+    `    const first = match ${k}:`,
+    `      case "${target}": "!"`,
+    '      case _: "."',
+    '    out = `${out}${kind}${first}`',
+  ];
+  const loop = ['  let out = ""', '  for k, v in ...s:', ...pass('v', 'k'), '  out'];
+  const written = byName(fields).flatMap(({ name }) => [
+    '  if true:',
+    ...pass(`s.${name}`, `"${name}"`),
+  ]);
+  return {
+    loop,
+    spellings: (struct: string) => ({
+      concrete: [`(s: ${struct}) -> String:`, ...loop].join('\n'),
+      written: [`(s: ${struct}) -> String:`, '  let out = ""', ...written, '  out'].join('\n'),
+    }),
+    outcome: byName(fields)
+      .map((field) => `${reading.shows(field)}${field.name === target ? '!' : '.'}`)
+      .join(''),
+  };
+}
+
+/** Matching keys and values' types: the loop over the struct and the passes by hand. */
+function typeMatches(at: number, fields: readonly GeneratedField[]): RunEquivalence {
+  const { spellings, outcome } = matchingLoop(at, fields, byType);
+  return loopSet(`typeMatches${at}`, fields, ({ name }) => spellings(name), outcome);
+}
+
+/** Matching keys alone: a generic loop as well, its other fields' types unknown (§8.1). */
+function keyMatches(at: number, fields: readonly GeneratedField[]): RunEquivalence {
+  const { loop, spellings, outcome } = matchingLoop(at, fields, keysAlone);
+  return loopSet(
+    `keyMatches${at}`,
+    fields,
+    ({ name, declared }) => ({
+      generic: [`<S: { ${declared} }>(s: S) -> String:`, ...loop].join('\n'),
+      ...spellings(name),
+    }),
+    outcome,
+  );
+}
+
 export const runSets: readonly RunEquivalence[] = drawnStructs.flatMap((fields, at) => [
   valuesLoop(at, fields),
   typeLoop(at, fields),
   ruledOut(at, fields),
+  typeMatches(at, fields),
+  keyMatches(at, fields),
 ]);

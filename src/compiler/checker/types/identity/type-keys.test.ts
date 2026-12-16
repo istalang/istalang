@@ -15,7 +15,7 @@ import { anonymousStructType, type NominalEntity, type Type } from '../type/inde
 import { intType, stringType } from '../type/primitives.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { canonicalKey } from './recursive-terms.ts';
-import { typeKeys } from './type-keys.ts';
+import { typeKeys } from './type-keys/index.ts';
 
 vi.mock(import('./recursive-terms.ts'), async (importOriginal) => {
   const original = await importOriginal();
