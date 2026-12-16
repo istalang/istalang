@@ -69,9 +69,9 @@ export function assembledInterface(
         annotations: extern.annotations.map(filledValue),
       })),
       constants: Object.fromEntries(
-        described.constants.map(({ key, value, annotations, locations }) => [
+        described.constants.map(({ key, value, annotations, locations, held }) => [
           key,
-          { ...filledValue(value), annotations: annotations.map(filledValue), locations },
+          { ...filledValue(value), annotations: annotations.map(filledValue), locations, held },
         ]),
       ),
     },

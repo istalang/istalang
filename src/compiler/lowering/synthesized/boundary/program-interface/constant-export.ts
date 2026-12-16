@@ -9,7 +9,8 @@
  *   form's fields (their keys, `@JsonSkip`, the `_type` tag), a tuple or array as an array, a map with
  *   `String` or `Int` keys by its keys' text, an optional's `none` as `null`, a union's member as
  *   itself where the union has a codec (an optional, literals) and refused where it has none, since
- *   nothing in the member's JSON would say which it is. Every other part is a *leaf*, written
+ *   nothing in the member's JSON would say which it is; a value an `any` type holds as itself, by
+ *   the type it holds, which the export records beside the JSON (`held`), never as a tag in it. Every other part is a *leaf*, written
  *   when the build runs its codec (constant-leaves.ts): a declared codec (a primitive's, a
  *   `Duration`'s, one a module declares), or a field's own (`@JsonBigInt`). A test
  *   holds the walk to the encoder: a function-free constant's JSON is exactly what its codec writes.
@@ -69,6 +70,12 @@ interface ExportedPart {
   readonly path: DataPath;
 }
 
+/** A part an `any` type holds: where it is written, and the type of the value it holds. */
+export interface HeldPart {
+  readonly pointer: string;
+  readonly type: Type;
+}
+
 /** A part of a value the export can't write, and why. */
 export interface ExportProblem {
   readonly path: DataPath;
@@ -80,6 +87,8 @@ export interface ExportedValue {
   readonly json: ExportedJson;
   /** Every part written, the root's first. */
   readonly parts: readonly ExportedPart[];
+  /** Every part an `any` type holds, whose static type doesn't say what it is. */
+  readonly held: readonly HeldPart[];
   readonly problems: readonly ExportProblem[];
   /** The functions it names, each a start its keys need listed. */
   readonly functions: readonly StartTarget[];
@@ -99,7 +108,8 @@ export function exportedValue(
 ): ExportedValue {
   const walk = new Walk(lowering, value.own);
   const json = walk.part(value.form, value.type, { pointer: '', path: [] });
-  return { json, parts: walk.parts, problems: walk.problems, functions: walk.functions };
+  const { parts, held, problems, functions } = walk;
+  return { json, parts, held, problems, functions };
 }
 
 /** The leaves of `json`, in the order the build fills its holes. */
@@ -125,6 +135,7 @@ export function leavesIn(json: ExportedJson): readonly ConstantLeaf[] {
 /** One value's walk (the banner). */
 class Walk {
   readonly parts: ExportedPart[] = [];
+  readonly held: HeldPart[] = [];
   readonly problems: ExportProblem[] = [];
   readonly functions: StartTarget[] = [];
   readonly #lowering: Lowering;
@@ -141,13 +152,16 @@ class Walk {
       case 'function':
         return this.#function(form.code, at);
       case 'member':
-        if (!this.#lowering.checker.json.tellsMembersApart(form.union)) {
+        if (!this.#lowering.checker.json.tellsMembersApart(form.holder)) {
           return this.#refuse(at, `this part needs ${noJsonFormText('union')}`);
         }
         // `none` is an optional's only member without a value of its own (§17.4).
         return form.value.kind === 'primitive' && form.value.value === null
           ? { kind: 'null' }
           : this.part(form.value, form.member, at);
+      case 'any':
+        this.held.push({ pointer: at.pointer, type: form.member });
+        return this.part(form.value, form.member, at);
       case 'struct':
       case 'variant':
         return this.#derived(form, type, at);

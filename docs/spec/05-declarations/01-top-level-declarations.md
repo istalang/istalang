@@ -12,7 +12,7 @@ tags: [language, spec]
 
 A program consists of imports, structs, enums, traits, type aliases, functions, `extern` declarations and constants. There are no top-level variables or statements.
 
-A top-level `const` can hold a literal, `none`, a lambda, a function named as a value (§6.4), another constant, or a tuple, struct, enum variant, array or map built from these values. The same rule applies inside an annotation (§5.5). Expected types guide construction, including union members (§4.2) and unqualified variant names (§5.3). An enum constructor binds positional, named and rest arguments as in an ordinary call. Every supplied argument and each omitted field’s default must be computable at compile time. A default may read earlier fields. If a default needs runtime evaluation, supply that field explicitly with a compile-time value.
+A top-level `const` can hold a literal, `none`, a lambda, a function named as a value (§6.4), another constant, or a tuple, struct, enum variant, array or map built from these values, and any of these put into an `any` type (§8.3), held as running its initializer would hold it: `const home = Card<Did>{title: "Home", children: [Stat{label: "Days"}]}` with `children: Array<any(Component<Did>)>`. The same rule applies inside an annotation (§5.5), but for `any` types. Expected types guide construction, including union members (§4.2) and unqualified variant names (§5.3). An enum constructor binds positional, named and rest arguments as in an ordinary call. Every supplied argument and each omitted field’s default must be computable at compile time. A default may read earlier fields. If a default needs runtime evaluation, supply that field explicitly with a compile-time value.
 
 ```ista
 enum Bound:
