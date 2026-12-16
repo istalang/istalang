@@ -77,3 +77,15 @@ phases:
     title: Last debts
     needs: [p4e, p6]
     worktree: own
+  - id: p8a
+    title: Checker policy after review
+    needs: [p7]
+    worktree: own
+  - id: p8b
+    title: Combination engine, one vocabulary
+    needs: [p7]
+    worktree: own
+  - id: p8c
+    title: Test paths, one way each
+    needs: [p7]
+    worktree: own
