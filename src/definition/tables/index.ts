@@ -50,7 +50,8 @@ const program = z.strictObject({
   kind: z.literal('program'),
   /** The key of the start a host starts naming none: `main`'s, when the program has one. */
   main: z.string().optional(),
-  jobServer: functionId.optional(),
+  /** What `_jobServer` gives live code's loops as a function value, which naming it doesn't run. */
+  jobServer: namedFunctionId.optional(),
 });
 
 const tests = z.strictObject({
@@ -60,7 +61,7 @@ const tests = z.strictObject({
   suites: z.array(z.strictObject({ title: z.string(), function: functionId })),
 });
 
-const purpose = z.discriminatedUnion('kind', [program, tests]);
+export const purpose = z.discriminatedUnion('kind', [program, tests]);
 
 export type Purpose = z.output<typeof purpose>;
 
