@@ -4,14 +4,14 @@
  * results is the commonest class of escape (research/bug-history.md, P4), and a set needs no oracle
  * beyond itself and the spec's one value.
  *
- * - A run set is a case spelled several ways (templates.ts): each member runs as the case would,
- *   with no context holding it.
+ * - A run set is a case spelled several ways (templates.ts): each member is a case, which the set
+ *   holds as written (`asWritten`).
  * - A checked set's members are modules reporting the same errors, in order: one rule broken
  *   through each spelling.
  */
 
 import { type GeneratedCheck, type GeneratedRun, runName } from './generated.ts';
-import { type Case, runOf } from './templates.ts';
+import { asWritten, type Case, contextRuns } from './templates.ts';
 
 /** A case spelled several ways: expressions of its type meaning the same, each giving its outcome. */
 export interface RunEquivalence extends Omit<Case, 'value'> {
@@ -31,8 +31,9 @@ export interface CheckedEquivalence {
 /** Every member of `sets`, a run named `<set> · <member>`. */
 export function equivalenceRuns(sets: readonly RunEquivalence[]): readonly GeneratedRun[] {
   return sets.flatMap(({ members, ...set }) =>
-    Object.entries(members).map(([member, value]) =>
-      runOf({ ...set, name: runName(set.name, member), value }),
+    contextRuns(
+      Object.entries(members).map(([member, value]) => ({ ...set, name: member, value })),
+      [asWritten(set.name)],
     ),
   );
 }

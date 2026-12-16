@@ -11,6 +11,7 @@
  */
 
 import fc from 'fast-check';
+import { unreachable } from '../../../../src/foundation/structures/unreachable.ts';
 import {
   type GeneratedField,
   generatedFieldsArbitrary,
@@ -18,12 +19,17 @@ import {
 import type { RunEquivalence } from '../equivalences.ts';
 import { capitalized, sampleSeed } from '../generated.ts';
 
-/** The structs drawn, each a set of each loop. */
-const drawnStructs = fc.sample(generatedFieldsArbitrary, { seed: sampleSeed, numRuns: 6 });
+/** The structs drawn, each a set of each loop: a space's size, which a tier's share doesn't scale. */
+const structsDrawn = 6;
 
-/** A field's value as a template shows it. */
-function shown({ type, value }: GeneratedField): string {
-  return type === 'String' ? value.slice(1, -1) : value;
+const drawnStructs = fc.sample(generatedFieldsArbitrary, {
+  seed: sampleSeed,
+  numRuns: structsDrawn,
+});
+
+/** A field's value, from the literal source writes it as. */
+function literalValue({ value }: GeneratedField): number | string | boolean {
+  return JSON.parse(value) as number | string | boolean;
 }
 
 /** `fields` in name order, the order a field loop takes them in (§11.2). */
@@ -31,8 +37,15 @@ function byName(fields: readonly GeneratedField[]): readonly GeneratedField[] {
   return fields.toSorted((first, second) => first.name.localeCompare(second.name));
 }
 
-/** The set's struct, named for it, and its value. */
-function structOf(set: string, fields: readonly GeneratedField[]) {
+/** A set's struct: its name, its fields as declared, and its value. */
+interface Struct {
+  readonly name: string;
+  readonly declared: string;
+  readonly value: string;
+}
+
+/** The struct of `set`, named for it. */
+function structOf(set: string, fields: readonly GeneratedField[]): Struct {
   const name = capitalized(set);
   return {
     name,
@@ -41,26 +54,34 @@ function structOf(set: string, fields: readonly GeneratedField[]) {
   };
 }
 
-/** The three spellings of a loop, each a function of the set named `<set><Spelling>`. */
+/** A loop's three spellings, each a function's head and body after its name. */
+interface Spellings {
+  readonly generic: string;
+  readonly concrete: string;
+  readonly written: string;
+}
+
+/** The set `set` of a loop over `fields`: each spelling a function named `<set><Spelling>`. */
 function loopSet(
   set: string,
   fields: readonly GeneratedField[],
-  bodies: { readonly generic: string; readonly concrete: string; readonly written: string },
+  spell: (struct: Struct) => Spellings,
   outcome: string,
 ): RunEquivalence {
   const struct = structOf(set, fields);
+  const spellings = spell(struct);
   return {
     name: set,
     type: 'String',
     outcome: JSON.stringify(outcome),
     declarations: [
       `struct ${struct.name} { ${struct.declared} }`,
-      `fn ${set}Generic${bodies.generic}`,
-      `fn ${set}Concrete${bodies.concrete}`,
-      `fn ${set}Written${bodies.written}`,
+      ...Object.entries(spellings).map(
+        ([spelling, function_]) => `fn ${set}${capitalized(spelling)}${function_}`,
+      ),
     ],
     members: Object.fromEntries(
-      ['generic', 'concrete', 'written'].map((spelling) => [
+      Object.keys(spellings).map((spelling) => [
         spelling,
         `${set}${capitalized(spelling)}(${struct.value})`,
       ]),
@@ -70,71 +91,64 @@ function loopSet(
 
 /** Over the fields: each pass appends its key and value. */
 function valuesLoop(at: number, fields: readonly GeneratedField[]): RunEquivalence {
-  const set = `fieldLoop${at}`;
   const loop = ['  let out = ""', '  for k, v in ...s:', '    out = `${out}${k}=${v};`', '  out'];
   const written = byName(fields).map(({ name }) => `  out = \`\${out}${name}=\${s.${name}};\``);
   return loopSet(
-    set,
+    `fieldLoop${at}`,
     fields,
-    {
+    ({ name }) => ({
       generic: ['<S: { [_]: Stringable }>(s: S) -> String:', ...loop].join('\n'),
-      concrete: [`(s: ${capitalized(set)}) -> String:`, ...loop].join('\n'),
-      written: [`(s: ${capitalized(set)}) -> String:`, '  let out = ""', ...written, '  out'].join(
-        '\n',
-      ),
-    },
+      concrete: [`(s: ${name}) -> String:`, ...loop].join('\n'),
+      written: [`(s: ${name}) -> String:`, '  let out = ""', ...written, '  out'].join('\n'),
+    }),
     byName(fields)
-      .map((field) => `${field.name}=${shown(field)};`)
+      .map((field) => `${field.name}=${String(literalValue(field))};`)
       .join(''),
   );
 }
 
 /** Over a type: each pass reads the field its key names. */
 function typeLoop(at: number, fields: readonly GeneratedField[]): RunEquivalence {
-  const set = `typeLoop${at}`;
   const written = byName(fields).map(({ name }) => `\`${name}=\${s.${name}}\``);
   return loopSet(
-    set,
+    `typeLoop${at}`,
     fields,
-    {
+    ({ name }) => ({
       generic:
         '<S: { [_]: Stringable }>(s: S) -> String: [for K in keyof(S): `${K}=${s[K]}`].join(";")',
-      concrete: `(s: ${capitalized(set)}) -> String: [for K in keyof(${capitalized(set)}): \`\${K}=\${s[K]}\`].join(";")`,
-      written: `(s: ${capitalized(set)}) -> String: [${written.join(', ')}].join(";")`,
-    },
+      concrete: `(s: ${name}) -> String: [for K in keyof(${name}): \`\${K}=\${s[K]}\`].join(";")`,
+      written: `(s: ${name}) -> String: [${written.join(', ')}].join(";")`,
+    }),
     byName(fields)
-      .map((field) => `${field.name}=${shown(field)}`)
+      .map((field) => `${field.name}=${String(literalValue(field))}`)
       .join(';'),
   );
 }
 
-/** Code checking only for a field of `type`, reading its value `v`, and what it gives of `value`. */
+/** Code checking only for a field of `type`, reading its value `v`, and what it gives of a value. */
 function onlyFor(type: GeneratedField['type']) {
   switch (type) {
     case 'Int':
       return {
         code: (v: string) => `\`\${${v} + 1}\``,
-        gives: (value: string) => `${Number(value) + 1}`,
+        gives: (value: unknown) => Number(value) + 1,
       };
     case 'String':
       return {
         code: (v: string) => `\`\${${v}.length()}\``,
-        gives: (value: string) => `${value.length - 2}`,
+        gives: (value: unknown) => String(value).length,
       };
+    case 'Bool':
+      return { code: (v: string) => `\`\${not ${v}}\``, gives: (value: unknown) => value !== true };
     default:
-      return {
-        code: (v: string) => `\`\${not ${v}}\``,
-        gives: (value: string) => `${value !== 'true'}`,
-      };
+      return unreachable(`No code checks only for a field of ${String(type satisfies never)}`);
   }
 }
 
 /** A pass reading its field's value as the type of the target field alone, the others ruled out. */
 function ruledOut(at: number, fields: readonly GeneratedField[]): RunEquivalence {
-  const set = `ruledOut${at}`;
   const target = fields[at % fields.length] as GeneratedField;
   const { code, gives } = onlyFor(target.type);
-  const declared = fields.map((field) => `${field.name}: ${field.type}`).join(', ');
   const loop = [
     '  let out = "-"',
     '  for k, v in ...s:',
@@ -145,16 +159,14 @@ function ruledOut(at: number, fields: readonly GeneratedField[]): RunEquivalence
     ({ name }) => `  if "${name}" == "${target.name}": out = ${code(`s.${name}`)}`,
   );
   return loopSet(
-    set,
+    `ruledOut${at}`,
     fields,
-    {
+    ({ name, declared }) => ({
       generic: [`<S: { ${declared} }>(s: S) -> String:`, ...loop].join('\n'),
-      concrete: [`(s: ${capitalized(set)}) -> String:`, ...loop].join('\n'),
-      written: [`(s: ${capitalized(set)}) -> String:`, '  let out = "-"', ...written, '  out'].join(
-        '\n',
-      ),
-    },
-    gives(target.value),
+      concrete: [`(s: ${name}) -> String:`, ...loop].join('\n'),
+      written: [`(s: ${name}) -> String:`, '  let out = "-"', ...written, '  out'].join('\n'),
+    }),
+    String(gives(literalValue(target))),
   );
 }
 
