@@ -588,6 +588,23 @@ extern ista fn _ended<T: Sendable>(self: Instance<T>) -> Future<(
 @Sends
 extern ista fn spawn<R>(f: sendable ista async fn() -> R) -> Instance<R>
 
+# Which function called the running one: what a function's `__caller` holds (§6.1), the key the
+# compiler spells for the calling function, as 16 hex digits of its name's digest, the same in
+# every build of the source. The runtime holds the text, so no code builds one in a form of its own,
+# and `==` and map keys compare callers.
+extern struct Caller
+
+# The key's 16 hex digits.
+extern fn toString(self: Caller) -> String
+
+fn Caller.parse(text: String) -> Result<Caller>:
+  const read = Caller._read(text)
+  if read.length() == 1: Ok(read[0])
+  else: Err(Error.unparsed(text, "a caller's key"))
+
+# The caller `text` is the key of, if it is one.
+extern fn Caller._read(text: String) -> Array<Caller>
+
 # A slot (§15.1), empty or full: full, its one value is its contents' one item, so a value of any type,
 # `none` among them, fills it. Its waiting operations are one queue, longest waiter first, which
 # holds nothing (§16): it reaches each one's future, and a put's offer, weakly, so an operation its

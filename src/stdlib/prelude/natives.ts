@@ -17,6 +17,7 @@ import type { WithWeakSide } from '../../runtime/natives/run-capabilities.ts';
 import type { WithRun } from '../../runtime/natives/run-primitives.ts';
 import { text } from '../values/arguments.ts';
 import { arrayNatives } from './arrays.ts';
+import { callerNatives } from './caller-natives.ts';
 import { instanceNatives } from './instance-natives.ts';
 import { mapNatives } from './maps.ts';
 import { rangeNatives } from './range-natives.ts';
@@ -27,6 +28,7 @@ export const preludeNatives = (
   keys: NativeKeys,
 ): Natives<NativeContext & WithWeakSide & WithInstances & WithRun> => ({
   ...arrayNatives(keys),
+  ...callerNatives(keys),
   ...instanceNatives(keys),
   ...mapNatives(keys),
   ...rangeNatives(keys),
