@@ -81,6 +81,13 @@ A host starts a function with a body, by-value parameters, `Decodable` arguments
     a mark nothing else fixes settles as a call from live code settles it (§9.2).
   A type parameter left with none of these fails the start where it is named ("name its type arguments").
   Arguments that don't meet the parameter's bounds fail the same way, with the checker's own message.
+
+  **No new resolver, no new settling.** A start name with type arguments is read as a reference expression
+  (`wrap<Int>`) in the entry module's scope, through the path `--const` reads `show<Home>` in a constant
+  (`constantReadingOf`). So `--start`, constants and in-source `f<…>` share one resolver, its bound checks and its
+  messages. The instantiation is then closed by the checker's call inference (§8.1, §9.2), run as a call from
+  live code with the named arguments. Defaults and mark settling come out of it. P2 writes no default-filling
+  code of its own.
 - **Generic statics** combine both: `--start 'Optional.default<Int>'`.
 
 `StartShape.isGeneric` leaves `isStartable`. Whether a generic function can start becomes a question about the
@@ -91,8 +98,10 @@ named instantiation, answered where the instantiation is closed. `isMainShaped` 
 A start's key is built by the existing `keyOf` → `externKey`, with `staticName` for statics, as the std's static
 natives are keyed today (`/std/time.Time.of(/std/time.DateTime, /std/time.Zone)`). One key syntax
 (clean-dev:no-double-standards). A generic start's key adds its type arguments, every one of them, implicit mark
-last, spelled by `keyTypeText`, before the substituted parameters: `/pkg/views.draw</pkg/views.Approval>(/pkg/views.Approval)`,
-and `/pkg/m.load<Live>()`. A non-generic start's key is unchanged, so every existing key holds.
+last, spelled by `keyTypeText` like every other type in a key, so qualified, a kind included, before the substituted
+parameters: `/pkg/views.draw</pkg/views.Approval>(/pkg/views.Approval)` and `/pkg/m.load</std/prelude.Live>()`.
+Keys persist, so this spelling is permanent. A kind as a type argument is a type like any other, not a special
+case. A non-generic start's key is unchanged, so every existing key holds.
 
 `::` was considered and rejected. It only disambiguates a dotted module file name (`views.Approval.ista`) from a
 type's static. Extern keys already live with that ambiguity, and a second syntax would split one concept in two.
@@ -104,9 +113,9 @@ Two starts sharing one key in a build fail it with a message naming both, never 
   which already spell statics through `declaredFunctionName` → `staticName`), optionally followed by type
   arguments `<…>`, written as the entry module would write them or qualified. Without `<…>` it names every
   overload, each at its defaults.
-- **Whole build** (no `--start`, no `--const`): every startable function, statics included, and every generic one
-  whose type parameters are all decided by defaults and settling. That includes each unmarked `async fn`, at
-  `Live`.
+- **Whole build** (no `--start`, no `--const`): every startable non-generic function, statics included, as
+  today. A generic instantiation starts only when a `--start` or a constant names it. Otherwise every library
+  helper like `pause()` would grow an entry, codecs and a promised key.
 - **`--const`**: a function an exported constant references, statics and explicit instantiations
   (`load<Home>`) included, is a start. Its export is its key.
 - **Interface**: lists each start, with its type arguments in its key, and the same fields as today.

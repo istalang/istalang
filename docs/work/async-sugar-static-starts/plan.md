@@ -43,8 +43,9 @@ Criteria:
 Build design.md §2. First step: check how a `V.render` value lowers in an instance (concrete entry or wrapper)
 and fix it to the entry if needed. Then: delete `isStatic`, move genericity out of `isStartable` into the
 instantiation a start names, key generic starts with their type arguments, and accept type arguments in
-`--start` names and constants. The whole build starts every default-decided generic function. Update §6.2,
-§8.1, §17.3 and §19.2.
+`--start` names. Names are read as reference expressions through the constant-reading path, and instantiations
+are closed by call inference as a call from live code (design.md §2). Whole builds stay non-generic. Update
+§6.2, §8.1, §17.3, §19.2, and architecture.md's start-key wording.
 
 Criteria:
 - `ista build --start Approval.render` and `--start /pkg/views.Approval.render` build a module whose start
@@ -53,7 +54,7 @@ Criteria:
 - `fn Box.of(x: Int) -> Box<Int>` on generic `Box<T>` is a start.
 - `--start 'wrap<Int>'` for `fn wrap<T: Encodable & Decodable>(x: T) -> T` builds start `/pkg/m.wrap<Int>(Int)`.
   `--start wrap` fails with "name its type arguments". `fn wrap<T = Int>` starts with `--start wrap` at `Int`.
-- `K async fn tick<K in Persistence>() -> Int` starts at `Live` with no arguments named, keyed `/pkg/m.tick<Live>()`.
+- `K async fn tick<K in Persistence>() -> Int` starts at `Live` with no arguments named, keyed `/pkg/m.tick</std/prelude.Live>()`. A whole build doesn't list it.
 - `--start 'wrap<Socket>'` (fails the bound) fails with the checker's message.
 - `--const app` with `Page{load: Home.load, view: show<Home>}` exports both keys and keeps both starts.
 - `runtime.keyOf(V.render)` in `draw<V: View>` at `V = Approval` gives `Approval.render`'s key, and `none` when it
@@ -63,4 +64,5 @@ Criteria:
 ## After merge · e2e (lead)
 
 An unmarked `async fn Home.load(v: Viewer) -> Home` is started by `--start Home.load` at `Live`, keyed
-`/pkg/m.Home.load<Live>(/pkg/m.Viewer)`, and appears in a whole build and through `runtime.keyOf`.
+`/pkg/m.Home.load</std/prelude.Live>(/pkg/m.Viewer)`. With `--const` naming it, `runtime.keyOf(Home.load)` gives
+that key.
