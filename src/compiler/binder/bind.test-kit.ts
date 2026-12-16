@@ -18,7 +18,7 @@ import type { Files, ProgramOfOptions } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { nameDeclaredBy } from '../syntax/declarations/index.ts';
-import type { Identifier } from '../syntax/tree/node.ts';
+import { type Identifier, isWrittenName } from '../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../syntax/tree/traversal.ts';
 import { bindProgram } from './bind.ts';
 import type { Entity } from './entities/index.ts';
@@ -180,7 +180,5 @@ export function isLookedUp(program: Program, { module, name, entity }: ResolvedN
     (entity.kind === 'functions' && entity.overloads.some((overload) => overload.name === name)) ||
     (entity.kind === 'variable' && bindingPatterns.has(parent?.kind ?? ''));
   const findsNoOverload = entity.kind === 'functions' && entity.overloads.length === 0;
-  // An empty name is written nowhere: the parser's, an implicit mark parameter's and its bound.
-  const isUnwritten = name.span.from === name.span.to;
-  return !(isTail || isDeclaring || findsNoOverload || isUnwritten);
+  return !(isTail || isDeclaring || findsNoOverload || !isWrittenName(name));
 }

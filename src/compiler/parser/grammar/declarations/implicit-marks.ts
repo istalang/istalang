@@ -2,14 +2,16 @@
  * An unmarked `async fn` with no type parameters is generic over its mark (§9.2): `async fn f()`
  * reads as `K async fn f<K in Persistence>()`, with a `K` no code can name. The parser puts that
  * mark parameter in the tree, so every phase sees an ordinary mark parameter and keeps no rule of
- * its own; only what prints a head as written leaves it out (`TypeBinder.isImplicit`).
+ * its own. What reads a head as written leaves it out (`writtenTypeParametersOf`, `writtenMarkOf`),
+ * and the binder puts it in no scope (binder constructs/declarations.ts `bindMark`).
  *
  * - Only a module's function, a static, a method or a trait's requirement takes it. A local function
  *   is of its written kind (§9.1) and declares no type parameters. A head with type
  *   parameters writes its own mark: generic code owns its mark. An extern can't be generic over its
  *   mark (§17.2), so an unmarked async one keeps the error asking for a word.
- * - Its name holds a character no identifier does, so it shadows nothing a head or body writes, an
- *   enclosing trait's `K` included. `Persistence` is resolved as a written one would be.
+ * - No scope holds it, so its name is only what a message prints for it: `async`, as in "async code
+ *   calls nothing live". Rejected: `K'`, a name no identifier spells, which messages then showed as
+ *   if it were written; `K`, which reads as a parameter the code declares.
  * - Its nodes are empty, after the function's name, where written type parameters stand: an empty
  *   node holds no offset (syntax/tree/traversal.ts `nodesAt`), so nothing at a position finds them.
  */
@@ -22,8 +24,8 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../syntax/types/index.ts';
 import type { Parser } from '../../parser.ts';
 
-/** The name of an implicit mark parameter, which no identifier spells. */
-export const implicitMarkName = "K'";
+/** How messages name an implicit mark parameter (the banner). */
+export const implicitMarkName = 'async';
 
 /** What decides whether a function's head takes an implicit mark, as the parser read it. */
 export interface MarkedHead {
@@ -31,8 +33,8 @@ export interface MarkedHead {
   readonly mark: NamedType | undefined;
   readonly typeParameters: TypeParameters;
   readonly isExtern: boolean;
-  /** Whether it is a module's or a trait's function, not a local one. */
-  readonly isTopLevel: boolean;
+  /** Whether it is a function declared in a body, not a module's or a trait's. */
+  readonly isLocal: boolean;
   readonly name: Identifier;
 }
 
@@ -51,7 +53,7 @@ export function withImplicitMark(
     mark === undefined &&
     typeParameters.length === 0 &&
     !head.isExtern &&
-    head.isTopLevel;
+    !head.isLocal;
   if (!takesOne) {
     return { typeParameters, mark };
   }

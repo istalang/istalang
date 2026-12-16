@@ -14,6 +14,7 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
+import { requiringTrait } from '../../../syntax/declarations/type-declarations.ts';
 import { isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
@@ -99,8 +100,7 @@ function isRequiredFunctionParameter(
   const tree = checker.inputs.treeOf(checker.moduleOf(key));
   const declaration = parentOf(tree, key);
   return (
-    declaration?.kind === 'FunctionDeclaration' &&
-    parentOf(tree, declaration)?.kind === 'TraitDeclaration'
+    declaration?.kind === 'FunctionDeclaration' && requiringTrait(tree, declaration) !== undefined
   );
 }
 

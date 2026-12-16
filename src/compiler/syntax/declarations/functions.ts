@@ -11,7 +11,7 @@ import type { FunctionQualifiers } from '../tokens/words/qualifiers.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../tree/positions.ts';
 import type { NamedType, TypeNode } from '../types/index.ts';
-import type { TypeParameters } from './binders.ts';
+import type { TypeBinder, TypeParameters } from './binders.ts';
 import type { Documented, Module } from './index.ts';
 
 /**
@@ -41,16 +41,22 @@ export interface FunctionDeclaration
 }
 
 /**
- * The mark `declaration`'s head writes; none where it is implicit, which the parser gives an
- * unmarked async head along with its mark parameter (`TypeBinder.isImplicit`).
+ * The mark parameter the parser gives an unmarked async head with no type parameters (§9.2), which
+ * its `mark` names (`TypeBinder.isImplicit`); undefined for a head without one.
  */
+export function implicitMarkOf(
+  declaration: Pick<FunctionDeclaration, 'typeParameters'>,
+): TypeBinder | undefined {
+  return declaration.typeParameters.find(
+    (parameter): parameter is TypeBinder => parameter.kind === 'TypeBinder' && parameter.isImplicit,
+  );
+}
+
+/** The mark `declaration`'s head writes; none where it is implicit (`implicitMarkOf`). */
 export function writtenMarkOf(
   declaration: Pick<FunctionDeclaration, 'mark' | 'typeParameters'>,
 ): NamedType | undefined {
-  const isImplicit = declaration.typeParameters.some(
-    (parameter) => parameter.kind === 'TypeBinder' && parameter.isImplicit,
-  );
-  return isImplicit ? undefined : declaration.mark;
+  return implicitMarkOf(declaration) === undefined ? declaration.mark : undefined;
 }
 
 /** The modifiers `declaration`'s head writes: its qualifiers, and its `confined` and `extern`. */

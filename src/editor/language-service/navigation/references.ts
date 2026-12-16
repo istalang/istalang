@@ -17,7 +17,7 @@ import { isStdModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
-import { isMissingName } from '../../../compiler/syntax/tree/node.ts';
+import { isWrittenName } from '../../../compiler/syntax/tree/node.ts';
 import { ancestorsOf, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import {
@@ -122,7 +122,7 @@ function isName(
   node: SyntaxNode,
 ): node is WrittenName {
   if (node.kind === 'Identifier') {
-    return !isMissingName(node);
+    return isWrittenName(node);
   }
   return (
     node.kind === 'StringLiteral' &&

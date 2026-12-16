@@ -63,7 +63,7 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
     mark,
     typeParameters: parseTypeParameters(parser),
     isExtern,
-    isTopLevel: place === 'trait' || parser.segments.isHeaderItem(start),
+    isLocal: place === 'item' && !parser.isModuleItem(start),
     name,
   });
   const hasParameters = cursor.at('(');

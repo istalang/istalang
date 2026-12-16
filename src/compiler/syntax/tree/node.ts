@@ -44,6 +44,14 @@ export function isMissingName(name: Identifier): boolean {
   return name.text === '';
 }
 
+/**
+ * Whether `name` is spelled in the text: neither missing nor one the parser supplied, an implicit
+ * mark parameter's or its bound's. Both are empty, so no position holds them.
+ */
+export function isWrittenName(name: Identifier): boolean {
+  return name.span.from < name.span.to;
+}
+
 /** Whether `path` is cut short, `a.` as code being typed leaves it: it names nothing. */
 export function cutShort(path: QualifiedName): boolean {
   return isMissingName(lastName(path));

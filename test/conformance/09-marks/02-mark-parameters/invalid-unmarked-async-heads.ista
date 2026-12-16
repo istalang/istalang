@@ -3,7 +3,7 @@
 # local function is of its written kind (§9.1), so each stays an unmarked async head of no kind. The
 # implicit mark has no name, so a call can't give it, and its code calls no code of a kind. An
 # implementation of one kind doesn't meet an unmarked async requirement, which code of either kind
-# calls.
+# calls. A type parameter named `Persistence` around a head leaves its implicit mark the prelude's.
 
 async fn withTypeParameters<T>(x: T) -> T: x
 #~^ 5612 `withTypeParameters`
@@ -35,3 +35,5 @@ K async fn total<F: Fetches, K in Persistence>(f: F) -> Int: await f.fetch()
 
 live async fn remoteTotal() -> Int: await total(Remote{n: 1})
 #~^ 5101 `total(Remote{n: 1})`
+
+trait ShadowsTheBound<Persistence> { async fn fetch(self: Self) -> Int }
