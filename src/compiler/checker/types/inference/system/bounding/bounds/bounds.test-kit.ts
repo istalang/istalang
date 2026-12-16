@@ -3,7 +3,8 @@
 import type { TypeBinder } from '../../../../../../syntax/declarations/binders.ts';
 import { sameNormalForm } from '../../../../identity/identity.ts';
 import type { OpenKey } from '../../../../type/index.ts';
-import { type BoundRules, BoundStore } from './index.ts';
+import type { BoundRules } from './bound-rules.ts';
+import { BoundStore } from './index.ts';
 
 /** A key standing for a variable, as a call's variable for a type parameter is. */
 export const variable = (name: string): OpenKey =>

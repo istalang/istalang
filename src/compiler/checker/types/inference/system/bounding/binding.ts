@@ -110,6 +110,14 @@ export class VariableBinding {
   }
 
   /**
+   * Notes that `variable`'s values convert into `target` where its upper bound would be refused
+   * (../../variable-bounds.ts): it refuses nothing, so it never fails the match.
+   */
+  converting(variable: OpenKey, target: Type): void {
+    this.#target.store.convertsInto(variable, this.#bound(target));
+  }
+
+  /**
    * Bounds `upper` below by `lower`, both variables, each taking the other's bounds
    * (bounds/index.ts `relate`); whether their bounds agree. A receiver gives the callee's own
    * parameter what it meets as it is, and so does an argument a local's uses still decide, receiver

@@ -1,0 +1,46 @@
+# Where a literal's items go decides what is reported of them (§8.1). A destination reached by
+# converting the items, an `any` type, is the error at the item that doesn't fit; a destination the
+# items refuse to share a type under (apart items) is not one, whatever the call's other candidates
+# convert into.
+
+trait Component<E>:
+  fn draw(self: Self) -> Array<E>
+
+struct Stat { label: String }
+fn draw<E>(self: Stat) -> Array<E>: []
+
+struct Respond<E> { label: String, value: E }
+fn draw<E>(self: Respond<E>) -> Array<E>: [self.value]
+
+struct Bad { label: String }
+struct Good { label: String }
+
+enum Did { Cancel, Done }
+
+fn takeMap<E>(rows: Map<String, Array<any(Component<E>)>>, e: E) -> Int: 0
+
+fn nestedInMap() -> Int:
+  takeMap(["k": [Stat{label: "a"}, Bad{label: "x"}, Respond{label: "c", value: Did.Cancel}]], Did.Done)
+  #~^ 5101 `Bad{label: "x"}`
+
+fn nestedInMapFits() -> Int:
+  takeMap(["k": [Stat{label: "a"}, Respond{label: "c", value: Did.Cancel}]], Did.Done)
+
+fn takeTwo<E>(a: Array<any(Component<E>)>, b: Array<any(Component<E>)>, e: E) -> Int: 0
+
+fn eachLiteralOnItsOwn() -> Int:
+  takeTwo([Stat{label: "a"}, Bad{label: "x"}], [Stat{label: "b"}, Respond{label: "c", value: Did.Cancel}], Did.Done)
+  #~^ 5101 `Bad{label: "x"}`
+
+fn takeApart<N>(items: Array<Good>, n: N) -> Int: 0
+
+fn apartItems() -> Int:
+  takeApart([Good{label: "a"}, Bad{label: "x"}], 1)
+  #~^ 5001 `Bad{label: "x"}`
+
+fn choose(items: Array<any(Component<Did>)>, s: String) -> Int: 0
+fn choose(items: Array<Good>, n: Int) -> Int: 0
+
+fn convertingCandidateRejected() -> Int:
+  choose([Good{label: "a"}, Bad{label: "x"}], 1)
+  #~^ 5001 `Bad{label: "x"}`

@@ -1,0 +1,36 @@
+# A branch that fits not the type its `if` or `match` goes into is the error at that branch, as a
+# value is where that type is expected outright (§10.1), never a disagreement with the branches
+# that fit it.
+
+trait Component<E>:
+  fn draw(self: Self) -> Array<E>
+
+struct Stat { label: String }
+fn draw<E>(self: Stat) -> Array<E>: []
+
+struct Respond<E> { label: String, value: E }
+fn draw<E>(self: Respond<E>) -> Array<E>: [self.value]
+
+struct Bad { label: String }
+
+enum Did { Cancel, Done }
+
+fn take<E>(c: any(Component<E>), e: E) -> Int: 0
+
+fn twoBranches(c: Bool) -> Int:
+  take(if c: Stat{label: "Days"} else: Bad{label: "x"}, Did.Done)
+  #~^ 5101 `Bad{label: "x"}`
+
+fn threeBranches(a: Bool, b: Bool) -> Int:
+  take(if a: Stat{label: "Days"} elif b: Bad{label: "x"} else: Respond{label: "Cancel", value: Did.Cancel}, Did.Done)
+  #~^ 5101 `Bad{label: "x"}`
+
+fn takeAll<E>(cs: Array<any(Component<E>)>, e: E) -> Int: 0
+
+fn branchAsItem(c: Bool) -> Int:
+  takeAll([if c: Stat{label: "Days"} else: Bad{label: "x"}], Did.Done)
+  #~^ 5101 `Bad{label: "x"}`
+
+fn threeBranchesAsItem(a: Bool, b: Bool) -> Int:
+  takeAll([if a: Stat{label: "Days"} elif b: Bad{label: "x"} else: Respond{label: "Cancel", value: Did.Cancel}], Did.Done)
+  #~^ 5101 `Bad{label: "x"}`

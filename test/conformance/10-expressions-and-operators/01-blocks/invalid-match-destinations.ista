@@ -1,0 +1,35 @@
+# A `match` arm that fits not the type its `match` goes into is the error at that arm, as an `if`'s
+# branch is (§10.1), whatever the arms that fit give.
+
+trait Component<E>:
+  fn draw(self: Self) -> Array<E>
+
+struct Stat { label: String }
+fn draw<E>(self: Stat) -> Array<E>: []
+
+struct Respond<E> { label: String, value: E }
+fn draw<E>(self: Respond<E>) -> Array<E>: [self.value]
+
+struct Bad { label: String }
+
+enum Did { Cancel, Done }
+
+fn take<E>(e: E, c: any(Component<E>)) -> Int: 0
+
+fn twoArms(k: Int) -> Int:
+  take(Did.Done, match k:
+    case 0: Stat{label: "a"}
+    case _: Bad{label: "x"})
+    #~^ 5101 `Bad{label: "x"}`
+
+fn threeArms(k: Int) -> Int:
+  take(Did.Done, match k:
+    case 0: Stat{label: "a"}
+    case 1: Bad{label: "x"}
+    #~^ 5101 `Bad{label: "x"}`
+    case _: Respond{label: "c", value: Did.Cancel})
+
+fn armsThatFit(k: Int) -> Int:
+  take(Did.Done, match k:
+    case 0: Stat{label: "a"}
+    case _: Respond{label: "c", value: Did.Cancel})

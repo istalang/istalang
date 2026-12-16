@@ -268,10 +268,6 @@ export class BodyScopes implements Scopes {
     return this.#current?.guided(type) ?? type;
   }
 
-  destine(node: Expression, destination: Type): void {
-    this.#current?.destine(node, destination);
-  }
-
   settledNow(type: Type, site: NodeOf<string>): Type {
     return this.#settledNow(type, site);
   }

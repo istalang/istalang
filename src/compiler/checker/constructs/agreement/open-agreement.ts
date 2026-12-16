@@ -17,9 +17,11 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { Joining } from '../../types/fitting/join.ts';
-import { expectationIn } from '../../types/inference/system-reading.ts';
+import { holdsEach, type Joining } from '../../types/fitting/join.ts';
+import type { Inference } from '../../types/inference/infer.ts';
+import { destinationIn, expectationIn } from '../../types/inference/system-reading.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';
 import { agreedType, inferredResult, type Produced, settleAgreement } from './agreement.ts';
 import { placeholderOf } from './placeholders.ts';
@@ -94,13 +96,14 @@ export function openAgreement(
     inference.match(expected, type);
   }
   const agreeing = agreedDefault(context.checker, produced);
-  // What they go into decides, as an expected type does, where it bounded them; else they agree on
-  // their own, which reports a branch that disagrees as such.
   const complete = () => {
-    const isTaken = expectationIn(type, inference.reading) !== undefined;
     const settled = produced.map((each) => ({ ...each, type: inference.solved(each.type) }));
     const agreed = inference.solved(type);
-    const decided = isTaken && agreed.kind !== 'error' ? agreed : undefined;
+    const decided = agreementTarget(context.checker, inference, {
+      type,
+      settled: agreed,
+      produced: settled,
+    });
     return settleAgreement(context, settled, decided, mismatch) ?? agreed;
   };
   const settling = {
@@ -109,4 +112,35 @@ export function openAgreement(
     defaultOf: (_key: unknown, settled: Substitution) => agreeing(settled),
   };
   return { type: scopes.join({ node: undefined, inference, type, settling, complete }), include };
+}
+
+/** A variable producers bound in a scope, what it settled to, and what they produced, solved. */
+interface Agreed {
+  readonly type: Type;
+  readonly settled: Type | undefined;
+  readonly produced: readonly Produced[];
+}
+
+/**
+ * What producers joined in `inference`'s scope agree on once it settles, for the variable they
+ * bound (§8.1, §10.1): what it settled to where something expects it, as an expected type decides,
+ * or where that holds every producer; else where they go (`destinationIn`), solved, so the one that
+ * doesn't fit is the error where it stands; else nothing, and they agree on their own, which
+ * reports what disagrees. Neither the error type nor a destination holding it says where they go.
+ */
+export function agreementTarget(
+  checker: Joining,
+  inference: Inference,
+  { type, settled, produced }: Agreed,
+): Type | undefined {
+  const isSettled = settled !== undefined && settled.kind !== 'error';
+  if (
+    isSettled &&
+    (expectationIn(type, inference.reading) !== undefined || holdsEach(settled, produced, checker))
+  ) {
+    return settled;
+  }
+  const destination = destinationIn(type, inference.reading);
+  const solved = destination === undefined ? undefined : inference.solved(destination);
+  return solved === undefined || mentionsError(solved) ? undefined : solved;
 }

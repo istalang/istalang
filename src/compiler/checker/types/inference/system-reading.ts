@@ -230,6 +230,49 @@ export function expectationOf(
   return undefined;
 }
 
+/**
+ * Where a value of `type`, one of the system's variables, goes (variable-bounds.ts): what is
+ * expected of it (`expectationIn`), else the first type its values convert into. A member's own
+ * variable is matched by its consumer first, once its items are given, so the first is where the
+ * member goes; one a later match made (a local's further use) is not. Undefined where neither
+ * tells.
+ */
+export function destinationIn(type: Type, reading: SystemReading): Type | undefined {
+  return (
+    expectationIn(type, reading) ??
+    (type.kind === 'variable' && reading.isVariable(type.variable)
+      ? convertingOf(type.variable, reading)
+      : undefined)
+  );
+}
+
+/**
+ * The first type `variable`'s values convert into, else one a variable it is related to from
+ * below converts into, as `expectationOf` reads expectations: a branch that is an item of a
+ * literal goes where the item does.
+ */
+function convertingOf(
+  variable: OpenKey,
+  reading: SystemReading,
+  seen = new Set<OpenKey>(),
+): Type | undefined {
+  if (seen.has(variable)) {
+    return undefined;
+  }
+  seen.add(variable);
+  const [own] = reading.boundsOf(variable).converting;
+  if (own !== undefined) {
+    return own.type;
+  }
+  for (const above of reading.relatedOf(variable).above.keys()) {
+    const told = convertingOf(above, reading, seen);
+    if (told !== undefined) {
+      return told;
+    }
+  }
+  return undefined;
+}
+
 /** Where no one sibling already decides the type, try their joint aggregate destinations. */
 function siblingType(variable: OpenKey, reading: SystemReading): Type | undefined {
   const tentative = tentativeOf(variable, reading);

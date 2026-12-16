@@ -2,7 +2,8 @@
 # the same expression made earlier included, and the lambdas giving them: what a call's argument
 # gave a local decides a member read of it in a later argument, as it does where the call is a
 # statement of its own. A lambda judged in the call, which its parameter reads, chooses nothing of
-# the local, so a later use still widens it.
+# the local, so a later use still widens it. A local declared inside a call's argument is decided by
+# its uses as any other.
 
 fn g<A>(ys: &Array<A>, a: A) -> Int: 0
 
@@ -25,3 +26,16 @@ fn lambdaChoosesNothing():
   xs.push(1)
   const r = apply(xs[0], fn x: 0)
   xs.push(none)
+
+fn ys2(xs: Array<String>) -> Int: 0
+
+fn localDeclaredInsideACall(c: Bool) -> Int:
+  let xs = []
+  const n = g(&xs, if c:
+    let ys = []
+    ys.push("a")
+    "x"
+  else:
+    "b"
+  )
+  ys2(xs)
