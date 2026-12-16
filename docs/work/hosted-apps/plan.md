@@ -10,7 +10,7 @@ tags: [plan, host, runtime, starts, keys, interface, budgets, checker, forms]
 
 # Hosted apps — plan
 
-Proposal: `docs/proposals/26-hosted-apps.md`. Target shape and contracts: `design.md`. Evidence: `research/`.
+Proposal: `docs/proposals/done/26-hosted-apps.md`. Target shape and contracts: `design.md`. Evidence: `research/`.
 Decisions taken for the human under autopilot: `decisions.md`.
 
 ## Process

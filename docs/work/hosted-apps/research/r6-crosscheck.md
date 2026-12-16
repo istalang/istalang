@@ -11,7 +11,7 @@ tags: [research, proposal-26, hosted-apps, crosscheck, proposal-10, proposal-9, 
 
 WHY THIS RESEARCH EXISTS
 The human is building a BPMS host ("Chysta") that runs apps written in Istalang. A different agent wrote
-`docs/proposals/26-hosted-apps.md`, a list of requirements (M1–M6 MVP, X1–X7 additions, C1–C11 bugs) drawn
+`docs/proposals/done/26-hosted-apps.md`, a list of requirements (M1–M6 MVP, X1–X7 additions, C1–C11 bugs) drawn
 from `examples/bpms-app` (read its WALKTHROUGH.md) and from the host's own design docs at
 `/Users/arash/Projects/wisdomise/chysta/.work/ista-apps/docs/work/ista-apps/` (spec.md, design.md, designs/, research/).
 That agent may have misread the language or its spec (`docs/spec/`). Some items may already be possible with
@@ -57,7 +57,7 @@ Scout id: r6-crosscheck. Questions (the "items" of this report):
   `debts.md`, `designs/vuna-contracts.md` §3 (activation API), `designs/vuna-round4.md` §8,
   `designs/medo-round4.md` §8–9, `designs/zami-round4.md` §3–4, `designs/ista-interface.md` §1, §11–13,
   `designs/sample-app/WALKTHROUGH.md` §10 (supersedes ista-interface §11 in part).
-- Istalang: `docs/proposals/26-hosted-apps.md`, `9-native-runtime.md`, `10-upgrading-persistent-work.md` (full),
+- Istalang: `docs/proposals/done/26-hosted-apps.md`, `9-native-runtime.md`, `10-upgrading-persistent-work.md` (full),
   `24-context-parameters.md` (status), `12-variadic-tuples.md` (grep), `done/18-packages.md` §Identity,
   `docs/work/tracker.md` (milestones, F-items), spec §17.1–17.4 (full), §14 (full; one file), §7.1 context constants.
 - Code: `src/runtime/host/index.ts` (`createRuntime`), `src/runtime/host/binding.ts` (`HostBinding`),
