@@ -1,6 +1,6 @@
 /**
  * A hover's Markdown: the code fenced, a line linking each declared type it names to where that
- * is declared, then what documents it. What every hover shows is hover.sweep.test.ts's.
+ * is declared, then what documents it. What every hover shows is hover.sweep.ts's.
  */
 
 import { join } from 'node:path';

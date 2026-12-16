@@ -1,7 +1,7 @@
 /**
  * The diagnostics a language server publishes for an open document, as `ista check` would report
  * them: after each change, after a change to an imported module, a manifest's too, cleared on close,
- * and none once the client shut the server down. Every corpus module's is diagnostics.sweep.test.ts's.
+ * and none once the client shut the server down. Every corpus module's is diagnostics.sweep.ts's.
  */
 
 import { join } from 'node:path';

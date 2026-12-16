@@ -22,15 +22,13 @@ import { nodesAt, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts'
 import type { TypeNode } from '../../../compiler/syntax/types/index.ts';
 import { shownAs } from '../../language-service/hover/index.ts';
 import {
+  type CorpusSweep,
   programDocuments as documents,
   corpusProgram as program,
-  sharedCorpusClient,
 } from '../corpus-client.test-kit.ts';
 import { rangeOf } from '../locations.ts';
 
 const checker = checkProgram(program);
-
-const client = sharedCorpusClient();
 
 /** What `node` denotes: an identifier's denotations, or the field a key names (§5.2). */
 function denotationsAt(module: ModuleId, node: SyntaxNode) {
@@ -105,38 +103,41 @@ function shownText(hover: Hover | null): string {
   return hover !== null && MarkupContent.is(hover.contents) ? hover.contents.value : '';
 }
 
-describe('hover over the corpus', () => {
-  it.each(documents)('$name', async ({ uri, module, tree }) => {
-    const types = new Map<SyntaxNode, readonly string[] | undefined>();
-    const shown = (node: SyntaxNode) => {
-      if (!types.has(node)) {
-        types.set(node, shownTypes(module, node));
-      }
-      return types.get(node);
-    };
-    const offsets = shownAt(tree, shown);
-    const wrong = await Promise.all(
-      nodesUnder(tree, tree.root).map(async (node) => {
-        const texts = shown(node);
-        const offset = offsetShowing(offsets, node);
-        const { line, character } = rangeOf(tree.source, spanIn(tree, node.span)).start;
-        if (texts === undefined) {
-          return [];
+/** Registers the documents `slice` runs. */
+export const hoverSweep: CorpusSweep = (slice, client) => {
+  describe('hover over the corpus', () => {
+    it.each(slice.of(documents))('$name', async ({ uri, module, tree }) => {
+      const types = new Map<SyntaxNode, readonly string[] | undefined>();
+      const shown = (node: SyntaxNode) => {
+        if (!types.has(node)) {
+          types.set(node, shownTypes(module, node));
         }
-        if (offset === undefined) {
-          return [`${line}:${character} ${node.kind} is shown nowhere`];
-        }
-        const position = rangeOf(tree.source, { start: offset, end: offset }).start;
-        const hover = shownText(
-          await client().connection.sendRequest(HoverRequest.type, {
-            textDocument: { uri },
-            position,
-          }),
-        );
-        const absent = texts.filter((text) => !hover.includes(text));
-        return absent.length === 0 ? [] : [`${position.line}:${position.character} ${absent}`];
-      }),
-    );
-    expect(wrong.flat()).toEqual([]);
+        return types.get(node);
+      };
+      const offsets = shownAt(tree, shown);
+      const wrong = await Promise.all(
+        nodesUnder(tree, tree.root).map(async (node) => {
+          const texts = shown(node);
+          const offset = offsetShowing(offsets, node);
+          const { line, character } = rangeOf(tree.source, spanIn(tree, node.span)).start;
+          if (texts === undefined) {
+            return [];
+          }
+          if (offset === undefined) {
+            return [`${line}:${character} ${node.kind} is shown nowhere`];
+          }
+          const position = rangeOf(tree.source, { start: offset, end: offset }).start;
+          const hover = shownText(
+            await client().connection.sendRequest(HoverRequest.type, {
+              textDocument: { uri },
+              position,
+            }),
+          );
+          const absent = texts.filter((text) => !hover.includes(text));
+          return absent.length === 0 ? [] : [`${position.line}:${position.character} ${absent}`];
+        }),
+      );
+      expect(wrong.flat()).toEqual([]);
+    });
   });
-});
+};
