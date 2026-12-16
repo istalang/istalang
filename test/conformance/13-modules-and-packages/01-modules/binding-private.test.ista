@@ -3,7 +3,7 @@
 
 import _hidden from './binding-imports-lib'
 import * as lib from './binding-imports-lib'
-import x from './binding-helper.test.ista'
+import x from './binding-helper.test'
 import a from './binding-imports-lib'
 import assertEq, Suite, Test, test from '/std/testing'
 

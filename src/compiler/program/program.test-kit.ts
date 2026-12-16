@@ -43,9 +43,10 @@ export function memoryLoader(files: Files): ModuleLoader {
       },
     ]),
   );
+  // A path names a file with `.ista` implied (§13.1), so `./a.test` finds a key `a.test.ista`.
   return (path, importer) => {
     const id = importedModuleId(path, importer);
-    return id === undefined ? undefined : modules.get(id);
+    return id === undefined ? undefined : (modules.get(id) ?? modules.get(`${id}.ista`));
   };
 }
 
