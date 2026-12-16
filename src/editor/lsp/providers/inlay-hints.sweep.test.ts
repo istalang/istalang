@@ -26,7 +26,7 @@ const checker = checkProgram(program);
 const client = sharedCorpusClient();
 
 describe('inlay hints over the corpus', () => {
-  it.each(documents)('$uri', async ({ uri, module, tree }) => {
+  it.each(documents)('$name', async ({ uri, module, tree }) => {
     const hintAt = (offset: number, label: string) => {
       const { line, character } = rangeOf(tree.source, { start: offset, end: offset }).start;
       return `${line}:${character}${label}`;

@@ -21,7 +21,8 @@ import {
 } from '../../../surface/fields/checked-field.ts';
 import { meetOfAll } from '../../algebra/index.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
-import { shapeEntryOf } from '../../conditions/reading/guarantees.ts';
+import { alternativesOf } from '../../conditions/condition/index.ts';
+import { guaranteedBy, shapeEntryOf, typeBoundOf } from '../../conditions/reading/guarantees.ts';
 import { openTypeBoundOf } from '../../conditions/reading/open-bounds.ts';
 import { sameTraitBound } from '../../identity/identity.ts';
 import { isOpaque, outerLayoutOf } from '../../type/computed-types.ts';
@@ -30,7 +31,7 @@ import { keyName, literalType } from '../../type/literals.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { traitModuleOf } from '../../type/traits/trait.ts';
 import { askLaidOut, type LaidOutPart, narrowsOpen } from '../../type/value-guarantees.ts';
-import { knownShapeOf, knownTraitsOf } from '../conditions/known.ts';
+import { knownOf, knownShapeOf, knownTraitsOf } from '../conditions/known.ts';
 import { getterNamed, getterResultFor, requirementsOf } from '../trait-record.ts';
 import { sharedFieldOf, storedFieldOf } from './field-types.ts';
 
@@ -181,34 +182,52 @@ export function keyedFieldRead(
 
 /**
  * The fields a value of `type` has, as tools list them: the items of the tuple it is laid out as,
- * named by position (§4.5); else each part's (Rule 6), a struct's own and those its trait bounds
- * require or its struct constraints name, each read as `fieldOf` reads it. A union has none (§4.2).
+ * named by position (§4.5); else each part's (Rule 6), each read as `fieldOf` reads it.
  */
 export function fieldMembersOf(checker: CheckerContext, type: Type): readonly FieldMember[] {
   const elements = laidOutElementsOf(type, checker.typeRules);
   if (elements !== undefined) {
     return elements.map((item, index) => ({ name: String(index), type: item }));
   }
-  const names = askLaidOut(
+  return [...new Set(fieldNamesOf(checker, type))].flatMap(
+    (name) => fieldOf(checker, type, name)?.member ?? [],
+  );
+}
+
+/** The names `fieldOf` may find on `type`, each part's (Rule 6). */
+function fieldNamesOf(checker: CheckerContext, type: Type): readonly string[] {
+  return askLaidOut(
     type,
     (part) => fieldNamesOn(checker, part),
     (each) => each.flat(),
   );
-  return [...new Set(names)].flatMap((name) => fieldOf(checker, type, name)?.member ?? []);
 }
 
-/** The names of the fields a value of `part` has, as `fieldMembersOf` lists them. */
+/**
+ * The names `fieldOf` may find on `part`: a struct's own; a union's members' (§4.2); else, of each
+ * alternative of what an open `part` is known by, those of the type it is within, that its trait
+ * bounds require and that its struct constraints name. `fieldOf` keeps those every member or
+ * alternative has.
+ */
 function fieldNamesOn(checker: CheckerContext, part: LaidOutPart): readonly string[] {
   const own = checker.fieldsOf(part);
   if (own !== undefined) {
     return own.map((field) => field.name);
   }
-  return [
-    ...knownTraitsOf(checker, part).flatMap(({ trait }) =>
-      requirementsOf(checker.traitRecordOf(trait), 'getter').map(({ name }) => name),
-    ),
-    ...(knownShapeOf(checker, part)?.entries.map((entry) => entry.field) ?? []),
-  ];
+  if (part.kind === 'union') {
+    return part.members.flatMap((member) => fieldNamesOf(checker, member));
+  }
+  return alternativesOf(knownOf(checker, part)).flatMap((alternative) => {
+    const { shape, traits } = guaranteedBy(alternative);
+    const bound = typeBoundOf(alternative);
+    return [
+      ...(bound === undefined ? [] : fieldNamesOf(checker, bound)),
+      ...traits.flatMap(({ trait }) =>
+        requirementsOf(checker.traitRecordOf(trait), 'getter').map(({ name }) => name),
+      ),
+      ...(shape?.entries.map((entry) => entry.field) ?? []),
+    ];
+  });
 }
 
 /** The field type every instance fixes, including every bounding part of a meet. */

@@ -189,12 +189,16 @@ function checkAssociatedTypes(
 
 /**
  * Resolves what an alias or associated type stands for, which reports one referring to itself;
- * a type `match`'s subject, patterns and case types, and whether its reductions end (§4.6).
+ * then its body as written, which a recursive alias closes without (recursive-bodies.ts); a type
+ * `match`'s subject, patterns and case types, and whether its reductions end (§4.6).
  */
 function checkAlias(checker: CheckerContext, alias: AliasDeclaration, module: ModuleId): void {
   checker.aliasedType(alias);
   if (alias.kind === 'TypeAliasDeclaration') {
     checkFiniteBody(checker, alias);
+  }
+  if (alias.type.kind !== 'TypeMatch') {
+    checker.resolveType(module, alias.type);
   }
   const { typeMatches } = checker;
   for (const { node } of typeMatches.typeMatchOf(alias)?.cases ?? []) {

@@ -17,6 +17,7 @@ import type { SyntaxNode, SyntaxTree } from '../../compiler/syntax/tree/index.ts
 import type { Identifier } from '../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
+import type { Span } from '../../foundation/text/span.ts';
 
 /** `lines` joined as a module's text, parsed. */
 export function treeOf(...lines: readonly string[]): SyntaxTree {
@@ -81,6 +82,22 @@ export function insideReportedError({
     const { start, end } = spanIn(tree, node.span);
     return reported.some(({ span }) => span.start <= start && end <= span.end);
   };
+}
+
+/**
+ * Whether a span of `tree` lies in a top-level item the parser reported an error in: what an editor
+ * gives there follows the grammar, which a text it refused needn't, so a property over a corpus
+ * leaves it aside, as `insideReportedError` does a checker's errors.
+ */
+export function insideMisparsedItem(tree: SyntaxTree): (span: Span) => boolean {
+  // An item reaches to the next one's start, its body included, which its own span leaves out.
+  const starts = tree.root.items.map((item) => spanIn(tree, item.span).start);
+  const items = starts
+    .map((start, index) => ({ start, end: starts[index + 1] ?? tree.source.text.length }))
+    .filter((item) =>
+      tree.diagnostics.some(({ span }) => item.start <= span.start && span.end <= item.end),
+    );
+  return ({ start, end }) => items.some((item) => item.start <= start && end <= item.end);
 }
 
 /**

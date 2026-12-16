@@ -18,7 +18,6 @@ import type { Files, ProgramOfOptions } from '../program/program.test-kit.ts';
 import { idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { nameDeclaredBy } from '../syntax/declarations/index.ts';
-import { boundName } from '../syntax/declarations/module-directives.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import { nodesUnder, parentOf } from '../syntax/tree/traversal.ts';
 import { bindProgram } from './bind.ts';
@@ -162,10 +161,10 @@ const bindingPatterns = new Set(['NamePattern', 'BindFieldPattern', 'AsPattern',
 export function isLookedUp(program: Program, { module, name, entity }: ResolvedName): boolean {
   const parent = parentOf(programModule(program, module).tree, name);
   if (parent?.kind === 'ImportedName') {
-    // A re-export's name, and an import's renamed one, name an export of the other module: the
-    // name bound in this module's scope, if any, is the alias.
+    // A re-export's name, and an import's renamed one, name an export of the other module; a
+    // renaming import's alias declares a name of this module's (§13.1). Neither is looked up here.
     const directive = parentOf(programModule(program, module).tree, parent);
-    if (directive?.kind === 'ExportDeclaration' || boundName(parent) !== name) {
+    if (directive?.kind === 'ExportDeclaration' || parent.alias !== undefined) {
       return false;
     }
   }
@@ -175,6 +174,9 @@ export function isLookedUp(program: Program, { module, name, entity }: ResolvedN
       parent.path.indexOf(name) > 0);
   const isDeclaring =
     declaringName(entity) === name ||
+    // A binder's name declares: alternatives' `infer V` share one variable, declared by the first
+    // alone, yet each declares it (§8.5).
+    parent?.kind === 'TypeBinder' ||
     (entity.kind === 'functions' && entity.overloads.some((overload) => overload.name === name)) ||
     (entity.kind === 'variable' && bindingPatterns.has(parent?.kind ?? ''));
   const findsNoOverload = entity.kind === 'functions' && entity.overloads.length === 0;

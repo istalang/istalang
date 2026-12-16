@@ -1,19 +1,19 @@
 /**
- * What a `pattern` place offers: where a pattern a `case` or an `is` tests is written (§11.3),
- * read from the placeholder parse, which holds the pattern being written whole.
+ * What a `pattern` place offers: where a pattern a `case` or an `is` tests is written (§11.3), read
+ * from the placeholder parse, which holds the pattern being written whole.
  *
  * - Where a pattern starts, or a struct pattern's name is written, what it may refer to, never a
  *   variable, since a bare camelCase name binds one: the variants of the type it matches, bare, of
  *   a union's members those whose name selects one member; the names of that type and of what a
  *   pattern on a union selects (§11.3, checker/types/written/patterns/pattern-types.ts), and the
  *   namespaces, which qualify a variant, a struct or a constant; against an `any` type the types a
- *   downcast may name; `_`; and the literal keywords whose literal selects a member (`true` and
- *   `false` a `Bool`, `none` an optional), all of them where the type isn't known, as a literal
- *   pattern has the matched value's own type. A variant another case of the `match` already takes
- *   whole is marked covered, for ranking, a call pattern's when it binds what its fields hold
- *   whole. As a call pattern's argument by position, also the names labelling the fields its other
- *   arguments don't give, `by:`; after a named one, those alone, as in a call (§6.1), and those
- *   alone where a named one's label is being written.
+ *   downcast may name; against a type parameter what its bound offers; `_`; and the literal
+ *   keywords whose literal selects a member (`true` and `false` a `Bool`, `none` an optional), all
+ *   of them where the type isn't known, as a literal pattern has the matched value's own type. A
+ *   variant another case of the `match` already takes whole is marked covered, for ranking, a call
+ *   pattern's when it binds what its fields hold whole. As a call pattern's argument by position,
+ *   also the names labelling the fields its other arguments don't give, `by:`; after a named one,
+ *   those alone, as in a call (§6.1), and those alone where a named one's label is being written.
  * - After a struct pattern item's field name, `as` or `is`; a comparison is an operator.
  * - After a case's whole pattern, once a space parts them, `if` for a guard and `as` for the whole.
  * - Anywhere else, as a rest's name or a range's end, nothing.
@@ -82,7 +82,9 @@ function patternStarts(
   pattern: HeadedPattern,
 ): readonly Candidate[] {
   const { checker, module } = cursor;
-  const type = expectedTypeAt(cursor, place);
+  const expected = expectedTypeAt(cursor, place);
+  // A type parameter's value is of a type below its bound, which says what the pattern may name.
+  const type = expected && (checker.lookup.openUpperBoundOf(expected) ?? expected);
   const known = type !== undefined && type.kind !== 'error';
   const members = known ? membersOf(type) : [];
   const fieldsOfVariant: FieldsOfVariant = (name) =>

@@ -96,7 +96,7 @@ async function foldsOf(uri: string): Promise<readonly Fold[]> {
 
 describe('folding', () => {
   it.each(corpusDocuments)(
-    'covers every block, item list and bracket list spanning lines: $uri',
+    'covers every block, item list and bracket list spanning lines: $name',
     async ({ uri, tree }) => {
       const folds = await foldsOf(uri);
       const lines = lineMapOf(tree.source);
@@ -117,7 +117,7 @@ describe('folding', () => {
   );
 
   it.each(corpusDocuments)(
-    'folds nothing within one line, and once per line: $uri',
+    'folds nothing within one line, and once per line: $name',
     async ({ uri }) => {
       const folds = await foldsOf(uri);
       expect(folds.filter((fold) => fold.endLine <= fold.startLine)).toEqual([]);
