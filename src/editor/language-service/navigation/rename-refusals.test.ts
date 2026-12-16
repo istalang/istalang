@@ -24,6 +24,12 @@ describe('renaming refuses', () => {
     });
     expect(refusalOf(program, named('other', 'limit'))).toContain('ambiguous');
     expect(refusalOf(program, named('lib', 'limit'))).toContain('ambiguous');
+    const unused = navigable({
+      main: "import * from '/pkg/lib'\nimport * from '/pkg/other'\nfn f(n: Int) -> Int: n\n",
+      lib: 'const limit = 3\n',
+      other: 'fn limit() -> Int: 3\n',
+    });
+    expect(refusalOf(unused.program, unused.named('other', 'limit'))).toBeUndefined();
   });
 
   it("refuses a block's `it`, which no text declares (§6.5)", () => {
