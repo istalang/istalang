@@ -5,8 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
+import { diagnosedMain } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 describe('a codec declared with another result', () => {
@@ -18,10 +17,7 @@ describe('a codec declared with another result', () => {
       'fn writes<T: Encodable>(of: T? = none) -> Int: 1',
       'fn main() -> Int: writes<Point>()',
     ].join('\n');
-    const [unmet, ...rest] = diagnosedAt(
-      stdProgramOf({ 'main.ista': main }),
-      'main.ista',
-    ).diagnostics;
+    const [unmet, ...rest] = diagnosedMain(main).diagnostics;
     expect([unmet?.code, rest]).toEqual([checkerDiagnostics.notConforming.code, []]);
     expect(unmet?.message).toContain("'toJson' giving Json, where the one declared gives Point");
   });
@@ -34,7 +30,7 @@ describe('a union crossing as JSON', () => {
       'fn writes<T: Encodable>(of: T? = none) -> Int: 1',
       'fn main() -> Int: writes<Int | String>()',
     ].join('\n');
-    const [unmet] = diagnosedAt(stdProgramOf({ 'main.ista': main }), 'main.ista').diagnostics;
+    const [unmet] = diagnosedMain(main).diagnostics;
     expect(unmet?.message).toBe(
       "Int | String doesn't satisfy Encodable: it needs a JSON form, which a union has only as an optional or as literals.",
     );

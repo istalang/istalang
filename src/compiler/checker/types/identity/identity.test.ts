@@ -17,7 +17,7 @@ import { anonymousStructType, type FieldMember, type Type } from '../type/index.
 import { boolType, intType, stringType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { sameNormalForm } from './identity.ts';
-import { typeKeys } from './type-keys.ts';
+import { typeKeys } from './type-keys/index.ts';
 
 /** A `{…}` type node written at `offset`, standing for where an anonymous struct is written. */
 function writtenAt(offset: number): FieldsNode {

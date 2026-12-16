@@ -14,7 +14,6 @@ import {
 } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 import { distributedOf } from './distributed.ts';
-import { conditionsWithin } from './entry-rows.ts';
 
 /**
  * What every subject meeting `condition` meets under each alternative alike. A shape is kept for a
@@ -92,20 +91,6 @@ export function isMistaken(shape: Shape): boolean {
     return false;
   }
   return holdingTypeOf(guaranteedBy(shape.others))?.kind === 'error';
-}
-
-/** Every type `condition` names, at any depth: its relations' types and its traits' arguments. */
-export function typesNamedBy(condition: Condition): readonly Type[] {
-  return conditionsWithin(condition).flatMap(({ alternatives }) =>
-    alternatives.flatMap((each) =>
-      'rest' in each
-        ? [each.exactly]
-        : [
-            ...[each.memberOf, each.within, each.exactly].filter((type) => type !== undefined),
-            ...each.traits.flatMap((trait) => trait.arguments),
-          ],
-    ),
-  );
 }
 
 /** Whether a subject meets `conjunction` by witnesses: a trait's, or a shape's fields'. */

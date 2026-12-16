@@ -10,7 +10,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isFailure } from '../../contexts/goals.ts';
 import { searchSite } from '../../contexts/use-site.ts';
-import { typesNamedBy } from '../../types/conditions/reading/guarantees.ts';
+import { typesNamedBy } from '../../types/conditions/reading/named-types.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { tentativeIn } from '../../types/inference/system-reading.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';

@@ -21,8 +21,8 @@
  *   (proposal 21, Rule 6): only the algebra's constructors build them (../algebra/index.ts), and
  *   only where they can't reduce, so a meet of concrete types is never one. Its members keep the
  *   order they were first written in, which only its text reads; identity sorts them
- *   (identity/type-keys.ts). `T?` is `T | None`, `None` being the primitive whose one value is
- *   `none`.
+ *   (identity/type-keys/index.ts). `T?` is `T | None`, `None` being the primitive whose one value
+ *   is `none`.
  * - `error` stands for a type a diagnostic has already explained. It is compatible with everything,
  *   so one mistake is reported once instead of at every use that follows.
  * - `Never` (§4.1) is the type of expressions that don't produce a value, and fits wherever any
@@ -40,8 +40,8 @@
  *   if any (`WrittenThrough`), only so its text reads as written (alias-uses.ts).
  * - The primitives by name, and tuples built so `()` is `Unit`, are in primitives.ts.
  * - Identity and the exact relations live in identity/identity.ts, through type keys
- *   (identity/type-keys.ts); fitting with the implicit conversions needs to know which type is
- *   `Optional`, so it lives in fitting/fit/index.ts.
+ *   (identity/type-keys/index.ts); fitting with the implicit conversions needs to know which type
+ *   is `Optional`, so it lives in fitting/fit/index.ts.
  */
 
 import type { PrimitiveName } from '../../../../foundation/language/primitives.ts';
@@ -350,11 +350,11 @@ export type OpenKey = ParameterKey | Variable;
  * A type parameter, opaque inside the declaration that introduces it (§8.1). A mapped entry's binds
  * it within the type (§5.2), whose keys a substitution from outside changes, so its occurrences
  * carry the keys it ranges over (`memberOf`), substituted with them, never read again from where it
- * is written. Its key holds them (identity/type-keys.ts): what is known of one field of several
- * keys isn't what is known of one of fewer, and results kept by a type's key must tell them apart.
- * A type `match`'s subject, written in the type of a case asking a shape, stands for a member
- * meeting that case's condition (§4.6), which it carries (`meeting`) and its key holds alike. Every use of the
- * alias substitutes the subject, so a substitution never keeps one.
+ * is written. Its key holds them (identity/type-keys/index.ts): what is known of one field of
+ * several keys isn't what is known of one of fewer, and results kept by a type's key must tell them
+ * apart. A type `match`'s subject, written in the type of a case asking a shape, stands for a
+ * member meeting that case's condition (§4.6), which it carries (`meeting`) and its key holds
+ * alike. Every use of the alias substitutes the subject, so a substitution never keeps one.
  */
 export interface TypeParameterType extends WrittenThrough {
   readonly kind: 'parameter';

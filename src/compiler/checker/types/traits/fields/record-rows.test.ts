@@ -7,8 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../../compile.test-kit.ts';
-import { checkedApart, parameterTypesOf } from '../../../check.test-kit.ts';
+import { checkedApart, diagnosedMain, parameterTypesOf } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';
@@ -139,8 +138,7 @@ describe('an open record row', () => {
 
 /** The first 5134 message the program `lines` reports, or none. */
 function shortfall(...lines: readonly string[]): string | undefined {
-  const program = stdProgramOf({ 'main.ista': [...lines, 'fn main() -> Int: 0'].join('\n') });
-  return diagnosedAt(program, 'main.ista').diagnostics.find(
+  return diagnosedMain([...lines, 'fn main() -> Int: 0']).diagnostics.find(
     (each) => each.code === checkerDiagnostics.unmetCondition.code,
   )?.message;
 }

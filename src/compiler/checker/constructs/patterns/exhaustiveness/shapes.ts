@@ -24,7 +24,7 @@ import type { Checker } from '../../../check.ts';
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts';
 import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
-import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { FieldMember, LiteralValue, Type } from '../../../types/type/index.ts';

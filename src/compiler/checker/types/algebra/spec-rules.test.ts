@@ -19,7 +19,7 @@ import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { checkProgram } from '../../check.ts';
 import { instantiationBy } from '../../wiring/body/facts/instantiation.ts';
-import { typeKeys } from '../identity/type-keys.ts';
+import { typeKeys } from '../identity/type-keys/index.ts';
 import type { Substitution } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
 import { budgetAnswer, noAnswer, yesAnswer } from '../type/answers.ts';

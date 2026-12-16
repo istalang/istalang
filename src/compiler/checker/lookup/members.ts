@@ -57,12 +57,12 @@ const noMembers: TypeMembers = {
 
 /**
  * The checker's `accessibleMembersOf`: a receiver's methods, getters and keyed indexes are kept as
- * an entry per module, spelling of its type and digits it was written with, since a tool asks
- * again at every access to it; only what the access and the variants decide is read afresh. The key
- * is the spelling, not the type's identity, as what is found reads through the receiver as written
- * (types/identity/type-keys.ts). The receiver is what the access's target produces, as a read of
- * the member looks it up (member-meaning.ts `membersOfAccess`): a constant of exact digits read as a
- * `Float` is a `Decimal` method's `self` too (§3.4).
+ * an entry per module, spelling of its type and digits it was written with, since a tool asks again
+ * at every access to it; only what the access and the variants decide is read afresh. The key is
+ * the spelling, not the type's identity, as what is found reads through the receiver as written
+ * (types/identity/type-keys/index.ts). The receiver is what the access's target produces, as a read
+ * of the member looks it up (member-meaning.ts `membersOfAccess`): a constant of exact digits read
+ * as a `Float` is a `Decimal` method's `self` too (§3.4).
  */
 export function accessibleMembers(checker: CheckerContext): LookupQueries['accessibleMembersOf'] {
   const everyMembers = checker.entries.table({

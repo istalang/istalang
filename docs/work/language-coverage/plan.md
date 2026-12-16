@@ -341,7 +341,8 @@ Acceptance:
 The merge review's test-path findings (owner P8c): one codes reader; the remaining snippet compile
 and run paths fold into `batchOf` or the main-runs kit; the sweep checks share one compile-and-observe
 unit and one file-naming wrapper; a mode-dependent `failing` mark is fixed at its cause, not opted
-out; a suite carries `failing(` alone, never with `#@ known-bug`.
+out; a suite whose markers record a bug carries `#@ known-bug` for them beside `failing(`
+for its tests, one id (design §5).
 
 Acceptance:
 
@@ -353,6 +354,9 @@ Acceptance:
 Most of a test file's time goes to importing the toolchain again, not to running its tests. Workers
 reuse loaded modules where the tests allow it (vitest `isolate: false` per project, or running
 against the built `dist`), and any test that leans on fresh module state is fixed at its cause.
+Quick already runs unisolated, so its wall time is held by its long poles instead
+(`compile.test.ts`'s per-program diagnose, `accepted-aliases.test.ts`'s corpus pass): P9a cuts them
+at their cause (chapter batches, `sampleOf`), not by splitting them into more files.
 
 Acceptance:
 

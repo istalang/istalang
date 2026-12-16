@@ -11,7 +11,10 @@
  * - **Too deep or too large to persist** (§14): what it would commit panics at the await that
  *   commits it. Large is past the host's budget (binding.ts `Budget`), in UTF-8 bytes of the text.
  * - **Letting out**: its effects on others, its end to what waits on it, and its log records, to
- *   the host advancing it or else the host's reports; a panicked segment's end alone.
+ *   the host advancing it or else the host's reports; a panicked segment's end alone. The end
+ *   leaves once, at the commit that ends the instance: an ended instance still commits, answering
+ *   later calls or resuming what its last segment readied (an unpersistable commit ends it with a
+ *   call still ready), and telling its end again would report a heard panic as unheard.
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
@@ -37,12 +40,16 @@ export interface CommitSeams {
   readonly committedRun: (resident: Resident) => Run;
 }
 
-/** Commits `resident`'s segment: run again first at every crash, then written, then let out. */
-export function commit(resident: Resident, seams: CommitSeams): void {
+/**
+ * Commits `resident`'s segment: run again first at every crash, then written, then let out;
+ * whether this commit ended its instance.
+ */
+export function commit(resident: Resident, seams: CommitSeams): boolean {
   if (resident.crashEveryAwait) {
     rerun(resident, seams);
   }
   const { startedAt } = resident;
+  const before = resident.status;
   let snapshot: Snapshot;
   let text: string;
   try {
@@ -81,7 +88,7 @@ export function commit(resident: Resident, seams: CommitSeams): void {
       .persisted()
       .map(({ future, invocation }) => [future.object, invocation]),
   );
-  letOut(resident, seams.reports);
+  return letOut(resident, before, seams.reports);
 }
 
 /** Commits `resident`, terminated (§12), holding nothing. */
@@ -93,9 +100,10 @@ export function commitTerminated(
   const status: PersistedStatus = { kind: 'terminated', ...panic };
   const snapshot = { ...emptySnapshot(resident), ...header(resident, status) };
   writeSnapshot(seams.store, resident.name, snapshotFormat.write(snapshot));
+  const before = resident.status;
   resident.status = status;
   resident.committed = snapshot;
-  letOut(resident, seams.reports);
+  letOut(resident, before, seams.reports);
 }
 
 /** Writes `text`, a snapshot of the instance `name`, to `store`: one commit. */
@@ -165,11 +173,18 @@ function written(resident: Resident, status: PersistedStatus): Snapshot {
 }
 
 /**
- * What leaves `resident` as it commits: its effects, its end and its log records; of a panicked
- * segment, which never happened (§14), its end alone.
+ * What leaves `resident` as it commits, having stood `before` as it was: its effects, its end if
+ * this commit ends it, and its log records; of a panicked segment, which never happened (§14), its
+ * end alone. Whether this commit ended it.
  */
-function letOut(resident: Resident, reports: HostReports | undefined): void {
-  const { end, status } = resident;
+function letOut(
+  resident: Resident,
+  before: PersistedStatus,
+  reports: HostReports | undefined,
+): boolean {
+  const { status } = resident;
+  const ends = before.kind === 'active' && status.kind !== 'active';
+  const end = ends ? resident.end : undefined;
   const failed = status.kind === 'panicked';
   const effects = resident.effects.splice(0);
   const logs = resident.logs.splice(0);
@@ -191,6 +206,7 @@ function letOut(resident: Resident, reports: HostReports | undefined): void {
   if (!failed && logs.length > 0) {
     reports?.logs(logs);
   }
+  return ends;
 }
 
 /** Runs `resident`'s segment again on the instance as it last committed, from the same inputs. */

@@ -76,6 +76,8 @@ export interface Batch {
   readonly observe: (key: string, way?: RunWay) => Promise<Observation>;
   /** The reports of every suite of the batch's cases, by the key of the case declaring it. */
   readonly tests: (way?: RunWay) => Promise<ReadonlyMap<string, readonly CaseReport[]>>;
+  /** The Definition built to run case `key`'s tests alone; throws, with its diagnostics, when it doesn't build. */
+  readonly testsCompiled: (key: string) => Definition;
 }
 
 /** Of each program loaded from a batch's roots, the roots that share one program. */
@@ -206,6 +208,10 @@ export function batchOf(files: Files, roots: readonly string[] = Object.keys(fil
           }),
       );
       return new Map([...byCase, ...alone.flat()]);
+    },
+    testsCompiled: (key) => {
+      const own = answerOf(settled('tests', [key], compileTests));
+      return own.kind === 'compiled' ? own.definition : failed(key, programOf([key]));
     },
   };
 }
