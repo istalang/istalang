@@ -250,6 +250,35 @@ Over the TS tests remaining after P3, do `design.md` §7's "one way per job":
 
 Acceptance:
 
+Also the harness debts that land on this run path (each `debts.md` line names it): one module id
+per test module in memory and on disk; whole programs on the manual clock, with futures-live's
+exact retry schedule restored; a thrown checker error falls back to files one by one; transients
+cannot leak across a batch; `-u` writes one marker per line; aliasing's modes run through the
+goldens' pipeline; one helper for the `live main` that runs an `ista _main`; equivalences sampled by
+set in quick; one text per declared name across a generation (`shape.test.ts`); then
+`slowTestTimeout` renamed `longTestTimeout`, last.
+
+Acceptance:
+
 - Each of those duplicates is gone, so `tsm` finds no reference to them.
 - The hand-written `_main` wrapper template appears nowhere.
+- Each listed debt is ticked, with a test that failed before its fix where it is a behaviour.
+- Every test that passed before still passes.
+
+## P6 · Tree upkeep
+
+The conformance-tree debts left after P4 (each `debts.md` line names it):
+
+- the whole-program files that exist only to carry a warning become suites with markers (p4d);
+- `/std/testing` gains a recorder and an unwrap-or-panic for a `Result`, and the hand-copied `note`
+  logs and per-suite unwraps are replaced by them;
+- `uncovered-codes.ts` is regrouped by the chapter whose section states each rule;
+- the `case Box<infer V> and Box<Int>` refusal is filed as a tracker bug with a `known-bug`
+  conformance file.
+
+Acceptance:
+
+- No `.ista` in the tree declares its own `note`/`newLog` or a `Result` unwrap.
+- No whole-program file exists only to carry a warning.
+- Each listed debt is ticked.
 - Every test that passed before still passes.

@@ -62,3 +62,14 @@ tags: [decisions, autopilot]
 - **Why:** a different subsystem (the language service) with its own reproduction (P4c's corpus). Splitting shortens the critical path and keeps each diff about one layer.
 - **Alternatives:** P4d takes them after P4c merges (serial, one huge diff); file them as debts (the slow tier stays red).
 - **Shows in:** `plan.md § P4e`, `task.yaml`.
+
+## The open debts split into P5 (harness) and a new P6 (tree upkeep), both parallel to P4e
+- **Question:** after P4d, 20 non-editor debts are open, and every debt must be paid before the task is done. Who pays them, and must P5 wait for P4e?
+- **Decided:**
+  - **P5** takes the harness and run-path debts, folded into its scope: module ids, the manual clock for whole programs, the thrown-checker fallback, transient leaks, `-u` markers, aliasing's run path, the `live main` helper, equivalence sampling, one text per declared name, and the `slowTestTimeout` rename.
+  - **New P6** takes the tree debts: whole programs that only carry a warning become suites; a `/std/testing` recorder and `Result` unwrap replace the hand copies; `uncovered-codes.ts` is regrouped by chapter; the `Box<infer V> and Box<Int>` bug is filed with a known-bug file.
+  - P5 and P6 need P4c and P4d, not P4e: P4e works in the language service, which neither touches.
+  - Three debts were settled by the lead: spec-questions.md is seeded, the ratchet contract is amended, and suites carry markers since P4d.
+- **Why:** one cohesive scope each (harness/TS vs `.ista` tree and std), all three in parallel, which shortens the critical path.
+- **Alternatives:** everything in P5 (one huge mixed diff); P5 waiting for P4e (serial).
+- **Shows in:** `plan.md § P5`, `§ P6`, `task.yaml`, `debts.md`.
