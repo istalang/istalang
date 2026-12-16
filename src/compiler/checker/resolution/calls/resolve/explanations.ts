@@ -50,15 +50,14 @@ export function explain(
       context.report(bindingReport(request, reason));
       return;
     case 'pack':
-    case 'packTypeArgument':
       context.report(packReport(request, reason));
       return;
-    case 'typeArgumentCount': {
-      const count = request.typeArguments?.length ?? 0;
-      const expected = count > reason.maximum ? reason.maximum : reason.minimum;
-      context.report(checkerDiagnostics.typeArgumentCount(site.span, name, expected, count));
+    case 'packTypeArgument':
+    case 'typeArgumentCount':
+      context.report(
+        typeArgumentsReport(site.span, name, reason, request.typeArguments?.length ?? 0),
+      );
       return;
-    }
     case 'reference': {
       const at = request.arguments[reason.index]?.node.span ?? site.span;
       context.report(checkerDiagnostics.passing(at, name, reason.index + 1, reason.reference));
@@ -172,13 +171,9 @@ function bindingReport(request: ExplainedCall, reason: BindingFailure): Diagnost
 /** The report saying why a pack's arguments, or a written pack, don't fill it (§8.1). */
 function packReport(
   request: ExplainedCall,
-  reason: Extract<Inapplicability, { kind: 'pack' | 'packTypeArgument' }>,
+  reason: Extract<Inapplicability, { kind: 'pack' }>,
 ): Diagnostic<AnchoredSpan> {
   const { site } = request;
-  if (reason.kind === 'packTypeArgument') {
-    const { parameter, type } = reason;
-    return checkerDiagnostics.packTypeArgument(site.span, parameter.name.text, typeText(type));
-  }
   const at = request.arguments[reason.index]?.node.span ?? site.span;
   const { expected, found } = reason;
   return found === undefined
@@ -257,4 +252,25 @@ function severalMembersReport(
     found,
     several: true,
   });
+}
+
+/**
+ * Why the `count` type arguments written for `name` don't suit it (`typeArgumentsInapplicability`):
+ * too few or too many, the bound passed named, or one for a pack that isn't a tuple type.
+ */
+export function typeArgumentsReport(
+  at: AnchoredSpan,
+  name: string,
+  reason: Extract<Inapplicability, { kind: 'typeArgumentCount' | 'packTypeArgument' }>,
+  count: number,
+): Diagnostic<AnchoredSpan> {
+  if (reason.kind === 'packTypeArgument') {
+    return checkerDiagnostics.packTypeArgument(
+      at,
+      reason.parameter.name.text,
+      typeText(reason.type),
+    );
+  }
+  const expected = count > reason.maximum ? reason.maximum : reason.minimum;
+  return checkerDiagnostics.typeArgumentCount(at, name, expected, count);
 }

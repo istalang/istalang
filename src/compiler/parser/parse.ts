@@ -10,12 +10,15 @@
  * edit.
  */
 
+import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
 import type { SourceText } from '../../foundation/text/source-text.ts';
 import { scanWithGoals } from '../scanner/scan.ts';
 import type { RegexToken, ScanResult, Token } from '../syntax/tokens/index.ts';
 import { matchPunctuator } from '../syntax/tokens/lexical/punctuators.ts';
 import { visitTokens } from '../syntax/tokens/walk.ts';
 import type { SyntaxTree } from '../syntax/tree/index.ts';
+import type { SegmentBases } from '../syntax/tree/positions.ts';
+import type { TypeNode } from '../syntax/types/index.ts';
 import { parseModule } from './grammar/declarations/declaration.ts';
 import { lineStartRole } from './grammar/expressions/expression.ts';
 import { createParser } from './grammar/index.ts';
@@ -44,6 +47,30 @@ export function parse(source: SourceText, scanned: ScanResult, previous?: Syntax
   return previous === undefined
     ? { ...parsed, bodies: bodiesHeldBy([root], parser.bodies.recorded) }
     : reusingSegments({ ...parsed, bodies: parser.bodies.recorded }, previous);
+}
+
+/**
+ * A type-argument list written apart from any module, `<Int, Box<String>>`, as a host names a
+ * generic function's instance (`ista build --start 'wrap<Int>'`, §17.3): its type nodes, in a
+ * segment of their own, and what is wrong with the text, text left after the list included.
+ */
+export function parseTypeArgumentList(source: SourceText): {
+  readonly typeArguments: readonly TypeNode[];
+  /** Where their segment lies in `source`. */
+  readonly bases: SegmentBases;
+  readonly diagnostics: readonly Diagnostic[];
+} {
+  const scanned = scan(source);
+  const parser = createParser(source, scanned);
+  const typeArguments = parser.typeArguments();
+  if (parser.cursor.kind !== 'end') {
+    parser.reportExpected('the end of the type arguments');
+  }
+  return {
+    typeArguments,
+    bases: parser.segments,
+    diagnostics: [...scanned.diagnostics, ...parser.diagnostics],
+  };
 }
 
 /** A broken list marks an item whose leading symbol would continue the previous item with a space. */

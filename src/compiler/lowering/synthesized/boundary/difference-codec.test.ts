@@ -11,7 +11,7 @@ import { checkProgram } from '../../../checker/check.ts';
 import { diagnose, mainOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { Program } from '../../../program/program.ts';
-import { lower } from '../../lower.ts';
+import { lowerStarts } from '../../lower.ts';
 import { StdLowering } from '../../tables/std/std-lowering.ts';
 
 /** The entry of `program`'s `main`; throws when it doesn't compile. */
@@ -39,6 +39,8 @@ const writingOptional = [
 it('leaves a type with a codec of its own no derived one', () => {
   // Over a std lowering of its own, so no std instance another program lowered first is taken over.
   const program = stdProgramOf({ main: writingOptional });
-  const lowered = lower(checkProgram(program), entryOf(program), { std: new StdLowering() });
+  const lowered = lowerStarts(checkProgram(program), entryOf(program), undefined, {
+    std: new StdLowering(),
+  }).definition;
   expect(lowered.functions.map(({ name }) => name)).not.toContain('json._toJson<Int>');
 });

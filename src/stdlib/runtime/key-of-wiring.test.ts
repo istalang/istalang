@@ -38,7 +38,7 @@ it('keys a function named from another module, and one held in a constant of a w
   ]);
 });
 
-it('gives a static function no key, and ista code the keys live code has', async () => {
+it('keys a static function, and gives ista code the keys live code has', async () => {
   const main = lines(
     runtimeImport,
     'struct Wire {}',
@@ -51,5 +51,18 @@ it('gives a static function no key, and ista code the keys live code has', async
     '    case Ok(found): found',
     '    case _: []',
   );
-  expect(await programGives(main)).toEqual(['/pkg/main.inc(Int)', null]);
+  expect(await programGives(main)).toEqual(['/pkg/main.inc(Int)', '/pkg/main.Wire.zero(Int)']);
+});
+
+it('keys a static named through a type parameter as the static the instance runs', async () => {
+  const main = lines(
+    runtimeImport,
+    'trait View:',
+    '  fn Self.render(props: Self) -> String',
+    'struct Approval { who: String }',
+    'fn Approval.render(props: Approval) -> String: "hi " + props.who',
+    'live fn draw<V: View>(view: V) -> String?: runtime.keyOf(V.render)',
+    'live async fn main() -> String?: draw(Approval{who: "a"})',
+  );
+  expect(await programGives(main)).toEqual('/pkg/main.Approval.render(/pkg/main.Approval)');
 });

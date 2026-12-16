@@ -29,6 +29,7 @@ import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import type { CheckedBody } from './surface/body/checked-body.ts';
 import type { FunctionCall, Witness } from './surface/calls/resolved-call.ts';
+import type { StartInstance, StartName } from './surface/calls/start-names.ts';
 import type { AnnotationQueries } from './surface/declared/checked-annotation.ts';
 import type { LaidOutField, MetField, VariantMember } from './surface/declared/checked-layout.ts';
 import type { ConstantForm } from './surface/declared/constant-form.ts';
@@ -213,6 +214,11 @@ export interface Checker {
   readonly defaultTypeOf: (parameter: TypeBinder) => Type;
   /** The kind of a function's code (§9.1; types/marks/function-kinds.ts). */
   readonly kindOf: (declaration: FunctionDeclaration) => Type;
+  /**
+   * The instance of a function a host starts by `name` (§17.3), closed as live code's call to it
+   * (rules/boundary/start-instances.ts); or why it starts none.
+   */
+  readonly startInstance: (name: StartName) => StartInstance;
   /**
    * Whether values of `type` may reach a disposable (rules/lifetimes/): what the runtime counts
    * (design.md §9.1).
