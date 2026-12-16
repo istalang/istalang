@@ -35,3 +35,19 @@ tags: [static-overloads, decisions]
 - Why: same root (no one query for "the overloads a declaration is among"); fixing the query once
   covers both.
 - Shows in: plan.md AC4.
+
+## Main's cohesion failure left to its owner
+
+- Question: `src/formatter/layout/lists.ts` has 11 exports on main (10d0fb071, formatter work
+  committed straight to main), so `npm run cohesion` and verify fail on main. Fix it here?
+- Decided: no. The phase was verified with every verify step but cohesion; the failure is
+  reported to the human.
+- Why: unrelated to this task, from formatter work done outside any task, possibly still in
+  progress in another session; touching it risks conflicting with that work.
+- Alternatives: split `lists.ts` here, or encode it in `tsm.json`.
+
+## Discriminator debt routed to the human
+
+- Question: the reviewer filed "three overload discriminators" as debt for the tracker.
+- Decided: settled as the todo proposal recorded above ("Overloads stay keyed by position"); the
+  lead does not edit `docs/work/tracker.md` or `todo.md` on the human's behalf.
