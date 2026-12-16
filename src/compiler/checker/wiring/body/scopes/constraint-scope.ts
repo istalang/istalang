@@ -33,6 +33,7 @@
  *   leaves open what nothing bounds in its type, for the local's uses to decide (Rule 3).
  */
 
+import { type Expression, unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { PostponedMember, ScopeMember } from '../../../contexts/body/scopes.ts';
 import { expectedFunction } from '../../../types/fitting/expected.ts';
 import { Inference } from '../../../types/inference/infer.ts';
@@ -70,6 +71,8 @@ export class ConstraintScope {
   #locals: OpenLocals | undefined;
   #root: Inference | undefined;
   readonly #members: ScopeMember[] = [];
+  /** Each member that is a node, by it, to tell it where it goes (`destine`). */
+  readonly #memberAt = new Map<Expression, ScopeMember>();
   readonly #postponed: PostponedMember[] = [];
   readonly #judged = new Set<PostponedMember>();
   /** What waits for a placeholder to be judged, with what it was judged to be (`whenJudged`). */
@@ -119,7 +122,15 @@ export class ConstraintScope {
   join(member: ScopeMember): Type {
     this.commit(member.inference);
     this.#members.push(member);
+    if (member.node !== undefined) {
+      this.#memberAt.set(member.node, member);
+    }
     return this.#reducedFirst(member.type);
+  }
+
+  /** Tells the member that is `node` the type it goes into (`Scopes.destine`). */
+  destine(node: Expression, destination: Type): void {
+    this.#memberAt.get(unparenthesized(node))?.destined?.(destination);
   }
 
   /** Joins `member`, a placeholder its inference infers, committed to the scope. */

@@ -39,11 +39,12 @@ import { alternativesOf, conditionOf } from '../../types/conditions/condition/in
 import { spelledSorted } from '../../types/conditions/condition/keys.ts';
 import { typesNamedBy } from '../../types/conditions/reading/named-types.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
-import type {
-  MetInstantiation,
-  ProposedInstantiation,
+import {
+  type MetInstantiation,
+  type ProposedInstantiation,
+  sameProposedInstantiation,
 } from '../../types/fitting/met-instantiation.ts';
-import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
+import { sameTraitBound } from '../../types/identity/identity.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
@@ -278,7 +279,7 @@ function instantiationsIn(
     checker.entries.table({
       name: 'proposed instantiations',
       compute: (_key, { type, trait }: Proposing) => instantiationsOf(checker, type, trait),
-      equal: sameItems(sameProposed),
+      equal: sameItems(sameProposedInstantiation),
       // Proposing reaches its own question again through a witness candidate relating into the
       // `any` type proposed for (a requirement on `any(Named)` itself), which proposes nothing
       // more.
@@ -296,13 +297,6 @@ function instantiationsIn(
         proposed.get(`${keys.spelledKey(type)} ${keys.identityOf(trait)}`, { type, trait }),
       ),
   };
-}
-
-/** Whether two instantiations proposed are one. */
-function sameProposed(first: ProposedInstantiation, second: ProposedInstantiation): boolean {
-  return (
-    sameNormalForm(first.self, second.self) && sameTraitBound(first.traitBound, second.traitBound)
-  );
 }
 
 /** Whether two answers of the search are one. */
