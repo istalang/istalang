@@ -5,12 +5,12 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf, programOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { bodyOf } from '../../../syntax/tree/index.ts';
+import { diagnosedMain } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
 import { typeText } from './type-text.ts';
 
@@ -27,7 +27,7 @@ function spelled(written: string, declarations: readonly string[] = []): string 
 
 /** The messages reported for `lines` as module `main.ista`. */
 function messagesOf(lines: readonly string[]): readonly string[] {
-  const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': lines.join('\n') }), 'main.ista');
+  const { diagnostics } = diagnosedMain(lines);
   return diagnostics.map((diagnostic) => diagnostic.message);
 }
 

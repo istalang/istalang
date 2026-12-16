@@ -6,8 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../compile.test-kit.ts';
+import { diagnosedMain } from './check.test-kit.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
 
 const shapes = [
@@ -21,7 +20,7 @@ const shapes = [
 
 /** The message of the diagnostic `code` checking `text` as a module reports first. */
 function messageOf(text: string, code: number): string | undefined {
-  const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': text }), 'main.ista');
+  const { diagnostics } = diagnosedMain(text);
   return diagnostics.find((diagnostic) => diagnostic.code === code)?.message;
 }
 

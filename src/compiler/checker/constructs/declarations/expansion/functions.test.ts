@@ -9,9 +9,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { compileProgram } from '../../../../compile.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
+import { diagnosedMain } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
@@ -68,7 +68,7 @@ describe('endless instantiation', () => {
     fc.assert(
       fc.property(calls, (made) => {
         const { text, lines } = programMaking(made);
-        const { source, diagnostics } = diagnosedAt(stdProgramOf({ main: text }), 'main');
+        const { source, diagnostics } = diagnosedMain(text);
         const reported = diagnostics
           .filter(({ code }) => code === checkerDiagnostics.expandingInstantiation.code)
           .map(({ span }) => lineMapOf(source).positionAt(span.start).line + 1);

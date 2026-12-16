@@ -9,22 +9,15 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { definitionOf, programRunning } from '../../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../../compile.test-kit.ts';
+import { blockUnder } from '../../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import { codesOf } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { checkedMain } from '../../../lookup/lookup.test-kit.ts';
 import { typeText } from '../../text/type-text.ts';
-
-/** The codes of the errors `main` reports. */
-function reportedErrors(main: string): readonly number[] {
-  const { diagnostics } = diagnosedAt(stdProgramOf({ main }), 'main');
-  return diagnostics
-    .filter((diagnostic) => diagnostic.severity === 'error')
-    .map((diagnostic) => diagnostic.code);
-}
 
 const declarations = [
   "import Json from '/std/json'",
@@ -131,25 +124,25 @@ describe('what takes a call’s value, choosing inside its result', () => {
     'fn makeBox<T: Nullable>(x: T) -> Box<T>: Box{value: x}',
     'fn takeBox(b: Box<Int?>) -> Int: 0',
   ].join('\n');
-  const mainOf = (...lines: readonly string[]) =>
+  /** A program running `uses(true)`, whose body is `lines`, after the consumers above. */
+  const usingConsumers = (...lines: readonly string[]) =>
     programRunning(
       undefined,
       'uses(true)',
       consumers,
-      'fn uses(c: Bool) -> Int:',
-      ...lines.map((line) => `  ${line}`),
+      blockUnder('fn uses(c: Bool) -> Int:', lines.join('\n')),
     );
 
   it('is the parameter of a call it is passed to, as much as an expected type', () => {
-    const main = mainOf('takeArr(pair(1, 2))');
+    const main = usingConsumers('takeArr(pair(1, 2))');
     const { functions } = definitionOf(main);
     expect(instantiationsOf('pair', main)).toEqual(['pair<Int?>']);
     expect(functions.some((entry) => entry.name?.includes(' as ') === true)).toBe(false);
-    expect(reportedErrors(mainOf('takeBox(makeBox(1))'))).toEqual([]);
+    expect(codesOf(usingConsumers('takeBox(makeBox(1))'), 'errors')).toEqual([]);
   });
 
   it('leaves a call to convert at the top of its own result, wherever it stands', () => {
-    const main = mainOf(
+    const main = usingConsumers(
       'const b: Int? = if c: id(1) else: id(2)',
       'const t: (Int?, Int?) = (id(3), id(4))',
       'drop (b, t)',
