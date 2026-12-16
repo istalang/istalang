@@ -11,7 +11,7 @@ import { isBelow, isEmpty } from '../../algebra/questions.ts';
 import { universe } from '../../algebra/universe.test-kit.ts';
 import { fittingApart } from '../../fitting/fit/fit.test-kit.ts';
 import { fitOf } from '../../fitting/fit/index.ts';
-import { typeKeys } from '../../identity/type-keys.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import { typeText } from '../../text/type-text.ts';
 import { mustHold } from '../answers.ts';
 import type { Type } from '../index.ts';

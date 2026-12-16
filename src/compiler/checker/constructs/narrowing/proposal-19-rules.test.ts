@@ -5,9 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
-import { decidedWordingsOf } from '../../check.test-kit.ts';
+import { decidedWordingsOf, diagnosedMain } from '../../check.test-kit.ts';
 
 describe('proposal 19 rules beyond the table', () => {
   it('the `else:` hint is textual: the warning says to write else:', () => {
@@ -18,7 +16,7 @@ describe('proposal 19 rules beyond the table', () => {
       '  if s is "draft": pr("D")',
       '  elif s is "sent": pr("S")',
     ].join('\n');
-    const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': f }), 'main.ista');
+    const { diagnostics } = diagnosedMain(f);
     expect(decidedWordingsOf(diagnostics).filter((each) => each !== undefined)).toEqual([
       'elseInstead',
     ]);

@@ -1,17 +1,17 @@
 /**
- * A type's spelled key (checker/types/identity/type-keys.ts) holds everything the type is spelled with, so a
- * result kept by it never answers one spelling with another's (incremental-checking.md §1): every
- * way of writing one type differently — through an alias, an associated type or keys, at another
- * node, with an `any`'s traits or a union's members in another order, or reduced from a type
- * `match` use spelled so — keys apart, while the type's key stays one; and a type resolved from the
- * same nodes by another checker keys alike. A recursive type closed again from one spelling keys
- * alike, so a revision reuses what reads it.
+ * A type's spelled key (checker/types/identity/type-keys/index.ts) holds everything the type is
+ * spelled with, so a result kept by it never answers one spelling with another's
+ * (incremental-checking.md §1): every way of writing one type differently — through an alias, an
+ * associated type or keys, at another node, with an `any`'s traits or a union's members in another
+ * order, or reduced from a type `match` use spelled so — keys apart, while the type's key stays
+ * one; and a type resolved from the same nodes by another checker keys alike. A recursive type
+ * closed again from one spelling keys alike, so a revision reuses what reads it.
  */
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
 import { checkedApart } from '../../src/compiler/checker/check.test-kit.ts';
-import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys.ts';
+import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import {
   sameNormalFormSpelled,
   unaliased,
@@ -131,6 +131,30 @@ describe('a spelled key of a type written through nested aliases', () => {
 
   it("grows with its distinct parts, though each alias's argument is in its expansion too", () => {
     expect(keyLength(20)).toBeLessThan(3 * keyLength(10));
+  });
+});
+
+describe('a spelled key of a deep type written without repeats', () => {
+  /** The spelled key lengths of `depth` structs nested in each other, outermost first. */
+  const levelKeyLengths = (depth: number): readonly number[] => {
+    const written = `${'B<'.repeat(depth)}Int${'>'.repeat(depth)}`;
+    const { types } = resolveWrittenTypes([written], ['struct B<T> { v: T }']);
+    const lengths: number[] = [];
+    let [type] = types;
+    while (type !== undefined) {
+      lengths.push(typeKeys.spelledKey(type).length);
+      [type] = type.kind === 'nominal' ? type.arguments : [];
+    }
+    return lengths;
+  };
+
+  it('grows with its depth, each level nested in it keyed by what that level holds', () => {
+    const lengths = levelKeyLengths(160);
+    const [halfAsDeep = 0] = levelKeyLengths(80);
+    expect(lengths[0]).toBeLessThan(3 * halfAsDeep);
+    expect(
+      lengths.every((length, level) => level === 0 || length < (lengths[level - 1] ?? 0)),
+    ).toBe(true);
   });
 });
 

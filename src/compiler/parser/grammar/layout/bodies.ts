@@ -198,7 +198,10 @@ function spanOfItems(parser: Parser, items: Items<SyntaxNode>): AnchoredSpan {
     return parser.anchor({ start: at, end: at });
   }
   const { start } = parser.textSpanOf(first.span);
-  const end = Math.max(parser.textSpanOf(parser.wholeSpanOf(last)).end, parser.cursor.previousEnd);
+  const end = Math.max(
+    parser.textSpanOf(parser.bodies.wholeSpanOf(last)).end,
+    parser.cursor.previousEnd,
+  );
   return parser.anchor({ start, end });
 }
 

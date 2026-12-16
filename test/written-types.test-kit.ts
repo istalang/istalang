@@ -8,7 +8,7 @@ import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { codesOf } from '../src/compiler/checker/check.test-kit.ts';
 import { type Checker, checkProgram } from '../src/compiler/checker/check.ts';
 import { sameNormalForm } from '../src/compiler/checker/types/identity/identity.ts';
-import { typeKeys } from '../src/compiler/checker/types/identity/type-keys.ts';
+import { typeKeys } from '../src/compiler/checker/types/identity/type-keys/index.ts';
 import { typeText } from '../src/compiler/checker/types/text/type-text.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
@@ -71,11 +71,11 @@ export function compareWrittenTypes(
   const same = a !== undefined && b !== undefined && sameNormalForm(a, b);
   const sameKey = a !== undefined && b !== undefined && typeKeys.typeKey(a) === typeKeys.typeKey(b);
   // Each assigns in a binding, not a result: a function parameter given back would need `esc`.
-  const assignCodes = codesOf(
+  const assignCodes = codesOf([
     ...declarations,
     `fn _forward(x: ${first}): { const y: ${second} = x; _ = y }`,
     `fn _backward(x: ${second}): { const y: ${first} = x; _ = y }`,
-  );
+  ]);
   return { syntaxErrors, same, sameKey, assignCodes };
 }
 

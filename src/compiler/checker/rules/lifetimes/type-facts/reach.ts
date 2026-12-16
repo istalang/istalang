@@ -18,7 +18,7 @@
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { anyTypesIn, computedTypesIn, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
 import { foldValue, heldView, type ValueFold } from '../../../types/properties/value-walk.ts';

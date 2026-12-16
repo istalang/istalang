@@ -7,7 +7,8 @@
  *   part leading to a union and a part leading to its one member's class read alike: a union whose
  *   members turn out one class is that class, however the graph was written.
  * - A term's signature is its own structure spelled with each part's set of classes, as its key
- *   spells it (type-keys.ts): an `any` type's constraints, a set, in one order however written.
+ *   spells it (type-keys/index.ts): an `any` type's constraints, a set, in one order however
+ *   written.
  */
 
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';

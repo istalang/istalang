@@ -24,6 +24,8 @@ import type { Program } from '../../../../compiler/program/program.ts';
 import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder, parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
+import { entryBracesKindOf } from '../../../../compiler/syntax/types/conditions.ts';
+import { structTypeFieldOf } from '../../../../compiler/syntax/types/structs.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
@@ -68,9 +70,33 @@ const keyedReadNames = new Set(
 );
 
 /**
+ * The names anonymous struct types give their fields, over the corpus: such a type fits a struct by
+ * its fields' names alone (§5.2), so renaming the struct's field leaves the type's behind, and a
+ * value of the struct stops fitting it. Renaming leaves them, as TypeScript does (rename.test.ts).
+ */
+const structTypeFieldNames = new Set(
+  [...corpusProgram.modules.values()].flatMap(({ tree }) =>
+    nodesUnder(tree, tree.root).flatMap((node) => {
+      const field =
+        node.kind === 'FieldEntry' && entryBracesKindOf(tree, node) === 'structType'
+          ? structTypeFieldOf(node)
+          : undefined;
+      return field === undefined ? [] : [field.name.text];
+    }),
+  ),
+);
+
+/** Whether `declaring` is a declared field an anonymous struct type matches by shape alone. */
+function matchedByShape({ module, name }: NamePlace): boolean {
+  const holder = parentOf(programModule(corpusProgram, module).tree, name);
+  return holder?.kind === 'DeclaredField' && structTypeFieldNames.has(spelledName(name));
+}
+
+/**
  * Every name of the corpus project's modules that check clean and declares what it may rename. In
  * a module with errors, a name meant for a declaration may not resolve to it, so renaming the
- * declaration leaves it, and its diagnostic, behind.
+ * declaration leaves it, and its diagnostic, behind. A field an anonymous struct type matches by
+ * shape alone is left out too (`matchedByShape`).
  */
 const renamable: readonly NamePlace[] = [...corpusProgram.modules].flatMap(([module, { tree }]) =>
   isStdModule(corpusProgram, module) ||
@@ -80,7 +106,11 @@ const renamable: readonly NamePlace[] = [...corpusProgram.modules].flatMap(([mod
         const renaming = renamingAt(corpusProgram, module, spanIn(tree, name.span).start);
         const use = { module, name };
         const declares = renaming?.kind === 'renamable' && isSamePlace(renaming.target.at, use);
-        return declares && !keyedReadNames.has(`${module} ${spelledName(name)}`) ? [use] : [];
+        return declares &&
+          !keyedReadNames.has(`${module} ${spelledName(name)}`) &&
+          !matchedByShape(use)
+          ? [use]
+          : [];
       }),
 );
 

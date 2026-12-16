@@ -22,7 +22,7 @@ import {
 } from '../../../../types/conditions/condition/index.ts';
 import { implies } from '../../../../types/conditions/implication.ts';
 import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
-import { typesNamedBy } from '../../../../types/conditions/reading/guarantees.ts';
+import { typesNamedBy } from '../../../../types/conditions/reading/named-types.ts';
 import { mentionsError, openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { rootImplying } from '../../../../types/traits/conditions/implying.ts';

@@ -16,7 +16,7 @@ import type {
 import { nameDeclaredBy } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
-import { typeKeys } from '../identity/type-keys.ts';
+import { typeKeys } from '../identity/type-keys/index.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
 import { isMatchAlias } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';

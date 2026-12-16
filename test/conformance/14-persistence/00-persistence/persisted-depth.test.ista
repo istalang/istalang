@@ -1,4 +1,3 @@
-#@ modes: -crashEveryAwait (B801's case passes there, though marked failing)
 # A persisted value nests at most 256 levels (§14), held across a commit or as an instance's
 # outcome: a segment that would commit a deeper one panics instead, its instance ending with that
 # panic for whoever waits on it.
@@ -47,10 +46,7 @@ ista async fn tooDeepOutcome():
 fn suite() -> Array<Test>: [
   test("a value nesting 256 levels is held across a commit", deepestHeld)
   test("a commit holding a value nesting deeper than 256 levels panics", tooDeepHeld)
-  failing(
-    "B801: the panic is reported unheard once the test waits again"
-    test("a panic at a commit holding a too-deep value is heard by the instance awaiting it", tooDeepHeldThenWaits)
-  )
+  test("a panic at a commit holding a too-deep value is heard by the instance awaiting it", tooDeepHeldThenWaits)
   failing(
     "B800: an outcome nesting 256 levels is counted as 512"
     test("an instance may end with a value nesting 256 levels", deepestOutcome)

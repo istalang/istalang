@@ -10,15 +10,13 @@
 
 import { describe, expect, it } from 'vitest';
 import { textOf } from '../../../../foundation/text/span.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
+import { diagnosedMain } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 /** Each diagnostic of `text`: its code, the source under its span, and its witnesses if any. */
 function observed(text: string): readonly string[] {
-  const program = stdProgramOf({ 'main.ista': text });
-  const { source, diagnostics } = diagnosedAt(program, 'main.ista');
+  const { source, diagnostics } = diagnosedMain(text);
   return diagnostics.map((diagnostic) => {
     const { code, span } = diagnostic;
     const witnesses = checkerDiagnostics.nonExhaustiveMatch.argumentsOf(diagnostic)?.[0];

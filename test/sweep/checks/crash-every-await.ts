@@ -21,22 +21,23 @@
 
 import fc from 'fast-check';
 import { expect } from 'vitest';
-import { reachedFromStarts } from '../../../src/definition/analysis/reached.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
 import { compiledInProcess } from '../../../src/runtime/run/compiled/in-process.ts';
 import type { CompiledProgram } from '../../../src/runtime/run/compiled/instantiation.ts';
-import { outcomesOf, reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
-import { observeCompiled } from '../../golden/pipeline/index.ts';
+import { reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
 import {
   conformanceSuitesGroup,
   type ProgramSubject,
   type SuiteSubject,
 } from '../../golden/subjects.ts';
+import { outcomesOf } from '../../main-runs.test-kit.ts';
 import {
   type Check,
   compiledOf,
   observedOf,
+  observedWith,
+  reachedOf,
   type Skipped,
   type Swept,
   suiteCompiledOf,
@@ -88,28 +89,22 @@ function shuffledBuild(definition: Definition, count: number): CompiledProgram {
 
 /** Whether the check skips `subject`'s run: one reaching no code that `commits`. */
 function skipsRun(subject: ProgramSubject): boolean {
-  const { definition, start } = compiledOf(subject);
-  // Its own start in a batch's Definition; every start of one compiled for it alone.
-  const keys = start.key === undefined ? definition.starts.map(({ key }) => key) : [start.key];
-  return !commits(definition, reachedFromStarts(definition, keys).functions);
+  return !commits(compiledOf(subject).definition, reachedOf(subject));
 }
 
 async function readBacksAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   const skipped = skipsRun(subject);
-  const { definition, start } = compiledOf(subject);
   let readBacks = 0;
-  const crashing = await observeCompiled(
-    definition,
-    subject,
-    { ...start, crashEveryAwait: true },
-    {
+  const crashing = await observedWith(subject, {
+    start: { crashEveryAwait: true },
+    observing: {
       readBack: (built) => {
         readBacks += 1;
         return shuffledBuild(built, readBacks);
       },
       holderTestMode: { audits: true },
     },
-  );
+  });
   if (skipped) {
     // What the predicate skips, the mode couldn't observe: a run committing nothing reads nothing
     // back, which costs a run of no commits to show.

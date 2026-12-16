@@ -4,13 +4,18 @@
  * few parameters to use, and the types a function's parameters are checked as.
  */
 
-import { reportedIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
+import {
+  type CodeSelection,
+  codesIn,
+  reportedIn,
+} from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { type Diagnostic, isError } from '../../foundation/diagnostics/diagnostic.ts';
 import type { Persistence } from '../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../compile.test-kit.ts';
+import type { ModuleDiagnostics } from '../compile.ts';
 import { blockUnder } from '../parser/parse.test-kit.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { idOf } from '../program/program.test-kit.ts';
@@ -34,9 +39,15 @@ export function reported(text: string, others: Readonly<Record<string, string>> 
   return reportedAt('main.ista', { 'main.ista': text, ...others });
 }
 
-/** The codes reported for `lines`, joined, as module `main.ista` beside the std modules, in order. */
-export function codesOf(...lines: readonly string[]): readonly number[] {
-  return reported(lines.join('\n')).codes;
+/**
+ * The codes reported for `text` (lines joined) as module `main.ista` beside the std modules, as
+ * `selection` keeps them: every one in order unless asked otherwise.
+ */
+export function codesOf(
+  text: string | readonly string[],
+  selection: CodeSelection = 'all',
+): readonly number[] {
+  return codesIn(diagnosedMain(text).diagnostics, selection);
 }
 
 /** The codes `lines`, joined, report as module `main.ista` beside the std modules, and their messages. */
@@ -48,23 +59,22 @@ export function reportedMessages(...lines: readonly string[]) {
   };
 }
 
-/** The error codes reported for `text` as module `main.ista`: what stops a program from compiling. */
-export function errorCodesOf(text: string): readonly number[] {
-  return diagnosedMain(text)
-    .diagnostics.filter(isError)
-    .map(({ code }) => code);
-}
-
 /** What each diagnostic reported for `text` as module `main.ista` names beside its span, as text. */
 export function relatedReported(text: string): readonly (readonly string[])[] {
   const { source, diagnostics } = diagnosedMain(text);
   return diagnostics.map(({ related = [] }) => related.map(({ span }) => textOf(source, span)));
 }
 
-/** `text` as module `main.ista`, checked after the std: its source and diagnostics. */
-function diagnosedMain(text: string) {
-  const program = stdProgramOf({ 'main.ista': text });
-  return diagnosedAt(program, 'main.ista');
+/**
+ * `text` (lines joined) as module `main.ista`, checked after the std, `others` beside it: its source
+ * and diagnostics.
+ */
+export function diagnosedMain(
+  text: string | readonly string[],
+  others: Readonly<Record<string, string>> = {},
+): ModuleDiagnostics {
+  const main = typeof text === 'string' ? text : text.join('\n');
+  return diagnosedAt(stdProgramOf({ 'main.ista': main, ...others }), 'main.ista');
 }
 
 /** How each of `diagnostics` that warns of a decided test (5421) is worded; undefined for others. */
@@ -84,11 +94,6 @@ export function decidedValuesOf(
   return decidedWordingsOf(diagnostics).map((wording) =>
     wording === undefined ? undefined : wording !== 'alwaysFalse',
   );
-}
-
-/** The codes `text` reports as module `main.ista`, each once, in order. */
-export function distinctCodesOf(text: string): readonly number[] {
-  return [...new Set(codesOf(text))].sort((left, right) => left - right);
 }
 
 /** Everything reported for module `key` of `files`, beside the std modules. */

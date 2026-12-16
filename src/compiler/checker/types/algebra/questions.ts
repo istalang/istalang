@@ -15,7 +15,7 @@
 
 import type { TableOptions } from '../../../../foundation/structures/memo/entries/entry.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import { typeKeys } from '../identity/type-keys.ts';
+import { typeKeys } from '../identity/type-keys/index.ts';
 import {
   type Answer,
   everyAnswer,

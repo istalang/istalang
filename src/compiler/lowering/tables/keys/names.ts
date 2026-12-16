@@ -6,10 +6,10 @@
  * - Names are labels for traces, identifying nothing: a declared type's entry is named by its
  *   declaration, with its type arguments beside it, and a function instance's name spells its type
  *   arguments by their table keys (instances/index.ts); definition.md, "Names", has the rule.
- * - A type's table key is its key (types/identity/type-keys.ts) with each identity spelled by its
- *   qualified name in place of a number, from the same structural walk: canonical, injective over
- *   keys, and a function of the type alone, never of an alias it was written through or of what
- *   else the program declares (§4.6), so it is persisted. A union orders its variants by their
+ * - A type's table key is its key (types/identity/type-keys/index.ts) with each identity spelled by
+ *   its qualified name in place of a number, from the same structural walk: canonical, injective
+ *   over keys, and a function of the type alone, never of an alias it was written through or of
+ *   what else the program declares (§4.6), so it is persisted. A union orders its variants by their
  *   members' table keys and names each by one, and an entry a declaration doesn't name is named by
  *   its own (type-table/index.ts).
  * - Extern keys spell types their own way, stored (extern-keys.ts).
@@ -20,7 +20,7 @@
 import { qualifiedName } from '../../../../foundation/language/well-known/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { IdentitySpelling } from '../../../checker/types/identity/type-keys.ts';
+import type { IdentitySpelling } from '../../../checker/types/identity/type-keys/structure.ts';
 import type { NominalDeclaration, Type } from '../../../checker/types/type/index.ts';
 import { isTrait, type Trait, traitNameOf } from '../../../checker/types/type/traits/trait.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
