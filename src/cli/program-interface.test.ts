@@ -94,7 +94,6 @@ describe('what an interface tells a host', () => {
     expect(written).toMatchObject({
       packages: {},
       starts: [
-        { key: '/pkg/main.reject(Int)', calls: [] },
         {
           key: '/pkg/main.approve(Int)',
           mark: null,
@@ -104,6 +103,7 @@ describe('what an interface tells a host', () => {
           location: '/pkg/main:18:4',
           calls: ['/pkg/main.approver', '/pkg/main.store(String, Int)'],
         },
+        { key: '/pkg/main.reject(Int)', calls: [] },
       ],
     });
   });

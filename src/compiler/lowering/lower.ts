@@ -67,7 +67,7 @@ import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
 import { qualifiedNameOf } from './tables/keys/names.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
-import { DefinitionTables } from './tables/tables.ts';
+import { DefinitionTables, type ListedStart } from './tables/tables.ts';
 
 /**
  * What a caller may choose of a lowering: the std lowering to take entries over from, the
@@ -151,11 +151,11 @@ function lowerProgram<Prepared>(
 ): LoweredProgram<Prepared> {
   const tables = tablesOf(checker, false, options);
   const lowering = { checker, tables };
-  const started =
+  const mainStart =
     main === undefined
       ? undefined
       : startableOf(lowering, { kind: 'instance', instance: rootInstance(checker, main) });
-  if (main !== undefined && started === undefined) {
+  if (main !== undefined && mainStart === undefined) {
     unreachable("'main' can't be started; the checker should have said why.");
   }
   const every = startables(lowering);
@@ -165,23 +165,14 @@ function lowerProgram<Prepared>(
   }));
   const { starts, prepared } = prepare(lowering);
   const wanted = [
-    ...(named === undefined
-      ? every
-      : inStartOrder(
-          every,
-          named.flatMap(({ startables: each }) => each),
-        )),
+    ...(named === undefined ? every : named.flatMap(({ startables: each }) => each)),
     ...starts,
   ];
-  const listed = withoutRepeats(wanted);
   const mainKey =
-    started !== undefined && listed.some(({ key }) => key === started.key)
-      ? listStart(lowering, started)
+    mainStart !== undefined && wanted.some(({ key }) => key === mainStart.key)
+      ? mainStart.key
       : undefined;
-  for (const startable of listed) {
-    listStart(lowering, startable);
-  }
-  const jobServer = lowerReached(checker, tables);
+  const jobServer = lowerFromStarts(lowering, wanted);
   const definition = tables.finish({
     kind: 'program',
     ...(mainKey === undefined ? {} : { main: mainKey }),
@@ -190,27 +181,38 @@ function lowerProgram<Prepared>(
   const unnamed = (named ?? []).flatMap(({ text, startables: each, reasons }) =>
     each.length === 0 ? [{ text, reasons }] : [],
   );
-  return { definition, unnamed, clashes: clashesIn(checker, wanted), listed, prepared };
+  const listed = tables.listedStarts();
+  return {
+    definition,
+    unnamed,
+    clashes: clashesIn(checker, listed),
+    listed: listed.map(({ started }) => startableListed(lowering, started)),
+    prepared,
+  };
 }
 
 /** Nothing added to a program's lowering. */
 const preparingNothing: Preparing<undefined> = () => ({ starts: [], prepared: undefined });
 
-/** `named` in the order of `every` start of a whole build, the instances only names give last. */
-function inStartOrder(
-  every: readonly Startable[],
-  named: readonly Startable[],
-): readonly Startable[] {
-  const order = new Map(every.map(({ key }, index) => [key, index]));
-  const at = ({ key }: Startable) => order.get(key) ?? every.length;
-  return named.toSorted((first, second) => at(first) - at(second));
+/** What a program's start listed as `started` is to a host; a program's starts are functions'. */
+function startableListed(lowering: Lowering, started: ListedStart['started']): Startable {
+  return started.kind === 'start'
+    ? (startableOf(lowering, started.target) ??
+        unreachable('A start was listed for what no host can start.'))
+    : unreachable("A program's starts are functions' alone.");
 }
 
-/** The keys of `wanted` naming starts of different declarations. */
-function clashesIn(checker: Checker, wanted: readonly Startable[]): readonly StartClash[] {
-  const byKey = Map.groupBy(wanted, ({ key }) => key);
+/** The keys of `listed` naming starts of different declarations. */
+function clashesIn(checker: Checker, listed: readonly ListedStart[]): readonly StartClash[] {
+  const byKey = Map.groupBy(listed, ({ row }) => row.key);
   return [...byKey].flatMap(([key, each]) => {
-    const declarations = new Set(each.map(({ target }) => startDeclarationOf(target)));
+    const declarations = new Set(
+      each.map(({ started }) =>
+        started.kind === 'start'
+          ? startDeclarationOf(started.target)
+          : unreachable("A program's starts are functions' alone."),
+      ),
+    );
     return declarations.size < 2
       ? []
       : [
@@ -222,11 +224,6 @@ function clashesIn(checker: Checker, wanted: readonly Startable[]): readonly Sta
           },
         ];
   });
-}
-
-/** `listed` once each, by key, in their first order. */
-function withoutRepeats(listed: readonly Startable[]): readonly Startable[] {
-  return [...new Map(listed.map((startable) => [startable.key, startable])).values()];
 }
 
 /** What a program's interface asks of it: its roots, and the constants exported by name. */
@@ -341,9 +338,6 @@ export function lowerTests(
 ): Definition {
   const tables = tablesOf(checker, true, options);
   const lowering = { checker, tables };
-  for (const startable of startables(lowering)) {
-    listStart(lowering, startable);
-  }
   const indexOf = (declaration: FunctionDeclaration) =>
     tables.index({ kind: 'instance', instance: rootInstance(checker, declaration) });
   const runner = (name: string) =>
@@ -355,8 +349,23 @@ export function lowerTests(
     run: indexOf(runner(testingFunctions.run)),
     suites: suites.map(({ title, declaration }) => ({ title, function: indexOf(declaration) })),
   } as const;
-  lowerReached(checker, tables);
+  lowerFromStarts(lowering, startables(lowering));
   return tables.finish(purpose);
+}
+
+/**
+ * Lists `starts`, then lowers everything reached from them and from what was asked for before: the
+ * one way every build lowers, so a rule of what a build starts holds in each; the job server's
+ * index (`lowerReached`).
+ */
+function lowerFromStarts(
+  lowering: { readonly checker: Checker; readonly tables: DefinitionTables },
+  starts: readonly Startable[],
+): FunctionId | undefined {
+  for (const startable of starts) {
+    listStart(lowering, startable);
+  }
+  return lowerReached(lowering.checker, lowering.tables);
 }
 
 /**

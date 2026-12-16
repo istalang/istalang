@@ -27,7 +27,10 @@ import { isStartable, type StartShape } from '../../../../foundation/language/st
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import type { Persistence } from '../../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
+import {
+  instanceOf,
+  substitutionOf,
+} from '../../../checker/surface/calls/witness-closing/index.ts';
 import { type ConstantCode, lambdaRunBy } from '../../../checker/surface/declared/constant-form.ts';
 import { noSubstitution, substitute } from '../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
@@ -107,6 +110,29 @@ export function ownItemsIn(
   return [...program.modules.values()].flatMap(({ isStd, tree }) =>
     isStd === true ? [] : tree.root.items.map((item) => ({ item, tree })),
   );
+}
+
+/**
+ * What a host starts to run `code`, a function value compile time computed: the function it names,
+ * at the instance named, or the lambda of `whole`, the constant whose whole value it is; none for a
+ * lambda that is only part of a value.
+ */
+export function startTargetOf(
+  code: ConstantCode,
+  whole: ConstantDeclaration | undefined,
+): StartTarget | undefined {
+  switch (code.kind) {
+    case 'named':
+      return { kind: 'instance', instance: instanceOf(code.call) };
+    case 'lambda':
+      return whole;
+    case 'converted':
+      return code.value.kind === 'function' ? startTargetOf(code.value.code, whole) : undefined;
+    default: {
+      const unhandled: never = code;
+      return unhandled;
+    }
+  }
 }
 
 /** `target` as a host would start it; undefined when it isn't startable. */
