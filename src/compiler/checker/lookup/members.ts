@@ -33,6 +33,11 @@ import {
 } from '../resolution/choosing/candidates.ts';
 import { candidateSignature } from '../resolution/choosing/choice.ts';
 import { keyedReadType, keyNamesOf } from '../resolution/choosing/members/keyed-indexes.ts';
+import {
+  callClashOf,
+  type NameKinds,
+  readClashOf,
+} from '../resolution/choosing/members/member-clashes.ts';
 import { everyMember } from '../resolution/choosing/members/member-meaning.ts';
 import { selfInference } from '../resolution/choosing/members/receivers.ts';
 import type { LookupQueries, ReadMember, TypeMembers } from '../surface/denotation.ts';
@@ -53,6 +58,7 @@ const noMembers: TypeMembers = {
   keys: [],
   statics: [],
   associatedTypes: [],
+  clashing: { reads: new Set(), calls: new Set() },
 };
 
 /**
@@ -87,11 +93,10 @@ export function accessibleMembers(checker: CheckerContext): LookupQueries['acces
       variants === undefined
         ? fieldMembersOf(checker, type)
         : fieldsSharedBy(checker, type, variants).map(({ member }) => member);
-    return {
+    const named = {
       fields: fields.filter((field) =>
         nameableField(checker, module, field, namedStorage(type, access?.target)),
       ),
-      variants: (type.kind === 'nominal' ? checker.variantsOf(type) : undefined) ?? [],
       methods: uniqueFunctions(callable(methods.met)),
       getters: gettersOf(checker, receiver, callable(getters.met)),
       keys: keyed.flatMap((each) =>
@@ -101,9 +106,43 @@ export function accessibleMembers(checker: CheckerContext): LookupQueries['acces
           type: keyedReadType(checker, each, name),
         })),
       ),
+    };
+    return {
+      ...named,
+      variants: (type.kind === 'nominal' ? checker.variantsOf(type) : undefined) ?? [],
       statics: staticsOf(checker, module, type),
       associatedTypes: associatedDeclarationsOn(checker, type),
+      clashing: clashingNames(named),
     };
+  };
+}
+
+/**
+ * The names a read, or a call, through the value finds two meanings of among what it has, as a use
+ * of each is judged (member-clashes.ts).
+ */
+function clashingNames({
+  fields,
+  methods,
+  getters,
+  keys,
+}: Pick<TypeMembers, 'fields' | 'methods' | 'getters' | 'keys'>): TypeMembers['clashing'] {
+  const namedIn = (members: readonly { readonly name: string }[]) =>
+    new Set(members.map(({ name }) => name));
+  const field = namedIn(fields);
+  const method = namedIn(methods);
+  const getter = namedIn(getters);
+  const keyed = namedIn(keys);
+  const kindsOf = (name: string): NameKinds => ({
+    field: field.has(name),
+    getter: getter.has(name),
+    method: method.has(name),
+    keyed: keyed.has(name),
+  });
+  const names = [...new Set([...field, ...method, ...getter, ...keyed])];
+  return {
+    reads: new Set(names.filter((name) => readClashOf(kindsOf(name)) !== undefined)),
+    calls: new Set(names.filter((name) => callClashOf(kindsOf(name)) !== undefined)),
   };
 }
 

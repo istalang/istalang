@@ -252,14 +252,29 @@ function valueMembers(
   );
 }
 
-/** The fields, reads and methods of a value's `members`, as candidates. */
-function membersOffered({ fields, getters, keys, methods }: TypeMembers): readonly Candidate[] {
+/**
+ * The fields, reads and methods of a value's `members`, as candidates: none a read, or a call, of
+ * finds two meanings, which any use of reports (§5.2).
+ */
+function membersOffered({
+  fields,
+  getters,
+  keys,
+  methods,
+  clashing,
+}: TypeMembers): readonly Candidate[] {
+  const readable = ({ name }: { readonly name: string }) => !clashing.reads.has(name);
   return [
-    ...fields.map((field): Candidate => ({ name: field.name, subject: { kind: 'field', field } })),
-    ...[...new Map([...getters, ...keys].map((read) => [read.name, read])).values()].map(
-      (read): Candidate => ({ name: read.name, subject: { kind: 'read', read } }),
+    ...fields
+      .filter(readable)
+      .map((field): Candidate => ({ name: field.name, subject: { kind: 'field', field } })),
+    ...[...new Map([...getters, ...keys].map((read) => [read.name, read])).values()]
+      .filter(readable)
+      .map((read): Candidate => ({ name: read.name, subject: { kind: 'read', read } })),
+    ...functionsThrough(
+      'value',
+      methods.filter(({ name }) => !clashing.calls.has(name)),
     ),
-    ...functionsThrough('value', methods),
   ];
 }
 
