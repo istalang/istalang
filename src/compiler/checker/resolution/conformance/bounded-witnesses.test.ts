@@ -5,8 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
+import { diagnosedMain } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 // A witness is chosen between the overloads a call chooses between: a candidate whose found
@@ -21,7 +20,7 @@ describe('a witness among bounded overloads', () => {
       'fn take<T: Need>(v: T) -> Int: 0',
       'fn f(s: S) -> Int: take(s)',
     ].join('\n');
-    const { diagnostics } = diagnosedAt(stdProgramOf({ main }), 'main');
+    const { diagnostics } = diagnosedMain(main);
     expect(diagnostics.map(({ code, message }) => [code, message])).toEqual([
       [
         checkerDiagnostics.notConforming.code,

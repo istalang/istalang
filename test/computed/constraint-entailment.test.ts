@@ -27,11 +27,11 @@ const traits = [
 
 /** The diagnostics of passing a value meeting `given` where `needed` is expected. */
 function passing(given: string, needed: string): readonly number[] {
-  return codesOf(
+  return codesOf([
     ...traits,
     `fn needs<S: ${needed}>(s: S): ()`,
     `fn gives<S: ${given}>(s: S): needs(s)`,
-  );
+  ]);
 }
 
 describe('a struct constraint implied by another', () => {
@@ -79,11 +79,11 @@ const valueArbitrary = fc.subarray(['a', 'b', 'c']).chain((names) =>
 
 /** Whether the struct `value` meets the struct constraint `constraint`. */
 function meets(constraint: string, value: string): boolean {
-  const codes = codesOf(
+  const codes = codesOf([
     ...traits,
     `fn takes<S: ${constraint}>(s: S): ()`,
     `fn f(): takes(${value})`,
-  );
+  ]);
   return codes.length === 0;
 }
 

@@ -8,9 +8,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
-import { errorCodesOf } from '../../check.test-kit.ts';
+import { codesOf, diagnosedMain } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 /** Arguments of different types, some fitting each other only by the implicit wrap (§4.1). */
@@ -18,12 +16,13 @@ const argumentTexts = ['1', 'maybe', '2', '"x"', 'none'];
 
 /** The errors a call of `same` with `argumentsText` reports. */
 function errorsOfSame(argumentsText: readonly string[]): readonly number[] {
-  return errorCodesOf(
+  return codesOf(
     programRunning(
       undefined,
       ['const maybe = 3 as Int?', `const result = same(${argumentsText.join(', ')})`].join('\n'),
       'fn same<T>(a: T, b: T, c: T) -> T: a',
     ),
+    'errors',
   );
 }
 
@@ -66,9 +65,9 @@ describe('a type found where a value must have it exactly', () => {
         '  let g = fn(a: Int) -> (Int, String): (1, "a")',
         `  return ap(&g, ${value})`,
       ].join('\n');
-      expect(
-        diagnosedAt(stdProgramOf({ main }), 'main').diagnostics.map((d) => [d.code, d.message]),
-      ).toEqual([[code, message]]);
+      expect(diagnosedMain(main).diagnostics.map((d) => [d.code, d.message])).toEqual([
+        [code, message],
+      ]);
     },
   );
 });
@@ -93,7 +92,7 @@ describe('member parameters (§8.1)', () => {
       'fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Table<R>, field: K, value: R[K]) -> Int: 0',
       use,
     ].join('\n');
-    const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': keyed }), 'main.ista');
+    const { diagnostics } = diagnosedMain(keyed);
     expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([message]);
   });
 });

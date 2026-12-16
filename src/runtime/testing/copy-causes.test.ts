@@ -7,13 +7,9 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { testDefinitionOf } from '../../../test/main-runs.test-kit.ts';
 import type { Definition } from '../../definition/tables/index.ts';
-import {
-  outcomesOf,
-  reportsOfDefinition,
-  testDefinitionOf,
-  testModule,
-} from './testing.test-kit.ts';
+import { outcomesOf, reportsOfDefinition, testModule } from './testing.test-kit.ts';
 
 /** The tests of a module whose one test runs `body`, each line of it indented as a statement. */
 function sharing(body: string): Definition {

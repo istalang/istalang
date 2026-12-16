@@ -6,13 +6,12 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
+import { diagnosedMain } from '../../check.test-kit.ts';
 
 /** The messages checking `source` as `main.ista` reports. */
 function messagesOf(...source: readonly string[]): readonly string[] {
-  const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': lines(...source) }), 'main.ista');
+  const { diagnostics } = diagnosedMain(lines(...source));
   return diagnostics.map(({ message }) => message);
 }
 

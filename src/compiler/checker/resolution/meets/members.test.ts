@@ -8,7 +8,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { distinctCodesOf } from '../../check.test-kit.ts';
+import { codesOf } from '../../check.test-kit.ts';
 import type { Asking } from '../../contexts/goals.ts';
 import { UnfoldingPairs } from '../../types/identity/unfolding-pairs.ts';
 import { yesAnswer } from '../../types/type/answers.ts';
@@ -133,14 +133,15 @@ describe('a union subject meeting an `or` in a program', () => {
 
   /** What passing a value of `members` to `f<T: A or B>` reports, `S<i>` meeting both. */
   const passedCodes = (members: readonly string[]) =>
-    distinctCodesOf(
+    codesOf(
       [
         ...declarations,
         ...meetingBoth(members.length),
         'fn f<T: A or B>(t: T) -> Int: 0',
         `fn g(x: ${members.join(' | ')}) -> Int: f(x)`,
         '',
-      ].join('\n'),
+      ],
+      'distinct',
     );
 
   it('meets where every member meets some alternative', () => {

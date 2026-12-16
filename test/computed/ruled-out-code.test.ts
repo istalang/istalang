@@ -62,9 +62,7 @@ describe('the commute law for decided conditions', () => {
           await mainGives('String', body, ...declarations),
         ).split('|');
         expect([generic, byHand]).toEqual([concrete, concrete]);
-        expect(codesOf(...declarations).filter((each) => each !== 5421 && each !== 5009)).toEqual(
-          [],
-        );
+        expect(codesOf(declarations).filter((each) => each !== 5421 && each !== 5009)).toEqual([]);
       }),
       { numRuns: 12 },
     );

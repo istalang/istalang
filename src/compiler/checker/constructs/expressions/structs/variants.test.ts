@@ -13,8 +13,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../../compile.test-kit.ts';
+import { diagnosedMain } from '../../../check.test-kit.ts';
 
 /** A variant of Int fields, the first `required` without a default, maybe ending in a rest. */
 interface GeneratedVariant {
@@ -173,7 +172,7 @@ describe('a bare variant name a type shares (§5.3)', () => {
       '  _ = Cancelled(c)',
       '  0',
     ].join('\n');
-    const { diagnostics } = diagnosedAt(stdProgramOf({ 'main.ista': main }), 'main.ista');
+    const { diagnostics } = diagnosedMain(main);
     expect(diagnostics.map(({ message }) => message)).toEqual([
       "'Cancelled' names a type here, though Outcome.Cancelled and Refund.Cancelled are variants of that name: write 'Outcome.Cancelled' or 'Refund.Cancelled', as a name a variant and a type share is qualified (§5.3).",
     ]);

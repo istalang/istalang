@@ -5,12 +5,26 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { blockUnder } from '../../../../parser/parse.test-kit.ts';
+import { codesOf, reported } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { codesBeside, spansOf } from './conditions.test-kit.ts';
 
 const { literalSettledOnBound, typeMismatch } = checkerDiagnostics;
 
 const declarations = [
+  'trait Named { fn name(self: Self) -> String }',
+  'struct Point { x: Int, y: Int }',
+  'struct Point3 { x: Int, y: Int, z: Int }',
+  'struct Pixel { x: Int, y: Int }',
+  'struct Label { title: String }',
+  'struct Line { a: Point, b: Point }',
+  'struct Link { next: Link? }',
+  'struct Box<T> { v: T }',
+  'struct Gen<A> { a: A, b: A }',
+  'shared struct Lease { id: Int }',
+  'type Status = "draft" | "sent"',
+  'type Pt = Point',
+  'fn name(self: Label) -> String: self.title',
   'struct Item { value: Int }',
   'fn first<T: Int?>(xs: Array<T>) -> T: panic("")',
   'fn tag<T: Status>(s: T) -> Box<T>: panic("")',
@@ -35,37 +49,25 @@ const declarations = [
   'fn px<T: struct { x: Int, y: Int }>(p: T) -> T: p',
 ];
 
-/** `body` as the body of a function `g`, beside the declarations above. */
-const inG = (body: readonly string[]) => [
-  ...declarations,
-  'fn g():',
-  ...body.map((line) => `  ${line}`),
-];
-
-/** The codes `body`, the body of a function `g`, reports beside the declarations above. */
-function codesIn(...body: readonly string[]): readonly number[] {
-  return codesBeside(...inG(body));
-}
-
-/** The text of each span `body`, the body of a function `g`, reports, in order. */
-function spansIn(...body: readonly string[]): readonly string[] {
-  return spansOf(...inG(body));
-}
+/** `body` as the body of a function `g`, after the declarations above. */
+const inG = (...body: readonly string[]) =>
+  [...declarations, blockUnder('fn g():', body.join('\n')), ''].join('\n');
 
 describe('a `within` bound joins inference (Rule 4)', () => {
   it('settles on the bound where the literal’s base is refused', () => {
-    expect(codesIn('const b = tag("draft")', 'const c: Box<Status> = b')).toEqual([
+    expect(codesOf(inG('const b = tag("draft")', 'const c: Box<Status> = b'), 'distinct')).toEqual([
       literalSettledOnBound.code,
     ]);
-    expect(codesIn('const b = tag("draft")', 'const c: Box<"draft"> = b')).toEqual([
-      typeMismatch.code,
-      literalSettledOnBound.code,
-    ]);
+    expect(codesOf(inG('const b = tag("draft")', 'const c: Box<"draft"> = b'), 'distinct')).toEqual(
+      [typeMismatch.code, literalSettledOnBound.code],
+    );
   });
 
   it('hints a member parameter where one literal settles on the union bound', () => {
-    expect(codesIn('tag("draft")')).toEqual([literalSettledOnBound.code]);
-    expect(spansIn('tag("draft")')).toEqual(['"draft"']);
-    expect(codesIn('pick("draft", "draft")')).toEqual([literalSettledOnBound.code]);
+    expect(codesOf(inG('tag("draft")'), 'distinct')).toEqual([literalSettledOnBound.code]);
+    expect(reported(inG('tag("draft")')).spanTexts).toEqual(['"draft"']);
+    expect(codesOf(inG('pick("draft", "draft")'), 'distinct')).toEqual([
+      literalSettledOnBound.code,
+    ]);
   });
 });
