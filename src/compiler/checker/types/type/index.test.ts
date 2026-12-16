@@ -31,6 +31,7 @@ const packDeclaration: TypeBinder = {
   name: { kind: 'Identifier', span, text: 'A' },
   condition: undefined,
   defaultType: undefined,
+  isImplicit: false,
 };
 const pack = { kind: 'parameter', declaration: packDeclaration } as const;
 

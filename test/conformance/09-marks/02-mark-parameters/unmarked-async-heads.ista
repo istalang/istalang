@@ -1,0 +1,36 @@
+#@ outcome: "live 2, ista 2, through the trait 7 and 7, static 5"
+# An unmarked `async fn` with no type parameters is generic over its mark (§9.2): its kind is the
+# calling code's, so one function, its timer included, runs in live and in ista code. A static and
+# a requirement take it too: an unmarked async implementation meets an unmarked async requirement,
+# which generic code of either kind calls through its trait.
+
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+async fn pause(x: Int) -> Int:
+  await time.delay(1ms)
+  x * 2
+
+trait Fetches { async fn fetch(self: Self) -> Int }
+
+struct Stored { n: Int }
+
+async fn fetch(self: Stored) -> Int: await pause(self.n) - 1
+
+K async fn total<F: Fetches, K in Persistence>(f: F) -> Int: await f.fetch()
+
+struct Made { n: Int }
+
+async fn Made.of(n: Int) -> Made: Made{n: await pause(n) + 1}
+
+ista async fn istaRuns() -> String:
+  await runtime.commit()
+  `${await pause(1)}`
+
+ista async fn istaFetches() -> Int: await total(Stored{n: 4})
+
+live async fn main() -> String:
+  const ista = await runtime.run(runtime.id()) istaRuns()
+  const fetched = await runtime.run(runtime.id()) istaFetches()
+  const made = await Made.of(2)
+  `live ${await pause(1)}, ista ${ista}, through the trait ${await total(Stored{n: 4})} and ${fetched}, static ${made.n}`

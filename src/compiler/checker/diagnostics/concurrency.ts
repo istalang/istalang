@@ -83,7 +83,7 @@ export const concurrencyTemplates = {
   unkindedFuture: {
     code: 5612,
     message: () =>
-      `An unmarked 'async fn' has no kind for its future to take; write 'live async fn' or 'ista async fn', or 'K async fn' generic over it (§9.1).`,
+      `An unmarked 'async fn' takes the calling code's kind only as a declared function with no type parameters; here, write 'live async fn' or 'ista async fn', or 'K async fn' with 'K in Persistence' among its type parameters (§9.2).`,
   },
   oneKindOfEither: {
     code: 5613,

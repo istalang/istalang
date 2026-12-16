@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-13
+last_updated: 2026-12-16
 tags: [reuse, syntax, ast, scanner, parser, operators]
 ---
 
@@ -76,6 +76,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 - tell a comparison (`a < b`, `x in c`, `a == b`) from other binaries; a chain of them (`a < b <= c`) is sugar for its links → `Comparison`, `isComparison` (`src/compiler/syntax/expressions/operators/comparisons.ts`)
 - check whether an expression is a place or decompose it into `{ root, steps }` → `isPlace`, `placePath` (`src/compiler/syntax/expressions/access/places.ts`)
 - list valid `TypeBinder`s or declared `fn`s in a module → `typeParametersOf` (`src/compiler/syntax/declarations/binders.ts`), `declaredFunctions` (`src/compiler/syntax/declarations/functions.ts`)
+- read a head as written, the implicit mark parameter an unmarked `async fn` gets left out (printing a head, matching written type arguments) → `writtenTypeParametersOf` (`src/compiler/syntax/declarations/binders.ts`), `writtenMarkOf` (`src/compiler/syntax/declarations/functions.ts`); never test `isImplicit` yourself
 - check for a `self` method, never a variant constructor's field so named → `isMethod` (`src/compiler/syntax/declarations/function-roles.ts`); whether a function is a getter, `fn get name` (§5.2) → `FunctionDeclaration.isGetter`, and the words its head spells before its name, `fn` or `fn get`, for any printer → `functionWords` (`src/compiler/syntax/declarations/functions.ts`); a field default, or a struct declared with fields, shared or not → `hasDefault` (`src/compiler/syntax/declarations/fields.ts`), `isDeclaredStruct` (`src/compiler/syntax/declarations/structs.ts`); a shared struct is its own kind, `SharedStructDeclaration`, never a flag
 - get the function a struct's fields with defaults read as, or a variant's constructor (§5.3) → `fieldsFunctionOf`, `fieldsFunctionsOf`; the variant a constructor builds → `constructedVariant` (`src/compiler/syntax/declarations/field-defaults.ts`)
 - list all functions in a module or test for a fields function → `functionsOf`, `isFieldsFunction`; a function's name as messages and tables spell it, a static's or constructor's with its owner (`Shape.Circle`) → `declaredFunctionName` (`src/compiler/syntax/declarations/field-defaults.ts`)

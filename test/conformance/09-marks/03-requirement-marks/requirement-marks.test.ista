@@ -1,7 +1,8 @@
 # Requirement marks at run (§9.3): a requirement generic over a kind, `K fn produce`, is met for
 # `Ista` by an ista function giving an ista future, which generic ista code calls and awaits; an
-# unmarked requirement is met by an unmarked function, called from code of any mark; and a function
-# generic over its mark meets a requirement as its instantiation does, running in the caller's kind.
+# unmarked requirement is met by an unmarked function, called from code of any mark; a function
+# generic over its mark meets a requirement as its instantiation does, running in the caller's kind;
+# and a requirement generic over its mark, called by generic code of a mark, runs in that code's.
 
 import * as runtime from '/std/runtime'
 import assertEq, Suite, Test, test from '/std/testing'
@@ -28,6 +29,11 @@ struct Twice { n: Int }
 M fn run<M: Persistence = Never>(self: Twice) -> Int: self.n * 2
 ista fn runVia<T: Runner>(x: T) -> Int: x.run()
 
+trait Fetches { K async fn fetch<K in Persistence>(self: Self) -> Int }
+struct Stored { n: Int }
+K async fn fetch<K in Persistence>(self: Stored) -> Int: self.n + 1
+K async fn fetched<F: Fetches, K in Persistence>(f: F) -> Int: await f.fetch()
+
 @Suite{"requirement marks"}
 fn suite() -> Array<Test>: [
   test(
@@ -41,5 +47,9 @@ fn suite() -> Array<Test>: [
   test(
     "a function generic over its mark meets an unmarked requirement in ista code"
     async fn(): assertEq(runVia(Twice{n: 4}), 8)
+  )
+  test(
+    "a requirement generic over its mark runs in the kind of the generic code calling it"
+    async fn(): assertEq(await fetched(Stored{n: 4}), 5)
   )
 ]

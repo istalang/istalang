@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-12
+last_updated: 2026-12-16
 tags: [language, spec]
 ---
 
@@ -93,6 +93,7 @@ fn Duration.zero() -> Duration: ...                    # static function
 ista async fn approve(req: Req) -> String: ...         # commits at every await
 live async fn fetch(u: String) -> String: ...         # waits in memory, never commits
 K async fn retry<K in Persistence, T>(f: Fn<(), Future<T, K>, K>) -> T: ...   # either kind
+async fn pause(d: Duration): ...                       # either kind: the caller's
 
 fn(x): x * 2    fn x: x > 0    fn(msg): { log(msg); save(msg) }   # lambdas
 const fact = fn f(n: Int) -> Int: { ... }             # named lambda: f calls itself

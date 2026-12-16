@@ -16,6 +16,7 @@ import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.t
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import { isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { FunctionFrame } from '../../contexts/body/function-frames.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -31,10 +32,11 @@ import { isWithin } from '../../types/conditions/implication.ts';
 import { kindOfFunction } from '../../types/marks/function-kinds.ts';
 import { holdsBothKinds } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
+import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { kindText } from '../../types/text/kind-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { OpenKey, Type } from '../../types/type/index.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import type { Application } from '../choosing/choice.ts';
 
@@ -50,13 +52,56 @@ function kindOfCall(checker: CheckerContext, call: ResolvedCall): Type {
   );
 }
 
+/** A function code making a call calls, and its kind there. */
+interface ChosenCall {
+  readonly call: ResolvedCall;
+  readonly kind: Type;
+}
+
 /**
- * The calls code making `call` makes whose functions `call` chooses: itself, and the functions among
- * its witnesses (`callsMadeWith`). A requirement among them is a witness of the caller's own
- * constraints, judged as the function its caller's caller chooses for it.
+ * The calls code making `call` makes whose functions `call` chooses, each with its kind: itself,
+ * and the functions among its witnesses (`callsMadeWith`). A requirement among them is a witness of
+ * the caller's own constraints, judged as the function its caller's caller chooses for it.
+ *
+ * A witness of a generic required function is instantiated at the required function's own type
+ * parameters, which each call through the requirement inside the callee decides, within the
+ * callee's kind, and the call rule judges there. So a witness's kind naming one is judged here as
+ * the callee's: `K async fn total<F: Fetches, K in Persistence>` called from ista code chooses a
+ * `fetch` generic over its mark, which runs in `total`'s kind.
  */
-function callsChosenBy(call: ResolvedCall): readonly ResolvedCall[] {
-  return callsMadeWith(call).filter((each) => each === call || each.kind === 'function');
+function callsChosenBy(checker: CheckerContext, call: ResolvedCall): readonly ChosenCall[] {
+  const calleeKind = kindOfCall(checker, call);
+  return callsMadeWith(call).flatMap((each) => {
+    if (each === call) {
+      return [{ call, kind: calleeKind }];
+    }
+    if (each.kind !== 'function') {
+      return [];
+    }
+    const kind = kindOfCall(checker, each);
+    const decidedInside = new Map(
+      openKeysIn(kind)
+        .filter((key) => isRequiredFunctionParameter(checker, key))
+        .map((key) => [key, calleeKind] as const),
+    );
+    return [{ call: each, kind: substitute(kind, decidedInside, checker.typeRules) }];
+  });
+}
+
+/** Whether `key` is a type parameter of a trait's required function, its own, not its trait's. */
+function isRequiredFunctionParameter(
+  checker: Pick<CheckerContext, 'moduleOf' | 'inputs'>,
+  key: OpenKey,
+): boolean {
+  if (key.kind !== 'TypeBinder') {
+    return false;
+  }
+  const tree = checker.inputs.treeOf(checker.moduleOf(key));
+  const declaration = parentOf(tree, key);
+  return (
+    declaration?.kind === 'FunctionDeclaration' &&
+    parentOf(tree, declaration)?.kind === 'TraitDeclaration'
+  );
 }
 
 /**
@@ -91,11 +136,11 @@ function judgeCall(
   instantiation: Pick<FunctionCall, 'typeArguments' | 'witnesses'>,
 ): void {
   const call = callMade(made.application, instantiation);
-  for (const each of callsChosenBy(call)) {
+  for (const { call: each, kind } of callsChosenBy(context.checker, call)) {
     checkCallKind(context, {
       at: made.at,
       frame: made.frame,
-      calleeKind: kindOfCall(context.checker, each),
+      calleeKind: kind,
       callee: `'${declaredFunctionName(each.function)}'`,
     });
     for (const type of instantiatingTypesOf(each)) {
@@ -131,8 +176,7 @@ export function markMaking(
       least = joined;
     }
   };
-  for (const each of callsChosenBy(made.call)) {
-    const calleeKind = kindOfCall(checker, each);
+  for (const { call: each, kind: calleeKind } of callsChosenBy(checker, made.call)) {
     const callee = `'${declaredFunctionName(each.function)}'`;
     allow(calleeKind, (at, mark) =>
       checkerDiagnostics.kindsMeet(at, mark, kindText(calleeKind), callee),
