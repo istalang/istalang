@@ -1,7 +1,7 @@
 /**
  * One home for type identity (§4.2, §5.2): two types are one normal form exactly when their keys
- * are equal (type-keys.ts), so no second, structural notion of sameness can drift from the key
- * every map keyed by type uses. An anonymous struct is the same normal form wherever and in
+ * are equal (type-keys/index.ts), so no second, structural notion of sameness can drift from the
+ * key every map keyed by type uses. An anonymous struct is the same normal form wherever and in
  * whatever order it is written, and an alias is the type it names, because the key says so.
  *
  * What compares by key lives here too: constraints compared one by one, a union's member found by
@@ -14,7 +14,7 @@ import { membersOf, type TraitBound, type Type } from '../type/index.ts';
 import { literalBaseOf } from '../type/literals.ts';
 import { isPrimitive, neverType } from '../type/primitives.ts';
 import { folded } from './folding.ts';
-import { typeKeys } from './type-keys.ts';
+import { typeKeys } from './type-keys/index.ts';
 import { type MemberReading, normalizedMembers } from './union-members.ts';
 
 /**

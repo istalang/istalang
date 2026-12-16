@@ -33,7 +33,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import { unionOf } from '../../algebra/index.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
-import { typeKeys } from '../../identity/type-keys.ts';
+import { typeKeys } from '../../identity/type-keys/index.ts';
 import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
 import { keyName, literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';

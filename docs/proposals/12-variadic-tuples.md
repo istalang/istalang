@@ -433,7 +433,7 @@ instantiation, and TypeScript falls back to overloads.
      literals in position order.
      - `KeysType`'s left-out names become keys, and its base (`union-members.ts`) is `Int` for a
        tuple and `String` for a struct.
-     - `identity/type-keys.ts` spells `bigint` keys itself, since `JSON.stringify` throws on them.
+     - `identity/type-keys/index.ts` spells `bigint` keys itself, since `JSON.stringify` throws on them.
    - `type-rules.ts` reduces a mapping of a tuple's keys to a tuple, and checks a mapping's key
      kind against its brackets.
    - Field passes (checker and lowering) and comprehensions accept tuples. The lowering's

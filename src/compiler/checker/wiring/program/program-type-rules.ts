@@ -44,7 +44,7 @@ import type {
   ProposedInstantiation,
 } from '../../types/fitting/met-instantiation.ts';
 import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
-import { typeKeys } from '../../types/identity/type-keys.ts';
+import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { sameOptionalType } from '../../types/parts/spellings.ts';

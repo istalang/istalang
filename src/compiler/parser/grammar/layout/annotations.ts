@@ -58,7 +58,7 @@ export function attachAnnotations<Item extends SyntaxNode & Annotatable>(
   }
   const annotated = { ...item, span, annotations };
   if (item.kind === 'FunctionDeclaration' && annotated.kind === 'FunctionDeclaration') {
-    parser.moveBody(item, annotated);
+    parser.bodies.move(item, annotated);
   }
   return annotated;
 }

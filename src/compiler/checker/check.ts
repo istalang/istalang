@@ -37,7 +37,7 @@ import type { LookupQueries } from './surface/denotation.ts';
 import type { KeySource, LiteralKey } from './surface/fields/checked-keys.ts';
 import type { Fit } from './types/fitting/fit/index.ts';
 import type { TypedProducer } from './types/fitting/producer.ts';
-import type { TypeKeys } from './types/identity/type-keys.ts';
+import type { TypeKeys } from './types/identity/type-keys/index.ts';
 import type { Substitution } from './types/parts/substitution.ts';
 import type { RestSlot } from './types/type/functions/function-types.ts';
 import type { Passing } from './types/type/functions/passing.ts';

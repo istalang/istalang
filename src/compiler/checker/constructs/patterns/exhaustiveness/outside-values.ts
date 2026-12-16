@@ -17,7 +17,7 @@
  */
 
 import type { Variants } from '../../../contexts/narrowing-facts.ts';
-import { typeKeys } from '../../../types/identity/type-keys.ts';
+import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { laidOutThrough, unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
