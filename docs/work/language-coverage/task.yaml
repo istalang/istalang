@@ -67,5 +67,9 @@ phases:
     worktree: own
   - id: p5
     title: One run path
-    needs: [p3a, p3b, p3c, p3d, p3e, p3f, p3g, p3h, p3i, p4a, p4b, p4c, p4d, p4e]
+    needs: [p3a, p3b, p3c, p3d, p3e, p3f, p3g, p3h, p3i, p4a, p4b, p4c, p4d]
+    worktree: own
+  - id: p6
+    title: Tree upkeep
+    needs: [p4c, p4d]
     worktree: own
