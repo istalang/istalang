@@ -2,7 +2,7 @@
  * the actual producers; after recorded fits run, lowering compares the concrete registers. */
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { type Fit, testedFit } from '../../types/fitting/fit/index.ts';
+import type { Fit } from '../../types/fitting/fit/index.ts';
 import { numericConstruction } from '../../types/fitting/fit/numeric/index.ts';
 import { numericEvidence, type TypedProducer } from '../../types/fitting/producer.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -22,6 +22,16 @@ function directions(left: TypedProducer, right: TypedProducer): readonly Compari
     { side: 'right', producer: right, target: left.type },
     { side: 'left', producer: left, target: right.type },
   ];
+}
+
+/**
+ * `fit` where a test sees through it, as `==` converts a side: undefined for one making a value a
+ * one-element tuple or taking one's element out, since a one-element tuple is a tuple at run time
+ * and no test sees through that conversion (proposal 21, Rule 9): a `(None,)` is never `none`.
+ */
+function testedFit(fit: Fit | undefined): Fit | undefined {
+  const kind = fit?.conversion.kind;
+  return kind === 'tupled' || kind === 'untupled' ? undefined : fit;
 }
 
 /** Prefer fitting the right into the left, including its ordinary subtype or literal-base fit. */

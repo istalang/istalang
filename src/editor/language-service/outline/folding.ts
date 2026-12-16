@@ -22,7 +22,7 @@ import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { extentIn, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
+import { lastIndexAtMost } from '../../../foundation/structures/collections/sorted.ts';
 import { type LineMap, lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { closingBracketsOf, codeTokensOf } from '../reading/tokens.ts';

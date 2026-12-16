@@ -4,7 +4,7 @@
  * holds (depth.ts, `maximumDepth`).
  */
 
-import { pushAll } from '../../foundation/structures/stack.ts';
+import { pushAll } from '../../foundation/structures/collections/stack.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import {
   type CompositeValue,

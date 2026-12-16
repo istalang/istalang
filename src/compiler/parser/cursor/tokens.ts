@@ -1,6 +1,6 @@
 /** Lookahead over the scanned prefix. Both a completed file and a grammar-directed scan keep a
  * flat token list, with an end token for lookahead past the input. */
-import { lastIndexAtMost } from '../../../foundation/structures/sorted.ts';
+import { lastIndexAtMost } from '../../../foundation/structures/collections/sorted.ts';
 import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
 
 export interface Indentation {

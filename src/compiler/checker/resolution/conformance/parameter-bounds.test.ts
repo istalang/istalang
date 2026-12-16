@@ -7,9 +7,11 @@
 import { describe, expect, it } from 'vitest';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { diagnosedAt } from '../../../compile.test-kit.ts';
 import { parameterTypesOf } from '../../check.test-kit.ts';
 import { isFailure } from '../../contexts/goals.ts';
 import { searchSite } from '../../contexts/use-site.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { conditionOf, eitherOf, shapeOf } from '../../types/conditions/condition/index.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
@@ -102,5 +104,25 @@ describe("a type argument's condition, judged through the record", () => {
       failedDeeper,
     );
     expect(found).toBe('endless');
+  });
+});
+
+// A trait asked at a nested position is met by the type standing there, so its shortfall names that
+// type, never the whole argument holding it.
+describe('a trait unmet at a nested position', () => {
+  it('names the type standing where the trait is asked, not the argument holding it', () => {
+    const main = [
+      'trait Named { fn name(self: Self) -> String }',
+      'struct Box<T> { v: T }',
+      'fn f<T: Box<Named>>(t: T) -> Int: 0',
+      'fn g() -> Int: f(Box{v: 1})',
+    ].join('\n');
+    const { diagnostics } = diagnosedAt(stdProgramOf({ main }), 'main');
+    expect(diagnostics.map(({ code, message }) => [code, message])).toEqual([
+      [
+        checkerDiagnostics.notConforming.code,
+        "Int doesn't satisfy Named: it needs 'name' as Named declares it.",
+      ],
+    ]);
   });
 });

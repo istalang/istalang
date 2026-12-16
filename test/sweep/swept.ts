@@ -27,12 +27,7 @@ import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
 import { unreachable } from '../../src/foundation/structures/unreachable.ts';
-import {
-  type Batch,
-  batchOf,
-  type CaseCompiled,
-  type Prepare,
-} from '../conformance/harness/batch.ts';
+import { type Batch, batchOf, type CaseCompiled } from '../conformance/harness/batch.ts';
 import { conformanceFiles } from '../conformance/harness/tree.ts';
 import type { Observation } from '../golden/observation.ts';
 import {
@@ -40,6 +35,7 @@ import {
   compiledAt,
   encodedDefinitionOf,
   observeCompiled,
+  type Prepare,
   suiteDirectory,
 } from '../golden/pipeline/index.ts';
 import {

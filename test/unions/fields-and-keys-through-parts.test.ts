@@ -31,8 +31,14 @@ describe('what completion offers through the parts (bug 2)', () => {
     expect(code).toEqual(['(variable) x: T & Int']);
   });
 
-  it('offers no field of a union, which reads none (§4.2)', () => {
-    const lines = ['struct A { a: Int }', 'struct B { a: Int }', 'fn f(x: A | B) -> Int: x.‸'];
-    expect(completionNamesAt(...lines)).not.toContain('a');
+  it('offers the fields every member of a union names, which read per member, and no other (§4.2)', () => {
+    const lines = [
+      'struct A { a: Int, onlyA: Int }',
+      'struct B { a: Int }',
+      'fn f(x: A | B) -> Int: x.‸',
+    ];
+    const names = completionNamesAt(...lines);
+    expect(names).toContain('a');
+    expect(names).not.toContain('onlyA');
   });
 });

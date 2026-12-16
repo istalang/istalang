@@ -34,7 +34,7 @@
  * crossed in the current region since the mark.
  */
 
-import { withPushed } from '../../../foundation/structures/stack.ts';
+import { withPushed } from '../../../foundation/structures/collections/stack.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
 import {

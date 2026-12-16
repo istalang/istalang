@@ -152,6 +152,8 @@ describe("a host's live resolver", () => {
     );
   });
 
+  // Beside it, a run whose host drops its resolver: once that one has ended, collections have let
+  // go of every dropped resolver, so the held run still waiting is the proof, however few it took.
   it('keeps its run waiting while the host holds only its resolve function', async () => {
     const kept = Promise.withResolvers<HostResolver['resolve']>();
     const run = trackedRun(
@@ -160,8 +162,14 @@ describe("a host's live resolver", () => {
         kept.resolve(resolve);
       }),
     );
+    const dropping = trackedRun(
+      startLive((_name: string, call: HostCall) => {
+        call.resolver();
+      }),
+    );
     const resolve = await kept.promise;
-    await collectWhile(() => run.ended === undefined, 20);
+    await collectWhile(() => dropping.ended === undefined, 100);
+    expect(dropping.ended?.state.kind).toBe('panicked');
     expect(run.ended).toBeUndefined();
     resolve(41n);
     expect((await run.done).state).toMatchObject({ kind: 'finished', outcome: 42n });

@@ -207,6 +207,21 @@ describe('a pattern place', () => {
     expect(labelsAt(...cases, '    case Decision.‸{by}: 1')).not.toContain('Approved');
   });
 
+  it('offers a variant bare only where it selects alone, its generic type where several instances hold it (§11.3)', () => {
+    const opt = ['enum Opt<T>:', '  Has(value: T)', '  Lacks'];
+    const at = (subject: string, pattern: string) =>
+      labelsAt(
+        ...opt,
+        `fn f(o: ${subject}) -> Int:`,
+        '  match o:',
+        `    case ${pattern}`,
+        '    case _: 0',
+      );
+    expect(at('Opt<Int>', 'Ha‸<Int>(v): 1')).toContain('Has');
+    expect(at('Opt<Int> | Opt<String>', 'Ha‸<Int>(v): 1')).not.toContain('Has');
+    expect(at('Opt<Int> | Opt<String>', 'Ha‸')).toEqual(expect.arrayContaining(['Opt']));
+  });
+
   it("reads the type a tuple's element, an array's item or a nested field matches", () => {
     const held = 'struct Held { decision: Decision? }';
     const nested = (subject: string, pattern: string) =>

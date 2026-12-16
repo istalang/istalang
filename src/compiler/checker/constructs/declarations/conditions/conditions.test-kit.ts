@@ -31,11 +31,3 @@ export function codesBeside(...lines: readonly string[]): readonly number[] {
 export function spansOf(...lines: readonly string[]): readonly string[] {
   return reported([declarations, ...lines, ''].join('\n')).spanTexts;
 }
-
-/** Structs storing a `kind` field at different positions, `Arc`'s holding `"circle"` too. */
-export const kindLayouts = [
-  'struct Circle { kind: "circle", r: Float }',
-  'struct Rect { w: Float, kind: "rect" }',
-  'struct Arc { h: Float, n: Int, kind: "arc" | "circle" }',
-  'struct Frame { shape: Circle | Rect }',
-];

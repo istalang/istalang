@@ -29,7 +29,7 @@ import { bodyOf, type ExternFunction } from '../../../../definition/tables/funct
 import { representationOf } from '../../../../definition/tables/type-facts.ts';
 import type { TypeDefinition } from '../../../../definition/tables/types.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
-import { addToGroup } from '../../../../foundation/structures/groups.ts';
+import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { blankedOf } from './operands.ts';
 import type { MemberScope } from './sharing.ts';

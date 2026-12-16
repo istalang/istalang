@@ -8,7 +8,7 @@
  * stay fresh.
  */
 
-import { addToGroup } from '../../foundation/structures/groups.ts';
+import { addToGroup } from '../../foundation/structures/collections/groups.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { applied, type Edit } from '../parser/edits.test-kit.ts';
 import type { ModuleId } from '../program/module-ids.ts';
