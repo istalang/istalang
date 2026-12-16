@@ -160,3 +160,14 @@ tags: [decisions, autopilot]
 - Why: the human asked for faster tests; module reuse alone can't move quick's wall clock.
 - Alternatives: drop the quick criterion (leaves the biggest quick cost); split them into more
   files (more wall parallelism, same CPU).
+
+## Rename sweep: a field renamed past a shape-matched copy
+
+- Question: renaming `Settings.retries` in `rest-patterns.test.ista` leaves an anonymous struct
+  annotation's `retries` alone, so a rest copy stops fitting (5013, 5014); the rename sweep fails when
+  its draw picks that name. (a) rename shape-matched fields too, (b) refuse such a rename, (c) the
+  sweep sets such renames aside, with a test pinning today's behaviour.
+- Decided: (c), in P9b (it owns the rename sweep).
+- Why: TypeScript doesn't follow structural matches on rename either (least surprise), and the
+  earlier editor set-aside decision took the same line.
+- Alternatives: (a) changes rename semantics beyond peers; (b) needs fit analysis in the editor.
