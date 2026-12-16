@@ -5,7 +5,11 @@
  * `or` case binds from the first alternative matching (proposal 22 decision 33); the key sorts it,
  * as `A or B` and `B or A` are one condition.
  *
- * An `or` of known types is their union, said one way (`inclusionsOnce`), as `ista fmt` writes it.
+ * An `or` of known types is their union, said one way (`inclusionsOnce`), as `ista fmt` writes it;
+ * so, the other way, inclusion in a union whose variables are all `_`s or nested conditions is an
+ * `or` of its members (`anonymousUnionsApart`): a bare `|` reads part by part (proposal 22 Rule 2),
+ * so `Box<_> | Int` is `Box<_> or Int`, which the subject meets by either. A union holding an
+ * `infer` variable stays whole, as §4.6's rule for its members reads it.
  *
  * The alternatives fixing the subject to one type become one, at the first's place, holding the
  * `or` of what each asks beside as its `rest`: `exactly` is asked of the subject whole, so it is
@@ -23,7 +27,7 @@ import {
   type Conjunction,
   emptyConjunction,
 } from '../../type/conditions/conditions.ts';
-import type { Type } from '../../type/index.ts';
+import type { OpenKey, Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { alternativeImplies, exactRelations, recordImplying } from '../implication.ts';
 import { besideExact, distributedConjunction } from '../reading/distributed.ts';
@@ -51,7 +55,7 @@ function inclusionsOnce(
   alternatives: readonly Alternative[],
   rules: TypeRules,
 ): readonly Conjunction[] {
-  const distributed = alternatives.flatMap(distributedConjunction);
+  const distributed = alternatives.flatMap(distributedConjunction).flatMap(anonymousUnionsApart);
   const inclusions = distributed.filter(asksOnlyWithin);
   const [first] = inclusions;
   if (first === undefined || inclusions.length < 2) {
@@ -67,6 +71,31 @@ function inclusionsOnce(
       return [each];
     }
     return each === first ? [merged] : [];
+  });
+}
+
+/**
+ * `alternative`, or, where it asks inclusion in a union whose variables are all its own anonymous
+ * ones, an alternative per member, each finding the variables that member holds (the banner).
+ */
+function anonymousUnionsApart(alternative: Conjunction): readonly Conjunction[] {
+  const { within, variables } = alternative;
+  const union = within === undefined ? undefined : unaliased(within);
+  const open = union === undefined ? [] : openKeysIn(union);
+  const anonymous = (key: OpenKey) =>
+    variables.some(({ variable, name }) => variable === key && name === undefined);
+  if (union?.kind !== 'union' || open.length === 0 || !open.every(anonymous)) {
+    return [alternative];
+  }
+  return union.members.map((member) => {
+    const held = openKeysIn(member);
+    return {
+      ...alternative,
+      within: member,
+      variables: variables.filter(
+        ({ variable }) => !open.includes(variable) || held.includes(variable),
+      ),
+    };
   });
 }
 
