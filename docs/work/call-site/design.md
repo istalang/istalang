@@ -17,7 +17,10 @@ the caller's name.
   `__caller: runtime.Caller?`, defaulting to `none`. No other function changes.
 - Lambdas and local `fn`s take no defaulted or named parameters (§6.4), so they never declare
   it: naming `__caller` inside one reads the enclosing named function's parameter, captured like
-  any other.
+  any other. As callers, local `fn`s are keyed as lambdas (§6.4: a local `fn` is a lambda bound
+  to a const).
+- Naming `__caller` with no enclosing named function (a top-level constant's initializer, a
+  struct field default) is a check error.
 - `__caller` is reserved, as this one name (not a `__` prefix): no user declaration of a
   variable, parameter, field or function may take it. It is a named argument across modules
   despite its leading `_`, which is how a caller is forwarded:
