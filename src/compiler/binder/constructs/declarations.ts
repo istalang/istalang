@@ -57,7 +57,7 @@ import {
   bindFields,
   bindFieldType,
   bindTypeBinder,
-  checkFieldNames,
+  checkRequiredFieldNames,
 } from './types.ts';
 
 export function bindFunction(
@@ -264,7 +264,7 @@ function bindTrait(binder: LocalBinder, node: TraitDeclaration, scope: Scope): v
   defineTypeParameters(binder, node.typeParameters, inner);
   binder.annotations(node, inner);
   binder.enter(node, inner);
-  checkFieldNames(binder, node.members);
+  checkRequiredFieldNames(binder, node.members);
   binder.checkMemberNames(
     node.members.flatMap((member) =>
       member.kind === 'RequiredAssociatedType' ? [nameDeclaredBy(member)] : [],
