@@ -43,8 +43,8 @@ Criteria:
 Build design.md §2. First step: check how a `V.render` value lowers in an instance (concrete entry or wrapper)
 and fix it to the entry if needed. Then: delete `isStatic`, move genericity out of `isStartable` into the
 instantiation a start names, key generic starts with their type arguments, and accept type arguments in
-`--start` names. Names are read as reference expressions through the constant-reading path, and instantiations
-are closed by call inference as a call from live code (design.md §2). Whole builds stay non-generic. Update
+`--start` names. Names are checked as expressions through a new checker entry, "check this expression in module M" as live code;
+instantiations come out of the checker's call inference (design.md §2). Whole builds stay non-generic. Update
 §6.2, §8.1, §17.3, §19.2, and architecture.md's start-key wording.
 
 Criteria:

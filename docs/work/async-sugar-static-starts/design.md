@@ -82,12 +82,13 @@ A host starts a function with a body, by-value parameters, `Decodable` arguments
   A type parameter left with none of these fails the start where it is named ("name its type arguments").
   Arguments that don't meet the parameter's bounds fail the same way, with the checker's own message.
 
-  **No new resolver, no new settling.** A start name with type arguments is read as a reference expression
-  (`wrap<Int>`) in the entry module's scope, through the path `--const` reads `show<Home>` in a constant
-  (`constantReadingOf`). So `--start`, constants and in-source `f<…>` share one resolver, its bound checks and its
-  messages. The instantiation is then closed by the checker's call inference (§8.1, §9.2), run as a call from
-  live code with the named arguments. Defaults and mark settling come out of it. P2 writes no default-filling
-  code of its own.
+  **One resolver, one settling.** A start name with type arguments is parsed as an expression (`wrap<Int>`) by the
+  parser's expression entry, then checked by a checker entry that checks one expression in a module's top-level
+  scope as live code: "check this expression in module M". It uses the same resolution, bound checks, witnesses
+  and messages as in-source `f<…>`, and live code's settling (§8.1, §9.2) fills defaults and marks. Its
+  diagnostics are rendered against the `--start` argument. A `--const` value already reaches the same
+  `FunctionCall { typeArguments, witnesses }` through its declared constant. `--start name` without `<…>` closes
+  through the same entry. P2 writes no default-filling or settling code of its own.
 - **Generic statics** combine both: `--start 'Optional.default<Int>'`.
 
 `StartShape.isGeneric` leaves `isStartable`. Whether a generic function can start becomes a question about the
