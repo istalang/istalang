@@ -12,8 +12,8 @@ import { idOf } from '../../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
-import type { NamePlace } from './declarations.ts';
-import { spanOfUse } from './declarations.ts';
+import { isSamePlace, type NamePlace, nameAt, spanOfUse } from './declarations.ts';
+import { namesDenoting } from './references.ts';
 import { type NameEdit, renameEdits } from './rename.ts';
 
 /**
@@ -70,4 +70,21 @@ function keyOf(module: ModuleId): string {
 export function renamed(program: Program, use: NamePlace, newName: string) {
   const renaming = renameEdits(program, use.module, spanOfUse(program, use).start, newName);
   return renaming?.kind === 'renamed' ? edited(program, renaming.edits) : renaming;
+}
+
+/**
+ * Whether `use` reaches what `declaring` declares through a renaming import's or re-export's alias, and is among
+ * the names denoting that alias: such a use is the alias's, not the export's (§13.1).
+ */
+export function isAliasUse(program: Program, declaring: NamePlace, use: NamePlace): boolean {
+  const reached = nameAt(program, use.module, spanOfUse(program, use).start)?.declarations ?? [];
+  return reached.some(
+    ({ at, origins }) =>
+      isSamePlace(at, declaring) &&
+      origins.some(
+        (origin) =>
+          origin !== 'declaration' &&
+          namesDenoting(program, origin).some((each) => isSamePlace(each, use)),
+      ),
+  );
 }

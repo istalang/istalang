@@ -1,8 +1,8 @@
 /**
  * The references of every declaration over the corpus and std modules, through the protocol: the
  * names going to a definition lands on it, the declaration itself included or left out, but those
- * spelled as a renaming import's or re-export's alias: they reach the export's definition, yet are
- * the alias's own references (§13.1, navigation/declarations.ts).
+ * reaching it through a renaming import's or re-export's alias: they reach the export's definition,
+ * yet are the alias's own references (§13.1, navigation/declarations.ts).
  *
  * Requests go one document at a time: the client's writer queues every request not sent yet, at a
  * cost growing with the queue, so asking for every name at once spends more on queueing than on
@@ -16,11 +16,14 @@ import type { StringLiteral } from '../../../../compiler/syntax/expressions/lite
 import type { SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
-import { nodesUnder } from '../../../../compiler/syntax/tree/traversal.ts';
 import { addToGroup } from '../../../../foundation/structures/groups.ts';
-import { spelledName } from '../../../language-service/navigation/declarations.ts';
+import { lineMapOf } from '../../../../foundation/text/line-map.ts';
+import { type NamePlace, nameAt } from '../../../language-service/navigation/declarations.ts';
+import { isAliasUse } from '../../../language-service/navigation/navigation.test-kit.ts';
 import {
   corpusDocuments,
+  corpusDocumentsOf,
+  corpusProgram,
   type OpenDocument,
   sharedCorpusClient,
 } from '../../corpus-client.test-kit.ts';
@@ -51,7 +54,7 @@ async function landingsIn({ uri, tree }: OpenDocument) {
       const declarations = await definitionsAt(client(), uri, location.range.start);
       return declarations.map((declaration) => ({
         declaration,
-        use: { location, spelled: spelledName(name) },
+        use: { location },
       }));
     }),
   );
@@ -71,32 +74,35 @@ async function namesByDeclaration(): Promise<ReadonlyMap<string, readonly Use[]>
   return byDeclaration;
 }
 
-/** A name, where it stands, and what it spells. */
+/** A name, where it stands. */
 interface Use {
   readonly location: Location;
-  readonly spelled: string;
+}
+
+/** The name of the corpus program standing where `location` starts. */
+function programPlaceOf({ uri, range }: Location): NamePlace | undefined {
+  const module = corpusDocumentsOf.moduleOf(uri);
+  const tree = corpusProgram.modules.get(module)?.tree;
+  const offset =
+    tree &&
+    lineMapOf(tree.source).offsetAt({ line: range.start.line, column: range.start.character });
+  const name = offset === undefined ? undefined : nameAt(corpusProgram, module, offset)?.name;
+  return name && { module, name };
 }
 
 /**
- * What a renaming import or re-export spells its alias (`import Point as P`, `export pick as
- * choose`), in any corpus document: the names spelled so reach the export's definition through the
- * alias, whose own references they are (§13.1).
+ * The places of `uses`, names whose definition is the declaration at `declaration`, that are its
+ * references: all but those reaching it through a renaming alias, the alias's own (§13.1).
  */
-const aliasSpellings: ReadonlySet<string> = new Set(
-  corpusDocuments.flatMap(({ tree }) =>
-    nodesUnder(tree, tree.root).flatMap((node) =>
-      node.kind === 'ImportedName' && node.alias !== undefined ? [node.alias.text] : [],
-    ),
-  ),
-);
-
-/**
- * The places of `uses`, names whose definition is the declaration spelled `spelled`, that are its
- * references: all but those spelled as a renaming alias, the alias's own.
- */
-function referencesAmong(uses: readonly Use[], spelled: string): readonly string[] {
+function referencesAmong(uses: readonly Use[], declaration: Location): readonly string[] {
+  const declaring = programPlaceOf(declaration);
   return uses
-    .filter((use) => use.spelled === spelled || !aliasSpellings.has(use.spelled))
+    .filter(({ location }) => {
+      const use = programPlaceOf(location);
+      return (
+        declaring === undefined || use === undefined || !isAliasUse(corpusProgram, declaring, use)
+      );
+    })
     .map(({ location }) => placeOf(location));
 }
 
@@ -118,7 +124,7 @@ async function mismatchesIn(
       if (landing === undefined) {
         return [];
       }
-      const names = referencesAmong(landing, spelledName(name));
+      const names = referencesAmong(landing, location);
       const all = (await referencesAt(client(), location, true)).map(placeOf);
       const uses = (await referencesAt(client(), location, false)).map(placeOf);
       const expected = new Set(names);

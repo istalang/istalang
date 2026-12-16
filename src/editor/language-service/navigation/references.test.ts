@@ -14,7 +14,7 @@ import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { loadProject } from '../../../project/project.ts';
 import { findProjectSources } from '../../../project/sources.ts';
 import { isSamePlace, type NamePlace, nameAt, spanOfUse, spelledName } from './declarations.ts';
-import { navigable, placeOf } from './navigation.test-kit.ts';
+import { isAliasUse, navigable, placeOf } from './navigation.test-kit.ts';
 import { namesDenoting, referencesAt } from './references.ts';
 
 describe('the references of a declaration', () => {
@@ -107,23 +107,6 @@ function namesByEntity(program: Program): ReadonlyMap<Entity | undefined, readon
   );
   return Map.groupBy(names, ({ module, name }) =>
     entityInBody({ checker, module, body: checker.lookup.bodyHolding(module, name) }, name),
-  );
-}
-
-/**
- * Whether `use` reaches what `declaring` declares through a renaming import's alias, and is among
- * the names denoting that alias: such a use is the alias's, not the export's (§13.1).
- */
-function isAliasUse(program: Program, declaring: NamePlace, use: NamePlace): boolean {
-  const reached = nameAt(program, use.module, spanOfUse(program, use).start)?.declarations ?? [];
-  return reached.some(
-    ({ at, origins }) =>
-      isSamePlace(at, declaring) &&
-      origins.some(
-        (origin) =>
-          origin !== 'declaration' &&
-          namesDenoting(program, origin).some((each) => isSamePlace(each, use)),
-      ),
   );
 }
 
