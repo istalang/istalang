@@ -22,6 +22,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import {
   type ChainStep,
   chainStepOf,
+  isOptionallyChained,
   isOptionalStep,
 } from '../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
@@ -41,8 +42,9 @@ import { type StoppingOperand, stoppedOperation } from '../stopped-operations.ts
 
 /**
  * The links of optional chains in one body: what each one's step works on, and the value it
- * carries along its chain, which the chain wraps if it ends there. A link's step is read from
- * syntax (`chainStepOf`); whether an expression is a link is decided here.
+ * carries along its chain, which the chain wraps if it ends there. A link's step, and whether it
+ * continues a chain, are read from syntax (`chainStepOf`, `isOptionallyChained`), so both are known
+ * before its target is checked.
  *
  * A link's handler reads its target through `target` and nothing else: every expression's type
  * passes through `linked` (BodyChecker.expression), so no link kind can leave its chain unrecorded.
@@ -59,22 +61,13 @@ export class OptionalChains implements Chains {
     this.#links = passes.table((link, by) => by.chain(link));
   }
 
-  /**
-   * Whether `node`, a link or not, continues an optional chain: it uses `?.`, or its target is a
-   * link.
-   */
-  continues(node: Expression): boolean {
-    const step = chainStepOf(node);
-    return step !== undefined && (isOptionalStep(step) || this.#carried.has(step.target));
-  }
-
   target(context: BodyContext, link: Expression): Type {
     const step = chainStepOf(link);
     if (step === undefined) {
       unreachable(`A ${link.kind} is no link; the checker asked the wrong node.`);
     }
     const targetType = context.settled(step.target);
-    if (!this.continues(link)) {
+    if (!isOptionallyChained(link)) {
       return targetType;
     }
     const base = this.#baseOf(context, step, targetType);
@@ -147,7 +140,7 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
     expected === undefined ? undefined : optionalOf(expected, checker.typeRules),
   );
   // Whether the left side is an optional decides what `??` does: chosen now (Rule 2).
-  const whole = context.locals.choosing(read, node);
+  const whole = context.scopes.choosing(read, node);
   const left = { node: node.left, type: whole };
   const stopped = stoppedOperation(context, node, [left]);
   if (stopped !== undefined) {

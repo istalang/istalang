@@ -14,6 +14,7 @@
  *   read has its own type.
  */
 
+import { isOptionallyChained } from '../../../../syntax/expressions/access/chains.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
@@ -80,5 +81,5 @@ function readByCall(
       form: 'call',
       receiver: access.target,
     });
-  return context.chains.continues(read.link) ? context.scopes.isolated(resolve) : resolve();
+  return isOptionallyChained(read.link) ? context.scopes.isolated(resolve) : resolve();
 }

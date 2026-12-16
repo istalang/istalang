@@ -10,7 +10,7 @@
  *   the node giving the value, or, for a value an assignment writes, on its part
  *   (constructs/statements/assignments.ts). Nothing is recomputed later, so lowering sees what was
  *   checked.
- * - An expression checked in a constraint scope (wiring/body/scopes/constraint-scope.ts,
+ * - An expression checked in a constraint scope (wiring/body/scopes/constraint-scope/index.ts,
  *   body-scopes.ts) is recorded again once the scope settles, its type solved; one the scope
  *   postpones is its placeholder until then (constructs/expressions/postponed.ts). A value where a
  *   union is expected is checked as the member it is built as when that is decided before it is
@@ -91,6 +91,7 @@ import { reportedFit } from '../reported-fits.ts';
 import { BodyLocals } from '../scopes/body-locals.ts';
 import { BodyScopes, closed } from '../scopes/body-scopes.ts';
 import { hereOf } from '../scopes/here.ts';
+import { variableReportingOf } from '../scopes/undecided.ts';
 import { writtenFieldNames } from '../written-field-names.ts';
 import { WrittenTypes } from '../written-types.ts';
 import { diagnoseBody } from './diagnose.ts';
@@ -144,12 +145,18 @@ export class BodyChecker implements BodyContext {
     ));
     this.narrowing = bodyNarrowing(checker, module, this, turns);
     const here = () => hereOf(this);
-    this.locals = new BodyLocals({ checker, module, here });
+    this.locals = new BodyLocals({
+      checker,
+      module,
+      here,
+      live: () => this.scopes.live,
+    });
     this.scopes = new BodyScopes({
       locals: this.locals,
       record: (node, type) => this.#record(node, type),
       decidesItems: (expected) => collectionTarget(checker, expected) !== undefined,
       here,
+      reporting: variableReportingOf(checker, module),
     });
     const returns = new ReturnScope(
       kind.declaredResult,
@@ -211,7 +218,7 @@ export class BodyChecker implements BodyContext {
   }
 
   readonly settled = (node: Expression, expected?: Type): Type =>
-    this.locals.choosing(this.placeType(node, expected), node);
+    this.scopes.choosing(this.placeType(node, expected), node);
 
   readonly placeType = (node: Expression, expected?: Type): Type =>
     this.scopes.suspended(() => this.expression(node, expected));

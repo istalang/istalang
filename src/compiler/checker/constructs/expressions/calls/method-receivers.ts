@@ -7,6 +7,7 @@
  * receiver is no place for.
  */
 
+import { isOptionallyChained } from '../../../../syntax/expressions/access/chains.ts';
 import type { MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
@@ -53,7 +54,7 @@ export function readReceiver(
     const argument = receiverArgument(context, access.target, type);
     return { receiver: { type, numeric: argument.numeric }, argument };
   };
-  const continues = context.chains.continues(link);
+  const continues = isOptionallyChained(link);
   if (!continues && joinsItsCall(access.target)) {
     const type = context.expression(access.target);
     return { ...asGiven(type), members: named({ type }) };
@@ -131,8 +132,8 @@ function literalsWrittenAs(node: Expression): Type | undefined {
 /**
  * The methods named `name` a receiver of `receiverType` and the other arguments `written` find
  * (§13.1), which a member's meaning leaves aside, with the receiver's type as they were looked up
- * by: where none is, a receiver whose type a local's uses still decide has it settled first, as a
- * choice made now at `site` (proposal 21, Rule 2), so a report names what it settled to.
+ * by: where none is, what the receiver's type still holds open is settled first, as a choice made
+ * now at `site` (proposal 21, Rule 2), so a report names what it settled to.
  */
 export function methodsFor(
   context: BodyContext,
@@ -149,7 +150,7 @@ export function methodsFor(
     return { methods: [...met, ...unmet], receiving };
   };
   const found = named(receiver.type);
-  return found.methods.length === 0 && context.locals.holdsOpen(receiver.type)
-    ? named(context.locals.settledNow(receiver.type, call.node))
+  return found.methods.length === 0
+    ? named(context.scopes.settledNow(receiver.type, call.node))
     : found;
 }

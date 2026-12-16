@@ -79,7 +79,7 @@ interface BodyPlace {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
   readonly codeKind: Type;
-  readonly locals: { readonly settledNow: (type: Type, site: NodeOf<string>) => Type };
+  readonly scopes: { readonly settledNow: (type: Type, site: NodeOf<string>) => Type };
 }
 
 /**
@@ -87,11 +87,11 @@ interface BodyPlace {
  * kind; what a choice made there settles names `node`.
  */
 export function bodySite(place: BodyPlace, node: NodeOf<string>, at = node.span): UseSite {
-  const { locals } = place;
+  const { scopes } = place;
   return {
     ...useSite(place.checker, place.module, at),
     codeKind: place.codeKind,
-    settled: (type) => locals.settledNow(type, node),
+    settled: (type) => scopes.settledNow(type, node),
   };
 }
 

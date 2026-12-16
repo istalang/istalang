@@ -1,7 +1,8 @@
 /**
- * A body's constraint scopes (docs/work/done/variance-inference/i2-scope.md, constraint-scope.ts): which
- * one is current, and in which one each expression is checked, as the scope protocol places it
- * (scope-protocol.ts). BodyChecker checks and records; this decides the scope that happens in.
+ * A body's constraint scopes (docs/work/done/variance-inference/i2-scope.md,
+ * constraint-scope/index.ts): which one is current, and in which one each expression is checked, as
+ * the scope protocol places it (scope-protocol.ts). BodyChecker checks and records; this decides
+ * the scope that happens in.
  *
  * - An expression that opens a scope where none is current settles it once it is checked, on every
  *   path, a throw included. One checked with no scope current (a boundary, a literal decided by
@@ -27,12 +28,15 @@ import type {
   Scopes,
 } from '../../../contexts/body/scopes.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
+import { settlesFreely } from '../../../types/inference/settling/settle.ts';
+import { fixedIn } from '../../../types/inference/system-reading.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
-import type { Type } from '../../../types/type/index.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { BodyLocals } from './body-locals.ts';
-import { ConstraintScope, type ScopeSettling } from './constraint-scope.ts';
+import { ConstraintScope, type Lender, type ScopeSettling } from './constraint-scope/index.ts';
 import type { Here } from './here.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
+import type { VariableReporting } from './undecided.ts';
 
 /** How a body's scopes reach the rest of its checker. */
 interface ScopeSeams {
@@ -44,6 +48,8 @@ interface ScopeSeams {
   readonly decidesItems: (expected: Type) => boolean;
   /** Runs work later where it is made now. */
   readonly here: () => Here;
+  /** How the body reports a variable nothing decides (undecided.ts). */
+  readonly reporting: VariableReporting;
 }
 
 /** A value of `found` fitted where `expected` is, at `site`. */
@@ -59,6 +65,8 @@ export class BodyScopes implements Scopes {
   #current: ConstraintScope | undefined;
   /** The scopes still open but made not current around the current one, innermost last. */
   readonly #around: ConstraintScope[] = [];
+  /** How many trial solves of choices made now are running (`#probing`), which commit nothing. */
+  #probes = 0;
 
   readonly decidesItems: (expected: Type) => boolean;
 
@@ -75,7 +83,7 @@ export class BodyScopes implements Scopes {
   here(): InScope {
     const scope = this.#current;
     return (check) => {
-      scope?.includeLocals(this.#seams.locals.held);
+      scope?.includeLocals(this.#seams.locals.held, this.#lender());
       return this.#current === scope ? check() : this.#within(scope, check);
     };
   }
@@ -149,9 +157,40 @@ export class BodyScopes implements Scopes {
     return false;
   }
 
-  /** A scope of its own, its system starting as a copy of the open locals', if any. */
+  /** A scope of its own, borrowing from what owns the body's open variables (`#lender`). */
   #newScope(): ConstraintScope {
-    return new ConstraintScope(this.#seams.locals.held);
+    return new ConstraintScope(this.#lender(), this.#seams.locals.held, this.#seams.reporting);
+  }
+
+  /**
+   * The open scope whose system owns every variable open in the body now, the open locals' and
+   * every outer scope's: the innermost one with a system, which borrowed from the one before it
+   * (constraint-scope/index.ts); undefined where none has one, the open locals then owning theirs.
+   */
+  #live(): ConstraintScope | undefined {
+    return this.#openScopes().find((scope) => scope.lending !== undefined);
+  }
+
+  /** The system of the live scope (`#live`), which the body's open locals act on while it is open. */
+  get live(): Inference | undefined {
+    return this.#live()?.lending;
+  }
+
+  /** What a scope opened now borrows from: the live scope, else the open locals, if any. */
+  #lender(): Lender | undefined {
+    const locals = this.#seams.locals.held;
+    return (
+      this.#live()?.asLender ??
+      (locals === undefined
+        ? undefined
+        : { system: locals.root, policy: (each) => locals.settlingOf(each) ?? settlesFreely })
+    );
+  }
+
+  /** The scopes open, the current one first, then those around it, innermost first. */
+  #openScopes(): readonly ConstraintScope[] {
+    const current = this.#current === undefined ? [] : [this.#current];
+    return [...current, ...this.#around.toReversed()];
   }
 
   /**
@@ -229,9 +268,63 @@ export class BodyScopes implements Scopes {
     return this.#current?.guided(type) ?? type;
   }
 
-  fixDefaults(types: readonly (Type | undefined)[]): boolean {
-    const open = types.filter((type): type is Type => this.holds(type));
-    return this.#current?.fixDefaults(open) === true;
+  settledNow(type: Type, site: NodeOf<string>): Type {
+    return this.#settledNow(type, site);
+  }
+
+  settledToChoose(
+    types: readonly (Type | undefined)[],
+    site: NodeOf<string>,
+  ): readonly (Type | undefined)[] | undefined {
+    const locals = this.#seams.locals.held;
+    const holdsLocals = (type: Type | undefined): type is Type =>
+      type !== undefined && locals?.holds(type) === true;
+    const local = (variable: OpenKey) => locals?.settlingOf(variable) !== undefined;
+    const byUses = types.map((type) =>
+      holdsLocals(type) ? this.#settledNow(type, site, local) : type,
+    );
+    const open = byUses.filter((type): type is Type => this.holds(type));
+    const defaulted = this.#current?.fixDefaults(open) === true;
+    if (!(defaulted || types.some(holdsLocals))) {
+      return undefined;
+    }
+    const root = this.live;
+    return root === undefined
+      ? byUses
+      : byUses.map((type) => (type === undefined ? type : fixedIn(type, root.reading)));
+  }
+
+  /**
+   * `type`, read by a choice made now at `site`, settled in the system owning what it holds, those
+   * of its variables `among` says if given (settle-now.ts).
+   */
+  #settledNow(type: Type, site: NodeOf<string>, among?: (variable: OpenKey) => boolean): Type {
+    if (this.#probes > 0) {
+      // A choice made now settles by solving a trial copy, a probe: what checking that asks of a
+      // choice made in turn (a witness instantiated) reads the type as it stands, so nothing commits.
+      return type;
+    }
+    const probing = (solve: () => void) => this.#probing(solve);
+    const live = this.#live();
+    if (live !== undefined) {
+      return live.settledNow(type, site, { among, probing });
+    }
+    const locals = this.#seams.locals.held;
+    return locals?.holds(type) === true ? locals.settleNow(type, site, probing) : type;
+  }
+
+  /** Runs `solve`, a choice made now's trial solve, as a probe (`#settledNow`). */
+  #probing(solve: () => void): void {
+    this.#probes += 1;
+    try {
+      solve();
+    } finally {
+      this.#probes -= 1;
+    }
+  }
+
+  choosing(type: Type, site: NodeOf<string>): Type {
+    return type.kind === 'variable' ? this.settledNow(type, site) : type;
   }
 
   /** Gives the error type where each of `types` still open in the current scope goes. */
@@ -259,9 +352,7 @@ export class BodyScopes implements Scopes {
    * with none current records what its parameters hold of the scope it was judged in.
    */
   recorded(type: Type, write: (solved: Type) => void): void {
-    const holding = [this.#current, ...this.#around.toReversed()].find(
-      (scope) => scope?.holds(type) === true,
-    );
+    const holding = this.#openScopes().find((scope) => scope.holds(type));
     if (holding !== undefined) {
       const here = this.#seams.here();
       holding.whenSolved((solved) => here(() => write(solved(type))));

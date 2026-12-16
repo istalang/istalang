@@ -131,9 +131,9 @@ export interface BodyContext extends CheckedModule {
   readonly statement: (node: Statement | Invalid, expected?: Type) => Type;
   /**
    * Checks `node` as a part of a value a joining composite builds, a tuple's element or a
-   * `struct{…}`'s field (wiring/body/scopes/constraint-scope.ts): a literal stays fresh in the
-   * current scope, its literal type where what it goes into holds one once the scope settles, else
-   * its base (§4.3).
+   * `struct{…}`'s field (wiring/body/scopes/constraint-scope/index.ts): a literal stays fresh in
+   * the current scope, its literal type where what it goes into holds one once the scope settles,
+   * else its base (§4.3).
    */
   readonly part: (node: Expression, expected?: Type) => Type;
   /** The type `node` denotes in this body's module, as the pass being checked reads it. */
@@ -285,6 +285,4 @@ export interface Chains {
    */
   readonly target: (context: BodyContext, link: Expression) => Type;
   readonly chainOf: (link: Expression) => ChainLink | undefined;
-  /** Whether `node`, its target checked, continues an optional chain, which its value then ends. */
-  readonly continues: (node: Expression) => boolean;
 }

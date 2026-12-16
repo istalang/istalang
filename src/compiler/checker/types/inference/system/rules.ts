@@ -16,9 +16,10 @@ import type { LiteralType, OpenKey, Type } from '../../type/index.ts';
 import { baseOf } from '../../type/literals.ts';
 import { anonymousStructTaking, takesAnonymousStruct } from '../anonymous-struct-expectations.ts';
 import { expectedMatch, type Matching } from '../matching.ts';
-import { type BoundRole, isAdvice, strengthOf } from '../variable-bounds.ts';
+import { isAdvice, strengthOf } from '../variable-bounds.ts';
 import type { VariableBinding } from './bounding/binding.ts';
-import type { BoundRules } from './bounding/bounds/index.ts';
+import type { BoundsRelating } from './bounding/bounds/bound-pairs.ts';
+import type { BoundRules } from './bounding/bounds/bound-rules.ts';
 import { equalTypes } from './relating/equal.ts';
 import { convertsIntoAny, type Relating, relatedAsIs } from './relating/relate.ts';
 
@@ -133,6 +134,7 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
       takesAnonymousStruct(target, anonymousStruct, fitting),
     same: sameNormalForm,
     isOpen: ops.isOpen,
+    notesRefused: (variable, use) => ops.binding().notesRefused(variable, use),
     matchedAgainst: ops.matchedAgainst,
     constrain: (found, expected, relating) =>
       under(relatingMatch(relating), () => atomic(() => ops.constrain(found, expected))),
@@ -147,15 +149,17 @@ export function boundRulesOf(ops: SystemOperations): BoundRules {
 }
 
 /**
- * The match relating two of a variable's bounds makes, as their `role` says
+ * The match relating two of a variable's bounds makes, as `relating` says
  * (system/bounding/bounds/bound-pairs.ts `relatingOf`): the expected type's where either advises,
- * else one made by the construct whose match made the bound above, at the strength of the weaker.
+ * else one made by the construct whose match made the bound above, at the strength of the weaker,
+ * at the site of the use adding one of them.
  */
-function relatingMatch(role: BoundRole): Matching {
-  if (isAdvice(role)) {
+function relatingMatch(relating: BoundsRelating): Matching {
+  if (isAdvice(relating)) {
     return expectedMatch;
   }
-  return strengthOf(role) === 'condition'
-    ? { source: 'related', by: role.by, written: undefined }
-    : { source: 'match', isReceiver: false, by: role.by, written: undefined };
+  const { by, site } = relating;
+  return strengthOf(relating) === 'condition'
+    ? { source: 'related', by, written: undefined, site }
+    : { source: 'match', isReceiver: false, by, written: undefined, site };
 }

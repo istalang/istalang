@@ -36,16 +36,15 @@
  *   that fails leaves no bound behind, nor a note matching made beside them (`logged`).
  */
 
+import { unreachable } from '../../../../../../../foundation/structures/unreachable.ts';
 import { sameNumberSource } from '../../../../../../syntax/expressions/literals/numbers.ts';
 import type { Admits } from '../../../../fitting/expected.ts';
-import type { TypedProducer } from '../../../../fitting/producer.ts';
 import { mentions } from '../../../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../../type/index.ts';
 import {
   asLower,
   atLeast,
   type Bound,
-  type BoundRole,
   type BoundUse,
   givenFromBelow,
   handedAcross,
@@ -59,43 +58,8 @@ import {
   strengthOf,
   type VariableBounds,
 } from '../../../variable-bounds.ts';
-import { holdsItself, relatingOf, weakerOf } from './bound-pairs.ts';
-
-/** What checking bounds against each other needs. */
-export interface BoundRules {
-  /** Whether a value of `found` fits where `expected` is. */
-  readonly fits: (producer: TypedProducer, expected: Type) => boolean;
-  /**
-   * Whether `target`, a struct its fields give, takes a struct literal of `anonymousStruct` (§5.2).
-   */
-  readonly takesAnonymousStruct: (target: Type, anonymousStruct: Type) => boolean;
-  /** Whether `first` and `second` are the same type. */
-  readonly same: (first: Type, second: Type) => boolean;
-  /** Whether `type` mentions a parameter still to be found. */
-  readonly isOpen: (type: Type) => boolean;
-  /**
-   * The types each value `variable` is given is matched against, holding variables, as its call's
-   * conditions say (../../../settling/condition-bounds.ts).
-   */
-  readonly matchedAgainst: (variable: OpenKey) => readonly Type[];
-  /**
-   * Whether a value of `found` fits `expected`, either mentioning a parameter still to be found,
-   * bounding what they mention as a match of `relating`'s role would; undoing what it bound when
-   * not.
-   */
-  readonly constrain: (found: Type, expected: Type, relating: BoundRole) => boolean;
-  /** Whether `first` and `second` are the same type, equating what either mentions likewise. */
-  readonly equate: (first: Type, second: Type, relating: BoundRole) => boolean;
-  /**
-   * Whether a struct literal of `anonymousStruct` builds `target`, a struct (§5.2), its fields
-   * bounding what either mentions as `constrain` does.
-   */
-  readonly constrainAnonymousStruct: (
-    target: Type,
-    anonymousStruct: Type,
-    relating: BoundRole,
-  ) => boolean;
-}
+import { holdsItself, isItself, relatingOf, weakerOf } from './bound-pairs.ts';
+import type { BoundRules } from './bound-rules.ts';
 
 /** How deep relating bounds that mention parameters goes before it leaves them to settling. */
 const maximumDepth = 16;
@@ -116,9 +80,12 @@ export class BoundStore {
   #revision = 0;
   /** How many bounds deep the check being made relates bounds mentioning parameters (`#agree`). */
   #depth = 0;
+  /** Whether the store is lent to a scope's, which owns its variables until it hands them back. */
+  #lent: boolean;
 
   constructor(rules: BoundRules) {
     this.#rules = rules;
+    this.#lent = false;
   }
 
   /**
@@ -217,8 +184,10 @@ export class BoundStore {
       use.role === 'lower'
         ? { role: 'lower', bound: handedAcross(use.bound, made) }
         : { role: use.role, bound: handedAcross(use.bound, made) };
+    const target = use.role === 'lower' ? upper : lower;
     return (
-      this.add(use.role === 'lower' ? upper : lower, handed) ||
+      this.add(target, handed) ||
+      this.#rules.notesRefused(target, handed) ||
       strengthOf(handed.bound) !== 'requirement'
     );
   }
@@ -265,10 +234,24 @@ export class BoundStore {
   }
 
   /**
+   * Lends the store to a copy of it, which owns its variables from then on, so the store takes no
+   * bound until it takes them back (`reclaim`): a use reaching it then went to the wrong system.
+   */
+  lend(): void {
+    this.#lent = true;
+  }
+
+  /** Takes back the variables lent (`lend`), the copy handing back what it learned. */
+  reclaim(): void {
+    this.#lent = false;
+  }
+
+  /**
    * Notes that `parameter`'s values convert into `bound`'s type (../../../variable-bounds.ts): kept
    * as it is, checked against nothing and handed to no relative, so it decides nothing.
    */
   convertsInto(parameter: OpenKey, bound: Bound): void {
+    this.#owning();
     const bounds = this.of(parameter);
     if (!bounds.converting.some((each) => this.#isSame(each, bound))) {
       this.#put(this.#bounds, parameter, { ...bounds, converting: [...bounds.converting, bound] });
@@ -277,7 +260,11 @@ export class BoundStore {
 
   /** Checks a bound in its direction, then propagates it in the order of its variable links. */
   add(parameter: OpenKey, use: BoundUse): boolean {
+    this.#owning();
     const { role, bound } = use;
+    if (isItself(parameter, bound.type)) {
+      return true;
+    }
     if (holdsItself(parameter, bound.type)) {
       return false;
     }
@@ -319,7 +306,7 @@ export class BoundStore {
     }
     const lower = role === 'lower' ? bound : asLower(bound);
     for (const type of this.#rules.matchedAgainst(parameter)) {
-      this.#agree(parameter, lower, { type, source: 'entry', by: undefined });
+      this.#agree(parameter, lower, { type, source: 'entry', by: undefined }, lower);
     }
     return [...this.relatedOf(parameter).above.keys()].every((upper) =>
       this.#hand(parameter, upper, { role: 'lower', bound: lower }),
@@ -328,14 +315,21 @@ export class BoundStore {
 
   /** A lower bound must fit the equality and upper bounds, an upper must take the converse. */
   #compatible(parameter: OpenKey, { role, bound }: BoundUse, checked: VariableBounds): boolean {
-    const takes = (lower: Bound) => this.#agree(parameter, lower, bound);
-    const fits = (upper: Bound) => this.#agree(parameter, bound, upper);
+    const takes = (lower: Bound) => this.#agree(parameter, lower, bound, bound);
+    const fits = (upper: Bound) => this.#agree(parameter, bound, upper, bound);
     const { equal } = checked;
     return (
       (role === 'lower' ||
         ((equal === undefined || takes(equal)) && joining(checked.lower).every(takes))) &&
       (role === 'upper' || ((equal === undefined || fits(equal)) && checked.upper.every(fits)))
     );
+  }
+
+  /** Fails where the store is lent (`lend`): a bound reaching it went to the wrong system. */
+  #owning(): void {
+    if (this.#lent) {
+      unreachable('A system lent to a scope took a bound: what owns its variables is the scope.');
+    }
   }
 
   /** Whether two bounds are the same: of one type and one role. */
@@ -370,12 +364,12 @@ export class BoundStore {
     const otherEqual = as === 'equal' || equal === undefined ? [] : [equal];
     if (as !== 'upper') {
       for (const above of [...before.upper.filter(isAdvice), ...otherEqual]) {
-        this.#agree(parameter, added, above);
+        this.#agree(parameter, added, above, added);
       }
     }
     if (as !== 'lower') {
       for (const below of [...joining(before.lower).filter(isAdvice), ...otherEqual]) {
-        this.#agree(parameter, below, added);
+        this.#agree(parameter, below, added, added);
       }
     }
   }
@@ -384,9 +378,10 @@ export class BoundStore {
    * Whether `parameter`'s bound `below` fits its bound `above`: as they are, or, where either
    * mentions a parameter still to be found, by bounding what it mentions (design.md §4), as Kotlin
    * incorporates a variable's bounds; a bound that is `parameter` itself is checked once settling
-   * has substituted it, as is one met past `maximumDepth` bounds deep.
+   * has substituted it, as is one met past `maximumDepth` bounds deep. What it bounds stands for
+   * `made`'s use, whichever of the two is being added.
    */
-  #agree(parameter: OpenKey, below: Bound | LowerBound, above: Bound): boolean {
+  #agree(parameter: OpenKey, below: Bound | LowerBound, above: Bound, made: Bound): boolean {
     const { isOpen, fits, takesAnonymousStruct, constrain } = this.#rules;
     if (!(isOpen(below.type) || isOpen(above.type))) {
       return (
@@ -394,7 +389,7 @@ export class BoundStore {
         (isAnonymousStruct(below) && takesAnonymousStruct(above.type, below.type))
       );
     }
-    const relating = relatingOf(below, above);
+    const relating = relatingOf(below, above, made);
     return this.#deeper(
       parameter,
       [below.type, above.type],
@@ -406,8 +401,9 @@ export class BoundStore {
   }
 
   /**
-   * Whether `parameter`'s equalities `first` and `second` agree: the same type, or, where either
-   * mentions a parameter still to be found, by equating what it mentions, as `#agree` relates.
+   * Whether `parameter`'s equalities `first` and `second`, the one being added, agree: the same
+   * type, or, where either mentions a parameter still to be found, by equating what it mentions, as
+   * `#agree` relates.
    */
   #equate(parameter: OpenKey, first: Bound, second: Bound): boolean {
     const { isOpen, same, equate } = this.#rules;
@@ -418,6 +414,7 @@ export class BoundStore {
       equate(first.type, second.type, {
         source: weakerOf(first, second),
         by: undefined,
+        site: second.site,
       }),
     );
   }

@@ -11,9 +11,10 @@
  *   its parameter's type, as a variant's (`valueParameterTypes`).
  * - Its type names no parameters, so its call gives every argument by position, with no name;
  *   a spread only fills a pack its type ends in (§6.1, §8.1).
- * - An argument still open in the call's constraint scope (wiring/body/scopes/constraint-scope.ts)
- *   is matched in it, so `f(id(1))` bounds `id`'s variable by `f`'s parameter; the call then joins
- *   the scope, and is fitted, or reported, once it settles, with every type as it settled.
+ * - An argument still open in the call's constraint scope
+ *   (wiring/body/scopes/constraint-scope/index.ts) is matched in it, so `f(id(1))` bounds `id`'s
+ *   variable by `f`'s parameter; the call then joins the scope, and is fitted, or reported, once it
+ *   settles, with every type as it settled.
  */
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
@@ -147,12 +148,12 @@ export class ValueCalls implements ValueCallRecord {
   }
 }
 
-/** A call of `callee`, whose type, if already checked, is `calleeType`. */
+/** A call of `callee`, a function value whose type, read before the arguments, is `calleeType`. */
 export function checkValueCall(
   context: BodyContext,
   call: WrittenCall,
   callee: Expression,
-  calleeType: Type = context.expression(callee),
+  calleeType: Type,
 ): Type {
   const stopped = stoppedOperation(context, call.node, [{ node: callee, type: calleeType }]);
   if (stopped !== undefined) {

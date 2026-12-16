@@ -5,19 +5,22 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { invalidPrograms, runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
-import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { programModule } from '../../../../program/modules.ts';
-import { idOf } from '../../../../program/program.test-kit.ts';
-import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
-import type { Expression } from '../../../../syntax/expressions/index.ts';
-import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
-import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
-import { diagnosedMain } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
-import { expressionHandlers } from '../../../constructs/expressions/expressions.ts';
-import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
+import {
+  invalidPrograms,
+  runPrograms,
+} from '../../../../../../../test/conformance/harness/tree.ts';
+import { longTestTimeout } from '../../../../../../../test/timeouts.ts';
+import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
+import { programModule } from '../../../../../program/modules.ts';
+import { idOf } from '../../../../../program/program.test-kit.ts';
+import { functionsOf } from '../../../../../syntax/declarations/field-defaults.ts';
+import type { Expression } from '../../../../../syntax/expressions/index.ts';
+import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
+import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
+import { diagnosedMain } from '../../../../check.test-kit.ts';
+import { checkProgram } from '../../../../check.ts';
+import { expressionHandlers } from '../../../../constructs/expressions/expressions.ts';
+import { mentionsAnyVariable } from '../../../../types/inference/variables.ts';
 
 const declarations = [
   'fn id<T>(x: T) -> T: x',
@@ -36,6 +39,23 @@ function messagesOf(body: string): readonly string[] {
   const text = [...declarations, `fn f() -> Int: ${body}`].join('\n');
   return diagnosedMain(text).diagnostics.map(({ message }) => message);
 }
+
+describe('a local read while a scope is open', () => {
+  const owning = [
+    'fn g<A>(ys: &Array<A>, a: A) -> Int: 0',
+    'fn outer(a: Int, b: Int, c: Int) -> Int: a',
+    'fn f() -> Int:',
+    '  let xs = []',
+  ];
+
+  it('has one owner: a choice made now reads the call so far, and a later use is its error', () => {
+    const body = '  outer(g(&xs, "s"), xs[0].length(), g(&xs, 1))';
+    const { diagnostics } = diagnosedMain([...owning, body].join('\n'));
+    expect(diagnostics.map(({ message }) => message)).toEqual([
+      expect.stringContaining('This use gives 1, where an earlier use gave "s"'),
+    ]);
+  });
+});
 
 describe('a call that can’t be made', () => {
   it('reports its arguments as their scope settled them', () => {

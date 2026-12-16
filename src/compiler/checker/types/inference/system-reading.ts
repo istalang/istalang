@@ -60,6 +60,11 @@ export interface SystemReading {
   readonly refusedOf: (variable: OpenKey) => readonly BoundUse[];
   /** The system's variables. */
   readonly variables: () => Iterable<OpenKey>;
+  /**
+   * Whether another system settles `variable`, a body's local's or one borrowed, so this one holds
+   * it open: it is never fixed here, and reads as standing for itself.
+   */
+  readonly standsForItself: (variable: OpenKey) => boolean;
 }
 
 /**
@@ -142,15 +147,17 @@ export function openIn(type: Type, reading: SystemReading): readonly OpenKey[] {
  * through bounds and relations (`reachedFrom`), a variable still open, so what those values turn
  * out to be still bounds what `inputs` are. A bound is read one way, from the variable it bounds,
  * so `T` of `T >= Box<U>` reaches `U` but not the other way: hence reach from both. A fixed
- * variable passes nothing on.
+ * variable passes on only what it is fixed as, a variable standing for itself if any.
  */
 export function waitsOn(inputs: Type, given: readonly Type[], reading: SystemReading): boolean {
   const isOpen = (variable: OpenKey) => reading.fixedOf(variable) === undefined;
-  const waiting = new Set([...reachedFrom([inputs], reading, isOpen)].filter(isOpen));
+  // Read as fixed, so one fixed as a variable standing for itself reaches it.
+  const read = (type: Type) => fixedIn(type, reading);
+  const waiting = new Set([...reachedFrom([read(inputs)], reading, isOpen)].filter(isOpen));
   if (waiting.size === 0) {
     return false;
   }
-  for (const variable of reachedFrom(given, reading, isOpen)) {
+  for (const variable of reachedFrom(given.map(read), reading, isOpen)) {
     if (waiting.has(variable)) {
       return true;
     }

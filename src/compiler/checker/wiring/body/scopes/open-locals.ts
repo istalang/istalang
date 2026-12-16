@@ -6,12 +6,16 @@
  * checked. A local initialized from another (`const ys = xs`) holds the same variables,
  * so they settle after the last of them.
  *
- * - The system is a root inference holding only these variables. A constraint scope opened while
- *   it exists starts as a copy of it, so the calls it joins see them as unknown, and hands back what
- *   it learned of them once it has settled its own (constraint-scope.ts). A use bounds them by its
- *   position, as a call bounds its own variables: a value flowing in from below, a place read into
- *   from above, and an exact position, as a method's receiver, makes the callee's own parameter one
- *   of them (types/inference/infer.ts `matchReceiver`). Each bound records the use that gave it.
+ * - The system is a root inference holding only these variables, their owner while no scope is
+ *   open. A constraint scope opened while one is borrows them, its system a copy of its lender's,
+ *   so the calls it joins see them as unknown, and hands back what it learned of them once it has
+ *   settled its own (constraint-scope/index.ts). While it is open it owns them: every use, choice
+ *   made now and new local acts on the live scope (`owner`), the innermost with a system, so no
+ *   second system holds them live, the root taking none meanwhile, and a choice reads every use so
+ *   far. A use bounds them by its position, as a
+ *   call bounds its own variables: a value flowing in from below, a place read into from above, and
+ *   an exact position, as a method's receiver, makes the callee's own parameter one of them
+ *   (types/inference/infer.ts `matchReceiver`). Each bound records the use that gave it.
  * - What is checked against a type holding them waits for them to settle (`whenSettled`), and a
  *   place one is read into outside any scope bounds it as an argument would (`bound`).
  * - A choice made now (Rule 2) settles what it reads first (`settleNow`): a member of a value whose
@@ -34,11 +38,8 @@
  *   one of its variables.
  */
 
-import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
@@ -51,29 +52,23 @@ import {
 import { usesOf } from '../../../types/inference/system/uses.ts';
 import { fixedIn } from '../../../types/inference/system-reading.ts';
 import type { BoundUse } from '../../../types/inference/variable-bounds.ts';
-import { sitedVariable } from '../../../types/inference/variables.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { mentionsAnyOf, openKeysIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import type { OpenKey, ParameterKey, Type } from '../../../types/type/index.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { openKeyType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
-import { errorType, neverType } from '../../../types/type/primitives.ts';
+import { neverType } from '../../../types/type/primitives.ts';
 import { apartOnlyPastBudget, conflictingUses } from './conflicting-uses.ts';
-
-/** What the open locals report through. */
-export interface LocalsReporting {
-  readonly report: (diagnostic: Diagnostic<AnchoredSpan, ModuleId>) => void;
-  /** The module the body is in, which an earlier use named by a report is in too. */
-  readonly module: ModuleId;
-  /** The name of the declaration that introduces `parameter`, as a message names it. */
-  readonly ownerNameOf: (parameter: ParameterKey) => string;
-}
+import { type SettlingNow, settledNow } from './settle-now.ts';
+import { reportUndecided, type VariableReporting, variableReportingOf } from './undecided.ts';
 
 export class OpenLocals {
   readonly #fitting: Fitting;
-  readonly #reporting: LocalsReporting;
+  readonly #reporting: VariableReporting;
   readonly #root: Inference;
+  /** The innermost open scope's system holding every one of `held`, if any (`#owner`). */
+  readonly #liveScope: () => Inference | undefined;
   /** The variables held open, each settling as the construct that left it open settles it. */
   readonly #settlings = new Map<OpenKey, Settling>();
   /** What flows out of the body, where a variable no use bounds is left undecided. */
@@ -83,20 +78,28 @@ export class OpenLocals {
   /** What waits for the variables to settle. */
   readonly #waiting: ((solved: (type: Type) => Type) => void)[] = [];
 
-  constructor(fitting: Fitting, reporting: LocalsReporting) {
+  constructor(
+    fitting: Fitting,
+    reporting: VariableReporting,
+    liveScope: () => Inference | undefined,
+  ) {
     this.#fitting = fitting;
     this.#reporting = reporting;
     this.#root = new Inference([], fitting, undefined, { notesConflictingUses: true });
+    this.#liveScope = liveScope;
   }
 
-  /** A system for a constraint scope to start from: a copy of this one (`Inference` `copying`). */
-  copy(): Inference {
-    return new Inference([], this.#fitting, undefined, { copying: this.#root });
+  /** The system holding the variables while no scope owns them, which a scope borrows from. */
+  get root(): Inference {
+    return this.#root;
   }
 
-  /** A construct spanning statements sees the body's new local variables and their uses still open. */
+  /**
+   * A construct spanning statements sees the body's new local variables and their uses still open,
+   * as their owner has them.
+   */
   shareWith(scope: Inference): void {
-    this.#root.handBackTo(scope, this.held(), (type) => type);
+    this.owner().handBackTo(scope, this.held(), (type) => type);
   }
 
   /** The variables held open. */
@@ -114,7 +117,7 @@ export class OpenLocals {
    * a choice made now reading one before they decide it reads it as `readByChoices`, if given.
    */
   open(inference: Inference, variables: readonly OpenKey[], readByChoices?: Type): void {
-    inference.handBackTo(this.#root, new Set(variables));
+    inference.handBackTo(this.owner(), new Set(variables));
     for (const variable of variables) {
       this.#settlings.set(variable, settlesFreely);
       if (readByChoices !== undefined) {
@@ -124,12 +127,11 @@ export class OpenLocals {
   }
 
   /**
-   * Takes back what `scope`, a constraint scope's root, learned of the variables held open, and its
-   * own `opened` ones, left to the uses of the local they went into; each settling as `settlingOf`
-   * says (constraint-scope.ts).
+   * Holds `opened`, variables a local's initializer's scope left to the uses of the local they went
+   * into (constraint-scope/index.ts), open, each settling as `settlingOf` says; the scope hands
+   * them to its lender, their owner from then on.
    */
-  takeBack(scope: Inference, opened: ReadonlySet<OpenKey>, settlingOf: SettlingOf): void {
-    scope.handBackTo(this.#root, opened);
+  holdOpened(opened: ReadonlySet<OpenKey>, settlingOf: SettlingOf): void {
     for (const variable of opened) {
       this.#settlings.set(variable, settlingOf(variable));
     }
@@ -137,7 +139,7 @@ export class OpenLocals {
 
   /** Bounds what `found` holds open by `expected`, a place it is read into at `site`, if written. */
   bound(found: Type, expected: Type, site?: NodeOf<string>): void {
-    this.#root.match(expected, found, site);
+    this.owner().match(expected, found, site);
   }
 
   /**
@@ -145,30 +147,44 @@ export class OpenLocals {
    * stands there in `as`, as it is then fixed; `type` as it is where they can't be equal.
    */
   exactly(type: Type, as: Type): Type {
-    return this.#root.matchExactly(type, as) ? fixedIn(type, this.#root.reading) : type;
+    const owner = this.owner();
+    return owner.matchExactly(type, as) ? fixedIn(type, owner.reading) : type;
   }
 
   /**
    * `type`, read by a choice made now (Rule 2), with each variable it holds open settled by the uses
-   * so far and fixed; one they can't settle reported as at the body's end (`#reportUnsettled`), read
-   * as the error type from here on.
+   * so far and fixed, in their owner while no scope knows them (settle-now.ts).
    */
-  settleNow(type: Type, site: NodeOf<string>): Type {
+  settleNow(type: Type, site: NodeOf<string>, probing: SettlingNow['probing']): Type {
+    return settledNow(type, site, {
+      system: this.owner(),
+      settlingOf: (variable) => this.settlingOf(variable) ?? settlesFreely,
+      standing: new Set(),
+      locals: this,
+      reporting: this.#reporting,
+      probing,
+    });
+  }
+
+  /** How `variable` settles where a local's uses decide it; undefined for any other. */
+  settlingOf(variable: OpenKey): Settling | undefined {
+    return this.#settlings.get(variable);
+  }
+
+  /** Bounds in `system` what a choice made now reads a variable of `type` as, where told. */
+  readByChoices(type: Type, system: Inference, site: NodeOf<string>): void {
     for (const variable of openKeysIn(type)) {
       const read = this.#readByChoices.get(variable);
       if (read !== undefined) {
         this.#readByChoices.delete(variable);
-        this.#root.match(openKeyType(variable), read, site);
+        system.match(openKeyType(variable), read, site);
       }
     }
-    this.#root.fixIn(type, (variable) => this.#settlings.get(variable) ?? settlesFreely, site);
-    for (const variable of openKeysIn(fixedIn(type, this.#root.reading))) {
-      if (this.#settlings.has(variable)) {
-        this.#reportUnsettled(variable, usesOf(this.#root.reading, variable));
-        this.#root.settleAs(openKeyType(variable), errorType);
-      }
-    }
-    return fixedIn(type, this.#root.reading);
+  }
+
+  /** Reports why `variable` couldn't be settled, by its uses `system` holds (`#reportUnsettled`). */
+  reportUnsettled(variable: OpenKey, system: Inference): void {
+    this.#reportUnsettled(variable, usesOf(system.reading, variable));
   }
 
   /** Notes that `type` flows out of the body. */
@@ -213,6 +229,11 @@ export class OpenLocals {
     return settled;
   }
 
+  /** The system owning the variables now: the live scope's (body-scopes.ts `live`), else the root. */
+  owner(): Inference {
+    return this.#liveScope() ?? this.#root;
+  }
+
   /**
    * Reports why `variable` couldn't be settled: its uses agree on no one type, at the use that
    * leaves none, naming an earlier one (conflicting-uses.ts), or as too large to decide where only
@@ -224,7 +245,7 @@ export class OpenLocals {
     const at = pair?.later.bound.site;
     const earlier = pair?.earlier.bound.site;
     if (pair === undefined || at === undefined || earlier === undefined) {
-      this.#reportUndecided(variable);
+      reportUndecided(this.#reporting, variable);
       return;
     }
     const { report, module } = this.#reporting;
@@ -246,50 +267,16 @@ export class OpenLocals {
       ],
     });
   }
-
-  /**
-   * Reports `variable` as nothing decides it: at its literal, whose type is to be written (5300); at
-   * a call, whose type arguments are (5100).
-   */
-  #reportUndecided(variable: OpenKey): void {
-    const sited = sitedVariable(variable);
-    if (sited === undefined) {
-      return;
-    }
-    const { node, standing } = sited;
-    const { report, ownerNameOf } = this.#reporting;
-    if (node.kind === 'ArrayLiteral' || node.kind === 'MapLiteral') {
-      const literal = node.kind === 'ArrayLiteral' ? '[]' : '[:]';
-      report(checkerDiagnostics.emptyCollection(node.span, literal));
-      return;
-    }
-    const name = 'name' in standing ? standing.name.text : standing.kind;
-    report(checkerDiagnostics.cannotInfer(node.span, ownerNameOf(standing), name));
-  }
 }
 
-/** The name of the declaration introducing `parameter`, as a message names it; else its own. */
-function declaringNameOf(
-  checker: Pick<CheckerContext, 'moduleOf' | 'inputs'>,
-  parameter: ParameterKey,
-): string {
-  if (parameter.kind !== 'TypeBinder') {
-    return 'name' in parameter ? parameter.name.text : parameter.kind;
-  }
-  const owner = parentOf(checker.inputs.treeOf(checker.moduleOf(parameter)), parameter);
-  return owner !== undefined && 'name' in owner && owner.name?.kind === 'Identifier'
-    ? owner.name.text
-    : parameter.name.text;
-}
-
-/** The open locals of a body in `module`, inferring and reporting through `checker`. */
+/**
+ * The open locals of a body in `module`, inferring and reporting through `checker`, owned while a
+ * scope is open by the live one (`liveScope`, body-scopes.ts).
+ */
 export function openLocalsOf(
   checker: Pick<CheckerContext, 'fitting' | 'report' | 'moduleOf' | 'inputs'>,
   module: ModuleId,
+  liveScope: () => Inference | undefined,
 ): OpenLocals {
-  return new OpenLocals(checker.fitting, {
-    report: (diagnostic) => checker.report(module, diagnostic),
-    module,
-    ownerNameOf: (parameter) => declaringNameOf(checker, parameter),
-  });
+  return new OpenLocals(checker.fitting, variableReportingOf(checker, module), liveScope);
 }

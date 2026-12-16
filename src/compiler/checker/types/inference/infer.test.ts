@@ -1,12 +1,17 @@
 /**
  * Inferring type arguments (§8.1): a type found where a value must have it exactly is the
  * parameter's own, which a convertible argument can't widen. That inference doesn't depend on the
- * order of the arguments is a combination set (test/conformance/combinations/equivalences/).
+ * order of the arguments is a combination set (test/conformance/combinations/equivalences/). A
+ * system lent to a scope's has one owner at a time: the copy, until it hands back.
  */
 
 import { describe, expect, it } from 'vitest';
 import { diagnosedMain } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { universe } from '../algebra/universe.test-kit.ts';
+import { openKeysIn } from '../parts/type-parts.ts';
+import type { OpenKey } from '../type/index.ts';
+import { Inference } from './infer.ts';
 
 describe('a type found where a value must have it exactly', () => {
   it.each([
@@ -58,5 +63,32 @@ describe('member parameters (§8.1)', () => {
     ].join('\n');
     const { diagnostics } = diagnosedMain(keyed);
     expect(diagnostics.map((diagnostic) => diagnostic.message)).toEqual([message]);
+  });
+});
+
+describe('a system lent to a scope', () => {
+  const { fitting, named } = universe();
+  const lent = () => {
+    const [parameter] = openKeysIn(named('T')) as [OpenKey];
+    const lender = new Inference([parameter], fitting);
+    const open = lender.open(named('T'));
+    return { lender, open, borrower: lender.lent() };
+  };
+
+  it('takes no bound while lent: the copy owns its variables, standing for themselves there', () => {
+    const { lender, open, borrower } = lent();
+    const [variable] = openKeysIn(open) as [OpenKey];
+    expect(borrower.reading.standsForItself(variable)).toBe(true);
+    expect(borrower.match(open, named('Int'))).toBe(true);
+    expect(() => lender.match(open, named('Int'))).toThrow('lent to a scope');
+  });
+
+  it('takes bounds again once the copy hands back what it learned', () => {
+    const { lender, open, borrower } = lent();
+    borrower.match(open, named('Int'));
+    borrower.handBackTo(lender, new Set());
+    const [variable] = openKeysIn(open) as [OpenKey];
+    expect(lender.reading.boundsOf(variable).lower).toHaveLength(1);
+    expect(lender.match(open, named('Int'))).toBe(true);
   });
 });

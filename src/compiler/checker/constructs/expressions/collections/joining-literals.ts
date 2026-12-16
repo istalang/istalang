@@ -1,10 +1,11 @@
 /**
  * Array and map literals in a constraint scope (design.md §4,
- * wiring/body/scopes/constraint-scope.ts), where nothing tells them their type: an `Array<T>`, or a
- * `Map<K, V>`, whose type parameters their items bound, as a call of the prelude's `Array` or `Map`
- * would, so `items([Item{value: "s"}])` as an `Options<"s" | "m">` builds an `Array<Item<"s" |
- * "m">>`. Their items are checked in the scope too, and items that agree on no one type still
- * settle on a type the call's parameter gives, as `take([t(), "a"])` does for a `Json` one.
+ * wiring/body/scopes/constraint-scope/index.ts), where nothing tells them their type: an
+ * `Array<T>`, or a `Map<K, V>`, whose type parameters their items bound, as a call of the prelude's
+ * `Array` or `Map` would, so `items([Item{value: "s"}])` as an `Options<"s" | "m">` builds an
+ * `Array<Item<"s" | "m">>`. Their items are checked in the scope too, and items that agree on no
+ * one type still settle on a type the call's parameter gives, as `take([t(), "a"])` does for a
+ * `Json` one.
  *
  * Once its system settles, a literal's items agree on what each type parameter is taken as
  * (agreement/open-agreement.ts `agreementTarget`), as they would on the types expected of them

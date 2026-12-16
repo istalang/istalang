@@ -4,8 +4,8 @@
  * arguments fitted, so their implicit conversions are too, then recorded for lowering with what
  * only a written call has: its receiver, the places it changes, and a report about a call nothing
  * takes. Choosing comes first; the rest waits for the constraint scope the call stands in to settle
- * (wiring/body/scopes/constraint-scope.ts), and so does reporting a call no candidate takes while
- * what it is given is still open there, which then reads its arguments as they settled.
+ * (wiring/body/scopes/constraint-scope/index.ts), and so does reporting a call no candidate takes
+ * while what it is given is still open there, which then reads its arguments as they settled.
  *
  * - An argument whose type the chosen function decides (a bare variant, a lambda with an untyped
  *   parameter, an empty `[]`, a literal holding one) is a placeholder of the scope, judged once
@@ -62,7 +62,7 @@ import { expectWrittenArguments } from './written-expectations.ts';
 /**
  * An argument as written: its node, how it is passed, and its type, a placeholder of the call's
  * constraint scope where the scope checks it once it knows what the call expects of it
- * (wiring/body/scopes/constraint-scope.ts); its name when named. A spread's node is what it
+ * (wiring/body/scopes/constraint-scope/index.ts); its name when named. A spread's node is what it
  * spreads, its type that of its items, which fit the rest parameter's element exactly: the items
  * are copied or iterated as they are (§6.1). A call's trailing lambda (`Call.trailing`, §6.5) is
  * its last, which binding takes apart from the others (`bindingInputs`).
@@ -104,8 +104,8 @@ export interface CallRequest {
 
 /**
  * Resolves `request`, joining the current constraint scope
- * (wiring/body/scopes/constraint-scope.ts), which records the call once it settles: what it yields,
- * open until then, or the error type after a report.
+ * (wiring/body/scopes/constraint-scope/index.ts), which records the call once it settles: what it
+ * yields, open until then, or the error type after a report.
  */
 export function resolveCall(context: BodyContext, request: CallRequest): Type {
   const { site } = request;
@@ -132,10 +132,7 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
     context.scopes.holds(request.expected);
   // A candidate meets the scope's variables only through what it is given or expected to give;
   // where neither holds one, its system starts empty, and committing it adds its own.
-  const { applying, choice } = chosenCall(context, request, {
-    scope: meetsScope ? scope : undefined,
-    openArguments: openArguments.length > 0,
-  });
+  const { applying, choice } = chosenCall(context, request, meetsScope ? scope : undefined);
   if (choice.kind !== 'chosen') {
     const knownTie =
       choice.kind === 'several' &&
@@ -180,27 +177,16 @@ function viewedBy(
 }
 
 /**
- * How `request` is applied, its candidates' systems copies of `scope`'s, and the one it chooses:
- * among them as what it is given stands; where that is open in the scope and none takes it so,
- * again once what only a default decides of it is fixed to that default (`Scopes.fixDefaults`),
- * as it will settle, so it doesn't fail here where it would choose once the scope settles.
+ * How `request` is applied, its candidates' systems copies of `scope`'s, and the one it chooses
+ * (`chooseCall`, which settles what its arguments hold and chooses again where none takes them).
  */
 function chosenCall(
   context: BodyContext,
   request: CallRequest,
-  {
-    scope,
-    openArguments,
-  }: { readonly scope: Inference | undefined; readonly openArguments: boolean },
+  scope: Inference | undefined,
 ): { readonly applying: CallApplication; readonly choice: CallChoice } {
   const applying = applicationOf(context, request, scope);
-  const choice = chooseCall(context, applying);
-  const types = request.arguments.map(({ type }) => type);
-  if (choice.kind === 'chosen' || !openArguments || !context.scopes.fixDefaults(types)) {
-    return { applying, choice };
-  }
-  const retried = applicationOf(context, request, context.scopes.root);
-  return { applying: retried, choice: chooseCall(context, retried) };
+  return { applying, choice: chooseCall(context, applying) };
 }
 
 /** How `request` is applied, its candidates' systems copies of `scope`'s, if one is open. */
@@ -221,10 +207,11 @@ function applicationOf(
     typeArguments: request.typeArguments,
     expected: request.expected,
     scope,
-    none: (reasons) => {
+    none: (reasons, given) => {
       const hint = request.hint?.();
       if (hint === undefined) {
-        explainNone(context, request, reasons);
+        const read = written.map((argument, index) => ({ ...argument, type: given[index]?.type }));
+        explainNone(context, { ...request, arguments: read }, reasons);
       } else {
         context.report(hint);
       }
