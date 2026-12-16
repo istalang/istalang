@@ -13,8 +13,10 @@
  *   they write it. `{"$ref": "#/$defs/<key>"}` names a type in `types` of the same direction,
  *   which a reader gives as the schema's `$defs` to validate with it.
  * - **A constant's value** is its §17.4 JSON, every function in it written as its start key, with
- *   where each JSON pointer into it is written in source. It carries its root type alone: the
- *   schema's `$ref`s into `types.write` give every part's, so a per-part type would mirror them.
+ *   where each JSON pointer into it is written in source. It carries its root type: the schema's
+ *   `$ref`s into `types.write` give every part's, so a per-part type would mirror them, but for a
+ *   part an `any` type holds (`held`), whose static type says nothing of the value's; its JSON is
+ *   the held type's, with no tag of its own.
  * - Locations are `<module>:<line>:<column>`, one-based, as traces write them.
  */
 
@@ -119,6 +121,11 @@ const constant = typed.extend({
   annotations: z.array(annotation),
   /** Where each JSON pointer into `value` is written. */
   locations: z.record(z.string(), location),
+  /**
+   * What each part an `any` type holds is, by its JSON pointer: the type of its value and the
+   * schema of its JSON, which the part's static type, `any(T)`, doesn't say.
+   */
+  held: z.record(z.string(), typed),
 });
 
 const programInterface = z.strictObject({

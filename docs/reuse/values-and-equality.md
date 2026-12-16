@@ -33,6 +33,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 - compute a module constant or annotation, including constituent struct and enum defaults → `computeConstant` (`src/compiler/checker/rules/computation/index.ts`)
 - a compile-time constant's value as plain data for tooling, its struct and variant fields named, and a path to one of its parts → `ConstantData`, `DataPath`, `DataStep` (`src/foundation/language/values/constant-data.ts`), made from a form by `dataOf` (`src/compiler/checker/surface/declared/constant-data.ts`)
 - compare compile-time `ConstantForm`s with `==` or build constant maps → `formSemantics` (`src/compiler/checker/surface/declared/constant-form.ts`)
+- visit every part of a compile-time `ConstantForm` at any depth (a map's keys and values included) → `formsIn` (`src/compiler/checker/surface/declared/constant-form.ts`); never a recursion of your own
 - tell whether a constant computed again has the form lowering emits alike (map order and lambdas by identity) → `sameForm` (`src/compiler/checker/surface/declared/constant-form.ts`)
 - define `==` and structural map hashing over a value representation → `ValueSemantics` (`src/foundation/language/values/index.ts`)
 - order two `bigint`s or UTF-16 `string`s → `compareOrdered` (`src/foundation/language/values/order.ts`)

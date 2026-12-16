@@ -43,6 +43,7 @@ export function dataOf(form: ConstantForm, checker: FieldNames): ConstantData {
         entries: form.entries.map(([key, value]) => [dataOf(key, checker), dataOf(value, checker)]),
       };
     case 'member':
+    case 'any':
       return dataOf(form.value, checker);
     case 'decimal':
     case 'function':

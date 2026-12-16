@@ -123,8 +123,8 @@ function choosingOf(request: CallApplication): Parameters<typeof choose>[3] {
 
 /**
  * Chooses from the arguments alone. The caller decides when an unchosen call is reported. Once one
- * function is chosen, the call's expected type advises its result and each argument is told the
- * parameter it fills (`destineArguments`), both made only for the choice, never for a probe.
+ * function is chosen, the call's expected type advises its result, made only for the choice, never
+ * for a probe.
  */
 export function chooseCall(context: BodyContext, request: CallApplication): CallChoice {
   const { checker } = context;
@@ -178,26 +178,7 @@ export function chooseCall(context: BodyContext, request: CallApplication): Call
   }
   const { application } = choice;
   application.inference.expect(application.signature.result(), request.expected);
-  destineArguments(context, request, application);
   return choice;
-}
-
-/**
- * Tells each argument the parameter it fills in the call chosen, open in its inference, so a
- * collection literal among them agrees its items on that where they settle nothing of their own
- * (`Scopes.destine`): decided once chosen, never while candidates are probed.
- */
-function destineArguments(
-  context: BodyContext,
-  request: CallApplication,
-  application: Application,
-): void {
-  request.arguments.forEach(({ node }, index) => {
-    const slot = application.slots.get(index);
-    if (node !== undefined && slot !== undefined) {
-      context.scopes.destine(node, application.inference.open(slot.type));
-    }
-  });
 }
 
 /**

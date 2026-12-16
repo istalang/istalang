@@ -175,6 +175,9 @@
       // The one way a code entry is edited after lowering, every label, span and register in step
       // (docs/arch/optimizer.md): the optimizer its first user.
       "src/definition/tables/code-edits.ts",
+      // A Definition holds only the constants it references (docs/arch/definition.md, Names):
+      // beside references.ts, whose walk finds them, for every pass giving a Definition.
+      "src/definition/referenced-constants.ts",
       // A code entry's blocks, dominators and loops: Definition-level dataflow's one home
       // (docs/arch/architecture.md, definition/analysis/), which codegen prints structured code from.
       "src/definition/analysis/cfg.ts",
@@ -504,9 +507,10 @@
       // The Definition's tables: one module per table, and one folder per pass over them (instance
       // keys, key order, the std's reuse, type layouts, folding).
       "src/compiler/lowering/tables=11",
-      // The Definition: its contract files, one folder per family of tables, values and
-      // instructions, and one per kind of pass over them (formats, validation, analysis).
-      "src/definition=11",
+      // The Definition: its contract files (references and the constants they keep among them),
+      // one folder per family of tables, values and instructions, and one per kind of pass over
+      // them (formats, validation, analysis).
+      "src/definition=12",
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
       "src/compiler/checker/types/type=20",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).
@@ -595,8 +599,9 @@
       "src/compiler/checker/types/type/answers.ts=20",
       // The computed-type variants, with their readers.
       "src/compiler/checker/types/type/computed-types.ts=19",
-      // The system's readings of open types, one function per question (see the contract entry).
-      "src/compiler/checker/types/inference/system-reading.ts=11",
+      // The system's readings of open types, one function per question, where a value goes among
+      // them (see the contract entry).
+      "src/compiler/checker/types/inference/system-reading.ts=12",
       // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
       "src/compiler/checker/types/inference/variable-bounds.ts=26",
       // The condition record: a condition, its two kinds of alternative and a shape, one type each.

@@ -30,11 +30,6 @@ export interface ScopeMember {
   readonly type: Type;
   /** Completes it once the scope is solved, recording what it makes; its type then. */
   readonly complete: () => Type;
-  /**
-   * Takes the type it goes into, once what takes it is decided (`Scopes.destine`), as a collection
-   * literal does; none for a member that has no use for it.
-   */
-  readonly destined?: ((destination: Type) => void) | undefined;
 }
 
 /**
@@ -128,11 +123,6 @@ export interface Scopes {
     types: readonly (Type | undefined)[],
     site: NodeOf<string>,
   ) => readonly (Type | undefined)[] | undefined;
-  /**
-   * Tells the current scope's member that `node` is the type it goes into, open in the scope, once
-   * what takes it is decided, as a chosen call's parameter is: never while candidates are probed.
-   */
-  readonly destine: (node: Expression, destination: Type) => void;
   /**
    * `type`, read by a choice made now (proposal 21, Rule 2: a member of a value of it, the overload
    * an argument of it chooses, a decided comparison), with what it holds settled first in the

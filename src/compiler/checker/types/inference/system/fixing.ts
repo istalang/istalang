@@ -239,8 +239,10 @@ function settledByFree(
   { near, view, told }: StuckFixing,
 ): Type | undefined {
   const isFree = ({ type }: Bound) => !mentionsAnyOf(type, near);
-  const { equal, lower, upper } = view.boundsOf(variable);
+  const bounds = view.boundsOf(variable);
+  const { equal, lower, upper } = bounds;
   const free = {
+    ...bounds,
     equal: equal !== undefined && isFree(equal) ? equal : undefined,
     lower: lower.filter(isFree),
     upper: upper.filter(isFree),

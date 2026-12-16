@@ -19,7 +19,7 @@ import { expectedMatch, type Matching } from '../matching.ts';
 import { isAdvice, strengthOf } from '../variable-bounds.ts';
 import type { VariableBinding } from './bounding/binding.ts';
 import type { BoundsRelating } from './bounding/bounds/bound-pairs.ts';
-import type { BoundRules } from './bounding/bounds/index.ts';
+import type { BoundRules } from './bounding/bounds/bound-rules.ts';
 import { equalTypes } from './relating/equal.ts';
 import { convertsIntoAny, type Relating, relatedAsIs } from './relating/relate.ts';
 
@@ -100,8 +100,29 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     holds: held,
     // Only advises, as the expected type does: set aside where it disagrees (bounds/index.ts).
     advise,
-    entersAny: (found, target) => atomic(() => held(convertsIntoAny(target, found, relating))),
+    entersAny: (found, target) =>
+      atomic(() => {
+        const converts = held(convertsIntoAny(target, found, relating));
+        if (converts) {
+          noteConverting(found, target, ops);
+        }
+        return converts;
+      }),
   };
+}
+
+/**
+ * Notes that `found`, where it is one of the system's variables, converts into `target`, made in
+ * the conversion that held, so it goes with it where the match rolls back. Into an `any` type is
+ * the one conversion a bare variable makes that leaves where it goes unbounded: a function's
+ * (made async) and a struct literal's, by parts or by a literal's base need a value of that form,
+ * and a one-element tuple's relates the variable to the element by an ordinary bound
+ * (fitting/fit/conversions/conversion.ts `ownConvertedInto`).
+ */
+function noteConverting(found: Type, target: Type, ops: SystemOperations): void {
+  if (found.kind === 'variable' && ops.isUnknown(found.variable)) {
+    ops.binding().converting(found.variable, target);
+  }
 }
 
 /** The rules the bound store checks bounds by, matching through the system. */
