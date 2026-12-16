@@ -94,14 +94,11 @@ function programPlaceOf({ uri, range }: Location): NamePlace | undefined {
  * The places of `uses`, names whose definition is the declaration at `declaration`, that are its
  * references: all but those reaching it through a renaming alias, the alias's own (§13.1).
  */
-function referencesAmong(uses: readonly Use[], declaration: Location): readonly string[] {
-  const declaring = programPlaceOf(declaration);
+function referencesAmong(uses: readonly Use[]): readonly string[] {
   return uses
     .filter(({ location }) => {
       const use = programPlaceOf(location);
-      return (
-        declaring === undefined || use === undefined || !isAliasUse(corpusProgram, declaring, use)
-      );
+      return use === undefined || !isAliasUse(corpusProgram, use);
     })
     .map(({ location }) => placeOf(location));
 }
@@ -124,7 +121,7 @@ async function mismatchesIn(
       if (landing === undefined) {
         return [];
       }
-      const names = referencesAmong(landing, location);
+      const names = referencesAmong(landing);
       const all = (await referencesAt(client(), location, true)).map(placeOf);
       const uses = (await referencesAt(client(), location, false)).map(placeOf);
       const expected = new Set(names);

@@ -5,6 +5,7 @@
  */
 
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
+import { checkProgram } from '../../../compiler/checker/check.ts';
 
 import { type ModuleId, projectPathOf, stdNameOf } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
@@ -73,19 +74,15 @@ export function renamed(program: Program, use: NamePlace, newName: string) {
 }
 
 /**
- * Whether `use` reaches what `declaring` declares through a renaming import's or re-export's
- * alias, and is among the names denoting that alias: such a use is the alias's, not the export's
- * (§13.1).
+ * Whether `use` names what it denotes through a renaming import's or re-export's alias, as the
+ * binder bound it: such a use is the alias's, not the export's (§13.1). Read of the binder, never
+ * of navigation, so the references a property expects aren't navigation's own answer.
  */
-export function isAliasUse(program: Program, declaring: NamePlace, use: NamePlace): boolean {
-  const reached = nameAt(program, use.module, spanOfUse(program, use).start)?.declarations ?? [];
-  return reached.some(
-    ({ at, origins }) =>
-      isSamePlace(at, declaring) &&
-      origins.some(
-        (origin) =>
-          origin !== 'declaration' &&
-          namesDenoting(program, origin).some((each) => isSamePlace(each, use)),
-      ),
+export function isAliasUse(program: Program, use: NamePlace): boolean {
+  return (
+    use.name.kind === 'Identifier' &&
+    checkProgram(program)
+      .bindings.originsOf(use.module, use.name)
+      .some(({ spelling }) => spelling !== 'declaration')
   );
 }
