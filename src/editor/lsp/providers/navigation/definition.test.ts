@@ -1,6 +1,6 @@
 /**
  * Going to a definition for a client taking links: each spans the whole declaration, which an
- * editor previews, and lands on its name. Where every name leads is definition.sweep.test.ts's.
+ * editor previews, and lands on its name. Where every name leads is definition.sweep.ts's.
  */
 
 import { join } from 'node:path';
@@ -62,5 +62,15 @@ describe('going to a definition, for a client taking links', () => {
     expect(field?.targetRange).toEqual(range(1, 2, 1, 12));
     const [bound] = await linksAt(6, 2);
     expect(bound?.targetRange).toEqual(range(5, 2, 5, 42));
+  });
+});
+
+describe('going to a definition', () => {
+  it('answers nothing in a document the server has no text of', async () => {
+    const found = await client().connection.sendRequest(DefinitionRequest.type, {
+      textDocument: { uri: fileUriOf(join(root, 'unopened.ista')) },
+      position: { line: 0, character: 0 },
+    });
+    expect(found ?? []).toEqual([]);
   });
 });
