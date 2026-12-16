@@ -81,8 +81,10 @@ it.
 - Carrying never affects fitting: a function fits a type that carries the site and one that
   doesn't, either way. A value of a type carrying the site called on a function that does not
   read it hands an argument that function ignores. Types differing only in carrying are the same
-  type for identity, overloads and trait conformance; a trait impl method reading the site
-  conforms to the trait's written signature.
+  type for identity, overloads and trait conformance (one relation ignores carrying, and those
+  three go through it); a trait impl method reading the site conforms to the trait's written
+  signature. Type keys include carrying, so memos and interning never hand one variant for the
+  other.
 - A join (`if c: f else: g`, an array literal's item type) carries the site only when every
   part does.
 - A call through a value passes the site when the value's static type carries it. Behind a
