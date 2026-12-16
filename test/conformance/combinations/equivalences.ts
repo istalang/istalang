@@ -5,13 +5,13 @@
  * beyond itself and the spec's one value.
  *
  * - A run set is a case spelled several ways (templates.ts): each member is a case, which the set
- *   holds as written (`asWritten`).
+ *   holds as written (`heldAsIs`).
  * - A checked set's members are modules reporting the same errors, in order: one rule broken
  *   through each spelling.
  */
 
 import { type GeneratedCheck, type GeneratedRun, runName } from './generated.ts';
-import { asWritten, type Case, contextRuns } from './templates.ts';
+import { heldAsIs, type Case, contextRuns } from './templates.ts';
 
 /** A case spelled several ways: expressions of its type meaning the same, each giving its outcome. */
 export interface RunEquivalence extends Omit<Case, 'value'> {
@@ -33,7 +33,7 @@ export function equivalenceRuns(sets: readonly RunEquivalence[]): readonly Gener
   return sets.flatMap(({ members, ...set }) =>
     contextRuns(
       Object.entries(members).map(([member, value]) => ({ ...set, name: member, value })),
-      [asWritten(set.name)],
+      [heldAsIs(set.name)],
     ),
   );
 }
