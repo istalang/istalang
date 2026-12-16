@@ -23,6 +23,7 @@ import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import { isLookedUp, resolvedNames } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
 import { importedNames } from '../../../compiler/syntax/declarations/module-directives.ts';
 import { callOfCallee } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
@@ -65,7 +66,7 @@ function namesToOffer(document: ProgramDocument): readonly Identifier[] {
     .filter((member) => checker.lookup.denotationsOf(module, member).length > 0);
   const selectedByTypes = new Set(nodes.flatMap((node) => nameSelectedByTypes(node) ?? []));
   const inError = insideReportedError({ program, module, tree });
-  const importedAgain = new Set(namesImportedAgain(tree));
+  const importedAgain = new Set(namesImportedAgain(document));
   const misparsed = insideMisparsedItem(tree);
   return [...scoped, ...members].filter(
     (name) =>
@@ -95,22 +96,20 @@ function isUnaskedBareVariant({ module, tree }: ProgramDocument, name: Identifie
 /**
  * The names an import lists that another import of the same module lists too: completion offers
  * each export to one import of a module, leaving out what the file imports from it already
- * (places/imports/import.ts).
+ * (places/imports/import.ts). Imports name one module by what they load, however their paths read.
  */
-function namesImportedAgain(tree: ProgramDocument['tree']): readonly Identifier[] {
-  const imports = tree.root.items.filter((item) => item.kind === 'ImportDeclaration');
-  const listed = imports.flatMap((directive) =>
-    importedNames(directive).map(({ name }) => ({ directive, name })),
+function namesImportedAgain({ module }: ProgramDocument): readonly Identifier[] {
+  const imports = [...programModule(program, module).directiveTargets].filter(
+    ([directive]) => directive.kind === 'ImportDeclaration',
+  );
+  const listed = imports.flatMap(([directive, loaded]) =>
+    importedNames(directive).map(({ name }) => ({ directive, loaded, name })),
   );
   return listed
-    .filter(({ directive, name }) =>
+    .filter(({ directive, loaded, name }) =>
       listed.some(
         (other) =>
-          other.directive !== directive &&
-          other.name.text === name.text &&
-          other.directive.path.kind === 'StringLiteral' &&
-          directive.path.kind === 'StringLiteral' &&
-          other.directive.path.value === directive.path.value,
+          other.directive !== directive && other.loaded === loaded && other.name.text === name.text,
       ),
     )
     .map(({ name }) => name);
