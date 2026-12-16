@@ -10,7 +10,7 @@
  */
 
 import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { membersOf, type TraitBound, type Type } from '../type/index.ts';
+import { membersOf, type TraitBound, type TraitBoundOf, type Type } from '../type/index.ts';
 import { literalBaseOf } from '../type/literals.ts';
 import { isPrimitive, neverType } from '../type/primitives.ts';
 import { folded } from './folding.ts';
@@ -27,9 +27,16 @@ export function sameNormalForm(first: Type, second: Type): boolean {
 
 /** Whether two constraints are one trait with the same arguments. */
 export function sameTraitBound(first: TraitBound, second: TraitBound): boolean {
-  return (
-    first.trait === second.trait && sameItems(sameNormalForm)(first.arguments, second.arguments)
-  );
+  return sameTraitBoundBy(first, second, sameNormalForm);
+}
+
+/** Whether two trait bounds are one trait, each argument the same as `sameArgument` says. */
+export function sameTraitBoundBy<Argument>(
+  first: TraitBoundOf<Argument>,
+  second: TraitBoundOf<Argument>,
+  sameArgument: (first: Argument, second: Argument) => boolean,
+): boolean {
+  return first.trait === second.trait && sameItems(sameArgument)(first.arguments, second.arguments);
 }
 
 /** Whether `member` is one of `type`'s members. */
