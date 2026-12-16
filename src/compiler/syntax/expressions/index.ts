@@ -67,7 +67,7 @@ export interface Upcast extends NodeOf<'Upcast'> {
 }
 
 /** `{ a; b }` in an expression: its value is the block's (§10.1). */
-interface BlockExpression extends NodeOf<'BlockExpression'> {
+export interface BlockExpression extends NodeOf<'BlockExpression'> {
   readonly block: Block;
 }
 
