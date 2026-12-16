@@ -210,6 +210,7 @@ export function parseTypeBinder(
     name,
     condition,
     defaultType,
+    isImplicit: false,
   };
 }
 

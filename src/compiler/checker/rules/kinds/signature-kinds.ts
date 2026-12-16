@@ -55,7 +55,10 @@ export function checkSignatureKind(
   declaration: FunctionDeclaration,
 ): void {
   if (awaits(declaration.qualifiers) && isSimpleKind(kindOfFunction(checker, declaration))) {
-    checker.report(module, checkerDiagnostics.unkindedFuture(declaration.name.span));
+    // A declared unmarked async head with no type parameters is generic over its mark (the
+    // parser's), so one of no kind here is an extern or has type parameters.
+    const form = declaration.isExtern ? 'extern' : 'generic';
+    checker.report(module, checkerDiagnostics.unkindedFuture(declaration.name.span, form));
   }
   checkNamedMark(checker, module, declaration);
 }

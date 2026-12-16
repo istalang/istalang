@@ -21,12 +21,16 @@ import { outcomeOf } from '../../../compiler/checker/types/type/functions/future
 import { plainValue } from '../../../compiler/checker/types/type/functions/passing.ts';
 import { type FunctionType, parameterType } from '../../../compiler/checker/types/type/index.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
-import { typeParametersOf } from '../../../compiler/syntax/declarations/binders.ts';
+import {
+  typeParametersOf,
+  writtenTypeParametersOf,
+} from '../../../compiler/syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../compiler/syntax/declarations/field-defaults.ts';
 import {
   type FunctionDeclaration,
   functionWords,
   headModifiers,
+  writtenMarkOf,
 } from '../../../compiler/syntax/declarations/functions.ts';
 import { patternNamedType } from '../../../compiler/syntax/expressions/closures/parameters.ts';
 import type { Pattern } from '../../../compiler/syntax/patterns/index.ts';
@@ -50,7 +54,8 @@ type ParameterLabel = readonly [start: number, end: number];
 /** The signature `declaration` declares. */
 export function signatureOf(checker: Checker, declaration: FunctionDeclaration): Signature {
   const { qualifiers, typeParameters } = declaration;
-  const generics = typeParametersOf(typeParameters).map((parameter) => {
+  const mark = writtenMarkOf(declaration);
+  const generics = typeParametersOf(writtenTypeParametersOf(typeParameters)).map((parameter) => {
     const bound = checker.lookup.boundTextOf(parameterType(parameter)) ?? parameter.name.text;
     const given =
       parameter.defaultType === undefined ? '' : ` = ${typeText(checker.defaultTypeOf(parameter))}`;
@@ -60,7 +65,7 @@ export function signatureOf(checker: Checker, declaration: FunctionDeclaration):
     // A caller sees no difference in an extern, so its signature leaves `extern` out.
     modifiersText(
       { ...headModifiers(declaration), extern: undefined },
-      declaration.mark === undefined ? undefined : namedTypeText(declaration.mark),
+      mark === undefined ? undefined : namedTypeText(mark),
     ),
     `${functionWords(declaration)} `,
     declaredFunctionName(declaration),

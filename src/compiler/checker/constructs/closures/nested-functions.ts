@@ -87,7 +87,7 @@ export function checkNested(
   const codeKind = header.givenKind ?? context.codeKind;
   // An async one waits in its kind, which its future needs one of (§9.1).
   if (awaits(node.qualifiers) && !isOneKind(context.checker, codeKind)) {
-    context.report(checkerDiagnostics.unkindedFuture(node.span));
+    context.report(checkerDiagnostics.unkindedFuture(node.span, 'nested'));
   }
   if (name !== undefined && declaredResult !== undefined) {
     context.variables.declare(

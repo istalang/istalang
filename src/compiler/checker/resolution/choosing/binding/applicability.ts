@@ -21,6 +21,7 @@
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { writtenTypeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
@@ -177,14 +178,18 @@ function argumentShape(callArguments: readonly CallArgument[], endsInTrailing: b
   return `${callArguments.length}:${shapes.join(',')}${endsInTrailing ? ';' : ''}`;
 }
 
-/** The type arguments `written` gives `takes`' type parameters, in order (§8.1). */
+/**
+ * The type arguments `written` gives `takes`' type parameters, in order (§8.1): those its head
+ * writes, an implicit mark taking none.
+ */
 export function writtenFor(
-  { typeParameters }: Takes,
+  takes: Takes,
   written: readonly Type[] | undefined,
 ): Substitution | undefined {
   if (written === undefined) {
     return undefined;
   }
+  const typeParameters = writtenTypeParametersOf(takes.typeParameters);
   return new Map(
     written.flatMap((type, index) => {
       const parameter = typeParameters[index];
@@ -194,16 +199,17 @@ export function writtenFor(
 }
 
 /**
- * Why the written type arguments don't suit `typeParameters`, if they don't: too few or too many,
- * or one for a pack that isn't a tuple type (§8.1).
+ * Why the written type arguments don't suit the type parameters `takes`' head writes, if they don't:
+ * too few or too many, or one for a pack that isn't a tuple type (§8.1).
  */
 export function typeArgumentsInapplicability(
-  { typeParameters }: Takes,
+  takes: Takes,
   written: readonly Type[] | undefined,
 ): Inapplicability | undefined {
   if (written === undefined) {
     return undefined;
   }
+  const typeParameters = writtenTypeParametersOf(takes.typeParameters);
   const minimum = typeParameters.filter((parameter) => parameter.defaultType === undefined).length;
   const maximum = typeParameters.length;
   if (maximum === 0 || written.length < minimum || written.length > maximum) {
