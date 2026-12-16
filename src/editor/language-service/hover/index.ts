@@ -35,11 +35,11 @@ import type {
   PatternArgument,
   VariantCallPattern,
 } from '../../../compiler/syntax/patterns/structs.ts';
-import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { nodesAt, parentOf } from '../../../compiler/syntax/tree/traversal.ts';
-import type { LiteralType, TypeNode } from '../../../compiler/syntax/types/index.ts';
+import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
+import type { TypeNode } from '../../../compiler/syntax/types/index.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { type CheckedModule, checkedModule } from '../reading/checked-module.ts';
 import { documentationOf } from '../reading/documentation.ts';
@@ -168,28 +168,13 @@ function argumentHover(
     origins: declarationOrigins,
     type: field.type,
   };
-  const given: Found = {
-    span: spanIn(tree, argument.span),
-    code: denotationLines(checker, field.name, denotation),
-    types: shownTypes(checker, denotation),
-    doc: undefined,
+  const fieldLines = denotationLines(checker, field.name, denotation);
+  return {
+    span: found?.span ?? spanIn(tree, argument.span),
+    code: [...fieldLines, ...(found?.code ?? [])],
+    types: [...shownTypes(checker, denotation), ...(found?.types ?? [])],
+    doc: found?.doc,
   };
-  return joined(given, found);
-}
-
-/**
- * `before` and `after` shown as one hover, in that order, over `after`'s span where there is one,
- * with the first doc either gives.
- */
-function joined(before: Found, after: Found | undefined): Found {
-  return after === undefined
-    ? before
-    : {
-        span: after.span,
-        code: [...before.code, ...after.code],
-        types: [...before.types, ...after.types],
-        doc: before.doc ?? after.doc,
-      };
 }
 
 /**
@@ -217,25 +202,19 @@ const showsAs: {
   // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 };
 
-/**
- * The node `node` of `tree` shows as: itself, another (`showsAs`), or none, so the node holding it
- * shows. A literal type's literal, whatever its kind, shows as the literal type, which shows the
- * field it names too (`literalTypeHover`).
- */
-export function shownAs(tree: SyntaxTree, node: SyntaxNode): SyntaxNode | undefined {
-  const holder = parentOf(tree, node);
-  if (holder?.kind === 'LiteralType') {
-    return holder;
-  }
+/** The node `node` shows as (`showsAs`): itself, another, or none, so the node holding it shows. */
+export function shownAs(node: SyntaxNode): SyntaxNode | undefined {
   const showing = showsAs[node.kind] as ((node: SyntaxNode) => SyntaxNode | undefined) | undefined;
   return showing === undefined ? node : showing(node);
 }
 
+/**
+ * A node's hover: what a name denotes, else the type checking gave it. A literal type's literal
+ * that is a key (`Settings["retries"]`, `Marker<S, "a">`, §5.2) so shows the field it names, as a
+ * key written as a value does, and any other literal its literal type, its holder's.
+ */
 function nodeHover(checked: CheckedModule, node: SyntaxNode): Found | undefined {
-  const shown = shownAs(checked.tree, node);
-  if (shown?.kind === 'LiteralType') {
-    return literalTypeHover(checked, shown);
-  }
+  const shown = shownAs(node);
   return (
     shown && ((isName(shown) ? nameHover(checked, shown) : undefined) ?? typeHover(checked, shown))
   );
@@ -252,16 +231,6 @@ function typeHover(checked: CheckedModule, node: SyntaxNode): Found | undefined 
       doc: undefined,
     }
   );
-}
-
-/**
- * A literal type, `"a"`: its type, then, where its literal is a key (`Marker<S, "a">`, §5.2), the
- * field the key names, as a key written as a value shows it.
- */
-function literalTypeHover(checked: CheckedModule, node: LiteralType): Found | undefined {
-  const typed = typeHover(checked, node);
-  const named = node.value.kind === 'StringLiteral' ? nameHover(checked, node.value) : undefined;
-  return typed === undefined ? named : joined(typed, named);
 }
 
 /**

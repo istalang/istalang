@@ -374,11 +374,11 @@ describe('hover', () => {
     expect(shown('fn f<T>(t: T) -> Int', '‸t')).toEqual(['(variable) t: T']);
   });
 
-  it('shows a literal type that is a key, and the field it names (§5.2)', () => {
+  it('shows the field a literal type that is a key names, and any other literal type as written (§5.2)', () => {
     const keyed = (...lines: readonly string[]) =>
       hover('struct Keyed { a: Int, b: Int }', 'struct Marker<S: {}, K in keyof(S)> {}', ...lines)
         ?.code;
-    expect(keyed('fn f(m: Marker<Keyed, "‸a">): ()')).toEqual(['"a"', '(field) a: Int']);
+    expect(keyed('fn f(m: Marker<Keyed, "‸a">): ()')).toEqual(['(field) a: Int']);
     expect(keyed('fn f(m: "‸a" | "b"): ()')).toEqual(['"a"']);
   });
 

@@ -3,7 +3,7 @@
  * answers, every key the key query does, every node checking typed and every written type is shown
  * somewhere: where it is the innermost node holding the offset that has a name or a type, or, for a
  * written type, at its last name, a literal type at its literal. There, a name shows each of its
- * types, and any other node its own, or those of the node it shows as (hover.ts `shownAs`): the
+ * types (a literal type that is a key, the field it names), and any other node its own, or those of the node it shows as (hover.ts `shownAs`): the
  * `x->` of `x->f` none, being the member read's link, as `.` is, and a short form's block none, its
  * call showing. A node holding no offset (a `Missing` one) has nothing to hover over.
  */
@@ -43,17 +43,17 @@ function denotationsAt(module: ModuleId, node: SyntaxNode) {
  * The types a hover over `node` must show: those of the node it shows as; undefined for a node with
  * neither a name nor a type, or that shows as none.
  */
-function shownTypes(
-  module: ModuleId,
-  tree: SyntaxTree,
-  node: SyntaxNode,
-): readonly string[] | undefined {
-  const shown = shownAs(tree, node);
+function shownTypes(module: ModuleId, node: SyntaxNode): readonly string[] | undefined {
+  const shown = shownAs(node);
   if (shown === undefined || node.span.from === node.span.to) {
     return undefined;
   }
   if (shown !== node) {
-    return shownTypes(module, tree, shown);
+    return shownTypes(module, shown);
+  }
+  // A literal type that is a key shows the field it names, at its literal, never its own type.
+  if (node.kind === 'LiteralType' && denotationsAt(module, node.value).length > 0) {
+    return undefined;
   }
   const denotations = denotationsAt(module, node);
   if (denotations.length > 0) {
@@ -109,7 +109,7 @@ describe('hover over the corpus', () => {
     const types = new Map<SyntaxNode, readonly string[] | undefined>();
     const shown = (node: SyntaxNode) => {
       if (!types.has(node)) {
-        types.set(node, shownTypes(module, tree, node));
+        types.set(node, shownTypes(module, node));
       }
       return types.get(node);
     };
