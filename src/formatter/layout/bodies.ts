@@ -22,9 +22,10 @@ import { rawStringDelimiter } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
 import { extentIn, fieldChildrenOf } from '../../compiler/syntax/tree/traversal.ts';
+import { huggedValue } from '../expressions/collections.ts';
 import type { Printer } from '../printer.ts';
 import { standingIn } from './brackets.ts';
-import { blankBetween, hasComments, itemLines } from './item-lines.ts';
+import { blankBetween, itemLines } from './item-lines.ts';
 import { hugging, parenthesized } from './lists.ts';
 
 const { hardline, ifBreak, indent, line } = builders;
@@ -89,26 +90,9 @@ export function body(
     return [header, ' ', contents];
   }
   const indented = indent([line, contents]);
-  return hugsItsBrackets(printer, only)
-    ? [header, hugging([' ', contents, ''], indented)]
-    : [header, indented];
-}
-
-/** Kinds of a body's one item that keep their opening bracket on the header's line. */
-const huggedKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
-  'ArrayLiteral',
-  'MapLiteral',
-  'Comprehension',
-  'FieldComprehension',
-]);
-
-function hugsItsBrackets(printer: Printer, statement: SyntaxNode): boolean {
-  return (
-    statement.kind === 'ExpressionStatement' &&
-    huggedKinds.has(statement.expression.kind) &&
-    !hasComments(printer, statement) &&
-    !hasComments(printer, statement.expression)
-  );
+  return huggedValue(printer, only) === undefined
+    ? [header, indented]
+    : [header, hugging([' ', contents, ''], indented)];
 }
 
 /** An indented body of `items`, `doc` first, after a header's `:` the caller prints. */
