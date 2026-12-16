@@ -55,7 +55,7 @@ Acceptance criteria:
    `Fn<…>`, a field, an `any(X)` call, and a join where one part does not read the site.
 3. A site-reading function fits every function type a plain one fits, with no new diagnostic; a
    trait impl method reading the site conforms; reassigning a variable inferred as carrying with a
-   plain function checks and runs.
+   plain function, an async function and an extern function checks and runs.
 4. A hover on `g` in `const g = f` shows `fn($callSite) -> …`.
 5. P1's golden fixture is still unchanged.
 6. `npm run verify` passes.
