@@ -1,23 +1,24 @@
 /**
  * What an editor shows for the spot under a pointer: for a name, what it denotes there, each
- * declaration as code with its type, and what documents what it names (the comments right above
- * it, then its docstring, reading/documentation.ts); for any other expression or written type, its
- * type; and for both, the declared types the code names, to link to (type-links.ts). A type
- * written through a spelling, an alias, an associated type or a struct's keys, shows what it names
- * beside it (`writtenAndNamedText`). A type parameter or an associated type shows, on a line of its
- * own, the condition it is known by as its binder writes it, `T.Data: Encodable` (`typedCode`); a
- * type computed from one, `T & Int` or `S[K]`, shows none, since no source binds it.
+ * declaration as code with its type, and what documents what it names (the comments right above it,
+ * then its docstring, reading/documentation.ts); for any other expression or written type, its
+ * type; and for both, the declared types the code names, to link to (type-links.ts). A type written
+ * through a spelling, an alias, an associated type or a struct's keys, shows what it names beside
+ * it (`writtenAndNamedText`). A type parameter or an associated type shows, on a line of its own,
+ * the condition it is known by as its binder writes it, `T.Data: Encodable` (`typedCode`); a type
+ * computed from one, `T & Int` or `S[K]`, shows none, since no source binds it.
  *
  * A name is answered through the identifier query (checker denotation.ts), as going to its
  * definition is, so the two never disagree; a String literal naming a field as its key (§5.2),
- * through the key query, as the field it names, after its literal type where it is written as one. A shorthand, `Pair{first}`, names a field and a
- * variable, and shows both. A function shows its signature, which spells its type with its
- * parameters' names, and so does a variant with fields, its constructor's (§5.3), before its enum;
- * a struct, an enum or a trait shows its declaration, then how the type reads where it is named,
- * unless the declaration's header reads so (hover-code.ts lays both out).
- * A call pattern's argument written by position shows the field it gives, as checking recorded it
- * and as a named one's name does, before what its own text shows; inside a pattern taking a value
- * apart, itself included, only that pattern's parts show what they give.
+ * through the key query, as the field it names, after its literal type where it is written as one.
+ * A shorthand, `Pair{first}`, names a field and a variable, and shows both. A function shows its
+ * signature, which spells its type with its parameters' names, and so does a variant with fields,
+ * its constructor's (§5.3), before its enum; a struct, an enum or a trait shows its declaration,
+ * then how the type reads where it is named, unless the declaration's header reads so
+ * (hover-code.ts lays both out). A call pattern's argument written by position shows the field it
+ * gives, as checking recorded it and as a named one's name does, before what its own text shows;
+ * inside a pattern taking a value apart, itself included, only that pattern's parts show what they
+ * give.
  */
 
 import { declarationOrigins } from '../../../compiler/binder/function-names.ts';
@@ -96,7 +97,8 @@ export function hoverAt(program: Program, module: ModuleId, offset: number): Hov
 
 /**
  * The hover of the innermost of `nodes`, root to innermost, that has a name or a type. A literal
- * type's literal shows as the literal type, which shows the field it names too (`literalTypeHover`).
+ * type's literal shows as the literal type, which shows the field it names too
+ * (`literalTypeHover`).
  */
 function innermostHover(checked: CheckedModule, nodes: readonly SyntaxNode[]): Found | undefined {
   for (const [depth, node] of [...nodes.entries()].toReversed()) {
