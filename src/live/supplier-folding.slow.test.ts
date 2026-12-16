@@ -8,7 +8,7 @@
 
 import { expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
-import { reachedFromStarts } from '../definition/analysis/reached.ts';
+import { reachedFromStarts } from '../definition/analysis/reach/reached.ts';
 import { supplierDemo, supplierForm } from './bench-programs.test-kit.ts';
 
 /**

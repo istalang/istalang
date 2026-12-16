@@ -4,8 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
-import type { Definition } from '../tables/index.ts';
+import { definitionOf, liveMain, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
+import type { Definition } from '../../tables/index.ts';
 import { reachedFromStarts } from './reached.ts';
 
 /**

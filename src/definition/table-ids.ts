@@ -14,9 +14,15 @@ const index = indexSchema();
 
 export const moduleId = indexSchema();
 export const functionId = indexSchema();
+export const dictionaryId = indexSchema();
+/**
+ * A function, and the dictionary of its instance, referred to as what a function value runs:
+ * holding or reading the reference runs nothing (references.ts).
+ */
+export const namedFunctionId = indexSchema();
+export const namedDictionaryId = indexSchema();
 export const typeId = indexSchema();
 export const constantId = indexSchema();
-export const dictionaryId = indexSchema();
 export const objectId = index;
 /** A binding of a function slot in a test (§18), numbered from its instance's object serial. */
 export const bindingId = index;

@@ -13,12 +13,24 @@
  *   changes, and an absent optional field stays absent.
  * - **A union's value picks its branch** as Avro's does (formats/avro/branches.ts), so a union the
  *   codec can write is one this walks.
+ * - **A reference may only name** what a function value runs, a closure value's and a start's
+ *   target, by a schema of its own (`namedFunctionId`, `namedDictionaryId`): holding or reading it
+ *   runs nothing, so what a run may call (analysis/reach/calls.ts) tells them apart; a renumbering
+ *   renumbers them as any other unless it says how (`naming`).
  */
 
 import type { z } from 'zod';
 import { branchChooser, discriminatorOf, unionBranches } from './formats/avro/branches.ts';
 import { label, register } from './operands.ts';
-import { constantId, dictionaryId, functionId, moduleId, typeId } from './table-ids.ts';
+import {
+  constantId,
+  dictionaryId,
+  functionId,
+  moduleId,
+  namedDictionaryId,
+  namedFunctionId,
+  typeId,
+} from './table-ids.ts';
 import { type InstanceReference, instanceReference } from './tables/instance-reference.ts';
 import { closure } from './values/on-disk.ts';
 import type { ClosureOf } from './values/values.ts';
@@ -47,6 +59,8 @@ export type Renumbering = {
     readonly reference: (reference: InstanceReference) => InstanceReference;
     readonly closure: (target: ClosureTarget) => ClosureTarget;
   };
+  /** How references that only name what a function value runs are renumbered; as the rest if left out. */
+  readonly naming?: Renumbering;
 };
 
 /** `value`, of `schema`, with each reference it holds renumbered by `renumbering`. */
@@ -59,6 +73,8 @@ export function renumbered<T>(schema: ZodSchema, value: T, renumbering: Renumber
 interface Reference<Kind> {
   readonly kind: Kind;
   readonly id: number;
+  /** Whether it only names what a function value runs (the banner). */
+  readonly naming: boolean;
 }
 
 /** Every kind of table a Definition refers into. */
@@ -80,30 +96,18 @@ export function referencesIn<Kind extends ReferenceKind | CodeReferenceKind = Re
   kinds: readonly Kind[] = tableKinds as readonly Kind[],
 ): readonly Reference<Kind>[] {
   const references: Reference<Kind>[] = [];
-  const noting = (kind: Kind) => (id: number) => {
-    references.push({ kind, id });
-    return id;
-  };
-  renumbered(schema, value, Object.fromEntries(kinds.map((kind) => [kind, noting(kind)])));
+  const noting = (naming: boolean): Renumbering =>
+    Object.fromEntries(
+      kinds.map((kind) => [
+        kind,
+        (id: number) => {
+          references.push({ kind, id, naming });
+          return id;
+        },
+      ]),
+    );
+  renumbered(schema, value, { ...noting(false), naming: noting(true) });
   return references;
-}
-
-/**
- * What the closure values `value`, of `schema`, holds run: function values, which holding names
- * and never calls (../analysis/calls.ts).
- */
-export function closuresIn(schema: ZodSchema, value: unknown): readonly ClosureTarget[] {
-  const targets: ClosureTarget[] = [];
-  renumbered(schema, value, {
-    instance: {
-      reference: (reference) => reference,
-      closure: (target) => {
-        targets.push(target);
-        return target;
-      },
-    },
-  });
-  return targets;
 }
 
 /** How a part's value is walked, its references renumbered. */
@@ -113,6 +117,8 @@ interface Walk {
 
 const referenceKinds = new Map<ZodSchema, ReferenceKind | CodeReferenceKind>([
   [functionId, 'function'],
+  [namedFunctionId, 'function'],
+  [namedDictionaryId, 'dictionary'],
   [typeId, 'type'],
   [constantId, 'constant'],
   [moduleId, 'module'],
@@ -120,6 +126,9 @@ const referenceKinds = new Map<ZodSchema, ReferenceKind | CodeReferenceKind>([
   [register, 'register'],
   [label, 'label'],
 ]);
+
+/** The references that only name what a function value runs (the banner). */
+const namingSchemas = new Set<ZodSchema>([namedFunctionId, namedDictionaryId]);
 
 /** Each schema's walk, undefined where it holds no reference; one being compiled stands for itself. */
 const walks = new Map<ZodSchema, Walk | undefined>();
@@ -141,7 +150,12 @@ function walkOf(schema: ZodSchema): Walk | undefined {
 function compile(schema: ZodSchema): Walk | undefined {
   const kind = referenceKinds.get(schema);
   if (kind !== undefined) {
-    return { visit: (value, renumbering) => renumbering[kind]?.(value as number) ?? value };
+    const naming = namingSchemas.has(schema);
+    return {
+      visit: (value, renumbering) =>
+        (naming ? (renumbering.naming ?? renumbering) : renumbering)[kind]?.(value as number) ??
+        value,
+    };
   }
   const { def } = (schema as z.core.$ZodTypes)._zod;
   if (schema === instanceReference) {
