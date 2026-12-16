@@ -29,6 +29,7 @@ import { unionLayout } from '../../../../foundation/language/well-known/variants
 import type { Disposal } from '../../../checker/check.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import type { CheckedAnnotation } from '../../../checker/surface/declared/checked-annotation.ts';
+import { qualifiedNameOf } from '../../../checker/surface/qualified-names.ts';
 import type {
   AnonymousStructType,
   FieldMember,
@@ -40,7 +41,7 @@ import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { type ClosedCall, closeFunctionCall } from '../../calls/closed-calls.ts';
 import type { DeclaredTypes, LoweringChecker } from '../../declared-types.ts';
 import { outcomeCodecCall } from '../../synthesized/boundary/codec-calls.ts';
-import { qualifiedNameOf, tableKey } from '../keys/names.ts';
+import { tableKey } from '../keys/names.ts';
 import { enumRoles, externRoles, roleOf } from './entry-roles.ts';
 
 /** What a type entry refers to outside the type table. */

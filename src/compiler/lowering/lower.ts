@@ -25,6 +25,7 @@ import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Checker } from '../checker/check.ts';
+import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { PackageIdentity } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
@@ -63,7 +64,6 @@ import {
 } from './synthesized/boundary/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
-import { qualifiedNameOf } from './tables/keys/names.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
 

@@ -3,6 +3,7 @@
  * its signature is the same either way (index.ts).
  */
 
+import { callerParameter } from '../../../foundation/language/well-known/index.ts';
 import type { Parameter } from '../expressions/closures/parameters.ts';
 import type { Annotatable } from '../items.ts';
 import type { Block } from '../statements/index.ts';
@@ -37,6 +38,11 @@ export interface FunctionDeclaration
   readonly name: Identifier;
   readonly typeParameters: TypeParameters;
   readonly parameters: readonly (Parameter | Invalid)[];
+  /**
+   * The parameter `__caller` the parser adds where the body reads it (§6.1): apart from the written
+   * ones, so what reads a head as written, or asks for its last parameter, never meets it.
+   */
+  readonly caller: Parameter | undefined;
   readonly returnType: TypeNode | undefined;
 }
 
@@ -89,4 +95,12 @@ export function nestedFunctionSpan(
 /** The top-level functions `module` declares, static ones included. */
 export function declaredFunctions(module: Pick<Module, 'items'>): readonly FunctionDeclaration[] {
   return module.items.filter((item) => item.kind === 'FunctionDeclaration');
+}
+
+/**
+ * Whether `parameter` is a function's `__caller`, the parser's (§6.1): no code may declare the
+ * name (binder), so it is only ever that one.
+ */
+export function isCallerParameter(parameter: Pick<Parameter, 'name'>): boolean {
+  return parameter.name?.text === callerParameter;
 }

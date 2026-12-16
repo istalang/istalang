@@ -28,6 +28,7 @@ import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import type { CheckedBody } from './surface/body/checked-body.ts';
+import type { CallerKeyQueries } from './surface/caller-keys.ts';
 import type { FunctionCall, Witness } from './surface/calls/resolved-call.ts';
 import type { StartInstance, StartName } from './surface/calls/start-names.ts';
 import type { AnnotationQueries } from './surface/declared/checked-annotation.ts';
@@ -195,6 +196,8 @@ export interface Checker {
    * codecs' forms.
    */
   readonly json: JsonFormQueries;
+  /** The keys of callers, which a callee's `__caller` takes (§6.1). */
+  readonly callers: CallerKeyQueries;
   /** Annotations, each checked once where its item stands (§5.5; rules/annotations/). */
   readonly annotations: AnnotationQueries;
   /**

@@ -24,6 +24,11 @@ import { knownTypeKey } from '../../../../definition/keys/native-keys.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import {
+  declaredNameOf,
+  qualifiedNameOf,
+  qualifiedTraitNameOf,
+} from '../../../checker/surface/qualified-names.ts';
 import { folded } from '../../../checker/types/identity/folding.ts';
 import { optionalInner } from '../../../checker/types/identity/identity.ts';
 import { typeText } from '../../../checker/types/text/type-text.ts';
@@ -42,7 +47,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-import { declaredNameOf, qualifiedNameOf, qualifiedTraitNameOf, tableKey } from './names.ts';
+import { tableKey } from './names.ts';
 
 /** A parameter as a key spells it: its type, whether by `&`, and its node when declared. */
 interface KeyedParameter extends Pick<ParameterSlot, 'type' | 'passing'> {

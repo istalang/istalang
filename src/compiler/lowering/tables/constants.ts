@@ -29,12 +29,11 @@ import type { CheckedAnnotation } from '../../checker/surface/declared/checked-a
 import type { ConstantCode, ConstantForm } from '../../checker/surface/declared/constant-form.ts';
 import { unfolded } from '../../checker/types/type/computed-types.ts';
 import type { Type } from '../../checker/types/type/index.ts';
-import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { Lowering } from '../context.ts';
 import type { CodeWriter } from '../functions/code/code-writer.ts';
 import { wrappingOf } from '../functions/fits/layout-changes.ts';
-import { variantIndexOf } from '../values/variant-values.ts';
+import { memberConstant, variantIndexOf } from '../values/variant-values.ts';
 import type { DefinitionTables } from './tables.ts';
 
 /** A fresh register of `type` owning the constant `value`. */
@@ -138,13 +137,7 @@ function persistedValue(lowering: Lowering, form: ConstantForm): Value {
       return mapValue(form.entries.map(([key, value]) => [part(key), part(value)]));
     case 'member': {
       // A union is an enum with a variant per member, a member of one value its tag.
-      const { holder, member } = form;
-      const fields = isLiteralOrNone(member) ? [] : [part(form.value)];
-      return variantValue(
-        tables.types.index(holder),
-        tables.types.unionVariant(holder, member),
-        fields,
-      );
+      return memberConstant(tables, form, part(form.value));
     }
     case 'any': {
       // Read while the entry reading the constant is written, so it is written again with the

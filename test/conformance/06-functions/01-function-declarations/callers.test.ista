@@ -1,0 +1,92 @@
+# A function reading `__caller` takes it, and a call that knows its target passes the key of the
+# function it is written in (§6.1): one key per caller, whatever runs it, apart from every other
+# caller's, and none through a value. Keys are digests, so each test states how keys relate.
+
+import * as runtime from '/std/runtime'
+import assert, assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+
+fn who() -> Caller?: __caller
+
+fn sameTwice() -> Bool: who() == who() and who() != none
+
+fn fromA() -> Caller?: who()
+fn fromB() -> Caller?: who()
+
+trait Named:
+  fn named(self: Self) -> Caller?
+
+struct P { n: Int }
+
+fn named(self: P) -> Caller?: __caller
+fn P.made() -> Caller?: __caller
+
+fn methodAndStatic() -> Bool: P{1}.named() == who() and P.made() == who()
+
+fn viaTrait<T: Named>(t: T) -> Bool: t.named() == who()
+
+fn generic<T>(_: T) -> Caller?: who()
+
+fn throughValue() -> Caller?:
+  const w = who
+  w()
+
+fn throughAny(n: any(Named)) -> Caller?: n.named()
+
+fn lambdas() -> Array<Caller?>:
+  const byType = fn() -> Caller?: who()
+  const other = fn(_: Int) -> Caller?: who()
+  const first = fn(_: String) -> Caller?: who()
+  const second = fn(s: String) -> Caller?: if s == "": who() else: none
+  [byType(), other(1), first(""), second("")]
+
+fn alike() -> Array<Caller?>:
+  const one = fn(_: Bool) -> Caller?: who()
+  #~^ 5190 `who()`
+  const two = fn(_: Bool) -> Caller?: who()
+  #~^ 5190 `who()`
+  [one(true), two(true)]
+
+fn nested() -> Array<Caller?>:
+  fn outer() -> Array<Caller?>:
+    const inner = fn() -> Caller?: who()
+    [who(), inner()]
+  outer()
+
+fn handedOn() -> Caller?: who(__caller: __caller)
+fn handing() -> Bool: handedOn() == who()
+
+ista async fn acrossAwaits() -> Bool:
+  const before = __caller
+  await runtime.commit()
+  __caller == before and before != none
+
+ista async fn restored() -> Bool: await acrossAwaits()
+
+fn parsesBack(key: Caller?) -> Bool:
+  const text = key?.toString() ?? ""
+  text.length() == 16 and Caller.parse(text) == Ok(key)
+
+fn distinct(callers: Array<Caller?>) -> Bool:
+  let seen: Map<Caller?, Bool> = [:]
+  for each in callers: seen[each] = true
+  seen.size() == callers.length() and not seen.has(none)
+
+@Suite{"callers"}
+fn tests() -> Array<Test>: [
+  test("two calls from one function pass its one key", fn(): assert(sameTwice()))
+  test("two functions are two callers", fn(): assert(fromA() != fromB()))
+  test("a method's and a static's caller is the function calling them", fn(): assert(methodAndStatic()))
+  test("a constrained call passes its caller", fn(): assert(viaTrait(P{1})))
+  test("every instantiation of a generic function is one caller", fn(): assertEq(generic(1), generic("a")))
+  test("a call through a function value passes nothing", fn(): assertEq(throughValue(), none))
+  test("a call on an any value passes nothing", fn(): assertEq(throughAny(P{1}), none))
+  test("lambdas are told apart by type, else by code", fn(): assert(distinct(lambdas())))
+  test("lambdas alike in type and code pass nothing", fn(): assertEq(alike(), [none, none]))
+  test("a lambda inside another is keyed from it", fn(): assert(distinct(nested())))
+  test("a name hands a function's own caller on", fn(): assert(handing()))
+  test("a caller's key survives awaits and commits", async fn(): assert(await restored()))
+  test("it survives the instance restored at every await", async fn():
+    assertEq(await spawnCrashingEveryAwait(async fn(): await restored()).result(), Ok(true))
+  )
+  test("a key is 16 hex digits, which parse back to it", fn(): assert(parsesBack(fromA())))
+]

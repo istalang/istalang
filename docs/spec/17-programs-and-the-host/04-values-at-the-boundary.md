@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-24
+last_updated: 2026-12-17
 tags: [language, spec]
 ---
 
@@ -30,7 +30,7 @@ The mapping follows JavaScript's `JSON.stringify`:
 | `T?`, which is `T \| None` | `null` for `none`; `T` may itself be a union of literals |
 | literal type, union of literals | the literal: string, number or boolean; reading another value fails |
 | enum deriving its codecs | object with a `"_type"` field naming the variant, plus the variant's fields |
-| `Decimal`, `Regex`, `Time`, `Duration`, `Zone`, `DateTime` | string, their `toString` text, by `json.encodeText`: `"-12.5"`, `"2026-10-25T12:00:00.000Z"`, `"PT1H30M"` |
+| `Decimal`, `Regex`, `Time`, `Duration`, `Zone`, `DateTime`, `Caller` | string, their `toString` text, by `json.encodeText`: `"-12.5"`, `"2026-10-25T12:00:00.000Z"`, `"PT1H30M"` |
 | `json.Json` | the JSON it holds: `none` is `null`, an `Int` or a `Float` a number, an `Array<Json>` an array and a `Map<String, Json>` an object; its codecs are the identity, and a host sees plain JavaScript values, every integer a `bigint` (§4.6, the extern key `json.Json`) |
 | `Unit` | `null` |
 | extern type | whatever JSON its host gives it, handed back unchanged, by `json` too. A disposable one keeps that JSON while the instance holds it (§17.2) |

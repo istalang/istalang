@@ -233,6 +233,9 @@
       // One reading of a named type's path (§5.2, §13.1), every reader's: what it names and the
       // associated types past it (`namedPathOf`), and whether it is a parameter's bare use.
       "src/compiler/checker/types/written/names/named-paths.ts",
+      // A spelling's digest and the check of its form share one home: lowering writes callers' keys
+      // (§6.1) and function keys by it, the prelude's natives read a caller's back.
+      "src/definition/keys/digests.ts",
       // Readings over nodes whose users span phases: one rule each, judged as one module.
       // `writesType`, `patternNamedType` and `typingPattern` are one reading of a parameter's
       // pattern (§6.1), beside the `Parameter` node every phase reads.
@@ -530,16 +533,16 @@
       // One catalog split by code block; every part's one user is index.ts.
       "src/compiler/checker/diagnostics=19",
       // One folder per semantic rule shared by constructs (architecture.md), beside the tests' rules.
-      "src/compiler/checker/rules=12",
+      "src/compiler/checker/rules=13",
       // How each written construct resolves to a type: per-family folders and files beside the
       // resolver (the type algebra as written among them) and the checks every written item shares
       // (its literals, its words).
       "src/compiler/checker/types/written=12",
       // A flow written as instructions: its writer and layout, one module per kind of what it writes
-      // (operations, exits, variables, life ends, its end), and the starts a call's writing lists
-      // (key-of-starts.ts, whose one caller is operations.ts), beside a folder per family of places,
-      // waits and field loops.
-      "src/compiler/lowering/flow=11"
+      // (operations, calls, exits, variables, life ends, its end), and the starts a call's writing
+      // lists (key-of-starts.ts, whose one caller is call-operations.ts), beside a folder per family
+      // of places, waits and field loops.
+      "src/compiler/lowering/flow=12"
     ],
     "max-exports-for": [
       // What a type's values reach at a grain, the relations two reaches allow, whether a type's

@@ -21,6 +21,9 @@
  * - A pack's rest parameter (§8.1) collects as an array's does, by position only, since its
  *   arguments have no names; its type flattens into a function value's parameters, so `bindValue`
  *   collects into it too. Which arguments a pack takes is choosing's to judge (../choice.ts).
+ * - A parameter only a name gives (`namedOnly`), a function's `__caller` (§6.1), follows every other:
+ *   positions, a trailing lambda and a function value's arguments reach the ones before it, which
+ *   alone decide what is last, and it takes its default where no name gives it.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -41,6 +44,8 @@ import type { ParameterSlot, Type } from '../../../types/type/index.ts';
 export interface BoundSlot {
   readonly name?: string | undefined;
   readonly hasDefault: boolean;
+  /** Whether only a named argument gives it: a function's `__caller`, after the others (§6.1). */
+  readonly namedOnly?: boolean | undefined;
   readonly rest?: Pick<RestSlot, 'kind'> | undefined;
   readonly type?: Type | undefined;
 }
@@ -98,11 +103,18 @@ export function positionalCounts(slots: readonly BoundSlot[]): {
   readonly minimum: number;
   readonly maximum: number;
 } {
-  const fixed = slots.filter((slot) => slot.rest === undefined);
+  const positioned = positionedSlots(slots);
+  const fixed = positioned.filter((slot) => slot.rest === undefined);
   return {
     minimum: fixed.filter((slot) => !slot.hasDefault).length,
-    maximum: fixed.length < slots.length ? Number.POSITIVE_INFINITY : fixed.length,
+    maximum: fixed.length < positioned.length ? Number.POSITIVE_INFINITY : fixed.length,
   };
+}
+
+/** The slots positions can reach, before the ones only a name gives, which follow them all. */
+function positionedSlots(slots: readonly BoundSlot[]): readonly BoundSlot[] {
+  const named = slots.findIndex((slot) => slot.namedOnly === true);
+  return named === -1 ? slots : slots.slice(0, named);
 }
 
 /** The binding of `callArguments` to `slots` as a call passes them, or why they don't fit. */
@@ -148,7 +160,8 @@ function boundSoFar(
     return { sources: { kind: 'takesNoTrailing' }, unpositioned };
   }
   // Positions fill the parameters before the one a trailing lambda is the argument for.
-  const positioned = trailing === undefined ? slots : slots.slice(0, -1);
+  const reached = positionedSlots(slots);
+  const positioned = trailing === undefined ? reached : reached.slice(0, -1);
   const byPosition = bindByPosition(positioned, positional);
   if (!isBinding(byPosition)) {
     return { sources: byPosition, unpositioned };
@@ -156,7 +169,7 @@ function boundSoFar(
   const unfilledLast = trailing === undefined ? [] : [undefined];
   const byName = bindByName(slots, [...byPosition, ...unfilledLast], named);
   const sources =
-    trailing === undefined || !isBinding(byName) ? byName : bindTrailing(slots, byName, trailing);
+    trailing === undefined || !isBinding(byName) ? byName : bindTrailing(reached, byName, trailing);
   return { sources, unpositioned };
 }
 
@@ -165,7 +178,7 @@ function boundSoFar(
  * function-typed, as a type, not an optional of one or a type parameter, and no rest parameter.
  */
 export function takesTrailing(slots: readonly BoundSlot[]): boolean {
-  const last = slots.at(-1);
+  const last = positionedSlots(slots).at(-1);
   return (
     last !== undefined &&
     last.rest === undefined &&
@@ -187,7 +200,7 @@ export const bindValue: Binder = (slots, callArguments, trailing) => {
   }
   // A trailing lambda is the last argument by position (§6.5).
   const count = callArguments.length + (trailing === undefined ? 0 : 1);
-  return count > slots.length
+  return count > positionedSlots(slots).length
     ? arityOf(slots)
     : filled(
         slots,
@@ -258,7 +271,10 @@ function bindByName(
   return bound;
 }
 
-/** `sources` with `trailing` filling the last parameter, which nothing else may fill (§6.5). */
+/**
+ * `sources` with `trailing` filling the last of `slots`, the parameters positions reach, which
+ * nothing else may fill (§6.5).
+ */
 function bindTrailing(
   slots: readonly BoundSlot[],
   sources: Sources,

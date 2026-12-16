@@ -31,9 +31,12 @@ function dumpField(
   if (name === 'mark') {
     return value === undefined ? undefined : namedTypeText(value as NamedType);
   }
-  // A call's trailing lambda shows only where written, and a lambda's form only where it is a
-  // block.
-  if ((name === 'trailing' && value === undefined) || (name === 'form' && value === 'declared')) {
+  // A call's trailing lambda shows only where written, a function's `__caller` only where the
+  // parser added it, and a lambda's form only where it is a block.
+  if (
+    ((name === 'trailing' || name === 'caller') && value === undefined) ||
+    (name === 'form' && value === 'declared')
+  ) {
     return undefined;
   }
   if (value === undefined) {

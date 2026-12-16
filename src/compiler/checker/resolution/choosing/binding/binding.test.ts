@@ -333,3 +333,42 @@ describe('binding a trailing lambda (§6.5)', () => {
     expect(bindArguments(slots, [{}])).toEqual({ kind: 'missing', name: 'attempt' });
   });
 });
+
+describe('binding a parameter only a name gives (§6.1, `__caller`)', () => {
+  const caller: BoundSlot = { name: '__caller', hasDefault: true, namedOnly: true };
+  const withCaller = (slots: readonly BoundSlot[]) => [...slots, caller];
+  /** `binding` with the caller's slot after it as left to its default, as failures stay. */
+  const plusDefault = (binding: ReturnType<typeof bindArguments>) =>
+    isBinding(binding) ? [...binding, { kind: 'default' }] : binding;
+
+  it('binds positions, spreads and a trailing lambda as without it, which takes its default', () => {
+    fc.assert(
+      fc.property(
+        shapes,
+        fc.nat(7),
+        fc.array(fc.constantFrom<SlotKind>('call', 'function', 'value'), { maxLength: 4 }),
+        fc.boolean(),
+        ({ count, defaults, rest }, given, kinds, trailing) => {
+          const arguments_ = Array.from({ length: given }, () => ({}));
+          const lambda = trailing ? {} : undefined;
+          for (const slots of [slotsOf(count, defaults, rest), typedSlots(kinds)]) {
+            expect(bindArguments(withCaller(slots), arguments_, lambda)).toEqual(
+              plusDefault(bindArguments(slots, arguments_, lambda)),
+            );
+            expect(bindValue(withCaller(slots), arguments_, lambda)).toEqual(
+              plusDefault(bindValue(slots, arguments_, lambda)),
+            );
+          }
+        },
+      ),
+    );
+  });
+
+  it('is filled by its name alone', () => {
+    const slots = withCaller(slotsOf(1, 0, false));
+    expect(bindArguments(slots, [{}, { name: '__caller' }])).toEqual([
+      { kind: 'argument', index: 0 },
+      { kind: 'argument', index: 1 },
+    ]);
+  });
+});

@@ -39,6 +39,7 @@ import type { Type } from '../../../types/type/index.ts';
 import {
   type DefaultValues,
   declaredParameters,
+  takenParametersOf,
   writtenParameters,
   writtenPassing,
 } from './signatures.ts';
@@ -154,7 +155,10 @@ export class Parameters {
         const module = checker.moduleOf(declaration);
         return this.#unit.withDefaults(declaration, (body) => {
           const parameters = declaredParameters(checker, module, declaration, body);
-          return { parameters, defaults: body.checked(defaultValuesOf(declaration.parameters)) };
+          return {
+            parameters,
+            defaults: body.checked(defaultValuesOf(takenParametersOf(declaration))),
+          };
         });
       },
     });
@@ -186,7 +190,7 @@ export class Parameters {
   }
 
   #checkedDefaults(declaration: FunctionDeclaration): CheckedBody | undefined {
-    if (defaultValuesOf(declaration.parameters).length === 0) {
+    if (defaultValuesOf(takenParametersOf(declaration)).length === 0) {
       return undefined;
     }
     if (typesWaitOnDefaults(declaration)) {
@@ -211,7 +215,9 @@ export class Parameters {
       return true;
     }
     const running = new Set<NodeOf<string>>(
-      defaultValuesOf(declaration.parameters).flatMap((value) => nodesRunningUnder(value, checked)),
+      defaultValuesOf(takenParametersOf(declaration)).flatMap((value) =>
+        nodesRunningUnder(value, checked),
+      ),
     );
     for (const made of checked.madeCalls()) {
       const { call } = made;
@@ -229,7 +235,7 @@ export class Parameters {
 
   /** The defaults of a function whose parameters all declare their types, checked against them. */
   #checkDefaults(declaration: FunctionDeclaration): CheckedBody {
-    const values = defaultValuesOf(declaration.parameters);
+    const values = defaultValuesOf(takenParametersOf(declaration));
     const parameters = this.parametersOf(declaration);
     return this.#unit.withDefaults(declaration, (body) => {
       for (const parameter of parameters) {

@@ -35,10 +35,7 @@ import type {
   ContextConstantDeclaration,
   Declaration,
 } from '../../../syntax/declarations/index.ts';
-import type {
-  AliasDeclaration,
-  ShapeDeclaration,
-} from '../../../syntax/declarations/type-declarations.ts';
+import type { ShapeDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -76,6 +73,7 @@ import { programRootGoals } from '../../resolution/conformance/witnesses/root-go
 import { Annotations } from '../../rules/annotations/index.ts';
 import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { startInstancesOf } from '../../rules/boundary/start-instances.ts';
+import { CallerKeys } from '../../rules/callers/caller-keys.ts';
 import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
@@ -173,6 +171,10 @@ export class ProgramChecker implements CheckerContext {
   readonly contextConstants: ContextConstantChecks;
   readonly #layouts: Layouts;
   readonly #parameters: Parameters;
+  readonly aliasedType: CheckerContext['aliasedType'] = (alias) => this.#bodies.aliasedType(alias);
+  readonly defaultTypeOf: CheckerContext['defaultTypeOf'] = (parameter) =>
+    this.#bodies.defaultTypeOf(parameter);
+  readonly callers = new CallerKeys(this);
   readonly #bodies: Bodies;
   readonly #statics: StaticFunctions;
   readonly startInstance: (name: StartName) => StartInstance;
@@ -380,14 +382,6 @@ export class ProgramChecker implements CheckerContext {
 
   get typeMatches(): TypeMatchQueries {
     return this.#bodies;
-  }
-
-  aliasedType(alias: AliasDeclaration): Type {
-    return this.#bodies.aliasedType(alias);
-  }
-
-  defaultTypeOf(parameter: TypeBinder): Type {
-    return this.#bodies.defaultTypeOf(parameter);
   }
 
   resultOf(declaration: FunctionDeclaration): Type {

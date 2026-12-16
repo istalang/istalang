@@ -12,6 +12,8 @@
  */
 
 import type { Register } from '../../../definition/operands.ts';
+import { variantValue } from '../../../definition/values/builders.ts';
+import type { Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import {
   type FunctionInstance,
@@ -19,11 +21,30 @@ import {
 } from '../../checker/surface/calls/witness-closing/index.ts';
 import { variantNamedIn } from '../../checker/surface/fields/named-variants.ts';
 import type { AnyType, NominalType, Type, UnionType } from '../../checker/types/type/index.ts';
+import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import { constructedVariant } from '../../syntax/declarations/field-defaults.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../context.ts';
 import type { DeclaredTypes } from '../declared-types.ts';
 import type { Branch } from '../functions/code/written-code.ts';
+import type { DefinitionTables } from '../tables/tables.ts';
+
+/**
+ * The constant a union `holder` is holding `value`, a constant of its member `member`: the variant
+ * of the union's enum standing for the member, holding nothing for a literal or `none` (§4.2).
+ */
+export function memberConstant(
+  tables: DefinitionTables,
+  { holder, member }: { readonly holder: UnionType; readonly member: Type },
+  value: Value,
+): Value {
+  const fields = isLiteralOrNone(member) ? [] : [value];
+  return variantValue(
+    tables.types.index(holder),
+    tables.types.unionVariant(holder, member),
+    fields,
+  );
+}
 
 /** A value of an enum to build: its type, its variant's name, and the variant's fields. */
 interface VariantValue {
