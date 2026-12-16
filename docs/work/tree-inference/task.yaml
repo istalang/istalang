@@ -1,7 +1,0 @@
-phases:
-  - id: p1
-    title: Witnesses that meet every instantiation
-    worktree: own
-  - id: p2
-    title: Callee and receiver literals join the call's inference
-    worktree: own
