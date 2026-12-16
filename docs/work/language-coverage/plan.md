@@ -347,3 +347,27 @@ Acceptance:
 
 - `tsm` finds one codes reader; `run-path.test.ts` (or a rule beside it) catches each folded path.
 - Each listed debt is ticked; every test that passed before still passes.
+
+## P9a · Module loading per test file
+
+Most of a test file's time goes to importing the toolchain again, not to running its tests. Workers
+reuse loaded modules where the tests allow it (vitest `isolate: false` per project, or running
+against the built `dist`), and any test that leans on fresh module state is fixed at its cause.
+
+Acceptance:
+
+- Quick tier wall time and slow tier summed CPU, each measured before and after on one base under
+  the heavy lock, both fall; the numbers go in the report.
+- Every test that passed before still passes, in a full run and with the files in another order.
+
+## P9b · One checked workspace for editor sweeps
+
+Each editor provider sweep starts its own language server and checks the sampled corpus again. All
+provider sweeps of a slice share one checked workspace, opened once.
+
+Acceptance:
+
+- No editor sweep file opens a server or workspace of its own; one shared unit does, and a rule
+  beside `run-path.test.ts` (or the same) catches a new one.
+- The editor sweep group's summed CPU, measured before and after on one base, falls; every editor
+  sweep test that passed before still passes.
