@@ -51,14 +51,7 @@ import type { CallVariables } from '../variables.ts';
 import { VariableBinding } from './bounding/binding.ts';
 import { BoundStore } from './bounding/bounds/index.ts';
 import { MatchNotes } from './bounding/notes.ts';
-import {
-  expectedChoiceIn,
-  type Fixing,
-  fixDefaultsIn,
-  fixTowardIn,
-  fixVariable,
-  guidedThrough,
-} from './fixing.ts';
+import { expectedChoiceIn, type Fixing } from './fixing.ts';
 import {
   abandonedFrom,
   atTopOf,
@@ -70,9 +63,6 @@ import { boundRulesOf, conversionRulesOf, equalityOf, type SystemOperations } fr
 import { Solution } from './solution.ts';
 import { settlesOn } from './uses.ts';
 import { VariableTable } from './variable-table.ts';
-
-/** Variables another system settles, which fixing here reads as they stand (fixing.ts). */
-type Standing = ReadonlySet<OpenKey>;
 
 /** What a system starts from: one it copies, and whether it notes a use refused (binding.ts). */
 interface Starting {
@@ -96,8 +86,8 @@ export class ConstraintSystem {
   readonly reading: SystemReading;
   /** What settling reads of this system. */
   readonly #view: SettlingView;
-  /** How choices made now read and fix this system (fixing.ts). */
-  readonly #fixing: Fixing;
+  /** How choices made now read and fix this system (fixing.ts), which its inference runs. */
+  readonly fixing: Fixing;
 
   /** Whether a use a body's local refuses is noted rather than failing (binding.ts). */
   readonly notesConflictingUses: boolean;
@@ -107,7 +97,7 @@ export class ConstraintSystem {
     this.notesConflictingUses = notesConflictingUses;
     this.reading = this.#readingOf(fitting);
     this.#view = settlingViewOf(this.reading, this.#variables.atTop);
-    this.#fixing = {
+    this.fixing = {
       reading: this.reading,
       view: this.#view,
       fixAs: (variable, type, site) =>
@@ -246,31 +236,7 @@ export class ConstraintSystem {
 
   /** Rule 2 alone for `variable` (settle.ts): what the expected type chooses for it, if anything. */
   expectedChoiceFor(variable: OpenKey, settling: Settling): Type | undefined {
-    return expectedChoiceIn(this.#fixing, variable, settling);
-  }
-
-  /** Settles `variable` now and takes it as found from here on (fixing.ts `fixVariable`). */
-  fix(
-    variable: OpenKey,
-    settlingOf: SettlingOf,
-    { site, standing }: { readonly site?: Matching['site']; readonly standing?: Standing } = {},
-  ): void {
-    fixVariable(this.#fixing, variable, settlingOf, { site, standing });
-  }
-
-  /** Fixes what only a default decides of `types` to it (fixing.ts); whether it fixed any. */
-  fixDefaults(types: readonly Type[], settlingOf: SettlingOf, standing?: Standing): boolean {
-    return fixDefaultsIn(this.#fixing, types, settlingOf, standing);
-  }
-
-  /** Fixes what the placeholders `waiting` wait on (fixing.ts); whether anything was. */
-  fixToward(waiting: readonly Type[], settlingOf: SettlingOf, standing?: Standing): boolean {
-    return fixTowardIn(this.#fixing, waiting, settlingOf, standing);
-  }
-
-  /** `type` with what is fixed in place, the expected type's choice guiding the rest (fixing.ts). */
-  guidedIn(type: Type, settlingOf: SettlingOf): Type {
-    return guidedThrough(this.#fixing, type, settlingOf);
+    return expectedChoiceIn(this.fixing, variable, settling);
   }
 
   /** What `variable` is taken as found as, given or fixed (../system-reading.ts). */
@@ -315,6 +281,11 @@ export class ConstraintSystem {
   /** Whether `uses` agree as bounds of `variable` and settle it (uses.ts). */
   settlesOn(variable: OpenKey, uses: readonly BoundUse[], settling: Settling): boolean {
     return settlesOn({ store: this.#store, view: this.#view }, variable, uses, settling);
+  }
+
+  /** Whether the system is solved (`solve`). */
+  get isSolved(): boolean {
+    return this.#solution !== undefined;
   }
 
   /** The variables solving left open (`solve`), which stand for themselves. */

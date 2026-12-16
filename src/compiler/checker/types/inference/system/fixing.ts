@@ -27,6 +27,13 @@ import { fixedIn, openIn, type SystemReading, settlingViewOf } from '../system-r
 import { type Bound, hasBounds, mentionedBy, relativesOf } from '../variable-bounds.ts';
 import { defaultsIn, fixedSubstitution, settledBefore, tentativeSubstitution } from './reading.ts';
 
+/** Where a choice made now fixes: at `site`, if any; the variables `standing` for themselves kept. */
+export interface FixingAt {
+  readonly site?: NodeOf<string> | undefined;
+  /** Variables another system settles, which fixing here reads as they stand, never fixing. */
+  readonly standing?: ReadonlySet<OpenKey> | undefined;
+}
+
 /** What fixing reads of a system, and how it fixes a variable. */
 export interface Fixing {
   readonly reading: SystemReading;
@@ -53,15 +60,7 @@ export function fixVariable(
   fixing: Fixing,
   variable: OpenKey,
   settlingOf: SettlingOf,
-  {
-    site,
-    standing,
-    fixed = new Set<OpenKey>(),
-  }: {
-    readonly site?: NodeOf<string> | undefined;
-    readonly standing?: ReadonlySet<OpenKey> | undefined;
-    fixed?: Set<OpenKey>;
-  } = {},
+  { site, standing, fixed = new Set<OpenKey>() }: FixingAt & { fixed?: Set<OpenKey> } = {},
 ): void {
   const { reading, view, fixAs } = fixing;
   if (standing?.has(variable) === true) {

@@ -43,7 +43,6 @@ import {
   asLower,
   atLeast,
   type Bound,
-  type BoundRole,
   type BoundUse,
   givenFromBelow,
   handedAcross,
