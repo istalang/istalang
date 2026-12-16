@@ -82,6 +82,10 @@ RISK:
   - `typeMatches<n>`: the loop over the struct and the passes by hand, matching each value's type and key.
   - `keyMatches<n>`: the generic loop, too, matching keys alone, the other fields' types unknown (§8.1). Their outcome is stated: each field's `i10`/`sa`/`btrue` and its `!`/`.` mark.
   - `test/computed/ruled-out-patterns.test.ts`, whose only tests were those two properties, is deleted.
+- **Reviewer recheck nits taken:**
+  - `typeMatches` and `keyMatches` are two named builders over one pass builder, with no behaviour-selecting boolean;
+  - one `kinds` table gives each field type its letter, for the `match` and the stated outcome alike.
+  - Slow equivalences after it: 554 passed.
 - **Lead's integration findings:**
   - the unsorted imports in `equivalences.ts` are sorted;
   - `shares` is no longer exported (knip).
