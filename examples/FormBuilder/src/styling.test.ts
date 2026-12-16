@@ -14,7 +14,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build, type Rollup } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const path = (relative: string): string => `${app}${relative}`;
@@ -90,7 +90,7 @@ describe('the renderer stylesheet a consumer builds', () => {
   let css = '';
   beforeAll(async () => {
     css = await emittedCss();
-  }, slowTestTimeout);
+  }, longTestTimeout);
 
   it('has a rule for every fb-* utility the sources spell', () => {
     const spelled = [...spelledFbUtilities()];
