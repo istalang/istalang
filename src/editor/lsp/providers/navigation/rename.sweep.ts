@@ -23,8 +23,9 @@ import { diagnoseModule } from '../../../../compiler/compile.ts';
 import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../../compiler/program/modules.ts';
 import type { Program } from '../../../../compiler/program/program.ts';
+import type { SyntaxNode } from '../../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
-import { parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
+import { nodesUnder, parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
 import { isError } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
 import { lineMapOf } from '../../../../foundation/text/line-map.ts';
@@ -229,9 +230,23 @@ const sampledTests = sampled.flatMap(({ name, names, tests }) =>
   })),
 );
 
+/** What writes a computed type: a type `match` (§4.6), a key's or a keyed field's type (§5.2). */
+const computedTypeKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
+  'TypeMatch',
+  'KeyofType',
+  'IndexedType',
+  'MappedField',
+]);
+
+/** Whether `module` of the corpus writes a computed type, which renaming must keep reducing alike. */
+function writesComputedType(module: ModuleId): boolean {
+  const { tree } = programModule(corpusProgram, module);
+  return nodesUnder(tree, tree.root).some(({ kind }) => computedTypeKinds.has(kind));
+}
+
 /** Every name of the programs of computed types, renamed each, not sampled, by where it stands. */
 const computedNames = renamable.flatMap((declaring) =>
-  declaring.module.includes('/computed/')
+  writesComputedType(declaring.module)
     ? [{ declaring, at: `${declaring.module} ${spelledName(declaring.name)}` }]
     : [],
 );

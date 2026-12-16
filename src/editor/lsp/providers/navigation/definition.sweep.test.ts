@@ -14,7 +14,7 @@ const client = sharedCorpusClient();
 
 describe('going to a definition', () => {
   it.each(corpusDocuments)(
-    'lands on the name declaring what each name denotes: $uri',
+    'lands on the name declaring what each name denotes: $name',
     async ({ uri, tree }) => {
       const module = corpusDocumentsOf.moduleOf(uri);
       const names = namesOf(tree);

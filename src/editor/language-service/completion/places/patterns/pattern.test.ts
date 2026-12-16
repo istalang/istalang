@@ -284,6 +284,21 @@ describe('a pattern place', () => {
     expect(labelsAt(...optionals, '  match p:', '    case struct{first, ‸')).toEqual(['second']);
   });
 
+  it("reads a type parameter's value as of its bound: the names its members go by", () => {
+    const bounded = [
+      'struct Account { id: Int }',
+      'struct Device { id: Int }',
+      'struct Point { x: Int }',
+      'fn f<S: Account | Device, T: Point?>(s: S, t: T) -> Int:',
+    ];
+    expect(labelsAt(...bounded, '  if s is ‸')).toEqual(
+      expect.arrayContaining(['Account', 'Device']),
+    );
+    expect(labelsAt(...bounded, '  match t:', '    case ‸')).toEqual(
+      expect.arrayContaining(['Point', 'none']),
+    );
+  });
+
   it('marks the variants unguarded cases take whole as covered', () => {
     const marked = [
       ...decision,

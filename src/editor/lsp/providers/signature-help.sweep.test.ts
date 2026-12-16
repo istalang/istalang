@@ -9,18 +9,22 @@ import { describe, expect, it } from 'vitest';
 import { type SignatureHelp, SignatureHelpRequest } from 'vscode-languageserver/node';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { parameterOfArgument } from '../../../compiler/checker/surface/calls/call-bindings.ts';
+import { writtenFunctionOf } from '../../../compiler/checker/surface/calls/resolved-call.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import { passingText } from '../../../compiler/checker/types/type/functions/passing.ts';
 import { wellKnownArguments } from '../../../compiler/checker/types/type/well-known.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
 import type { Call } from '../../../compiler/syntax/expressions/calls/index.ts';
 import { calledName } from '../../../compiler/syntax/expressions/calls/readings.ts';
+import type { Parameter } from '../../../compiler/syntax/expressions/closures/parameters.ts';
 import { parameterWordsText } from '../../../compiler/syntax/tokens/words/parameter-words.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { createSourceText } from '../../../foundation/text/source-text.ts';
+import { textOf } from '../../../foundation/text/span.ts';
 import { signatureOf } from '../../language-service/signatures/signatures.ts';
 import {
   programDocuments as documents,
@@ -65,14 +69,16 @@ function expectedAt(module: ModuleId, call: Call): Expected | undefined {
   if (resolved !== undefined) {
     const bound = parameterOfArgument(resolved.binding);
     const receivers = resolved.receiver === undefined ? 0 : 1;
-    const names = resolved.function.parameters.map((parameter) =>
+    // A call through an alias shows the alias, whose labels it is written with (§5.5).
+    const written = writtenFunctionOf(resolved);
+    const names = written.parameters.map((parameter) =>
       parameter.kind === 'Parameter'
-        ? `${parameter.words === undefined ? '' : parameterWordsText(parameter.words)}${parameter.isRest ? '...' : ''}${parameter.name?.text}:`
+        ? `${parameter.words === undefined ? '' : parameterWordsText(parameter.words)}${parameter.isRest ? '...' : ''}${boundText(module, parameter)}`
         : '',
     );
     return {
       kind: 'active',
-      label: (label) => label.includes(`${resolved.function.name.text}`),
+      label: (label) => label.includes(`${written.name.text}`),
       parameter: (argument) => {
         const index = bound.get(argument + receivers);
         return index === undefined ? undefined : names[index];
@@ -98,6 +104,23 @@ function expectedAt(module: ModuleId, call: Call): Expected | undefined {
   };
 }
 
+const whitespace = /\s/u;
+
+/**
+ * How a parameter's label starts: its name and `:`; for one taking its argument apart (§6.1), its
+ * pattern's first word as written, enough to tell which parameter is active, leaving how the label
+ * lays a pattern out to signatures.ts's own tests.
+ */
+function boundText(module: ModuleId, parameter: Parameter): string {
+  const { name, pattern } = parameter;
+  if (pattern === undefined) {
+    return `${name?.text}:`;
+  }
+  const { tree } = programModule(program, module);
+  const [first = ''] = textOf(tree.source, spanIn(tree, pattern.span)).split(whitespace);
+  return first;
+}
+
 /**
  * Where `help` at the written argument `argument` isn't what `expected` says; empty where it is.
  */
@@ -117,7 +140,7 @@ function mismatchOf(help: SignatureHelp | null, expected: Expected, argument: nu
 }
 
 describe('signature help over the corpus', () => {
-  it.each(documents)('$uri', async ({ uri, module, tree }) => {
+  it.each(documents)('$name', async ({ uri, module, tree }) => {
     const asked = nodesUnder(tree, tree.root).flatMap((node) => {
       const expected = node.kind === 'Call' ? expectedAt(module, node) : undefined;
       return node.kind === 'Call' && expected !== undefined

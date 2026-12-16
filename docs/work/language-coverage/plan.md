@@ -285,3 +285,20 @@ Acceptance:
 - No whole-program file exists only to carry a warning.
 - Each listed debt is ticked.
 - Every test that passed before still passes.
+
+## P7 · Last debts
+
+The debts P4e left, and the task branch's cohesion hits (each `debts.md` line names it):
+
+- `unmetTrait` words a nested variable's shortfall as its own, not the whole argument's;
+- hover defers to another node one way, and joins `Found`s in one place;
+- each editor corpus sweep states a property the language service can't meet by restating its own
+  rules, so a corpus file needs no exclusion of its own;
+- `npm run cohesion` passes (`testedFit`'s home, `src/foundation/structures` grouped).
+
+Acceptance:
+
+- `npm run cohesion` passes.
+- The `unmetTrait` wording has a conformance file that failed before its fix.
+- No editor sweep lists an exclusion that copies a service rule; each still passes on the sample.
+- Each listed debt is ticked; every test that passed before still passes.

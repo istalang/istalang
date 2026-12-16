@@ -8,12 +8,13 @@ import { conformanceDirectory } from '../../../../test/conformance/harness/tree.
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
+import { entityInBody } from '../../../compiler/checker/surface/body/chosen-names.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { loadProject } from '../../../project/project.ts';
 import { findProjectSources } from '../../../project/sources.ts';
 import { isSamePlace, type NamePlace, nameAt, spanOfUse, spelledName } from './declarations.ts';
-import { navigable, placeOf } from './navigation.test-kit.ts';
+import { isAliasUse, navigable, placeOf } from './navigation.test-kit.ts';
 import { namesDenoting, referencesAt } from './references.ts';
 
 describe('the references of a declaration', () => {
@@ -93,20 +94,25 @@ describe('the references of a declaration', () => {
   });
 });
 
-/** Every name of `program` the binder resolves, by the entity it denotes. */
+/**
+ * Every name of `program`, by the entity it denotes as binding and checking chose it: checking
+ * chooses what binding leaves open, such as `it` in a block (`entityInBody`).
+ */
 function namesByEntity(program: Program): ReadonlyMap<Entity | undefined, readonly NamePlace[]> {
-  const { bindings } = checkProgram(program);
+  const checker = checkProgram(program);
   const names = [...program.modules].flatMap(([module, { tree }]) =>
     nodesUnder(tree, tree.root).flatMap((name) =>
       name.kind === 'Identifier' ? [{ module, name }] : [],
     ),
   );
-  return Map.groupBy(names, ({ module, name }) => bindings.entityOf(module, name));
+  return Map.groupBy(names, ({ module, name }) =>
+    entityInBody({ checker, module, body: checker.lookup.bodyHolding(module, name) }, name),
+  );
 }
 
 /**
- * The names the binder resolves to what `name` of `module` declares, by place, that the names
- * denoting it miss; none where `name` declares no entity.
+ * The names resolved to what `name` of `module` declares, by place, that neither the names
+ * denoting it nor those denoting an alias of it hold; none where `name` declares no entity.
  */
 function missedUses(
   program: Program,
@@ -122,7 +128,8 @@ function missedUses(
     return [];
   }
   const found = namesDenoting(program, declaring.at);
-  const isFound = (use: NamePlace) => found.some((each) => isSamePlace(each, use));
+  const isFound = (use: NamePlace) =>
+    found.some((each) => isSamePlace(each, use)) || isAliasUse(program, declaring.at, use);
   return (byEntity.get(declaring.declared.entity) ?? [])
     .filter((use) => !isFound(use))
     .map((use) => `${use.module}:${spanOfUse(program, use).start} ${spelledName(use.name)}`);
