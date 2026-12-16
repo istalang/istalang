@@ -4,16 +4,13 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../compile.test-kit.ts';
-import { codesOf } from '../check.test-kit.ts';
+import { codesOf, diagnosedMain } from '../check.test-kit.ts';
 
 const bareMismatch = /Expected K\b/u;
 
 /** The messages `text` is reported with, as module `main.ista`. */
 function messagesOf(text: string): readonly string[] {
-  const program = stdProgramOf({ 'main.ista': text });
-  return diagnosedAt(program, 'main.ista').diagnostics.map(({ message }) => message);
+  return diagnosedMain(text).diagnostics.map(({ message }) => message);
 }
 
 describe('the messages', () => {

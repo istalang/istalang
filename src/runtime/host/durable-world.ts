@@ -328,9 +328,7 @@ export class DurableWorld implements World {
     const took = run.takeArrivals(undefined, true);
     const ran = run.drain(undefined, true);
     if (resident.inputs.length > 0 && !took && !ran && atCommit(run)) {
-      const running = !resident.ended;
-      commit(resident, this.recovery.commits);
-      if (running && resident.ended) {
+      if (commit(resident, this.recovery.commits)) {
         this.ended.push(resident.name);
       }
       const { status } = resident;

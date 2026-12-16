@@ -8,8 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
+import { diagnosedMain } from '../../src/compiler/checker/check.test-kit.ts';
 
 describe('a type match use reaching itself with no struct type on the way', () => {
   it('names each use on the cycle itself, whichever is asked first', () => {
@@ -21,10 +20,7 @@ describe('a type match use reaching itself with no struct type on the way', () =
     ];
     const messages = (uses: readonly string[]) => {
       const lines = [...mutual, ...uses.map((use, index) => `fn f${index}(x: ${use}) -> Int: 1`)];
-      const { diagnostics } = diagnosedAt(
-        stdProgramOf({ 'main.ista': lines.join('\n') }),
-        'main.ista',
-      );
+      const { diagnostics } = diagnosedMain(lines);
       return diagnostics.map(({ message }) => message).toSorted();
     };
     const firstX = messages(['X1<Int>', 'Y1<Int>']);

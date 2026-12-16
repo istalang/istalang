@@ -41,13 +41,13 @@ describe('an associated type reaching itself through an instantiation', () => {
       '    case _: { [F in keyof(S)]: S[F].Data }',
     ]);
     expect(
-      codesOf(
+      codesOf([
         ...declarations,
         ...dataOf,
         'fn f(d: Group<Category>.Data) -> Int: d.children.length()',
         'fn h(g: Group<Category>) -> Group<Category>.Data:',
         '  dataOf(g)',
-      ),
+      ]),
     ).toEqual([]);
   });
 });
