@@ -84,14 +84,6 @@ export class BodyLocals implements Locals {
     return true;
   }
 
-  choosing(type: Type, site: NodeOf<string>): Type {
-    return type.kind === 'variable' ? this.settledNow(type, site) : type;
-  }
-
-  settledNow(type: Type, site: NodeOf<string>): Type {
-    return this.#locals?.holds(type) === true ? this.#locals.settleNow(type, site) : type;
-  }
-
   holdsOpen(type: Type): boolean {
     return this.#locals?.holds(type) === true;
   }

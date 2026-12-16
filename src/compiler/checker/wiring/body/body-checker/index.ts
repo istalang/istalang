@@ -91,6 +91,7 @@ import { reportedFit } from '../reported-fits.ts';
 import { BodyLocals } from '../scopes/body-locals.ts';
 import { BodyScopes, closed } from '../scopes/body-scopes.ts';
 import { hereOf } from '../scopes/here.ts';
+import { variableReportingOf } from '../scopes/undecided.ts';
 import { writtenFieldNames } from '../written-field-names.ts';
 import { WrittenTypes } from '../written-types.ts';
 import { diagnoseBody } from './diagnose.ts';
@@ -155,6 +156,7 @@ export class BodyChecker implements BodyContext {
       record: (node, type) => this.#record(node, type),
       decidesItems: (expected) => collectionTarget(checker, expected) !== undefined,
       here,
+      reporting: variableReportingOf(checker, module),
     });
     const returns = new ReturnScope(
       kind.declaredResult,
@@ -216,7 +218,7 @@ export class BodyChecker implements BodyContext {
   }
 
   readonly settled = (node: Expression, expected?: Type): Type =>
-    this.locals.choosing(this.placeType(node, expected), node);
+    this.scopes.choosing(this.placeType(node, expected), node);
 
   readonly placeType = (node: Expression, expected?: Type): Type =>
     this.scopes.suspended(() => this.expression(node, expected));

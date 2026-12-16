@@ -14,8 +14,8 @@
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Substitution } from '../../parts/substitution.ts';
 import { substitute } from '../../parts/substitution.ts';
-import { mentionsAnyOf, openKeysIn } from '../../parts/type-parts.ts';
-import type { OpenKey, Type } from '../../type/index.ts';
+import { mentionsAnyOf, mentionsError, openKeysIn } from '../../parts/type-parts.ts';
+import { type OpenKey, openKeyType, type Type } from '../../type/index.ts';
 import {
   expectedChoiceOf,
   type Settling,
@@ -81,6 +81,45 @@ export function fixVariable(
 }
 
 /**
+ * The variables `type`, open, mentions, and what each waits on before it settles (`settledBefore`),
+ * none fixed yet: what settling `type` now settles.
+ */
+export function settledWith(type: Type, reading: SystemReading): ReadonlySet<OpenKey> {
+  const settled = new Set<OpenKey>();
+  const add = (variable: OpenKey) => {
+    if (!settled.has(variable)) {
+      settled.add(variable);
+      settledBefore(variable, reading).forEach(add);
+    }
+  };
+  openIn(type, reading).forEach(add);
+  return settled;
+}
+
+/**
+ * Fixes each variable `type`, open, mentions, and what it waits on (`settledWith`), to what solving
+ * every variable together gives it (`solving`), at `site` if given: as settling would, so a default
+ * is never committed before what a later relation brings (a lambda's open agreement) reaches the
+ * variable. Those `standing` for themselves and not settled with `type` stay open, as does one
+ * whose solution mentions a variable or that none was found for.
+ */
+export function fixJointlyIn(
+  { reading, fixAs }: Fixing,
+  type: Type,
+  solving: (open: ReadonlySet<OpenKey>) => (type: Type) => Type,
+  { site, standing = new Set() }: FixingAt = {},
+): void {
+  const settled = settledWith(type, reading);
+  const solved = solving(new Set([...standing].filter((each) => !settled.has(each))));
+  for (const variable of settled) {
+    const found = solved(openKeyType(variable));
+    if (!(mentionsError(found) || openKeysIn(found).some(reading.isVariable))) {
+      fixAs(variable, found, site);
+    }
+  }
+}
+
+/**
  * Fixes what only a default decides of `types` to it (`defaultsIn`): what settling would make of it,
  * nothing else bounding it, but a variable `standing` for itself; whether it fixed any.
  */
@@ -88,7 +127,7 @@ export function fixDefaultsIn(
   { reading, fixAs }: Fixing,
   types: readonly Type[],
   settlingOf: SettlingOf,
-  standing?: ReadonlySet<OpenKey>,
+  { standing }: FixingAt = {},
 ): boolean {
   const fixing = types
     .flatMap((type) => [...defaultsIn(type, reading, settlingOf)])
@@ -107,7 +146,7 @@ export function fixTowardIn(
   { reading, fixAs }: Fixing,
   waiting: readonly Type[],
   settlingOf: SettlingOf,
-  standing?: ReadonlySet<OpenKey>,
+  { standing }: FixingAt = {},
 ): boolean {
   const variables = waiting.flatMap((type) => (type.kind === 'variable' ? [type.variable] : []));
   const view = settlingViewOf(reading, new Set());

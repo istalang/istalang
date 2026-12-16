@@ -140,7 +140,7 @@ export function checkNullish(context: BodyContext, node: Binary, expected: Type 
     expected === undefined ? undefined : optionalOf(expected, checker.typeRules),
   );
   // Whether the left side is an optional decides what `??` does: chosen now (Rule 2).
-  const whole = context.locals.choosing(read, node);
+  const whole = context.scopes.choosing(read, node);
   const left = { node: node.left, type: whole };
   const stopped = stoppedOperation(context, node, [left]);
   if (stopped !== undefined) {

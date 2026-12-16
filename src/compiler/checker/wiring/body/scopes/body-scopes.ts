@@ -33,6 +33,7 @@ import type { BodyLocals } from './body-locals.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope.ts';
 import type { Here } from './here.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
+import type { VariableReporting } from './undecided.ts';
 
 /** How a body's scopes reach the rest of its checker. */
 interface ScopeSeams {
@@ -44,6 +45,8 @@ interface ScopeSeams {
   readonly decidesItems: (expected: Type) => boolean;
   /** Runs work later where it is made now. */
   readonly here: () => Here;
+  /** How the body reports a variable nothing decides (undecided.ts). */
+  readonly reporting: VariableReporting;
 }
 
 /** A value of `found` fitted where `expected` is, at `site`. */
@@ -255,6 +258,19 @@ export class BodyScopes implements Scopes {
 
   destine(node: Expression, destination: Type): void {
     this.#current?.destine(node, destination);
+  }
+
+  settledNow(type: Type, site: NodeOf<string>): Type {
+    const owner = this.#openScopes().find((scope) => scope.knowsAny(type));
+    if (owner !== undefined) {
+      return owner.settledNow(type, site, this.#seams.reporting);
+    }
+    const locals = this.#seams.locals.held;
+    return locals?.holds(type) === true ? locals.settleNow(type, site) : type;
+  }
+
+  choosing(type: Type, site: NodeOf<string>): Type {
+    return type.kind === 'variable' ? this.settledNow(type, site) : type;
   }
 
   /** Gives the error type where each of `types` still open in the current scope goes. */
