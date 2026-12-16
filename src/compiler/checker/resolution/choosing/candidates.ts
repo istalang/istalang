@@ -347,9 +347,10 @@ function staticFunctionsAmong(
   target: Extract<StaticTarget, { readonly kind: 'owner' }>,
 ): readonly FunctionDeclaration[] {
   const declaring = target.module === undefined ? [] : [target.module];
-  return [...new Set([...modules, ...declaring])].flatMap((each) =>
-    [...(checker.overloadSetsIn(each).statics.get(target.owner)?.values() ?? [])].flat(),
-  );
+  return [...new Set([...modules, ...declaring])].flatMap((each) => {
+    const onOwner = checker.overloadSetsIn(each).statics.get(target.owner);
+    return [...(onOwner?.values() ?? [])].flat();
+  });
 }
 
 /** What brings the functions its trait bounds require as candidates (§8.2). */
