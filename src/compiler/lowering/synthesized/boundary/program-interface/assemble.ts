@@ -14,17 +14,13 @@
 
 import { reachedHostExterns } from '../../../../../definition/analysis/reached.ts';
 import { decodeJson } from '../../../../../definition/formats/codec.ts';
-import type {
-  InterfaceAnnotation,
-  JsonValue,
-  ProgramInterface,
-} from '../../../../../definition/formats/interface.ts';
+import type { JsonValue, ProgramInterface } from '../../../../../definition/formats/interface.ts';
 import type { Definition } from '../../../../../definition/tables/index.ts';
 import { keyedTablesOf } from '../../../../../definition/tables/run-tables.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { PackageIdentity } from '../../../../program/program.ts';
 import type { ConstantLeaf, ExportedJson } from './constant-export.ts';
-import type { DescribedAnnotation, DescribedInterface, DescribedProblem } from './description.ts';
+import type { DescribedInterface, DescribedProblem, DescribedValue } from './description.ts';
 
 /** A program's interface, or the problems that keep the build from writing one. */
 export type InterfaceOutcome =
@@ -55,8 +51,11 @@ export function assembledInterface(
   const values = written === undefined ? [] : (decodeJson(written) as readonly JsonValue[]);
   const byLeaf = new Map(leaves.map((leaf, index) => [leaf, values[index]]));
   const fill = (json: ExportedJson) => filled(json, byLeaf);
-  const annotated = (annotations: readonly DescribedAnnotation[]): InterfaceAnnotation[] =>
-    annotations.map(({ type, json }) => ({ type, value: fill(json) }));
+  const filledValue = ({ type, schema, json }: DescribedValue) => ({
+    type,
+    schema,
+    value: fill(json),
+  });
   return {
     kind: 'written',
     value: {
@@ -69,12 +68,12 @@ export function assembledInterface(
       })),
       externs: described.externs.map((extern) => ({
         ...extern,
-        annotations: annotated(extern.annotations),
+        annotations: extern.annotations.map(filledValue),
       })),
       constants: Object.fromEntries(
-        described.constants.map(({ key, json, annotations, locations }) => [
+        described.constants.map(({ key, value, annotations, locations }) => [
           key,
-          { value: fill(json), annotations: annotated(annotations), locations },
+          { ...filledValue(value), annotations: annotations.map(filledValue), locations },
         ]),
       ),
     },

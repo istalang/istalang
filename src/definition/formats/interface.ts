@@ -9,11 +9,12 @@
  *   JSON), so every named type a listed type mentions has its schema in `types`.
  * - **Schemas** are JSON Schema (2020-12) of a type's JSON the way it crosses (§17.4): what the
  *   program reads, a start's parameters and an extern's result, as its codecs read it; what it
- *   writes, a start's result and an extern's parameters, as they write it. `{"$ref":
- *   "#/$defs/<key>"}` names a type in `types` of the same direction, which a reader gives as the
- *   schema's `$defs` to validate with it.
+ *   writes, a start's result, an extern's parameters, a constant's and an annotation's value, as
+ *   they write it. `{"$ref": "#/$defs/<key>"}` names a type in `types` of the same direction,
+ *   which a reader gives as the schema's `$defs` to validate with it.
  * - **A constant's value** is its §17.4 JSON, every function in it written as its start key, with
- *   where each JSON pointer into it is written in source.
+ *   where each JSON pointer into it is written in source. It carries its root type alone: the
+ *   schema's `$ref`s into `types.write` give every part's, so a per-part type would mirror them.
  * - Locations are `<module>:<line>:<column>`, one-based, as traces write them.
  */
 
@@ -80,8 +81,8 @@ const typed = z.strictObject({ type: keyType, schema });
 
 const parameter = z.strictObject({ name: z.string(), type: keyType, schema });
 
-/** A tool annotation (§9) on a declaration: its type and its value as JSON. */
-const annotation = z.strictObject({ type: keyType, value: jsonValue });
+/** A tool annotation (§9) on a declaration: its type, the schema of its JSON, and that JSON. */
+const annotation = typed.extend({ value: jsonValue });
 
 const start = z.strictObject({
   key: z.string(),
@@ -109,7 +110,8 @@ const extern = z.strictObject({
   location,
 });
 
-const constant = z.strictObject({
+/** An exported constant: its type, the schema of its JSON as written, which names every part's type, and that JSON. */
+const constant = typed.extend({
   value: jsonValue,
   annotations: z.array(annotation),
   /** Where each JSON pointer into `value` is written. */
@@ -136,6 +138,5 @@ const programInterface = z.strictObject({
 export type ProgramInterface = z.output<typeof programInterface>;
 export type InterfaceStart = z.output<typeof start>;
 export type InterfaceExtern = z.output<typeof extern>;
-export type InterfaceAnnotation = z.output<typeof annotation>;
 
 export const interfaceFormat = defineFormat('istalang-interface', 1, programInterface);

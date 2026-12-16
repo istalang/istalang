@@ -6,11 +6,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { z } from 'zod';
 import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';
-import type { JsonValue, ProgramInterface } from '../definition/formats/interface.ts';
+import type { ProgramInterface } from '../definition/formats/interface.ts';
 import { keyedTablesOf } from '../definition/tables/run-tables.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
 import { realTime } from '../runtime/clock.ts';
@@ -19,6 +18,7 @@ import { Refusal } from '../runtime/refusal.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { admitted } from './json-schema-arbitrary.test-kit.ts';
+import { validator } from './program-interface.test-kit.ts';
 import { programInterface } from './program-interface.ts';
 
 /**
@@ -202,23 +202,6 @@ async function echoing(main: string): Promise<{
     return end?.kind === 'finished' ? (JSON.parse(end.text) as unknown) : undefined;
   };
   return { written: outcome.value, echo };
-}
-
-/** Whether a value meets `schema`, its named types `types`, read by zod's JSON Schema reader. */
-function validator(
-  schema: JsonValue,
-  types: ProgramInterface['types']['read'],
-): (value: unknown) => boolean {
-  const read = z.fromJSONSchema({ ...asObject(schema), $defs: types } as Parameters<
-    typeof z.fromJSONSchema
-  >[0]);
-  return (value) => read.safeParse(value).success;
-}
-
-function asObject(schema: JsonValue): Readonly<Record<string, unknown>> {
-  return typeof schema === 'object' && schema !== null && !Array.isArray(schema)
-    ? (schema as Readonly<Record<string, unknown>>)
-    : {};
 }
 
 /**

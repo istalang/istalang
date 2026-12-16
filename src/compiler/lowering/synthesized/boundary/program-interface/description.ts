@@ -20,6 +20,7 @@ import type {
   ProgramInterface,
 } from '../../../../../definition/formats/interface.ts';
 import type { KeyType } from '../../../../../definition/keys/extern-key.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
 import { locationText } from '../../../../../foundation/text/locations.ts';
 import type { CheckedAnnotation } from '../../../../checker/surface/declared/checked-annotation.ts';
@@ -49,23 +50,30 @@ import { type Startable, startableOf } from '../starts.ts';
 import { type ExportedJson, type ExportProblem, exportedValue } from './constant-export.ts';
 import { type JsonSchema, JsonSchemas } from './json-schemas.ts';
 
-/** A tool annotation, its value walked for its JSON. */
-export interface DescribedAnnotation {
+/** A value walked for its JSON (an exported constant's, an annotation's), of its static type. */
+interface WalkedValue {
+  readonly type: Type;
+  readonly json: ExportedJson;
+}
+
+/** A value walked for its JSON, its type as keys spell it, with the schema of its JSON as written. */
+export interface DescribedValue {
   readonly type: KeyType;
+  readonly schema: JsonSchema;
   readonly json: ExportedJson;
 }
 
 /** A host extern, described but for its annotations' JSON, which the build fills. */
 interface DescribedExtern extends Omit<InterfaceExtern, 'annotations'> {
-  readonly annotations: readonly DescribedAnnotation[];
+  readonly annotations: readonly DescribedValue[];
 }
 
-/** A constant the build exports, walked for its JSON. */
-interface DescribedConstant {
+/** A constant the build exports, its value and its annotations' as `Value` has them. */
+interface ExportedConstant<Value> {
   readonly key: string;
   readonly declaration: ConstantDeclaration;
-  readonly json: ExportedJson;
-  readonly annotations: readonly DescribedAnnotation[];
+  readonly value: Value;
+  readonly annotations: readonly Value[];
   /** Where each JSON pointer into its value is written. */
   readonly locations: Readonly<Record<string, string>>;
 }
@@ -78,7 +86,7 @@ export interface DescribedProblem {
 
 /** The constants a build exports, walked before its starts are listed. */
 export interface ExportedConstants {
-  readonly constants: readonly DescribedConstant[];
+  readonly constants: readonly ExportedConstant<WalkedValue>[];
   /** The functions they name, each a start to list. */
   readonly functions: readonly StartTarget[];
   readonly problems: readonly DescribedProblem[];
@@ -99,7 +107,7 @@ export interface DescribedInterface {
     | undefined;
   readonly starts: readonly Omit<InterfaceStart, 'reaches'>[];
   readonly externs: readonly DescribedExtern[];
-  readonly constants: readonly DescribedConstant[];
+  readonly constants: readonly ExportedConstant<DescribedValue>[];
   readonly types: ProgramInterface['types'];
   readonly problems: readonly DescribedProblem[];
 }
@@ -132,10 +140,11 @@ function exportedConstant(lowering: Lowering, declaration: ConstantDeclaration) 
   const locate = (path: Parameters<typeof writtenPart>[1]) =>
     locationIn(lowering, module, writtenPart(declaration.initializer, path).span);
   const { form, type } = tables.declared.writtenConstantOf(declaration) ?? {};
-  const value =
-    form === undefined || type === undefined
-      ? undefined
-      : exportedValue(lowering, { form, type, own: declaration });
+  if (form === undefined || type === undefined) {
+    // A constant compile time can't compute fails the check (5026) before lowering describes it.
+    return unreachable('A constant a build exports has the value compile time computed.');
+  }
+  const value = exportedValue(lowering, { form, type, own: declaration });
   const annotated = annotationsOf(
     lowering,
     module,
@@ -145,14 +154,14 @@ function exportedConstant(lowering: Lowering, declaration: ConstantDeclaration) 
     constant: {
       key: qualifiedNameOf(checker, declaration),
       declaration,
-      json: value?.json ?? { kind: 'null' },
+      value: { type, json: value.json },
       annotations: annotated.annotations,
       locations: Object.fromEntries(
-        (value?.parts ?? []).map(({ pointer, path }) => [pointer, locate(path)]),
+        value.parts.map(({ pointer, path }) => [pointer, locate(path)]),
       ),
-    } satisfies DescribedConstant,
-    functions: [...(value?.functions ?? []), ...annotated.functions],
-    problems: [...located(value?.problems ?? [], locate), ...annotated.problems],
+    } satisfies ExportedConstant<WalkedValue>,
+    functions: [...value.functions, ...annotated.functions],
+    problems: [...located(value.problems, locate), ...annotated.problems],
   };
 }
 
@@ -181,6 +190,12 @@ export function describedInterface(
     type: keyType(checker, type),
     schema: schemas[direction].schemaOf(type),
   });
+  const described = describedBy(typed);
+  const constants = exported.constants.map((constant) => ({
+    ...constant,
+    value: described(constant.value),
+    annotations: constant.annotations.map(described),
+  }));
   const starts = listed.map((startable) => describedStart(lowering, startable, typed));
   const externs = ownItems(lowering.checker.program)
     .flatMap((item) => hostExternOf(lowering, item, typed))
@@ -188,7 +203,7 @@ export function describedInterface(
   const listedKeys = new Set(listed.map(({ key }) => key));
   const unlisted = externs.flatMap(({ extern, functions }) =>
     functions.flatMap((target) => {
-      const key = keyOfStart(lowering, target);
+      const key = startableOf(lowering, target)?.key;
       return key !== undefined && listedKeys.has(key)
         ? []
         : [
@@ -204,7 +219,7 @@ export function describedInterface(
     anchor: exported.constants[0]?.declaration ?? annotated?.item,
     starts,
     externs: externs.map(({ extern }) => extern),
-    constants: exported.constants,
+    constants,
     // Read last: every schema above has written its named types.
     types: { read: schemas.read.types, write: schemas.write.types },
     problems: [...exported.problems, ...externs.flatMap(({ problems }) => problems), ...unlisted],
@@ -216,6 +231,11 @@ type Typed = (
   type: Type,
   direction: JsonDirection,
 ) => { readonly type: KeyType; readonly schema: JsonSchema };
+
+/** A walked value described as it is written, by `typed`. */
+function describedBy(typed: Typed): (walked: WalkedValue) => DescribedValue {
+  return ({ type, json }) => ({ ...typed(type, 'write'), json });
+}
 
 function describedStart(
   lowering: Lowering,
@@ -240,8 +260,8 @@ function describedStart(
 /** Every exported value's JSON of `described`: each constant's and its annotations', each extern's annotations'. */
 export function exportedJsonsOf(described: DescribedInterface): readonly ExportedJson[] {
   return [
-    ...described.constants.flatMap(({ json, annotations }) => [
-      json,
+    ...described.constants.flatMap(({ value, annotations }) => [
+      value.json,
       ...annotations.map((each) => each.json),
     ]),
     ...described.externs.flatMap(({ annotations }) => annotations.map((each) => each.json)),
@@ -262,7 +282,7 @@ function hostExternOf(lowering: Lowering, item: ReturnType<typeof ownItems>[numb
   const annotated = annotationsOf(lowering, module, checker.annotations.of(module, item, place));
   const common = {
     module,
-    annotations: annotated.annotations,
+    annotations: annotated.annotations.map(describedBy(typed)),
     location: declarationLocation(lowering, item),
   };
   const extern: DescribedExtern =
@@ -311,20 +331,12 @@ function annotationsOf(
     value: exportedValue(lowering, { form, type, own: undefined }),
   }));
   return {
-    annotations: walked.map(({ type, value }) => ({
-      type: keyType(lowering.checker, type),
-      json: value.json,
-    })),
+    annotations: walked.map(({ type, value }): WalkedValue => ({ type, json: value.json })),
     functions: walked.flatMap(({ value }) => value.functions),
     problems: walked.flatMap(({ node, value }) =>
       located(value.problems, () => locationIn(lowering, module, node.span)),
     ),
   };
-}
-
-/** The start key of `target`; none for what no host may start. */
-function keyOfStart(lowering: Lowering, target: StartTarget): string | undefined {
-  return startableOf(lowering, target)?.key;
 }
 
 /** `problems`, each at the location `locate` gives its path. */

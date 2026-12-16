@@ -1,0 +1,283 @@
+/**
+ * Each `--const` constant an interface exports (proposal 26 §7, proposal 28 §6): its value as
+ * §17.4 JSON, every function in it written as its start key, with its type and the schema of its
+ * JSON as written, whose named types in `types.write` give every part's type.
+ */
+
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import fc from 'fast-check';
+import { describe, expect, it } from 'vitest';
+import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
+import { compileProgram } from '../compiler/compile.ts';
+import { idOf } from '../compiler/program/program.test-kit.ts';
+import { decodeJson } from '../definition/formats/codec.ts';
+import { keyedTablesOf } from '../definition/tables/run-tables.ts';
+import { tempProject as project } from '../project/project.test-kit.ts';
+import { realTime } from '../runtime/clock.ts';
+import { startLive } from '../runtime/program.ts';
+import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
+import { stdNatives } from '../stdlib/natives.ts';
+import { ista } from './cli.test-kit.ts';
+import { built, validator } from './program-interface.test-kit.ts';
+import { programInterface } from './program-interface.ts';
+
+const pages = `struct Home { left: Int }
+
+struct Page<V> { title: String, view: V }
+
+fn other() -> Int: 0
+
+const home = Page{title: "Home", view: Home{left: 0}}
+const opt: Page<Home?> = Page{title: "Opt", view: Home{left: 1}}
+`;
+
+/** `name` as a schema's reference to it in `types`. */
+const ref = (name: string) => ({ $ref: `#/$defs/${name.replaceAll('/', '~1')}` });
+
+const home = { kind: 'named', name: '/pkg/main.Home', arguments: [] };
+
+describe("an exported constant's type", () => {
+  it("is its root's, whose schema's named types give every part's", async () => {
+    const written = await built({ 'main.ista': pages }, '--start', 'other', '--const', 'home');
+    if (!('constants' in written)) {
+      throw new Error(written.err);
+    }
+    const constant = written.constants['/pkg/main.home'];
+    expect(constant).toMatchObject({
+      type: { kind: 'named', name: '/pkg/main.Page', arguments: [home] },
+      schema: ref('/pkg/main.Page</pkg/main.Home>'),
+      value: { title: 'Home', view: { left: 0 } },
+    });
+    expect(written.types.write).toMatchObject({
+      '/pkg/main.Page</pkg/main.Home>': { properties: { view: ref('/pkg/main.Home') } },
+      '/pkg/main.Home': { properties: { left: { type: 'integer' } } },
+    });
+    const meets = validator(constant?.schema ?? null, written.types.write);
+    expect(meets(constant?.value)).toBe(true);
+    expect(meets({ title: 'Home', view: { left: 'x' } })).toBe(false);
+  });
+
+  it('is its declared one, an optional part among them', async () => {
+    const written = await built({ 'main.ista': pages }, '--start', 'other', '--const', 'opt');
+    expect(written).toMatchObject({
+      constants: {
+        '/pkg/main.opt': {
+          type: {
+            name: '/pkg/main.Page',
+            arguments: [{ kind: 'named', name: '/std/prelude.Optional', arguments: [home] }],
+          },
+          value: { title: 'Opt', view: { left: 1 } },
+        },
+      },
+    });
+  });
+
+  it("writes a function's schema as the start key it is written as", async () => {
+    const files = {
+      'main.ista':
+        'struct Form { run: fn(Int) -> Int }\nfn step(n: Int) -> Int: n\nconst form = Form{run: step}\n',
+    };
+    const written = await built(files, '--const', 'form');
+    expect(written).toMatchObject({
+      constants: { '/pkg/main.form': { schema: ref('/pkg/main.Form') } },
+      types: { write: { '/pkg/main.Form': { properties: { run: { type: 'string' } } } } },
+    });
+  });
+});
+
+describe('a union in an exported constant', () => {
+  const page = (view: string) => `struct Home { left: Int }
+struct Away { left: Int }
+struct Page { title: String, view: ${view} }
+fn other() -> Int: 0
+const home = Page{title: "Home", view: Away{left: 0}}
+`;
+
+  it('is refused where it is written, when no codec could tell its members apart', async () => {
+    expect(
+      await built({ 'main.ista': page('Home | Away') }, '--start', 'other', '--const', 'home'),
+    ).toEqual({
+      code: 1,
+      err: 'ista: /pkg/main:5:40: this part needs a JSON form, which a union has only as an optional or as literals.\n',
+    });
+  });
+
+  it('is written as its member when it is an optional', async () => {
+    const written = await built(
+      { 'main.ista': page('Away?') },
+      '--start',
+      'other',
+      '--const',
+      'home',
+    );
+    expect(written).toMatchObject({
+      constants: { '/pkg/main.home': { value: { title: 'Home', view: { left: 0 } } } },
+    });
+  });
+});
+
+describe("a constant's value is its codecs' JSON, to the last digit and tag", () => {
+  const files = {
+    'main.ista': `import JsonBigInt from '/std/json'
+
+struct Plain:
+  count: Int
+  big: Int @JsonBigInt
+
+struct Wired:
+  count: Int
+  big: Int @JsonBigInt
+  run: fn(Int) -> Int
+
+fn other() -> Int: 0
+fn step(n: Int) -> Int: n
+
+const plain = Plain{count: 9007199254740993, big: 9007199254740993}
+const wired = Wired{count: 9007199254740993, big: 9007199254740993, run: step}
+`,
+  };
+
+  /** The text `--interface` wrote for `--const name`, whose JSON `value` is its last property. */
+  async function writtenText(name: string): Promise<string> {
+    const root = project(files);
+    const run = await ista(
+      root,
+      'build',
+      'main.ista',
+      '--out',
+      join(root, 'out.mjs'),
+      '--interface',
+      join(root, 'interface.json'),
+      '--start',
+      'other',
+      '--const',
+      name,
+    );
+    if (run.err !== '') {
+      throw new Error(run.err);
+    }
+    return readFileSync(join(root, 'interface.json'), 'utf8');
+  }
+
+  it('keeps an Int wider than a double exactly', async () => {
+    expect(await writtenText('plain')).toContain('"count":9007199254740993');
+  });
+
+  it('keeps an Int wider than a double exactly beside a function', async () => {
+    expect(await writtenText('wired')).toContain('"count":9007199254740993');
+  });
+
+  it('writes a @JsonBigInt field as its digits, beside a function as without one', async () => {
+    expect(await writtenText('plain')).toContain('"big":"9007199254740993"');
+    expect(await writtenText('wired')).toContain('"big":"9007199254740993"');
+  });
+});
+
+/** A short string of letters and spaces, which an Istalang string literal writes as it is. */
+const shortText = /^[a-z ]{0,6}$/u;
+
+/** A value of `Rich`, below, as Istalang source. */
+const richSource: fc.Arbitrary<string> = (() => {
+  const int = fc.oneof(
+    fc.bigInt({ min: -1000n, max: 1000n }),
+    fc.bigInt({ min: 2n ** 53n, max: 2n ** 60n }),
+  );
+  const text = fc.stringMatching(shortText).map((value) => `"${value}"`);
+  const shape = fc.oneof(
+    int.map((radius) => `Shape.Circle(radius: ${radius})`),
+    fc.tuple(int, int).map(([width, height]) => `Shape.Box(width: ${width}, height: ${height})`),
+    fc.constant('Shape.Empty'),
+  );
+  const list = (items: fc.Arbitrary<string>) =>
+    fc.array(items, { maxLength: 3 }).map((each) => `[${each.join(', ')}]`);
+  const map = (keys: fc.Arbitrary<string>, values: fc.Arbitrary<string>) =>
+    fc
+      .uniqueArray(fc.tuple(keys, values), { maxLength: 3, selector: ([key]) => key })
+      .map((entries) =>
+        entries.length === 0 ? '[:]' : `[${entries.map(([k, v]) => `${k}: ${v}`).join(', ')}]`,
+      );
+  return fc
+    .record({
+      count: int,
+      ratio: fc.integer({ min: -800, max: 800 }).map((eighths) => (eighths / 8).toFixed(3)),
+      flag: fc.boolean().map(String),
+      maybe: fc
+        .option(int, { nil: undefined })
+        .map((value) => (value === undefined ? 'none' : String(value))),
+      tags: list(text),
+      scores: map(text, int.map(String)),
+      ids: map(int.map(String), text),
+      pair: fc.tuple(int, shape).map(([first, second]) => `(${first}, ${second})`),
+      level: fc.constantFrom('"low"', '"high"'),
+      wait: fc.integer({ min: 0, max: 100_000 }).map((seconds) => `${seconds}s`),
+      inner: fc.tuple(text, int).map(([label, big]) => `Inner{label: ${label}, big: ${big}}`),
+      shapes: list(fc.oneof(shape, fc.constant('none'))),
+    })
+    .map(
+      (fields) =>
+        `Rich{${Object.entries(fields)
+          .map(([name, value]) => `${name}: ${value}`)
+          .join(', ')}}`,
+    );
+})();
+
+const rich = (value: string) => `import Duration from '/std/time'
+import JsonBigInt, JsonName from '/std/json'
+
+enum Shape { Circle(radius: Int), Box(width: Int, height: Int), Empty }
+
+struct Inner:
+  label: String @JsonName{"name"}
+  big: Int @JsonBigInt
+
+struct Rich:
+  count: Int
+  ratio: Float
+  flag: Bool
+  maybe: Int?
+  tags: Array<String>
+  scores: Map<String, Int>
+  ids: Map<Int, String>
+  pair: (Int, Shape)
+  level: "low" | "high"
+  wait: Duration
+  inner: Inner
+  shapes: Array<Shape?>
+
+const value = ${value}
+
+fn echoValue() -> Rich: value
+`;
+
+describe("an exported constant's walk", () => {
+  it('writes, to the last digit and tag, what its codec writes, which its schema admits', async () => {
+    await fc.assert(
+      fc.asyncProperty(richSource, async (value) => {
+        const program = stdProgramOf({ main: rich(value) });
+        const compilation = compileProgram(program, idOf('main'), ['echoValue'], {
+          constants: ['value'],
+        });
+        if (compilation.kind !== 'compiled' || compilation.described === undefined) {
+          throw new Error(`main doesn't compile: ${compilation.kind}`);
+        }
+        const outcome = await programInterface(compilation.described);
+        const { definition } = compilation;
+        const { end } = await startLive(
+          keyedTablesOf({ definition }),
+          { natives: stdNatives, clock: realTime, seed: new Uint8Array(32) },
+          { key: '/pkg/main.echoValue()' },
+          { code: compiledInProcess(definition) },
+        );
+        if (outcome.kind !== 'written') {
+          throw new Error(JSON.stringify(outcome.problems));
+        }
+        const exported = outcome.value.constants['/pkg/main.value'];
+        expect(exported?.value).toEqual(decodeJson(end.kind === 'finished' ? end.text : 'null'));
+        const meets = validator(exported?.schema ?? null, outcome.value.types.write);
+        expect(meets(exported?.value)).toBe(true);
+      }),
+      { numRuns: 6 },
+    );
+  });
+});

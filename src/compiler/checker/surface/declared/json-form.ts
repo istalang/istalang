@@ -12,7 +12,7 @@ import {
   wellKnown,
 } from '../../../../foundation/language/well-known/index.ts';
 import type { Asking } from '../../contexts/goals.ts';
-import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
+import type { JsonFormless, Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type {
   DifferenceType,
   FieldMember,
@@ -149,3 +149,17 @@ export interface JsonCodecs extends JsonFormQueries {
    */
   readonly skippedValueOf: (field: FieldMember) => SkippedValue | undefined;
 }
+
+/** What a type of kind `of` lacks to cross as JSON, and why: "a JSON form, which …". */
+export function noJsonFormText(of: JsonFormless): string {
+  return `a JSON form, ${noJsonFormBecause[of]}`;
+}
+
+/** Why a type of each kind has no JSON form, after "a JSON form, ". */
+const noJsonFormBecause = {
+  function: 'which no function has',
+  any: "which no 'any' type has",
+  union: 'which a union has only as an optional or as literals',
+  handle: 'which no handle has: it stays in its instance',
+  host: 'which a host handle has only when a `dispose` makes it a resource',
+} as const satisfies Record<JsonFormless, string>;
