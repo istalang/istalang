@@ -246,7 +246,9 @@ function sharedExtern(
     const [first = unreachable('A class has members.')] = types;
     return allAlike(types) ? first : slot(types.map((type) => ({ kind: 'signatureType', type })));
   };
-  const parameters = own.parameters.map((_, at) => ({
+  // Members share a key, so what their natives call (`invoked`) too: only types may differ.
+  const parameters = own.parameters.map((parameter, at) => ({
+    ...parameter,
     type: shared((entry) => entry.parameters[at]?.type ?? unreachable('Members take alike.')),
   }));
   const result = shared((entry) => entry.result);

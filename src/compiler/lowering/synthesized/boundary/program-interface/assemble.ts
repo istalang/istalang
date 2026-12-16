@@ -1,18 +1,18 @@
 /**
  * A program's interface assembled (definition/formats/interface.ts) from what lowering described of
  * it (description.ts) and what only the finished build has: the optimized Definition, whose
- * identity names the module and whose reach each start's is, the packages the program mounts, and
+ * identity names the module and whose calls each start's are, the packages the program mounts, and
  * the text the leaves' program's run wrote (constant-leaves.ts), read exactly, so an `Int` beyond a
  * double's range keeps every digit.
  *
  * - An extern is listed when the optimized Definition holds it (`held`, which describing read off
- *   the same Definition), which is when some start reaches it; a start's reach is the host externs
- *   its entries reach, at any depth (definition/analysis/reached.ts).
+ *   the same Definition), which is when some start reaches it; a start's calls are the host externs
+ *   a run of it may call, at any depth (definition/analysis/reach/calls.ts).
  * - A hole is filled by its leaf, which the run wrote in the order the leaves were given.
  * - An object's keys need no sorting here: the format's codec writes every object canonically.
  */
 
-import { reachedHostExterns } from '../../../../../definition/analysis/reached.ts';
+import { calledHostExterns } from '../../../../../definition/analysis/reach/calls.ts';
 import { decodeJson } from '../../../../../definition/formats/codec.ts';
 import type { JsonValue, ProgramInterface } from '../../../../../definition/formats/interface.ts';
 import type { Definition } from '../../../../../definition/tables/index.ts';
@@ -64,7 +64,7 @@ export function assembledInterface(
       types: described.types,
       starts: described.starts.map((start) => ({
         ...start,
-        reaches: reachedHostExterns(definition, start.key, held),
+        calls: calledHostExterns(definition, start.key, held),
       })),
       externs: described.externs.map((extern) => ({
         ...extern,
@@ -78,6 +78,15 @@ export function assembledInterface(
       ),
     },
   };
+}
+
+/** The keys of the host's externs `definition` holds. */
+export function heldHostExterns(definition: Definition): ReadonlySet<string> {
+  return new Set(
+    definition.functions.flatMap((entry) =>
+      entry.kind === 'extern' && entry.host !== undefined ? [entry.key] : [],
+    ),
+  );
 }
 
 /** `json` with each leaf's hole filled by what its codec wrote. */

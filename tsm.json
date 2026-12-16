@@ -44,9 +44,9 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
-      // What a Definition's starts reach: a reading of the Definition, as its validation and
-      // analysis are, which the build's interface and the size tests read.
-      "src/definition/analysis/reached.ts",
+      // What a Definition's starts may call: a reading of the Definition, as its validation and
+      // analysis are, which the build's interface and the corpus sweep read.
+      "src/definition/analysis/reach/calls.ts",
       // Beneath every layer: the language's vocabulary, generic structures and source text.
       "src/foundation/language/**",
       "src/foundation/structures/**",
@@ -545,8 +545,9 @@
       // What a type entry tells lowering, codegen, the runtime and the verifier: its lifetime class,
       // representation, roles, disposal and whether it may reach a disposable.
       "src/definition/tables/type-facts.ts=11",
-      // One id schema and its type per table a Definition or a snapshot refers into.
-      "src/definition/table-ids.ts=12",
+      // One id schema and its type per table a Definition or a snapshot refers into, and one per
+      // table a function value's target is named in, which holding it never runs.
+      "src/definition/table-ids.ts=14",
       // A trait by identity: the union of declared and converted traits, a converted one's parts and
       // its one constructor, and the readers every rule asks instead of reading a trait as syntax.
       "src/compiler/checker/types/type/traits/trait.ts=11",
