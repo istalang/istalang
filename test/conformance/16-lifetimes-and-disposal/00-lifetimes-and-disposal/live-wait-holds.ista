@@ -4,12 +4,9 @@
 
 import * as time from '/std/time'
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value.push(text)
-
 shared struct Lease { log: Shared<Array<String>> }
 
-fn dispose(self: Lease): note(self->log, "disposed")
+fn dispose(self: Lease): self->log->value.push("disposed")
 
 struct Given { lease: Lease }
 
@@ -21,7 +18,7 @@ live fn onAwait(self: Box, done: Resolver<Given, Live>):
 live async fn giver(box: Box, log: Shared<Array<String>>):
   await time.delay(1ms)
   box.waiting->value[0].resolve(Given{lease: new Lease{log}})
-  note(log, "giver after resolve")
+  log->value.push("giver after resolve")
 
 live async fn main() -> String:
   const empty: Array<String> = []
@@ -31,6 +28,6 @@ live async fn main() -> String:
   const giving = giver(box, log)
   const given = await box
   drop given
-  note(log, "after the await")
+  log->value.push("after the await")
   await giving
   log->value.join(", ")

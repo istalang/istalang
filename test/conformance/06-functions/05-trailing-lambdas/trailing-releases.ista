@@ -7,24 +7,23 @@
 import * as runtime from '/std/runtime'
 import * as time from '/std/time'
 
-fn note(log: Shared<Array<String>>, text: String): log->value = [...log->value, text]
 fn shipping(log: Shared<Array<String>>, ships: Bool):
   const hold = holder()
   let shipped = not ships
-  hold onExit { if not shipped: note(log, "released") }
+  hold onExit { if not shipped: log->value.push("released") }
   shipped = ships
-  note(log, "shipping")
+  log->value.push("shipping")
 ista async fn started(log: Shared<Array<String>>, waits: Bool):
   const hold = holder()
   hold start {
     await step(log, "a")
     await step(log, "b")
   }
-  note(log, "body")
+  log->value.push("body")
   if waits: await time.delay(10s)
 ista async fn step(log: Shared<Array<String>>, text: String):
   await time.delay(1s)
-  note(log, text)
+  log->value.push(text)
 
 ista async fn releases() -> Array<String>:
   const log = new Shared<Array<String>>{value: []}

@@ -14,9 +14,6 @@ shared struct Lease { name: String, log: Shared<Array<String>> }
 fn dispose(self: Lease):
   self->log->value.push("disposed " + self->name)
 
-fn newLog() -> Shared<Array<String>>:
-  new Shared<Array<String>>{value: []}
-
 ista async fn pendingTakeHoldsItsSlot() -> (Bool, Int):
   const slot = Slot.create<Int>()
   const weak = WeakRef(slot)
@@ -32,13 +29,13 @@ ista async fn pendingTakeHoldsItsSlot() -> (Bool, Int):
 fn capturing(lease: Lease) -> fn() -> String: fn(): lease->name
 
 fn opaqueDiscard() -> Array<String>:
-  const log = newLog()
+  const log = new Shared<Array<String>>{value: []}
   _ = capturing(new Lease{name: "captured", log})
   log->value.push("after the discard")
   clone(log->value)
 
 ista async fn disposedAfterADeferred() -> Array<String>:
-  const log = newLog()
+  const log = new Shared<Array<String>>{value: []}
   const cleanup = onExit { log->value.push("cleaned up") }
   const watched = WeakRef(cleanup).disposed()
   drop cleanup
@@ -47,7 +44,7 @@ ista async fn disposedAfterADeferred() -> Array<String>:
   clone(log->value)
 
 fn weakReferencesAfterDisposal() -> (Bool, Bool):
-  const log = newLog()
+  const log = new Shared<Array<String>>{value: []}
   const lease = new Lease{name: "a", log}
   const first = WeakRef(lease)
   const second = WeakRef(lease)
@@ -57,7 +54,7 @@ fn weakReferencesAfterDisposal() -> (Bool, Bool):
 shared struct Bag<T> { items: Array<T> = [] }
 
 fn genericBag() -> Array<String>:
-  const log = newLog()
+  const log = new Shared<Array<String>>{value: []}
   if true:
     const bag = new Bag<Lease>{}
     bag->items.push(new Lease{name: "1", log})
@@ -67,7 +64,7 @@ fn genericBag() -> Array<String>:
   clone(log->value)
 
 fn mapEntries() -> Array<String>:
-  const log = newLog()
+  const log = new Shared<Array<String>>{value: []}
   let leases: Map<String, Lease> = [:]
   leases["a"] = new Lease{name: "first a", log}
   leases["a"] = new Lease{name: "second a", log}
@@ -77,7 +74,7 @@ fn mapEntries() -> Array<String>:
   clone(log->value)
 
 ista async fn droppedInALoop() -> Array<String>:
-  const log = newLog()
+  const log = new Shared<Array<String>>{value: []}
   let lease = new Lease{name: "0", log}
   for i in 1..3:
     drop lease

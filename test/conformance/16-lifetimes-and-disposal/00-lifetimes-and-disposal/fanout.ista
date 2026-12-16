@@ -7,14 +7,11 @@ import * as fanout from '/std/fanout'
 import * as futures from '/std/futures'
 import * as runtime from '/std/runtime'
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value = [...log->value, text]
-
 ista async fn subscribed() -> String:
   const log = new Shared<Array<String>>{value: []}
   const bus = fanout.create<String>()
   const sub = new Shared<Future<Unit, Ista>?>:
-    value: bus.subscribe(fn(msg: String): note(log, "got " + msg))
+    value: bus.subscribe(fn(msg: String): log->value.push("got " + msg))
   bus.send("a")
   await runtime.commit()
   sub->value = none

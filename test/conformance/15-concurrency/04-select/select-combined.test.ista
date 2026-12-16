@@ -37,23 +37,20 @@ ista async fn propagated() -> (Result<Int, String>, Result<Int, String>, Int):
   const recovered = await try { await attempt(failed) } catch fn(_): 2
   (await attempt(ok), await attempt(failed), recovered)
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value = [...log->value, text]
-
 ista async fn blocked(log: Shared<Array<String>>) -> Result<Int, String>:
-  const cleanup = onExit(fn(): note(log, "work cleaned up"))
+  const cleanup = onExit(fn(): log->value.push("work cleaned up"))
   await time.delay(1h)
   Ok(1)
 
 ista async fn tried(log: Shared<Array<String>>) -> Int:
-  await try { await blocked(log) } catch fn(_): { note(log, "handler called"); 0 }
+  await try { await blocked(log) } catch fn(_): { log->value.push("handler called"); 0 }
 
 ista async fn losingTry() -> Array<String>:
   const empty: Array<String> = []
   const log = new Shared{value: empty}
   await select:
-    case time.delay(1ms): note(log, "winner runs")
-    case tried(log): note(log, "never")
+    case time.delay(1ms): log->value.push("winner runs")
+    case tried(log): log->value.push("never")
   clone(log->value)
 
 @Suite{"select combined"}

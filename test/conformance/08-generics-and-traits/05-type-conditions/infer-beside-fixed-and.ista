@@ -1,0 +1,14 @@
+#@ known-bug: B902
+# A case whose `and` joins an `infer` part with a fixed part matches a type meeting both, binding the
+# variable from the part holding it (§4.6): `Box<Int>` meets `Box<infer V>` and `Box<Int>`, so
+# `Q<Box<Int>>` is `Int`. The spec expects no diagnostic on `a`; the checker reports 5001 there,
+# which the marker below holds the toolchain to until B902 is fixed.
+
+struct Box<T> { v: T }
+
+type Q<T> = match T:
+  case Box<infer V> and Box<Int>: V
+  case _: String
+
+const a: Q<Box<Int>> = 1
+#~^ 5001 `1`

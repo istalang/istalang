@@ -60,6 +60,15 @@ fn subject<S: A | B>(s: S, on: Bool) -> Int:
 ista async fn runsReadingNothingWhatIt() -> String:
   `${subject(B{b: 1, kind: "b"}, true)}`
 
+# runs no pass of a loop over items an instantiation leaves no value
+fn total<T: A>(xs: Array<T>) -> Int:
+#~^ 5841 `A`
+  let n = 0
+  for x in xs: n += x.a
+  n
+ista async fn runsNoPassLoopOverItems() -> String:
+  `${total<Never>([])}`
+
 # runs a value reaching it through an assignment
 fn f<T>(x: T) -> (T,) | (Int?,):
   let r: (T,) | (Int?,) = (none,)
@@ -284,5 +293,9 @@ fn suite() -> Array<Test>: [
   test(
     "puts a struct parameter's keys into an any type their bound meets, converted per instance"
     async fn(): assertEq(await putsStructParametersKeysInto(), "bb")
+  )
+  test(
+    "runs no pass of a loop over items an instantiation leaves no value"
+    async fn(): assertEq(await runsNoPassLoopOverItems(), "0")
   )
 ]

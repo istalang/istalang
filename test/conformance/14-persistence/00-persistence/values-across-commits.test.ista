@@ -6,7 +6,7 @@
 
 import * as json, Json from '/std/json'
 import * as runtime from '/std/runtime'
-import * as testing, assertEq, Suite, Test, test from '/std/testing'
+import * as testing, assertEq, assertOk, Suite, Test, test from '/std/testing'
 import * as time, DateTime, Duration, Time, Zone from '/std/time'
 import Decimal from '/std/decimal'
 import Regex from '/std/regex'
@@ -38,11 +38,6 @@ fn shownChoice(choice: Int | String) -> String:
     case String: choice
     case Int: "int"
 
-fn okOf<T>(result: Result<T>) -> T:
-  match result:
-    case Ok(value): value
-    case Err(error): panic(error.message)
-
 ista async fn structured() -> String:
   const anonymous = struct{x: 1, label: "a"}
   const variant = Bag.Many(1, 2, 3)
@@ -61,12 +56,12 @@ ista async fn structured() -> String:
   ].join(" ")
 
 ista async fn standard() -> String:
-  const raw: Json = okOf(json.parse<Json>(`{"a": [1, 2.5, null, "s"]}`))
-  const amount = okOf(Decimal.parse("-12.5"))
-  const pattern = okOf(Regex.parse("a+b"))
+  const raw: Json = assertOk(json.parse<Json>(`{"a": [1, 2.5, null, "s"]}`))
+  const amount = assertOk(Decimal.parse("-12.5"))
+  const pattern = assertOk(Regex.parse("a+b"))
   const at = Time{value: 1000}
-  const zone = okOf(Zone.parse("Europe/Paris"))
-  const local = okOf(DateTime.parse("2026-10-25T12:00:00"))
+  const zone = assertOk(Zone.parse("Europe/Paris"))
+  const local = assertOk(DateTime.parse("2026-10-25T12:00:00"))
   const wait = Duration{value: 5400000}
   await runtime.commit()
   json.stringify([json.encode(raw), json.encode(amount), json.encode(pattern), json.encode(at), json.encode(zone), json.encode(local), json.encode(wait)])

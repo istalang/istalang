@@ -2,7 +2,7 @@
 import * as json, decodeText, Json, JsonName from '/std/json'
 import Decimal from '/std/decimal'
 import * as time from '/std/time'
-import assert, assertEq, failing, mock, Suite, Test, test from '/std/testing'
+import assert, assertEq, assertOk, failing, mock, Suite, Test, test from '/std/testing'
 
 struct Row { n: Json }
 fn increment(n: Int) -> Int: n + 1
@@ -36,15 +36,9 @@ fn suite() -> Array<Test>: [
 # patterns taking it apart, `Json?` being `Json` while `has` tells a missing key from a stored
 # `none`, a whole number read as an `Int`, and its codecs the identity.
 
-fn parsed(text: String) -> Json:
-  match json.parse<Json>(text):
-    case Ok(value): value
-    case Err(error): panic(error.message)
+fn parsed(text: String) -> Json: assertOk(json.parse<Json>(text))
 
-fn identity(value: Json) -> Json:
-  match json.decode<Json>(value):
-    case Ok(value): value
-    case Err(error): panic(error.message)
+fn identity(value: Json) -> Json: assertOk(json.decode<Json>(value))
 
 fn describe(j: Json) -> String:
   match j:
