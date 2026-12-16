@@ -99,3 +99,10 @@ tags: [decisions, autopilot]
 ## Qp6-1's debt (5 homes for unwrap-or-panic) becomes a todo proposal, not a task change
 - **Decided:** the debt waits for your answer to Qp6-1 (`!` on a `Result`). That is a language change outside this task's scope, so it goes to you as a todo item in the final report, and the debt line points there.
 - **Why:** a language feature is the human's call, and it isn't a test-coverage change.
+
+## Editor sweep set-asides stay as stated "no expectation" zones
+- **Question:** the completion sweep sets aside import dedup, ET-11's bare variants and `case X<T>` heads. Made two-sided, the service turns out to *offer* 213 of those names on the sample. Should completion change to withhold them, or should the set-asides stay?
+- **Decided:** (a) keep them as "no expectation" zones. Each reads only syntax, binder or checker facts, never completion. Each is pinned by a scenario test of its intended behaviour. Alias ownership in references now reads the binder's origins, not navigation's own index.
+- **Why:** withholding those names is a product change to completion, outside a test-coverage task, and of unclear value.
+- **Alternatives:** (b) change completion to withhold them; (c) leave the debt open as a todo.
+- **Shows in:** P7's diff (editor sweeps, scenario tests).
