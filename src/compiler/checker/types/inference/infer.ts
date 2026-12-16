@@ -49,6 +49,13 @@ import { openKeysIn } from '../parts/type-parts.ts';
 import type { LiteralValue, OpenKey, Type } from '../type/index.ts';
 import type { InferenceSite, Matching, Written } from './matching.ts';
 import { type Settling, type SettlingOf, settlesFreely } from './settling/settle.ts';
+import {
+  type FixingAt,
+  fixDefaultsIn,
+  fixTowardIn,
+  fixVariable,
+  guidedThrough,
+} from './system/fixing.ts';
 import { ConstraintSystem } from './system/index.ts';
 import { openIn, type SystemReading, tentativeOf } from './system-reading.ts';
 import { type BoundUse, hasBounds } from './variable-bounds.ts';
@@ -314,6 +321,11 @@ export class Inference {
     return variable !== undefined && this.#system.settlesOn(variable, uses, own);
   }
 
+  /** Whether this inference's system is solved (`solveJointly`). */
+  get isSolved(): boolean {
+    return this.#system.isSolved;
+  }
+
   /** The variables solving couldn't settle. */
   unsettled(): readonly OpenKey[] {
     return this.#system.unsettled;
@@ -328,7 +340,7 @@ export class Inference {
     settlingOf: SettlingOf,
     standing?: ReadonlySet<OpenKey>,
   ): boolean {
-    return this.#system.fixToward(waiting, settlingOf, standing);
+    return fixTowardIn(this.#system.fixing, waiting, settlingOf, standing);
   }
 
   /** Lets the variable `open` is, a placeholder (i2-scope.md §3), stand where `admits` says. */
@@ -358,7 +370,7 @@ export class Inference {
     settlingOf: SettlingOf,
     standing?: ReadonlySet<OpenKey>,
   ): boolean {
-    return this.#system.fixDefaults(types, settlingOf, standing);
+    return fixDefaultsIn(this.#system.fixing, types, settlingOf, standing);
   }
 
   /**
@@ -375,13 +387,9 @@ export class Inference {
    * Settles and fixes each variable `type`, open, mentions, as `settlingOf` says
    * (settling/settle.ts), at `site` if given; those `standing` for themselves stay open.
    */
-  fixIn(
-    type: Type,
-    settlingOf: SettlingOf,
-    at: { readonly site?: NodeOf<string>; readonly standing?: ReadonlySet<OpenKey> } = {},
-  ): void {
+  fixIn(type: Type, settlingOf: SettlingOf, at: FixingAt = {}): void {
     for (const variable of openIn(type, this.#system.reading)) {
-      this.#system.fix(variable, settlingOf, at);
+      fixVariable(this.#system.fixing, variable, settlingOf, at);
     }
   }
 
@@ -390,7 +398,7 @@ export class Inference {
    * choice where settling's rule 2 would take it (settling/settle.ts), else the variable itself.
    */
   guidedIn(type: Type, settlingOf: SettlingOf): Type {
-    return this.#system.guidedIn(type, settlingOf);
+    return guidedThrough(this.#system.fixing, type, settlingOf);
   }
 
   /** `type`, as it stands open, with what the system solved (`solveJointly`). */

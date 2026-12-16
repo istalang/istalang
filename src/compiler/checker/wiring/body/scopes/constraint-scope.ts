@@ -77,8 +77,6 @@ export class ConstraintScope {
   #root: Inference | undefined;
   /** The variables the scope's system took on from another (`#borrow`), which it never settles. */
   readonly #borrowed = new Set<OpenKey>();
-  /** Whether the scope has handed back to its lender, owning and lending nothing from then on. */
-  #handedBack = false;
   readonly #members: ScopeMember[] = [];
   /** Each member that is a node, by it, to tell it where it goes (`destine`). */
   readonly #memberAt = new Map<Expression, ScopeMember>();
@@ -121,10 +119,11 @@ export class ConstraintScope {
 
   /**
    * The scope's system, for a scope opened while this one is open to borrow from; undefined before
-   * it has one, and once it has handed back to its own lender, as what completes it reads it then.
+   * it has one, and once it is solved, having handed back to its own lender, as what completes it
+   * reads it then.
    */
   get lending(): Inference | undefined {
-    return this.#handedBack ? undefined : this.#root;
+    return this.#root?.isSolved === true ? undefined : this.#root;
   }
 
   /**
@@ -266,7 +265,6 @@ export class ConstraintScope {
     if (lender !== undefined) {
       root.handBackTo(lender, opened);
     }
-    this.#handedBack = true;
   }
 
   /**
