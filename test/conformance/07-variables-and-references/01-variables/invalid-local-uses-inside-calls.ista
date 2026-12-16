@@ -1,0 +1,46 @@
+# A choice made now inside an expression (§7.1) reads every use made so far, the same
+# expression's included, so it reports as the expression split into statements does: `xs[0] + 1`
+# after a `none` the call gave reads an `Int?`. A use a local refuses is the error at that use
+# (5310), whether it reaches the local's type argument directly, as a method's `self` does, or
+# through the type parameter of the call it is passed to.
+
+fn g<A>(ys: &Array<A>, a: A) -> Int: 0
+
+fn outer(a: Int, b: Int) -> Int: a + b
+
+fn ints(ys: &Array<Int>) -> Int: 0
+
+fn j2<A>(ys: &Array<A>, a: A) -> Int: 0
+
+fn j3<A>(self: &Array<A>, a: A, n: Int) -> Int: 0
+
+fn insideTheCall() -> Int:
+  let xs = []
+  xs.push(1)
+  outer(g(&xs, none), xs[0] + 1)
+  #~^ 5016 `xs[0] + 1`
+
+fn splitIntoStatements() -> Int:
+  let xs = []
+  xs.push(1)
+  const a = g(&xs, none)
+  outer(a, xs[0] + 1)
+  #~^ 5016 `xs[0] + 1`
+
+fn throughATypeParameter():
+  let xs = []
+  ints(&xs)
+  j2(&xs, none)
+  #~^ 5310 `j2(&xs, none)`
+
+fn throughSelf():
+  let xs = []
+  ints(&xs)
+  j3(&xs, none, 1)
+  #~^ 5310 `j3(&xs, none, 1)`
+
+fn asAReceiver():
+  let xs = []
+  ints(&xs)
+  xs.j3(none, 1)
+  #~^ 5310 `xs.j3(none, 1)`

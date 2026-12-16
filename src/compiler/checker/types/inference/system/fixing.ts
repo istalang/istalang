@@ -32,6 +32,8 @@ export interface FixingAt {
   readonly site?: NodeOf<string> | undefined;
   /** Variables another system settles, which fixing here reads as they stand, never fixing. */
   readonly standing?: ReadonlySet<OpenKey> | undefined;
+  /** Of a type's variables, those to settle, the rest left as they stand; every one if not given. */
+  readonly among?: ((variable: OpenKey) => boolean) | undefined;
 }
 
 /** What fixing reads of a system, and how it fixes a variable. */
@@ -81,10 +83,14 @@ export function fixVariable(
 }
 
 /**
- * The variables `type`, open, mentions, and what each waits on before it settles (`settledBefore`),
- * none fixed yet: what settling `type` now settles.
+ * The variables `type`, open, mentions, those `among` says if given, and what each waits on before
+ * it settles (`settledBefore`), none fixed yet: what settling `type` now settles.
  */
-export function settledWith(type: Type, reading: SystemReading): ReadonlySet<OpenKey> {
+export function settledWith(
+  type: Type,
+  reading: SystemReading,
+  among: (variable: OpenKey) => boolean = () => true,
+): ReadonlySet<OpenKey> {
   const settled = new Set<OpenKey>();
   const add = (variable: OpenKey) => {
     if (!settled.has(variable)) {
@@ -92,12 +98,13 @@ export function settledWith(type: Type, reading: SystemReading): ReadonlySet<Ope
       settledBefore(variable, reading).forEach(add);
     }
   };
-  openIn(type, reading).forEach(add);
+  openIn(type, reading).filter(among).forEach(add);
   return settled;
 }
 
 /**
- * Fixes each variable `type`, open, mentions, and what it waits on (`settledWith`), to what solving
+ * Fixes each variable `type`, open, mentions, those `among` says if given, and what it waits on
+ * (`settledWith`), to what solving
  * every variable together gives it (`solving`), at `site` if given: as settling would, so a default
  * is never committed before what a later relation brings (a lambda's open agreement) reaches the
  * variable. Those `standing` for themselves and not settled with `type` stay open, as does one
@@ -107,9 +114,9 @@ export function fixJointlyIn(
   { reading, fixAs }: Fixing,
   type: Type,
   solving: (open: ReadonlySet<OpenKey>) => (type: Type) => Type,
-  { site, standing = new Set() }: FixingAt = {},
+  { site, standing = new Set(), among }: FixingAt = {},
 ): void {
-  const settled = settledWith(type, reading);
+  const settled = settledWith(type, reading, among);
   const solved = solving(new Set([...standing].filter((each) => !settled.has(each))));
   for (const variable of settled) {
     const found = solved(openKeyType(variable));

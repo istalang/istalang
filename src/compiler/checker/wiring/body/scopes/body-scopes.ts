@@ -28,6 +28,7 @@ import type {
   Scopes,
 } from '../../../contexts/body/scopes.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
+import { fixedIn } from '../../../types/inference/system-reading.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { BodyLocals } from './body-locals.ts';
@@ -252,19 +253,44 @@ export class BodyScopes implements Scopes {
     return this.#current?.guided(type) ?? type;
   }
 
-  fixDefaults(types: readonly (Type | undefined)[]): boolean {
-    const open = types.filter((type): type is Type => this.holds(type));
-    return this.#current?.fixDefaults(open) === true;
-  }
-
   destine(node: Expression, destination: Type): void {
     this.#current?.destine(node, destination);
   }
 
   settledNow(type: Type, site: NodeOf<string>): Type {
+    return this.#settledNow(type, site);
+  }
+
+  settledToChoose(
+    types: readonly (Type | undefined)[],
+    site: NodeOf<string>,
+  ): readonly (Type | undefined)[] | undefined {
+    const locals = this.#seams.locals.held;
+    const holdsLocals = (type: Type | undefined): type is Type =>
+      type !== undefined && locals?.holds(type) === true;
+    const local = (variable: OpenKey) => locals?.settlingOf(variable) !== undefined;
+    const byUses = types.map((type) =>
+      holdsLocals(type) ? this.#settledNow(type, site, local) : type,
+    );
+    const open = byUses.filter((type): type is Type => this.holds(type));
+    const defaulted = this.#current?.fixDefaults(open) === true;
+    if (!(defaulted || types.some(holdsLocals))) {
+      return undefined;
+    }
+    const root = this.#current?.lending;
+    return root === undefined
+      ? byUses
+      : byUses.map((type) => (type === undefined ? type : fixedIn(type, root.reading)));
+  }
+
+  /**
+   * `type`, read by a choice made now at `site`, settled in the system owning what it holds, those
+   * of its variables `among` says if given (settle-now.ts).
+   */
+  #settledNow(type: Type, site: NodeOf<string>, among?: (variable: OpenKey) => boolean): Type {
     const owner = this.#openScopes().find((scope) => scope.knowsAny(type));
     if (owner !== undefined) {
-      return owner.settledNow(type, site, this.#seams.reporting);
+      return owner.settledNow(type, site, { reporting: this.#seams.reporting, among });
     }
     const locals = this.#seams.locals.held;
     return locals?.holds(type) === true ? locals.settleNow(type, site) : type;

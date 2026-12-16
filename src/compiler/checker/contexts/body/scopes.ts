@@ -118,12 +118,16 @@ export interface Scopes {
    */
   readonly guided: (type: Type) => Type;
   /**
-   * Fixes what only a default decides of `types`, open in the current scope, to that default: what
-   * settling would make of it, nothing bounding it otherwise (settle.ts rule 5), so a call can
-   * choose by it now, `pickArr(empty())` of `fn empty<T = Int>()` taking `pickArr(xs: Array<Int>)`;
-   * whether it fixed any.
+   * `types`, what a call no candidate takes is given, with what they hold settled for it to choose
+   * again (§7.1, §8.1): each variable by its own policy, a local's by its uses so far, as a choice
+   * made now (`settledNow`), a scope's only where a default alone decides it, as it will settle
+   * (`pickArr(empty())` for `fn empty<T = Int>() -> Array<T>` chooses as `Array<Int>`); undefined
+   * where they hold nothing so settled.
    */
-  readonly fixDefaults: (types: readonly (Type | undefined)[]) => boolean;
+  readonly settledToChoose: (
+    types: readonly (Type | undefined)[],
+    site: NodeOf<string>,
+  ) => readonly (Type | undefined)[] | undefined;
   /**
    * Tells the current scope's member that `node` is the type it goes into, open in the scope, once
    * what takes it is decided, as a chosen call's parameter is: never while candidates are probed.

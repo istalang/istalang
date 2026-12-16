@@ -40,6 +40,23 @@ function messagesOf(body: string): readonly string[] {
   return diagnosedMain(text).diagnostics.map(({ message }) => message);
 }
 
+describe('a local read while a scope is open', () => {
+  const owning = [
+    'fn g<A>(ys: &Array<A>, a: A) -> Int: 0',
+    'fn outer(a: Int, b: Int, c: Int) -> Int: a',
+    'fn f() -> Int:',
+    '  let xs = []',
+  ];
+
+  it('has one owner: a choice made now reads the call so far, and a later use is its error', () => {
+    const body = '  outer(g(&xs, "s"), xs[0].length(), g(&xs, 1))';
+    const { diagnostics } = diagnosedMain([...owning, body].join('\n'));
+    expect(diagnostics.map(({ message }) => message)).toEqual([
+      expect.stringContaining('This use gives 1, where an earlier use gave "s"'),
+    ]);
+  });
+});
+
 describe('a call that can’t be made', () => {
   it('reports its arguments as their scope settled them', () => {
     expect(messagesOf('foo(id(1))')).toEqual(['Expected String, found Int.']);
