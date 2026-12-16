@@ -36,6 +36,16 @@ describe('renaming', () => {
     });
   });
 
+  it("refuses a declaration a module's `*` imports make ambiguous where it uses the name (§13.1)", () => {
+    const { program, named } = navigable({
+      main: "import * from '/pkg/lib'\nimport * from '/pkg/other'\nfn f(n: Int) -> Bool: n is limit\n",
+      lib: 'const limit = 3\n',
+      other: 'fn limit() -> Int: 3\n',
+    });
+    expect(refusalOf(program, named('other', 'limit'))).toContain('ambiguous');
+    expect(refusalOf(program, named('lib', 'limit'))).toContain('ambiguous');
+  });
+
   it("refuses a block's `it`, which no text declares (§6.5)", () => {
     const { program, named } = navigable({
       main: 'fn main() -> Array<Int>: [1].map { it * 2 }\n',
