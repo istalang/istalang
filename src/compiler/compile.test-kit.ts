@@ -85,7 +85,7 @@ export function encodedDespiteCycles(main: string): EncodedDefinition {
   if (errors.length > 0 || entry === undefined) {
     throw new Error(`main doesn't compile: ${errors.map(({ message }) => message).join('; ')}`);
   }
-  return validEncoded(optimize(lowerStarts(checker, entry, undefined).definition));
+  return validEncoded(optimize(lowerStarts(checker, entry).definition));
 }
 
 /**

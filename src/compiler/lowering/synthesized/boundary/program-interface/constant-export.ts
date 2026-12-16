@@ -12,8 +12,9 @@
  *   primitive's, a `Duration`'s, one a module declares), or a field's own (`@JsonBigInt`). A test
  *   holds the walk to the encoder: a function-free constant's JSON is exactly what its codec writes.
  * - **A function's key** is its start's (§17.3): the instance a named top-level or static function
- *   is referenced at, its type arguments included, or the lambda a top-level constant holds. A lambda anywhere else, or a function no host may start, has none,
- *   which the export refuses at its location.
+ *   is referenced at, its type arguments included, or the lambda a top-level constant holds. A
+ *   lambda anywhere else, or a function no host may start, has none, which the export refuses at
+ *   its location.
  * - Each walk returns its JSON, its leaves inside it, and what it met; nothing is kept between walks.
  *   Keys are sorted where the JSON is assembled, as every codec sorts them.
  */

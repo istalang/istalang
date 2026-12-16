@@ -7,12 +7,18 @@
  *   as a build lists it. A function's name holds neither `<` nor `(`, so the first of them ends
  *   it: type arguments start at a `<`, and the parameters of a key at the `(` ending the text's
  *   last bracketed group.
- * - Type arguments are parsed as the language's (`parseTypeArgumentList`), so a host writes them as
- *   the entry module would. A type qualified by its module, `/pkg/views.Approval`, as a key spells
- *   it, is no source syntax: each is read as its bare name standing where it stood, the node of that
- *   name then given the module the qualifier names, which the checker binds it in
- *   (`StartName.qualified`). The qualifier's module is the longest prefix naming a module of the
- *   program, since a module's path may hold `.` (§13.1).
+ * - A name's type arguments are source syntax: parsed as the language's (`parseTypeArgumentList`)
+ *   and read at the entry module's top level, as that module would write them.
+ * - A key's are as `keyTypeText` spells them: every one, a mark's implicit one included, each named
+ *   type qualified by its module, `/pkg/views.Approval`, which is no source syntax. Each qualified
+ *   type is read as its bare name standing where it stood, the node of that name then given the
+ *   module the qualifier names, where the checker binds it to what that module declares
+ *   (`StartName.qualified`); the qualifier's module is the longest prefix naming a module of the
+ *   program, since a module's path may hold `.` (§13.1). Rejected: a reader of the key grammar
+ *   beside `keyTypeText`, resolving its `KeyType`s to checker types through module exports. That
+ *   would be a second resolver of types beside `resolveType`'s, and `keyType` is lossy on purpose
+ *   (a function type's `&` parameters, packs, a recursive type spelled by its table key), so its
+ *   types can't all be resolved back; reading a key as source, its qualifiers aside, keeps one.
  * - A key's parameters are not read: its instance, once closed, gives its key, which the key must be.
  */
 
@@ -66,19 +72,23 @@ export function readStartName(program: Program, text: string): ReadStartName {
       reasons: [`'${text}' writes no type arguments a host can read.`],
     };
   }
-  const typeArguments = typeArgumentsIn(program, text, text.slice(opened, closed + 1));
+  const written = text.slice(opened, closed + 1);
+  const typeArguments = isKey
+    ? typeArgumentsIn(text, withoutQualifiers(program, written))
+    : typeArgumentsIn(text, { text: written, qualifiers: new Map() });
   return 'reasons' in typeArguments
     ? { kind: 'unread', text, reasons: typeArguments.reasons }
     : { kind: 'read', text, name: text.slice(0, opened), typeArguments, isKey };
 }
 
-/** `written`, the type arguments `text` writes, parsed (the banner); or why they don't parse. */
+/**
+ * `bare`, the type arguments `text` writes, its qualifiers read out (`withoutQualifiers`), parsed
+ * (the banner); or why they don't parse.
+ */
 function typeArgumentsIn(
-  program: Program,
   text: string,
-  written: string,
+  bare: { readonly text: string; readonly qualifiers: ReadonlyMap<number, QualifiedName> },
 ): WrittenTypeArguments | { readonly reasons: readonly string[] } {
-  const bare = withoutQualifiers(program, written);
   const parsed = parseTypeArgumentList(createSourceText(text, bare.text));
   if (parsed.diagnostics.length > 0) {
     return { reasons: parsed.diagnostics.map(({ message }) => message) };

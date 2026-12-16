@@ -143,11 +143,11 @@ async function profileFormBuilder(outDir: string | undefined, fbDir: string) {
   if (fbMain === undefined) {
     throw new Error('Missing synthetic main');
   }
-  lowerStarts(fbChecker, fbMain, undefined);
+  lowerStarts(fbChecker, fbMain);
   typeKeyCalls = 0;
   uniqueTypeObjects.clear();
   const fbLowerProf = await withCpuProfile(outDir, 'formbuilder-lower', () =>
-    lowerStarts(fbChecker, fbMain, undefined),
+    lowerStarts(fbChecker, fbMain),
   );
   const lowerTypeStats = {
     typeKeyCalls,

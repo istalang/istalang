@@ -81,7 +81,7 @@ describe('plain values own nothing', () => {
     if (main === undefined) {
       throw new Error('main has no entry.');
     }
-    const { plain, counted } = letGoRegisters(lowerStarts(checker, main, undefined).definition);
+    const { plain, counted } = letGoRegisters(lowerStarts(checker, main).definition);
     expect(plain).toEqual([]);
     expect(counted.length).toBeGreaterThan(0);
   });

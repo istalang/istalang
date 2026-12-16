@@ -127,10 +127,10 @@ struct Tagged<T: Tag> { value: Int }
     expect(refused).toContain("Int doesn't satisfy Tag");
   });
 
-  it('reads a type a host qualifies by its module, as a key spells it', async () => {
-    expect(await startKeys({ 'main.ista': views }, '--start', 'wrap</pkg/main.Approval>')).toEqual([
-      '/pkg/main.wrap</pkg/main.Approval>(/pkg/main.Approval)',
-    ]);
+  it("reads a name's type arguments as source, which qualifies no type by its module", async () => {
+    expect(
+      await startKeys({ 'main.ista': views }, '--start', 'wrap</pkg/main.Approval>'),
+    ).toContain("has no function a host may start named 'wrap</pkg/main.Approval>'");
   });
 
   it('refuses a build two of whose starts share a key', async () => {
@@ -180,6 +180,7 @@ describe('naming a start by its key (§17.3)', () => {
 fn Box.make<T: Encodable & Decodable>(value: T) -> Box<T>: Box{value: value}
 K async fn tick<K in Persistence>() -> Int: 1
 K async fn carry<T, K in Persistence>(value: T) -> T: value
+async fn later() -> Int: 1
 `;
 
   it.each([
@@ -188,6 +189,7 @@ K async fn carry<T, K in Persistence>(value: T) -> T: value
     '/pkg/main.wrap</pkg/main.Approval>(/pkg/main.Approval)',
     '/pkg/main.Box.make<Int>(Int)',
     '/pkg/main.tick</std/prelude.Live>()',
+    '/pkg/main.later</std/prelude.Live>()',
   ])('starts what the key %s names, as a build lists it', async (key) => {
     expect(await startKeys({ 'main.ista': generic }, '--start', key)).toEqual([key]);
   });
@@ -272,8 +274,14 @@ fn loadKey() -> String?: runtime.keyOf(app.load)
   it('starts at Live, keyed by its implicit mark, which no name can write', async () => {
     expect(await startKeys({ 'main.ista': pages }, '--start', 'Home.load')).toEqual([loadKey]);
     expect(await startKeys({ 'main.ista': pages }, '--start', 'Home.load<Live>')).toContain(
-      "'load' takes 0 type arguments, found 1.",
+      "'Home.load' takes 0 type arguments, found 1.",
     );
+  });
+
+  it('starts by its key, which spells the implicit mark, at the mark it spells', async () => {
+    expect(await startKeys({ 'main.ista': pages }, '--start', loadKey)).toEqual([loadKey]);
+    const istaKey = '/pkg/main.Home.load</std/prelude.Ista>(/pkg/main.Viewer)';
+    expect(await startKeys({ 'main.ista': pages }, '--start', istaKey)).toEqual([istaKey]);
   });
 
   it('runs, and runtime.keyOf gives its key', async () => {

@@ -81,7 +81,7 @@ function lowered(source: string): Definition {
       `${source}\ndoesn't compile: ${errors.map(({ message }) => message).join('; ')}`,
     );
   }
-  return lowerStarts(checker, main, undefined).definition;
+  return lowerStarts(checker, main).definition;
 }
 
 const definitions = sources.map(lowered);

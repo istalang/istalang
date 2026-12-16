@@ -33,9 +33,14 @@ import { noSubstitution, substitute } from '../../../checker/types/parts/substit
 import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import { awaitedOf, outcomeOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
-import { ownItems } from '../../../program/modules.ts';
-import { declaredStartShapeOf } from '../../../syntax/declarations/function-roles.ts';
+import { programModule } from '../../../program/modules.ts';
+import type { Program } from '../../../program/program.ts';
+import {
+  declaredStartShapeOf,
+  declaresTypeParameters,
+} from '../../../syntax/declarations/function-roles.ts';
 import type { ConstantDeclaration, Declaration } from '../../../syntax/declarations/index.ts';
+import { bodyOf, type SyntaxTree } from '../../../syntax/tree/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { ClosedCall } from '../../calls/closed-calls.ts';
 import { emitCall } from '../../calls/emit-call.ts';
@@ -71,25 +76,37 @@ export interface Startable {
  * instance a host names (`ista build --start`, an exported constant).
  */
 export function startables(lowering: Lowering): readonly Startable[] {
-  return ownItems(lowering.checker.program).flatMap((item) => {
-    const target = ownTargetOf(lowering, item);
+  const { checker } = lowering;
+  return ownItemsIn(checker.program).flatMap(({ item, tree }) => {
+    const target = ownTargetOf(checker, item, tree);
     const startable = target === undefined ? undefined : startableOf(lowering, target);
     return startable === undefined ? [] : [startable];
   });
 }
 
-/** What `item` starts as when no type argument is named; undefined for none. */
-function ownTargetOf({ checker }: Lowering, item: Declaration | Invalid): StartTarget | undefined {
-  switch (item.kind) {
-    case 'FunctionDeclaration':
-      return declaredStartShapeOf(item).isGeneric
-        ? undefined
-        : { kind: 'instance', instance: rootInstance(checker, item) };
-    case 'VariableDeclaration':
-      return item;
-    default:
-      return undefined;
+/** What `item`, of a module whose tree is `tree`, starts as when no type argument is named. */
+function ownTargetOf(
+  checker: LoweringChecker,
+  item: Declaration | Invalid,
+  tree: SyntaxTree,
+): StartTarget | undefined {
+  if (item.kind === 'VariableDeclaration') {
+    return item;
   }
+  if (item.kind !== 'FunctionDeclaration' || declaresTypeParameters(item)) {
+    return undefined;
+  }
+  const { hasBody } = declaredStartShapeOf(item, (declaration) => bodyOf(tree, declaration));
+  return hasBody ? { kind: 'instance', instance: rootInstance(checker, item) } : undefined;
+}
+
+/** Each top-level item of the program's own modules, with its module's tree, in source order. */
+export function ownItemsIn(
+  program: Program,
+): readonly { readonly item: Declaration | Invalid; readonly tree: SyntaxTree }[] {
+  return [...program.modules.values()].flatMap(({ isStd, tree }) =>
+    isStd === true ? [] : tree.root.items.map((item) => ({ item, tree })),
+  );
 }
 
 /** `target` as a host would start it; undefined when it isn't startable. */
@@ -117,7 +134,9 @@ function functionStartable(
   }));
   const result = instantiated(written.result);
   const code = codeOf(checker, instantiated(checker.kindOf(declaration)), result);
-  if (!isStartable(shapeOf(declaredStartShapeOf(declaration), parameters, code))) {
+  const { tree } = programModule(checker.program, checker.moduleOf(declaration));
+  const declared = declaredStartShapeOf(declaration, (each) => bodyOf(tree, each));
+  if (!isStartable(shapeOf(declared, parameters, code))) {
     return undefined;
   }
   return crossing(checker, {
@@ -160,7 +179,7 @@ function shapeOf(
   declared: Pick<StartShape, 'hasBody'>,
   parameters: readonly { readonly passing: { readonly kind: string } }[],
   code: Pick<Startable, 'mark' | 'awaits'>,
-): Omit<StartShape, 'isGeneric'> {
+): StartShape {
   return {
     ...declared,
     parameters: parameters.map(({ passing }) => ({ reference: passing.kind === 'reference' })),

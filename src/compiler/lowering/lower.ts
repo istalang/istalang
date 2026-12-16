@@ -107,8 +107,7 @@ function tablesOf(
 export function lowerStarts(
   checker: Checker,
   main: FunctionDeclaration | undefined,
-  names: StartNames | undefined,
-  options: LoweringOptions = {},
+  { names, ...options }: LoweringOptions & { readonly names?: StartNames | undefined } = {},
 ): Pick<LoweredProgram<undefined>, 'definition' | 'unnamed' | 'clashes'> {
   return lowerProgram(checker, { main, names }, options, preparingNothing);
 }
