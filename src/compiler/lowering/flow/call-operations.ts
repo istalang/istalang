@@ -46,7 +46,7 @@ export function called(writer: FlowWriter, operation: OperationOf<'call'>): void
     span,
     call: closed,
     arguments: arguments_,
-    caller: context.checker.callers.keyAt(context.module, site),
+    caller: () => context.checker.callers.keyAt(context.module, site),
   };
   const result = writer.typeOf(into);
   // A call's value has the type the checker gave it, a literal perhaps, laid out as what the callee

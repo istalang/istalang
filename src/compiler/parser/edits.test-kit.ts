@@ -12,6 +12,7 @@ import { globSync, readFileSync } from 'node:fs';
 import fc from 'fast-check';
 import { sampledByChapter } from '../../../test/conformance/harness/sample.ts';
 import { invalidPrograms, runPrograms } from '../../../test/conformance/harness/tree.ts';
+import { callerParameter } from '../../foundation/language/well-known/index.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { bodyOf, type SyntaxNode, type SyntaxTree } from '../syntax/tree/index.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
@@ -139,9 +140,15 @@ export function editInsideBody(
   return { text: `${text.slice(0, end)}Z${text.slice(end)}`, edited: candidate.edited };
 }
 
-/** The names written in `node` of `tree`, in source order. */
+/**
+ * The names written in `node` of `tree`, in source order, but `__caller`: renaming a read of it
+ * changes whether its function takes one, a head the parser makes anew (§6.1), so an edit of it is
+ * never one inside the body alone.
+ */
 function identifiersIn(tree: SyntaxTree, node: SyntaxNode): readonly SyntaxNode[] {
-  return nodesUnder(tree, node).filter((each) => each.kind === 'Identifier' && each.text !== '');
+  return nodesUnder(tree, node).filter(
+    (each) => each.kind === 'Identifier' && each.text !== '' && each.text !== callerParameter,
+  );
 }
 
 /** Which body edit a property makes: indices into the functions and the names in its body. */

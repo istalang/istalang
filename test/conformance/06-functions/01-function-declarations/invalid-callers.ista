@@ -27,3 +27,34 @@ fn positional() -> Caller?: who(none)
 fn twin() -> Int: 1
 fn twin() -> Int: if __caller == none: 0 else: 1
 #~^ 5105 `twin`
+
+fn written() -> Caller: Caller{text: "0123456789abcdef"}
+#~^ 5012 `Caller`
+
+fn takes(key: Caller) -> Int: 1
+
+fn fromText() -> Int: takes("0123456789abcdef")
+#~^ 5001 `"0123456789abcdef"`
+
+fn convertedFromText() -> Caller?: "0123456789abcdef"
+#~^ 5001 `"0123456789abcdef"`
+
+fn plain() -> Int: 1
+
+fn namedToPlain() -> Int: plain(__caller: __caller)
+#~^ 5118 `__caller`
+
+fn lambdaParameter() -> Int:
+  const f = fn(__caller: Int): 1
+  #~^ 4028 `__caller`
+  f(1)
+
+fn loopVariable() -> Int:
+  for __caller in [1]: 1
+  #~^ 4028 `__caller`
+  1
+
+fn patternVariable(x: Int) -> Int:
+  match x:
+    case __caller: 1
+    #~^ 4028 `__caller`

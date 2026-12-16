@@ -1,0 +1,9 @@
+# No type or trait member is named `__caller` (§6.1), as no function is: the name is the compiler's
+# parameter. The two are apart from invalid-callers.ista, since a declaration so named stands for
+# every read of `__caller` there.
+trait Reserved:
+  fn __caller(self: Self) -> Int
+#~^ 4028 `__caller`
+
+struct __caller { n: Int }
+#~^ 4028 `__caller`

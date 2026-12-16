@@ -19,35 +19,27 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { qualifiedNameOf, qualifiedTraitNameOf } from '../../../checker/surface/qualified-names.ts';
+import { qualifiedIdentities } from '../../../checker/surface/qualified-names.ts';
 import type { IdentitySpelling } from '../../../checker/types/identity/type-keys/structure.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
-import { isTrait } from '../../../checker/types/type/traits/trait.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 
 /** `type`'s table key (the banner), computed once per key of each program. */
 export function tableKey(checker: LoweringChecker, type: Type): string {
   const byKey = memo(tableKeysByProgram, checker, () => new Map<string, string>());
   return memo(byKey, checker.typeKeys.typeKey(type), () =>
-    checker.typeKeys.keyWith(type, qualifiedIdentities(checker), (part) => tableKey(checker, part)),
+    checker.typeKeys.keyWith(type, loweredIdentities(checker), (part) => tableKey(checker, part)),
   );
 }
 
 /** Each program's table key of each type key. */
 const tableKeysByProgram = new WeakMap<LoweringChecker, Map<string, string>>();
 
-/** Identities spelled by their declarations' qualified names, as table keys spell them. */
-function qualifiedIdentities(checker: LoweringChecker): IdentitySpelling {
-  return memo(qualifiedByProgram, checker, () => ({
-    entity: (entity) => qualifiedNameOf(checker, entity.declaration),
-    trait: (trait) => qualifiedTraitNameOf(checker, trait),
-    parameter: (type) =>
-      isTrait(type.declaration)
-        ? `'${qualifiedTraitNameOf(checker, type.declaration)}`
-        : unreachable("A type parameter other than a constraint's `Self` reached lowering."),
-    variable: () => unreachable('An inference variable reached lowering.'),
-    unreduced: (type) => unreachable(`A ${type.kind} type reached lowering.`),
-  }));
+/** Identities spelled as table keys spell them, none of a type lowering finds still open. */
+function loweredIdentities(checker: LoweringChecker): IdentitySpelling {
+  return memo(qualifiedByProgram, checker, () =>
+    qualifiedIdentities(checker, (type) => unreachable(`A ${type.kind} type reached lowering.`)),
+  );
 }
 
 const qualifiedByProgram = new WeakMap<LoweringChecker, IdentitySpelling>();
@@ -60,7 +52,7 @@ export function namesOnlyStd(checker: LoweringChecker, type: Type): boolean {
   const byKey = memo(onlyStdByProgram, checker, () => new Map<string, boolean>());
   return memo(byKey, checker.typeKeys.typeKey(type), () => {
     let onlyStd = true;
-    const qualified = qualifiedIdentities(checker);
+    const qualified = loweredIdentities(checker);
     const spelling: IdentitySpelling = {
       ...qualified,
       entity: (entity) => {

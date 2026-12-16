@@ -243,6 +243,8 @@ fn callers() -> Array<Test>: [
     assertEq(json.encode(caller()), caller().toString())
     assertEq(json.parse<Caller>(json.stringify(caller())), Ok(caller()))
     assert(json.parse<Caller>("42") is Err(...))
+    assert(json.parse<Caller>("\"0123456789ABCDEF\"") is Err(...))
+    assert(json.parse<Caller>("\"0123456789abcde\"") is Err(...))
   })
   test("keys a map, as equal callers are one key", fn(): {
     let counts: Map<Caller, Int> = [:]
