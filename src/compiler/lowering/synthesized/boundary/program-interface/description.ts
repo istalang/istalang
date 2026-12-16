@@ -56,10 +56,14 @@ interface WalkedValue {
   readonly json: ExportedJson;
 }
 
-/** A value walked for its JSON, its type as keys spell it, with the schema of its JSON as written. */
-export interface DescribedValue {
+/** A type as keys spell it, with the schema of its JSON one way. */
+interface TypedJson {
   readonly type: KeyType;
   readonly schema: JsonSchema;
+}
+
+/** A value walked for its JSON, its type as keys spell it, with the schema of its JSON as written. */
+export interface DescribedValue extends TypedJson {
   readonly json: ExportedJson;
 }
 
@@ -68,14 +72,19 @@ interface DescribedExtern extends Omit<InterfaceExtern, 'annotations'> {
   readonly annotations: readonly DescribedValue[];
 }
 
-/** A constant the build exports, its value and its annotations' as `Value` has them. */
-interface ExportedConstant<Value> {
+/**
+ * A constant the build exports, its value and its annotations' as `Value` has them, and the type
+ * of each part an `any` type holds as `Held` has it.
+ */
+interface ExportedConstant<Value, Held> {
   readonly key: string;
   readonly declaration: ConstantDeclaration;
   readonly value: Value;
   readonly annotations: readonly Value[];
   /** Where each JSON pointer into its value is written. */
   readonly locations: Readonly<Record<string, string>>;
+  /** The type each part an `any` type holds is a value of, by its JSON pointer. */
+  readonly held: Readonly<Record<string, Held>>;
 }
 
 /** A part of an exported value the export can't write, at its location. */
@@ -86,7 +95,7 @@ export interface DescribedProblem {
 
 /** The constants a build exports, walked before its starts are listed. */
 export interface ExportedConstants {
-  readonly constants: readonly ExportedConstant<WalkedValue>[];
+  readonly constants: readonly ExportedConstant<WalkedValue, Type>[];
   /** The functions they name, each a start to list. */
   readonly functions: readonly StartTarget[];
   readonly problems: readonly DescribedProblem[];
@@ -107,7 +116,7 @@ export interface DescribedInterface {
     | undefined;
   readonly starts: readonly InterfaceStart[];
   readonly externs: readonly DescribedExtern[];
-  readonly constants: readonly ExportedConstant<DescribedValue>[];
+  readonly constants: readonly ExportedConstant<DescribedValue, TypedJson>[];
   readonly types: ProgramInterface['types'];
   readonly problems: readonly DescribedProblem[];
 }
@@ -159,7 +168,8 @@ function exportedConstant(lowering: Lowering, declaration: ConstantDeclaration) 
       locations: Object.fromEntries(
         value.parts.map(({ pointer, path }) => [pointer, locate(path)]),
       ),
-    } satisfies ExportedConstant<WalkedValue>,
+      held: value.held,
+    } satisfies ExportedConstant<WalkedValue, Type>,
     functions: [...value.functions, ...annotated.functions],
     problems: [...located(value.problems, locate), ...annotated.problems],
   };
@@ -195,6 +205,9 @@ export function describedInterface(
     ...constant,
     value: described(constant.value),
     annotations: constant.annotations.map(described),
+    held: Object.fromEntries(
+      Object.entries(constant.held).map(([pointer, type]) => [pointer, typed(type, 'write')]),
+    ),
   }));
   const starts = listed.map((startable) => describedStart(lowering, startable, typed));
   const externs = ownItems(lowering.checker.program)
@@ -227,10 +240,7 @@ export function describedInterface(
 }
 
 /** A type crossing in `direction`, structured, with its schema that way. */
-type Typed = (
-  type: Type,
-  direction: JsonDirection,
-) => { readonly type: KeyType; readonly schema: JsonSchema };
+type Typed = (type: Type, direction: JsonDirection) => TypedJson;
 
 /** A walked value described as it is written, by `typed`. */
 function describedBy(typed: Typed): (walked: WalkedValue) => DescribedValue {
