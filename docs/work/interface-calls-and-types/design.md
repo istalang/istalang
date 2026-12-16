@@ -12,13 +12,18 @@ address-taken set (no type filter); a constant carries its root type only.
 
 **Meaning.** A start's `calls` lists the host externs some run of it may execute, at any depth,
 including through function values another start, a constant or an initializer stored in state.
-Sound, over-approximate. A function only named as a value is not called.
+Sound, over-approximate. A function only named as a value is not called. *By origin*: what the
+start's own execution tree runs (what it spawns, the jobs it delegates, values it calls), not what
+an activation it rides in serves for other starts (their jobs, spawns, timers): no job-server root.
 
 **Edges** (on the optimized Definition, which the interface already reads):
 - *Call edges*: `call` with an instance callee; a start's `function` and `encode`; a type's
   `dispose` and `encoder`; context-constant initializers and every other position the runtime runs.
-- *Name positions*: `closure`'s instance, a closure value in a constant, `start.target`. These feed
-  the address-taken set, never a call edge.
+- *Name positions*: `closure`'s instance, a closure value in a constant. These feed the
+  address-taken set, never a call edge. `start.target` is neither (counted as named, every start's
+  target would run at any value call).
+- Letting go of a function value runs its captures' disposers by runtime type: every type's
+  `dispose` is a root of every start.
 - Dictionary items: a slot is read as a call or a name; the role comes from the reading instruction.
 - The per-instruction table (`operandsOf` / `instanceUse` / `SlotUse`) carries the role, so a new
   instruction declares it where it declares its operands. Table positions get the same role
@@ -27,9 +32,8 @@ Sound, over-approximate. A function only named as a value is not called.
 **Invocation sites**: a `call` whose callee is a value; a call of a native extern with a parameter
 whose declared type is a function type (derived from the extern entry's signature, never a list:
 `spawn`, `runtime._isolated`, `_called`, `_jobCalled`, test-only `spawnCrashingEveryAwait`; `_keyOf<F>`
-reads its argument and is not one). A native that invokes an argument whose parameter isn't
-function-typed (research names `testing._bind<F>`) breaks the rule: its declaration is fixed so the
-rule holds; the property test catches any missed.
+reads its argument and is not one). A `rebound` call counts as a value call, which covers
+`testing._bind<F>` without redeclaring it; the property test catches any missed native.
 
 **Address-taken set**: every function the Definition names in a name position, memoized per
 Definition.
@@ -41,7 +45,7 @@ the set is joined whole). Interface: the host externs among the called functions
 **Contract**: `definition/analysis/` gains the called-set analysis beside `reached.ts`;
 `reachedFromStarts` keeps answering "what a build narrowed to these starts ships" (names included,
 since a named function's code must ship) and loses the interface role (its banner says so).
-`InterfaceStart.reaches` → `calls`; `interfaceFormat` version 2. Spec §17.3's "the host's externs it
+`InterfaceStart.reaches` → `calls`; `interfaceFormat` stays version 1 (no programs exist). Spec §17.3's "the host's externs it
 may call at any depth" stays, naming state-carried function values.
 
 **Property**: every extern (std native or host) a run invokes is in the start's called set.

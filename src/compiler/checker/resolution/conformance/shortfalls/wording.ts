@@ -8,6 +8,7 @@
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { noJsonFormText } from '../../../surface/declared/json-formless.ts';
 import {
   alternativeText,
   type ConditionSpelling,
@@ -19,7 +20,6 @@ import { conditionSpelling } from '../../../types/traits/trait-bounds/spelling.t
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type {
   FunctionUnsafety,
-  JsonFormless,
   Shortfall,
   Unsafety,
 } from '../../../types/type/conditions/shortfalls.ts';
@@ -109,19 +109,10 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   notThroughMembers: (_, { name, bound, unsafety }) =>
     `'${name}' declared for it, as ${traitNameOf(bound.trait)} can't be met through its members: ${unsafetyText(unsafety)}`,
   partUnmet: (_, { part, bound }) => `its ${part} to be ${traitNameOf(bound.trait)}`,
-  noJsonForm: (_, { of }) => `a JSON form, ${noJsonFormBecause[of]}`,
+  noJsonForm: (_, { of }) => noJsonFormText(of),
   tagTaken: (_, { tag, field }) =>
     `no field named '${tag}' in JSON, which names the variant, as '${field}' has`,
 };
-
-/** Why a type of each kind has no JSON form, after "a JSON form, ". */
-const noJsonFormBecause = {
-  function: 'which no function has',
-  any: "which no 'any' type has",
-  union: 'which a union has only as an optional or as literals',
-  handle: 'which no handle has: it stays in its instance',
-  host: 'which a host handle has only when a `dispose` makes it a resource',
-} as const satisfies Record<JsonFormless, string>;
 
 /** The words for each `Unsafety`, as a report gives it after the function or field it names. */
 const unsafetyWords = {

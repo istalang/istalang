@@ -106,6 +106,7 @@ it('lists every host extern an activation calls under the start it calls', async
         for (const [at, index] of order.filter((each) => each < starts.length).entries()) {
           const key = `/pkg/main.s${String(index)}()`;
           current = [];
+          // biome-ignore lint/performance/noAwaitInLoops: each activation's calls are its start's alone.
           await program.activate('context', {
             call: { id: String(at), start: key, arguments: [], create: true },
           });

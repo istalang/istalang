@@ -21,7 +21,8 @@
  *   arguments included, so `Table<Balance>`'s `Balance` is found there. A reader gives `types` as
  *   a schema's `$defs`, where JSON Schema keeps what refers within it, so any validator resolves
  *   it. Recursion meets a type already being written, so it ends.
- * - A type parameter, as a generic extern's signature has, is anything.
+ * - A type parameter, as a generic extern's signature has, is anything. A function is written only
+ *   into an exported constant, as its start key, so it is a string as written.
  */
 
 import type { JsonValue } from '../../../../../definition/formats/interface.ts';
@@ -100,6 +101,9 @@ export class JsonSchemas {
     }
     if (key.kind === 'named' && key.name === jsonKey) {
       return anything;
+    }
+    if (key.kind === 'function') {
+      return functionSchemas[this.#direction];
     }
     if (checker.json.crossesAsText(type)) {
       return { type: 'string' };
@@ -186,6 +190,15 @@ export class JsonSchemas {
     return { type: 'object', properties, required };
   }
 }
+
+/**
+ * A function, which no codec reads, written only into an exported constant, as its start key
+ * (constant-export.ts).
+ */
+const functionSchemas: Readonly<Record<JsonDirection, JsonSchema>> = {
+  write: { type: 'string' },
+  read: anything,
+};
 
 /** An `Int` written as the string of its digits (`@JsonBigInt`, §17.4), read from that or an integer. */
 const digits: JsonSchema = { type: 'string', pattern: '^-?[0-9]+$' };
