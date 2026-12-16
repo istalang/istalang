@@ -210,6 +210,21 @@ Acceptance:
   gives compiles per mode before and after.
 - Every test that passed before still passes.
 
+## P4d · Slow-tier failures
+
+The P1–P3 tree (391 → 1378 conformance files) made slow-tier checks fail that the task's phases
+never ran: the checker sweeps (lookup, resolved-call, revisions), corpus isolation, the formatter
+corpus, the parser's incremental reuse, `visibility.test.ts` and the ch13 suite that doesn't compile
+its tests (P4c's report and `debts.md` list each). Fix each one at its cause: a toolchain bug gets
+a reproducing conformance file and its fix; a test file that breaks a sweep's rule is corrected. A
+flaky property gets its seed and its cause found.
+
+Acceptance:
+
+- Each listed failure passes in its own slice, run alone under the heavy-test lock.
+- Each toolchain bug fixed has a conformance file that failed before its fix.
+- Its `debts.md` lines are ticked.
+
 ## P5 · One run path
 
 Over the TS tests remaining after P3, do `design.md` §7's "one way per job":
