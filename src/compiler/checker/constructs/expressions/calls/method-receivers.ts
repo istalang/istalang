@@ -151,6 +151,6 @@ export function methodsFor(
   };
   const found = named(receiver.type);
   return found.methods.length === 0 && context.locals.holdsOpen(receiver.type)
-    ? named(context.locals.settledNow(receiver.type, call.node))
+    ? named(context.scopes.settledNow(receiver.type, call.node))
     : found;
 }

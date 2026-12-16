@@ -32,18 +32,6 @@ export interface Locals {
     readByChoices?: Type,
   ) => boolean;
   /**
-   * `type`, read by a choice made now (proposal 21, Rule 2: a member of a value of it, the overload
-   * an argument of it chooses), with what a local's uses still decide in it settled first by the
-   * uses so far; one nothing decides yet is reported at its literal, read as the error type.
-   */
-  readonly settledNow: (type: Type, site: NodeOf<string>) => Type;
-  /**
-   * `type`, a value's read to choose by it now (a member, a pattern, `??`): settled first where it
-   * is itself what a local's uses still decide (`settledNow`), as `xs[0]` of an open `xs` is; a type
-   * holding one further in, as `xs` itself, stays open for its uses.
-   */
-  readonly choosing: (type: Type, site: NodeOf<string>) => Type;
-  /**
    * A value of `found` written into `place` by `site`: what a local's uses still decide in either
    * bounded by it, a value flowing in (Rule 3), so a later write may still widen it.
    */

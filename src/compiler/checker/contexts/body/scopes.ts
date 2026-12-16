@@ -9,6 +9,7 @@
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import type { Settling } from '../../types/inference/settling/settle.ts';
@@ -128,6 +129,20 @@ export interface Scopes {
    * what takes it is decided, as a chosen call's parameter is: never while candidates are probed.
    */
   readonly destine: (node: Expression, destination: Type) => void;
+  /**
+   * `type`, read by a choice made now (proposal 21, Rule 2: a member of a value of it, the overload
+   * an argument of it chooses, a decided comparison), with what it holds settled first in the
+   * system owning it, each variable by its own policy: a local's by its uses so far, a scope's as
+   * its call settles it, the placeholders giving it judged first; one nothing decides yet is
+   * reported, read as the error type (wiring/body/scopes/settle-now.ts).
+   */
+  readonly settledNow: (type: Type, site: NodeOf<string>) => Type;
+  /**
+   * `type`, a value's read to choose by it now (a member, a pattern, `??`): settled first where it
+   * is itself a variable (`settledNow`), as `xs[0]` of an open `xs` is; a type holding one further
+   * in, as `xs` itself, stays open.
+   */
+  readonly choosing: (type: Type, site: NodeOf<string>) => Type;
   /**
    * Gives the error type where each of `types` still open in the current scope goes, those of
    * arguments a call that can't be made took, so variables only that call would have bounded

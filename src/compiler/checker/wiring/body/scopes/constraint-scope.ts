@@ -37,6 +37,7 @@
  */
 
 import { type Expression, unparenthesized } from '../../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { PostponedMember, ScopeMember } from '../../../contexts/body/scopes.ts';
 import { expectedFunction } from '../../../types/fitting/expected.ts';
 import { Inference } from '../../../types/inference/infer.ts';
@@ -52,6 +53,8 @@ import { formDecidedBy } from '../../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { membersOf } from '../../../types/type/index.ts';
 import type { OpenLocals } from './open-locals.ts';
+import { settledNow } from './settle-now.ts';
+import type { VariableReporting } from './undecided.ts';
 import { waitedOnBy } from './waited-on.ts';
 
 /** What settling a scope does through the body context. */
@@ -117,6 +120,11 @@ export class ConstraintScope {
     return root !== undefined && [...held].every((variable) => root.reading.isVariable(variable));
   }
 
+  /** Whether `type` mentions a variable the scope's system holds while it lends (`lending`). */
+  knowsAny(type: Type): boolean {
+    return this.lending?.mentionsVariables(type) === true;
+  }
+
   /**
    * The scope's system, for a scope opened while this one is open to borrow from; undefined before
    * it has one, and once it is solved, having handed back to its own lender, as what completes it
@@ -175,7 +183,9 @@ export class ConstraintScope {
 
   /** Fixes what only a default decides of `types` to it (`Scopes.fixDefaults`); whether any. */
   fixDefaults(types: readonly Type[]): boolean {
-    return this.#root?.fixDefaults(types, this.#settlingOf(), this.#standing()) === true;
+    return (
+      this.#root?.fixDefaults(types, this.#settlingOf(), { standing: this.#standing() }) === true
+    );
   }
 
   /** Runs `work` once the scope is solved, with its types as solved, before its members complete. */
@@ -268,13 +278,34 @@ export class ConstraintScope {
   }
 
   /**
-   * Judges every placeholder, those joining while it runs included: each ready one first; where
-   * none is, one waiting on no other, so what it gives reaches those that do; else the first to
-   * join.
+   * `type`, read by a choice made now at `site`, with what it holds settled in the scope's system
+   * (settle-now.ts), each placeholder giving what it waits on judged first, as settling would.
    */
-  #judgeAll(): void {
+  settledNow(type: Type, site: NodeOf<string>, reporting: VariableReporting): Type {
+    const system = this.lending;
+    if (system === undefined) {
+      return type;
+    }
+    this.#judgeAll(type);
+    return settledNow(type, site, {
+      system,
+      settlingOf: this.#settlingOf(),
+      standing: this.#standing(),
+      locals: this.#locals,
+      reporting,
+    });
+  }
+
+  /**
+   * Judges every placeholder, or every one giving what `waited` waits on, those joining while it
+   * runs included: each ready one first; where none is, one waiting on no other, so what it gives
+   * reaches those that do; else the first to join.
+   */
+  #judgeAll(waited?: Type): void {
     for (;;) {
-      const waiting = this.#unjudged();
+      const waiting = this.#unjudged().filter(
+        (member) => waited === undefined || this.#gives(member, waited),
+      );
       const next =
         this.#readyOf(waiting) ??
         waiting.find((member) => !this.#waitsOn(member, waiting)) ??
@@ -303,7 +334,7 @@ export class ConstraintScope {
       this.#root?.fixToward(
         waiting.map(({ type }) => type),
         this.#settlingOf(),
-        this.#standing(),
+        { standing: this.#standing() },
       ) === true;
     return fixed ? waiting.find(isReady) : ready;
   }
@@ -355,6 +386,12 @@ export class ConstraintScope {
     }
     const given = waiting.flatMap((other) => (other === member ? [] : [this.#givenBy(other)]));
     return waitsOn(waited, given, this.#root.reading);
+  }
+
+  /** Whether judging `member` gives what `waited` waits on. */
+  #gives(member: PostponedMember, waited: Type): boolean {
+    const root = this.#root;
+    return root !== undefined && waitsOn(waited, [this.#givenBy(member)], root.reading);
   }
 
   /**
@@ -410,12 +447,11 @@ export class ConstraintScope {
 
   /** Judges each ready placeholder whose judging gives what `waited` waits on, until none is. */
   #judgeGiving(waited: Type): void {
-    const root = this.#root;
-    const gives = (member: PostponedMember) =>
-      root !== undefined && waitsOn(waited, [this.#givenBy(member)], root.reading);
     for (;;) {
       const waiting = this.#unjudged();
-      const next = waiting.find((member) => gives(member) && this.#isReady(member, waiting));
+      const next = waiting.find(
+        (member) => this.#gives(member, waited) && this.#isReady(member, waiting),
+      );
       if (next === undefined) {
         return;
       }
@@ -440,7 +476,7 @@ export class ConstraintScope {
   #borrowFrom(lender: Inference): void {
     this.#lender = lender;
     this.#root = lender.lent();
-    this.#borrow(this.#root.variablesHeld());
+    this.#borrow(this.#root.reading.variables());
     this.#knowLocals();
   }
 
