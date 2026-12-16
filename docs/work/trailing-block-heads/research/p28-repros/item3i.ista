@@ -1,4 +1,0 @@
-struct Box { n: Int }
-fn main():
-  const a = Box {n: 1}
-  if a == Box{n: 1}: print("x")
