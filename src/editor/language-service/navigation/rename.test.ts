@@ -27,6 +27,15 @@ describe('renaming', () => {
     });
   });
 
+  it('spells a field anew where a rest binding of its struct reads it (§11.3)', () => {
+    const { program, named } = navigable({
+      main: 'struct Page { views: Int, draft: Bool }\nfn a(p: Page) -> Int:\n  const struct{draft, ...rest} = p\n  rest.views\nfn b(p: Page) -> Int:\n  match p:\n    case Page{draft, ...rest}: rest.views\n',
+    });
+    expect(renamed(program, named('main', 'views', 0), 'hits')).toEqual({
+      main: 'struct Page { hits: Int, draft: Bool }\nfn a(p: Page) -> Int:\n  const struct{draft, ...rest} = p\n  rest.hits\nfn b(p: Page) -> Int:\n  match p:\n    case Page{draft, ...rest}: rest.hits\n',
+    });
+  });
+
   it("refuses a block's `it`, which no text declares (§6.5)", () => {
     const { program, named } = navigable({
       main: 'fn main() -> Array<Int>: [1].map { it * 2 }\n',
