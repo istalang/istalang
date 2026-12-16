@@ -50,8 +50,12 @@ postfix operand on its line, a `{` had no meaning but a struct literal after a t
 not-a-function report (`notFunctionReport`, value calls) gives 5642 whenever the call ends in the short form,
 whatever its head: a path is named as written (`'m.a'`), any other head by its type (`'Stat'`). 5001/notFunction
 stays for every call not in the short form. The callable-struct path (a struct with an `op_call` taking no
-trailing lambda, `explanations.ts` `takesNoTrailing`) already reports 5642 for the short form; its name is
-checked to read well for a struct literal head.
+trailing lambda, `explanations.ts` `takesNoTrailing`) already reports 5642 for the short form.
+
+As built (P1, lead-approved): 5642 is one message naming no head. A struct no `op_call` is declared for is no
+callable value (`declaredFor`, `callable-structs.ts`), so `[Stat{…} draw(1)]` reports 5642 even beside another
+struct's `op_call`, and any call of such a struct reports 5506 ("A Circle can't be called") instead of a 5001
+argument mismatch against another struct's `op_call`.
 
 ## Spec
 
