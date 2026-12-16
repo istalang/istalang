@@ -160,4 +160,14 @@ describe('a batch whose case declares a transient', () => {
     expect(loaded('plain.ista')).not.toContain('/pkg/transient');
     expect(loaded('transient.ista')).not.toContain('/pkg/plain');
   });
+
+  it('keeps apart a case importing a module that declares one', () => {
+    const helper = 'fn counted() -> Int:\n  transient let n = 0\n  n\n';
+    const user = `import counted from './helper'\n${giving(2)}`;
+    const batch = batchOf({ 'plain.ista': giving(1), 'user.ista': user, 'helper.ista': helper }, [
+      'plain.ista',
+      'user.ista',
+    ]);
+    expect([...batch.compiled('plain.ista').program.modules.keys()]).not.toContain('/pkg/helper');
+  });
 });

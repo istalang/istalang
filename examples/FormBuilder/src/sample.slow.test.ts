@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import {
   type FormSession,
   type FormState,
@@ -46,7 +46,7 @@ beforeAll(() => {
   if (run.status !== 0) {
     throw new Error(`npm run build:forms ended ${run.status}: ${run.stderr}`);
   }
-}, slowTestTimeout);
+}, longTestTimeout);
 
 /** The sample form `name`, started as the app starts it. */
 async function served(name: string) {
@@ -142,7 +142,7 @@ const errorsOf = (tree: FormNode) => nodesOf(tree).flatMap((node) => node.errors
 const drawn = (tree: FormNode) =>
   renderToStaticMarkup(createElement(NodeView, { node: tree, send: () => undefined }));
 
-describe('the order form, served to a React renderer', { timeout: slowTestTimeout }, () => {
+describe('the order form, served to a React renderer', { timeout: longTestTimeout }, () => {
   it('shows errors on an invalid submit, and ends at a valid one with the value order-demo serves', async () => {
     const form = await served('order');
     const first = await form.started();
@@ -183,7 +183,7 @@ describe('the order form, served to a React renderer', { timeout: slowTestTimeou
   });
 });
 
-describe('the order form, drafted', { timeout: slowTestTimeout }, () => {
+describe('the order form, drafted', { timeout: longTestTimeout }, () => {
   it("shows the form's whole value with each tree, before any submit", async () => {
     const form = await served('order');
     const country = labelled(await form.started(), 'Country') as Field;
@@ -211,7 +211,7 @@ describe('the order form, drafted', { timeout: slowTestTimeout }, () => {
   });
 });
 
-describe('the supplier form, served to a React renderer', { timeout: slowTestTimeout }, () => {
+describe('the supplier form, served to a React renderer', { timeout: longTestTimeout }, () => {
   it('draws every node it shows, its dynamic mount as the placeholder', async () => {
     const form = await served('supplier');
     const first = await form.started();

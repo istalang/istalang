@@ -29,7 +29,11 @@ import {
   suitesOf,
 } from '../../../src/compiler/compile.ts';
 import type { ModuleId } from '../../../src/compiler/program/module-ids.ts';
-import { programModule } from '../../../src/compiler/program/modules.ts';
+import {
+  isStdModule,
+  modulesLoadedWith,
+  programModule,
+} from '../../../src/compiler/program/modules.ts';
 import { type Files, idOf } from '../../../src/compiler/program/program.test-kit.ts';
 import type { Program } from '../../../src/compiler/program/program.ts';
 import type { SyntaxTree } from '../../../src/compiler/syntax/tree/index.ts';
@@ -91,12 +95,18 @@ export function batchOf(files: Files, roots: readonly string[] = Object.keys(fil
         return program;
       },
     );
-  // A case declaring a transient changes what every async future of its program holds (§16), so
-  // it is a batch of its own, read from the trees the batch loads anyway.
+  // A case loading a module that declares a transient changes what every async future of its
+  // program holds (§16), so it is a batch of its own, read from the trees the batch loads anyway.
   const shared = () => {
     const loaded = programOf(roots);
     return memo(sharedRoots, loaded, () =>
-      roots.filter((key) => !declaresTransient(programModule(loaded, idOf(key)).tree)),
+      roots.filter(
+        (key) =>
+          ![...modulesLoadedWith(loaded, idOf(key))].some(
+            (module) =>
+              !isStdModule(loaded, module) && declaresTransient(programModule(loaded, module).tree),
+          ),
+      ),
     );
   };
   const sharing = (key: string) => shared().includes(key);
