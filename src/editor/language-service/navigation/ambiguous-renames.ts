@@ -25,7 +25,7 @@ interface AmbiguousUse {
 
 const ambiguousUses = new WeakMap<Program, readonly AmbiguousUse[]>();
 
-/** Why renaming `target` is refused, where some module's ambiguous use names it. */
+/** Why renaming the declaration at `at` is refused, where some module's ambiguous use names it. */
 export function ambiguousRenameRefusal(
   program: Program,
   { declared, at }: DeclaredAt,
