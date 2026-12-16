@@ -40,17 +40,18 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { traitBoundFits } from '../../../types/fitting/fit/index.ts';
 import {
-  everyArgument,
+  type EveryArgument,
   type MetInstantiation,
+  type ProposedArgument,
   type ProposedInstantiation,
   type ProposedTraitBound,
   proposedAt,
   sameProposedInstantiation,
-  substituteProposed,
 } from '../../../types/fitting/met-instantiation.ts';
 import {
   type Substitution,
   substitute,
+  substituteTraitBoundBy,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
@@ -66,6 +67,7 @@ import {
   type Type,
 } from '../../../types/type/index.ts';
 import { type Trait, traitParametersOf } from '../../../types/type/traits/trait.ts';
+import type { TypeRules } from '../../../types/type/type-rules.ts';
 import type { Variance } from '../../../types/type/variance-lattice.ts';
 import { fieldGetterCandidates } from '../../choosing/candidates.ts';
 import { signatureOf } from '../../choosing/choice.ts';
@@ -323,4 +325,25 @@ function proposalOf(
 function receiverEntry(binding: Binding, key: OpenKey): readonly (readonly [OpenKey, Type])[] {
   const type = binding.get(key);
   return type === undefined ? [] : [[key, type]];
+}
+
+/** The one argument proposed at every type (`EveryArgument`). */
+const everyArgument: EveryArgument = { kind: 'every' };
+
+/** `proposed` with `substitution` applied to each type it proposes; every type stays every type. */
+function substituteProposed(
+  proposed: ProposedInstantiation,
+  substitution: Substitution,
+  rules: TypeRules,
+): ProposedInstantiation {
+  return {
+    self: substitute(proposed.self, substitution, rules),
+    traitBound: substituteTraitBoundBy(
+      proposed.traitBound,
+      substitution,
+      rules,
+      (substituted, argument: ProposedArgument) =>
+        argument.kind === 'every' ? argument : substituted(argument),
+    ),
+  };
 }

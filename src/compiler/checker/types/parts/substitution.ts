@@ -33,6 +33,7 @@ import type {
   OpenKey,
   ParameterKey,
   TraitBound,
+  TraitBoundOf,
   Type,
   TypeParameterType,
   UnionType,
@@ -258,10 +259,29 @@ export function substituteTraitBound(
   substitution: Substitution,
   rules: TypeRules,
 ): TraitBound {
+  return substituteTraitBoundBy<Type, TraitBound>(
+    traitBound,
+    substitution,
+    rules,
+    (substituted, argument) => substituted(argument),
+  );
+}
+
+/**
+ * `traitBound` with `substitution` applied to each argument as `substituteArgument` applies it,
+ * given what substitutes a type, as a bound proposed at every type keeps that argument.
+ */
+export function substituteTraitBoundBy<Argument, Bound extends TraitBoundOf<Argument>>(
+  traitBound: Bound,
+  substitution: Substitution,
+  rules: TypeRules,
+  substituteArgument: (substituted: (type: Type) => Type, argument: Argument) => Argument,
+): Bound {
   const applying = substituting(substitution, rules);
+  const substituted = (type: Type) => substitutedIn(applying, type);
   return {
     ...traitBound,
-    arguments: traitBound.arguments.map((argument) => substitutedIn(applying, argument)),
+    arguments: traitBound.arguments.map((argument) => substituteArgument(substituted, argument)),
   };
 }
 

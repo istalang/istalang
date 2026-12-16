@@ -10,13 +10,9 @@
  * neither a type standing in for "anything" nor a missing proposal, which would say "none".
  */
 
-import { sameItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { sameNormalForm } from '../identity/identity.ts';
-import { type Substitution, substitute } from '../parts/substitution.ts';
-import type { TraitBound, Type } from '../type/index.ts';
-import type { Trait } from '../type/traits/trait.ts';
-import type { TypeRules } from '../type/type-rules.ts';
+import { sameNormalForm, sameTraitBoundBy } from '../identity/identity.ts';
+import type { TraitBound, TraitBoundOf, Type } from '../type/index.ts';
 
 /**
  * The instantiation of a trait bound's trait a type meets in its place: one, none, or several that
@@ -38,10 +34,7 @@ export interface ProposedInstantiation {
 }
 
 /** A trait at the arguments proposed for it, each a type or every one (`every`). */
-export interface ProposedTraitBound {
-  readonly trait: Trait;
-  readonly arguments: readonly ProposedArgument[];
-}
+export type ProposedTraitBound = TraitBoundOf<ProposedArgument>;
 
 /** A trait parameter's argument proposed: a type, or every type, a witness generic in it. */
 export type ProposedArgument = Type | EveryArgument;
@@ -50,9 +43,6 @@ export type ProposedArgument = Type | EveryArgument;
 export interface EveryArgument {
   readonly kind: 'every';
 }
-
-/** The one `EveryArgument`. */
-export const everyArgument: EveryArgument = { kind: 'every' };
 
 /** `proposed` where `asked` asks: each position it meets at every type is `asked`'s own there. */
 export function proposedAt(proposed: ProposedTraitBound, asked: TraitBound): TraitBound {
@@ -66,24 +56,6 @@ export function proposedAt(proposed: ProposedTraitBound, asked: TraitBound): Tra
   };
 }
 
-/** `proposed` with `substitution` applied to each type it proposes; every type stays every type. */
-export function substituteProposed(
-  proposed: ProposedInstantiation,
-  substitution: Substitution,
-  rules: TypeRules,
-): ProposedInstantiation {
-  const { self, traitBound } = proposed;
-  return {
-    self: substitute(self, substitution, rules),
-    traitBound: {
-      trait: traitBound.trait,
-      arguments: traitBound.arguments.map((argument) =>
-        argument.kind === 'every' ? argument : substitute(argument, substitution, rules),
-      ),
-    },
-  };
-}
-
 /** Whether two instantiations proposed are one. */
 export function sameProposedInstantiation(
   first: ProposedInstantiation,
@@ -91,8 +63,7 @@ export function sameProposedInstantiation(
 ): boolean {
   return (
     sameNormalForm(first.self, second.self) &&
-    first.traitBound.trait === second.traitBound.trait &&
-    sameItems(sameArgument)(first.traitBound.arguments, second.traitBound.arguments)
+    sameTraitBoundBy(first.traitBound, second.traitBound, sameArgument)
   );
 }
 
