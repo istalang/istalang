@@ -51,6 +51,23 @@ fn literalAsBase() -> Bool:
     case _: false
   text == local and isString
 
+trait Component<E> { fn render(self: Self) -> String }
+struct Respond<E> { label: String, did: E }
+struct Tree<E> { children: Array<any(Component<E>)> = [] }
+fn render(self: Stat) -> String: self.label
+fn render<E>(self: Respond<E>) -> String: self.label
+const tree = Tree<Did>{children: [Stat{label: "s"}, Respond<Did>{label: "r", did: Did.Done}]}
+fn genericTreeAsRun() -> Bool:
+  const local = Tree<Did>{children: [Stat{label: "s"}, Respond<Did>{label: "r", did: Did.Done}]}
+  tree == local and [for c in tree.children: c.render()] == ["s", "r"]
+
+struct Pair<T> { v: T }
+fn show<T>(self: Pair<T>) -> String: "pair"
+const laidOut: any(Shows) = Pair<Int - 0>{v: 1}
+fn laidOutAsRun() -> Bool:
+  const local: any(Shows) = Pair<Int - 0>{v: 1}
+  laidOut == local and laidOut.show() == "pair"
+
 const named: Map<String, any(Shows)> = ["s": Stat{label: "m"}]
 fn mapValuesAsRun() -> Bool:
   const local: Map<String, any(Shows)> = ["s": Stat{label: "m"}]
@@ -62,5 +79,7 @@ fn suite() -> Array<Test>: [
   test("an `any` value into a wider `any` type holds the value it held", fn(): assertEq(anyIntoAnyAsRun(), true))
   test("a union's value into an `any` type holds its member's value", fn(): assertEq(unionIntoAnyAsRun(), true))
   test("a literal is held as its base", fn(): assertEq(literalAsBase(), true))
+  test("a generic tree of `any` children reads as one built at run time", fn(): assertEq(genericTreeAsRun(), true))
+  test("a held type is laid out as run time lays it out", fn(): assertEq(laidOutAsRun(), true))
   test("a map's values are held as run time holds them", fn(): assertEq(mapValuesAsRun(), true))
 ]

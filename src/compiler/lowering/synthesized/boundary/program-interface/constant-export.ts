@@ -10,10 +10,13 @@
  *   `String` or `Int` keys by its keys' text, an optional's `none` as `null`, a union's member as
  *   itself where the union has a codec (an optional, literals) and refused where it has none, since
  *   nothing in the member's JSON would say which it is; a value an `any` type holds as itself, by
- *   the type it holds, which the export records beside the JSON (`held`), never as a tag in it. Every other part is a *leaf*, written
- *   when the build runs its codec (constant-leaves.ts): a declared codec (a primitive's, a
- *   `Duration`'s, one a module declares), or a field's own (`@JsonBigInt`). A test
- *   holds the walk to the encoder: a function-free constant's JSON is exactly what its codec writes.
+ *   the type it holds, which the export records beside the JSON (`held`), never as a tag in it.
+ *   Every other part is a *leaf*, written when the build runs its codec (constant-leaves.ts): a
+ *   declared codec (a primitive's, a `Duration`'s, one a module declares), or a field's own
+ *   (`@JsonBigInt`). A test holds the walk to the encoder: a function-free constant's JSON is
+ *   exactly what its codec writes.
+ * - **Types stay as written**, as every key the interface persists spells them and as a codec is
+ *   chosen by them; only the leaves' program lays one out, for the register a leaf is read into.
  * - **A function's key** is its start's (§17.3): the instance a named top-level or static function
  *   is referenced at, its type arguments included, or the lambda a top-level constant holds. A
  *   lambda anywhere else, or a function no host may start, has none, which the export refuses at
@@ -70,12 +73,6 @@ interface ExportedPart {
   readonly path: DataPath;
 }
 
-/** A part an `any` type holds: where it is written, and the type of the value it holds. */
-export interface HeldPart {
-  readonly pointer: string;
-  readonly type: Type;
-}
-
 /** A part of a value the export can't write, and why. */
 export interface ExportProblem {
   readonly path: DataPath;
@@ -87,8 +84,8 @@ export interface ExportedValue {
   readonly json: ExportedJson;
   /** Every part written, the root's first. */
   readonly parts: readonly ExportedPart[];
-  /** Every part an `any` type holds, whose static type doesn't say what it is. */
-  readonly held: readonly HeldPart[];
+  /** The type of each part an `any` type holds, by its pointer: its static type doesn't say. */
+  readonly held: Readonly<Record<string, Type>>;
   readonly problems: readonly ExportProblem[];
   /** The functions it names, each a start its keys need listed. */
   readonly functions: readonly StartTarget[];
@@ -135,7 +132,7 @@ export function leavesIn(json: ExportedJson): readonly ConstantLeaf[] {
 /** One value's walk (the banner). */
 class Walk {
   readonly parts: ExportedPart[] = [];
-  readonly held: HeldPart[] = [];
+  readonly held: Record<string, Type> = {};
   readonly problems: ExportProblem[] = [];
   readonly functions: StartTarget[] = [];
   readonly #lowering: Lowering;
@@ -160,7 +157,7 @@ class Walk {
           ? { kind: 'null' }
           : this.part(form.value, form.member, at);
       case 'any':
-        this.held.push({ pointer: at.pointer, type: form.member });
+        this.held[at.pointer] = form.member;
         return this.part(form.value, form.member, at);
       case 'struct':
       case 'variant':

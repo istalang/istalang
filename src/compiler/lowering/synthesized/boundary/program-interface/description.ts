@@ -168,7 +168,7 @@ function exportedConstant(lowering: Lowering, declaration: ConstantDeclaration) 
       locations: Object.fromEntries(
         value.parts.map(({ pointer, path }) => [pointer, locate(path)]),
       ),
-      held: Object.fromEntries(value.held.map((part) => [part.pointer, part.type])),
+      held: value.held,
     } satisfies ExportedConstant<WalkedValue, Type>,
     functions: [...value.functions, ...annotated.functions],
     problems: [...located(value.problems, locate), ...annotated.problems],
