@@ -11,19 +11,28 @@
  *   them once, so any set of cases in one context is one module.
  * - A context a case can't go into says so (`fits`), as a `T?` taking an optional case, whose
  *   `none` it can't tell from its own.
+ * - Every value of the engine is `Typed`: a case adds its expression and outcome, a kind
+ *   (holding.ts) how it is made and read back, and an equivalence set (equivalences.ts) is a case
+ *   spelled several ways, each member a case its set holds as written (`heldAsIs`).
  */
 
-import type { GeneratedRun, Mark, RunBody } from './generated.ts';
+import { type GeneratedRun, type Mark, type RunBody, runName } from './generated.ts';
 
-/** A typed expression, and its value as a run's outcome shows it (JSON text). */
-export interface Case {
-  readonly name: string;
+/** What every value of the engine states of its type. */
+export interface Typed {
+  /** As source writes it. */
   readonly type: string;
-  readonly value: string;
-  readonly outcome: string;
+  /** What its expression needs declared, one line each, a declaration's own lines indented. */
   readonly declarations?: readonly string[];
   /** Whether its type holds `none`. */
-  readonly optional?: boolean;
+  readonly optional?: true;
+}
+
+/** A typed expression, and its value as a run's outcome shows it (JSON text). */
+export interface Case extends Typed {
+  readonly name: string;
+  readonly value: string;
+  readonly outcome: string;
 }
 
 /** A template with a hole an expression goes into. */
@@ -55,7 +64,7 @@ export function contextRuns(
       .map((each): GeneratedRun => {
         const { body, declarations = [], modules = {} } = context.holding(each);
         return {
-          name: `${context.name} · ${each.name}`,
+          name: runName(context.name, each.name),
           declarations: [
             ...(each.declarations ?? []),
             ...(context.declarations ?? []),
@@ -70,4 +79,9 @@ export function contextRuns(
         };
       }),
   );
+}
+
+/** The context named `name` holding a case as it is, its value the body: an equivalence set's. */
+export function heldAsIs(name: string): Context {
+  return { name, holding: ({ value }) => ({ body: [value] }) };
 }

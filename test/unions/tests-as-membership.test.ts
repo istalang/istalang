@@ -8,12 +8,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { decidedValuesOf } from '../../src/compiler/checker/check.test-kit.ts';
+import { decidedValuesOf, diagnosedMain } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
-import type { Diagnostic } from '../../src/foundation/diagnostics/diagnostic.ts';
-import type { Span } from '../../src/foundation/text/span.ts';
 import { hoverCodeAt } from '../written-types.test-kit.ts';
 
 /** The hover of the binder `name` a case of `match x` binds, after `cases` on `x: type`. */
@@ -33,14 +29,9 @@ function binderOf(
   );
 }
 
-/** What checking `lines` as `main.ista` reports, every diagnostic whole. */
-function diagnosticsOf(...lines: readonly string[]): readonly Diagnostic<Span, string>[] {
-  return diagnosedAt(stdProgramOf({ 'main.ista': lines.join('\n') }), 'main.ista').diagnostics;
-}
-
 /** Whether each 5421 `lines` reports says "always true" (`true`) or "always false" (`false`). */
 function decidedOf(...lines: readonly string[]): readonly (boolean | undefined)[] {
-  return decidedValuesOf(diagnosticsOf(...lines));
+  return decidedValuesOf(diagnosedMain(lines).diagnostics);
 }
 
 describe('exhaustiveness splits a type as the algebra does', () => {
@@ -61,18 +52,18 @@ describe('exhaustiveness splits a type as the algebra does', () => {
       '    case Circle: 1',
       '    case Square: 2',
     ];
-    expect(diagnosticsOf(...byEachShape('any(Shape)')).map(({ message }) => message)).toEqual([
-      "This 'match' doesn't handle _; add a case, or end with 'case _'.",
-    ]);
+    expect(
+      diagnosedMain(byEachShape('any(Shape)')).diagnostics.map(({ message }) => message),
+    ).toEqual(["This 'match' doesn't handle _; add a case, or end with 'case _'."]);
   });
 
   it('names a value of an open type the cases leave, as the algebra samples it', () => {
     const missing = (type: string, cases: readonly string[]) =>
-      diagnosticsOf(
+      diagnosedMain([
         `fn f(x: ${type}) -> Int:`,
         '  match x:',
         ...cases.map((each) => `    ${each}: 1`),
-      ).map(({ message }) => message);
+      ]).diagnostics.map(({ message }) => message);
     expect(missing('Int', ['case 0', 'case 1'])).toEqual([
       "This 'match' doesn't handle 2; add a case, or end with 'case _'.",
     ]);
@@ -131,13 +122,13 @@ describe('a case that cannot run is reported once, by its one owner (design 7)',
 
 describe('a pattern selecting several members of a union', () => {
   it('tells a tuple pattern to name its member through an alias (B146)', () => {
-    const several = diagnosticsOf(
+    const several = diagnosedMain([
       'type Pair = (Int, String)',
       'fn f(x: Pair | (Int, Bool)) -> Int:',
       '  match x:',
       '    case (n, s): n',
       '    case _: 0',
-    ).find(({ code }) => code === checkerDiagnostics.severalMembers.code);
+    ]).diagnostics.find(({ code }) => code === checkerDiagnostics.severalMembers.code);
     expect(several?.message).toContain("as in 'case Pair as p'");
   });
 });

@@ -3,7 +3,7 @@ import { stdProgramOf } from '../../binder/bind.test-kit.ts';
 import { idOf } from '../../program/program.test-kit.ts';
 import type { MemberAccess } from '../../syntax/expressions/access/index.ts';
 import { nodesUnder } from '../../syntax/tree/traversal.ts';
-import { checkedApart, errorCodesOf } from '../check.test-kit.ts';
+import { checkedApart, codesOf } from '../check.test-kit.ts';
 import { intType, stringType } from '../types/type/primitives.ts';
 import { tupleType } from '../types/type/tuples.ts';
 
@@ -46,7 +46,7 @@ describe('accessibleMembersOf', () => {
       'struct Point { x: Int, y: Int }\nfn f<T: Point?>(t: T) -> Int:\n  if t is none: 0 else: t.x\n',
     ],
   ])('lists every field a read checks through %s', (_, text) => {
-    expect(errorCodesOf(text)).toEqual([]);
+    expect(codesOf(text, 'errors')).toEqual([]);
     const reads = membersAtEveryAccess(text);
     expect(reads).not.toEqual([]);
     for (const { access, members } of reads) {
@@ -77,7 +77,7 @@ describe('accessibleMembersOf', () => {
   ] as const)(
     'lists %s of Decimal through a constant of exact digits, as its read takes it',
     (_, text, kind) => {
-      expect(errorCodesOf(text)).toEqual([]);
+      expect(codesOf(text, 'errors')).toEqual([]);
       const reads = membersAtEveryAccess(text);
       const listed = reads.map(({ access, members }) =>
         members[kind].some(({ name }) => name === access.member.text),

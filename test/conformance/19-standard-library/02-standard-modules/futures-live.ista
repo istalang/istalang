@@ -2,8 +2,9 @@
 # The futures combinators in live code (§19.2 `futures`): written once over the kind, each takes the
 # live kind where its futures are live. Live timers order what arrives, so no scenario needs a slot,
 # which is ista data. main runs each scenario and gives the names of those that got other than they
-# expect. Their panics: futures-live-panic-*.ista. A run's clock is manual, so the retry's
-# attempts fall exactly on its backoff's schedule.
+# expect. Their panics: futures-live-panic-*.ista. The retry's exact schedule is the std suite's,
+# on a fake clock (src/stdlib/futures/retry.test.ista); here each wait is at least its backoff,
+# which holds on any clock, the real one under load included.
 import * as futures from '/std/futures'
 import * as time from '/std/time'
 
@@ -62,7 +63,8 @@ live async fn retrySucceedingThirdTime() -> Bool:
   }
   const started = time.now().value
   const result = await futures.retry(backoff: 1s, attempt: attempt)
-  same(result, Ok(3)) and [for at in attempts->value: at - started] == [0, 1000, 3000]
+  const at = attempts->value
+  same(result, Ok(3)) and at[0] >= started and at[1] - at[0] >= 1000 and at[2] - at[1] >= 2000
 live async fn retryFailingTwice() -> Bool:
   const attempts = new Shared<Int>{value: 0}
   const attempt = fn() -> Outcome: { attempts->value += 1; Err("attempt " + attempts->value) }

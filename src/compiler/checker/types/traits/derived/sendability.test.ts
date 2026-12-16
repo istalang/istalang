@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { lines } from '../../../../parser/parse.test-kit.ts';
+import { blockUnder, lines } from '../../../../parser/parse.test-kit.ts';
 import { checkedMain } from '../../../lookup/lookup.test-kit.ts';
 import { typeText } from '../../text/type-text.ts';
 
@@ -33,9 +33,7 @@ const declarations = lines(
 
 /** `body`, lines of the body of `fn main` of `signature`, after the declarations. */
 function inMain(body: readonly string[], signature = '()', prefix = ''): string {
-  return [declarations, `${prefix}fn main${signature}:`, ...body.map((line) => `  ${line}`)].join(
-    '\n',
-  );
+  return [declarations, blockUnder(`${prefix}fn main${signature}:`, body.join('\n'))].join('\n');
 }
 
 /** The type `bump`, a local function `body` declares, is inferred to have. */
