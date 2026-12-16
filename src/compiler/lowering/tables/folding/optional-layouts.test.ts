@@ -7,10 +7,10 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
+import { definitionOf, mainGives, programRunning } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
-import { definitionOf, entriesNamed, sharedEntries } from './folding.test-kit.ts';
+import { entriesNamed, sharedEntries } from './folding.test-kit.ts';
 
 /** Generics that match a `T?`, widen into one and nest one, called through typed parameters. */
 const declarations = lines(
@@ -35,9 +35,9 @@ const body = [
 
 describe('folding across optional layouts', () => {
   it('shares one entry among instances whose T? or T?? has 2 or 3 members', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
-    const definition = definitionOf('Array<String>', body, declarations);
+    const definition = definitionOf(programRunning('Array<String>', body, declarations));
     const shared = sharedEntries(definition);
     for (const generic of ['orElse', 'widened', 'rewrap']) {
       const named = entriesNamed(definition, `/pkg/main.${generic}<`);

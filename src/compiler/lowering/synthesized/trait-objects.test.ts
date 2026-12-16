@@ -9,9 +9,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { definitionOf, programRunning } from '../../../../test/main-runs.test-kit.ts';
 import type { Definition } from '../../../definition/tables/index.ts';
-import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { compiledDefinition } from '../../compile.test-kit.ts';
 
 const named = [
   'trait Named:',
@@ -22,8 +21,9 @@ const named = [
   'fn name(self: Sms) -> String: self.number',
 ];
 
-function compiled(lines: readonly string[]): Definition {
-  return compiledDefinition(stdProgramOf({ main: [...named, ...lines].join('\n') }), 'main');
+/** The Definition of a program whose `_main` runs `body` beside `named` and `declarations`. */
+function compiled(body: readonly string[], ...declarations: string[]): Definition {
+  return definitionOf(programRunning(undefined, body.join('\n'), ...named, ...declarations));
 }
 
 /** The variants of the enum entry named `name`. */
@@ -42,13 +42,14 @@ function switchTargets(definition: Definition, name: string): number | undefined
 
 describe('lowering trait objects', () => {
   it('gives an any type a variant per type converted into it, and dispatches over every one', () => {
-    const definition = compiled([
+    const definition = compiled(
+      [
+        'const email: any(Named) = Email{to: "a"}',
+        'const sms: any(Named) = late()',
+        '(email.name(), sms.name())',
+      ],
       'fn late() -> any(Named & Sendable): Sms{number: "1"}',
-      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-      '  const email: any(Named) = Email{to: "a"}',
-      '  const sms: any(Named) = late()',
-      '  (email.name(), sms.name())',
-    ]);
+    );
     expect(variantsOf(definition, 'any{/pkg/main.Named<>}')).toEqual([
       '#/pkg/main.Email<>',
       '#/pkg/main.Sms<>',
@@ -58,10 +59,9 @@ describe('lowering trait objects', () => {
 
   it("dispatches a call on a union over the union's members, and converts it member by member", () => {
     const definition = compiled([
-      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-      '  const contact = Sms{number: "1"} as Email | Sms',
-      '  const named: any(Named) = contact',
-      '  (contact.name(), named.name())',
+      'const contact = Sms{number: "1"} as Email | Sms',
+      'const named: any(Named) = contact',
+      '(contact.name(), named.name())',
     ]);
     expect(switchTargets(definition, '|<#/pkg/main.Email<>,#/pkg/main.Sms<>>.name')).toBe(2);
     expect(variantsOf(definition, 'any{/pkg/main.Named<>}')).toEqual([

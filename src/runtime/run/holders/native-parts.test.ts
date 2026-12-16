@@ -1,35 +1,20 @@
 /**
  * What natives give back of their arguments (proposal 25B, rule 3; K5): a part of an array, a
- * rest of a pattern, a map's entry or value, a popped or removed element, and what a std fn made
+ * map's entry or value, a popped or removed element, and what a std fn made
  * of them. Each case changes such a result, and what it came from, and must show what value
- * semantics gives (§7.2) in every way a run goes: writing in place where one holder is counted,
- * auditing every count at each commit, copying on every write, and crashing at every await.
+ * semantics gives (§7.2) in every way it must (`valueSemanticsWays`, test/golden/pipeline/). A
+ * pattern's rest is a conformance suite's (07-variables-and-references/02-value-semantics-and-
+ * handles/rest-clones.test.ista).
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
-import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { decodeJson } from '../../../definition/formats/codec.ts';
-import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
+import { valueSemanticsWays } from '../../../../test/golden/pipeline/index.ts';
+import { programGives, programRunning } from '../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 
 /** A case: the `ista` function body returning an `Array<Int>`, and what it must give. */
 const cases: readonly { readonly name: string; readonly body: string; readonly gives: number[] }[] =
   [
-    {
-      name: 'a pattern rest and its head',
-      body: `
-  let xs = [[1], [2], [3]]
-  let out: Array<Int> = []
-  if xs is [head, ...tail]:
-    let a = clone(head)
-    let rest = clone(tail)
-    rest[0].push(9)
-    a.push(8)
-    xs[1].push(7)
-    out = [...a, -1, ...rest[0], -1, ...rest[1], -1, ...xs[0], -1, ...xs[1], -1, ...xs[2]]
-  out`,
-      gives: [1, 8, -1, 2, 9, -1, 3, -1, 1, -1, 2, 7, -1, 3],
-    },
     {
       name: 'an element read and changed, then its array',
       body: `
@@ -188,9 +173,10 @@ function committing(body: string): string {
     .join('\n');
 }
 
-const text = `import * as runtime from '/std/runtime'
-
-const grid: Array<Array<Int>> = [[1], [2]]
+const text = programRunning(
+  'Array<Array<Int>>',
+  `[${cases.map((_, at) => `case${at}()`).join(', ')}, ${cases.map((_, at) => `await committed${at}()`).join(', ')}]`,
+  `const grid: Array<Array<Int>> = [[1], [2]]
 
 fn bumped(xs: Array<Int> = [1]) -> Int:
   let ys = clone(xs)
@@ -200,29 +186,26 @@ fn bumped(xs: Array<Int> = [1]) -> Int:
 fn grow(xs: &Array<Int>): xs.push(7)
 
 ${cases.map(({ body }, at) => `fn case${at}() -> Array<Int>:${body}\n`).join('\n')}
-${cases.map(({ body }, at) => `ista async fn committed${at}() -> Array<Int>:${committing(body)}\n`).join('\n')}
-live async fn main() -> Array<Array<Int>>:
-  await runtime.run(runtime.id()) _main()
+${cases.map(({ body }, at) => `ista async fn committed${at}() -> Array<Int>:${committing(body)}\n`).join('\n')}`,
+);
 
-ista async fn _main() -> Array<Array<Int>>:
-  [${cases.map((_, at) => `case${at}()`).join(', ')}, ${cases.map((_, at) => `await committed${at}()`).join(', ')}]
-`;
-
+/**
+ * The ways value semantics must hold in, counts audited without checking each copy for its `clone`:
+ * a part a native gives back loses the clone its sharer came from (B903).
+ */
 const ways = {
-  counted: { holderTestMode: { audits: true }, crash: false },
-  'copying every write': { holderTestMode: { copiesEveryWrite: true }, crash: false },
-  'crashing at every await': { holderTestMode: { audits: true }, crash: true },
+  ...valueSemanticsWays,
+  counted: { observing: { holderTestMode: { audits: true } } },
+  crashingEveryAwait: {
+    start: { crashEveryAwait: true },
+    observing: { holderTestMode: { audits: true } },
+  },
 };
 
 describe('what natives give back of their arguments', () => {
-  for (const [way, { holderTestMode, crash }] of Object.entries(ways)) {
-    it(`reads as value semantics say, run ${way}`, { timeout: slowTestTimeout }, async () => {
-      const state = await startToEnd(
-        testRuntime({ holderTestMode }),
-        compiledEncoded(text),
-        crash ? { crashEveryAwait: true } : {},
-      );
-      expect(state.kind === 'finished' ? decodeJson(String(state.outcome)) : state).toEqual(
+  for (const [name, way] of Object.entries(ways)) {
+    it(`reads as value semantics say, run ${name}`, { timeout: longTestTimeout }, async () => {
+      expect(await programGives(text, {}, way)).toEqual(
         [...cases, ...cases].map(({ gives }) => gives),
       );
     });

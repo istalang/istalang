@@ -9,10 +9,11 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reported } from '../../src/compiler/checker/check.test-kit.ts';
+import { codesOf, reported } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { slowTestTimeout } from '../timeouts.ts';
-import { hoverCodeAt, runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { longTestTimeout } from '../timeouts.ts';
+import { hoverCodeAt } from '../written-types.test-kit.ts';
 
 const matchDecls = [
   'type Status = "draft" | "sent" | "failed"',
@@ -116,7 +117,7 @@ describe('fast-check properties: union exhaustiveness and collapse (note 12)', (
           '  match x:',
           completeCases,
         ].join('\n');
-        expect(reported(completeSource).codes).toEqual([]);
+        expect(codesOf(completeSource)).toEqual([]);
 
         const dropped = dropIndex % members.length;
         const target = members[dropped];
@@ -137,7 +138,7 @@ describe('fast-check properties: union exhaustiveness and collapse (note 12)', (
         const incompleteCodes =
           incompleteCases.length === 0
             ? [checkerDiagnostics.nonExhaustiveMatch.code]
-            : reported(incompleteSource).codes;
+            : codesOf(incompleteSource);
         expect(incompleteCodes).toContain(checkerDiagnostics.nonExhaustiveMatch.code);
       }),
       { numRuns: 35 },
@@ -145,7 +146,7 @@ describe('fast-check properties: union exhaustiveness and collapse (note 12)', (
   });
 
   it('keeps the first matching arm when a union collapses after substitution, without unreachable warnings', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const concreteTypes = fc.constantFrom(
       { type: 'Int', value: '7', tag: 'int' },
@@ -183,10 +184,10 @@ describe('fast-check properties: union exhaustiveness and collapse (note 12)', (
         expect(diag.codes).not.toContain(checkerDiagnostics.unreachableCase.code);
         expect(diag.codes).toEqual([]);
         expect(
-          await runMain(
+          await mainGives(
             'String',
             `collapsed<${type}>(${value}) + ":" + boxed<${type}>(Box{value: ${value}})`,
-            decls,
+            ...decls,
           ),
         ).toBe(`matched:${tag}:first:${tag}`);
       }),

@@ -17,8 +17,8 @@
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { validationIssues } from '../../../src/definition/validation/index.ts';
-import { compiledAt, observeCompiled } from '../../golden/pipeline/index.ts';
-import { slowTestTimeout } from '../../timeouts.ts';
+import { compiledAt, observeCompiled, valueSemanticsWays } from '../../golden/pipeline/index.ts';
+import { longTestTimeout } from '../../timeouts.ts';
 import { conformanceDirectory } from '../harness/tree.ts';
 import { densePrograms } from './dense.ts';
 import { sampleSeed } from './generators.ts';
@@ -26,7 +26,7 @@ import { sampleSeed } from './generators.ts';
 const draws = 60;
 
 it('checks and compiles every dense program, which runs as value semantics says in every mode', {
-  timeout: slowTestTimeout * 3,
+  timeout: longTestTimeout * 3,
 }, async () => {
   await fc.assert(
     fc.asyncProperty(densePrograms(), async ({ text, outcome }) => {
@@ -38,26 +38,13 @@ it('checks and compiles every dense program, which runs as value semantics says 
       }
       const { definition } = compiled;
       expect(validationIssues(definition)).toEqual([]);
-      const audited = await observeCompiled(
-        definition,
-        run,
-        {},
-        {
-          holderTestMode: { audits: true, checksCopyCauses: true },
-        },
-      );
-      expect(audited.ending).toEqual({ outcome });
-      const copying = await observeCompiled(
-        definition,
-        run,
-        {},
-        {
-          holderTestMode: { copiesEveryWrite: true },
-        },
-      );
-      expect(copying).toEqual(audited);
-      const crashing = await observeCompiled(definition, run, { crashEveryAwait: true });
-      expect(crashing).toEqual(audited);
+      const { counted, ...others } = valueSemanticsWays;
+      const shown = await observeCompiled(definition, run, counted.start, counted.observing);
+      expect(shown.ending).toEqual({ outcome });
+      for (const way of Object.values(others)) {
+        // biome-ignore lint/performance/noAwaitInLoops: each way runs the Definition alone.
+        expect(await observeCompiled(definition, run, way.start, way.observing)).toEqual(shown);
+      }
     }),
     { numRuns: draws, seed: sampleSeed },
   );

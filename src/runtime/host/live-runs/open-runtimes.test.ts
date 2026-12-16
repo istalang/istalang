@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime.test-kit.ts';
@@ -17,7 +18,7 @@ import type { HostExterns } from '../boundary/host-natives.ts';
 const resuming = compiledEncoded(
   lines(
     "import * as time from '/std/time'",
-    "import * as runtime from '/std/runtime'",
+    runtimeImport,
     'extern fn phase() -> Int',
     'extern fn note(text: String)',
     'ista async fn later():',

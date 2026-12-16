@@ -5,6 +5,7 @@
  */
 
 import { expect, it } from 'vitest';
+import { runtimeImport } from '../../../../../test/main-runs.test-kit.ts';
 import {
   reportedNothing,
   reportedOnce,
@@ -13,7 +14,7 @@ import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
-const declarations = `import * as runtime from '/std/runtime'
+const declarations = `${runtimeImport}
 struct Title { text: String }
 @Title{text: "Approver"}
 extern approver: String

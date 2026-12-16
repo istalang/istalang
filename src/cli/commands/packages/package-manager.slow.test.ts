@@ -20,7 +20,7 @@ import {
 } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { tempProject } from '../../../project/project.test-kit.ts';
 import { ista } from '../../cli.test-kit.ts';
 import { testRepository } from './vendoring/git.test-kit.ts';
@@ -69,7 +69,7 @@ function vendored(root: string): readonly string[] {
     .sort();
 }
 
-describe('ista add', { timeout: slowTestTimeout }, () => {
+describe('ista add', { timeout: longTestTimeout }, () => {
   it('pins the latest semver tag when no ref is given, and writes it to the manifest', async () => {
     const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
     forms.tag('v1.4.0');
@@ -169,7 +169,7 @@ describe('ista add', { timeout: slowTestTimeout }, () => {
   });
 });
 
-describe('ista update and vendor', { timeout: slowTestTimeout }, () => {
+describe('ista update and vendor', { timeout: longTestTimeout }, () => {
   it('reports a link the graph refuses at its file and line', async () => {
     const router = testRepository(packageFiles('github.com/owner/router', '1.0.0'));
     const root = tempProject({
@@ -250,7 +250,7 @@ describe('ista update and vendor', { timeout: slowTestTimeout }, () => {
   });
 });
 
-describe('ista remove', { timeout: slowTestTimeout }, () => {
+describe('ista remove', { timeout: longTestTimeout }, () => {
   it('unlinks a mount and prunes its folder', async () => {
     const forms = testRepository(packageFiles('github.com/owner/forms', '1.0.0'));
     const root = app();
@@ -261,7 +261,7 @@ describe('ista remove', { timeout: slowTestTimeout }, () => {
   });
 });
 
-describe('ista verify', { timeout: slowTestTimeout }, () => {
+describe('ista verify', { timeout: longTestTimeout }, () => {
   it('passes a fresh vendor/, and catches a one-byte edit and a version the lock misstates', async () => {
     const forms = testRepository(packageFiles('github.com/owner/forms', '1.0.0'));
     const root = app();
@@ -282,7 +282,7 @@ describe('ista verify', { timeout: slowTestTimeout }, () => {
   });
 });
 
-describe('ista update scope', { timeout: slowTestTimeout }, () => {
+describe('ista update scope', { timeout: longTestTimeout }, () => {
   it('moves the named mount only, then every mount without one', async () => {
     const forms = testRepository(packageFiles('github.com/owner/forms', '1.0.0'));
     const other = testRepository(packageFiles('github.com/owner/other', '1.0.0'));
@@ -314,7 +314,7 @@ describe('ista update scope', { timeout: slowTestTimeout }, () => {
   });
 });
 
-describe('ista verify agreement with the manifest', { timeout: slowTestTimeout }, () => {
+describe('ista verify agreement with the manifest', { timeout: longTestTimeout }, () => {
   it('catches a lock version the vendored manifest contradicts, even in a renamed folder', async () => {
     const forms = testRepository(packageFiles('github.com/owner/forms', '1.0.0'));
     const root = app();
@@ -351,7 +351,7 @@ describe('ista verify agreement with the manifest', { timeout: slowTestTimeout }
   });
 });
 
-describe('ista remove with sharing', { timeout: slowTestTimeout }, () => {
+describe('ista remove with sharing', { timeout: longTestTimeout }, () => {
   it('drops the symlinks to the removed mount and prunes what only it reached', async () => {
     const forms = testRepository(packageFiles('github.com/owner/forms', '1.4.0'));
     forms.tag('v1.4.0');

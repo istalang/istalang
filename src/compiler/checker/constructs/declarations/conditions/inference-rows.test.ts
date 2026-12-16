@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { codesOf, spansOf } from './conditions.test-kit.ts';
+import { codesBeside, spansOf } from './conditions.test-kit.ts';
 
 const { literalSettledOnBound, typeMismatch } = checkerDiagnostics;
 
@@ -44,7 +44,7 @@ const inG = (body: readonly string[]) => [
 
 /** The codes `body`, the body of a function `g`, reports beside the declarations above. */
 function codesIn(...body: readonly string[]): readonly number[] {
-  return codesOf(...inG(body));
+  return codesBeside(...inG(body));
 }
 
 /** The text of each span `body`, the body of a function `g`, reports, in order. */

@@ -15,7 +15,7 @@ import namesMain from '../../../test/conformance/13-modules-and-packages/01-modu
 import { sampledByChapter } from '../../../test/conformance/harness/sample.ts';
 import { runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { sliceOf } from '../../../test/slices.ts';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { sampledEditedTexts } from '../parser/edits.test-kit.ts';
 import { ownModules } from '../program/program.test-kit.ts';
@@ -124,7 +124,7 @@ export function orderSweepSlice(file: string): void {
   describe('a checker', () => {
     describe.each(slice.of(sources))('over $name', (source) => {
       it('gives each module the diagnostics of asking in load order, whatever was asked first', {
-        timeout: slowTestTimeout,
+        timeout: longTestTimeout,
       }, () => {
         const program = source.program();
         const asked = askable(program, source.withStd);

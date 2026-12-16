@@ -23,7 +23,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
 import type { Batched, BatchUnit } from '../golden/subjects.ts';
 import { sliceOf } from '../slices.ts';
-import { slowTestTimeout } from '../timeouts.ts';
+import { longTestTimeout } from '../timeouts.ts';
 import { checks } from './checks.ts';
 import {
   batchVisitOf,
@@ -183,7 +183,7 @@ function describeSubject(
         tally.registered += 1;
       }
       // biome-ignore lint/suspicious/useExpect: each check asserts what it holds (checks/).
-      it(kind, { timeout: slowTestTimeout }, async (context) => {
+      it(kind, { timeout: longTestTimeout }, async (context) => {
         const holding = await handler(undefined, sweptFor(visiting.current as Swept, kind));
         if (typeof holding !== 'number') {
           for (const tally of counting) {

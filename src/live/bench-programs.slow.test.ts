@@ -4,7 +4,7 @@
  */
 
 import { expect, it } from 'vitest';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { reachedFromStarts } from '../definition/analysis/reached.ts';
 import {
@@ -38,7 +38,7 @@ it('the holder churn finishes with a quarter of its items, half its ints and an 
 const formAlone = () => supplierDemo(['supplierForm']);
 
 it('the supplier form shows the same view after a change, built for release alone', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, async () => {
   const debug = await startedForm(await builtProgram(builtModule(supplierDemo())));
   const release = await startedForm(await builtProgram(releaseModule(formAlone())));
@@ -48,7 +48,7 @@ it('the supplier form shows the same view after a change, built for release alon
 });
 
 it('the supplier form built alone has its start alone and only what it reaches', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, () => {
   const alone = formAlone();
   expect(alone.starts.map(({ key }) => key)).toEqual([supplierForm]);
@@ -56,7 +56,7 @@ it('the supplier form built alone has its start alone and only what it reaches',
 });
 
 it('the supplier form delivers some of the entries every start together reaches', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, async () => {
   const definition = supplierDemo();
   const { functions, starts } = definition;

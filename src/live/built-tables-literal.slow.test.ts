@@ -6,7 +6,7 @@
  */
 
 import { expect, it } from 'vitest';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { endedAs } from './built-program.test-kit.ts';
@@ -37,7 +37,7 @@ it.each([
 ])(
   'runs, and gives its awkward text back, from a %s build',
   {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   },
   async (_build, text) => {
     // `main` returns a String holding JSON, which the run's text encodes once more.

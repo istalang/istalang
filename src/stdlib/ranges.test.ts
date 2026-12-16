@@ -6,6 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { programRunning } from '../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { Panic } from '../runtime/natives/panic.ts';
 import { startToEnd, testRuntime } from '../runtime/runtime.test-kit.ts';
@@ -79,13 +80,12 @@ describe('a range', () => {
 
 it('crosses to the host as its written bounds, and comes back the same range', async () => {
   const program = compiledEncoded(
-    [
-      "import * as runtime from '/std/runtime'",
+    programRunning(
+      'Bool',
+      'echo(throughLast) == throughLast',
       'extern fn echo(value: Range) -> Range',
       'const throughLast = 0..=-1',
-      'live async fn main() -> Bool: await runtime.run(runtime.id()) _main()',
-      'ista async fn _main() -> Bool: echo(throughLast) == throughLast',
-    ].join('\n'),
+    ),
   );
   const seen: unknown[] = [];
   const externs = {

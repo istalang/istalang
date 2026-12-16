@@ -10,7 +10,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { joinedCalls, runMain } from '../../test/written-types.test-kit.ts';
+import { mainGives } from '../../test/main-runs.test-kit.ts';
+import { joinedCalls } from '../../test/written-types.test-kit.ts';
 import { reported } from './checker/check.test-kit.ts';
 
 interface Shape {
@@ -160,7 +161,7 @@ async function shownBy(
     running.length === 0
       ? []
       : String(
-          await runMain('String', [...before, joinedCalls(running)].join('\n  '), declarations),
+          await mainGives('String', [...before, joinedCalls(running)].join('\n'), ...declarations),
         ).split('|');
   return compiles.map((compiled) => (compiled ? (shown.shift() ?? 'missing') : 'refused'));
 }

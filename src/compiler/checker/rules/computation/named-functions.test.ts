@@ -5,17 +5,9 @@
  */
 
 import { expect, it } from 'vitest';
+import { programGives } from '../../../../../test/main-runs.test-kit.ts';
 import { reportedNothing } from '../../../../foundation/diagnostics/diagnostic.test-kit.ts';
-import { startToEnd, testRuntime } from '../../../../runtime/runtime.test-kit.ts';
-import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { reported } from '../../check.test-kit.ts';
-
-/** How `main` ran to its end. */
-function ended(main: string) {
-  return startToEnd(testRuntime(), compiledEncoded(main));
-}
-
-const ranTrue = { kind: 'finished', outcome: 'true' };
 
 it('computes named functions in constants and annotations, equal to those a body names', async () => {
   const main = `struct Wire { run: fn(Int) -> Int }
@@ -34,7 +26,7 @@ live async fn main() -> Bool:
   const generics = generic(inc, 1) == 3
   calls and generics and wired.run == inc and direct == wired.run and wired.run != statics.run`;
   expect(reported(main)).toEqual(reportedNothing);
-  expect(await ended(main)).toEqual(ranTrue);
+  expect(await programGives(main)).toBe(true);
 });
 
 it('computes a variant as its enum function', async () => {
@@ -44,7 +36,7 @@ live async fn main() -> Bool:
   match make(3):
     case Circle(r): r == 3
     case _: false`;
-  expect(await ended(main)).toEqual(ranTrue);
+  expect(await programGives(main)).toBe(true);
 });
 
 it('converts a constant function to the function type it is expected as', async () => {
@@ -57,5 +49,5 @@ const wider: fn(Int) -> Int? = inc
 live async fn main() -> Bool:
   await plain(4) == 4 and await named.run(1) == 2 and wider(1) == 2`;
   expect(reported(main)).toEqual(reportedNothing);
-  expect(await ended(main)).toEqual(ranTrue);
+  expect(await programGives(main)).toBe(true);
 });

@@ -8,6 +8,7 @@
  * of programs would win back. A program compiled to text is compiled once per test file.
  */
 
+import { definitionOf } from '../../test/main-runs.test-kit.ts';
 import {
   type EncodedDefinition,
   encodeDefinition,
@@ -21,7 +22,7 @@ import { bindProgram } from './binder/bind.ts';
 import { checkProgram } from './checker/check.ts';
 import { isCycle } from './checker/rules/lifetimes/lifetimes.test-kit.ts';
 import { typeKeys } from './checker/types/identity/type-keys.ts';
-import { compileProgram, diagnose, type ModuleDiagnostics, mainOf } from './compile.ts';
+import { diagnose, type ModuleDiagnostics, mainOf } from './compile.ts';
 import { lower } from './lowering/lower.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ModuleId } from './program/module-ids.ts';
@@ -59,18 +60,6 @@ function filesKey(files: Files): string {
   return JSON.stringify(Object.entries(files).sort());
 }
 
-/** The Definition of `program` run from module `entry`; throws, listing every diagnostic, when it doesn't compile. */
-export function compiledDefinition(program: Program, entry: string): Definition {
-  const compilation = compileProgram(program, idOf(entry));
-  if (compilation.kind !== 'compiled') {
-    const messages = [...diagnose(program).values()].flatMap(({ diagnostics }) =>
-      diagnostics.map((diagnostic) => `${diagnostic.code} ${diagnostic.message}`),
-    );
-    throw new Error(`${entry} doesn't compile (${compilation.kind}): ${messages.join('; ')}`);
-  }
-  return compilation.definition;
-}
-
 const compiledPrograms = new Map<string, EncodedDefinition>();
 
 /** `definition`, the compiler's, encoded as a deploy takes it, once validation holds it to its rules. */
@@ -98,23 +87,13 @@ export function encodedDespiteCycles(main: string): EncodedDefinition {
   return validEncoded(optimize(lower(checker, entry)));
 }
 
-const mainDefinitions = new Map<string, Definition>();
-
 /**
- * The Definition of the program rooted at `main`, beside `others`, with every std module, compiled
- * once per test file.
+ * The encoded Definition of the program rooted at `main`, beside `others`, with every std module, as
+ * a host deploys it: compiled through the batched primitive, once per test file.
  */
-export function mainDefinition(main: string, others: Files = {}): Definition {
-  const files = { main, ...others };
-  return memo(mainDefinitions, filesKey(files), () =>
-    compiledDefinition(stdProgramOf(files), 'main'),
-  );
-}
-
-/** The encoded Definition of the program rooted at `main`, beside `others`, with every std module. */
 export function compiledEncoded(main: string, others: Files = {}): EncodedDefinition {
   return memo(compiledPrograms, filesKey({ main, ...others }), () =>
-    validEncoded(mainDefinition(main, others)),
+    validEncoded(definitionOf(main, others)),
   );
 }
 

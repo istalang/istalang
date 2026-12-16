@@ -143,14 +143,21 @@ export function withMarkers(text: string, reported: readonly Marked[]): string {
       if (markers.length > 0 && markers.every(({ spec }) => !spec)) {
         return [];
       }
+      // One marker per line (design §1), the nth below the line it names reaching up n lines.
       const added = reported
         .filter((marked) => marked.line === index)
-        .map((marked) => `#~^ ${markerText(marked)}`);
+        .map((marked, at) => `#~${'^'.repeat(at + 1)} ${markerText(marked)}`);
       if (added.length === 0) {
         return [line + ending];
       }
       const indent = leadingBlanks.exec(line)?.[0] ?? '';
-      return [line + (ending || firstBreak || '\n'), indent + added.join(' ') + ending];
+      const lineBreak = ending || firstBreak || '\n';
+      return [
+        line + lineBreak,
+        ...added.map(
+          (marker, at) => indent + marker + (at === added.length - 1 ? ending : lineBreak),
+        ),
+      ];
     })
     .join('');
 }

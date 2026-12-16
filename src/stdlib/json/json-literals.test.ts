@@ -6,9 +6,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { mainGives } from '../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import { mainGives } from '../prelude/prelude.test-kit.ts';
 
 const jsonImports = lines(
   "import * as json from '/std/json'",
@@ -70,7 +70,7 @@ describe('property: Json literals of generated nesting equal json.parse<Json> of
   })).pair;
 
   it('evaluates every generated Json literal to the same value as json.parse<Json> of its JSON text', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(jsonPairs, async ({ istaLiteral, jsonText }) => {

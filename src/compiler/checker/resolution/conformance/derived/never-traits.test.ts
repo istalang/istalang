@@ -8,15 +8,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { reported } from '../../../check.test-kit.ts';
+import { codesOf } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 
 const { notConforming } = checkerDiagnostics;
-
-/** The codes `source` reports. */
-function codesOf(source: string): readonly number[] {
-  return reported(source).codes;
-}
 
 /** A program calling `generic`, a function constrained by `trait`, with a value of `Array<Never>`. */
 function givenNever(trait: string, generic: string): string {

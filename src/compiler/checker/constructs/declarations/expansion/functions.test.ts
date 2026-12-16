@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
-import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { lineMapOf } from '../../../../../foundation/text/line-map.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../../compile.test-kit.ts';
@@ -63,7 +63,7 @@ function leadsTo(made: readonly Call[], from: number, to: number): boolean {
 
 describe('endless instantiation', () => {
   it('is reported at exactly the expanding calls on a cycle', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     fc.assert(
       fc.property(calls, (made) => {

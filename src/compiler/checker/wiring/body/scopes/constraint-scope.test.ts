@@ -6,7 +6,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
@@ -124,7 +124,7 @@ describe('records', () => {
   const isExpression = (node: SyntaxNode): node is Expression =>
     Object.hasOwn(expressionHandlers, node.kind);
 
-  it('never keep a variable, over the corpus', { timeout: slowTestTimeout }, () => {
+  it('never keep a variable, over the corpus', { timeout: longTestTimeout }, () => {
     for (const { text } of [...runPrograms, ...invalidPrograms]) {
       const program = stdProgramOf({ 'main.ista': text });
       const checker = checkProgram(program);

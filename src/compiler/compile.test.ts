@@ -66,7 +66,10 @@ describe('diagnostics, whatever order modules are asked in', () => {
   const main = "import Box from '/pkg/lib'\nfn first(box: Box<Int>) -> Int: box.first";
 
   /** The codes each module reports, by module key. */
-  function codes(program: Program, keys: readonly string[]): Record<string, readonly number[]> {
+  function codesByModule(
+    program: Program,
+    keys: readonly string[],
+  ): Record<string, readonly number[]> {
     return Object.fromEntries(
       keys.map((key) => [key, diagnosedAt(program, key).diagnostics.map(({ code }) => code)]),
     );
@@ -77,9 +80,9 @@ describe('diagnostics, whatever order modules are asked in', () => {
     programOf({ lib, main }, { roots, roles: stdRoles(), loaders: [stdlibLoader()] });
 
   it('reports a constraint where it is written, however the program was entered', () => {
-    const libFirst = codes(enteredFrom(['lib', 'main']), ['lib', 'main']);
-    const mainFirst = codes(enteredFrom(['main', 'lib']), ['main', 'lib']);
-    const libAlone = codes(enteredFrom(['lib']), ['lib']);
+    const libFirst = codesByModule(enteredFrom(['lib', 'main']), ['lib', 'main']);
+    const mainFirst = codesByModule(enteredFrom(['main', 'lib']), ['main', 'lib']);
+    const libAlone = codesByModule(enteredFrom(['lib']), ['lib']);
     expect(libFirst).toEqual(mainFirst);
     expect(libFirst.lib).toEqual(libAlone.lib);
     expect(libAlone.lib).toEqual([checkerDiagnostics.notConforming.code]);

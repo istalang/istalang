@@ -14,7 +14,7 @@ import { idOf, programOf } from '../src/compiler/program/program.test-kit.ts';
 import { stdEnvironment } from '../src/stdlib/stdlib-loader.ts';
 import { fitOf, markedIn } from './conformance/harness/stated.ts';
 import { conformanceFiles, conformanceModules, moduleKeyOf } from './conformance/harness/tree.ts';
-import { slowTestTimeout } from './timeouts.ts';
+import { longTestTimeout } from './timeouts.ts';
 
 describe('a conformance module inside the project of every module of the tree', () => {
   let project: ReadonlyMap<ModuleId, ModuleDiagnostics> = new Map();
@@ -25,7 +25,7 @@ describe('a conformance module inside the project of every module of the tree', 
         roots: Object.keys(conformanceModules),
       }),
     );
-  }, slowTestTimeout);
+  }, longTestTimeout);
 
   it.each(conformanceFiles)('$name reports what it marks', ({ name, markers }) => {
     const diagnosed = project.get(idOf(moduleKeyOf(name)));

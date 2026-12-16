@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { directFunction } from '../../../binder/function-names.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
-import { checkedApart, reported } from '../../check.test-kit.ts';
+import { checkedApart, codesOf, reported } from '../../check.test-kit.ts';
 import { checkProgram } from '../../check.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { intType, stringType } from '../../types/type/primitives.ts';
@@ -117,10 +117,10 @@ describe('coinductive struct-constraint and union-member conformance', () => {
       'trait Bad<U> { fn act(self: Self, u: U) -> Int }\nstruct Box<T> { value: T }\nfn act<T, U: Bad<Box<U>>>(self: Box<T>, u: U) -> Int: u.act(Box{value: u})\nfn main() -> Int: Box{value: 1}.act(Box{value: 2})';
     const endlessInStruct =
       'trait Show { fn show(self: Self) -> String }\nstruct Badge { label: String }\nfn show<T: Show>(self: T) -> String: "?"\nstruct Group<S: { [_]: Show }> { fields: S }\nfn main(g: Group<{ badge: Badge }>) -> Int: 0';
-    expect(reported(single).codes).toEqual([endlessConformance.code]);
-    expect(reported(mutual).codes).toEqual([endlessConformance.code]);
-    expect(reported(expanding).codes).toEqual([endlessConformance.code]);
-    expect(reported(endlessInStruct).codes).toEqual([endlessConformance.code]);
+    expect(codesOf(single)).toEqual([endlessConformance.code]);
+    expect(codesOf(mutual)).toEqual([endlessConformance.code]);
+    expect(codesOf(expanding)).toEqual([endlessConformance.code]);
+    expect(codesOf(endlessInStruct)).toEqual([endlessConformance.code]);
     fc.assert(
       fc.property(fc.constantFrom('Field<Int>', 'Int'), (extraType) => {
         const { codes } = reported(

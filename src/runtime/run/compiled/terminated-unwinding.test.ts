@@ -8,8 +8,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 
 /** The leases released once a waiting `_main` holding a `Pack` is terminated, `dispose` its body. */
@@ -26,8 +26,11 @@ async function releasedAfter(...dispose: string[]): Promise<readonly unknown[]> 
     },
   });
   const program = compiledEncoded(
-    lines(
-      "import * as runtime from '/std/runtime'",
+    programRunning(
+      'Int',
+      ['const pack = new Pack{rows: [[1]]}', 'await time.delay(1s)', 'pack->rows.length()'].join(
+        '\n',
+      ),
       "import * as time from '/std/time'",
       'extern shared struct Lease',
       'extern fn open(name: String) -> Lease',
@@ -36,11 +39,6 @@ async function releasedAfter(...dispose: string[]): Promise<readonly unknown[]> 
       'shared struct Pack { rows: Array<Array<Int>> }',
       'fn boom(): panic("boom")',
       ...dispose,
-      'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-      'ista async fn _main() -> Int:',
-      '  const pack = new Pack{rows: [[1]]}',
-      '  await time.delay(1s)',
-      '  pack->rows.length()',
     ),
   );
   await startToEnd(test, program);

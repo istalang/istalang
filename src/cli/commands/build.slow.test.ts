@@ -13,6 +13,7 @@ import { execPath } from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
 import { distRoot } from '../../../test/built-modules.test-kit.ts';
+import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
 
@@ -88,8 +89,7 @@ describe('ista build', () => {
 
   it('runs the ista code a context of the program runs, kept in memory', async () => {
     const root = project({
-      'main.ista':
-        "import * as runtime from '/std/runtime'\nlive async fn main() -> Int: await runtime.run(runtime.id()) work()\nista async fn work() -> Int: 1\n",
+      'main.ista': `${runtimeImport}\n${liveMain('Int', { call: 'work()' })}\nista async fn work() -> Int: 1\n`,
     });
     const out = output();
     expect((await ista(root, 'build', 'main.ista', '--out', out)).code).toBe(0);
@@ -98,8 +98,7 @@ describe('ista build', () => {
 
   it("opens the host's store, kept in memory", async () => {
     const root = project({
-      'main.ista':
-        "import * as runtime from '/std/runtime'\nimport Runtime from '/std/runtime'\nlive async fn main() -> Int:\n  const rt = await Runtime.open(runtime.hostStore())\n  2\n",
+      'main.ista': `${runtimeImport}\nimport Runtime from '/std/runtime'\nlive async fn main() -> Int:\n  const rt = await Runtime.open(runtime.hostStore())\n  2\n`,
     });
     const out = output();
     expect((await ista(root, 'build', 'main.ista', '--out', out)).code).toBe(0);
