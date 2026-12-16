@@ -84,7 +84,7 @@ function patternStarts(
   const { checker, module } = cursor;
   const expected = expectedTypeAt(cursor, place);
   // A type parameter's value is of a type below its bound, which says what the pattern may name.
-  const type = expected && (checker.lookup.upperBoundOf(expected) ?? expected);
+  const type = expected && (checker.lookup.openUpperBoundOf(expected) ?? expected);
   const known = type !== undefined && type.kind !== 'error';
   const members = known ? membersOf(type) : [];
   const fieldsOfVariant: FieldsOfVariant = (name) =>
