@@ -111,7 +111,7 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 
 1. Pick the section stating the rule: `test/conformance/<chapter>/<section>/`, named as `docs/spec/<chapter>/<section>.md`. The chapter's runner picks the file up, a slice file named for the chapter beside its folder, as `test/conformance/11-control-flow-and-patterns-1.test.ts`; a new chapter needs that one-line file, and a long chapter more slices.
 2. Write the rule as one of three kinds, read from what the file states:
-   - a suite, `<rule>.test.ista`, of `/std/testing` tests, for anything a test can assert: values, panics through `expectPanic`, waits;
+   - a suite, `<rule>.test.ista`, of `/std/testing` tests, for anything a test can assert: values, panics through `expectPanic`, waits; a warning its code draws is marked as in a checked module;
    - a checked module, `<rule>.ista`, for diagnostics: each error and warning marked on a line of its own below the line its span starts, `#~^ <code> \`<span text>\`` (`#~^^` two lines up, `#~v` the line below, for a line inside a template); each error in a declaration of its own so it can't cascade; none at all for a module that must check clean;
    - a whole program, `<rule>.ista` opening with `#@ outcome: <json>` or `#@ panic: <message>`, only where a suite can't state it: a panic ending the run, the run's end, a live `main`.
 3. Optional directives first: `#@ spec: §n.m` for a rule outside the folder's section, `#@ from: <peer test>` for a port, `#@ modes: -<mode> (<reason>)`.

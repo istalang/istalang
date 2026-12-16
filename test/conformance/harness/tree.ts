@@ -6,7 +6,8 @@
  * A file's kind follows from what it states, so its name says only what it covers:
  *
  * - `whole`: a program whose `#@ outcome:` or `#@ panic:` directive states how its run ends.
- * - `suite`: a `.test.ista` module holding no marker, whose tests must pass.
+ * - `suite`: a `.test.ista` module no marker of an error keeps from compiling, whose tests must
+ *   pass and whose warnings its markers name.
  * - `checked`: any other module, which must report exactly the diagnostics its markers name: none
  *   for a module that checks clean, such as a helper another file imports.
  *
@@ -17,6 +18,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isTestModulePath } from '../../../src/foundation/language/well-known/testing.ts';
+import { declaredCodes } from '../../diagnostic-catalogs.ts';
 import { type Directives, directivesOf, type Markers, markersOf, optedOutModes } from './stated.ts';
 
 const istaExtension = /\.ista$/u;
@@ -48,6 +50,11 @@ export interface RunProgram {
   readonly text: string;
   readonly stated: StatedEnding;
 }
+
+/** The codes no catalog declares an error: a module reporting only these still compiles. */
+const warningCodes = new Set(
+  declaredCodes.flatMap(({ code, severity }) => (severity === 'error' ? [] : [code])),
+);
 
 /** Every file of the tree, in path order. */
 export const conformanceFiles: readonly ConformanceFile[] = readdirSync(conformanceDirectory, {
@@ -89,7 +96,8 @@ function kindOf(name: string, directives: Directives, markers: Markers): FileKin
   if (directives.has('outcome') || directives.has('panic')) {
     return 'whole';
   }
-  return isTestModulePath(name) && markers.matched.length === 0 ? 'suite' : 'checked';
+  const refused = markers.matched.some(({ code }) => !warningCodes.has(code));
+  return isTestModulePath(name) && !refused ? 'suite' : 'checked';
 }
 
 /** Every module of the tree by its key, serving the imports of whatever loads one. */

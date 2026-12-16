@@ -300,11 +300,8 @@ function refuseGettersRequiredTwice(
     ({ name, declaration }) => (declaration === undefined ? [] : [{ name, declaration }]),
   );
   for (const [name, written] of Map.groupBy(getters, (getter) => getter.name)) {
-    // Two fields of one name are the binder's to report, as any name declared twice in a scope.
-    if (written.some(({ declaration }) => declaration.kind === 'FunctionDeclaration')) {
-      for (const { declaration } of written.slice(1)) {
-        checker.report(module, checkerDiagnostics.getterRequiredTwice(declaration.name.span, name));
-      }
+    for (const { declaration } of written.slice(1)) {
+      checker.report(module, checkerDiagnostics.getterRequiredTwice(declaration.name.span, name));
     }
   }
 }

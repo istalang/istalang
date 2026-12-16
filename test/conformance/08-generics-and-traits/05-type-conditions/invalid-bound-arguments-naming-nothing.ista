@@ -1,0 +1,36 @@
+# a type argument holding a name that names nothing meets every bound on its parameter, whatever
+# variable the bound finds there, so the name is reported once and the call nothing more (§8.1,
+# §8.5)
+
+struct Box<T> { v: T }
+trait Holds<T> { fn held(self: Self) -> T }
+
+fn nested<T: struct { a: { x: Int } | None }>(t: T) -> Int: 0
+fn nestedNothing() -> Int: nested(a)
+#~^ 4000 `a`
+
+fn wildcard<T: Box<_>>(t: T) -> Int: 0
+fn wildcardNothing() -> Int: wildcard(a)
+#~^ 4000 `a`
+
+fn within<T: Box<within Int?>>(t: T) -> Int: 0
+fn withinNothing() -> Int: within(a)
+#~^ 4000 `a`
+
+fn entry<T: struct { a: _ }>(t: T) -> Int: 0
+fn entryNothing() -> Int: entry(a)
+#~^ 4000 `a`
+
+fn holds<T: Holds<_>>(t: T) -> Int: 0
+fn holdsNothing() -> Int: holds(a)
+#~^ 4000 `a`
+
+# at a part of the argument as at the whole
+fn nestedPart(j: struct { a: Nope }) -> Int: nested(j)
+#~^ 4000 `Nope`
+
+fn wildcardPart(j: Box<Nope>) -> Int: wildcard(j)
+#~^ 4000 `Nope`
+
+fn withinPart(j: Box<Nope>) -> Int: within(j)
+#~^ 4000 `Nope`

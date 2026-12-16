@@ -223,6 +223,19 @@ export function checkFieldNames(binder: LocalBinder, members: readonly FieldList
   binder.checkMemberNames(members.flatMap(fieldNamesOf), 'value');
 }
 
+/**
+ * Checks the names of a trait's field requirements against the value convention. One written twice
+ * is a getter requirement written twice, which checking reports in either spelling (5810).
+ */
+export function checkRequiredFieldNames(
+  binder: LocalBinder,
+  members: readonly FieldListed[],
+): void {
+  for (const name of members.flatMap(fieldNamesOf)) {
+    binder.checkConvention(name, 'value');
+  }
+}
+
 /** What a field list holds: a declaration's fields, a trait's members, or braces' entries. */
 type FieldListed = Field | TraitMember | FieldEntry | MappedField | Invalid;
 

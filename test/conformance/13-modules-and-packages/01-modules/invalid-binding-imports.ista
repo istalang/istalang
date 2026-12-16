@@ -13,8 +13,8 @@ import nothing from './binding-imports-lib'
 import * as m from './binding-imports-lib'
 import Error from './binding-prelude-lib'
 #~^ 4008 `Error`
-import x from './binding-helper.test.ista'
-#~^ 4015 `'./binding-helper.test.ista'`
+import x from './binding-helper.test'
+#~^ 4015 `'./binding-helper.test'`
 
 fn b(): 2
 #~^ 4007 `b`

@@ -1,0 +1,18 @@
+# a bound naming no type, whose arguments hold an `or`, is reported once at the name, and a call
+# passing it a type is checked as any call is, with no further diagnostic and no crash (§8.1, §8.5)
+
+fn orBound<S: Nope<Int or None>>(s: S) -> Int: 0
+#~^ 4000 `Nope`
+
+fn orBoundCall(t: Int) -> Int: orBound(t)
+
+fn unionBound<S: Nope2<Int | None>>(s: S) -> Int: 0
+#~^ 4000 `Nope2`
+
+fn unionBoundCall(t: Int) -> Int: unionBound(t)
+
+fn inferBound<S: Nope3<infer V or None>>(s: S) -> Int: 0
+#~^ 4000 `Nope3`
+#~^^ 5172 `infer V`
+
+fn inferBoundCall(t: Int) -> Int: inferBound(t)

@@ -1,0 +1,16 @@
+# a value made a one-element tuple to go into a difference whose element names no type goes in
+# whole once (§4.5, Rule 6): it is never made a tuple again, though the error type takes anything,
+# and the value made, being what the difference takes out, is refused (spec §4.2, §4.5)
+
+fn Int() -> Int: 1
+#~^ 4008 `Int`
+#~^^ 4013 `Int`
+#~^^^ 5019 `Int`
+
+fn tupled(code: (Int,) - (0,)) -> Int: 0
+#~^ 5019 `Int`
+#~^^ 5019 `Int`
+
+fn tupledLiteral() -> Int: tupled(0)
+#~^ 5019 `Int`
+#~^^ 5001 `0`

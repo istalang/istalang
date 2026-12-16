@@ -35,22 +35,26 @@ fn callPatternBinds() -> Int:
   match r:
     case Ok(v): v
     case Err(_): 0
+    #~^ 5422 `Err(_)`
 
 fn barePatternMatchesAny() -> Bool:
   match Verdict.Rejected("x"):
     case Rejected as r: r == Rejected("x")
+    #~^ 5431 `Rejected`
     case _: false
 
 enum Decision { Approved, Expired }
 fn emptyCallPattern() -> Int:
   match Decision.Expired:
     case Expired(): 1
+    #~^ 5138 `Expired()`
     case _: 0
 
 enum Bag { List(...items: Array<Int>), Empty }
 fn emptyCallPatternOfARest() -> Int:
   match Bag.List(1, 2):
     case List(): 1
+    #~^ 5432 `List()`
     case _: 0
 
 @Suite{"variant calls"}
@@ -64,4 +68,5 @@ fn suite() -> Array<Test>: [
   test("case Expired() matches Expired", fn(): assertEq(emptyCallPattern(), 1))
   test("case List() matches any List", fn(): assertEq(emptyCallPatternOfARest(), 1))
   test("Expired() is Expired", fn(): assertEq(Decision.Expired() == Decision.Expired, true))
+  #~^ 5138 `Decision.Expired()`
 ]

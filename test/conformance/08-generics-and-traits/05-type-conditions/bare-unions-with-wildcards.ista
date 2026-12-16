@@ -1,0 +1,44 @@
+# a bare `|` of parts holding only `_` reads part by part, as `or` does: a case's union pattern
+# holding `_` matches a subject meeting either part, the subject needing none of the others
+
+struct Box<T> { v: T }
+struct Wrap<T> { v: T }
+
+# meets either part, in either order
+type Wild<T> = match T:
+  case Box<_> | Int: Int
+  case _: String
+type WildLast<T> = match T:
+  case Int | Box<_>: Int
+  case _: String
+fn wild() -> Int:
+  const int: Wild<Int> = 1
+  const box: Wild<Box<Bool>> = 2
+  const other: Wild<Bool> = "c"
+  const last: WildLast<Int> = 3
+  const lastBox: WildLast<Box<Bool>> = 4
+  int
+
+# meets one of several known parts beside a part holding `_`
+type Several<T> = match T:
+  case Box<_> | Int | String: Int
+  case _: Bool
+fn several() -> Int:
+  const text: Several<String> = 1
+  const other: Several<Bool> = true
+  text
+
+# meets either part at a nested position taking a condition
+type Inside<T> = match T:
+  case Wrap<within Box<_> | Int>: Int
+  case _: String
+fn inside() -> Int:
+  const int: Inside<Wrap<Int>> = 1
+  const box: Inside<Wrap<Box<Bool>>> = 2
+  int
+
+# gives the matching case's type, never the default's
+fn mismatch() -> Int:
+  const int: Wild<Int> = "a"
+  #~^ 5001 `"a"`
+  1

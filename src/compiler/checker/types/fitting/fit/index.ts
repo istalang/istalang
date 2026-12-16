@@ -149,6 +149,11 @@ export interface Matching
   readonly attempt: (probe: () => boolean) => boolean;
   readonly trial: (probe: () => boolean) => boolean;
   readonly holds: (answer: Answer) => boolean;
+  /**
+   * Whether this match is a value's whole fit, where a one-element tuple and its element convert;
+   * a part's, a member's or a converted value's (`fits`) is not (§4.5).
+   */
+  readonly atTop: boolean;
 }
 
 /** How `found` fits `expected`; undefined when nothing makes it fit. */
@@ -182,7 +187,9 @@ export function producedAgainst(producer: TypedProducer, expected: Type, rules: 
 /**
  * `rules` made the rules of one match. A part fits as any value does, but for the conversion
  * between a one-element tuple and its element, which stays at the top (§4.5): an `Array<(T,)>` is
- * no `Array<T>`, else the two would fit each other.
+ * no `Array<T>`, else the two would fit each other. So does a value a conversion made, which goes
+ * into a difference whole (Rule 6) and is never converted so again: where the tuple's element takes
+ * anything, the error type, it would be made a tuple again without end.
  */
 function matchingWith(rules: ConversionRules): Matching {
   const exact = rules.exact ?? ((target: Type, source: Type) => fitsAsIs(source, target, rules));
@@ -195,8 +202,10 @@ function matchingWith(rules: ConversionRules): Matching {
     trial: rules.trial ?? ((probe) => probe()),
     holds: rules.holds ?? ((answer) => mustHold(answer, budgetReadingOf(rules))),
     relating: new UnfoldingPairs(),
-    fits: (found, expected) => testedFit(matched(found, expected, matching)) !== undefined,
+    atTop: true,
+    fits: (found, expected) => matched(found, expected, inner) !== undefined,
   };
+  const inner: Matching = { ...matching, atTop: false };
   return matching;
 }
 
