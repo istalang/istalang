@@ -30,7 +30,6 @@ import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
 import { loadProject } from '../../src/project/project.ts';
 import { combinedGenerations } from '../conformance/combinations/programs.ts';
-import { type Batch, batchOf } from '../conformance/harness/batch.ts';
 import {
   chapterOf,
   conformanceDirectory,
@@ -54,13 +53,22 @@ export interface ProgramSubject extends ProgramRun {
   readonly batched?: Batched;
 }
 
-/** A program's place in a batch (../conformance/harness/batch.ts): the batch, and its case's key. */
+/** A program's place in a batch: the batch, and its case's key there. */
 export interface Batched {
+  readonly unit: BatchUnit;
+  readonly key: string;
+}
+
+/**
+ * Programs compiled together as one batch (../conformance/harness/batch.ts): what the batch is,
+ * never the batch compiled, which whatever compiles it keeps as long as it needs it.
+ */
+export interface BatchUnit {
   /** What tells the batch apart from others, such as its chapter. */
   readonly name: string;
-  readonly batch: Batch;
-  readonly key: string;
-  /** The key of every case of the batch, its own among them. */
+  /** Its cases' modules, and every module they import. */
+  readonly files: Files;
+  /** The key of every case of the batch. */
   readonly cases: readonly string[];
 }
 
@@ -127,12 +135,15 @@ function batchedSubjects(
   files: Files,
   programs: readonly BatchedProgram[],
 ): ProgramSubject[] {
-  const cases = programs.map(({ key }) => key);
-  const batch = batchOf(
-    { ...files, ...Object.fromEntries(programs.map(({ key, subject }) => [key, subject.text])) },
-    cases,
-  );
-  return programs.map(({ key, subject }) => ({ ...subject, batched: { name, batch, key, cases } }));
+  const unit: BatchUnit = {
+    name,
+    files: {
+      ...files,
+      ...Object.fromEntries(programs.map(({ key, subject }) => [key, subject.text])),
+    },
+    cases: programs.map(({ key }) => key),
+  };
+  return programs.map(({ key, subject }) => ({ ...subject, batched: { unit, key } }));
 }
 
 function specExampleSubjects(): ProgramSubject[] {
@@ -228,25 +239,39 @@ function conformanceSuiteSubjects(): SuiteSubject[] {
   }));
 }
 
-/** The combination engine's programs, each stating the tuple of its runs' values, a generation's one batch. */
+/**
+ * How many of a generation's combined programs share a batch: each holds fifty runs, so a batch of
+ * a whole generation (the holders' grid: 47) builds a Definition that, with what checks derive of
+ * it, outgrows a worker's heap.
+ */
+const combinedPerBatch = 12;
+
+/**
+ * The combination engine's programs, each stating the tuple of its runs' values, a generation's
+ * compiled `combinedPerBatch` at a time.
+ */
 async function combinationSubjects(): Promise<ProgramSubject[]> {
-  return (await combinedGenerations()).flatMap(({ name, programs }) =>
-    batchedSubjects(
-      name,
-      {},
-      programs.map(({ name: program, text, outcome }, at) => ({
-        key: `combined${String(at + 1)}`,
-        subject: {
-          kind: 'program',
-          name: program,
-          directory: conformanceDirectory,
-          path: 'combined.ista',
-          text,
-          stated: { outcome },
-        },
-      })),
-    ),
-  );
+  return (await combinedGenerations()).flatMap(({ name, programs }) => {
+    const subjects = programs.map(({ name: program, text, outcome }, at) => ({
+      key: `combined${String(at + 1)}`,
+      subject: {
+        kind: 'program' as const,
+        name: program,
+        directory: conformanceDirectory,
+        path: 'combined.ista',
+        text,
+        stated: { outcome },
+      },
+    }));
+    const chunks = Math.ceil(subjects.length / combinedPerBatch);
+    return Array.from({ length: chunks }, (_, chunk) =>
+      batchedSubjects(
+        `${name} ${String(chunk + 1)}/${String(chunks)}`,
+        {},
+        subjects.slice(chunk * combinedPerBatch, (chunk + 1) * combinedPerBatch),
+      ),
+    ).flat();
+  });
 }
 
 /** Every subject, by the group whose golden file records it. */

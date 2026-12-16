@@ -9,8 +9,9 @@
  * - A program of a batch (a conformance chapter's) compiles in its batch: its compile is the
  *   batch's, which it starts by its own key, and what checks derive of a Definition or a program
  *   (an encoding, a lowering again, what holds of a Definition alone) is kept by that Definition
- *   or program, so derived once for the batch. A check needing the program's own text compiled
- *   asks for it alone (`compiledAloneOf`).
+ *   or program, so derived once for the batch, and kept as long as a visit of the batch is
+ *   (`batchVisitOf`). A check needing the program's own text compiled asks for it alone
+ *   (`compiledAloneOf`).
  * - A run updating what tests record (`-u`, ../updating.ts) records what the checks that record
  *   something see (`recording`), instead of checking it; one process then sweeps every subject, so
  *   each file recorded has one writer.
@@ -25,7 +26,12 @@ import type { EncodedDefinition } from '../../src/definition/definition.ts';
 import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
 import { memo } from '../../src/foundation/structures/memo/index.ts';
-import type { CaseCompiled, Prepare } from '../conformance/harness/batch.ts';
+import {
+  type Batch,
+  batchOf,
+  type CaseCompiled,
+  type Prepare,
+} from '../conformance/harness/batch.ts';
 import { conformanceFiles } from '../conformance/harness/tree.ts';
 import type { Observation } from '../golden/observation.ts';
 import {
@@ -36,6 +42,7 @@ import {
   suiteDirectory,
 } from '../golden/pipeline/index.ts';
 import {
+  type BatchUnit,
   type CheckedSubject,
   type ProgramSubject,
   type ScenarioSubject,
@@ -101,8 +108,27 @@ export const sweptSubjects: readonly Swept[] = [...subjectGroups].flatMap(([grou
  * `swept` with a subject object of its own: what checks derive of a subject is kept by that object,
  * so a visit's goes once the visit does, rather than with the process.
  */
-export function visitOf(swept: Swept): Swept {
+export function visitOf(swept: Swept, unit: BatchUnit | undefined): Swept {
+  if ((swept.kind === 'stating' || swept.kind === 'example') && swept.subject.batched) {
+    const batched = { ...swept.subject.batched, unit: unit ?? swept.subject.batched.unit };
+    return { ...swept, subject: { ...swept.subject, batched } };
+  }
   return { ...swept, subject: { ...swept.subject } } as Swept;
+}
+
+/**
+ * `unit` as one visit of its batch sees it: an object of its own, which keeps what is derived of
+ * the batch (its compile first) as long as the visit does.
+ */
+export function batchVisitOf(unit: BatchUnit): BatchUnit {
+  return { ...unit };
+}
+
+const batches = new WeakMap<BatchUnit, Batch>();
+
+/** The batch `unit` names, compiled as asked, kept as long as `unit` is. */
+function batchOfUnit(unit: BatchUnit): Batch {
+  return memo(batches, unit, () => batchOf(unit.files, unit.cases));
 }
 
 const treeFiles = new Map(conformanceFiles.map((file) => [file.name, file]));
@@ -138,7 +164,8 @@ const alone = new WeakMap<ProgramSubject, Map<Prepare | undefined, Compiled | st
  */
 export function compiledOf(subject: ProgramSubject, prepare?: Prepare): CaseCompiled {
   return (
-    subject.batched?.batch.compiled(subject.batched.key, prepare) ?? {
+    (subject.batched &&
+      batchOfUnit(subject.batched.unit).compiled(subject.batched.key, prepare)) ?? {
       ...compiledAloneOf(subject, prepare),
       start: {},
     }
@@ -194,7 +221,7 @@ export function heldNamingItsFile(
     return holds(subject);
   } catch (failure) {
     holds(aloneOf(subject));
-    throw new Error(`${subject.name} holds alone, but not in batch ${batched.name}`, {
+    throw new Error(`${subject.name} holds alone, but not in batch ${batched.unit.name}`, {
       cause: failure,
     });
   }
