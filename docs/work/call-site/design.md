@@ -25,8 +25,8 @@ tags: [call-site, design]
   offset), at least 64 bits, written in one fixed alphabet. The same form in debug and release
   builds, so a build leaks no location (§17.3) and server and browser builds of one source agree.
   Start and end both go in: start alone repeats for `a.f().f()`.
-- The outside site: one reserved text no digest can spell, for a run with no call expression
-  (below).
+- The unknown site: one reserved text no digest can spell, for a function invoked by a call
+  whose target lowering cannot know (below).
 - The digest is computed once, in lowering, by the project's existing hashing; the run never
   computes one.
 
@@ -41,10 +41,11 @@ tags: [call-site, design]
   site.
 - Implicit calls (operators, indexing, `await`, `for`) take their construct's span: one construct
   is one site.
-- Hops the compiler inserts between the caller and the callee (an `any` dispatch, an extern call
-  leaving out defaults, a widened function value's wrapping entry) hand the caller's site through.
-- A run with no call expression (a host start, a native calling a closure, `dispose`, a remote
-  context call, a top-level constant's initializer) gets the outside site.
+- The site is passed only when lowering knows the call's target reads it: a direct call to a
+  declared function, method or static, and a trait-constrained call as resolved per instance.
+- Every other invocation gets the unknown site: a call through a function value or lambda, a call
+  on an `any(X)` value, a host start, a native calling a closure, `dispose`, a remote context call,
+  a top-level constant's initializer.
 
 ## Passing the site
 
@@ -53,10 +54,11 @@ tags: [call-site, design]
   signature or calls change.
 - `runtime.callSite()` lowers to a read of the running function's site parameter, not to a
   native call.
-- A direct call to a function that reads the site passes the call's site constant (an interned
-  constant: no per-call cost beyond the argument).
-- A call through a function value carries its site in the call; the value-call path hands it on
-  only when the called function reads the site.
+- A call whose known target reads the site passes the call's site constant (an interned constant:
+  no per-call cost beyond the argument).
+- The site parameter defaults to the unknown site, so every call that cannot know its target
+  (value calls, `any` dispatch, the run's own calls) stays exactly as it is: no site in the call,
+  no check on the value-call path.
 - The site parameter is an ordinary parameter of the frame: it survives `await`, commits and
   snapshots like any other.
 - The Definition records the meaning (this function reads its site; this call's site), never a
