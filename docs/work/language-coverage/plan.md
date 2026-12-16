@@ -225,6 +225,20 @@ Acceptance:
 - Each toolchain bug fixed has a conformance file that failed before its fix.
 - Its `debts.md` lines are ticked.
 
+## P4e · Editor sweeps
+
+Once P4c samples the corpus, the editor and LSP corpus sweeps reach their assertions and fail
+over the new trees: completion 40, formatting 8, definition 4, semantic-tokens 2, signature-help
+2, hover 1, references 1, rename 1, rename.sweep's stale `/computed/` filter, and
+`navigation/references.test.ts` missing 36 uses through renaming imports, import lists, imported
+constants in patterns and ADL (`debts.md` lists each). Fix each one at its cause in the language service, pinned by a test of its own.
+
+Acceptance:
+
+- Each editor sweep passes on P4c's sampled corpus, run alone under the heavy-test lock.
+- Each language-service bug fixed has a test that failed before its fix.
+- Its `debts.md` lines are ticked.
+
 ## P5 · One run path
 
 Over the TS tests remaining after P3, do `design.md` §7's "one way per job":

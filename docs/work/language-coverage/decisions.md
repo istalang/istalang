@@ -36,3 +36,29 @@ tags: [decisions, autopilot]
 - **Why:** these are fixes in checker, parser, formatter and conformance files, while P4c owns the sweep infrastructure. Splitting them keeps P4c's diff measurable, and P5 needs a green slow tier.
 - **Alternatives:** have P4c fix them (mixes cost work with bug fixes); fix them at the end before `task done` (late and serial).
 - **Shows in:** `plan.md § P4d`, `task.yaml`.
+
+## The checker and parser sweeps also sample (order, revisions, reuse)
+- **Question:** the revisions-1..4 (~775 s wall) and order-1..4 (~590 s) sweeps run over every tree file. Sample them like the editor, given that the sample may drop the modules where P4d's failures show?
+- **Decided:** sample all three through the shared `sampleOf`. P4d pins each failure with its own test.
+- **Why:** the same rule you set for the formatter. A failure stays covered by a test aimed at it, not by luck of a sweep's corpus.
+- **Alternatives:** sample order only and leave revisions/reuse whole (keeps ~775 s); wait for P4d first (serializes the two).
+- **Shows in:** P4c's diff (`parser/edits.test-kit.ts`, `order.sweep.ts`); P4d's pinned tests.
+
+## 61 LSP sweep failures unmasked go to P4d
+- **Decided:** the LSP sweep failures over tree files (completion 42, formatting 8, definition 4, semantic-tokens 2, signature-help 2, hover 1, references 1), unmasked once the OOM was gone, are added to P4d's scope.
+- **Why:** they were hidden failures from before P4c, not P4c regressions, and P4d is the phase for those failures.
+- **Shows in:** `debts.md`, P4d's report.
+
+## Suites report what they mark, like every conformance file
+- **Question:** 13 valid `.test.ista` suites carried unmarked warnings (5421, 5422/5401, 5411, 5138…), right on the constructs their tests exercise. The chapter runner checked markers only in checked modules. Should the suites be rewritten to check clean, or should suites also carry markers?
+- **Decided:** one rule for every file: it reports exactly what it marks. The runner fits suites from the batch it already runs (no extra compile). The 13 suites carry markers, and design §2 now says so.
+- **Why:** a rewrite would drop the runtime checks the suites exist for. One rule replaces two (no double standards).
+- **Alternatives:** rewrite the suites to check clean.
+- **Shows in:** P4d's diff (the chapter runner, 13 suites, `design.md §2`).
+
+## New phase P4e: editor sweeps
+- **Question:** P4d found 59 editor/LSP sweep failures over the new trees (language-service bugs), as much work as the rest of P4d. They reproduce only on P4c's sampled corpus. Keep them in P4d, or split them out?
+- **Decided:** a new phase P4e that needs only P4c and starts once P4c merges, parallel to P4d. It owns those failures and rename.sweep's stale `/computed/` filter. P4d keeps the compiler, parser, formatter and harness failures. P5 waits for P4e.
+- **Why:** a different subsystem (the language service) with its own reproduction (P4c's corpus). Splitting shortens the critical path and keeps each diff about one layer.
+- **Alternatives:** P4d takes them after P4c merges (serial, one huge diff); file them as debts (the slow tier stays red).
+- **Shows in:** `plan.md § P4e`, `task.yaml`.

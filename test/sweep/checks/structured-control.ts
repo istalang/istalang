@@ -9,11 +9,9 @@ import { expect } from 'vitest';
 import { runsOnFrames } from '../../../src/codegen/calling-convention.ts';
 import { emittedFunction } from '../../../src/codegen/emit.ts';
 import { controlFlowOf } from '../../../src/definition/analysis/cfg.ts';
-import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf } from '../swept.ts';
+import { definitionCheck } from '../swept.ts';
 
-function structuredHeld(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { definition } = compiledOf(subject);
+export const structuredControl = definitionCheck((definition) => {
   const jumping: string[] = [];
   let structured = 0;
   definition.functions.forEach((entry, index) => {
@@ -30,8 +28,4 @@ function structuredHeld(_: undefined, { subject }: { readonly subject: ProgramSu
   });
   expect(jumping).toEqual([]);
   return structured;
-}
-
-export const structuredControl: Check = {
-  holds: { stating: structuredHeld, example: structuredHeld },
-};
+});

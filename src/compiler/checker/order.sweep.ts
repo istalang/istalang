@@ -1,6 +1,7 @@
 /**
  * A checker's answers are a function of its program, whatever was asked before them
- * (docs/work/done/m6-m7/incremental-checking.md, 7A.3): over every corpus program and std test module,
+ * (docs/work/done/m6-m7/incremental-checking.md, 7A.3): over each chapter's sample of the corpus
+ * programs and every std test module,
  * the modules of `names/`, a cycle across two modules and the std modules themselves, asking the
  * modules in a random order after random lookups and bodies gives each module what asking in load
  * order gives; and every checker keys a type alike. It runs in slices, the
@@ -11,11 +12,12 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import namesLib from '../../../test/conformance/13-modules-and-packages/01-modules/names-lib.ista';
 import namesMain from '../../../test/conformance/13-modules-and-packages/01-modules/names-main.ista';
-import { invalidPrograms, runPrograms } from '../../../test/conformance/harness/tree.ts';
+import { sampledByChapter } from '../../../test/conformance/harness/sample.ts';
+import { runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { sliceOf } from '../../../test/slices.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { stdTests } from '../parser/edits.test-kit.ts';
+import { sampledEditedTexts } from '../parser/edits.test-kit.ts';
 import { ownModules } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import { declaredFunctions, type FunctionDeclaration } from '../syntax/declarations/functions.ts';
@@ -51,7 +53,7 @@ const crossModuleCycle = {
 };
 
 const sources: readonly Source[] = [
-  ...[...runPrograms, ...invalidPrograms, ...stdTests].map(({ name, text }) => ({
+  ...sampledEditedTexts.map(({ name, text }) => ({
     name,
     program: () => stdProgramOf({ 'main.test.ista': text }),
   })),
@@ -150,7 +152,7 @@ export function orderSweepSlice(file: string): void {
       });
     });
 
-    it.each(slice.of(runPrograms.map(({ name, text }) => ({ name, text }))))(
+    it.each(slice.of(sampledByChapter(runPrograms).map(({ name, text }) => ({ name, text }))))(
       'keys every type of $name as any other checker of its program does',
       ({ text }) => {
         const program = stdProgramOf({ 'main.ista': text });

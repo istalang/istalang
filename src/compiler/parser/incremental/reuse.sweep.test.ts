@@ -1,6 +1,6 @@
 /**
  * Parsing after an edit (docs/work/done/m6-m7/incremental-checking.md, 7A.7): over random edits of the
- * corpus programs and std test modules, the tree built from the one before matches a fresh parse,
+ * corpus programs, each chapter's sample, and std test modules, the tree built from the one before matches a fresh parse,
  * positions, comments and diagnostics included; after an edit inside one function's body, every
  * other segment keeps its nodes. The module's own segment (its root and docstring) is always new.
  */
@@ -18,9 +18,9 @@ import { dump, spanViolations, strayBodies } from '../../syntax/tree/tree.test-k
 import {
   applied,
   bodyEditChoices,
-  editedTexts,
   editInsideBody,
   editSequences,
+  sampledEditedTexts,
 } from '../edits.test-kit.ts';
 import { parse, scan } from '../parse.ts';
 
@@ -56,7 +56,7 @@ function segmentsHeld(tree: SyntaxTree): ReadonlySet<Segment> {
 }
 
 describe('a tree parsed after an edit', () => {
-  it.each(editedTexts)('matches a fresh parse of $name', ({ text }) => {
+  it.each(sampledEditedTexts)('matches a fresh parse of $name', ({ text }) => {
     fc.assert(
       fc.property(editSequences, (edits) => {
         let tree = parsedOnce(text);
@@ -74,7 +74,7 @@ describe('a tree parsed after an edit', () => {
     );
   });
 
-  it.each(editedTexts)(
+  it.each(sampledEditedTexts)(
     'keeps every segment but the edited body of $name after an edit inside one body',
     ({ text }) => {
       const before = parsedOnce(text);
