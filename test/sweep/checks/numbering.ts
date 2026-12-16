@@ -9,12 +9,14 @@ import { expect } from 'vitest';
 import { numberBackwards } from '../../../src/compiler/compile.test-kit.ts';
 import { encodedDefinitionOf } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, encodedOf } from '../swept.ts';
+import { type Check, compiledOf, encodedOf, heldNamingItsFile } from '../swept.ts';
 
 function writtenAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const twin = compiledOf(subject, numberBackwards);
-  expect(encodedDefinitionOf(twin.definition).hash).toBe(encodedOf(subject).hash);
-  return 1;
+  return heldNamingItsFile(subject, (each) => {
+    const twin = compiledOf(each, numberBackwards);
+    expect(encodedDefinitionOf(twin.definition).hash).toBe(encodedOf(each).hash);
+    return 1;
+  });
 }
 
 export const numbering: Check = { holds: { stating: writtenAlike, example: writtenAlike } };

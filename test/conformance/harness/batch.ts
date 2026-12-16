@@ -50,7 +50,11 @@ export interface Running {
 /** Done to a program loaded before it compiles, to each case's module: `compiledAt`'s `prepare`. */
 export type Prepare = (program: Program, module: ModuleId) => void;
 
-/** A case compiled: the program and module it lowered from, its Definition and the start running it. */
+/**
+ * A case compiled: the program and module it lowered from, its Definition and the start running
+ * it. Of a batch, the program, module and Definition are the batch's: its `entry` is the case whose
+ * `main` the batch lowered from, which is the case's own only when compiled alone.
+ */
 export interface CaseCompiled extends Compiled {
   readonly start: Start;
 }

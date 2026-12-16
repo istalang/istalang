@@ -23,6 +23,7 @@ import type { ProgramSubject, SuiteSubject } from '../../golden/subjects.ts';
 import {
   type Check,
   compiledOf,
+  heldNamingItsFile,
   observedOf,
   oncePerDefinition,
   type Relowering,
@@ -41,10 +42,10 @@ const settledAndValid = oncePerDefinition((definition) => {
 const unoptimizing: Relowering = (checker, main) => lower(checker, main);
 
 async function programAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { definition, start } = compiledOf(subject);
   const unoptimized = reloweredOf(subject, unoptimizing);
+  const { start } = compiledOf(subject);
   expect(await observeCompiled(unoptimized, subject, start)).toEqual(await observedOf(subject));
-  return settledAndValid(definition);
+  return heldNamingItsFile(subject, (each) => settledAndValid(compiledOf(each).definition));
 }
 
 /** How each test of `definition` ends, by title, on a manual clock (the runtime's test kit). */

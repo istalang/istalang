@@ -9,8 +9,9 @@
  *   they are done, so what they derived of it once, its compile first, goes with it.
  * - A slice ends by showing each check held of something there, and in each batch it holds, so a
  *   check gone vacuous fails rather than passing, and a check skipping programs (a sample, a
- *   predicate) keeps each batch, a conformance chapter, among those it holds. A test a check skips
- *   shows skipped, with its reason, and counts as no run.
+ *   predicate) keeps each batch, a conformance chapter, among those it holds: a batch whose every
+ *   test of a check was skipped holds nothing of it. A test a check skips shows skipped, with its
+ *   reason.
  * - A conformance file opting out of a mode (`#@ modes: -<check> (<reason>)`) has no test of that
  *   check, a chapter's suites leaving it out (`sweptFor`), so its reason, a filed bug's id most
  *   often, stands where the check would.
@@ -35,10 +36,11 @@ import {
 
 type Handler = (context: undefined, swept: Swept) => Held | Skipped | Promise<Held | Skipped>;
 
-/** What one check did in a slice: the subjects it ran on, and how much it held of them. */
+/** What one check did in a slice: the subjects it ran on or skipped, and how much it held of them. */
 interface Tally {
   registered: number;
   ran: number;
+  skipped: number;
   held: number;
 }
 
@@ -53,15 +55,20 @@ export function sweepSlice(file: string): void {
     throw new Error(`Modes opted out of name no check: ${unknown.join(', ')}`);
   }
   const tallies = new Map(
-    Object.keys(checks).map((kind) => [kind, { registered: 0, ran: 0, held: 0 }]),
+    Object.keys(checks).map((kind) => [kind, { registered: 0, ran: 0, skipped: 0, held: 0 }]),
   );
   /** Each check's tally over each batch the slice holds, by batch and check. */
   const batchTallies = new Map<string, Tally>();
   for (const swept of subjectsOf(file)) {
     describeSubject(swept, (kind) => [
       tallies.get(kind) as Tally,
-      ...batchOf(swept).map((batch) =>
-        memo(batchTallies, `${batch}: ${kind}`, () => ({ registered: 0, ran: 0, held: 0 })),
+      ...batchTallyNames(swept).map((batch) =>
+        memo(batchTallies, `${batch}: ${kind}`, () => ({
+          registered: 0,
+          ran: 0,
+          skipped: 0,
+          held: 0,
+        })),
       ),
     ]);
   }
@@ -86,13 +93,15 @@ export function sweepSlice(file: string): void {
   });
 }
 
-/** The tallies of `tallies`, by what they count, that ran and held nothing. */
+/** The tallies of `tallies`, by what they count, that ran or skipped something and held nothing. */
 function vacuousIn(tallies: ReadonlyMap<string, Tally>): readonly string[] {
-  return [...tallies].filter(([, { ran, held }]) => ran > 0 && held === 0).map(([name]) => name);
+  return [...tallies]
+    .filter(([, { ran, skipped, held }]) => ran + skipped > 0 && held === 0)
+    .map(([name]) => name);
 }
 
 /** The batch `swept` compiles in, as its tallies name it; none for a subject alone. */
-function batchOf(swept: Swept): readonly string[] {
+function batchTallyNames(swept: Swept): readonly string[] {
   const batched = batchedOf(swept);
   return batched === undefined ? [] : [`${swept.group} ${batched.name}`];
 }
@@ -137,6 +146,9 @@ function describeSubject(swept: Swept, talliesOf: (kind: string) => readonly Tal
       it(kind, { timeout: slowTestTimeout }, async (context) => {
         const holding = await handler(undefined, sweptFor(visiting.current as Swept, kind));
         if (typeof holding !== 'number') {
+          for (const tally of counting) {
+            tally.skipped += 1;
+          }
           return context.skip(holding.skipped);
         }
         for (const tally of counting) {

@@ -12,10 +12,10 @@
  * It stands for the cross-check of two backends, gone with the interpreter
  * (docs/work/done/ir-first/coverage.md). Each commit audits every holder count against what holds
  * it (runtime/host/instances/snapshot/count-audit.ts), so a count a read-back keeps wrong shows
- * even where the program's result doesn't. What it holds of a program is each run it read back,
- * so a program reaching no code that commits mid-run holds nothing, and is skipped (`suspends`),
- * read from its compiled code. A suite's tests are held the same way, read back into the same
- * build.
+ * even where the program's result doesn't. What it holds of a program is its run, every segment
+ * run again, and each run it read back; a program reaching no code that commits holds nothing, and
+ * is skipped (`commits`), read from its compiled code. A suite's tests are held the same way, read
+ * back into the same build.
  */
 
 import fc from 'fast-check';
@@ -42,27 +42,25 @@ import {
 } from '../swept.ts';
 
 /**
- * Whether code of `definition` among the functions `reached` stops mid-run where a read-back
- * resumes: `ista` code holding a `park`, which commits there (§14). A run of none commits at its
- * end alone, read back nowhere, so crashing at every await holds nothing of it (the banner).
+ * Whether code of `definition` among the functions `reached` commits: `ista` code, whose instance
+ * commits at every await and at its end (§14), each commit run again crashing; live code never
+ * commits, so a run reaching no `ista` code has nothing to crash (the banner). Read from the
+ * compiled code alone: where a run commits beyond its awaits (a context's call, a sliced segment)
+ * is the runtime's, but only ever for `ista` code.
  */
-function suspends(definition: Definition, reached: Iterable<number>): boolean {
+function commits(definition: Definition, reached: Iterable<number>): boolean {
   return [...reached].some((index) => {
     const entry = definition.functions[index];
-    return (
-      entry?.kind === 'code' &&
-      entry.mode === 'ista' &&
-      entry.instructions.some(({ kind }) => kind === 'park')
-    );
+    return entry?.kind === 'code' && entry.mode === 'ista';
   });
 }
 
 /** How many shuffled builds of a Definition read-backs take turns over (the banner). */
 const shuffledBuildCount = 2;
 
-/** Why a run that never `suspends` is skipped. */
-const neverSuspends: Skipped = {
-  skipped: 'reaches no ista code that parks: it commits at its end alone, read back nowhere',
+/** Why a run that never `commits` is skipped. */
+const neverCommits: Skipped = {
+  skipped: 'reaches no ista code: nothing it runs commits, so nothing crashes',
 };
 
 const shuffledBuilds = new WeakMap<Definition, Map<number, CompiledProgram>>();
@@ -91,8 +89,8 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
   const { definition, start } = compiledOf(subject);
   // Its own start in a batch's Definition; every start of one compiled for it alone.
   const keys = start.key === undefined ? definition.starts.map(({ key }) => key) : [start.key];
-  if (!suspends(definition, reachedFromStarts(definition, keys).functions)) {
-    return neverSuspends;
+  if (!commits(definition, reachedFromStarts(definition, keys).functions)) {
+    return neverCommits;
   }
   let readBacks = 0;
   const crashing = await observeCompiled(
@@ -108,7 +106,8 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
     },
   );
   expect(crashing).toEqual(await observedOf(subject));
-  return readBacks;
+  // Its run, each segment run again at its commit, and each read-back.
+  return 1 + readBacks;
 }
 
 /**
@@ -125,8 +124,8 @@ async function testsAlike(
     return { skipped: 'a suite of no conformance chapter: what it tests replays show (above)' };
   }
   const { definition } = suiteCompiledOf(subject);
-  if (!suspends(definition, definition.functions.keys())) {
-    return neverSuspends;
+  if (!commits(definition, definition.functions.keys())) {
+    return neverCommits;
   }
   const crashing = outcomesOf(await reportsOfDefinition(definition, { crashEveryAwait: true }));
   expect(crashing).toEqual(outcomesOf(await reportsOfDefinition(definition)));
