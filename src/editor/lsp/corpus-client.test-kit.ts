@@ -6,14 +6,23 @@
  * there.
  */
 
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { sampledTree } from '../../../test/conformance/harness/sample.ts';
+import { sampledByChapter } from '../../../test/conformance/harness/sample.ts';
+import {
+  type ConformanceFile,
+  conformanceDirectory,
+  conformanceFiles,
+} from '../../../test/conformance/harness/tree.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { parse, scan } from '../../compiler/parser/parse.ts';
 import { type ModuleId, stdModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';
 import type { SyntaxTree } from '../../compiler/syntax/tree/index.ts';
 import { createSourceText } from '../../foundation/text/source-text.ts';
+import { moduleIdIn } from '../../project/file-loader.test-kit.ts';
+import { sharedTempProject } from '../../project/project.test-kit.ts';
+import { loadProject } from '../../project/project.ts';
 import { stdModuleSources } from '../../stdlib/std-sources.ts';
 import { projectDocuments } from './locations.ts';
 import { projectProgramLoader } from './project-loader.ts';
@@ -30,8 +39,32 @@ export interface OpenDocument {
 /** No document open: the corpus as it is on disk, one view of it for every test. */
 const corpusNothingOpen = new Map();
 
-/** The corpus project. */
-export const corpus = sampledTree();
+/** A project of some of the conformance tree's files, at their paths in it. */
+interface Corpus {
+  /** Its directory, ending in a separator, as `conformanceDirectory` does. */
+  readonly directory: string;
+  readonly files: readonly ConformanceFile[];
+}
+
+/**
+ * The corpus project: each chapter's sample of the tree's files and every file of the tree they
+ * import, in path order, written once for the test file, which removes it once done.
+ */
+export const corpus: Corpus = sampledCorpus();
+
+function sampledCorpus(): Corpus {
+  const { program } = loadProject(
+    conformanceDirectory,
+    sampledByChapter(conformanceFiles).map(({ name }) => join(conformanceDirectory, name)),
+  );
+  const files = conformanceFiles.filter(({ name }) =>
+    program.modules.has(moduleIdIn(join(conformanceDirectory, name), conformanceDirectory)),
+  );
+  const directory = sharedTempProject(
+    Object.fromEntries(files.map(({ name, text }) => [name, text])),
+  );
+  return { directory: `${directory}/`, files };
+}
 
 export const corpusDocumentsOf = projectDocuments(corpus.directory, () => corpusNothingOpen);
 

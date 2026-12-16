@@ -32,11 +32,12 @@ import { loadProject } from '../../src/project/project.ts';
 import { combinedGenerations } from '../conformance/combinations/programs.ts';
 import { type Batch, batchOf } from '../conformance/harness/batch.ts';
 import {
+  chapterOf,
   conformanceDirectory,
   conformanceFiles,
   conformanceModules,
   moduleKeyOf,
-  runProgramOf,
+  runPrograms,
   type StatedEnding,
 } from '../conformance/harness/tree.ts';
 import { formBuilder, sampleForms } from '../form-builder.ts';
@@ -94,18 +95,12 @@ const declaresMain = /^(?:live async )?fn main\(/mu;
 
 /** The tree's whole programs, a chapter's compiled as one batch, as the tree's runner does. */
 function conformanceSubjects(): ProgramSubject[] {
-  const byChapter = Map.groupBy(
-    conformanceFiles.flatMap((file) => {
-      const run = runProgramOf(file);
-      return run === undefined ? [] : [{ file, stated: run.stated }];
-    }),
-    ({ file }) => file.chapter,
-  );
+  const byChapter = Map.groupBy(runPrograms, ({ name }) => chapterOf(name));
   return [...byChapter].flatMap(([chapter, programs]) =>
     batchedSubjects(
       chapter,
       conformanceModules,
-      programs.map(({ file: { name, text }, stated }) => ({
+      programs.map(({ name, text, stated }) => ({
         key: moduleKeyOf(name),
         subject: {
           kind: 'program',

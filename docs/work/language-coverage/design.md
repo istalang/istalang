@@ -220,11 +220,14 @@ Slow-tier cost (P4c), the slow tier spending each mode where it can find somethi
   of its own, started by its key. What checks derive of a program or a Definition (an encoding, a
   build, a lowering again, a check of the Definition alone such as the verifier, ownership mutants,
   catches) is kept by that program or Definition, so derived once per batch. A batch that doesn't
-  build falls back to its case alone.
+  build falls back to its case alone, and a check of what the batch shares (its Definition, its
+  program lowered again) failing on it holds again of each program alone, so a failure names its
+  file.
 - **Skips say why:** a check skipping a subject it can't observe returns its reason, shown as a
-  skipped test: crash-every-await skips a run reaching no `ista` code holding a `park` (it commits at
-  its end alone, read back nowhere), read from the compiled program. Each slice holds every check
-  it ran of something in each batch it holds, so a skip never empties a chapter of a mode.
+  skipped test: crash-every-await skips a run reaching no `ista` code (live code never commits, so
+  nothing crashes), read from the compiled program. Each slice holds every check of something in
+  each batch it holds, a batch whose every test of a check was skipped holding nothing, so a skip
+  never empties a chapter of a mode.
 - **Samples:** a quarter of a group, one at least, by name hash (`sample.ts`): the formatter round
   trip formats each batch's sample (compiled alone, against the program compiled alone), the editor
   sweeps serve each chapter's sample with what it imports as a project of its own, and the checker

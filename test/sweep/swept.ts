@@ -130,35 +130,69 @@ export function sweptFor(swept: Swept, kind: string): Swept {
     : { ...swept, subject: { ...swept.subject, paths } };
 }
 
-const compiles = new WeakMap<ProgramSubject, Map<Prepare | undefined, CaseCompiled>>();
-const alone = new WeakMap<ProgramSubject, ReturnType<typeof compiledAt>>();
+const alone = new WeakMap<ProgramSubject, Map<Prepare | undefined, Compiled | string>>();
 
 /**
- * `subject` compiled, `prepare` done first to its module: its batch's compile, or its own without
- * one; throws the first error it reports, every time it is asked.
+ * `subject` compiled, `prepare` done first to its module: its batch's compile, which the batch
+ * keeps, or its own without one; throws the first error it reports, every time it is asked.
  */
 export function compiledOf(subject: ProgramSubject, prepare?: Prepare): CaseCompiled {
-  return memo(
-    memo(compiles, subject, () => new Map()),
-    prepare,
-    () =>
-      subject.batched?.batch.compiled(subject.batched.key, prepare) ?? {
-        ...compiledAloneOf(subject, prepare),
-        start: {},
-      },
+  return (
+    subject.batched?.batch.compiled(subject.batched.key, prepare) ?? {
+      ...compiledAloneOf(subject, prepare),
+      start: {},
+    }
   );
 }
 
 /** `subject` compiled as a program of its own, batched or not; throws as `compiledOf` does. */
 export function compiledAloneOf(subject: ProgramSubject, prepare?: Prepare): Compiled {
-  const compiled =
-    prepare === undefined
-      ? memo(alone, subject, () => compiledAt(subject.directory, subject.path, subject.text))
-      : compiledAt(subject.directory, subject.path, subject.text, { prepare });
-  if ('problem' in compiled) {
-    throw new Error(`${subject.name} doesn't compile: ${compiled.problem}`);
+  const compiled = memo(
+    memo(alone, subject, () => new Map()),
+    prepare,
+    () => {
+      const made = compiledAt(
+        subject.directory,
+        subject.path,
+        subject.text,
+        prepare === undefined ? {} : { prepare },
+      );
+      return 'problem' in made ? made.problem : made;
+    },
+  );
+  if (typeof compiled === 'string') {
+    throw new Error(`${subject.name} doesn't compile: ${compiled}`);
   }
   return compiled;
+}
+
+const alones = new WeakMap<ProgramSubject, ProgramSubject>();
+
+/** `subject` compiled as a program of its own: as it is when it has no batch. */
+function aloneOf(subject: ProgramSubject): ProgramSubject {
+  return memo(alones, subject, () => {
+    const { batched: _, ...own } = subject;
+    return own;
+  });
+}
+
+/**
+ * What `holds` holds of `subject`, where it holds of what `subject` shares with its batch (the
+ * Definition, the program lowered again): failing on the batch, held again of `subject` alone, so a
+ * failure names its file (design §2), and a program the batch's failure isn't of passes.
+ */
+export function heldNamingItsFile(
+  subject: ProgramSubject,
+  holds: (each: ProgramSubject) => Held,
+): Held {
+  if (subject.batched === undefined) {
+    return holds(subject);
+  }
+  try {
+    return holds(subject);
+  } catch {
+    return holds(aloneOf(subject));
+  }
 }
 
 /** `subject`'s Definition encoded, as a host deploys it. */
@@ -168,23 +202,35 @@ export function encodedOf(subject: ProgramSubject): EncodedDefinition {
 
 /**
  * `holds`, holding of a Definition alone, held once per Definition however many subjects share it,
- * as a batch's programs do.
+ * as a batch's programs do, its failure as much as its success.
  */
 export function oncePerDefinition(
   holds: (definition: Definition) => Held,
 ): (definition: Definition) => Held {
-  const held = new WeakMap<Definition, Held>();
-  return (definition) => memo(held, definition, () => holds(definition));
+  const outcomes = new WeakMap<Definition, { held: Held } | { failure: unknown }>();
+  return (definition) => {
+    const outcome = memo(outcomes, definition, () => {
+      try {
+        return { held: holds(definition) };
+      } catch (failure) {
+        return { failure };
+      }
+    });
+    if ('failure' in outcome) {
+      throw outcome.failure;
+    }
+    return outcome.held;
+  };
 }
 
 /**
  * A check of programs that holds of each one's Definition alone, so once per Definition however
- * many programs share it.
+ * many programs share it, a failure naming its file (`heldNamingItsFile`).
  */
 export function definitionCheck(holds: (definition: Definition) => Held): Check {
   const held = oncePerDefinition(holds);
   const ofProgram = (_: undefined, { subject }: { readonly subject: ProgramSubject }) =>
-    held(compiledOf(subject).definition);
+    heldNamingItsFile(subject, (each) => held(compiledOf(each).definition));
   return { holds: { stating: ofProgram, example: ofProgram } };
 }
 
