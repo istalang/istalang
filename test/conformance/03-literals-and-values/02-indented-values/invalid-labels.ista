@@ -9,4 +9,4 @@ fn beforeBlock() -> Int:
 
 fn dangling():
   Config:
-  #~^ 2130 `Config:` #~^ 2001 ``  ``
+  #~^ 2130 `Config` #~^ 2010 ``  ``

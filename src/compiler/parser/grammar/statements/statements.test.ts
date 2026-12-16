@@ -151,4 +151,16 @@ describe('loop labels and compound assignments', () => {
   it('parses what follows a misplaced label as the statement', () => {
     expect(dumpOf(parseAs('statement', 'outer: x = 1'))).toBe('(Assignment [x] = 1)');
   });
+
+  // A body's parse must not depend on what follows it, which incremental parsing reuses it across.
+  it.each([
+    ['at the end of the text', 'outer:'],
+    ['before another line', 'outer:\nx'],
+  ])('parses a label ending its line %s as one dangling', (_, text) => {
+    const parsed = parseAs('statement', text);
+    expect([dumpOf(parsed), parsed.diagnostics.map(({ code }) => code)]).toEqual([
+      '!',
+      [2130, 2010],
+    ]);
+  });
 });
