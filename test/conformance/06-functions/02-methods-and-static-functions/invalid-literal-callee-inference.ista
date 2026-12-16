@@ -1,0 +1,22 @@
+#@ spec: §8.1
+# A generic struct literal called or given a method joins its call's inference, which stays honest:
+# what neither the arguments nor the expected type give a parameter is still 5100, as it is for
+# `op_call(Bag{…}, …)`, and a type argument written is kept (§6.2).
+
+struct Bag<T> { label: String }
+fn op_call<T>(self: Bag<T>, items: Array<T>) -> Array<T>: items
+fn put<T>(self: Bag<T>, items: Array<T>) -> Array<T>: items
+fn size<T>(self: Bag<T>) -> Int: 0
+
+fn calledUnknown() -> Int: Bag{label: "n"}([]).length()
+#~^ 5100 `Bag{label: "n"}`
+fn receivedUnknown() -> Int: Bag{label: "n"}.put([]).length()
+#~^ 5100 `Bag{label: "n"}`
+fn receivedNothing() -> Int: Bag{label: "n"}.size()
+#~^ 5100 `Bag{label: "n"}`
+fn disagreeing() -> Array<String>: Bag{label: "n"}.put([1])
+#~^ 5001 `Bag{label: "n"}.put([1])`
+fn calledDisagreeing() -> Array<String>: Bag{label: "n"}([1])
+#~^ 5001 `Bag{label: "n"}([1])`
+fn writtenKept() -> Array<Int>: Bag<String>{label: "n"}([1])
+#~^ 5001 `[1]`
