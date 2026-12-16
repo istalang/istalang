@@ -558,3 +558,21 @@ a plain `Result`.
 Recommended: (a), the narrower change: today's meaning stays, and the warning tells a writer the
 case never runs. `_` members are settled already (7f678be27): a bare union holding only `_` reads
 as an `or`, as proposal 22 Rule 2 says.
+
+## Qp4d-2 · §8.2 · Which code refuses a trait's getter requirement written twice as a field?
+
+```ista
+trait Twice4:
+  size: Int
+  size: Int     # 5810 since p4d; 4005 ("already declared") before
+```
+
+Proposal 22 Rule 1 makes `size: Int` and `fn get size(self: Self) -> Int` one requirement, and a
+trait writing one twice in mixed or getter spellings is 5810. Two field spellings were reported by
+the binder as any name declared twice (4005), so `ista fmt`, which respells a field requirement as a
+getter, changed the code. §8.2 names neither code for this case.
+
+- (a) 5810 in every spelling: one requirement, one rule, unaffected by how fmt spells it.
+- (b) 4005 for two fields, 5810 otherwise: the binder's general duplicate rule first.
+
+Recommended: (a), which p4d implemented (`getter-requirements.ista` `Twice4`).
