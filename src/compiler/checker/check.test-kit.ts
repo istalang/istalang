@@ -92,7 +92,7 @@ export function distinctCodesOf(text: string): readonly number[] {
 }
 
 /** Everything reported for module `key` of `files`, beside the std modules. */
-export function reportedAt(key: string, files: Readonly<Record<string, string>>) {
+function reportedAt(key: string, files: Readonly<Record<string, string>>) {
   const program = stdProgramOf(files);
   const { source, diagnostics } = diagnosedAt(program, key);
   return reportedIn(source, diagnostics);
