@@ -36,7 +36,7 @@ Criteria:
   calling generic code's `K`; the pre-existing 5607 on that call is fixed in P1.
 - These stay errors, each a conformance case: `async fn f<T>(x: T)` (5612, new text), `extern async fn f()`, an
   `async fn() -> Int` type, and an unmarked async body calling a `live` function.
-- A local unmarked `async fn` inside `live` code that calls `live` code still checks.
+- A local unmarked `async fn` stays 5612, as on main (a local function is of its written kind).
 - The formatter prints `async fn f()` back unchanged. Hover and signature help show the head as written.
 - An unmarked `async fn main()` is not `main`. No other diagnostic changes.
 
