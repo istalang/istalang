@@ -6,13 +6,18 @@
  *   field was written at, an `any`'s trait bounds, a union's members and a meet's parts in written
  *   order, and the type `match` use an error type carries. A recursive type spells its graph by its
  *   nodes' spellings and labels, `~i` where a node is reached again, so one spelling closed twice,
- *   by one checker or two, spells alike. A key spells each distinct part once and refers to it by
- *   number elsewhere, so it grows with the type's distinct parts, never with how often an alias
- *   repeats one (foundation's `SpelledParts`). Two types are alike in every part
+ *   by one checker or two, spells alike. Two types are alike in every part
  *   (`sameNormalFormSpelled`) exactly when their spelled keys are equal. A result computed from a
  *   type's spelling, such as a type `match`'s reduction, is kept by this key, never by the type's,
  *   so it never answers one spelling with another's: a later revision would otherwise keep nodes an
  *   earlier tree made.
+ * - A key spells each distinct part once and refers to it by number elsewhere, so it grows with the
+ *   type's distinct parts, never with how often an alias repeats one (foundation's `SpelledParts`).
+ *   Each key spells its graph afresh, so keying every level of a deep type costs what those keys
+ *   hold, which grows with the square of its depth as their text does whatever builds it (191
+ *   nested structs: 185K characters, 9 ms). Spelling a part by its own memoized key was rejected: a
+ *   key embedding another's whole grows with the paths to a part, doubling with each alias level
+ *   that holds it twice.
  */
 
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';

@@ -6,6 +6,7 @@
 
 import { sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
 import {
+  type Alternative,
   type Condition,
   type Conjunction,
   emptyConjunction,
@@ -14,7 +15,7 @@ import {
 } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 import { distributedOf } from './distributed.ts';
-import { conditionsWithin } from './entry-rows.ts';
+import { conditionsNestedIn, conditionsWithin } from './entry-rows.ts';
 
 /**
  * What every subject meeting `condition` meets under each alternative alike. A shape is kept for a
@@ -97,15 +98,25 @@ export function isMistaken(shape: Shape): boolean {
 /** Every type `condition` names, at any depth: its relations' types and its traits' arguments. */
 export function typesNamedBy(condition: Condition): readonly Type[] {
   return conditionsWithin(condition).flatMap(({ alternatives }) =>
-    alternatives.flatMap((each) =>
-      'rest' in each
-        ? [each.exactly]
-        : [
-            ...[each.memberOf, each.within, each.exactly].filter((type) => type !== undefined),
-            ...each.traits.flatMap((trait) => trait.arguments),
-          ],
-    ),
+    alternatives.flatMap(ownTypesOf),
   );
+}
+
+/** Every type `alternative` names, at any depth, as `typesNamedBy` reads a condition's. */
+export function typesNamedIn(alternative: Alternative): readonly Type[] {
+  return [...ownTypesOf(alternative), ...conditionsNestedIn(alternative).flatMap(typesNamedBy)];
+}
+
+/** The types `alternative` names itself: its relations' types and its traits' arguments. */
+function ownTypesOf(alternative: Alternative): readonly Type[] {
+  return 'rest' in alternative
+    ? [alternative.exactly]
+    : [
+        ...[alternative.memberOf, alternative.within, alternative.exactly].filter(
+          (type) => type !== undefined,
+        ),
+        ...alternative.traits.flatMap((trait) => trait.arguments),
+      ];
 }
 
 /** Whether a subject meets `conjunction` by witnesses: a trait's, or a shape's fields'. */

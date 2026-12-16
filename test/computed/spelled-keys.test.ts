@@ -134,6 +134,30 @@ describe('a spelled key of a type written through nested aliases', () => {
   });
 });
 
+describe('a spelled key of a deep type written without repeats', () => {
+  /** The spelled key lengths of `depth` structs nested in each other, outermost first. */
+  const levelKeyLengths = (depth: number): readonly number[] => {
+    const written = `${'B<'.repeat(depth)}Int${'>'.repeat(depth)}`;
+    const { types } = resolveWrittenTypes([written], ['struct B<T> { v: T }']);
+    const lengths: number[] = [];
+    let [type] = types;
+    while (type !== undefined) {
+      lengths.push(typeKeys.spelledKey(type).length);
+      [type] = type.kind === 'nominal' ? type.arguments : [];
+    }
+    return lengths;
+  };
+
+  it('grows with its depth, each level nested in it keyed by what that level holds', () => {
+    const lengths = levelKeyLengths(160);
+    const [halfAsDeep = 0] = levelKeyLengths(80);
+    expect(lengths[0]).toBeLessThan(3 * halfAsDeep);
+    expect(
+      lengths.every((length, level) => level === 0 || length < (lengths[level - 1] ?? 0)),
+    ).toBe(true);
+  });
+});
+
 describe('a result kept for a type, computed from it as spelled', () => {
   it('answers each spelling with its own, as a JSON form does', () => {
     const { checker, types } = resolveWrittenTypes([
