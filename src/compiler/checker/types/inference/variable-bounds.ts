@@ -108,11 +108,20 @@ export function fixedBound(type: Type, by: CallVariables | undefined, site?: Bou
     : { type, source: 'match', by, site, chosen: true };
 }
 
-/** What one parameter is bound by. */
+/**
+ * What one parameter is bound by: from below, exactly, from above, and the types its values convert
+ * into (`converting`), where an upper bound would be refused and the match holds by converting each
+ * of its values instead, as `[Stat{…}, Bad{…}]` going into an `Array<any(Component<E>)>` does. A
+ * converting bound decides nothing, refuses nothing and is never checked against the others: it
+ * tells only where the values go (system-reading.ts `destinationIn`). It is not an apart lower
+ * bound's converse: an apart lower says the values share no type to agree on, so the upper bound is
+ * kept unchecked against them; a converting bound says the destination is reached by conversion.
+ */
 export interface VariableBounds {
   readonly equal: Bound | undefined;
   readonly lower: readonly LowerBound[];
   readonly upper: readonly Bound[];
+  readonly converting: readonly Bound[];
 }
 
 /** A bound in its role, as a use of a body's local gave it: what a report of the local names. */
@@ -174,6 +183,7 @@ export function atLeast(bounds: VariableBounds, strength: Strength): VariableBou
     equal: bounds.equal !== undefined && holds(bounds.equal) ? bounds.equal : undefined,
     lower: bounds.lower.filter(holds),
     upper: bounds.upper.filter(holds),
+    converting: bounds.converting,
   };
 }
 
@@ -206,7 +216,7 @@ export function hasBounds({ equal, lower, upper }: VariableBounds): boolean {
 }
 
 /** What bounds nothing. */
-export const noBounds: VariableBounds = { equal: undefined, lower: [], upper: [] };
+export const noBounds: VariableBounds = { equal: undefined, lower: [], upper: [], converting: [] };
 
 /** A bound as a lower bound: neither fresh nor a struct literal's (an equality, as one above sees it). */
 export function asLower(equal: Bound): LowerBound {

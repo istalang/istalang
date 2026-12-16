@@ -29,11 +29,6 @@ export interface ScopeMember {
   readonly type: Type;
   /** Completes it once the scope is solved, recording what it makes; its type then. */
   readonly complete: () => Type;
-  /**
-   * Takes the type it goes into, once what takes it is decided (`Scopes.destine`), as a collection
-   * literal does; none for a member that has no use for it.
-   */
-  readonly destined?: ((destination: Type) => void) | undefined;
 }
 
 /**
@@ -123,11 +118,6 @@ export interface Scopes {
    * whether it fixed any.
    */
   readonly fixDefaults: (types: readonly (Type | undefined)[]) => boolean;
-  /**
-   * Tells the current scope's member that `node` is the type it goes into, open in the scope, once
-   * what takes it is decided, as a chosen call's parameter is: never while candidates are probed.
-   */
-  readonly destine: (node: Expression, destination: Type) => void;
   /**
    * Gives the error type where each of `types` still open in the current scope goes, those of
    * arguments a call that can't be made took, so variables only that call would have bounded

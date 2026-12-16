@@ -99,8 +99,25 @@ export function conversionRulesOf(ops: SystemOperations): ConversionRules {
     holds: held,
     // Only advises, as the expected type does: set aside where it disagrees (bounds/index.ts).
     advise,
-    entersAny: (found, target) => atomic(() => held(convertsIntoAny(target, found, relating))),
+    entersAny: (found, target) =>
+      atomic(
+        () => held(convertsIntoAny(target, found, relating)) && convertedFrom(found, target, ops),
+      ),
   };
+}
+
+/**
+ * Notes that `found`, where it is one of the system's variables, converts into `target`: true, as
+ * a converting bound refuses nothing. Only a bare variable's upper bound is refused for a conversion
+ * to hold instead, and only into an `any` type does a variable convert (no tuple's, function's,
+ * struct literal's or parts' conversion applies to one). Made in the conversion that held, it goes
+ * with it where the match rolls back.
+ */
+function convertedFrom(found: Type, target: Type, ops: SystemOperations): true {
+  if (found.kind === 'variable' && ops.isUnknown(found.variable)) {
+    ops.binding().converting(found.variable, target);
+  }
+  return true;
 }
 
 /** The rules the bound store checks bounds by, matching through the system. */

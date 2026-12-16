@@ -234,10 +234,6 @@ export class BodyScopes implements Scopes {
     return this.#current?.fixDefaults(open) === true;
   }
 
-  destine(node: Expression, destination: Type): void {
-    this.#current?.destine(node, destination);
-  }
-
   /** Gives the error type where each of `types` still open in the current scope goes. */
   abandon(types: readonly (Type | undefined)[]): void {
     const scope = this.#current;

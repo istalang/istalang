@@ -188,6 +188,7 @@ interface Gathering {
   equal: Bound | undefined;
   readonly lower: LowerBound[];
   readonly upper: Bound[];
+  readonly converting: readonly Bound[];
 }
 
 /** `given`, by the variable each bounds. */
@@ -242,6 +243,7 @@ export function withConditions(found: VariableBounds, conditions: VariableBounds
       equal: found.equal ?? conditions.equal,
       lower: [...found.lower, ...conditions.lower],
       upper: [...found.upper, ...conditions.upper],
+      converting: found.converting,
     }),
   );
 }
