@@ -8,7 +8,9 @@
  *   module-qualified (`/std/prelude.Optional<Int>`, never `Int?`), so two modules' `Point`s never share
  *   a key, and no wording elsewhere can change one.
  * - Types are the declared ones, type parameters included (`/std/prelude.push(&/std/prelude.Array<T>, T)`),
- *   so every instantiation of a generic extern shares one native while overloads differ.
+ *   so every instantiation of a generic extern shares one native while overloads differ. A generic
+ *   function's instance a host starts is one function of its own, so its key spells its type
+ *   arguments, then its parameters as they take them: `/pkg/m.wrap<Int>(Int)`.
  * - Lowering builds keys from declarations, and natives from their own tables, both through
  *   `externKey`, so the two can't drift apart. A natives table spells its types with the builders
  *   in native-keys.ts.
@@ -59,6 +61,11 @@ export interface ExternSignature {
   readonly module: string;
   /** The declared name, with its owner type for a static function: `Slot.create`. */
   readonly name: string;
+  /**
+   * The type arguments of a generic function's instance a host starts (§17.3), every one, its
+   * mark's included; none for an extern, whose instances share one native.
+   */
+  readonly typeArguments?: readonly KeyType[];
   readonly parameters: readonly KeyParameter[];
 }
 
@@ -72,7 +79,10 @@ export function externKey(signature: ExternSignature): string {
   const parameters = signature.parameters.map(
     (parameter) => `${markerOf(parameter)}${keyTypeText(parameter.type)}`,
   );
-  return `${qualifiedName(signature)}(${parameters.join(', ')})`;
+  const typeArguments = signature.typeArguments ?? [];
+  const instance =
+    typeArguments.length === 0 ? '' : `<${typeArguments.map(keyTypeText).join(', ')}>`;
+  return `${qualifiedName(signature)}${instance}(${parameters.join(', ')})`;
 }
 
 /** What a key writes before a parameter's type: `&` for a reference, `...` for the rest. */

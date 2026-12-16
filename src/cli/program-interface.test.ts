@@ -13,7 +13,7 @@ import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';
 import { decodeJson } from '../definition/formats/codec.ts';
-import { interfaceFormat, type ProgramInterface } from '../definition/formats/interface.ts';
+import { interfaceFormat } from '../definition/formats/interface.ts';
 import { keyedTablesOf } from '../definition/tables/run-tables.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
 import { tempProject as project } from '../project/project.test-kit.ts';
@@ -22,6 +22,7 @@ import { startLive } from '../runtime/program.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 import { ista } from './cli.test-kit.ts';
+import { built } from './program-interface.test-kit.ts';
 import { programInterface } from './program-interface.ts';
 
 const wiring = `import Duration from '/std/time'
@@ -50,27 +51,6 @@ const app = App:
     "reject": Form{title: "Reject", timeout: none, run: reject}
   first: Form{title: "First", timeout: none, run: approve}
 `;
-
-/** The interface `ista build` writes for `files`' `main.ista` with `args`, or its run. */
-async function built(
-  files: Readonly<Record<string, string>>,
-  ...args: string[]
-): Promise<ProgramInterface | { readonly code: number | null; readonly err: string }> {
-  const root = project(files);
-  const run = await ista(
-    root,
-    'build',
-    'main.ista',
-    '--out',
-    join(root, 'out.mjs'),
-    '--interface',
-    join(root, 'interface.json'),
-    ...args,
-  );
-  return run.code === 0
-    ? interfaceFormat.read(readFileSync(join(root, 'interface.json'), 'utf8'))
-    : { code: run.code, err: run.err };
-}
 
 describe('ista build --interface', () => {
   it("exports a constant's value with its functions as start keys", async () => {
