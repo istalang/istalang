@@ -38,7 +38,6 @@ describe("a framework's pages and views in one build", () => {
       key: renderKey,
       parameters: [{ name: 'self' }, { name: 's' }],
       result: { schema: expect.any(Object) },
-      calls: [],
     });
   });
 });

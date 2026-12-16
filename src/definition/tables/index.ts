@@ -16,11 +16,11 @@
 
 import { z } from 'zod';
 import { offset } from '../operands.ts';
-import { functionId, namedFunctionId } from '../table-ids.ts';
+import { functionId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
 import { dictionary } from './dictionaries.ts';
 import { functionDefinition } from './functions.ts';
-import { instanceReference, namedInstanceReference } from './instance-reference.ts';
+import { instanceReference } from './instance-reference.ts';
 import { typeDefinition } from './types.ts';
 
 export const sourceModule = z.strictObject({
@@ -43,7 +43,7 @@ export const start = z.strictObject({
   key: z.string(),
   function: functionId,
   encode: instanceReference,
-  target: namedInstanceReference,
+  target: instanceReference,
   runs: z.enum(['run', 'context']),
 });
 
@@ -51,8 +51,7 @@ const program = z.strictObject({
   kind: z.literal('program'),
   /** The key of the start a host starts naming none: `main`'s, when the program has one. */
   main: z.string().optional(),
-  /** What `_jobServer` gives live code's loops as a function value, which naming it doesn't run. */
-  jobServer: namedFunctionId.optional(),
+  jobServer: functionId.optional(),
 });
 
 const tests = z.strictObject({
@@ -62,7 +61,7 @@ const tests = z.strictObject({
   suites: z.array(z.strictObject({ title: z.string(), function: functionId })),
 });
 
-export const purpose = z.discriminatedUnion('kind', [program, tests]);
+const purpose = z.discriminatedUnion('kind', [program, tests]);
 
 export type Purpose = z.output<typeof purpose>;
 
