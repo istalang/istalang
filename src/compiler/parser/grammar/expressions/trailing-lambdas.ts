@@ -25,7 +25,11 @@
 import { casedAsType } from '../../../../foundation/language/names/naming.ts';
 import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
-import { canTakeTrailing, isCamelHead } from '../../../syntax/expressions/calls/readings.ts';
+import {
+  canTakeTrailing,
+  isCamelHead,
+  joinsTrailing,
+} from '../../../syntax/expressions/calls/readings.ts';
 import {
   type BlockLambda,
   blockLambda,
@@ -111,7 +115,7 @@ export function startsDeclaredTrailing(parser: Parser): boolean {
 /** `left` given `lambda` as its trailing lambda: its own where it is a call taking none yet. */
 function withTrailing(parser: Parser, left: Expression, lambda: Lambda): Call {
   const span = parser.spanFrom(parser.startOf(left));
-  return left.kind === 'Call' && left.trailing === undefined
+  return joinsTrailing(left)
     ? { ...left, span, trailing: lambda }
     : { kind: 'Call', span, callee: left, isOptional: false, arguments: [], trailing: lambda };
 }

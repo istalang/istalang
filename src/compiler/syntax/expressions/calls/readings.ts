@@ -121,6 +121,11 @@ export function readsWithoutParentheses(node: Call): boolean {
     !node.isOptional &&
     node.arguments.length === 0 &&
     canTakeTrailing(callee) &&
-    !(callee.kind === 'Call' && !endsInTrailingLambda(callee))
+    !joinsTrailing(callee)
   );
+}
+
+/** Whether a trailing lambda written after `node` is its own: a call taking none yet (§6.5). */
+export function joinsTrailing(node: SyntaxNode): node is Call {
+  return node.kind === 'Call' && (node as Call).trailing === undefined;
 }

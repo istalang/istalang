@@ -17,7 +17,6 @@
  */
 
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { qualifiedPath } from '../../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import {
   calledName,
@@ -290,15 +289,12 @@ function valueNamed(callee: Expression): string {
 
 /**
  * Why a callee of `calleeType` can't be called: no function; or, before the short form of a
- * trailing lambda, the comma likely missing after it (§6.5), as after a function taking none. A
- * callee named by a path reads as written, `a` or `m.a`; any other head by its type, `Stat`.
+ * trailing lambda, the comma likely missing after it (§6.5), as after a function taking none.
  */
 function notFunctionReport(node: Call, callee: Expression, calleeType: Type) {
-  if (!endsInShortForm(node)) {
-    return checkerDiagnostics.notFunction(callee.span, typeText(calleeType));
-  }
-  const path = qualifiedPath(callee)?.map(({ text }) => text);
-  return checkerDiagnostics.missingComma(callee.span, path?.join('.') ?? typeText(calleeType));
+  return endsInShortForm(node)
+    ? checkerDiagnostics.missingComma(callee.span)
+    : checkerDiagnostics.notFunction(callee.span, typeText(calleeType));
 }
 
 /** The slots a function value's type takes its arguments in: by position, unnamed, its pack last. */

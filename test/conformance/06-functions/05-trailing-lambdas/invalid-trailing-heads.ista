@@ -1,6 +1,7 @@
 # The heads a trailing lambda follows (§6.5): after a literal or an operator expression none follows
-# on its line, so its `{` ends nothing (2001). A value and no function before the short form is an item likely missing its comma,
-# whatever its head (5642).
+# on its line, so its `{` ends nothing (2001). A head taking none before the short form is an item
+# likely missing its comma, whatever the head: a value and no function, or a struct whose `op_call`
+# takes none (5642).
 
 struct Stat { label: String }
 fn draw(x: Int) -> Int: x
@@ -11,8 +12,16 @@ fn aStructLiteralMissingAComma(): _ = [Stat{label: "a"} draw(1)]
 fn anIndexMissingAComma(xs: Array<Int>): _ = [xs[0] draw(1)]
 #~^ 5642 `xs[0]`
 
-fn aLiteral(): _ = 1 { 2 }
-#~^ 2001 `{`
+struct Folder { n: Int }
+fn op_call(self: Folder, x: Int) -> Int: self.n + x
 
-fn anOperatorExpression(a: Int): _ = a + 1 { 2 }
-#~^ 2001 `{`
+fn aCallableStructMissingAComma(): _ = [Folder{n: 1} draw(1)]
+#~^ 5642 `Folder{n: 1}`
+
+fn aLiteral():
+  _ = 1 { 2 }
+  #~^ 2001 `{`
+
+fn anOperatorExpression(a: Int):
+  _ = a + 1 { 2 }
+  #~^ 2001 `{`
