@@ -35,10 +35,10 @@ import type {
   PatternArgument,
   VariantCallPattern,
 } from '../../../compiler/syntax/patterns/structs.ts';
-import type { SyntaxNode } from '../../../compiler/syntax/tree/index.ts';
+import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
+import { nodesAt, parentOf } from '../../../compiler/syntax/tree/traversal.ts';
 import type { LiteralType, TypeNode } from '../../../compiler/syntax/types/index.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { type CheckedModule, checkedModule } from '../reading/checked-module.ts';
@@ -95,14 +95,10 @@ export function hoverAt(program: Program, module: ModuleId, offset: number): Hov
   return { ...shown, links: typeLinks(checked.checker, types) };
 }
 
-/**
- * The hover of the innermost of `nodes`, root to innermost, that has a name or a type. A literal
- * type's literal shows as the literal type, which shows the field it names too
- * (`literalTypeHover`).
- */
+/** The hover of the innermost of `nodes`, root to innermost, that has a name or a type. */
 function innermostHover(checked: CheckedModule, nodes: readonly SyntaxNode[]): Found | undefined {
-  for (const [depth, node] of [...nodes.entries()].toReversed()) {
-    const found = nodes[depth - 1]?.kind === 'LiteralType' ? undefined : nodeHover(checked, node);
+  for (const node of nodes.toReversed()) {
+    const found = nodeHover(checked, node);
     if (found !== undefined) {
       return found;
     }
@@ -172,13 +168,28 @@ function argumentHover(
     origins: declarationOrigins,
     type: field.type,
   };
-  const fieldLines = denotationLines(checker, field.name, denotation);
-  return {
-    span: found?.span ?? spanIn(tree, argument.span),
-    code: [...fieldLines, ...(found?.code ?? [])],
-    types: [...shownTypes(checker, denotation), ...(found?.types ?? [])],
-    doc: found?.doc,
+  const given: Found = {
+    span: spanIn(tree, argument.span),
+    code: denotationLines(checker, field.name, denotation),
+    types: shownTypes(checker, denotation),
+    doc: undefined,
   };
+  return joined(given, found);
+}
+
+/**
+ * `before` and `after` shown as one hover, in that order, over `after`'s span where there is one,
+ * with the first doc either gives.
+ */
+function joined(before: Found, after: Found | undefined): Found {
+  return after === undefined
+    ? before
+    : {
+        span: after.span,
+        code: [...before.code, ...after.code],
+        types: [...before.types, ...after.types],
+        doc: before.doc ?? after.doc,
+      };
 }
 
 /**
@@ -206,21 +217,28 @@ const showsAs: {
   // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 };
 
-/** The node `node` shows as (`showsAs`): itself, another, or none, so the node holding it shows. */
-export function shownAs(node: SyntaxNode): SyntaxNode | undefined {
+/**
+ * The node `node` of `tree` shows as: itself, another (`showsAs`), or none, so the node holding it
+ * shows. A literal type's literal, whatever its kind, shows as the literal type, which shows the
+ * field it names too (`literalTypeHover`).
+ */
+export function shownAs(tree: SyntaxTree, node: SyntaxNode): SyntaxNode | undefined {
+  const holder = parentOf(tree, node);
+  if (holder?.kind === 'LiteralType') {
+    return holder;
+  }
   const showing = showsAs[node.kind] as ((node: SyntaxNode) => SyntaxNode | undefined) | undefined;
   return showing === undefined ? node : showing(node);
 }
 
 function nodeHover(checked: CheckedModule, node: SyntaxNode): Found | undefined {
-  const shown = shownAs(node);
-  if (shown !== node) {
-    return shown === undefined ? undefined : nodeHover(checked, shown);
+  const shown = shownAs(checked.tree, node);
+  if (shown?.kind === 'LiteralType') {
+    return literalTypeHover(checked, shown);
   }
-  if (node.kind === 'LiteralType') {
-    return literalTypeHover(checked, node);
-  }
-  return (isName(node) ? nameHover(checked, node) : undefined) ?? typeHover(checked, node);
+  return (
+    shown && ((isName(shown) ? nameHover(checked, shown) : undefined) ?? typeHover(checked, shown))
+  );
 }
 
 /** The type checking gave `node`, as code; undefined where it gave none. */
@@ -243,15 +261,7 @@ function typeHover(checked: CheckedModule, node: SyntaxNode): Found | undefined 
 function literalTypeHover(checked: CheckedModule, node: LiteralType): Found | undefined {
   const typed = typeHover(checked, node);
   const named = node.value.kind === 'StringLiteral' ? nameHover(checked, node.value) : undefined;
-  if (typed === undefined || named === undefined) {
-    return typed ?? named;
-  }
-  return {
-    ...typed,
-    code: [...typed.code, ...named.code],
-    types: [...typed.types, ...named.types],
-    doc: named.doc,
-  };
+  return typed === undefined ? named : joined(typed, named);
 }
 
 /**
