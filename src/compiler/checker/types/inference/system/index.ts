@@ -1,10 +1,10 @@
 /**
  * The inference of the calls and literals of one constraint scope (design.md §4,
- * wiring/body/scopes/constraint-scope.ts), as one system of their variables (../variables.ts): the
- * bounds matching gives them (bounding/bounds/index.ts, relating/relate.ts, relating/equal.ts), the
- * types given some outright, the notes a failed or partial match leaves, and settling them
- * (../settling/settle.ts). Inference (../infer.ts) speaks for one call in its parameters' names;
- * this class meets only the variables standing for them.
+ * wiring/body/scopes/constraint-scope/index.ts), as one system of their variables
+ * (../variables.ts): the bounds matching gives them (bounding/bounds/index.ts, relating/relate.ts,
+ * relating/equal.ts), the types given some outright, the notes a failed or partial match leaves,
+ * and settling them (../settling/settle.ts). Inference (../infer.ts) speaks for one call in its
+ * parameters' names; this class meets only the variables standing for them.
  *
  * - A candidate's system starts as a copy of its scope's (`joining`), so each candidate a call
  *   chooses among matches in a system of its own and leaves the scope untouched; the chosen one's

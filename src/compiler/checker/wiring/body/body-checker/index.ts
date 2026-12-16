@@ -10,7 +10,7 @@
  *   the node giving the value, or, for a value an assignment writes, on its part
  *   (constructs/statements/assignments.ts). Nothing is recomputed later, so lowering sees what was
  *   checked.
- * - An expression checked in a constraint scope (wiring/body/scopes/constraint-scope.ts,
+ * - An expression checked in a constraint scope (wiring/body/scopes/constraint-scope/index.ts,
  *   body-scopes.ts) is recorded again once the scope settles, its type solved; one the scope
  *   postpones is its placeholder until then (constructs/expressions/postponed.ts). A value where a
  *   union is expected is checked as the member it is built as when that is decided before it is

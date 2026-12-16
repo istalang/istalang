@@ -1,7 +1,7 @@
 /**
  * A constraint scope (docs/work/done/variance-inference/i2-scope.md): the one system of variables the
  * generic calls and literals of an outermost expression infer in, the members that joined it, and
- * the records waiting for it to settle. The body's scopes hold the current one (body-scopes.ts);
+ * the records waiting for it to settle. The body's scopes hold the current one (../body-scopes.ts);
  * what opened it settles it on every path, so no member is ever left unsettled.
  *
  * - A member's inference lives in the scope's system (`root`): a literal's from the start, a call's
@@ -17,7 +17,7 @@
  *   of which another placeholder still gives (a function its results, a struct literal held back
  *   what its fields reach, any other itself), settled then. Each ready one goes first; where none
  *   is, one waiting on no other, then the first to join. What it then is, its placeholder is taken
- *   as.
+ *   as (placeholders.ts).
  * - A member whose result is computed from its variables (`N.Scope`, `S[K]`) has what decides it
  *   fixed as it joins, so what takes its value relates to the type it reduces to: inference never
  *   looks through a computed type, so only what the member is given bounds those variables, and
@@ -29,33 +29,30 @@
  *   together, writes each record that waited, solved, and completes each member in the order they
  *   joined, what it was given before it. One pass writes every record.
  * - A scope opened while another is open borrows: its system starts as a copy of its lender's, the
- *   innermost open scope's (else the body's open locals', open-locals.ts), so a choice made in it
- *   reads every use so far. It solves only its own variables, holding every borrowed one open, a
+ *   innermost open scope's (else the body's open locals', ../open-locals.ts), so a choice made in
+ *   it reads every use so far. It solves only its own variables, holding every borrowed one open, a
  *   local's or its lender's, never fixing one, and hands back to its lender what it learned of
  *   them: each variable has one owner at a time. A local's initializer's scope leaves open what
  *   nothing bounds in its type, for the local's uses to decide (Rule 3).
  */
 
-import { type Expression, unparenthesized } from '../../../../syntax/expressions/index.ts';
-import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { PostponedMember, ScopeMember } from '../../../contexts/body/scopes.ts';
-import { expectedFunction } from '../../../types/fitting/expected.ts';
-import { Inference } from '../../../types/inference/infer.ts';
-import type { SettlingOf } from '../../../types/inference/settling/settle.ts';
+import { type Expression, unparenthesized } from '../../../../../syntax/expressions/index.ts';
+import type { NodeOf } from '../../../../../syntax/tree/node.ts';
+import type { PostponedMember, ScopeMember } from '../../../../contexts/body/scopes.ts';
+import { Inference } from '../../../../types/inference/infer.ts';
+import type { SettlingOf } from '../../../../types/inference/settling/settle.ts';
 import {
-  expectationIn,
   fixedIn,
   unboundVariablesIn,
   waitsOn,
-} from '../../../types/inference/system-reading.ts';
-import { computedTypesIn, mentionsAnyOf, openKeysIn } from '../../../types/parts/type-parts.ts';
-import { formDecidedBy } from '../../../types/type/computed-types.ts';
-import type { OpenKey, Type } from '../../../types/type/index.ts';
-import { membersOf } from '../../../types/type/index.ts';
-import type { OpenLocals } from './open-locals.ts';
-import { settledNow } from './settle-now.ts';
-import type { VariableReporting } from './undecided.ts';
-import { waitedOnBy } from './waited-on.ts';
+} from '../../../../types/inference/system-reading.ts';
+import { computedTypesIn, openKeysIn } from '../../../../types/parts/type-parts.ts';
+import { formDecidedBy } from '../../../../types/type/computed-types.ts';
+import type { OpenKey, Type } from '../../../../types/type/index.ts';
+import type { OpenLocals } from '../open-locals.ts';
+import { settledNow } from '../settle-now.ts';
+import type { VariableReporting } from '../undecided.ts';
+import { ScopePlaceholders } from './placeholders.ts';
 
 /** What settling a scope does through the body context. */
 export interface ScopeSettling {
@@ -65,7 +62,7 @@ export interface ScopeSettling {
 
 /**
  * A local's initializer's scope (Rule 3): its type, and the body's open locals, which take the
- * variables in it nothing bounds, left to the local's uses (open-locals.ts).
+ * variables in it nothing bounds, left to the local's uses (../open-locals.ts).
  */
 export interface LocalOpening {
   readonly type: Type;
@@ -83,14 +80,17 @@ export class ConstraintScope {
   readonly #members: ScopeMember[] = [];
   /** Each member that is a node, by it, to tell it where it goes (`destine`). */
   readonly #memberAt = new Map<Expression, ScopeMember>();
-  readonly #postponed: PostponedMember[] = [];
-  readonly #judged = new Set<PostponedMember>();
-  /** What waits for a placeholder to be judged, with what it was judged to be (`whenJudged`). */
-  readonly #onJudged = new Map<PostponedMember, ((judged: Type) => void)[]>();
+  readonly #placeholders = new ScopePlaceholders({
+    root: () => this.#root,
+    settlingOf: () => this.#settlingOf(),
+    standing: () => this.#standing(),
+  });
   /** What waits for the scope to be solved: records written open, reports of calls not made. */
   readonly #waiting: ((solved: (type: Type) => Type) => void)[] = [];
 
-  /** A scope borrowing from `lender`, if any (body-scopes.ts), beside the body's open `locals`. */
+  /**
+   * A scope borrowing from `lender`, if any (../body-scopes.ts), beside the body's open `locals`.
+   */
   constructor(lender: Inference | undefined, locals: OpenLocals | undefined) {
     this.#locals = locals;
     if (lender !== undefined) {
@@ -113,7 +113,7 @@ export class ConstraintScope {
 
   /**
    * Whether the scope's system holds every one of `held`, the body's open locals' variables, so it
-   * owns them while open (open-locals.ts).
+   * owns them while open (../open-locals.ts).
    */
   knowsAll(held: ReadonlySet<OpenKey>): boolean {
     const root = this.lending;
@@ -173,7 +173,7 @@ export class ConstraintScope {
   /** Joins `member`, a placeholder its inference infers, committed to the scope. */
   postpone(member: PostponedMember): void {
     this.commit(member.inference);
-    this.#postponed.push(member);
+    this.#placeholders.add(member);
   }
 
   /** `type` as what is settled and what the expected type chooses guide it (`Scopes.guided`). */
@@ -211,21 +211,12 @@ export class ConstraintScope {
 
   /** Whether `type` mentions a placeholder not judged yet (`Scopes.awaitsJudging`). */
   awaitsJudging(type: Type): boolean {
-    const mentioned = new Set(openKeysIn(type));
-    return this.#unjudged().some((member) => mentionsAnyOf(member.type, mentioned));
+    return this.#placeholders.awaitsJudging(type);
   }
 
   /** Runs `then` once the placeholder `type` is judged (`Scopes.whenJudged`); whether it waits. */
   whenJudged(type: Type, then: (judged: Type) => void): boolean {
-    const member = this.#unjudged().find(
-      ({ type: own }) =>
-        own.kind === 'variable' && type.kind === 'variable' && own.variable === type.variable,
-    );
-    if (member === undefined) {
-      return false;
-    }
-    this.#onJudged.set(member, [...(this.#onJudged.get(member) ?? []), then]);
-    return true;
+    return this.#placeholders.whenJudged(type, then);
   }
 
   /** `type` with the scope's variables as it solved them (`settle`). */
@@ -238,7 +229,7 @@ export class ConstraintScope {
    * body gives joins it; then solves, and completes each member with no scope current.
    */
   settle(through: ScopeSettling, opening?: LocalOpening): void {
-    this.#judgeAll();
+    this.#placeholders.judgeAll();
     this.#solve(opening);
     const solve = (type: Type) => this.solved(type);
     through.suspended(() => {
@@ -252,7 +243,7 @@ export class ConstraintScope {
   }
 
   /**
-   * Solves every variable but those held open (open-locals.ts): the body's, and, for a local's
+   * Solves every variable but those held open (../open-locals.ts): the body's, and, for a local's
    * initializer, those in its type nothing bounds; then hands back what it learned of them.
    */
   #solve(opening: LocalOpening | undefined): void {
@@ -279,14 +270,14 @@ export class ConstraintScope {
 
   /**
    * `type`, read by a choice made now at `site`, with what it holds settled in the scope's system
-   * (settle-now.ts), each placeholder giving what it waits on judged first, as settling would.
+   * (../settle-now.ts), each placeholder giving what it waits on judged first, as settling would.
    */
   settledNow(type: Type, site: NodeOf<string>, reporting: VariableReporting): Type {
     const system = this.lending;
     if (system === undefined) {
       return type;
     }
-    this.#judgeAll(type);
+    this.#placeholders.judgeAll(type);
     return settledNow(type, site, {
       system,
       settlingOf: this.#settlingOf(),
@@ -294,133 +285,6 @@ export class ConstraintScope {
       locals: this.#locals,
       reporting,
     });
-  }
-
-  /**
-   * Judges every placeholder, or every one giving what `waited` waits on, those joining while it
-   * runs included: each ready one first; where none is, one waiting on no other, so what it gives
-   * reaches those that do; else the first to join.
-   */
-  #judgeAll(waited?: Type): void {
-    for (;;) {
-      const waiting = this.#unjudged().filter(
-        (member) => waited === undefined || this.#gives(member, waited),
-      );
-      const next =
-        this.#readyOf(waiting) ??
-        waiting.find((member) => !this.#waitsOn(member, waiting)) ??
-        waiting[0];
-      if (next === undefined) {
-        return;
-      }
-      this.#judge(next);
-    }
-  }
-
-  /** The placeholders not judged yet. */
-  #unjudged(): readonly PostponedMember[] {
-    return this.#postponed.filter((member) => !this.#judged.has(member));
-  }
-
-  /**
-   * The first of `waiting` ready to be judged; where none is, once what they wait on is fixed by
-   * what else bounds it, so a sibling of a type of its own tells them what they are.
-   */
-  #readyOf(waiting: readonly PostponedMember[]): PostponedMember | undefined {
-    const isReady = (member: PostponedMember) => this.#isReady(member, waiting);
-    const ready = waiting.find(isReady);
-    const fixed =
-      ready === undefined &&
-      this.#root?.fixToward(
-        waiting.map(({ type }) => type),
-        this.#settlingOf(),
-        { standing: this.#standing() },
-      ) === true;
-    return fixed ? waiting.find(isReady) : ready;
-  }
-
-  /** Checks `member` with what is known of what is expected of it, its placeholder taken as that. */
-  #judge(member: PostponedMember): void {
-    this.#judged.add(member);
-    const root = this.#root;
-    const expectation = this.#expectationOf(member);
-    const waited = waitedOnBy(expectation);
-    if (root !== undefined && waited !== undefined) {
-      root.fixIn(waited, this.#settlingOf(), { standing: this.#standing() });
-    }
-    const expected =
-      expectation === undefined || root === undefined
-        ? undefined
-        : fixedIn(expectation, root.reading);
-    const judgedType = member.judge(expected);
-    // One judged in error gives the error type where it goes, so what it would have bounded
-    // settles to it, reporting nothing more.
-    if (judgedType.kind === 'error') {
-      member.inference.abandon(member.type);
-    }
-    member.inference.settleAs(member.type, judgedType);
-    for (const then of this.#onJudged.get(member) ?? []) {
-      then(judgedType);
-    }
-  }
-
-  /**
-   * Whether enough is known of what `member` is expected to be: its head; and what it waits on
-   * (`waitedOnBy`), none of which is what another of `waiting` gives (`#waitsOn`).
-   */
-  #isReady(member: PostponedMember, waiting: readonly PostponedMember[]): boolean {
-    const root = this.#root;
-    const expectation = this.#expectationOf(member);
-    const headKnown =
-      root !== undefined &&
-      expectation !== undefined &&
-      !(expectation.kind === 'variable' && root.mentionsVariables(expectation));
-    return headKnown && !this.#waitsOn(member, waiting);
-  }
-
-  /** Whether what `member` waits on (`waitedOnBy`) is what judging another of `waiting` gives. */
-  #waitsOn(member: PostponedMember, waiting: readonly PostponedMember[]): boolean {
-    const waited = waitedOnBy(this.#expectationOf(member));
-    if (this.#root === undefined || waited === undefined) {
-      return false;
-    }
-    const given = waiting.flatMap((other) => (other === member ? [] : [this.#givenBy(other)]));
-    return waitsOn(waited, given, this.#root.reading);
-  }
-
-  /** Whether judging `member` gives what `waited` waits on. */
-  #gives(member: PostponedMember, waited: Type): boolean {
-    const root = this.#root;
-    return root !== undefined && waitsOn(waited, [this.#givenBy(member)], root.reading);
-  }
-
-  /**
-   * What judging `other` bounds: its shape, which building relates to what it builds; as a
-   * function, its results, its inputs fixed before; else its placeholder, which it then is.
-   */
-  #givenBy(other: PostponedMember): Type {
-    if (other.shape !== undefined) {
-      return other.shape;
-    }
-    const shape = expectedFunction(this.#expectationOf(other));
-    return shape === undefined ? other.type : shape.result;
-  }
-
-  /**
-   * What the scope knows is expected of `member`: of a union, the one member it can be a value of,
-   * as a lambda passed for an optional function is one.
-   */
-  #expectationOf(member: PostponedMember): Type | undefined {
-    const expectation =
-      this.#root === undefined
-        ? undefined
-        : expectationIn(member.type, this.#root.reading, member.standsAlone !== true);
-    if (expectation === undefined || expectation.kind !== 'union') {
-      return expectation;
-    }
-    const isOpen = (part: Type) => this.#root?.mentionsVariables(part) === true;
-    const taking = membersOf(expectation).filter((each) => member.admits(each, isOpen));
-    return taking.length === 1 ? taking[0] : expectation;
   }
 
   /**
@@ -436,27 +300,13 @@ export class ConstraintScope {
     }
     for (const part of computed) {
       const waited = formDecidedBy(part);
-      this.#judgeGiving(waited);
-      const gifts = this.#unjudged().map((other) => this.#givenBy(other));
+      this.#placeholders.judgeGiving(waited);
+      const gifts = this.#placeholders.gifts();
       if (root.isBoundedIn(waited) && !waitsOn(waited, gifts, root.reading)) {
         root.fixIn(waited, this.#settlingOf(), { standing: this.#standing() });
       }
     }
     return fixedIn(type, root.reading);
-  }
-
-  /** Judges each ready placeholder whose judging gives what `waited` waits on, until none is. */
-  #judgeGiving(waited: Type): void {
-    for (;;) {
-      const waiting = this.#unjudged();
-      const next = waiting.find(
-        (member) => this.#gives(member, waited) && this.#isReady(member, waiting),
-      );
-      if (next === undefined) {
-        return;
-      }
-      this.#judge(next);
-    }
   }
 
   /** How each variable of the scope settles, as the member it stands for settles it. */
@@ -466,7 +316,7 @@ export class ConstraintScope {
 
   /**
    * The variables another system settles, which the scope holds open and never fixes: those it
-   * borrowed, and the body's open locals', settled by their own uses (open-locals.ts).
+   * borrowed, and the body's open locals', settled by their own uses (../open-locals.ts).
    */
   #standing(): ReadonlySet<OpenKey> {
     return new Set([...this.#borrowed, ...(this.#locals?.held() ?? [])]);

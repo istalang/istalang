@@ -1,7 +1,7 @@
 /**
  * A call's arguments as written, as choosing takes them (§6.1, §8.1): each checked now, in the
- * call's constraint scope (wiring/body/scopes/constraint-scope.ts), which postpones one that needs
- * what the call expects of it to its placeholder.
+ * call's constraint scope (wiring/body/scopes/constraint-scope/index.ts), which postpones one that
+ * needs what the call expects of it to its placeholder.
  */
 
 import type { CallArgument } from '../../../../syntax/expressions/calls/index.ts';

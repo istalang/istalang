@@ -1,7 +1,7 @@
 /**
  * Expressions a constraint scope checks only once it knows what is expected of them
- * (docs/work/done/variance-inference/i2-scope.md §3, wiring/body/scopes/constraint-scope.ts): a
- * lambda whose result or a parameter isn't written, a function or a variant named as a value, a
+ * (docs/work/done/variance-inference/i2-scope.md §3, wiring/body/scopes/constraint-scope/index.ts):
+ * a lambda whose result or a parameter isn't written, a function or a variant named as a value, a
  * bare variant called, `[]` or `[:]`, which build what they go into, and a `struct{…}` with a
  * comprehension, whose fields may be known only once what it builds is (§5.2). Checked in an open
  * scope with nothing settled expected of it, each is a placeholder of the scope, which refuses a
