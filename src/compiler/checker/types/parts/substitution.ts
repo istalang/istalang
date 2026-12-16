@@ -17,6 +17,7 @@
  * for the tuple of their values, which no word is part of.
  */
 
+import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import { anyOf } from '../algebra/index.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
@@ -66,6 +67,35 @@ export function substitute(type: Type, substitution: Substitution, rules: TypeRu
   if (substitution.size === 0) {
     return type;
   }
+  if (substituting !== undefined) {
+    const done = memo(
+      memo(substituting, rules, () => new WeakMap()),
+      substitution,
+      () => new Map(),
+    );
+    return memo(done, type, () => substitutedOnce(type, substitution, rules));
+  }
+  substituting = new WeakMap();
+  try {
+    return substitute(type, substitution, rules);
+  } finally {
+    substituting = undefined;
+  }
+}
+
+/**
+ * What the outermost `substitute` running has substituted so far, by rules and substitution: a
+ * type written through an alias is substituted both as it expands and as it is written, each of
+ * its arguments reached twice, so through nested aliases a type shared by both is reached once per
+ * path, twice as many at every level (`N4<N4<…>>`), unless each is substituted once. Kept for one
+ * outermost call only, never longer: the rules may answer a type differently later, while the
+ * checker is still working out what it reaches. Threading the cache through each part's mapper
+ * instead was rejected: every helper here and `mapChildren`'s callbacks would carry it.
+ */
+let substituting: WeakMap<TypeRules, WeakMap<Substitution, Map<Type, Type>>> | undefined;
+
+/** `type` with `substitution` applied, its parts through `substitute`. */
+function substitutedOnce(type: Type, substitution: Substitution, rules: TypeRules): Type {
   if (type.alias?.kind === 'associated') {
     const of = substitute(type.alias.of, substitution, rules);
     return rules.associatedType(of, type.alias.name) ?? errorType;
