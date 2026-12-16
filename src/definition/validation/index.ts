@@ -170,10 +170,14 @@ function atInstruction(where: string, pc: number, { kind }: Instruction): string
 }
 
 /** Starts a host can't tell apart by key, and a `main` naming none. */
-function startIssues({ starts, purpose, functions }: Definition): readonly string[] {
+function startIssues({ starts, purpose, functions, dictionaries }: Definition): readonly string[] {
   const keys = starts.map(({ key }) => key);
   const runningNoCode = starts.filter((start) => functions[start.function]?.kind !== 'code');
-  const targetingNoCode = starts.filter((start) => functions[start.target]?.kind !== 'code');
+  const targetingNoCode = starts.filter(({ target }) => {
+    const entry =
+      target.kind === 'entry' ? target.function : dictionaries[target.dictionary]?.function;
+    return entry === undefined || functions[entry]?.kind !== 'code';
+  });
   const repeated = keys.filter((key, at) => keys.indexOf(key) !== at);
   const main = purpose.kind === 'program' ? purpose.main : undefined;
   return [

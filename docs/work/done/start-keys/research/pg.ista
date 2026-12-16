@@ -1,0 +1,34 @@
+import * as json, Decodable, Encodable from '/std/json'
+import * as runtime from '/std/runtime'
+
+enum Node<E>:
+  Text(s: String)
+  Button(label: String, value: E)
+
+trait View:
+  type State: Encodable & Decodable
+  type Responds: Encodable
+  fn Self.render(self: Self, s: Self.State) -> Node<Self.Responds>
+
+trait Loads:
+  async fn Self.load(by: String) -> Self
+
+struct Drawn { render: String, props: json.Json }
+fn draw<V: View & Encodable>(v: V) -> Drawn:
+  Drawn{render: runtime.keyOf(V.render) ?? panic("not a start"), props: json.encode(v)}
+
+enum Did { Ok, No }
+struct HomeState { n: Int }
+struct Home:
+  name: String
+  type State = HomeState
+  type Responds = Did
+fn Home.render(self: Home, s: HomeState) -> Node<Did>: Node.Button(`${self.name} ${s.n}`, Did.Ok)
+async fn Home.load(by: String) -> Home: Home{name: by}
+
+live async fn open<V: View & Loads & Encodable>(by: String) -> Drawn: draw(await V.load(by))
+
+struct Page { title: String, open: live async fn(String) -> Drawn }
+const home = Page{title: "Home", open: open<Home>}
+
+live async fn main() -> Drawn: await home.open("Sara")

@@ -8,14 +8,7 @@
  */
 
 import { z } from 'zod';
-import {
-  type DictionaryId,
-  dictionaryId,
-  type FunctionId,
-  functionId,
-  namedDictionaryId,
-  namedFunctionId,
-} from '../table-ids.ts';
+import { type DictionaryId, dictionaryId, type FunctionId, functionId } from '../table-ids.ts';
 
 /**
  * An instance: an entry no instances share, or the dictionary of one instance of a shared entry;
@@ -28,11 +21,10 @@ export const instanceReference = z.discriminatedUnion('kind', [
 
 export type InstanceReference = z.output<typeof instanceReference>;
 
-/** An instance a function value runs, named and not called by holding it: what a closure is made of. */
-export const namedInstanceReference = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('entry'), function: namedFunctionId }),
-  z.strictObject({ kind: z.literal('instance'), dictionary: namedDictionaryId }),
-]);
+/** What tells instances apart as a map's key: the entry, or the dictionary where the entry is shared. */
+export function instanceKey(instance: InstanceReference): string {
+  return instance.kind === 'entry' ? `f${instance.function}` : `d${instance.dictionary}`;
+}
 
 /** The instance a closure of entry `entry` runs as, carrying `dictionary` where its entry is shared. */
 export function instanceRunning(entry: FunctionId, dictionary?: DictionaryId): InstanceReference {

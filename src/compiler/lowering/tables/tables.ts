@@ -20,6 +20,7 @@ import type { FunctionDefinition } from '../../../definition/tables/functions.ts
 import type { Definition, Purpose, Start } from '../../../definition/tables/index.ts';
 import { value } from '../../../definition/values/on-disk.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
@@ -45,6 +46,7 @@ import {
   type HostExternDeclaration,
   identityOf,
   type LoweredEntry,
+  startDeclarationOf,
 } from './entries.ts';
 import { type ClassesOf, classesApart, foldClasses } from './folding/classes.ts';
 import { folded } from './folding/index.ts';
@@ -84,7 +86,8 @@ export class DefinitionTables {
   readonly #functions: FunctionTable;
   readonly #identities: EntryIdentities;
   readonly #keys: EntryKeys;
-  readonly #starts: Definition['starts'][number][] = [];
+  /** The one list of a build's starts, each with the entry a host starts it through. */
+  readonly #starts: ListedStart[] = [];
   readonly #requests = new TableRequests();
   /** Entries taken over from programs over the same std, and offered to them (std/std-reuse.ts). */
   readonly #std: StdReuse;
@@ -309,7 +312,7 @@ export class DefinitionTables {
    * `entry`, the one a function value of it runs (§17.3).
    */
   startIndex(
-    started: Extract<LoweredEntry, { readonly kind: 'start' | 'constantLeaves' }>,
+    started: StartedEntry,
     start: {
       readonly key: string;
       readonly encoder: ClosedCall;
@@ -319,11 +322,26 @@ export class DefinitionTables {
   ): FunctionId {
     const index = this.index(started);
     const encode = { kind: 'entry', function: this.callIndex(start.encoder) } as const;
-    if (!this.#starts.some((listed) => listed.function === index)) {
-      const { key, entry, runs } = start;
-      this.#starts.push({ key, function: index, encode, target: entry, runs });
+    // Two declarations a key can't tell apart share one start entry: each is kept, so the build is
+    // refused for their clash (`ListedStart`).
+    const { key, entry, runs } = start;
+    const declaration = declarationListed(started);
+    const listed = this.#starts.some(
+      (each) => each.row.key === key && declarationListed(each.started) === declaration,
+    );
+    if (!listed) {
+      const target = { kind: 'entry', function: entry } as const;
+      this.#starts.push({ started, row: { key, function: index, encode, target, runs } });
     }
     return index;
+  }
+
+  /**
+   * The starts listed so far, by key: whatever listed them, before or while the worklist runs, so
+   * neither the Definition nor what is told of it shows the order entries were lowered in.
+   */
+  listedStarts(): readonly ListedStart[] {
+    return this.#starts.toSorted((first, second) => compareOrdered(first.row.key, second.row.key));
   }
 
   /** Lowers, by `lowerEntry`, every entry asked for so far and every entry those ask for. */
@@ -344,7 +362,8 @@ export class DefinitionTables {
         types: [...this.types.entries],
         functions,
         constants: this.#constants,
-        starts: this.#starts,
+        // One row per key: a build whose keys clash is still finished before it is refused for them.
+        starts: [...new Map(this.listedStarts().map(({ row }) => [row.key, row])).values()],
         purpose,
       },
       { keys, nameParts },
@@ -352,4 +371,21 @@ export class DefinitionTables {
     );
     return orderedByKeys(shared.definition, { functions: shared.keys, types: this.types.keys });
   }
+}
+
+/** The entry a host starts through: a function's start entry, or the build's constant leaves. */
+type StartedEntry = Extract<LoweredEntry, { readonly kind: 'start' | 'constantLeaves' }>;
+
+/**
+ * A start listed: the entry a host starts it through, and its row of the Definition's starts. Rows
+ * of one key name different declarations only where their keys clash, which refuses the build.
+ */
+export interface ListedStart {
+  readonly started: StartedEntry;
+  readonly row: Start;
+}
+
+/** What a start listed as `started` starts: a function's declaration, or where the leaves stand. */
+export function declarationListed(started: StartedEntry) {
+  return started.kind === 'start' ? startDeclarationOf(started.target) : started.anchor;
 }

@@ -199,15 +199,13 @@ function nativeEntry(lowering: Lowering, instance: FunctionInstance): UnfoldedFu
   const { checker, tables } = lowering;
   const { declaration } = instance;
   const substitution = substitutionOf(instance);
-  const written = tables.declared.writtenSignatureOf(declaration).parameters;
   return {
     kind: 'extern',
     ...tables.entryHeader(instance),
-    key: keyOf(checker, declaration, written),
+    key: keyOf(checker, declaration, tables.declared.writtenSignatureOf(declaration).parameters),
     constant: false,
-    parameters: tables.declared.parametersOf(declaration, substitution).map((parameter, at) => ({
+    parameters: tables.declared.parametersOf(declaration, substitution).map((parameter) => ({
       type: parameterTypeOf(tables.types, parameter),
-      ...(written[at]?.type.kind === 'function' ? { invoked: true as const } : {}),
     })),
     result: tables.types.reference(tables.declared.resultOf(declaration, substitution)),
   };

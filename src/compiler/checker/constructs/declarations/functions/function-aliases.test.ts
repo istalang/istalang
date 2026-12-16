@@ -28,8 +28,8 @@ it('keeps a source spelling out of the host start table', () => {
 @AliasFor{"identity"} fn other(n: Int) -> Int
 live async fn main() -> Int: other(3)`;
   expect(definitionOf(main).starts.map(({ key }) => key)).toEqual([
-    '/pkg/main.main()',
     '/pkg/main.identity(Int)',
+    '/pkg/main.main()',
   ]);
 });
 

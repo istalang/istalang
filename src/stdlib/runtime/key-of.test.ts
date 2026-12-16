@@ -1,7 +1,8 @@
 /**
  * `runtime.keyOf` (§19.2) reads a function value's start key off the value: a top-level function's
- * and a top-level constant's lambda's, kept through a field of a wider function type, and none for a
- * function no key names: one capturing a value, a local lambda, a function no host may start.
+ * and a top-level constant's lambda's, kept through a field of a wider function type, a generic
+ * instance's it names (a start of the build so, §17.3), and none for a function no key names: one
+ * capturing a value, a local lambda, a function no host may start.
  */
 
 import { expect, it } from 'vitest';
@@ -36,7 +37,7 @@ it('gives the start key of a function value, and none where no start is it', asy
     '/pkg/main.top(Int)',
     null,
     null,
-    null,
+    '/pkg/main.generic<Int>(Int)',
     '/pkg/main.typed(Int)',
   ]);
 });

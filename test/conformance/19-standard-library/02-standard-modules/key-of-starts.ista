@@ -1,0 +1,37 @@
+#@ outcome: ["/pkg/19-standard-library/02-standard-modules/key-of-starts.A.render(/pkg/19-standard-library/02-standard-modules/key-of-starts.A)","/pkg/19-standard-library/02-standard-modules/key-of-starts.B.render(/pkg/19-standard-library/02-standard-modules/key-of-starts.B)","/pkg/19-standard-library/02-standard-modules/key-of-starts.wrap<Int>(Int)","/pkg/19-standard-library/02-standard-modules/key-of-starts.wrap<Bool>(Bool)",null,null,"/pkg/19-standard-library/02-standard-modules/key-of-starts.wrap<Float>(Float)","/pkg/19-standard-library/02-standard-modules/key-of-starts.wrap<String>(String)"]
+# runtime.keyOf (§19.2) of a function lowering knows at the call makes it a start of the build
+# (§17.3): a static named through a type parameter, at each instantiation, and a generic instance.
+# A function a top-level constant holds is a start of a whole build, in a part a codec of its own
+# writes too. A function no host can start gives none, and so does one only a run knows: a value
+# passed in.
+
+import * as json from '/std/json'
+import * as runtime from '/std/runtime'
+
+trait View:
+  fn Self.render(self: Self) -> String
+
+struct A { a: Int }
+struct B { b: Int }
+fn A.render(self: A) -> String: "a"
+fn B.render(self: B) -> String: "b"
+
+fn renderKey<V: View>() -> String?: runtime.keyOf(V.render)
+fn wrap<T>(t: T) -> T: t
+fn wrapKey<T>() -> String?: runtime.keyOf(wrap<T>)
+fn takes(f: fn() -> Int) -> Int: f()
+fn same<T>(t: T) -> T: t
+fn keyOfGiven(f: fn(Bool) -> Bool) -> String?: runtime.keyOf(f)
+
+struct Page { open: fn(Float) -> Float }
+const page = Page{open: wrap<Float>}
+
+struct Coded { run: fn(String) -> String }
+fn Coded.toJson(self: Coded) -> json.Json: json.encode("coded")
+const coded = Coded{run: wrap<String>}
+
+live async fn main() -> Array<String?>:
+  [
+    renderKey<A>(), renderKey<B>(), wrapKey<Int>(), wrapKey<Bool>(), runtime.keyOf(takes)
+    keyOfGiven(same<Bool>), runtime.keyOf(page.open), runtime.keyOf(coded.run)
+  ]
