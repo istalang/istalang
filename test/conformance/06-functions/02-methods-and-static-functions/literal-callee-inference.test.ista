@@ -22,6 +22,10 @@ struct Bag<T> { label: String }
 fn op_call<T>(self: Bag<T>, items: Array<T>) -> Array<T>: items
 fn put<T>(self: Bag<T>, items: Array<T>) -> Array<T>: items
 
+struct Plain { label: String }
+fn op_call(self: Plain, x: Int) -> Int: x + 1
+fn go(self: Plain, x: Int) -> Int: x + 2
+
 enum Did { Cancel, Done }
 
 fn called() -> any(Component<Did>): Panel{title: "Leave"}([Respond{value: Did.Cancel}])
@@ -29,11 +33,19 @@ fn received() -> any(Component<Did>): Panel{title: "Leave"}.add([Respond{value: 
 fn fromArguments() -> Int: Bag{label: "n"}([1, 2]).length() + Bag{label: "n"}.put([3]).length()
 fn fromExpected() -> Array<String>: Bag{label: "s"}([])
 fn fromExpectedReceived() -> Array<String>: Bag{label: "s"}.put([])
+fn explicit() -> Int: Bag<Int>{label: "n"}([1]).length() + Bag<Int>{label: "n"}.put([2]).length()
+fn explicitCard() -> any(Component<Did>): Panel<Did>{title: "x"}([Respond{value: Did.Done}])
+fn nonGeneric() -> Int: Plain{label: "n"}(1) + Plain{label: "n"}.go(1)
+fn parenthesized() -> Int: (Bag{label: "n"})([1]).length() + (Bag{label: "n"}).put([2]).length()
+fn asArgument() -> Int: Bag{label: "n"}.put([1]).length() + put(Bag{label: "n"}, [2]).length()
 
 @Suite{"generic literal callees and receivers"}
 fn suite() -> Array<Test>: [
   test("a called literal infers from its arguments and expected type", fn(): assertEq(called().draw(), [Did.Cancel])),
   test("a literal receiver infers from its arguments and expected type", fn(): assertEq(received().draw(), [Did.Done])),
   test("from the arguments alone", fn(): assertEq(fromArguments(), 3)),
-  test("from the expected type alone", fn(): assertEq(fromExpected().length() + fromExpectedReceived().length(), 0))
+  test("from the expected type alone", fn(): assertEq(fromExpected().length() + fromExpectedReceived().length(), 0)),
+  test("explicit type arguments, parentheses and a nested call", fn(): assertEq(explicit() + parenthesized() + asArgument(), 6)),
+  test("a written type argument is kept", fn(): assertEq(explicitCard().draw(), [Did.Done])),
+  test("a non-generic literal behaves as before", fn(): assertEq(nonGeneric(), 5))
 ]
