@@ -132,8 +132,8 @@ function literalsWrittenAs(node: Expression): Type | undefined {
 /**
  * The methods named `name` a receiver of `receiverType` and the other arguments `written` find
  * (§13.1), which a member's meaning leaves aside, with the receiver's type as they were looked up
- * by: where none is, a receiver whose type a local's uses still decide has it settled first, as a
- * choice made now at `site` (proposal 21, Rule 2), so a report names what it settled to.
+ * by: where none is, what the receiver's type still holds open is settled first, as a choice made
+ * now at `site` (proposal 21, Rule 2), so a report names what it settled to.
  */
 export function methodsFor(
   context: BodyContext,
@@ -150,7 +150,7 @@ export function methodsFor(
     return { methods: [...met, ...unmet], receiving };
   };
   const found = named(receiver.type);
-  return found.methods.length === 0 && context.locals.holdsOpen(receiver.type)
+  return found.methods.length === 0
     ? named(context.scopes.settledNow(receiver.type, call.node))
     : found;
 }

@@ -159,7 +159,7 @@ export class BodyScopes implements Scopes {
 
   /** A scope of its own, borrowing from what owns the body's open variables (`#lender`). */
   #newScope(): ConstraintScope {
-    return new ConstraintScope(this.#lender(), this.#seams.locals.held);
+    return new ConstraintScope(this.#lender(), this.#seams.locals.held, this.#seams.reporting);
   }
 
   /**
@@ -316,7 +316,7 @@ export class BodyScopes implements Scopes {
   #settledNowIn(type: Type, site: NodeOf<string>, among?: (variable: OpenKey) => boolean): Type {
     const live = this.#live();
     if (live !== undefined) {
-      return live.settledNow(type, site, { reporting: this.#seams.reporting, among });
+      return live.settledNow(type, site, among);
     }
     const locals = this.#seams.locals.held;
     return locals?.holds(type) === true ? locals.settleNow(type, site) : type;

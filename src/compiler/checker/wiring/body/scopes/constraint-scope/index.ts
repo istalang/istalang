@@ -50,6 +50,7 @@ import { formDecidedBy } from '../../../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../../../types/type/index.ts';
 import type { OpenLocals } from '../open-locals.ts';
 import { type SettlingNow, settledNow } from '../settle-now.ts';
+import type { VariableReporting } from '../undecided.ts';
 import { ScopePlaceholders } from './placeholders.ts';
 
 /**
@@ -87,14 +88,22 @@ export class ConstraintScope {
     root: () => this.#root,
     settlingOf: () => this.#settlingOf(),
   });
+  /** How a variable a choice made now leaves undecided is reported (../undecided.ts). */
+  readonly #reporting: VariableReporting;
   /** What waits for the scope to be solved: records written open, reports of calls not made. */
   readonly #waiting: ((solved: (type: Type) => Type) => void)[] = [];
 
   /**
-   * A scope borrowing from `lender`, if any (../body-scopes.ts), beside the body's open `locals`.
+   * A scope borrowing from `lender`, if any (../body-scopes.ts), beside the body's open `locals`,
+   * reporting a variable a choice made now leaves undecided through `reporting`.
    */
-  constructor(lender: Lender | undefined, locals: OpenLocals | undefined) {
+  constructor(
+    lender: Lender | undefined,
+    locals: OpenLocals | undefined,
+    reporting: VariableReporting,
+  ) {
     this.#locals = locals;
+    this.#reporting = reporting;
     if (lender !== undefined) {
       this.#borrowFrom(lender);
     }
@@ -269,11 +278,7 @@ export class ConstraintScope {
    * `type`, read by a choice made now at `site`, with what it holds settled in the scope's system
    * (../settle-now.ts), each placeholder giving what it waits on judged first, as settling would.
    */
-  settledNow(
-    type: Type,
-    site: NodeOf<string>,
-    { reporting, among }: Pick<SettlingNow, 'reporting' | 'among'>,
-  ): Type {
+  settledNow(type: Type, site: NodeOf<string>, among?: SettlingNow['among']): Type {
     const system = this.lending;
     if (system === undefined) {
       return type;
@@ -284,7 +289,7 @@ export class ConstraintScope {
       settlingOf: (each) => this.#policy(each),
       standing: this.#locals?.held() ?? new Set(),
       locals: this.#locals,
-      reporting,
+      reporting: this.#reporting,
       among,
     });
   }
