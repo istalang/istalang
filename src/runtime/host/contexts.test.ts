@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition } from '../../definition/definition.ts';
@@ -30,7 +31,7 @@ import { DurableWorld } from './durable-world.ts';
 import { runUntil } from './world-driving.ts';
 
 const header = [
-  "import * as runtime from '/std/runtime'",
+  runtimeImport,
   "import * as time from '/std/time'",
   'struct Order:',
   '  id: String',
@@ -147,7 +148,7 @@ describe('a context', () => {
   it('starts an invocation when its Call is let go of unawaited', async () => {
     const unawaited = compiledEncoded(
       lines(
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         "import * as log from '/std/log'",
         'ista fn touch() -> Int:',
         '  log.info("touched")',
@@ -180,7 +181,7 @@ describe('a context', () => {
     // by its name, a spawned one's too, as the world is driven here.
     const encoded = compiledEncoded(
       lines(
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         "import * as time from '/std/time'",
         "import * as log from '/std/log'",
         'shared struct Lease { name: String }',
@@ -246,7 +247,7 @@ describe('a context', () => {
   it("tells the host of a context's panic that only a call let go of was waiting on", async () => {
     const dropped = compiledEncoded(
       lines(
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         "import * as time from '/std/time'",
         'ista async fn bad() -> Int:',
         '  await time.delay(5ms)',
@@ -275,7 +276,7 @@ describe("a context's key", () => {
   it("can't name an instance a context spawned: it holds no '/', which spawned names take (§17.1)", async () => {
     const program = compiledEncoded(
       lines(
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         "import * as time from '/std/time'",
         'ista async fn waiting() -> Int:',
         '  await time.delay(1h)',

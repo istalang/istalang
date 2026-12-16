@@ -21,7 +21,6 @@ import { loadProject } from '../project.ts';
 import { packageLayoutOf } from './layout-reading.ts';
 import {
   app,
-  codesOf,
   d,
   dependencies,
   e,
@@ -30,6 +29,7 @@ import {
   lockedOf,
   messagesOf,
   project,
+  projectCodesOf,
 } from './packages.test-kit.ts';
 
 describe('a dependency', () => {
@@ -47,14 +47,14 @@ describe('a dependency', () => {
         '/lib/d:/lib/forms/form',
       ]),
     );
-    expect(codesOf(root)).toEqual([]);
+    expect(projectCodesOf(root)).toEqual([]);
   });
 
   it("can't be reached through another package's mounts: only the root's own are importable", () => {
     const root = project(app("import deep from '/lib/d:/lib/e/deep'\n"), dependencies);
-    expect(codesOf(root).length).toBeGreaterThan(0);
+    expect(projectCodesOf(root).length).toBeGreaterThan(0);
     const reached = project(app("import deep from '/lib/e/deep'\n"), dependencies);
-    expect(codesOf(reached).length).toBeGreaterThan(0);
+    expect(projectCodesOf(reached).length).toBeGreaterThan(0);
   });
 });
 
@@ -74,7 +74,7 @@ describe('two copies of one package', () => {
     const shared = app(takes, '"/lib/d:/lib/forms": Source.Symlink(path: "/lib/forms")');
     const locked = dependencies.filter(({ copy }) => copy !== '/lib/d:/lib/forms');
     const root = project(shared, locked);
-    expect(codesOf(root)).toEqual([]);
+    expect(projectCodesOf(root)).toEqual([]);
   });
 
   it('share a vendored folder by content, and a file there is the copy the lock lists first', () => {

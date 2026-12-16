@@ -14,7 +14,7 @@ import {
   type Sendability,
   sendabilities,
 } from '../../../../../foundation/language/well-known/marks.ts';
-import { reported } from '../../../check.test-kit.ts';
+import { codesOf } from '../../../check.test-kit.ts';
 import { optionalOf, unionOf } from '../../algebra/index.ts';
 import { shows } from '../../algebra/recursion/closing.test-kit.ts';
 import { optionalInner } from '../../identity/identity.ts';
@@ -295,7 +295,7 @@ describe("a struct's value where its anonymous struct is expected (§5.2)", () =
           `fn f(p: { ${listed(reordered)} }) -> Int: 0`,
           'fn g(s: S) -> Int: f(s)',
         ].join('\n');
-        expect(reported(text).codes).toEqual([]);
+        expect(codesOf(text)).toEqual([]);
       }),
     );
   });
@@ -316,7 +316,7 @@ describe("a struct's value where its anonymous struct is expected (§5.2)", () =
           `fn shape(p: ${shape}) -> Int: 0`,
           `fn g(s: Array<S>, p: ${shape}, a: A) -> Int: all(s) + one(p) + shape(a)`,
         ].join('\n');
-        expect(reported(text).codes).toEqual([5001, 5001]);
+        expect(codesOf(text)).toEqual([5001, 5001]);
       }),
     );
   });

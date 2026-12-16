@@ -6,8 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
+import { mainGives } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 
 describe('equivalence property: parameter pattern vs body destructuring (§5, note 11)', () => {
@@ -47,7 +47,7 @@ describe('equivalence property: parameter pattern vs body destructuring (§5, no
     });
 
   it('runs a function taking a parameter pattern to the exact same value as one destructuring in its first line', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(patternCases, async (testCase) => {

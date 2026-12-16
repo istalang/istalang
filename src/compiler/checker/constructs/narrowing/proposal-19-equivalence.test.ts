@@ -6,7 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { fn, gives } from './narrowing.test-kit.ts';
+import { mainGives } from '../../../../../test/main-runs.test-kit.ts';
+import { fn } from './narrowing.test-kit.ts';
 
 interface Shape {
   readonly pattern: string;
@@ -61,8 +62,8 @@ describe('a test runs as the match taking the same value apart', () => {
             '  case v: `other${v}`',
           );
           const body = inputs.map((each) => `f(${each})`).join(' + ');
-          const viaMatch = await gives(body, matched);
-          const viaTest = await gives(body, tested);
+          const viaMatch = await mainGives('String', body, matched);
+          const viaTest = await mainGives('String', body, tested);
           expect({ form, shape, viaTest }).toEqual({ form, shape, viaTest: viaMatch });
         },
       ),

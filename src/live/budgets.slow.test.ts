@@ -6,7 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { builtModule, releaseModule } from '../codegen/build/built-module.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { overBudget } from '../runtime/run/executions/fuel.ts';
@@ -60,7 +60,7 @@ describe.each(builds)('a %s build started with a budget', (_name, build) => {
   }
 
   it('refills its fuel at every wait: a stretch is the step, not the run', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const waiting = '/pkg/main.waiting(Int, Int)';
     expect(await ended(waiting, [5, 400], { fuel: 1000 })).toBe('2000');
@@ -69,7 +69,7 @@ describe.each(builds)('a %s build started with a budget', (_name, build) => {
   });
 
   it('exhausts fuel in a repeat of a large count, though it appends only a few times', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const repeated = '/pkg/main.repeated(Int)';
     expect(await ended(repeated, [1000], { fuel: 100_000 })).toBe('1000');

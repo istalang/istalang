@@ -7,8 +7,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../timeouts.ts';
-import { codesOf, runMain } from '../written-types.test-kit.ts';
+import { codesOf } from '../../src/compiler/checker/check.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { longTestTimeout } from '../timeouts.ts';
 import { type GeneratedField, generatedFieldsArbitrary } from './computed.test-kit.ts';
 
 /** Code that type-checks only for a field of `type`, reading its value `v`. */
@@ -25,7 +26,7 @@ function onlyFor(type: GeneratedField['type'], v: string): string {
 
 describe('the commute law for decided conditions', () => {
   it('agrees: a generic loop instantiated, the loop over the struct, and the body by hand', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const fieldsAndTarget = generatedFieldsArbitrary.chain((fields) =>
       fc.tuple(fc.constant(fields), fc.constantFrom(...fields.map((f) => f.name))),
@@ -58,7 +59,7 @@ describe('the commute law for decided conditions', () => {
         ];
         const body = `\`\${generic(${value})}|\${concrete(${value})}|\${byHand(${value})}\``;
         const [generic, concrete, byHand] = String(
-          await runMain('String', body, declarations),
+          await mainGives('String', body, ...declarations),
         ).split('|');
         expect([generic, byHand]).toEqual([concrete, concrete]);
         expect(codesOf(...declarations).filter((each) => each !== 5421 && each !== 5009)).toEqual(

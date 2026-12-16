@@ -18,7 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { Rolldown } from 'tsdown';
 import { expect, it } from 'vitest';
 import { istaTextPlugin } from '../../scripts/ista-text-plugin.ts';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
 
 const entry = fileURLToPath(new URL('program.ts', import.meta.url));
@@ -77,7 +77,7 @@ async function bundled(): Promise<Bundled> {
 const codegen = fileURLToPath(new URL('../codegen/', import.meta.url));
 
 it('needs of Node exactly the built-ins avsc requires, and of codegen its calling convention', {
-  timeout: slowTestTimeout,
+  timeout: longTestTimeout,
 }, async () => {
   const { nodeBuiltins, modules } = await bundled();
   expect(nodeBuiltins).toEqual(shimmed);

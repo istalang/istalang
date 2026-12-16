@@ -10,15 +10,14 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { isCycle } from '../src/compiler/checker/rules/lifetimes/lifetimes.test-kit.ts';
-import { compiledEncoded, diagnosedAt } from '../src/compiler/compile.test-kit.ts';
+import { diagnosedAt } from '../src/compiler/compile.test-kit.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
-import { startToEnd, testRuntime } from '../src/runtime/runtime.test-kit.ts';
 import { cyclicPrograms } from './cyclic-programs/index.ts';
-import { slowTestTimeout } from './timeouts.ts';
+import { programGives, programRunning } from './main-runs.test-kit.ts';
+import { longTestTimeout } from './timeouts.ts';
 
 const declarations = [
   "import Inbox from '/std/inbox'",
-  "import * as runtime from '/std/runtime'",
   'shared struct Lease:',
   '  n: Int',
   'fn dispose(self: Lease): ()',
@@ -68,20 +67,17 @@ const declarations = [
   'ista async fn linkThenWait(x: Node, y: Node):',
   '  x->next = y',
   '  await runtime.commit()',
-  'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
 ];
 
-/** The start of `_main`, which every soup's statements follow. */
+/** The start of `_main`'s body, which every soup's statements follow. */
 const mainStart = [
-  'ista async fn _main() -> Int:',
-  '  const a = new Node{lease: new Lease{n: 1}}',
-  '  const b = new Node{}',
-  '  const c = new Node{lease: new Lease{n: 2}}',
-  '  const box = Inbox.create<Node>()',
-  '  const keep = new Keeper{}',
-  '  const w = new Watch{}',
+  'const a = new Node{lease: new Lease{n: 1}}',
+  'const b = new Node{}',
+  'const c = new Node{lease: new Lease{n: 2}}',
+  'const box = Inbox.create<Node>()',
+  'const keep = new Keeper{}',
+  'const w = new Watch{}',
 ];
-
 /**
  * Statements over `a`, `b`, `c`, `box`, the keeper `keep` and the watch `w`, each checking on its
  * own but for a cycle it closes.
@@ -132,14 +128,12 @@ const fragments = [
 
 /** `body`'s statements run in `_main`, after the declarations, then a commit. */
 function programOf(body: readonly string[], extra: readonly string[] = []): string {
-  return [
+  return programRunning(
+    'Int',
+    [...mainStart, ...body, 'await runtime.commit()', '0'].join('\n'),
     ...declarations,
     ...extra,
-    ...mainStart,
-    ...body.map((line) => `  ${line}`),
-    '  await runtime.commit()',
-    '  0',
-  ].join('\n');
+  );
 }
 
 describe('static lifetimes over fragment soups', () => {
@@ -176,14 +170,11 @@ describe('static lifetimes over fragment soups', () => {
     const text = programOf(body, extra);
     const program = stdProgramOf({ main: text });
     expect(diagnosedAt(program, 'main').diagnostics.filter(isError)).toEqual([]);
-    expect(await startToEnd(testRuntime(), compiledEncoded(text))).toEqual({
-      kind: 'finished',
-      outcome: '0',
-    });
+    expect(await programGives(text)).toBe(0);
   });
 
   it('runs every program it accepts to its end, and rejects only for cycles', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(fc.array(fc.constantFrom(...fragments), { maxLength: 8 }), async (body) => {
@@ -191,9 +182,8 @@ describe('static lifetimes over fragment soups', () => {
         const program = stdProgramOf({ main: text });
         const errors = diagnosedAt(program, 'main').diagnostics.filter(isError);
         expect(errors.filter((error) => !isCycle(error))).toEqual([]);
-        const ended =
-          errors.length > 0 ? 'rejected' : await startToEnd(testRuntime(), compiledEncoded(text));
-        expect(['rejected', { kind: 'finished', outcome: '0' }]).toContainEqual(ended);
+        const ended = errors.length > 0 ? 'rejected' : await programGives(text);
+        expect(['rejected', 0]).toContain(ended);
       }),
       { numRuns: 60 },
     );
@@ -206,8 +196,7 @@ describe('static lifetimes over fragment soups', () => {
       const program = stdProgramOf({ main: text });
       const errors = diagnosedAt(program, 'main').diagnostics.filter(isError);
       expect(errors.filter((error) => !isCycle(error))).toEqual([]);
-      const ended =
-        errors.length > 0 ? 'rejected' : await startToEnd(testRuntime(), compiledEncoded(text));
+      const ended = errors.length > 0 ? 'rejected' : await programGives(text);
       expect(ended).toBe('rejected');
     },
   );

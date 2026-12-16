@@ -6,36 +6,30 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
+import { errorCodesOf } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 /** Arguments of different types, some fitting each other only by the implicit wrap (§4.1). */
 const argumentTexts = ['1', 'maybe', '2', '"x"', 'none'];
 
-function reportedCodes(argumentsText: readonly string[]): readonly number[] {
-  return reportedErrors(
-    [
+/** The errors a call of `same` with `argumentsText` reports. */
+function errorsOfSame(argumentsText: readonly string[]): readonly number[] {
+  return errorCodesOf(
+    programRunning(
+      undefined,
+      ['const maybe = 3 as Int?', `const result = same(${argumentsText.join(', ')})`].join('\n'),
       'fn same<T>(a: T, b: T, c: T) -> T: a',
-      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main():",
-      '  const maybe = 3 as Int?',
-      `  const result = same(${argumentsText.join(', ')})`,
-    ].join('\n'),
+    ),
   );
-}
-
-/** The codes of the errors `main` reports. */
-function reportedErrors(main: string): readonly number[] {
-  const { diagnostics } = diagnosedAt(stdProgramOf({ main }), 'main');
-  return diagnostics
-    .filter((diagnostic) => diagnostic.severity === 'error')
-    .map((diagnostic) => diagnostic.code);
 }
 
 describe('type-argument inference', () => {
   it('reports the same for every order of the same arguments', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     fc.assert(
       fc.property(
@@ -43,7 +37,7 @@ describe('type-argument inference', () => {
         fc.nat(5),
         (chosen, rotation) => {
           const rotated = [...chosen.slice(rotation % 3), ...chosen.slice(0, rotation % 3)];
-          expect(reportedCodes(rotated)).toEqual(reportedCodes(chosen));
+          expect(errorsOfSame(rotated)).toEqual(errorsOfSame(chosen));
         },
       ),
       { numRuns: 60 },

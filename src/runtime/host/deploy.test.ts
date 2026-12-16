@@ -6,22 +6,19 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programRunning } from '../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import { recordingStore, startToEnd, testRuntime } from '../runtime.test-kit.ts';
 
 /** A program whose live `main` runs its ista body in the context named after the run. */
 const encoded = compiledEncoded(
-  lines(
-    "import * as runtime from '/std/runtime'",
+  programRunning(
+    'Int',
+    ['_ = spawn waiting()', '1'].join('\n'),
     "import * as time from '/std/time'",
     'ista async fn waiting() -> Int:',
     '  await time.delay(1s)',
     '  2',
-    'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-    'ista async fn _main() -> Int:',
-    '  _ = spawn waiting()',
-    '  1',
   ),
 );
 

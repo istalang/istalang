@@ -20,7 +20,7 @@ import { builtProgram } from '../src/live/built-program.test-kit.ts';
 import type { DeployedProgram } from '../src/runtime/host/entries/programs.ts';
 import { testRuntime } from '../src/runtime/runtime.test-kit.ts';
 import { type StubHost, stubHost } from './bpms-app.test-kit.ts';
-import { slowTestTimeout } from './timeouts.ts';
+import { longTestTimeout } from './timeouts.ts';
 
 const leave = fileURLToPath(new URL('../examples/bpms-app/leave/', import.meta.url));
 
@@ -96,7 +96,7 @@ beforeAll(async () => {
       externs: body.externs.map(({ key }) => key),
     };
   };
-}, slowTestTimeout);
+}, longTestTimeout);
 
 afterAll(() => {
   rmSync(folder, { recursive: true, force: true });
@@ -151,7 +151,7 @@ describe('a host running bpms-app', () => {
   });
 
   it('runs an action in a context of its own and a schedule once per occurrence', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { program, wiring: w, host } = built();
     const set = (id: string, left: bigint) =>
@@ -182,7 +182,7 @@ describe('a host running bpms-app', () => {
   });
 
   it('starts a case once, files the approver item, reminds, takes the first answer and writes the balance', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { program, wiring, deliver, host } = built();
     const { start } = wiring.services.requestLeave;
@@ -232,7 +232,7 @@ describe('a host running bpms-app', () => {
   });
 
   it('sets the days left of a person who has a balance row, in the row, as an action and an approval both do', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { program, wiring: w, deliver, host } = built();
     host.rows.push({ id: 'row0', data: { person: 'p1', left: 10n } });
@@ -253,7 +253,7 @@ describe('a host running bpms-app', () => {
   });
 
   it('keys every effect of a case by its segment, a segment run again keying it alike', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const approved = async (crashEveryAwait: boolean) => {
       const { program, wiring, deliver, host } = built();
@@ -277,7 +277,7 @@ describe('a host running bpms-app', () => {
   });
 
   it('ends a case its requester cancels, withdrawing the item', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { program, wiring, host } = built();
     await program.activate('case-2', {

@@ -9,8 +9,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { codesOf } from '../../src/compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
-import { codesOf, runMain } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
 import { type GeneratedField, generatedFieldsArbitrary } from './computed.test-kit.ts';
 
 const { heldNoValue, decidedCondition, unreachableCase } = checkerDiagnostics;
@@ -47,7 +48,7 @@ async function outcomes(
 ): Promise<readonly string[]> {
   const value = `Gen{${fields.map((f) => `${f.name}: ${f.value}`).join(', ')}}`;
   const body = `[${functions.map((each) => `${each}(${value})`).join(', ')}]`;
-  return (await runMain('Array<String>', body, declarations)) as readonly string[];
+  return (await mainGives('Array<String>', body, ...declarations)) as readonly string[];
 }
 
 /** The errors `declarations` report, leaving out what code its types rule out is warned of by. */

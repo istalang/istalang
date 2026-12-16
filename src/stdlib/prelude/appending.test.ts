@@ -5,7 +5,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { mainGives } from './prelude.test-kit.ts';
+import { mainGives } from '../../../test/main-runs.test-kit.ts';
 
 /** The string `main` gives, returning `expression` beside `declarations`. */
 async function appended(expression: string, declarations = ''): Promise<unknown> {

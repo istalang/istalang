@@ -8,13 +8,11 @@
 
 import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { definitionOf, mainGives } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
 import { encodeDefinition } from '../../../../definition/definition.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { compiledDefinition } from '../../../compile.test-kit.ts';
 import { tableKey } from './names.ts';
 
 /** Declarations the written types below name. */
@@ -153,7 +151,7 @@ const written = fc
 
 describe('table keys', () => {
   it('tell apart every two types of distinct keys, and are one for types of one key', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     fc.assert(
       fc.property(written, (texts) => {
@@ -265,14 +263,14 @@ fn count(t: Tree<Int>) -> Int:
 live async fn main() -> Int: count([1, [2]])`;
 
 /** A module importing that program, declaring its recursive union through an alias spelled before it. */
-const another = `import count from '/pkg/main.ista'
+const another = `import count from '/pkg/main'
 type Arbor<T> = T | Array<Arbor<T>>
 fn grow(t: Arbor<Int>) -> Int: count(t)`;
 
 describe("a program's Definition", () => {
   it('is the same alone as beside modules it never imports', () => {
-    const hash = (modules: Record<string, string>) =>
-      encodeDefinition(compiledDefinition(stdProgramOf(modules), 'main.ista')).hash;
-    expect(hash({ 'a.ista': another, 'main.ista': tree })).toBe(hash({ 'main.ista': tree }));
+    const hash = (others: Record<string, string>) =>
+      encodeDefinition(definitionOf(tree, others)).hash;
+    expect(hash({ 'a.ista': another })).toBe(hash({}));
   });
 });

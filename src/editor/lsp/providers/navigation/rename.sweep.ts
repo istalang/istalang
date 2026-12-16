@@ -17,7 +17,7 @@ import {
   type WorkspaceEdit,
 } from 'vscode-languageserver/node';
 import { sliceOf } from '../../../../../test/slices.ts';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
 import { diagnoseModule } from '../../../../compiler/compile.ts';
 import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
@@ -258,7 +258,7 @@ export function renameSlice(file: string): void {
 
   describe('renaming across the corpus', () => {
     for (const { name, names } of slice.of(sampledTests)) {
-      it(name, { timeout: slowTestTimeout }, async () => {
+      it(name, { timeout: longTestTimeout }, async () => {
         const sample = names();
         expect(sample.length).toBeGreaterThan(0);
         await fc.assert(

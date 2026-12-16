@@ -12,7 +12,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { completionNamesAt } from '../../../../../../test/written-types.test-kit.ts';
 import { parserDiagnostics } from '../../../../../compiler/parser/diagnostics.ts';
 import { parse, scan } from '../../../../../compiler/parser/parse.ts';
@@ -148,7 +148,7 @@ describe('completion offers the words the grammar takes where it stands', () => 
   const statements = programs.flatMap(statementSites);
   const operands = programs.flatMap(operandSites);
 
-  it('at the statements of the corpus', { timeout: slowTestTimeout }, () => {
+  it('at the statements of the corpus', { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...statements), (site) => {
         expect(misofferedWords(site), siteText(site)).toEqual([]);
@@ -157,7 +157,7 @@ describe('completion offers the words the grammar takes where it stands', () => 
     );
   });
 
-  it('at the declared values of the corpus', { timeout: slowTestTimeout }, () => {
+  it('at the declared values of the corpus', { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...operands), (site) => {
         expect(misofferedWords(site), siteText(site)).toEqual([]);

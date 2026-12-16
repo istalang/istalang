@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import type { LogRecord } from '../../instance-state.ts';
 import { startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 
@@ -17,15 +17,11 @@ describe('a panicked segment', () => {
       reports: { logs: (records) => logs.push(...records), panicked: () => undefined },
     });
     const text = compiledEncoded(
-      lines(
+      programRunning(
+        'Int',
+        ['log.info("lost")', 'spawn child()', 'panic("stop")'].join('\n'),
         "import * as log from '/std/log'",
-        "import * as runtime from '/std/runtime'",
         'ista async fn child() -> Int: 1',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-        'ista async fn _main() -> Int:',
-        '  log.info("lost")',
-        '  spawn child()',
-        '  panic("stop")',
       ),
     );
     const ended = await startToEnd(test, text, { instance: 'x' });

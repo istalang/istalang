@@ -11,6 +11,7 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { type Span, textOf } from '../../foundation/text/span.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../compile.test-kit.ts';
+import { blockUnder } from '../parser/parse.test-kit.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
@@ -33,8 +34,22 @@ export function reported(text: string, others: Readonly<Record<string, string>> 
   return reportedAt('main.ista', { 'main.ista': text, ...others });
 }
 
+/** The codes reported for `lines`, joined, as module `main.ista` beside the std modules, in order. */
+export function codesOf(...lines: readonly string[]): readonly number[] {
+  return reported(lines.join('\n')).codes;
+}
+
+/** The codes `lines`, joined, report as module `main.ista` beside the std modules, and their messages. */
+export function reportedMessages(...lines: readonly string[]) {
+  const { diagnostics } = diagnosedMain(lines.join('\n'));
+  return {
+    codes: diagnostics.map((diagnostic) => diagnostic.code),
+    messages: diagnostics.map((diagnostic) => diagnostic.message),
+  };
+}
+
 /** The error codes reported for `text` as module `main.ista`: what stops a program from compiling. */
-export function reportedErrorCodes(text: string): readonly number[] {
+export function errorCodesOf(text: string): readonly number[] {
   return diagnosedMain(text)
     .diagnostics.filter(isError)
     .map(({ code }) => code);
@@ -72,8 +87,8 @@ export function decidedValuesOf(
 }
 
 /** The codes `text` reports as module `main.ista`, each once, in order. */
-export function reportedCodes(text: string): readonly number[] {
-  return [...new Set(reported(text).codes)].sort((left, right) => left - right);
+export function distinctCodesOf(text: string): readonly number[] {
+  return [...new Set(codesOf(text))].sort((left, right) => left - right);
 }
 
 /** Everything reported for module `key` of `files`, beside the std modules. */
@@ -218,10 +233,7 @@ export function reportedAskedBackwards(text: string) {
  */
 export function inFunction(body: string, kind?: Persistence): string {
   const head = kind === undefined ? 'fn' : `${kind} fn`;
-  return `struct Point { x: Int, y: Int }\n\n${head} subject(c: Bool, n: Int, s: String):\n${body
-    .split('\n')
-    .map((line) => `  ${line}`)
-    .join('\n')}\n`;
+  return `struct Point { x: Int, y: Int }\n\n${blockUnder(`${head} subject(c: Bool, n: Int, s: String):`, body)}\n`;
 }
 
 /**

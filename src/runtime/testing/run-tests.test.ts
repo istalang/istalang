@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { outcomesOf, reportsOf, testModule } from './testing.test-kit.ts';
 
 /** A test of the suite "seeded" failing with the uuid and the integer it drew. */
@@ -12,7 +13,7 @@ const seededDraws = /^seeded › \w+: failed: [\da-f-]{36} \d+$/u;
 
 /** How a test reaching a job no runtime serves fails: where it waits, and why. */
 const unservedJob =
-  /^The test waits on nothing that can wake it: .*test at \/pkg\/main\.test\.ista:\d+:30, test at job \(\/std\/runtime:\d+:\d+\)\. A job runtime\.delegate queued waits for a runtime to serve it, which a test has none of: mock the ista function delegating it\.$/u;
+  /^The test waits on nothing that can wake it: .*test at \/pkg\/main\.test:\d+:30, test at job \(\/std\/runtime:\d+:\d+\)\. A job runtime\.delegate queued waits for a runtime to serve it, which a test has none of: mock the ista function delegating it\.$/u;
 
 describe('the runner', () => {
   it('reports each test under its full title, as passed, failed or skipped', async () => {
@@ -162,14 +163,14 @@ fn failing() -> Array<Test>: [test("unmocked", unmocked), test("forever", foreve
     const messages = (await reportsOf(source, { timeout: 1000n })).map(({ outcome }) =>
       outcome.kind === 'failed' ? outcome.message : outcome.kind,
     );
-    expect(messages[0]).toContain('No mock replaces /pkg/main.test.ista.charge');
+    expect(messages[0]).toContain('No mock replaces /pkg/main.test.charge');
     expect(messages[1]).toContain('The test waits on nothing that can wake it: test at');
     expect(messages[2]).toContain('The test waits past its timeout: test at');
   });
 
   it('fails on a job it delegates, which no runtime serves in a test, saying where and why', async () => {
     const source = testModule(`
-import * as runtime from '/std/runtime'
+${runtimeImport}
 extern live fn charge(id: String) -> Int
 
 ista async fn pays() -> Int: await runtime.delegate charge("o1")

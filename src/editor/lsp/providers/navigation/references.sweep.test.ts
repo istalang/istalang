@@ -11,7 +11,7 @@
 
 import { describe, expect, it } from 'vitest';
 import type { Location } from 'vscode-languageserver/node';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import type { StringLiteral } from '../../../../compiler/syntax/expressions/literals/literals.ts';
 import type { SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
@@ -137,7 +137,7 @@ async function mismatchesIn(
 
 describe('the references of a declaration', () => {
   it('are the names whose definition is it, in every module', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const byDeclaration = await namesByDeclaration();
     const mismatched: string[] = [];

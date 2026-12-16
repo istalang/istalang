@@ -12,16 +12,15 @@
  *   for a module that checks clean, such as a helper another file imports.
  *
  * A module's key, its path in the in-memory programs tests build, drops `.ista` so its importers
- * name it as they name a project file; a test module keeps its whole name, which marks it as one.
+ * name it, and the program ids it, as a project does; a test module is one by its file's name.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { withoutSourceExtension } from '../../../src/foundation/language/names/source-files.ts';
 import { isTestModulePath } from '../../../src/foundation/language/well-known/testing.ts';
 import { declaredCodes } from '../../diagnostic-catalogs.ts';
 import { type Directives, directivesOf, type Markers, markersOf, optedOutModes } from './stated.ts';
-
-const istaExtension = /\.ista$/u;
 
 /** The tree's root, from which a file's name is its path. */
 export const conformanceDirectory = fileURLToPath(new URL('../', import.meta.url));
@@ -105,9 +104,9 @@ export const conformanceModules: Readonly<Record<string, string>> = Object.fromE
   conformanceFiles.map(({ name, text }) => [moduleKeyOf(name), text]),
 );
 
-/** The key the in-memory module of the file `name` is loaded at (the banner). */
+/** The key the in-memory module of the file `name` is loaded at: its module's path (the banner). */
 export function moduleKeyOf(name: string): string {
-  return isTestModulePath(name) ? name : name.replace(istaExtension, '');
+  return withoutSourceExtension(name);
 }
 
 /** `file` as a program stating how its run ends; none for a file of another kind. */

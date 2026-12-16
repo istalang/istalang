@@ -16,7 +16,7 @@
 import fc from 'fast-check';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
@@ -64,9 +64,9 @@ describe('signature help over the corpus', () => {
     for (const { module } of documents) {
       workspace.diagnosticsOf(module);
     }
-  }, slowTestTimeout);
+  }, longTestTimeout);
 
-  it('gives a call left open the help it gets closed', { timeout: slowTestTimeout }, () => {
+  it('gives a call left open the help it gets closed', { timeout: longTestTimeout }, () => {
     expect(argumentEnds.length).toBeGreaterThan(0);
     fc.assert(
       fc.property(fc.constantFrom(...argumentEnds), ({ module, end }) => {

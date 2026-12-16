@@ -8,7 +8,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
 import type { Call } from '../../../../compiler/syntax/expressions/calls/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
@@ -105,7 +105,7 @@ describe('call argument completion', () => {
   );
 
   it('names exactly the parameters a corpus call leaves to give', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const sites = fc
       .constantFrom(...corpusSites)

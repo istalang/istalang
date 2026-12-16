@@ -8,7 +8,7 @@ import process, { env } from 'node:process';
 import { PassThrough, Readable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import { distRoot } from '../../test/built-modules.test-kit.ts';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { runCli } from './cli.ts';
 import type { CliEnvironment } from './command.ts';
 
@@ -77,7 +77,7 @@ export function istaProcessWith(
     cwd,
     env: { ...env, ...added },
     encoding: 'utf8',
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   });
   return { code: run.status, out: run.stdout, err: run.stderr };
 }

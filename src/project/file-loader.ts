@@ -26,13 +26,15 @@ import { importedModuleId, type ModuleId, moduleIdOf } from '../compiler/program
 import type { LocatedModule, ModuleLoader } from '../compiler/program/program.ts';
 import { modulePlaceOf } from '../foundation/language/names/import-paths.ts';
 import { rootCopy } from '../foundation/language/names/package-paths.ts';
+import {
+  sourceExtension,
+  withoutSourceExtension,
+} from '../foundation/language/names/source-files.ts';
 import { isTestModulePath } from '../foundation/language/well-known/testing.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { holdsManifestIn, packageFileOf } from './package-root.ts';
 import { copyHolding, type PackageLayout } from './packages/package-layout.ts';
 import { diskFiles, type ProjectFiles, slashedPath } from './project-files.ts';
-
-export const sourceExtension = '.ista';
 
 /**
  * Where a project's files are: its package root, `/pkg`; the directory labels are relative to, the
@@ -144,7 +146,7 @@ function namesOf(id: ModuleId, file: string, cwd: string): ModuleNames {
 
 /** The id of the module at `path`, a file's path from its copy's folder; undefined for none. */
 function moduleIdIn(copy: string, path: string): ModuleId | undefined {
-  return moduleIdOf(`${copy}/${withoutExtension(slashedPath(path))}`);
+  return moduleIdOf(`${copy}/${withoutSourceExtension(slashedPath(path))}`);
 }
 
 /** The id of the module in `file`, an absolute path, in the project at `place`; undefined for none. */
@@ -179,9 +181,4 @@ function whereIs(id: ModuleId, place: ProjectPlace): ModuleFile | undefined {
  */
 export function fileOfModule(id: ModuleId, place: ProjectPlace): string | undefined {
   return whereIs(id, place)?.file;
-}
-
-/** A path as an import names it: without the `.ista` it implies. A root may lack it. */
-function withoutExtension(path: string): string {
-  return path.endsWith(sourceExtension) ? path.slice(0, -sourceExtension.length) : path;
 }

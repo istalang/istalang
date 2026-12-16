@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { type Batch, batchOf } from './batch.ts';
 import { fitsOf } from './chapter.ts';
 import { fileOf, moduleKeyOf } from './tree.ts';
 
@@ -65,4 +66,27 @@ describe('a batch of checked files', () => {
   it('keeps the line a diagnostic starts on in a file whose line breaks are lone CRs (§2.1)', () => {
     expect(fitsOfBatch({ 'cr.ista': marked.replaceAll('\n', '\r') })['cr.ista']).toEqual(clean);
   });
+
+  it('fails only the file whose check throws, naming it, the batch falling back to each file alone', () => {
+    const files = ['fine.ista', 'crashing.ista'].map((name) =>
+      fileOf(`04-types/01-x/${name}`, 'fn g(): ()\n'),
+    );
+    const modules = Object.fromEntries(files.map(({ name, text }) => [moduleKeyOf(name), text]));
+    const real = batchOf(modules);
+    const crashing = moduleKeyOf(files[1]?.name ?? '');
+    const batch: Batch = {
+      ...real,
+      diagnostics: (key) => (key === crashing ? unreachableCrash() : real.diagnostics(key)),
+    };
+    const [fine, crashed] = fitsOf(files, modules, batch);
+    expect(fine?.fit).toEqual(clean);
+    expect(crashed?.fit).toEqual(
+      expect.stringContaining("crashing.ista can't be checked: Error: crash"),
+    );
+  });
 });
+
+/** A toolchain crash, as a checker's broken invariant throws one. */
+function unreachableCrash(): never {
+  throw new Error('crash');
+}
