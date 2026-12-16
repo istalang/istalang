@@ -34,3 +34,13 @@ fn wildcardPart(j: Box<Nope>) -> Int: wildcard(j)
 
 fn withinPart(j: Box<Nope>) -> Int: within(j)
 #~^ 4000 `Nope`
+
+# beside another part missing its bound, as where nothing else misses it
+struct Pair<A, B> { a: A, b: B }
+fn pairBound<T: Pair<_, Int>>(t: T) -> Int: 0
+
+fn mixedPart(p: Pair<Nope, String>) -> Int: pairBound(p)
+#~^ 4000 `Nope`
+
+fn mixedGeneric<U>(p: Pair<Nope, U>) -> Int: pairBound(p)
+#~^ 4000 `Nope`
