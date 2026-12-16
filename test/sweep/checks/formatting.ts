@@ -39,7 +39,7 @@ import { type Check, compiledAloneOf, type Held, observedOf } from '../swept.ts'
 
 /** Whether `subject` is a program the round trip formats (the banner). */
 function sampled({ batched }: ProgramSubject): boolean {
-  return batched === undefined || sampleOf(batched.cases).has(batched.key);
+  return batched === undefined || sampleOf(batched.unit.cases).has(batched.key);
 }
 
 async function behavesAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
