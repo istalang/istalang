@@ -55,7 +55,7 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
-import { SpelledParts } from '../../../../foundation/structures/spelled-parts.ts';
+import { SpelledParts, spelledWhole } from '../../../../foundation/structures/spelled-parts.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasUse } from '../type/alias-uses.ts';
 import type { MappedParts, MappedType, MatchType, RecursiveGraph } from '../type/computed-types.ts';
@@ -367,11 +367,7 @@ function unreducedKeyOf(unreduced: UnreducedUse, key: (type: Type) => string): s
 }
 
 function spelledKey(type: Type): string {
-  return memo(spelledKeys, type, () => {
-    const parts = new SpelledParts(spelledWith);
-    parts.refOf(type);
-    return parts.table();
-  });
+  return memo(spelledKeys, type, () => spelledWhole(spelledWith, type));
 }
 
 /** `type`'s spelled key, each type it is built from spelled by `key`. */
