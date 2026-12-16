@@ -45,10 +45,12 @@ import type { Start } from '../../../src/runtime/program.ts';
 import type { TestReport } from '../../../src/runtime/testing/run-tests.ts';
 import { reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
 import type { Ending, Observation } from '../../golden/observation.ts';
-import { type Compiled, observeCompiled, type RunWay } from '../../golden/pipeline/index.ts';
-
-/** Done to a program loaded before it compiles, to each case's module: `compiledAt`'s `prepare`. */
-export type Prepare = (program: Program, module: ModuleId) => void;
+import {
+  type Compiled,
+  observeCompiled,
+  type Prepare,
+  type RunWay,
+} from '../../golden/pipeline/index.ts';
 
 /**
  * A case compiled: the program and module it lowered from, its Definition and the start running
