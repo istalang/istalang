@@ -55,7 +55,7 @@ trait Twice3:
 trait Twice4:
   size: Int
   size: Int
-  #~^ 4005 `size`
+  #~^ 5810 `size`
 
 # never meets a struct constraint, which stored fields alone meet
 fn subject2():
