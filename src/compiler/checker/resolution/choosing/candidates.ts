@@ -342,13 +342,13 @@ function staticCandidatesIn(
 
 /** The static functions on `target`'s type declared in its own module or one of `modules`. */
 function staticFunctionsAmong(
-  checker: Pick<CheckerContext, 'staticFunctionsIn'>,
+  checker: Pick<CheckerContext, 'overloadSetsIn'>,
   modules: readonly ModuleId[],
   target: Extract<StaticTarget, { readonly kind: 'owner' }>,
 ): readonly FunctionDeclaration[] {
   const declaring = target.module === undefined ? [] : [target.module];
   return [...new Set([...modules, ...declaring])].flatMap((each) =>
-    checker.staticFunctionsIn(each, target.owner),
+    [...(checker.overloadSetsIn(each).statics.get(target.owner)?.values() ?? [])].flat(),
   );
 }
 

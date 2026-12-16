@@ -181,8 +181,16 @@ export interface Checker {
     module: LanguageModule,
     name: string,
   ) => readonly FunctionDeclaration[];
-  /** The functions of `name` `module` declares at its top level, private ones included (§13.1). */
+  /**
+   * The functions of `name` `module` itself declares at its top level, private ones included
+   * (§13.1), in source order; never the prelude's or an import's.
+   */
   readonly topLevelFunctions: (module: ModuleId, name: string) => readonly FunctionDeclaration[];
+  /**
+   * The overload set `declaration` is among in its own module, in source order: the top-level
+   * functions of its name, or a static's statics of its name on its type (§6.2, §6.3).
+   */
+  readonly overloadsOf: (declaration: FunctionDeclaration) => readonly FunctionDeclaration[];
   /**
    * A well-known type, such as `Future`, with its type arguments; undefined when the program
    * lacks its module.
