@@ -8,9 +8,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { mainGives } from '../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import { mainGives } from '../../../../stdlib/prelude/prelude.test-kit.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
@@ -135,7 +135,7 @@ describe('a recursive use and what it unfolds to', () => {
   });
 
   it('build a literal of any nesting to one value, against the alias or its body written out', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(fc.constantFrom(...kinds), fc.nat({ max: 3 }), async (kind, depth) => {
@@ -158,7 +158,7 @@ describe('a recursive use and what it unfolds to', () => {
   });
 
   it('build a literal mixing items only checking types with items of other types, wherever it goes', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(mixedItems, async (literal) => {

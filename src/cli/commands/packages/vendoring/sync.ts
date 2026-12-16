@@ -30,6 +30,7 @@ import {
   linkKeyOf,
   mountsOf,
 } from '../../../../foundation/language/names/package-paths.ts';
+import { sourceExtension } from '../../../../foundation/language/names/source-files.ts';
 import { applyEdits } from '../../../../foundation/text/edits.ts';
 import { type PackageGraph, resolveGraph } from '../../../../packages/graph/graph.ts';
 import { lockOf } from '../../../../packages/graph/lock-state.ts';
@@ -39,7 +40,6 @@ import { type Lock, sameSource } from '../../../../packages/lock.ts';
 import type { Manifest, Source } from '../../../../packages/manifest.ts';
 import { lockText } from '../../../../packages/schema/codec/lock.ts';
 import { type LinkChange, linkEdits } from '../../../../packages/schema/manifest-edits.ts';
-import { sourceExtension } from '../../../../project/file-loader.ts';
 import {
   lockFileName,
   manifestFileName,

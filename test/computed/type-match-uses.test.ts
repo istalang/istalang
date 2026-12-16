@@ -13,8 +13,9 @@ import { substitute, substituteKept } from '../../src/compiler/checker/types/par
 import { unfoldRecursive } from '../../src/compiler/checker/types/type/computed-types.ts';
 import { intType } from '../../src/compiler/checker/types/type/primitives.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
-import { slowTestTimeout } from '../timeouts.ts';
-import { resolveWrittenTypes, runMain, spelledTypeOf } from '../written-types.test-kit.ts';
+import { mainGives } from '../main-runs.test-kit.ts';
+import { longTestTimeout } from '../timeouts.ts';
+import { resolveWrittenTypes, spelledTypeOf } from '../written-types.test-kit.ts';
 
 /** `Data<D>` is recursive for a `Node`, which holds nodes, and plain for a `Leaf`. */
 const dataDecls = [
@@ -95,7 +96,7 @@ describe('a literal matching a case naming its base type', () => {
 
 describe('a `struct{…}` literal passed as a call argument', () => {
   it('agrees with the literal given the parameter type, for any fields a call decides', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const field = fc.constantFrom(
       { type: 'Array<Int>', literal: '[]', length: 'x.f.length()' },
@@ -114,8 +115,8 @@ describe('a `struct{…}` literal passed as a call argument', () => {
           const literal = `struct{${fields.map(([name, f]) => `${name}: ${f.literal}`).join(', ')}}`;
           const total = fields.map(([name, f]) => f.length.replace('x.f', `x.${name}`)).join(' + ');
           const decls = [`fn g(x: ${shape}) -> Int: ${total}`];
-          expect(await runMain('Int', `g(${literal})`, decls)).toBe(
-            await runMain('Int', `const typed: ${shape} = ${literal}\n  g(typed)`, decls),
+          expect(await mainGives('Int', `g(${literal})`, ...decls)).toBe(
+            await mainGives('Int', `const typed: ${shape} = ${literal}\ng(typed)`, ...decls),
           );
         },
       ),

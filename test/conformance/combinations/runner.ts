@@ -10,11 +10,15 @@
  * - A persisted run's module runs with its contexts crashing at every await (§18).
  * - A run that panics or states a known bug runs alone. A known bug (§5) holds while its run or
  *   check shows exactly what it observed, so a fix, or any other change, fails it.
+ * - A generation declares each name one way across its runs, whichever runs chunking combines.
  * - Everything runs as the file is collected, as the chapter runners do (../harness/chapter.ts).
  */
 
 import { isDeepStrictEqual } from 'node:util';
 import { describe, expect, it } from 'vitest';
+import { binderDiagnostics } from '../../../src/compiler/binder/diagnostics.ts';
+import { codesOf } from '../../../src/compiler/checker/check.test-kit.ts';
+import { checkerDiagnostics } from '../../../src/compiler/checker/diagnostics/index.ts';
 import { isError } from '../../../src/foundation/diagnostics/diagnostic.ts';
 import type { Ending } from '../../golden/observation.ts';
 import type { Slice } from '../../slices.ts';
@@ -24,6 +28,7 @@ import type { StatedEnding } from '../harness/tree.ts';
 import {
   combinable,
   combinedModules,
+  declarationsOf,
   type GeneratedRun,
   type KnownBug,
   mergedModules,
@@ -35,6 +40,18 @@ import { type Generation, generationsAt, type Tier } from './generators.ts';
 
 /** The `./` an import path beside a module starts with. */
 const currentFolder = /^\.\//u;
+
+/**
+ * What a module declaring one name two ways reports: the binder's, or the checker's for two
+ * overloads alike. A combined module holds each declaration once by its text, so two runs
+ * declaring a name two ways break whichever module chunking makes of both.
+ */
+const clashing: readonly number[] = [
+  binderDiagnostics.duplicateDeclaration.code,
+  binderDiagnostics.duplicateImport.code,
+  binderDiagnostics.importClash.code,
+  checkerDiagnostics.overloadClash.code,
+];
 
 /** How a run or a check went: what it showed beside what the spec states, and its known bug. */
 export interface Result {
@@ -50,9 +67,14 @@ export async function registerCombinations(tier: Tier, slice?: Slice): Promise<v
   const generations = await generationsAt(tier);
   const chosen = slice?.of(generations) ?? generations;
   const results = await Promise.all(chosen.map(async (generation) => await resultsOf(generation)));
-  for (const [at, { name }] of chosen.entries()) {
+  for (const [at, { name, runs }] of chosen.entries()) {
     const ofGeneration = results[at] ?? [];
     describe(name, () => {
+      it('declares each name one way, as its combined modules keep one of each text', () => {
+        expect(codesOf(...declarationsOf(runs)).filter((code) => clashing.includes(code))).toEqual(
+          [],
+        );
+      });
       it.each(ofGeneration.filter(({ knownBug }) => knownBug === undefined))(
         '$name',
         ({ shown, stated }) => {
@@ -139,7 +161,8 @@ async function endingsOf(
   );
   return await Promise.all(
     modules.map(
-      async ({ persisted }, at) => await endedIn(batch, key(at), { crashEveryAwait: persisted }),
+      async ({ persisted }, at) =>
+        await endedIn(batch, key(at), { start: { crashEveryAwait: persisted } }),
     ),
   );
 }

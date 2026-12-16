@@ -5,8 +5,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { reportedMessages } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { reportedMessages } from '../../rules/kinds/kinds.test-kit.ts';
 
 const { notConforming } = checkerDiagnostics;
 

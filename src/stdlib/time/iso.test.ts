@@ -7,7 +7,7 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { mainGives } from '../prelude/prelude.test-kit.ts';
+import { mainGives } from '../../../test/main-runs.test-kit.ts';
 import { durationText, readDuration, readTime, timeText } from './iso-oracle.test-kit.ts';
 
 const declarations = `import Time, Duration from '/std/time'

@@ -7,8 +7,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { definitionOf, programRunning } from '../../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { compiledDefinition, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
@@ -131,16 +132,17 @@ describe('what takes a call’s value, choosing inside its result', () => {
     'fn takeBox(b: Box<Int?>) -> Int: 0',
   ].join('\n');
   const mainOf = (...lines: readonly string[]) =>
-    [
+    programRunning(
+      undefined,
+      'uses(true)',
       consumers,
       'fn uses(c: Bool) -> Int:',
       ...lines.map((line) => `  ${line}`),
-      "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): uses(true)",
-    ].join('\n');
+    );
 
   it('is the parameter of a call it is passed to, as much as an expected type', () => {
     const main = mainOf('takeArr(pair(1, 2))');
-    const { functions } = compiledDefinition(stdProgramOf({ main }), 'main');
+    const { functions } = definitionOf(main);
     expect(instantiationsOf('pair', main)).toEqual(['pair<Int?>']);
     expect(functions.some((entry) => entry.name?.includes(' as ') === true)).toBe(false);
     expect(reportedErrors(mainOf('takeBox(makeBox(1))'))).toEqual([]);
@@ -164,13 +166,14 @@ describe('what takes a call’s value, choosing inside its result', () => {
     ] as const;
     fc.assert(
       fc.property(fc.constantFrom(...typed), ([type, a, b]) => {
-        const main = [
+        const main = programRunning(
+          undefined,
+          'drop (passed(), expected())',
           'fn pair<T>(a: T, b: T) -> Array<T>: [a, b]',
           `fn take(xs: Array<${type}?>) -> Int: 0`,
           `fn passed() -> Int: take(pair(${a}, ${b}))`,
           `fn expected() -> Array<${type}?>: pair(${a}, ${b})`,
-          "import * as runtime from '/std/runtime'\nlive async fn main(): await runtime.run(runtime.id()) _main()\nista async fn _main(): drop (passed(), expected())",
-        ].join('\n');
+        );
         expect(instantiationsOf('pair', main)).toHaveLength(1);
       }),
       { numRuns: 6 },

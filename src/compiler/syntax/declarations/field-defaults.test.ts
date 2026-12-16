@@ -6,38 +6,36 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../binder/bind.test-kit.ts';
-import { compiledDefinition } from '../../compile.test-kit.ts';
+import { definitionOf, programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { parseAs } from '../../parser/parse.test-kit.ts';
 import { childrenOf } from '../tree/traversal.ts';
 import { fieldsFunctionsOf, isFieldsFunction } from './field-defaults.ts';
 
 describe('fieldsFunctionOf', () => {
   it('qualifies enum variant field-default functions with their enum name', () => {
-    const main = [
+    const main = programRunning(
+      '(Shape, Icon)',
+      '(Shape.Circle(), Icon.Circle())',
       'enum Shape:',
       '  Circle(r: Int = 1)',
       'enum Icon:',
       '  Circle(r: Int = 2)',
-      "import * as runtime from '/std/runtime'\nlive async fn main() -> (Shape, Icon): await runtime.run(runtime.id()) _main()\nista async fn _main() -> (Shape, Icon):",
-      '  (Shape.Circle(), Icon.Circle())',
-    ].join('\n');
-    const definition = compiledDefinition(stdProgramOf({ main }), 'main');
+    );
+    const definition = definitionOf(main);
     const names = definition.functions.map((entry) => entry.name);
     expect(names).toContain('/pkg/main.Shape.Circle');
     expect(names).toContain('/pkg/main.Icon.Circle');
   });
 
   it("names a struct's entry computing its defaults after the struct", () => {
-    const main = [
+    const main = programRunning(
+      'Retry',
+      'Retry{label: "a"}',
       'struct Retry:',
       '  times: Int = 3',
       '  label: String',
-      'import * as runtime from \'/std/runtime\'\nlive async fn main() -> Retry: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Retry: Retry{label: "a"}',
-    ].join('\n');
-    const names = compiledDefinition(stdProgramOf({ main }), 'main').functions.map(
-      (entry) => entry.name,
     );
+    const names = definitionOf(main).functions.map((entry) => entry.name);
     expect(names).toContain('/pkg/main.Retry');
   });
 

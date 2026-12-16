@@ -95,6 +95,16 @@ describe('what a module reports, held to its markers', () => {
 });
 
 describe('rewriting what a file states, as -u records it', () => {
+  it('writes one marker per line, each reaching up to the line it names', () => {
+    const reported = [
+      { code: 1, line: 0, text: 'a' },
+      { code: 2, line: 0, text: 'b' },
+    ];
+    const marked = withMarkers('a b\nc\n', reported);
+    expect(marked).toBe('a b\n#~^ 1 `a`\n#~^^ 2 `b`\nc\n');
+    expect(markersOf(marked).matched).toEqual(reported);
+  });
+
   it('rewrites markers to fit what the module reports, keeping the spec’s own', () => {
     const before = [
       'fn main():',

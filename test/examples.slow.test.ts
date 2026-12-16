@@ -30,7 +30,7 @@ import { loadProject, type Project } from '../src/project/project.ts';
 import { diskFiles } from '../src/project/project-files.ts';
 import { findProjectSources, findSources } from '../src/project/sources.ts';
 import { formBuilder, sampleForm, sampleForms } from './form-builder.ts';
-import { slowTestTimeout } from './timeouts.ts';
+import { longTestTimeout } from './timeouts.ts';
 
 const examples = fileURLToPath(new URL('../examples/', import.meta.url));
 const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
@@ -95,7 +95,7 @@ function tscInFormBuilder(...args: readonly string[]) {
 const cleanRun = { code: 0, out: '', err: '' };
 
 describe('the examples', () => {
-  it.each(projects)('%s checks with no error', { timeout: slowTestTimeout }, (name) => {
+  it.each(projects)('%s checks with no error', { timeout: longTestTimeout }, (name) => {
     expect(checked(name)).toEqual(clean);
   });
 
@@ -106,7 +106,7 @@ describe('the examples', () => {
   it.each(projects.flatMap(suitesOf))(
     '$project passes $module',
     {
-      timeout: slowTestTimeout,
+      timeout: longTestTimeout,
     },
     async ({ folder, module }) => {
       const { code, err } = await ista(folder, 'test', module);
@@ -143,7 +143,7 @@ describe('the examples', () => {
   });
 
   it('FormBuilder serves and validates the order form through its live functions', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { demo, host } = sampleForm('order');
     const run = await ista(formBuilder, 'run', '--host', host, demo);
@@ -172,7 +172,7 @@ describe('the examples', () => {
   });
 
   it('FormBuilder serves and validates the supplier form through its live functions', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     const { demo, host } = sampleForm('supplier');
     const run = await ista(formBuilder, 'run', '--host', host, demo);

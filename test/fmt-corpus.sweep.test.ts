@@ -27,7 +27,7 @@ import { tempProject } from '../src/project/project.test-kit.ts';
 import { loadProject } from '../src/project/project.ts';
 import { findProjectSources } from '../src/project/sources.ts';
 import { conformanceDirectory, runPrograms } from './conformance/harness/tree.ts';
-import { slowTestTimeout } from './timeouts.ts';
+import { longTestTimeout } from './timeouts.ts';
 
 /** A copy of the corpus on disk, its `.ista` files only. */
 function corpusCopy(): string {
@@ -81,7 +81,7 @@ describe('ista fmt over the corpus', () => {
       badSyntax: readFileSync(join(root, badSyntax.name), 'utf8'),
       project,
     };
-  }, slowTestTimeout);
+  }, longTestTimeout);
 
   it('formats every module of the project, in the format --check accepts', () => {
     expect(formatted.run.err).not.toContain('node_modules');
@@ -97,7 +97,7 @@ describe('ista fmt over the corpus', () => {
 
   // Diagnosing every module of the tree is long-limit work, as the `beforeAll` is.
   it('leaves what the modules it runs no program of report as it was', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     expect(problemsFormattingKeeps(formatted.project)).toEqual(problemsFormattingKeeps(original));
   });

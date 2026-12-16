@@ -11,11 +11,10 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../../../../test/timeouts.ts';
-import { decodeJson } from '../../../../../definition/formats/codec.ts';
-import { startToEnd, testRuntime } from '../../../../../runtime/runtime.test-kit.ts';
+import { mainGives } from '../../../../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { compiledEncoded, diagnosedAt } from '../../../../compile.test-kit.ts';
+import { diagnosedAt } from '../../../../compile.test-kit.ts';
 
 /** A variant of Int fields, the first `required` without a default, maybe ending in a rest. */
 interface GeneratedVariant {
@@ -89,11 +88,6 @@ function everyFieldNamed(
   return `E.V(${[...fields, ...rest].join(', ')})`;
 }
 
-async function outcomeOf(source: string): Promise<unknown> {
-  const state = await startToEnd(testRuntime(), compiledEncoded(source));
-  return state.kind === 'finished' ? decodeJson(String(state.outcome)) : state;
-}
-
 /** A function type a variant's fields fit: its first `taken` fields, and the rest as one array. */
 interface GeneratedShape {
   readonly taken: number;
@@ -129,19 +123,17 @@ function argumentsOf({ taken, takesRest, extra }: GeneratedShape, spread: boolea
 
 describe('a variant call', () => {
   it('builds what the call naming every field, defaults written out, builds', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(
         variants.chain((variant) => callsOf(variant).map((made) => ({ variant, made }))),
         async ({ variant, made }) => {
-          const source = [
-            declaration(variant),
-            "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
-            `  const called: E = ${call(made)}`,
-            `  called == ${everyFieldNamed(variant, made)}`,
+          const body = [
+            `const called: E = ${call(made)}`,
+            `called == ${everyFieldNamed(variant, made)}`,
           ].join('\n');
-          expect(await outcomeOf(source)).toBe(true);
+          expect(await mainGives('Bool', body, declaration(variant))).toBe(true);
         },
       ),
       { numRuns: 40 },
@@ -151,21 +143,19 @@ describe('a variant call', () => {
 
 describe('a variant named as a value', () => {
   it('builds what calling the variant builds, and is a sendable value equal to another naming it', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(
         variants.chain((variant) => shapesOf(variant).map((shape) => ({ variant, shape }))),
         async ({ variant, shape }) => {
           const type = functionType(shape);
-          const source = [
-            declaration(variant),
-            "import * as runtime from '/std/runtime'\nlive async fn main() -> Bool: await runtime.run(runtime.id()) _main()\nista async fn _main() -> Bool:",
-            `  const made: ${type} = E.V`,
-            `  const again: sendable ${type} = E.V`,
-            `  made == again and made(${argumentsOf(shape, false)}) == E.V(${argumentsOf(shape, true)})`,
+          const body = [
+            `const made: ${type} = E.V`,
+            `const again: sendable ${type} = E.V`,
+            `made == again and made(${argumentsOf(shape, false)}) == E.V(${argumentsOf(shape, true)})`,
           ].join('\n');
-          expect(await outcomeOf(source)).toBe(true);
+          expect(await mainGives('Bool', body, declaration(variant))).toBe(true);
         },
       ),
       { numRuns: 40 },

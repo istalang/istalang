@@ -7,7 +7,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { invalidPrograms, runPrograms } from '../../../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { checkProgram } from '../../../../compiler/checker/check.ts';
 import type { FieldsLiteral } from '../../../../compiler/syntax/expressions/structs/index.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
@@ -70,7 +70,7 @@ describe('field completion offers exactly what a literal may set', () => {
     literalSites(mainProgram(text)),
   );
 
-  it('in the struct literals of the corpus', { timeout: slowTestTimeout }, () => {
+  it('in the struct literals of the corpus', { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(fc.constantFrom(...corpusSites), (site) => {
         expect(fieldMistakesOf(site)).toEqual([]);

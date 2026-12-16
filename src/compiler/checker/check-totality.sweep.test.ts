@@ -12,11 +12,12 @@ import { brokenText } from '../../../test/broken.ts';
 import { conformanceDirectory, runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { specExamples } from '../../../test/spec-examples.ts';
 import { subsetSource } from '../../../test/subset.ts';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import {
+  codesOf,
+  distinctCodesOf,
   reported,
   reportedAskedBackwards,
-  reportedCodes,
   unexplainedErrorTypes,
 } from './check.test-kit.ts';
 
@@ -134,12 +135,12 @@ describe('checking is total', () => {
       [5148],
     ],
   ])('reports what it once crashed or hung on: %s', (text, codes) => {
-    expect(reported(text).codes).toEqual(codes);
+    expect(codesOf(text)).toEqual(codes);
   });
 
   it('reports only the parser on a constant whose value is left out, read or not', () => {
-    expect(reported('const one: (Int,) =\n').codes).toEqual([2010]);
-    expect(reported('const one: (Int,) =\nconst back: Int = one').codes).toEqual([2010]);
+    expect(codesOf('const one: (Int,) =\n')).toEqual([2010]);
+    expect(codesOf('const one: (Int,) =\nconst back: Int = one')).toEqual([2010]);
   });
 
   it.each([
@@ -275,7 +276,7 @@ describe('checking is total', () => {
       codes: [5137],
     },
   ])('checks a declaration reading itself: $name', ({ text, codes }) => {
-    expect(reportedCodes(text)).toEqual(codes);
+    expect(distinctCodesOf(text)).toEqual(codes);
   });
 
   describe('a type match inferring one trait among two of an `any` type (B188)', () => {
@@ -291,8 +292,8 @@ describe('checking is total', () => {
 
     // §8.3: an `any` type's traits are a set, so the pattern matches in either order.
     it('matches the same in either order', () => {
-      expect(reportedCodes(matching('Flag & Source<infer T>'))).toEqual(
-        reportedCodes(matching('Source<infer T> & Flag')),
+      expect(distinctCodesOf(matching('Flag & Source<infer T>'))).toEqual(
+        distinctCodesOf(matching('Source<infer T> & Flag')),
       );
     });
   });
@@ -329,7 +330,7 @@ describe('checking is total', () => {
     expect(unexplainedErrorTypes(text)).toEqual([]);
   });
 
-  it('never throws on broken programs', { timeout: slowTestTimeout }, () => {
+  it('never throws on broken programs', { timeout: longTestTimeout }, () => {
     fc.assert(
       fc.property(brokenText([subsetSource, ...corpusTexts, ...modules]), (text) => {
         expect(unexplainedErrorTypes(text)).toEqual([]);

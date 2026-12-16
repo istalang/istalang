@@ -4,6 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { contextRun, runtimeImport } from '../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../compiler/compile.test-kit.ts';
 import { lines } from '../compiler/parser/parse.test-kit.ts';
 import { keyedTablesOf } from '../definition/tables/run-tables.ts';
@@ -18,7 +19,7 @@ describe('a start', () => {
     const program = compiledEncoded(
       lines(
         "import * as random from '/std/random'",
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         'ista fn drawn() -> String: random.uuid()',
         'live async fn main() -> Array<String>:',
         '  const own = random.uuid()',
@@ -43,10 +44,10 @@ describe('a start', () => {
     const program = compiledEncoded(
       lines(
         "import * as random from '/std/random'",
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         'ista fn drawn() -> String: random.uuid()',
         'live async fn main() -> Array<String>:',
-        '  [random.uuid(), await runtime.run(runtime.id()) drawn()]',
+        `  [random.uuid(), ${contextRun('drawn()')}]`,
       ),
     );
     const binding = { natives: stdNatives, clock: new ManualClock(), seed: testSeed };

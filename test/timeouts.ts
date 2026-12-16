@@ -21,4 +21,4 @@ export const testTimeout = 20_000;
  * the corpus, the package manager over Git repositories, or bundling the live entry; and of a child
  * process a test waits on, a whole toolchain started afresh. The longest took 44 s under that load.
  */
-export const slowTestTimeout = 120_000;
+export const longTestTimeout = 120_000;

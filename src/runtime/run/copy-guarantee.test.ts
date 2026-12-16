@@ -5,12 +5,12 @@
  * copy causes checked, finishes. The accepted ones are the demand's misses, caught by the runtime.
  */
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
-import { reportedErrorCodes } from '../../compiler/checker/check.test-kit.ts';
-import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
-import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
+import { valueSemanticsWays } from '../../../test/golden/pipeline/index.ts';
+import { programEnding, runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
+import { errorCodesOf } from '../../compiler/checker/check.test-kit.ts';
 
-const declarations = `import * as runtime from '/std/runtime'
+const declarations = `${runtimeImport}
 struct Inner { items: Array<Int> = [] }
 struct Pair { a: Array<Int> = [], b: Array<Int> = [] }
 shared struct Hold { items: Array<Int> = [], more: Array<Int> = [], nested: Array<Array<Int>> = [] }
@@ -43,13 +43,12 @@ async function fares(body: string) {
     .split('\n')
     .map((line) => `  ${line}`)
     .join('\n')}\n`;
-  const errors = reportedErrorCodes(text);
+  const errors = errorCodesOf(text);
   if (errors.length > 0) {
     return { rejected: errors };
   }
-  const test = testRuntime({ holderTestMode: { checksCopyCauses: true } });
-  const ended = await startToEnd(test, compiledEncoded(text));
-  return { ended: ended.kind === 'finished' ? 'finished' : JSON.stringify(ended) };
+  const ending = await programEnding(text, {}, valueSemanticsWays.counted);
+  return { ended: 'outcome' in ending ? 'finished' : JSON.stringify(ending) };
 }
 
 const programs: Readonly<Record<string, string>> = {
@@ -148,10 +147,10 @@ const programs: Readonly<Record<string, string>> = {
 
 describe('a program the checker accepts', () => {
   for (const [name, body] of Object.entries(programs)) {
-    it(`never makes an uncaused copy: ${name}`, { timeout: slowTestTimeout }, async () => {
+    it(`never makes an uncaused copy: ${name}`, { timeout: longTestTimeout }, async () => {
       const outcome = await fares(body);
       // Either the checker asks for a `clone`, or the test build finds no uncaused copy.
-      expect('rejected' in outcome ? 'rejected' : outcome.ended).not.toContain('panicked');
+      expect('rejected' in outcome ? 'rejected' : outcome.ended).not.toContain('"panic"');
     });
   }
 });

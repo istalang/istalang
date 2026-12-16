@@ -116,7 +116,7 @@ export function diagnosticsOf(
   return new Map([...diagnose(program)].map(([id, { diagnostics }]) => [id, diagnostics]));
 }
 
-export function codesOf(root: string): readonly number[] {
+export function projectCodesOf(root: string): readonly number[] {
   return [...diagnosticsOf(root).values()].flat().map(({ code }) => code);
 }
 

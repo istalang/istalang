@@ -9,7 +9,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { compiledEncoded, encodedDespiteCycles } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 import type { EncodedDefinition, KeyedDefinition } from '../../definition/definition.ts';
@@ -148,7 +149,7 @@ describe('delegate', () => {
   });
 
   it('runs every job a committed segment still holds once, and none withdrawn or discarded', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, async () => {
     await fc.assert(
       fc.asyncProperty(
@@ -186,7 +187,7 @@ describe('delegate', () => {
     expect(served(purchase)).toEqual(['/std/runtime._serve', true]);
     const plain = compiledEncoded(
       lines(
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         'ista async fn purchase(id: String) -> String: id',
         'live async fn main() -> String: await runtime.run("o1") purchase("o1")',
       ),
@@ -264,7 +265,7 @@ describe('delegate', () => {
     // By types, the job table's closures may hold `kept`: what closures capture isn't refined.
     const disposedMidJob = encodedDespiteCycles(
       lines(
-        "import * as runtime from '/std/runtime'",
+        runtimeImport,
         "import * as time from '/std/time'",
         'extern live async fn waitCancel(id: String) -> String',
         'ista const kept = new Shared<Future<String, Ista>?>{value: none}',

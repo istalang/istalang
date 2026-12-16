@@ -17,7 +17,7 @@ import { idOf } from '../src/compiler/program/program.test-kit.ts';
 import { formatCheckedModule } from '../src/formatter/format.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { lineEndAt } from '../src/foundation/text/line-map.ts';
-import { slowTestTimeout } from './timeouts.ts';
+import { longTestTimeout } from './timeouts.ts';
 
 const declarations = [
   'trait Named { fn get name(self: Self) -> String }',
@@ -238,7 +238,7 @@ describe('ista fmt rewriting a condition', () => {
         { numRuns: 60 },
       );
     },
-    slowTestTimeout,
+    longTestTimeout,
   );
 
   it(
@@ -254,7 +254,7 @@ describe('ista fmt rewriting a condition', () => {
         { numRuns: 60 },
       );
     },
-    slowTestTimeout,
+    longTestTimeout,
   );
 
   it("writes a trait's field as a getter the same subjects meet", () => {

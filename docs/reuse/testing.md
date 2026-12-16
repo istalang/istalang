@@ -3,7 +3,7 @@ description: phase test kits, fast-check arbitraries, spec-example extractors, t
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-11-13
+last_verified: 2026-12-16
 last_updated: 2026-12-16
 tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 ---
@@ -52,25 +52,27 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 - build a `Program` with the prelude or all std modules (cached) → `preludeProgramOf`, `stdProgramOf`, `boundReport` (`src/compiler/binder/bind.test-kit.ts`)
 - inspect bound entities by name occurrence in source order → `namesIn`, `entityOfName`, `declaringName` (`src/compiler/binder/bind.test-kit.ts`)
 - sweep every name the binder resolved over the corpus and std modules → `boundCorpus`, `resolvedNames` (`src/compiler/binder/bind.test-kit.ts`)
-- check a `main.ista` snippet with all std modules, or any module of several such as a test module (`reportedAt`), or wrap statements in a function → `reported`, `reportedAt`, `inFunction`; a checker apart from `checkProgram`'s, and its diagnostics by module → `checkedApart`, `diagnosticsOf` (`src/compiler/checker/check.test-kit.ts`)
+- check a `main.ista` snippet with all std modules, or any module of several such as a test module (`reportedAt`), its codes in order, each once, its errors' alone or with their messages, or wrap statements in a function → `reported`, `reportedAt`, `codesOf`, `distinctCodesOf`, `errorCodesOf`, `reportedMessages`, `inFunction`; a checker apart from `checkProgram`'s, and its diagnostics by module → `checkedApart`, `diagnosticsOf` (`src/compiler/checker/check.test-kit.ts`)
 - check revision after revision of an edited program, each checker from the one before, beside checkers made afresh → `revisionsOf`, `checkedRevision`, `answeredBothWays`, `bodiesChecked`, `answered` (`src/compiler/checker/revisions.test-kit.ts`)
 - check a `stdProgramOf` program, its checker checking of the std modules only what the program asks of them → `checkProgram` (`src/compiler/checker/check.ts`); never check the whole std up front, which costs seconds per worker and pays back only over hundreds of programs
 - ask a checked `main.ista` by names as written, ask every query a tool may ask of a node, or compare two checkers' answers at every node of a module → `checkedMain`, `answersAt`, `spelledAnswers` (`src/compiler/checker/lookup/lookup.test-kit.ts`)
 - check a rule across every std module at once → `everyStdModule` (`src/stdlib/std-modules.test-kit.ts`)
-- compile in-memory sources to a `Definition` or its encoding (a program text checked after the std modules and compiled once per file) → `compiledDefinition`, `mainDefinition`, `compiledEncoded`, `diagnosedAt` (`src/compiler/compile.test-kit.ts`)
+- encode a program text's Definition as a host deploys it, validated (compiled through `definitionOf`, once per file) → `compiledEncoded`; a module's diagnostics → `diagnosedAt` (`src/compiler/compile.test-kit.ts`)
 - create a test `Runtime` (host/index.ts) with manual clock, recording store and fixed seed, its holders in a test mode, copying on every write, counting copies or auditing counts (`holderTestMode`) → `testRuntime`, `recordingStore`, `testSeed` (`src/runtime/runtime.test-kit.ts`), `ManualClock` (`src/runtime/clock.ts`)
 - list every std extern function under the key lowering gives it → `stdExterns` (`src/stdlib/std-externs.test-kit.ts`)
-- start a program's live `main` to its end and read how it ended, its outcome as JSON text → `startToEnd` (`src/runtime/runtime.test-kit.ts`)
+- start a program's live `main` on a test `Runtime` to its end, for a test of the host (its store, wakes, in-memory externs), and read how it ended → `startToEnd` (`src/runtime/runtime.test-kit.ts`)
 - test what an instance disposes as it ends: a lease that logs its disposal, the messages a step or the host heard logged → `leases`, `messages`, `heard` (`src/runtime/host/instance-ends.test-kit.ts`)
-- compile and run `main()` for a body of one line or several, written unindented, beside declarations → `mainGives`; for a body as written under `_main`'s head → `mainOutcome` (`src/stdlib/prelude/prelude.test-kit.ts`)
-- probe written types in a black-box test: resolve them, compare identity, keys and assignability, spell one, list a snippet's codes, run one with its declarations as lines, several calls as one String it gives, hover or complete at `‸` → `resolveWrittenTypes`, `compareWrittenTypes`, `spelledTypeOf`, `codesOf`, `runMain`, `joinedCalls`, `definitionOf`, `hoverCodeAt`, `completionNamesAt` (`test/written-types.test-kit.ts`)
+- run a snippet for the value it gives, through the batched primitive on the goldens' run path: a body of `_main` written unindented, beside declarations → `mainGives`; a whole program text, run a `RunWay` → `programGives`; its Definition → `definitionOf`; the program text itself, the live `main` running an ista call, the context run it awaits and the import → `programRunning`, `liveMain`, `contextRun`, `runtimeImport` (`test/main-runs.test-kit.ts`)
+- run a program every way value semantics must hold in (counted with copy causes checked, copying every write, crashing at every await) → `valueSemanticsWays`, `RunWay` (`test/golden/pipeline/index.ts`)
+- indent a body under a head, as written at a module's top level → `blockUnder` (`src/compiler/parser/parse.test-kit.ts`)
+- probe written types in a black-box test: resolve them, compare identity, keys and assignability, spell one, several calls as one String a `mainGives` body gives, hover or complete at `‸` → `resolveWrittenTypes`, `compareWrittenTypes`, `spelledTypeOf`, `joinedCalls`, `hoverCodeAt`, `completionNamesAt` (`test/written-types.test-kit.ts`)
 - compile and run an `.ista` test module in memory on a manual clock, or its Definition edited first → `reportsOf`, `outcomesOf`, `testModule`, `testDefinitionOf`, `reportsOfDefinition` (`src/runtime/testing/testing.test-kit.ts`)
 - run the `ista` CLI in-process without spawning a child process → `runCli` (`src/cli/cli.ts`), `exitCodes`, `CliEnvironment` (`src/cli/command.ts`); with a test's environment → `ista` (`src/cli/cli.test-kit.ts`)
 - generate random token/fragment soup or randomly mutated valid programs → `soupOf` (`test/soup.ts`), `brokenText` (`test/broken.ts`)
 - generate random `Value`s or deeply nested values → `valueArbitrary`, `nested` (`src/definition/values/values.test-kit.ts`)
 - check what a program, suite or host scenario shows when run against what was recorded before the IR-first rewrite, or add a subject or scenario → the goldens (`test/golden/golden.md`; `subjects.ts`, `scenarios/`, `pipeline/` the one seam a pipeline replaces)
 - run a long sweep in slices side by side, its items dealt round `<sweep>-<n>.sweep.test.ts` files (`<sweep>-<n>.test.ts` in the quick tier) → `sliceOf` (`test/slices.ts`)
-- give a test, or the hook setting its tests up, a limit: the default, or the long one for work over many whole programs → `testTimeout`, `slowTestTimeout` (`test/timeouts.ts`); a test or hook past a third of its limit is warned of at the run's end (`test/limit-reporter.ts`)
+- give a test, or the hook setting its tests up, a limit: the default, or the long one for work over many whole programs → `testTimeout`, `longTestTimeout` (`test/timeouts.ts`); a test or hook past a third of its limit is warned of at the run's end (`test/limit-reporter.ts`)
 - check something of every compiled corpus program, example and demo, compiling each once (a conformance chapter's or a combination generation's as one batch) → a row of the corpus sweep (`test/sweep/checks.ts`; what a row reads of a subject, derived once per batch: `compiledOf`, `encodedOf`, `observedOf`, a lowering again → `reloweredOf`, the program's own text alone → `compiledAloneOf`; a row holding of a Definition alone → `definitionCheck`, `oncePerDefinition`; of anything else a batch shares, a failure naming its file → `heldNamingItsFile`; a subject a row can't observe → return `Skipped` with its reason, in `test/sweep/swept.ts`)
 - a Definition without where its code stands (spans, line starts), to compare two layouts of one program → `withoutPlaces` (`src/definition/definition.test-kit.ts`); what formatting must keep of a program's problems (path, severity, code, sorted) → `problemsFormattingKeeps` (`src/compiler/compile.test-kit.ts`)
 - a Definition's verified code with a dropped let-go or a dropped or doubled hold, which the verifier must refuse → `brokenMutants` (`src/definition/validation/ownership.test-kit.ts`)
@@ -94,6 +96,8 @@ tags: [reuse, testing, test-kit, arbitraries, fast-check, corpus]
 
 - Test helpers in `*.test-kit.ts` return observations (such as `Reported` or `Ended`) and never call `expect(...)` themselves, so assertions stay in the test.
 - Tests needing std modules use `stdProgramOf` (`src/compiler/binder/bind.test-kit.ts`), which parses the std modules once per test file and reuses their trees.
+- A test compiling or running a snippet for what it gives goes through `test/main-runs.test-kit.ts` (the batched primitive, the goldens' run path), never `compiledEncoded` with `startToEnd` and a decode of its own; `startToEnd` is for tests of the host itself. The live `main` running an ista `_main` is spelled by `liveMain`/`programRunning` alone, the context run by `contextRun`, the runtime's import by `runtimeImport`.
+- An in-memory module's id is a project's: its key without `.ista` (`idOf`), a test module one by its file's name.
 - Never copy spec example code into a test file; extract it by section heading with `specCode` / `specExamples` (`test/spec-examples.ts`).
 - A language-level test (only `.ista` in, only diagnostics, a run value or an outcome out) is a conformance file (`test/conformance/<chapter>/<section>/`), never a `*.test.ts` case; a test of a compiler unit's own API stays beside it. Its expectation comes from the spec, never from what the toolchain does today.
 - Recorded expectations update through vitest's `-u` alone (`test/updating.ts`), never an environment switch of their own.

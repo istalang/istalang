@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reported } from '../../check.test-kit.ts';
+import { codesOf } from '../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 
 /** How many levels each type holds two of the next. */
@@ -32,7 +32,7 @@ describe('a value sharing its parts on every level', () => {
       'fn keep<T: Sendable & Encodable & Decodable & DataKind<Never>>(t: T) -> Int: 0',
       'fn main(s: S0) -> Int: keep(s)',
     ];
-    expect(reported(source.join('\n')).codes).toEqual([]);
+    expect(codesOf(source.join('\n'))).toEqual([]);
   });
 
   it('is live when its innermost part is, and only there', () => {
@@ -42,7 +42,7 @@ describe('a value sharing its parts on every level', () => {
       'fn simple(s: S0) -> Int: 0',
       'live fn live(s: S0) -> Int: 0',
     ];
-    expect(reported(source.join('\n')).codes).toEqual([checkerDiagnostics.unmarkedHolds.code]);
+    expect(codesOf(source.join('\n'))).toEqual([checkerDiagnostics.unmarkedHolds.code]);
   });
 
   it('reaches each handle through its cells once, for the lifetime rule', () => {
@@ -53,6 +53,6 @@ describe('a value sharing its parts on every level', () => {
       '  const both = (h, k)',
       '  0',
     ];
-    expect(reported(source.join('\n')).codes).toEqual([]);
+    expect(codesOf(source.join('\n'))).toEqual([]);
   });
 });

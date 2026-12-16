@@ -7,8 +7,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programRunning, runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import { ManualClock } from '../../clock.ts';
 import { recordingStore, startToEnd, testRuntime } from '../../runtime.test-kit.ts';
 import type { HostExterns } from './host-natives.ts';
@@ -16,7 +16,7 @@ import type { HostExterns } from './host-natives.ts';
 /** The declarations of a lease the host gives and releases. */
 const leases = [
   "import * as time from '/std/time'",
-  "import * as runtime from '/std/runtime'",
+  runtimeImport,
   'extern shared struct Lease',
   'extern fn open(name: String) -> Lease',
   'extern fn describe(lease: Lease) -> String',
@@ -28,30 +28,29 @@ const leases = [
 
 /** `_main` spawning `test/1`, which holds a lease across a commit. */
 const leasing = compiledEncoded(
-  lines(
+  programRunning(
+    'Int',
+    ['spawn holding()', '0'].join('\n'),
     ...leases,
-    'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
     'ista async fn holding() -> String:',
     '  const lease = open("a")',
     '  await time.delay(1s)',
     '  describe(lease)',
-    'ista async fn _main() -> Int:',
-    '  spawn holding()',
-    '  0',
   ),
 );
 
 const terminated = compiledEncoded(
-  lines(
+  programRunning(
+    'String',
+    [
+      'const first = open("plain")',
+      'const second = open("refusing")',
+      'await time.delay(1s)',
+      'if not ready():',
+      '  panic("refused")',
+      'describe(first) + describe(second)',
+    ].join('\n'),
     ...leases,
-    'live async fn main() -> String: await runtime.run(runtime.id()) _main()',
-    'ista async fn _main() -> String:',
-    '  const first = open("plain")',
-    '  const second = open("refusing")',
-    '  await time.delay(1s)',
-    '  if not ready():',
-    '    panic("refused")',
-    '  describe(first) + describe(second)',
   ),
 );
 
@@ -127,15 +126,12 @@ describe('a disposable host type', () => {
       },
     };
     const program = compiledEncoded(
-      lines(
-        "import * as runtime from '/std/runtime'",
+      programRunning(
+        'Int',
+        ['const lease = open("b")', '1'].join('\n'),
         'extern shared struct Lease',
         'extern fn open(name: String) -> Lease',
         'extern fn dispose(self: Lease)',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-        'ista async fn _main() -> Int:',
-        '  const lease = open("b")',
-        '  1',
       ),
     );
     expect(await startToEnd(testRuntime({ externs: host }), program)).toEqual({
@@ -159,10 +155,15 @@ describe('a disposable host type', () => {
       },
     };
     const program = compiledEncoded(
-      lines(
+      programRunning(
+        'Int',
+        [
+          'const receipt = announcements("ann").sendRevertible("hello")',
+          'await time.delay(1s)',
+          '1',
+        ].join('\n'),
         "import Revertible from '/std/inbox'",
         "import Encodable from '/std/json'",
-        "import * as runtime from '/std/runtime'",
         "import * as time from '/std/time'",
         'extern sendable struct Queue<T: Sendable>',
         'extern shared struct Sent',
@@ -171,11 +172,6 @@ describe('a disposable host type', () => {
         'extern fn announcements(user: String) -> Queue<String>',
         'ista fn sendRevertible<T: Encodable>(self: Queue<T>, msg: T) -> Revertible<T>:',
         '  Revertible.holding(_sendRevertible(self, msg))',
-        'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-        'ista async fn _main() -> Int:',
-        '  const receipt = announcements("ann").sendRevertible("hello")',
-        '  await time.delay(1s)',
-        '  1',
       ),
     );
     expect(await startToEnd(testRuntime({ externs: host }), program)).toEqual({

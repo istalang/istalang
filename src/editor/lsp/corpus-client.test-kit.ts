@@ -14,7 +14,7 @@ import {
   conformanceDirectory,
   conformanceFiles,
 } from '../../../test/conformance/harness/tree.ts';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { parse, scan } from '../../compiler/parser/parse.ts';
 import { type ModuleId, stdModuleId } from '../../compiler/program/module-ids.ts';
 import type { Program } from '../../compiler/program/program.ts';
@@ -92,7 +92,7 @@ function openDocument(name: string, uri: string, text: string): OpenDocument {
  * request costs what it asks, not that check, which is long-limit work.
  */
 export function sharedCorpusClient(): () => TestClient {
-  return sharedClient(corpusClient, slowTestTimeout);
+  return sharedClient(corpusClient, longTestTimeout);
 }
 
 async function corpusClient(): Promise<TestClient> {

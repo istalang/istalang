@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { slowTestTimeout } from '../../test/timeouts.ts';
+import { longTestTimeout } from '../../test/timeouts.ts';
 import { stdNameOf } from '../compiler/program/module-ids.ts';
 import { everyStdModule } from './std-modules.test-kit.ts';
 import { stdModules } from './std-modules.ts';
@@ -15,7 +15,7 @@ describe('std modules', () => {
     expect(new Set(loaded)).toEqual(new Set(stdModules.map((module) => module.name)));
   });
 
-  it('check without a diagnostic', { timeout: slowTestTimeout }, () => {
+  it('check without a diagnostic', { timeout: longTestTimeout }, () => {
     const { checker, modules } = everyStdModule();
     for (const [id, module] of modules) {
       const diagnostics = [...module.tree.diagnostics, ...checker.diagnosticsOf(id)];

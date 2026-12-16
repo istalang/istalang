@@ -8,7 +8,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkedApart, parameterTypesOf, reported } from '../../check.test-kit.ts';
+import { checkedApart, codesOf, parameterTypesOf, reported } from '../../check.test-kit.ts';
 import type { Checker } from '../../check.ts';
 import { searchSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -102,7 +102,7 @@ describe('the walk over what a value holds', () => {
       'fn needs<T: Inert>(of: T? = none) -> Int: 1',
       'fn sends<T: Sendable>(of: T? = none) -> Int: 1',
     ];
-    const codesWith = (line: string) => reported([...declarations, line].join('\n')).codes;
+    const codesWith = (line: string) => codesOf([...declarations, line].join('\n'));
     expect(codesWith('fn hold(x: R<Int>) -> Int: 0')).toEqual([
       checkerDiagnostics.unmarkedHolds.code,
     ]);

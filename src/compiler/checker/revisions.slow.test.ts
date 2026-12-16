@@ -13,7 +13,7 @@ import { describe, expect, it } from 'vitest';
 import traitObjectShapes from '../../../test/conformance/08-generics-and-traits/06-shapes/shapes.ista';
 import namesLib from '../../../test/conformance/13-modules-and-packages/01-modules/names-lib.ista';
 import namesMain from '../../../test/conformance/13-modules-and-packages/01-modules/names-main.ista';
-import { slowTestTimeout } from '../../../test/timeouts.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import {
@@ -53,7 +53,7 @@ const names = { 'names-main': namesMain, 'names-lib': namesLib };
 
 describe('a checker made after an earlier one', () => {
   it('answers every revision afresh after edits of an imported module, in every module', {
-    timeout: slowTestTimeout,
+    timeout: longTestTimeout,
   }, () => {
     const first = checkedRevision(stdProgramOf(names), ownModules);
     fc.assert(
@@ -80,7 +80,7 @@ describe('a checker made after an earlier one', () => {
 
   it.each(twoModules)(
     'checks no body but the edited module of $name, and no std body again',
-    { timeout: slowTestTimeout },
+    { timeout: longTestTimeout },
     ({ files, edited }) => {
       const first = checkedEveryModule(files);
       fc.assert(

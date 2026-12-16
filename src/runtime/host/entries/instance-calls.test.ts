@@ -5,24 +5,21 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programRunning } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import { type TestRuntime, testRuntime } from '../../runtime.test-kit.ts';
 import { snapshotFormat } from '../instances/snapshot/format.ts';
 
 /** A program whose live run `x` spawns `x/1`, which pings its host once its timer is due. */
 const pinging = compiledEncoded(
-  lines(
+  programRunning(
+    'Int',
+    ['spawn child()', '0'].join('\n'),
     "import * as time from '/std/time'",
-    "import * as runtime from '/std/runtime'",
     'extern fn ping() -> Int',
     'ista async fn child() -> Int:',
     '  await time.delay(1ms)',
     '  ping()',
-    'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-    'ista async fn _main() -> Int:',
-    '  spawn child()',
-    '  0',
   ),
 );
 

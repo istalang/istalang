@@ -6,8 +6,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
-import { lines } from '../../../../compiler/parser/parse.test-kit.ts';
 import { contentHash, defineBinaryFormat } from '../../../../definition/formats/binary-format.ts';
 import { FormatError } from '../../../../definition/formats/format.ts';
 import { tables } from '../../../../definition/tables/index.ts';
@@ -19,16 +19,13 @@ type PersistedExecution = Extract<PersistedObject, { readonly kind: 'execution' 
 
 /** A program whose spawned instance `p/1` commits waiting on a timer. */
 const waitingProgram = compiledEncoded(
-  lines(
-    "import * as runtime from '/std/runtime'",
+  programRunning(
+    'Int',
+    ['_ = spawn child()', '0'].join('\n'),
     "import * as time from '/std/time'",
     'ista async fn child() -> Int:',
     '  await time.delay(10ms)',
     '  1',
-    'live async fn main() -> Int: await runtime.run(runtime.id()) _main()',
-    'ista async fn _main() -> Int:',
-    '  _ = spawn child()',
-    '  0',
   ),
 );
 

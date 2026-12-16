@@ -5,17 +5,22 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { mainDefinition } from '../compiler/compile.test-kit.ts';
+import { definitionOf, programRunning } from '../../test/main-runs.test-kit.ts';
 import { startToEnd, testRuntime } from '../runtime/runtime.test-kit.ts';
 import { encodeDefinition } from './definition.ts';
 import { renumbered } from './references.ts';
 import { type Definition, tables } from './tables/index.ts';
 import { validationIssues } from './validation/index.ts';
 
-const program = mainDefinition(`
-import * as runtime from '/std/runtime'
-
-struct Money:
+const program = definitionOf(
+  programRunning(
+    'String',
+    [
+      'const shapes: Array<Shape> = [Square(2), Dot]',
+      'const areas = shapes.map(area)',
+      'String(Money{cents: areas[0]}.cents) + " " + Error{message: "m", code: "c"}.trace',
+    ].join('\n'),
+    `struct Money:
   cents: Int
 
 enum Shape:
@@ -25,15 +30,9 @@ enum Shape:
 fn area(shape: Shape) -> Int:
   match shape:
     case Dot: 0
-    case Square(side): side * side
-
-live async fn main() -> String: await runtime.run(runtime.id()) _main()
-
-ista async fn _main() -> String:
-  const shapes: Array<Shape> = [Square(2), Dot]
-  const areas = shapes.map(area)
-  String(Money{cents: areas[0]}.cents) + " " + Error{message: "m", code: "c"}.trace
-`);
+    case Square(side): side * side`,
+  ),
+);
 
 /** Each table of `definition` in reverse, its references renumbered to match. */
 function reversed(definition: Definition): Definition {
