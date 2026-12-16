@@ -58,27 +58,27 @@ export class DeclaredOverloads {
     if (isFieldsFunction(declaration)) {
       return [declaration];
     }
+    const { topLevel, statics } = this.in(module);
     const name = declaration.name.text;
-    if (declaration.owner === undefined) {
-      return this.topLevel(module, name);
-    }
-    const owner = declaredOwnerOf(this.#checker, module, declaration);
-    return (owner === undefined ? undefined : this.in(module).statics.get(owner)?.get(name)) ?? [];
+    const named = [topLevel, ...statics.values()].map((byName) => byName.get(name));
+    return named.find((set) => set?.includes(declaration)) ?? [];
   }
 
   #index(module: ModuleId): DeclaredOverloadSets {
     const topLevel = new Map<string, FunctionDeclaration[]>();
     const statics = new Map<StaticOwner, Map<string, FunctionDeclaration[]>>();
     for (const item of declaredFunctions({ items: this.#checker.inputs.itemsOf(module) })) {
-      const owner = item.owner && declaredOwnerOf(this.#checker, module, item);
       if (item.owner === undefined) {
         addToGroup(topLevel, item.name.text, item);
-      } else if (owner !== undefined) {
-        addToGroup(
-          memo(statics, owner, () => new Map()),
-          item.name.text,
-          item,
-        );
+      } else {
+        const owner = declaredOwnerOf(this.#checker, module, item);
+        if (owner !== undefined) {
+          addToGroup(
+            memo(statics, owner, () => new Map()),
+            item.name.text,
+            item,
+          );
+        }
       }
     }
     return { topLevel, statics };
