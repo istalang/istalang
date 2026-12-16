@@ -45,6 +45,7 @@ import {
 } from './comments/comments.ts';
 import { declarationPrinters } from './declarations.ts';
 import { branchPrinters } from './expressions/branches.ts';
+import { collectionPrinters } from './expressions/collections.ts';
 import { indentedValuePrinters } from './expressions/indented-values.ts';
 import { expressionPrinters } from './expressions/index.ts';
 import { isMultiLine, literalPrinters } from './expressions/literals.ts';
@@ -65,6 +66,7 @@ const printers: Printers<SyntaxNode> = {
   ...importPrinters,
   ...statementPrinters,
   ...branchPrinters,
+  ...collectionPrinters,
   ...expressionPrinters,
   ...indentedValuePrinters,
   ...literalPrinters,
