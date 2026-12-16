@@ -3,9 +3,6 @@
 # readying it, but its last holder lets go of it before it runs, so it is stopped where it waits and
 # its `try`'s handler sees `Cancelled`.
 
-fn note(log: Shared<Array<String>>, entry: String):
-  log->value = [...log->value, entry]
-
 struct Gate { waiting: Shared<Array<Resolver<Int, Live>>> }
 
 live fn onAwait(self: Gate, done: Resolver<Int, Live>):
@@ -14,17 +11,16 @@ live fn onAwait(self: Gate, done: Resolver<Int, Live>):
 live async fn worker(gate: Gate, log: Shared<Array<String>>) -> Unit:
   await try {
     const job = await gate
-    note(log, "job " + String(job))
-  } catch fn e: note(log, "cleaned up")
+    log->value.push("job " + String(job))
+  } catch fn e: log->value.push("cleaned up")
 
 live async fn main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const pending: Array<Resolver<Int, Live>> = []
   const gate = Gate{waiting: new Shared{value: clone(pending)}}
   {
     const running = worker(gate, log)
     gate.waiting->value[0].resolve(3)
   }
-  note(log, "job unhandled")
+  log->value.push("job unhandled")
   log->value.join(" | ")

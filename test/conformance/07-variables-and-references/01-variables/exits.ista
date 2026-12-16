@@ -7,20 +7,17 @@
 import * as runtime from '/std/runtime'
 import * as time from '/std/time'
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value = [...log->value, text]
-
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
-  const cleanup = onExit(fn(): note(log, "stopped " + String(id)))
+  const cleanup = onExit(fn(): log->value.push("stopped " + String(id)))
   await time.delay(1h)
 
 ista fn early(log: Shared<Array<String>>, n: Int) -> Int:
-  const cleanup = onExit(fn(): note(log, "d-early"))
+  const cleanup = onExit(fn(): log->value.push("d-early"))
   for i in 0..5:
-    const cleanup = onExit(fn(): note(log, "iter " + String(i)))
+    const cleanup = onExit(fn(): log->value.push("iter " + String(i)))
     if i == n: break
   while true:
-    const cleanup = onExit(fn(): note(log, "while"))
+    const cleanup = onExit(fn(): log->value.push("while"))
     if n > 0: return 5
   0
 
@@ -31,19 +28,18 @@ ista async fn viaReturn(log: Shared<Array<String>>) -> Int:
 
 ista async fn selecting(log: Shared<Array<String>>):
   await select:
-    case time.delay(1ms): note(log, "timer")
-    case sleeper(7, log): note(log, "never")
-  note(log, "after select")
+    case time.delay(1ms): log->value.push("timer")
+    case sleeper(7, log): log->value.push("never")
+  log->value.push("after select")
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const r = early(log, 2)
-  note(log, "r=" + String(r))
+  log->value.push("r=" + String(r))
   const v = await viaReturn(log)
-  note(log, "v=" + String(v))
+  log->value.push("v=" + String(v))
   await selecting(log)
   log->value.join(", ")

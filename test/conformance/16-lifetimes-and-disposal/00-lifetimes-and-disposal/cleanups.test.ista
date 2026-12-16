@@ -8,45 +8,39 @@
 
 import assertEq, Suite, Test, test from '/std/testing'
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value.push(text)
-
-fn newLog() -> Shared<Array<String>>:
-  new Shared<Array<String>>{value: []}
-
 fn lastMadeFirst(log: Shared<Array<String>>):
-  const first = onExit note(log, "first")
-  const second = onExit note(log, "second")
-  const third = onExit note(log, "third")
-  note(log, "body")
+  const first = onExit log->value.push("first")
+  const second = onExit log->value.push("second")
+  const third = onExit log->value.push("third")
+  log->value.push("body")
 
 fn onReturn(log: Shared<Array<String>>, early: Bool) -> Int:
-  const cleanup = onExit note(log, "cleaned")
+  const cleanup = onExit log->value.push("cleaned")
   if early: return 1
-  note(log, "late")
+  log->value.push("late")
   2
 
 fn perPass(log: Shared<Array<String>>):
   for i in 0..3:
-    const cleanup = onExit note(log, `pass ${i}`)
+    const cleanup = onExit log->value.push(`pass ${i}`)
     if i == 1: break
-    note(log, `body ${i}`)
+    log->value.push(`body ${i}`)
 
 fn readsWhenItRuns(log: Shared<Array<String>>):
   let state = "before"
   const kept = state
-  const cleanup = onExit note(log, `${state} / ${kept}`)
+  const cleanup = onExit log->value.push(`${state} / ${kept}`)
   state = "after"
 
 fn heldByAHolder(log: Shared<Array<String>>):
   if true:
     const hold = holder()
-    hold onExit note(log, "held cleanup")
-    note(log, "holder made")
-  note(log, "holder gone")
+    hold onExit log->value.push("held cleanup")
+    log->value.push("holder made")
+  log->value.push("holder gone")
 
 fn logOf(run: fn(Shared<Array<String>>) -> Unit) -> Array<String>:
-  const log = newLog()
+  const log = new Shared<Array<String>>{value: []}
   run(log)
   clone(log->value)
 

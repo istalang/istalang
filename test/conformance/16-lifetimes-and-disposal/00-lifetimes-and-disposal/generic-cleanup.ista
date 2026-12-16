@@ -7,9 +7,6 @@
 import * as runtime from '/std/runtime'
 import Inbox from '/std/inbox'
 
-fn note(log: Shared<Array<String>>, entry: String):
-  log->value = [...log->value, entry]
-
 ista async fn guarded<T>(work: ista async fn() -> T, release: ista fn()) -> T:
   let finished = false
   const cleanup = onExit {
@@ -26,28 +23,27 @@ ista async fn waiting(gate: Inbox<Int>, started: Inbox<Int>) -> Int:
   await gate.receive()
 
 ista async fn completes(log: Shared<Array<String>>) -> Unit:
-  _ = await guarded(finishing, fn(): note(log, "done released"))
-  note(log, "work done")
+  _ = await guarded(finishing, fn(): log->value.push("done released"))
+  log->value.push("work done")
 
 ista async fn cutShort(gate: Inbox<Int>, started: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
   _ = await guarded(
     ista async fn() -> Int: await waiting(gate, started)
-    fn(): note(log, "cut short released")
+    fn(): log->value.push("cut short released")
   )
-  note(log, "cut short never")
+  log->value.push("cut short never")
 
 ista async fn outside(gate: Inbox<Int>, started: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
   started.send(0)
   _ = await gate.receive()
-  _ = await guarded(finishing, fn(): note(log, "outside released"))
-  note(log, "outside never")
+  _ = await guarded(finishing, fn(): log->value.push("outside released"))
+  log->value.push("outside never")
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const gate = Inbox.create<Int>()
   const started = Inbox.create<Int>()
   await completes(log)

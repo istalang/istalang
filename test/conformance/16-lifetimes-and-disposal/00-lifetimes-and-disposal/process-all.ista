@@ -9,11 +9,8 @@ import Inbox from '/std/inbox'
 
 struct Job { id: Int, wait: time.Duration }
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value = [...log->value, text]
-
 ista async fn runJob(job: Job, results: Inbox<String>, log: Shared<Array<String>>):
-  const cleanup = onExit(fn(): note(log, "end " + String(job.id)))
+  const cleanup = onExit(fn(): log->value.push("end " + String(job.id)))
   await time.delay(job.wait)
   results.send("done " + String(job.id))
 
@@ -34,13 +31,12 @@ live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const jobs = [
     Job{id: 1, wait: 1ms}
     Job{id: 2, wait: 1h}
     Job{id: 3, wait: 2ms}
   ]
   const outcomes = await processFirst(jobs, 2, log)
-  note(log, "returned")
+  log->value.push("returned")
   outcomes.join(", ") + " | " + log->value.join(", ")

@@ -7,11 +7,8 @@
 import * as runtime from '/std/runtime'
 import * as time from '/std/time'
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value = [...log->value, text]
-
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
-  const cleanup = onExit(fn(): note(log, "stopped " + String(id)))
+  const cleanup = onExit(fn(): log->value.push("stopped " + String(id)))
   await time.delay(1h)
 
 ista fn maybe(id: Int, log: Shared<Array<String>>) -> Future<Unit, Ista>?:
@@ -19,22 +16,21 @@ ista fn maybe(id: Int, log: Shared<Array<String>>) -> Future<Unit, Ista>?:
 
 ista async fn bindings(log: Shared<Array<String>>):
   match maybe(1, log):
-    case Future as value: note(log, "in case")
-    case None: note(log, "none")
-  note(log, "after match")
-  if maybe(2, log) is Future as value: note(log, "in if")
-  note(log, "after if")
+    case Future as value: log->value.push("in case")
+    case None: log->value.push("none")
+  log->value.push("after match")
+  if maybe(2, log) is Future as value: log->value.push("in if")
+  log->value.push("after if")
   let id = 3
   while id < 5 and maybe(id, log) is Future as value:
-    note(log, "pass")
+    log->value.push("pass")
     id += 1
-  note(log, "after while")
+  log->value.push("after while")
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   await bindings(log)
   log->value.join(", ")

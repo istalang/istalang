@@ -7,44 +7,40 @@
 import * as runtime from '/std/runtime'
 import * as time from '/std/time'
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value = [...log->value, text]
-
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
-  const cleanup = onExit(fn(): note(log, "stopped " + String(id)))
+  const cleanup = onExit(fn(): log->value.push("stopped " + String(id)))
   await time.delay(1h)
 
 ista async fn a(log: Shared<Array<String>>):
   let h = sleeper(1, log)
   h = sleeper(2, log)
-  note(log, "reassigned")
+  log->value.push("reassigned")
   let inner: Future<Unit, Ista>? = none
   if true: inner = sleeper(3, log)
-  note(log, "block done")
+  log->value.push("block done")
   const fourth = sleeper(4, log)
   const fifth = sleeper(5, log)
-  note(log, "end a")
+  log->value.push("end a")
 
 ista async fn withHeader(log: Shared<Array<String>>):
-  if sleeper(8, log) is _: note(log, "body")
+  if sleeper(8, log) is _: log->value.push("body")
   const arr = [sleeper(10, log), sleeper(11, log)]
-  note(log, "arr")
+  log->value.push("arr")
   drop arr
-  note(log, "arr dropped")
+  log->value.push("arr dropped")
   const m = new Shared{value: sleeper(12, log)}
   const copy = m->value
-  note(log, "copy")
+  log->value.push("copy")
   m->value = sleeper(13, log)
-  note(log, "m set")
+  log->value.push("m set")
   drop copy
-  note(log, "copy dropped")
+  log->value.push("copy dropped")
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   await a(log)
   await withHeader(log)
   log->value.join(", ")

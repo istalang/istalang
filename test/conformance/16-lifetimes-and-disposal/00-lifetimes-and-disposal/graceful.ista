@@ -8,30 +8,26 @@ import * as runtime from '/std/runtime'
 import * as time from '/std/time'
 import Inbox from '/std/inbox'
 
-fn note(log: Shared<Array<String>>, entry: String):
-  log->value = [...log->value, entry]
-
 ista async fn worker(jobs: Inbox<Int>, acks: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
   let handled = 0
   await try {
     while true:
       const job = await jobs.receive()
       handled += 1
-      note(log, "job " + String(job))
+      log->value.push("job " + String(job))
       acks.send(job)
-      note(log, "pass")
-  } catch fn e: note(log, "flushed " + String(handled))
+      log->value.push("pass")
+  } catch fn e: log->value.push("flushed " + String(handled))
 
 ista async fn idle(log: Shared<Array<String>>) -> Unit:
   await time.delay(1d)
-  note(log, "never: idle was stopped")
+  log->value.push("never: idle was stopped")
 
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const empty: Array<String> = []
-  const log = new Shared{value: empty}
+  const log = new Shared<Array<String>>{value: []}
   const jobs = Inbox.create<Int>()
   const acks = Inbox.create<Int>()
   {
@@ -42,5 +38,5 @@ ista async fn _main() -> String:
     const first = await acks.receive()
     const second = await acks.receive()
   }
-  note(log, "cleaned up")
+  log->value.push("cleaned up")
   log->value.join(", ") + " | done"

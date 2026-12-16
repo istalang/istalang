@@ -4,15 +4,12 @@
 
 import * as json from '/std/json'
 import * as time, DateTime, Duration, Time, Zone from '/std/time'
-import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
+import assert, assertEq, assertOk, expectPanic, group, Suite, Test, test from '/std/testing'
 
 # 2026-10-25T12:00:00.000Z
 const noon = Time{value: 1_792_929_600_000}
 
-fn parsed<T: Parsable>(text: String) -> T:
-  match T.parse(text):
-    case Ok(value): value
-    case Err(error): panic(error.message)
+fn parsed<T: Parsable>(text: String) -> T: assertOk(T.parse(text))
 
 fn instant(text: String) -> Time: parsed<Time>(text)
 

@@ -9,9 +9,6 @@ shared struct Lease { name: String, log: Shared<Array<String>> }
 fn dispose(self: Lease):
   self->log->value.push("disposed " + self->name)
 
-fn note(log: Shared<Array<String>>, text: String):
-  log->value.push(text)
-
 fn heldParts() -> Array<String>:
   const log = new Shared<Array<String>>{value: []}
   {
@@ -20,14 +17,14 @@ fn heldParts() -> Array<String>:
       new Lease{name: "kept", log}
     )
     drop a
-    note(log, "a dropped")
+    log->value.push("a dropped")
     let b = new Lease{name: "b", log}
     let kept2: Lease? = none
     b, kept2 = (
       new Lease{name: "b2", log}
       new Lease{name: "kept2", log}
     )
-    note(log, "b assigned")
+    log->value.push("b assigned")
   }
   log->value
 
@@ -36,13 +33,13 @@ fn exitsReleaseTemporaries() -> Array<String>:
   outer: for _ in 0..1:
     for lease in [new Lease{name: "item", log}]:
       break outer
-  note(log, "after break outer")
+  log->value.push("after break outer")
   for _ in 0..1:
     const pair = (
       new Lease{name: "operand", log}
       { break; 0 }
     )
-  note(log, "after break")
+  log->value.push("after break")
   for i in 0..2:
     const pair = (
       new Lease{name: "turn " + i, log}
@@ -51,47 +48,47 @@ fn exitsReleaseTemporaries() -> Array<String>:
         0
       }
     )
-  note(log, "after continue")
+  log->value.push("after continue")
   log->value
 
 fn defaulted(
   log: Shared<Array<String>>
   hold: Holder<Never> = holder()
   a: Int = {
-    hold onExit note(log, "held by a")
-    note(log, "default a")
+    hold onExit log->value.push("held by a")
+    log->value.push("default a")
     1
   }
   b: Bool = (
     new Lease{name: "b's temporary", log} is lease
   ) and
     lease->name != ""
-  c: Int = { note(log, "default c"); a + 1 }
+  c: Int = { log->value.push("default c"); a + 1 }
 ) -> Int:
-  note(log, "body")
+  log->value.push("body")
   if b: a + c else: 0
 
 fn defaultsLiveAsTheFunction() -> Array<String>:
   const log = new Shared<Array<String>>{value: []}
   _ = defaulted(log)
-  note(log, "returned")
+  log->value.push("returned")
   log->value
 
 struct Defaulted:
   log: Shared<Array<String>>
   hold: Holder<Never> = holder()
   a: Int = {
-    hold onExit note(log, "held by a")
-    note(log, "default a")
+    hold onExit log->value.push("held by a")
+    log->value.push("default a")
     1
   }
   b: Bool = (new Lease{name: "b's temporary", log} is lease) and lease->name != ""
-  c: Int = { note(log, "default c"); a + 1 }
+  c: Int = { log->value.push("default c"); a + 1 }
 
 fn fieldDefaultsLiveAsTheirStruct() -> Array<String>:
   const log = new Shared<Array<String>>{value: []}
   _ = Defaulted{log}.c
-  note(log, "built")
+  log->value.push("built")
   log->value
 
 @Suite{"holders"}

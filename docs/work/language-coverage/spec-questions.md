@@ -576,3 +576,29 @@ getter, changed the code. §8.2 names neither code for this case.
 - (b) 4005 for two fields, 5810 otherwise: the binder's general duplicate rule first.
 
 Recommended: (a), which p4d implemented (`getter-requirements.ista` `Twice4`).
+
+# p6
+
+## Qp6-1 · §19.1 prelude · Taking the value out of a `Result`
+
+The std writes "the value inside a `Result`, or a panic with its error's message" five times:
+`/std/testing`'s `assertOk` (§18) and four hand-rolled `match`es in the std's own modules
+(`strings` `_placeholder`, `decimal` `Float.from` and `_int`, `time` `_number`). Whole programs
+write their own too, e.g. `fn unwrap(r: Result<Array<Int>>) -> Array<Int>` in four ch17 conformance
+programs. A non-test module can't import `/std/testing`, and `Result` has no method of its own,
+unlike an optional, which `x!` unwraps (§10.4).
+
+```
+const n = Int.parse(text)!          # (a): `!` unwraps a Result too, panicking with its message
+const n = Int.parse(text).value()   # (b): a prelude method on Result
+const n = assertOk(Int.parse(text)) # today, test modules only
+```
+
+- (a) `!` unwraps a `Result` as it does an optional, warned the same way. No new name, and `?`
+  already works on both.
+- (b) A prelude method on `Result` (Rust's `unwrap`, Swift's `get()`), with `assertOk` kept or
+  folded into it.
+- (c) Keep it as it is: `assertOk` for tests, hand-rolled code elsewhere.
+
+Recommended: (a). It is the peer languages' common choice for one operator meaning "the value or a
+panic", it removes all five copies, and `assertOk` goes.

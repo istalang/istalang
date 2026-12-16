@@ -21,9 +21,10 @@ const linkGraph =
 export const uncoveredCodes: readonly (readonly [code: number, reason: string])[] = [
   // 02-lexical-structure
   // 03-literals-and-values
-  // 04-types
   [5024, 'not covered yet (p3a)'],
+  // 04-types
   // 05-declarations
+  [5752, 'not covered yet (p3b)'],
   // 06-functions
   // 07-variables-and-references
   // 08-generics-and-traits
@@ -60,6 +61,5 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [6026, linkGraph],
   // 15-concurrency
   // 16-lifetimes-and-disposal
-  [5752, 'not covered yet (p3c)'],
   // 17-programs-and-the-host
 ];
