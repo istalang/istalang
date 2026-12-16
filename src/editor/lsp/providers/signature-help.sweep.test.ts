@@ -104,9 +104,12 @@ function expectedAt(module: ModuleId, call: Call): Expected | undefined {
   };
 }
 
+const whitespace = /\s/u;
+
 /**
- * How a parameter's label starts: its name and `:`, or, for one taking its argument apart (§6.1),
- * its pattern as written, on one line.
+ * How a parameter's label starts: its name and `:`; for one taking its argument apart (§6.1), its
+ * pattern's first word as written, enough to tell which parameter is active, leaving how the label
+ * lays a pattern out to signatures.ts's own tests.
  */
 function boundText(module: ModuleId, parameter: Parameter): string {
   const { name, pattern } = parameter;
@@ -114,7 +117,8 @@ function boundText(module: ModuleId, parameter: Parameter): string {
     return `${name?.text}:`;
   }
   const { tree } = programModule(program, module);
-  return textOf(tree.source, spanIn(tree, pattern.span)).replace(/\s*\n\s*/gu, ' ');
+  const [first = ''] = textOf(tree.source, spanIn(tree, pattern.span)).split(whitespace);
+  return first;
 }
 
 /**
