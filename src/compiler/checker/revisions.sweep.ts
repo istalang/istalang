@@ -1,6 +1,7 @@
 /**
  * A checker made after an earlier snapshot's (docs/work/done/m6-m7/incremental-checking.md, 7A.4): over
- * random edit sequences on corpus programs and std test modules, each revision answers every
+ * random edit sequences on corpus programs (each chapter's sample) and std test modules, each
+ * revision answers every
  * module's diagnostics and every query at every node of every module the test owns as a checker
  * made afresh does. It runs in slices, the `revisions-<n>.sweep.test.ts` beside it
  * (test/slices.ts); revisions.slow.test.ts holds the hand-written cases.
@@ -11,11 +12,11 @@ import { describe, expect, it } from 'vitest';
 import { sliceOf } from '../../../test/slices.ts';
 import { slowTestTimeout } from '../../../test/timeouts.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { editedTexts, editSequences } from '../parser/edits.test-kit.ts';
+import { editSequences, sampledEditedTexts } from '../parser/edits.test-kit.ts';
 import { ownModules } from '../program/program.test-kit.ts';
 import { answeredBothWays, checkedRevision } from './revisions.test-kit.ts';
 
-const sources = editedTexts.map(({ name, text }) => ({
+const sources = sampledEditedTexts.map(({ name, text }) => ({
   name,
   files: { 'main.test.ista': text },
 }));

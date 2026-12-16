@@ -1,9 +1,12 @@
 /**
  * Every program shows the same with its contexts crashing at every await (§18): each segment runs
  * again from the instance as it last committed, read back from its snapshot into a second build of
- * the same Definition, its functions emitted in a shuffled order into a fresh module, a new order
- * at every read-back, the n-th alike for every start of one Definition, as a batch's programs are
- * (docs/work/done/ir-first/contracts.md, "Typed-IR gate"). So what a program shows
+ * the same Definition, its functions emitted in a shuffled order into a fresh module
+ * (docs/work/done/ir-first/contracts.md, "Typed-IR gate"): two such builds, taking turns, so each
+ * read-back restores into a build other than the one that committed, both shared by every start of
+ * one Definition, as a batch's programs are. A new build per read-back was dropped: a batch's
+ * Definition takes half a second to build, and its programs read back fifty times and more, for
+ * no order the two don't already put apart. So what a program shows
  * then is what committing and restoring keep, its suspended frames spilled and restored included,
  * whichever build commits and whichever restores (docs/work/done/ir-first/design.md, "Verification").
  * It stands for the cross-check of two backends, gone with the interpreter
@@ -47,20 +50,26 @@ function suspends(definition: Definition, reached: Iterable<number>): boolean {
   });
 }
 
+/** How many shuffled builds of a Definition read-backs take turns over (the banner). */
+const shuffledBuildCount = 2;
+
 const shuffledBuilds = new WeakMap<Definition, Map<number, CompiledProgram>>();
 
 /**
- * The `count`-th second build of `definition`, its functions emitted in an order of its own: the
- * same for every start of it, since a run keeps its state in its instance, never in its build.
+ * The build read-back `count` of a run of `definition` restores into: one of two second builds, its
+ * functions emitted in an order of its own, taking turns, so each read-back restores into a build
+ * other than the one that committed. Alike for every start of `definition`, since a run keeps its
+ * state in its instance, never in its build.
  */
 function shuffledBuild(definition: Definition, count: number): CompiledProgram {
+  const turn = count % shuffledBuildCount;
   return memo(
     memo(shuffledBuilds, definition, () => new Map()),
-    count,
+    turn,
     () => {
       const indexes = [...definition.functions.keys()];
       const shuffled = fc.shuffledSubarray(indexes, { minLength: indexes.length });
-      const [order = indexes] = fc.sample(shuffled, { seed: count, numRuns: 1 });
+      const [order = indexes] = fc.sample(shuffled, { seed: turn + 1, numRuns: 1 });
       return compiledInProcess(definition, { order });
     },
   );
