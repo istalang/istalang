@@ -3,8 +3,8 @@ description: istalang toolchain architecture — folder hierarchy, layers, phase
 owner: tech-lead
 status: active
 applies_to: istalang
-last_verified: 2026-12-05
-last_updated: 2026-12-15
+last_verified: 2026-12-16
+last_updated: 2026-12-16
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -490,7 +490,10 @@ src/
                         allow-list (HTTPS and SSH; local repositories only for those the root names), no option-like URL or ref, no
                         credential prompt for a host only a dependency names; one error channel, reported at the command's edge).
                         A package's manifest and the root's lockfile are read in project/packages/.
-test/conformance/       every language-level test by spec section (.ista files, inline diagnostic markers), the shared corpus every phase reads
+test/conformance/       every language-level test by spec section: reject files (`#~` markers), `.test.ista` suites and whole programs (`#@ outcome:`),
+                        each chapter run as compiled batches (harness/, `batchOf`), the shared corpus every phase reads; combinations/ holds the
+                        generated cross-feature programs (grids, contexts, equivalences); the slow tier's sweeps run each mode over the batches,
+                        and costly ones over a stable per-chapter sample (harness/sample.ts). docs/reuse/testing.md indexes the units.
 ```
 
 ## Layers
