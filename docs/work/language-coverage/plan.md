@@ -270,15 +270,18 @@ Acceptance:
 The conformance-tree debts left after P4 (each `debts.md` line names it):
 
 - the whole-program files that exist only to carry a warning become suites with markers (p4d);
-- `/std/testing` gains a recorder and an unwrap-or-panic for a `Result`, and the hand-copied `note`
-  logs and per-suite unwraps are replaced by them;
+- `/std/testing` gains an unwrap-or-panic for a `Result` (`assertOk`), replacing the per-suite
+  unwraps; the hand-copied `note` logs are inlined (`log->value.push`, one spelling of the log:
+  `new Shared<Array<String>>{value: []}`), since most sit in whole programs, which can't import
+  `/std/testing`;
+- the `<rule>-cases.ista` + suite pairs become single suites with markers;
 - `uncovered-codes.ts` is regrouped by the chapter whose section states each rule;
 - the `case Box<infer V> and Box<Int>` refusal is filed as a tracker bug with a `known-bug`
   conformance file.
 
 Acceptance:
 
-- No `.ista` in the tree declares its own `note`/`newLog` or a `Result` unwrap.
+- No suite declares its own event log or a `Result` unwrap.
 - No whole-program file exists only to carry a warning.
 - Each listed debt is ticked.
 - Every test that passed before still passes.

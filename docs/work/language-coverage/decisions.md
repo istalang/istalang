@@ -83,3 +83,8 @@ tags: [decisions, autopilot]
 - **Why:** a recorder only suites could use would be a second way; `note` is one line. `assertOk` sits in the assert family, like Rust's `unwrap` and Go testing's `require.NoError`.
 - **Alternatives:** a suites-only recorder; a shared tree helper module (a new import mechanism); naming it `unwrap`.
 - **Shows in:** P6's diff, `docs/spec` §18, `stdlib/testing`.
+
+## P6 plan text amended to the approved scope
+- **Decided:** `plan.md § P6` now states the decisions above: `assertOk`, inlined logs, and acceptance "no suite declares its own event log or `Result` unwrap". It also folds the 13 `<rule>-cases.ista` + suite pairs into single suites, the same disease as the Format-gap lines.
+- **Why:** QA examined the plan's original letter. Four ch17 whole programs keep an `unwrap` that defaults to `[]`, because they can't import `/std/testing`; a prelude `Result` method for them is a spec question for you.
+- **Shows in:** `plan.md § P6`.
