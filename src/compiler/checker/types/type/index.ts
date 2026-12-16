@@ -96,10 +96,14 @@ export type NominalDeclaration = DeclaredStruct | EnumDeclaration | ExternStruct
 /** The binder's entity for a declaration a nominal type comes from. */
 export type NominalEntity = TypeEntity & { readonly declaration: NominalDeclaration };
 
-/** A trait a type must meet, with its type arguments; `Self` stands for the type meeting it. */
-export interface TraitBound {
+/** A trait at its arguments, whatever stands at each: a type, or what an argument proposed is. */
+export interface TraitBoundOf<Argument> {
   readonly trait: Trait;
-  readonly arguments: readonly Type[];
+  readonly arguments: readonly Argument[];
+}
+
+/** A trait a type must meet, with its type arguments; `Self` stands for the type meeting it. */
+export interface TraitBound extends TraitBoundOf<Type> {
   /** A converted trait's: where the field it reads was declared, for tools only (`FieldSource`). */
   readonly declared?: FieldSource | undefined;
 }
