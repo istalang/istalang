@@ -1,0 +1,39 @@
+#@ spec: §8.1
+# A generic struct literal called (`Panel{…}(xs)`) or given a method (`Panel{…}.add(xs)`) infers its
+# type arguments as `op_call(Panel{…}, xs)` and `add(Panel{…}, xs)` do (§6.2): from the call's
+# arguments and the type it is expected to have.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Component<E>:
+  fn draw(self: Self) -> Array<E>
+
+struct Respond<E> { value: E }
+fn draw<E>(self: Respond<E>) -> Array<E>: [self.value]
+
+struct Card<E> { children: Array<any(Component<E>)> }
+fn draw<E>(self: Card<E>) -> Array<E>: self.children.flatMap(fn c: c.draw())
+
+struct Panel<E> { title: String }
+fn op_call<E>(self: Panel<E>, children: Array<any(Component<E>)>) -> Card<E>: Card{children}
+fn add<E>(self: Panel<E>, children: Array<any(Component<E>)>) -> Card<E>: Card{children}
+
+struct Bag<T> { label: String }
+fn op_call<T>(self: Bag<T>, items: Array<T>) -> Array<T>: items
+fn put<T>(self: Bag<T>, items: Array<T>) -> Array<T>: items
+
+enum Did { Cancel, Done }
+
+fn called() -> any(Component<Did>): Panel{title: "Leave"}([Respond{value: Did.Cancel}])
+fn received() -> any(Component<Did>): Panel{title: "Leave"}.add([Respond{value: Did.Done}])
+fn fromArguments() -> Int: Bag{label: "n"}([1, 2]).length() + Bag{label: "n"}.put([3]).length()
+fn fromExpected() -> Array<String>: Bag{label: "s"}([])
+fn fromExpectedReceived() -> Array<String>: Bag{label: "s"}.put([])
+
+@Suite{"generic literal callees and receivers"}
+fn suite() -> Array<Test>: [
+  test("a called literal infers from its arguments and expected type", fn(): assertEq(called().draw(), [Did.Cancel])),
+  test("a literal receiver infers from its arguments and expected type", fn(): assertEq(received().draw(), [Did.Done])),
+  test("from the arguments alone", fn(): assertEq(fromArguments(), 3)),
+  test("from the expected type alone", fn(): assertEq(fromExpected().length() + fromExpectedReceived().length(), 0))
+]

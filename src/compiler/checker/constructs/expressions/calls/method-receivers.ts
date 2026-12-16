@@ -34,8 +34,9 @@ import { writtenArgument } from './call-arguments.ts';
  * call matches it. One written of literals alone, never a link of a chain, is read open in the
  * call's scope, as an argument is, its literals settling as the `self` chosen says, and looked up
  * as a literal argument is matched, a `self` by value seeing its literals and `&self` the value
- * they build, so `1.m()` chooses as `m(1)` does. Any other is read settled (`chains.target`),
- * looked up and given as it is.
+ * they build, so `1.m()` chooses as `m(1)` does. A struct literal is read open too, and looked up
+ * and given as its type (`joinsItsCall`). Any other is read settled (`chains.target`), looked up and
+ * given as it is.
  */
 export function readReceiver(
   context: BodyContext,
@@ -52,7 +53,12 @@ export function readReceiver(
     const argument = receiverArgument(context, access.target, type);
     return { receiver: { type, numeric: argument.numeric }, argument };
   };
-  const literals = context.chains.continues(link) ? undefined : literalsWrittenAs(access.target);
+  const continues = context.chains.continues(link);
+  if (!continues && joinsItsCall(access.target)) {
+    const type = context.expression(access.target);
+    return { ...asGiven(type), members: named({ type }) };
+  }
+  const literals = continues ? undefined : literalsWrittenAs(access.target);
   if (literals === undefined) {
     const target = context.chains.target(context, link);
     // A receiver its tests left some variants of its enum has their shared fields (proposal 19).
@@ -75,6 +81,16 @@ export function readReceiver(
       ? { type: widened(literals, 'built', context.checker.typeRules), writtenTuple: literals }
       : { type: argument.type ?? literals, numeric, literal };
   return { receiver, argument, members: named(receiver) };
+}
+
+/**
+ * Whether `receiver`, a method's or `op_call`'s (§6.2), is read open in its call's scope, as an
+ * argument is, rather than settled before the call: a struct literal, whose written name finds its
+ * methods, so its type arguments wait for what the call's arguments and expected type give it.
+ */
+export function joinsItsCall(receiver: Expression): boolean {
+  const bare = unparenthesized(receiver);
+  return bare.kind === 'StructLiteral' || bare.kind === 'NewStructLiteral';
 }
 
 /**
