@@ -5,6 +5,9 @@
  * order, give one value. A loop whose pass reads a field's value as only one type allows still
  * checks every pass, the others as code that never runs (§11.1, §4.1), and gives the same.
  *
+ * - A pass matching its key against one field's name, and its value against each type, rules out
+ *   every case but its own (§11.3): the loop over the struct and the passes by hand agree, and a
+ *   generic loop does too where it matches keys alone, its other fields' types unknown (§8.1).
  * - Each struct is a draw of fields in any declaration order (generated-fields.test-kit.ts), drawn
  *   from the engine's seed, so a set is the same on every run and its name rebuilds it.
  * - A set's struct and functions are named for it, so sets share a combined module.
@@ -54,9 +57,12 @@ function structOf(set: string, fields: readonly GeneratedField[]): Struct {
   };
 }
 
-/** A loop's three spellings, each a function's head and body after its name. */
+/**
+ * A loop's spellings, each a function's head and body after its name: generic, over the concrete
+ * struct, and written out by hand, the generic one left out where a pass needs its value's type.
+ */
 interface Spellings {
-  readonly generic: string;
+  readonly generic?: string;
   readonly concrete: string;
   readonly written: string;
 }
@@ -170,8 +176,66 @@ function ruledOut(at: number, fields: readonly GeneratedField[]): RunEquivalence
   );
 }
 
+/** A pass's `match` on its key `k` by `target`'s name, then, unless `keysOnly`, on its value `v`. */
+function matchesOf(v: string, k: string, target: string, keysOnly: boolean): readonly string[] {
+  const kinds = [
+    `    const kind = match ${v}:`,
+    '      case Int as n: `i${n}`',
+    '      case String as t: `s${t}`',
+    '      case Bool as b: `b${b}`',
+  ];
+  return [
+    ...(keysOnly ? ['    const kind = ""'] : kinds),
+    `    const first = match ${k}:`,
+    `      case "${target}": "!"`,
+    '      case _: "."',
+    '    out = `${out}${kind}${first}`',
+  ];
+}
+
+/** What a field's pass gives: its kind (`i10`, `sa`, `btrue`) unless `keysOnly`, then its mark. */
+function matchedOf(field: GeneratedField, target: string, keysOnly: boolean): string {
+  const kind = keysOnly
+    ? ''
+    : `${field.type.charAt(0).toLowerCase()}${String(literalValue(field))}`;
+  return `${kind}${field.name === target ? '!' : '.'}`;
+}
+
+/** A loop matching each pass's key, and its value's type unless `keysOnly`, against `target`. */
+function matchingLoop(
+  at: number,
+  fields: readonly GeneratedField[],
+  keysOnly: boolean,
+): RunEquivalence {
+  const target = (fields[(at + 1) % fields.length] as GeneratedField).name;
+  const loop = [
+    '  let out = ""',
+    '  for k, v in ...s:',
+    ...matchesOf('v', 'k', target, keysOnly),
+    '  out',
+  ];
+  const written = byName(fields).flatMap(({ name }) => [
+    '  if true:',
+    ...matchesOf(`s.${name}`, `"${name}"`, target, keysOnly),
+  ]);
+  return loopSet(
+    `${keysOnly ? 'keyMatches' : 'typeMatches'}${at}`,
+    fields,
+    ({ name, declared }) => ({
+      ...(keysOnly && { generic: [`<S: { ${declared} }>(s: S) -> String:`, ...loop].join('\n') }),
+      concrete: [`(s: ${name}) -> String:`, ...loop].join('\n'),
+      written: [`(s: ${name}) -> String:`, '  let out = ""', ...written, '  out'].join('\n'),
+    }),
+    byName(fields)
+      .map((field) => matchedOf(field, target, keysOnly))
+      .join(''),
+  );
+}
+
 export const runSets: readonly RunEquivalence[] = drawnStructs.flatMap((fields, at) => [
   valuesLoop(at, fields),
   typeLoop(at, fields),
   ruledOut(at, fields),
+  matchingLoop(at, fields, false),
+  matchingLoop(at, fields, true),
 ]);
