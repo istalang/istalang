@@ -100,8 +100,10 @@ describe('the combination runner', () => {
     expect(failing(results)).toEqual([]);
   });
 
-  it("names quick's sample by its seed", async () => {
+  it("names quick's samples by their share", async () => {
     const names = (await generationsAt('quick')).map(({ name }) => name);
-    expect(names).toContain('contexts (seed 1)');
+    expect(names).toEqual(
+      expect.arrayContaining(['contexts (one in 11)', 'equivalences (one in 4)']),
+    );
   });
 });

@@ -12,11 +12,8 @@ import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index
 import { mainGives } from '../main-runs.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
 import { compareWrittenTypes } from '../written-types.test-kit.ts';
-import {
-  type GeneratedField,
-  generatedFieldsArbitrary,
-  sameComputedType,
-} from './computed.test-kit.ts';
+import { sameComputedType } from './computed.test-kit.ts';
+import { type GeneratedField, generatedFieldsArbitrary } from './generated-fields.test-kit.ts';
 
 /** A type argument, as written, and a value of it. */
 const argument = fc.constantFrom(

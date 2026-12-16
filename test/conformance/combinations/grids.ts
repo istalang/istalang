@@ -14,7 +14,7 @@
  */
 
 import { make } from 'covertable';
-import type { GeneratedRun } from './generated.ts';
+import { type GeneratedRun, runName } from './generated.ts';
 
 /** A row: a value of each dimension, by the dimension's name. */
 export type Row<Dimension extends string> = Readonly<Record<Dimension, string>>;
@@ -50,7 +50,7 @@ export function gridRuns<Dimension extends string>(
     })),
   }) as Row<Dimension>[];
   return rows.map((row, id) => ({
-    name: `${grid.name} · ${names.map((name) => row[name]).join(' · ')}`,
+    name: runName(grid.name, ...names.map((name) => row[name] as string)),
     ...grid.cell(row, id),
   }));
 }

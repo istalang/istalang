@@ -5,50 +5,9 @@
  * literal types reads as its value (§8.1).
  */
 
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { mainGives } from '../main-runs.test-kit.ts';
-import { longTestTimeout } from '../timeouts.ts';
 import { hoverCodeAt } from '../written-types.test-kit.ts';
-import { declaredPlacesAt, generatedFieldsArbitrary } from './computed.test-kit.ts';
-
-/** Runs `lines` as `main`'s body, giving a String, after `declarations`. */
-async function runText(
-  lines: readonly string[],
-  declarations: readonly string[],
-): Promise<unknown> {
-  return await mainGives('String', lines.join('\n'), ...declarations);
-}
-
-describe('the commute law of a loop over a type', () => {
-  it('agrees: generic and instantiated, over the concrete struct, and written out by hand', {
-    timeout: longTestTimeout,
-  }, async () => {
-    await fc.assert(
-      fc.asyncProperty(generatedFieldsArbitrary, async (fields) => {
-        const declared = fields.map((field) => `${field.name}: ${field.type}`).join(', ');
-        const value = `Generated{${fields.map((field) => `${field.name}: ${field.value}`).join(', ')}}`;
-        const byHand = fields
-          .map((field) => field.name)
-          .toSorted()
-          .map((name) => `\`${name}=\${s.${name}}\``);
-        const declarations = [
-          `struct Generated { ${declared} }`,
-          'fn generic<S: { [_]: Stringable }>(s: S) -> String:',
-          '  [for K in keyof(S): `${K}=${s[K]}`].join(";")',
-          'fn concrete(s: Generated) -> String:',
-          '  [for K in keyof(Generated): `${K}=${s[K]}`].join(";")',
-          `fn written(s: Generated) -> String: [${byHand.join(', ')}].join(";")`,
-        ];
-        const lines = [`const s = ${value}`, '`${generic(s)}|${concrete(s)}|${written(s)}`'];
-        const [generic, concrete, written] = String(await runText(lines, declarations)).split('|');
-        expect(generic).toBe(written);
-        expect(concrete).toBe(written);
-      }),
-      { numRuns: 25 },
-    );
-  });
-});
+import { declaredPlacesAt } from './computed.test-kit.ts';
 
 describe('a loop over a type in an editor', () => {
   it("hovers its key and S[K] as every pass's, joined", () => {
