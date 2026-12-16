@@ -31,7 +31,8 @@ import type { Asking } from '../../contexts/goals.ts';
 import { substituteCondition, variablesOf } from '../../types/conditions/condition/index.ts';
 import { alternativeImplies } from '../../types/conditions/implication.ts';
 import { distributedOf } from '../../types/conditions/reading/distributed.ts';
-import { guaranteedBy, typesNamedIn } from '../../types/conditions/reading/guarantees.ts';
+import { guaranteedBy } from '../../types/conditions/reading/guarantees.ts';
+import { typesNamedIn } from '../../types/conditions/reading/named-types.ts';
 import { isOneMember } from '../../types/fitting/member-arguments.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
@@ -181,7 +182,7 @@ function byMembers(
     if (!bindJoined(matching, apart.bindings)) {
       return noAnswer;
     }
-    const own = ownConditionsJudged(matching, apart.variables, 'waits');
+    const own = ownConditionsJudged(matching, apart.variables, () => 'waits');
     return own.kind === 'yes' ? traitsJudged(matching, alternative.traits, subject, false) : own;
   });
   return joined.kind === 'yes' ? { ...joined, alternative } : undefined;
@@ -241,8 +242,9 @@ function alternativeJudged(
     if (held.kind === 'no') {
       return held;
     }
-    const unbound = held.kind === 'yes' && errorStandsIn(subject, alternative) ? 'error' : 'waits';
-    const own = ownConditionsJudged(matching, alternative.variables, unbound);
+    const own = ownConditionsJudged(matching, alternative.variables, () =>
+      held.kind === 'yes' ? errorTookPlace(subject, alternative) : 'waits',
+    );
     // The first no wins, as `everyAsked` gives it: a variable known to miss its bound fails the
     // alternative, though a part of the subject awaits.
     return own.kind === 'yes' || (held.kind === 'notYet' && own.kind === 'notYet') ? held : own;
@@ -319,34 +321,39 @@ function conjunctionJudged(
 }
 
 /**
- * What a variable nothing bound stands for, its alternative's relations judged: the error type,
- * where they hold and an error stands in the subject or the alternative (`Nope<Int or None>`,
- * `Box<?>` for `Box<Named>`); else nothing yet, which leaves the question undecided.
+ * What a variable nothing bound stands for, its alternative's relations judged: nothing yet while
+ * they wait on the subject, which leaves the question undecided; once they hold, the error type,
+ * as only an error, reported where it was made, takes a variable's place in relations that hold
+ * (`Nope<Int or None>`, `Box<?>` for `Box<Named>`). The error meets anything, so a bound, a type
+ * `match` and a probe make one thing of a question built of it. Whether a bound left unmet beside
+ * such an argument is worth reporting is a reporting rule, not this one (../conformance/
+ * parameter-bounds.ts).
  *
- * The one policy for a question built of an error: the error, reported where it was made, meets
- * anything, and a variable whose place it took stands for it, so a bound, a type `match` and a
- * probe make one thing of it, and nothing is reported of it again. A variable left unbound with no
- * error in sight stays undecided, never the error type: that would accept a question nothing
- * answered. Answering a question that mentions an error before judging it was rejected: its
- * error-free parts would bind nothing, so `(Int, ?)` met against `(infer A, infer B)` would leave
- * `A` unread by the `match` case asking it.
+ * Answering a question that mentions an error before judging it was rejected: its error-free parts
+ * would bind nothing, so `(Int, ?)` met against `(infer A, infer B)` would leave `A` unread by the
+ * `match` case asking it.
  */
 type Unbound = 'error' | 'waits';
 
-/** Whether an error stands in `subject` or in a type `alternative` names (`Unbound`). */
-function errorStandsIn(subject: Type, alternative: Alternative): boolean {
-  return mentionsError(subject) || typesNamedIn(alternative).some(mentionsError);
+/**
+ * `Unbound` for relations that hold: the error type, which stands in `subject` or in a type
+ * `alternative` names; a variable they leave unbound with no error in sight is a broken invariant.
+ */
+function errorTookPlace(subject: Type, alternative: Alternative): Unbound {
+  return mentionsError(subject) || typesNamedIn(alternative).some(mentionsError)
+    ? 'error'
+    : unreachable('Relations that hold bind every variable no error took the place of.');
 }
 
 /**
  * Whether each of `variables` meets its own condition, the bound ones first, again while judging
  * one binds another (a shape at a nested position binds the `infer` in its entries); those nothing
- * binds stand as `unbound` says.
+ * binds stand as `unbound` says, asked only then.
  */
 function ownConditionsJudged(
   matching: Matching,
   variables: readonly ConditionVariable[],
-  unbound: Unbound,
+  unbound: () => Unbound,
 ): Judged {
   let waiting = variables;
   let open: Judged | undefined;
@@ -355,7 +362,7 @@ function ownConditionsJudged(
       matching.bound.has(variable),
     );
     if (ready.length === 0) {
-      if (unbound === 'waits') {
+      if (unbound() === 'waits') {
         return pendingAnswer;
       }
       for (const { variable } of waiting) {
