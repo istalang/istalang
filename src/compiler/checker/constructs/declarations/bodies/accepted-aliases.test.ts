@@ -9,10 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { batchOf } from '../../../../../../test/conformance/harness/batch.ts';
 import { programRunning } from '../../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { programModule } from '../../../../program/modules.ts';
-import { idOf } from '../../../../program/program.test-kit.ts';
-import type { Program } from '../../../../program/program.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { parameterTypesOf } from '../../../check.test-kit.ts';
 import { checkProgram } from '../../../check.ts';
 import { computedTypesIn, errorIn } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -83,19 +80,6 @@ const programBuilt = fc
   .tuple(typeBuilt, typeBuilt, dataBuilt)
   .map(([a, b, data]) => programText(a, b, data));
 
-/** The parameter types of `f` in case `key` of `program`. */
-function parameterTypesOf(program: Program, key: string): readonly Type[] {
-  const f = programModule(program, idOf(key)).tree.root.items.find(
-    (item): item is FunctionDeclaration =>
-      item.kind === 'FunctionDeclaration' && item.name.text === 'f',
-  );
-  return f === undefined
-    ? []
-    : checkProgram(program)
-        .parametersOf(f)
-        .map(({ type }) => type);
-}
-
 describe('a program the checker accepts', () => {
   // A draw is a batch of programs, each a case, so the std modules are checked and lowered once
   // per batch rather than once per program; the accepted cases lower as a batch of their own.
@@ -112,7 +96,8 @@ describe('a program the checker accepts', () => {
         );
         const lowered = batchOf(files, accepted);
         for (const key of accepted) {
-          const types = parameterTypesOf(lowered.compiled(key).program, key);
+          const { program } = lowered.compiled(key);
+          const types = parameterTypesOf(checkProgram(program), program, 'f', key);
           expect(types.map(unexplained)).toEqual(types.map(() => undefined));
         }
       }),

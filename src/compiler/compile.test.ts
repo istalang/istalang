@@ -134,9 +134,11 @@ describe('one module diagnosed alone', () => {
   const byChapter = Map.groupBy(sampledByChapter(invalidPrograms), ({ chapter }) => chapter);
 
   // Each chapter's sample of the corpus is one batch, so the std modules are checked once per
-  // chapter, not per case: what's held is the coordinator's, which any case shows. Asked one by one
-  // from the last case loaded to the first, each case's module is diagnosed before the cases loaded
-  // ahead of it are.
+  // chapter, not per case: what's held is the coordinator's, which any case shows. The cases are
+  // loaded and asked one by one in reverse, so each case's module is diagnosed before the cases
+  // loaded ahead of it are; a difference fails the case, whichever order caused it. That a
+  // checker's answers don't hang on the std modules' being checked first is the order sweep's
+  // (checker/order.sweep.ts), which asks them in random orders.
   it.each([...byChapter])(
     'reports in each case of %s what diagnosing every module does',
     (_, files) => {

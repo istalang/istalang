@@ -6,11 +6,10 @@
  * test/teardowns-setup.ts, which vitest runs before every file, drains them after each test and
  * each file.
  *
- * What a kit keeps in module state for every file of a worker (a project written once, a program
- * checked once) lives as long as the worker: `whenWorkerDone`.
+ * A worker has no such boundary: vitest stops a fork with SIGTERM, so its process's exit listeners
+ * never run. What must outlive every file and be removed (a project on disk) belongs to the run: a
+ * global setup writes it and removes it in its teardown, handing it to the workers with `provide`.
  */
-
-import process from 'node:process';
 
 type Cleanup = () => unknown;
 
@@ -25,11 +24,6 @@ export function whenTestDone(cleanup: Cleanup): void {
 /** Runs `cleanup` once the test file running now is done. */
 export function whenFileDone(cleanup: Cleanup): void {
   afterFile.push(cleanup);
-}
-
-/** Runs `cleanup`, which must be synchronous, when the worker's process exits. */
-export function whenWorkerDone(cleanup: () => void): void {
-  process.once('exit', cleanup);
 }
 
 /** Runs and forgets the cleanups queued for the end of a test. */
