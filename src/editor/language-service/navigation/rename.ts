@@ -9,7 +9,8 @@
  * A rename that could change what the program means is refused with its reason:
  * - a declaration of a std module, which the toolchain ships;
  * - a declaration some name denotes together with another of that name, as an import names every
- *   overload of a function: renaming one alone would part them;
+ *   overload of a function: renaming one alone would part them; and one a module's `*` imports
+ *   make ambiguous where it uses the name (ambiguous-renames.ts);
  * - a function, field or associated type named like a member of a trait, a field named like an
  *   entry of a shape, or like a function the language calls by name (`main`, the JSON
  *   codecs): a type meets a trait or a shape through such names (§8.1, §8.2), so
@@ -56,6 +57,7 @@ import { type Handlers, handlerOf } from '../../../foundation/structures/kind-ta
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { aliasRenameRefusal } from './alias-renames.ts';
+import { ambiguousRenameRefusal } from './ambiguous-renames.ts';
 import {
   type DeclaredAt,
   type NamePlace,
@@ -113,7 +115,10 @@ export function renamingAt(
         : `\`${spelledName(name)}\` names several declarations here; rename one where it is declared.`,
     );
   }
-  const reason = aliasRenameRefusal(program, target) ?? targetRefusal(program, target);
+  const reason =
+    aliasRenameRefusal(program, target) ??
+    ambiguousRenameRefusal(program, target) ??
+    targetRefusal(program, target);
   return reason === undefined ? { kind: 'renamable', name, target } : refused(reason);
 }
 

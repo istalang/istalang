@@ -7,7 +7,10 @@
  * or comparison its operands' types rule out (§11.3, §11.1), is aside: completion offers what fits
  * where it is written, as a pattern offers what its subject may hold, not a type the subject can't
  * be. So is a pattern's bare name given type arguments (`case Some<Int>(n)`), which select among a
- * union's instances of one enum: a pattern's start offers only what selects alone (§11.3).
+ * union's instances of one enum: a pattern's start offers only what selects alone (§11.3); a bare
+ * variant where nothing is expected, which completion leaves to be typed (§5.3); an import's name
+ * another import of its module lists too, offered to one of them; and a name of an item the parser
+ * refused, where completion offers what the grammar admits.
  *
  * It runs in slices, one per `completion-corpus-<n>.sweep.test.ts` beside this module
  * (test/slices.ts), each with a server of its own. The names are dealt round the slices, not the
@@ -20,10 +23,14 @@ import { slowTestTimeout } from '../../../../test/timeouts.ts';
 import { isLookedUp, resolvedNames } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkProgram } from '../../../compiler/checker/check.ts';
 import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
+import { programModule } from '../../../compiler/program/modules.ts';
+import { importedNames } from '../../../compiler/syntax/declarations/module-directives.ts';
+import { callOfCallee } from '../../../compiler/syntax/expressions/calls/readings.ts';
 import type { Identifier } from '../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
-import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
+import { ancestorsOf, nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import {
+  insideMisparsedItem,
   insideReportedError,
   nameSelectedByTypes,
 } from '../../language-service/language-service.test-kit.ts';
@@ -38,7 +45,8 @@ import { rangeOf } from '../locations.ts';
 const checker = checkProgram(program);
 
 /** The names of `document` completion must offer where they are written. */
-function namesToOffer({ module, tree }: ProgramDocument): readonly Identifier[] {
+function namesToOffer(document: ProgramDocument): readonly Identifier[] {
+  const { module, tree } = document;
   const notAnnotations = checker
     .diagnosticsOf(module)
     .filter(({ code }) => code === checkerDiagnostics.notAnnotation.code)
@@ -58,7 +66,53 @@ function namesToOffer({ module, tree }: ProgramDocument): readonly Identifier[] 
     .filter((member) => checker.lookup.denotationsOf(module, member).length > 0);
   const selectedByTypes = new Set(nodes.flatMap((node) => nameSelectedByTypes(node) ?? []));
   const inError = insideReportedError({ program, module, tree });
-  return [...scoped, ...members].filter((name) => !(inError(name) || selectedByTypes.has(name)));
+  const importedAgain = new Set(namesImportedAgain(document));
+  const misparsed = insideMisparsedItem(tree);
+  return [...scoped, ...members].filter(
+    (name) =>
+      !(
+        inError(name) ||
+        selectedByTypes.has(name) ||
+        importedAgain.has(name) ||
+        misparsed(spanIn(tree, name.span)) ||
+        isUnaskedBareVariant(document, name)
+      ),
+  );
+}
+
+/**
+ * Whether `name` is a bare variant written where nothing is expected: checking takes the only enum
+ * the module names having it (§5.3), which completion leaves to be typed, never offers
+ * (docs/work/done/completion/values.md, ET-11).
+ */
+function isUnaskedBareVariant({ module, tree }: ProgramDocument, name: Identifier): boolean {
+  if (checker.bindings.entityOf(module, name)?.kind !== 'variants') {
+    return false;
+  }
+  const value = callOfCallee(name, ancestorsOf(tree, name).slice(1)) ?? name;
+  return checker.lookup.bodyHolding(module, value)?.expectedOf(value) === undefined;
+}
+
+/**
+ * The names an import lists that another import of the same module lists too: completion offers
+ * each export to one import of a module, leaving out what the file imports from it already
+ * (places/imports/import.ts). Imports name one module by what they load, however their paths read.
+ */
+function namesImportedAgain({ module }: ProgramDocument): readonly Identifier[] {
+  const imports = [...programModule(program, module).directiveTargets].filter(
+    ([directive]) => directive.kind === 'ImportDeclaration',
+  );
+  const listed = imports.flatMap(([directive, loaded]) =>
+    importedNames(directive).map(({ name }) => ({ directive, loaded, name })),
+  );
+  return listed
+    .filter(({ directive, loaded, name }) =>
+      listed.some(
+        (other) =>
+          other.directive !== directive && other.loaded === loaded && other.name.text === name.text,
+      ),
+    )
+    .map(({ name }) => name);
 }
 
 /** Every name to offer, with its document. */
@@ -72,12 +126,14 @@ export function completionCorpusSlice(file: string): void {
   const dealt = sliceOf(file).of(names);
   const byDocument = documents.flatMap((document) => {
     const own = dealt.filter((each) => each.document === document).map(({ name }) => name);
-    return own.length === 0 ? [] : [{ uri: document.uri, tree: document.tree, names: own }];
+    return own.length === 0
+      ? []
+      : [{ name: document.name, uri: document.uri, tree: document.tree, names: own }];
   });
 
   describe('completion over the corpus', () => {
     it.each(byDocument)(
-      '$uri',
+      '$name',
       async ({ uri, tree, names: own }) => {
         const unoffered = await Promise.all(
           own.map(async (name) => {

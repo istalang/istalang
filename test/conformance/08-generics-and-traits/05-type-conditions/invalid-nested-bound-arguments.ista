@@ -1,0 +1,18 @@
+# A type argument holding the error type, where a bound at a nested position asks of it, is
+# reported once, where the error was made (spec §8.5).
+
+trait Named { fn name(self: Self) -> String }
+struct Box<T> { v: T }
+
+fn takesNamed<T: Box<Named>>(t: T) -> Int: 0
+
+fn missingNamed() -> Int: takesNamed(Box{})
+#~^ 5100 `Box{}`
+
+fn takesWithin<T: Box<within Int?>>(t: T) -> Int: 0
+
+fn missingWithin() -> Int: takesWithin(Box{})
+#~^ 5100 `Box{}`
+
+fn misnamedNamed() -> Int: takesNamed<Box<Nope>>(Box{v: 1})
+#~^ 4000 `Nope`
