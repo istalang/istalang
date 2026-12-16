@@ -1,6 +1,3 @@
 phases:
   - id: p1
-    title: callSite for known callees
-  - id: p2
-    title: callSite through inferred function types
-    needs: [p1]
+    title: __caller
