@@ -14,7 +14,7 @@ import { combinable, combinedModules, outcomeOf } from './generated.ts';
 import { generationsAt } from './generators.ts';
 
 /** A combined program: its name, its text, and the outcome its run must end with. */
-export interface CombinedProgram {
+interface CombinedProgram {
   readonly name: string;
   readonly text: string;
   readonly outcome: string;

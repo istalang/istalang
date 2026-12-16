@@ -2,8 +2,9 @@
  * `ista fmt` changes how a program reads, never what it does: the program formatted reports what
  * the original does, positions aside, and compiles to the same Definition but for where its code
  * stands (`withoutPlaces`); only when they differ anyway, as a lambda's name holds its place, do
- * both run, ending alike but for a panic's frame, which names a line. A program fmt leaves as it
- * is holds nothing. The CLI's side of `ista fmt` is test/fmt-corpus.sweep.test.ts's.
+ * both run, ending alike but for a panic's frame, which names a line. A layout fmt formats back to
+ * the program's own text holds without compiling, and one fmt leaves as it is holds nothing. The
+ * CLI's side of `ista fmt` is test/fmt-corpus.sweep.test.ts's.
  *
  * The corpus is kept formatted, so its text alone would leave the check with little to format. Each
  * program is also formatted from a scrambled copy, laid out as formatting never leaves one but
@@ -43,7 +44,7 @@ function sampled({ batched }: ProgramSubject): boolean {
 
 async function behavesAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   if (!sampled(subject)) {
-    return 0;
+    return { skipped: "outside its batch's sample (../../conformance/harness/sample.ts)" };
   }
   const tree = parseText(subject.text);
   const written = await formatsAlike(subject, tree);
@@ -53,14 +54,17 @@ async function behavesAlike(_: undefined, { subject }: { readonly subject: Progr
 
 /**
  * Whether `tree`, a layout of `subject`'s program, formats to a program behaving as `subject`
- * does: 1 when that held, 0 when formatting leaves `subject`'s text as it is.
+ * does: 1 when that held, 0 when formatting leaves the layout as it is.
  */
 async function formatsAlike(subject: ProgramSubject, tree: SyntaxTree): Promise<Held> {
   // The formatter itself, which formats a module its banner keeps as written too.
   const text = formatTree(tree);
   expect(text).toBeDefined();
-  if (text === undefined || text === subject.text) {
+  if (text === undefined || text === tree.source.text) {
     return 0;
+  }
+  if (text === subject.text) {
+    return 1;
   }
   const formatted = compiledAt(subject.directory, subject.path, text);
   if ('problem' in formatted) {

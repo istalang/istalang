@@ -63,9 +63,17 @@ interface SweptAs<Kind extends string, Subject> {
 /** How many things a check held of a subject, so a check holding of nothing shows. */
 export type Held = number;
 
+/**
+ * A subject a check skips, and why: a check skipping some, where it can't observe them, says why in
+ * one predicate beside it.
+ */
+export interface Skipped {
+  readonly skipped: string;
+}
+
 /** A check: what it holds of each kind of subject it checks, and what it records when recording. */
 export interface Check {
-  readonly holds: Partial<Handlers<undefined, Swept, [], Held | Promise<Held>>>;
+  readonly holds: Partial<Handlers<undefined, Swept, [], Held | Skipped | Promise<Held | Skipped>>>;
   /** Writes what it saw, having run on every subject it checks when `everySubject`. */
   readonly record?: (everySubject: boolean) => void;
 }
