@@ -138,12 +138,18 @@ function callNamed(
   if (nothing !== undefined) {
     return nothing;
   }
+  // Read even where the member names an entity: reading the type written records it, which tools
+  // read (`Shape` of `Shape.Circle(1)`, completion's statics and variants).
+  const owner = accessOwner(context, callee);
   if (entity !== undefined) {
     return callEntity(context, call, callee, entity);
   }
-  const owner =
-    accessOwner(context, callee) ?? unreachable('A member call named reads a type or a namespace.');
-  return callStatic(context, call, owner, callee.member.text);
+  return callStatic(
+    context,
+    call,
+    owner ?? unreachable('A member call named reads a type or a namespace.'),
+    callee.member.text,
+  );
 }
 
 /**
