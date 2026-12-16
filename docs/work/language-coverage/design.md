@@ -222,7 +222,7 @@ Slow-tier cost (P4c), the slow tier spending each mode where it can find somethi
   catches) is kept by that program or Definition, so derived once per batch. A batch that doesn't
   build falls back to its case alone, and a check of what the batch shares (its Definition, its
   program lowered again) failing on it holds again of each program alone, so a failure names its
-  file.
+  file; one no program shows alone fails every program of the batch, naming the batch.
 - **Skips say why:** a check skipping a subject it can't observe returns its reason, shown as a
   skipped test: crash-every-await skips a run reaching no `ista` code (live code never commits, so
   nothing crashes), read from the compiled program. Each slice holds every check of something in

@@ -14,8 +14,9 @@
  * it (runtime/host/instances/snapshot/count-audit.ts), so a count a read-back keeps wrong shows
  * even where the program's result doesn't. What it holds of a program is its run, every segment
  * run again, and each run it read back; a program reaching no code that commits holds nothing, and
- * is skipped (`commits`), read from its compiled code. A suite's tests are held the same way, read
- * back into the same build.
+ * is skipped (`commits`), read from its compiled code, once its run crashing shows it read nothing
+ * back, so a predicate gone too narrow fails. A suite's tests are held the same way, read back into
+ * the same build.
  */
 
 import fc from 'fast-check';
@@ -85,13 +86,17 @@ function shuffledBuild(definition: Definition, count: number): CompiledProgram {
   );
 }
 
-async function readBacksAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
+/** Whether the check skips `subject`'s run: one reaching no code that `commits`. */
+function skipsRun(subject: ProgramSubject): boolean {
   const { definition, start } = compiledOf(subject);
   // Its own start in a batch's Definition; every start of one compiled for it alone.
   const keys = start.key === undefined ? definition.starts.map(({ key }) => key) : [start.key];
-  if (!commits(definition, reachedFromStarts(definition, keys).functions)) {
-    return neverCommits;
-  }
+  return !commits(definition, reachedFromStarts(definition, keys).functions);
+}
+
+async function readBacksAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
+  const skipped = skipsRun(subject);
+  const { definition, start } = compiledOf(subject);
   let readBacks = 0;
   const crashing = await observeCompiled(
     definition,
@@ -105,6 +110,12 @@ async function readBacksAlike(_: undefined, { subject }: { readonly subject: Pro
       holderTestMode: { audits: true },
     },
   );
+  if (skipped) {
+    // What the predicate skips, the mode couldn't observe: a run committing nothing reads nothing
+    // back, which costs a run of no commits to show.
+    expect(readBacks, `${subject.name}, skipped, read a run back`).toBe(0);
+    return neverCommits;
+  }
   expect(crashing).toEqual(await observedOf(subject));
   // Its run, each segment run again at its commit, and each read-back.
   return 1 + readBacks;
