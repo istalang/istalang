@@ -2,7 +2,9 @@
  * A Definition never shows the order lowering reached its entries in (docs/arch/definition.md,
  * "Names"): a program lowered with its pending entries taken in any order gives the bytes it gives
  * lowered first asked first. The program reaches what an order could show: an `any` type's variants
- * met in an order apart from their keys' and named by code before every one is met, closures of
+ * met in an order apart from their keys' and named by code, or by a top-level constant holding
+ * them, before every one is met (an entry written again then interns its constant anew, so the
+ * Definition must drop the one it interned before), closures of
  * one source function's instances, conversions of parts and functions made async met from several
  * sites, and the job server a `delegate` reaches.
  */
@@ -12,10 +14,12 @@ import { describe, expect, it } from 'vitest';
 import { programRunning } from '../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { encodeDefinition } from '../../definition/definition.ts';
+import { withReferencedConstants } from '../../definition/referenced-constants.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkProgram } from '../checker/check.ts';
 import { diagnose, mainOf } from '../compile.ts';
+import { optimize } from '../optimizer/index.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { lowerStarts } from './lower.ts';
 import { StdLowering } from './tables/std/std-lowering.ts';
@@ -27,7 +31,7 @@ const main = programRunning(
     'const named: Array<any(Named)> = [bySms(), Email{to: "a"}, byPost()]',
     'const maybes: Array<Int?> = widened([1, 2])',
     'const delegated = await runtime.delegate(fn() -> Int: 4)',
-    'if isEmail(named[1]) and made(1) == made([1]) and maybes.length() == 2:',
+    'if isEmail(named[1]) and made(1) == made([1]) and maybes.length() == 2 and held[0].name() == "p":',
     '  return delegated + (await later())',
     '0',
   ].join('\n'),
@@ -47,6 +51,7 @@ const main = programRunning(
   '  if named is Email as email: return email.to == "a"',
   '  false',
   'fn widened(values: Array<Int>) -> Array<Int?>: values',
+  'const held: Array<any(Named)> = [Sms{number: "p"}]',
 );
 
 /** The program's checker, made once; throws where the program has an error. */
@@ -87,5 +92,13 @@ describe('a program lowered', () => {
       }),
       { numRuns: 8 },
     );
+  });
+
+  it('holds only the constants it references, optimized or not', () => {
+    const { checker, entry } = checkedProgram();
+    const lowered = lowerStarts(checker, entry, { std: new StdLowering() }).definition;
+    for (const definition of [lowered, optimize(lowered)]) {
+      expect(withReferencedConstants(definition)).toBe(definition);
+    }
   });
 });

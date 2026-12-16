@@ -8,12 +8,14 @@
  * - **Types** by their table keys, **modules** by their ids, and **constants** by their persisted
  *   text once they refer to functions and types by their new numbers: none of those keys is
  *   persisted.
- * - Every reference moves with its entry (definition/references.ts).
+ * - Every reference moves with its entry (definition/references.ts), and a constant nothing
+ *   references is dropped (definition/referenced-constants.ts).
  */
 
 import { z } from 'zod';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
 import { functionKeyOf } from '../../../../definition/keys/function-keys.ts';
+import { withReferencedConstants } from '../../../../definition/referenced-constants.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import { type Definition, tables } from '../../../../definition/tables/index.ts';
 import { value } from '../../../../definition/values/on-disk.ts';
@@ -28,9 +30,10 @@ interface SpelledKeys {
 
 /** `definition`, its `functionKeys` left to this, numbered by its entries' keys. */
 export function orderedByKeys(
-  definition: Omit<Definition, 'functionKeys'>,
+  lowered: Omit<Definition, 'functionKeys'>,
   spelled: SpelledKeys,
 ): Definition {
+  const definition = withReferencedConstants({ ...lowered, functionKeys: [] });
   const functionKeys = spelled.functions.map(functionKeyOf);
   const functionOrder = orderOf(functionKeys);
   refuseSharedNumbers(functionOrder, functionKeys, spelled.functions);

@@ -14,6 +14,7 @@
  * - Every result passes the verifiers (definition/validation/), which the tests hold it to.
  */
 
+import { withReferencedConstants } from '../../definition/referenced-constants.ts';
 import type { CodeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import type { RunType } from '../../definition/tables/types.ts';
@@ -56,12 +57,13 @@ const optimizedShared = sharedAcrossPrograms(optimizedEntry);
 /** `definition` with each code entry optimized (the banner). */
 export function optimize(definition: Definition): Definition {
   const { types } = definition;
-  return {
+  // Dead code drops `constant` instructions, so a constant only they read goes too.
+  return withReferencedConstants({
     ...definition,
     functions: definition.functions.map((entry) =>
       entry.kind === 'code' ? optimizedShared(entry, types) : entry,
     ),
-  };
+  });
 }
 
 /**

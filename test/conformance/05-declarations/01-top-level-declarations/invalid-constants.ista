@@ -1,10 +1,10 @@
 # Compile time computes array and map constants from literals and from spreads of other array and
 # map constants (§5.1); a spread of a string or a range waits until the program runs.
-# Anything else compile time doesn't compute (5026): an ordinary call, a value converted into an
-# `any` type, a spread whose items are wrapped, a field read from a constant's value, a field
-# default closing over an earlier field, and an enum constructor's default or argument needing a
-# call; a shared struct written without `new` is reported as that alone (5218). An annotation
-# argument is computed too (5909), and a variant default building its own variant never ends (5112).
+# Anything else compile time doesn't compute (5026): an ordinary call, a spread whose items are
+# wrapped, a field read from a constant's value, a field default closing over an earlier field, and
+# an enum constructor's default or argument needing a call; a shared struct written without `new`
+# is reported as that alone (5218). An annotation argument is computed too (5909), and a variant
+# default building its own variant never ends (5112).
 
 import End, Label from './constant-variants-lib'
 
@@ -16,10 +16,6 @@ const numbers = [...[1, 2], ...0..3]
 fn value() -> Int: 1
 const called = value()
 #~^ 5026 `value()`
-
-trait Named {}
-const anyNamed: any(Named) = 1
-#~^ 5026 `1`
 
 const xs = [1]
 const wrappedSpread: Array<Int?> = [...xs]
