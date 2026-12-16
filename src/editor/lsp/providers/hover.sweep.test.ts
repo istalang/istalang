@@ -43,13 +43,17 @@ function denotationsAt(module: ModuleId, node: SyntaxNode) {
  * The types a hover over `node` must show: those of the node it shows as; undefined for a node with
  * neither a name nor a type, or that shows as none.
  */
-function shownTypes(module: ModuleId, node: SyntaxNode): readonly string[] | undefined {
-  const shown = shownAs(node);
+function shownTypes(
+  module: ModuleId,
+  tree: SyntaxTree,
+  node: SyntaxNode,
+): readonly string[] | undefined {
+  const shown = shownAs(tree, node);
   if (shown === undefined || node.span.from === node.span.to) {
     return undefined;
   }
   if (shown !== node) {
-    return shownTypes(module, shown);
+    return shownTypes(module, tree, shown);
   }
   const denotations = denotationsAt(module, node);
   if (denotations.length > 0) {
@@ -105,7 +109,7 @@ describe('hover over the corpus', () => {
     const types = new Map<SyntaxNode, readonly string[] | undefined>();
     const shown = (node: SyntaxNode) => {
       if (!types.has(node)) {
-        types.set(node, shownTypes(module, node));
+        types.set(node, shownTypes(module, tree, node));
       }
       return types.get(node);
     };
