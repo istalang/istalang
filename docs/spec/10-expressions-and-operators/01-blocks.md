@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-27
+last_updated: 2026-12-16
 tags: [language, spec]
 ---
 
@@ -30,4 +30,4 @@ if urgent: alert(msg)
 
 A `;` directly after a one-line body is a compile error, because readers coming from Python would expect `if x: s1; s2` to put both statements in the body. Write `if x: { s1; s2 }` for both, or put `s2` on the next line.
 
-**Continuing a construct.** `elif` and `else` continue an `if` when they stand at the column where the `if`'s line starts, which is how a multi-line `if` can be an initializer (§11.1). A dangling `else` belongs to the nearest `if` whose line it lines up with, so after `if a: if b: x` it belongs to `if b`. The `case` lines of a `match` or `select` always stand in its indented body.
+**Continuing a construct.** `elif` and `else` continue an `if` when they stand at the column where the `if`'s line starts, which is how a multi-line `if` can be an initializer (§11.1). A dangling `else` belongs to the nearest `if` whose line it lines up with, so after `if a: if b: x` it belongs to `if b`. The `case` lines of a `match` or `select` always stand in its indented body, inside brackets too (§2.1).

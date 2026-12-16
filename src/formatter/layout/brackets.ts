@@ -27,7 +27,8 @@ import { clarifies } from '../expressions/clarifying-parentheses.ts';
  *   names and the clarifying parentheses the formatter adds among them, where a line break may
  *   stand inside an item;
  * - in `braces` that hold lines again: a braced block's `{}`, a field list's, a template's `${…}`;
- * - on a block's `lines`, with no delimiters around them, where line breaks count again.
+ * - on a block's `lines`, with no delimiters around them, where line breaks count again: a
+ *   `match`'s or `select`'s cases among them, an indented block in brackets too (§2.1).
  */
 type Standing = 'outside' | 'brackets' | 'braces' | 'lines';
 
@@ -45,6 +46,8 @@ function syntaxStanding(parent: SyntaxNode, child: SyntaxNode): Standing {
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 const standings: SomeHandlers<undefined, SyntaxNode, [child: SyntaxNode], Standing> = {
   Block: () => 'lines',
+  Select: () => 'lines',
+  Match: (_, parent, child) => besideHead(parent.subject, child, 'lines'),
   IndentedValue: (_, parent, child) => besideHead(parent.type, child, 'lines'),
   BlockExpression: () => 'braces',
   Fields: () => 'braces',

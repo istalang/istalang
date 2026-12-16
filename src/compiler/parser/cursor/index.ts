@@ -11,7 +11,10 @@
  *   its column, and layout decides from the next line's column whether the block goes on
  *   (grammar/layout/index.ts).
  * - In a list, `[1, 2]`, `f(a, b)` or `{ a: Int, b: Int }`, line breaks are read past as in
- *   brackets, and the parser decides where one separates two items (grammar/layout/item-breaks.ts).
+ *   brackets, and the parser decides where one separates two items (grammar/layout/item-breaks.ts),
+ *   or where a body after `:` opens a block on the lines below (grammar/layout/bodies.ts). A block
+ *   opened there ends at any line shallower than its own, the list's lines holding no column, and
+ *   ends its item there, as one ends a statement outside brackets.
  *   A `<…>` list, `<` being no bracket, ends at a line heading no deeper than its `<`'s own, unless
  *   its `>` heads that line: that line break ends it as one ends a line-sensitive region.
  * Regions nest. A region also records the closer that ends it, so recovery knows which closing
@@ -31,7 +34,7 @@
  * leaves the rest (`=`, `>`, `>=`) behind as the next token, which may close another `<…>` in turn.
  *
  * `mark` and `reset` undo speculation completely: the position, a split, and a line break
- * crossed in the current region since the mark.
+ * crossed or a block ended in the current region since the mark.
  */
 
 import { withPushed } from '../../../foundation/structures/collections/stack.ts';
@@ -76,6 +79,7 @@ interface CursorMark {
   readonly index: number;
   readonly remainder: Token | undefined;
   readonly regionStart: number;
+  readonly blockEnd: number | undefined;
 }
 
 export class Cursor {
@@ -214,6 +218,7 @@ export class Cursor {
       index: this.#index,
       remainder: this.#remainder,
       regionStart: this.#current.start,
+      blockEnd: this.#current.blockEnd,
       goalMark: this.#goals?.mark(),
     };
   }
@@ -226,6 +231,7 @@ export class Cursor {
     this.#index = mark.index;
     this.#remainder = mark.remainder;
     this.#current.start = mark.regionStart;
+    this.#current.blockEnd = mark.blockEnd;
   }
 
   /** The first token on the line where `offset` falls, whose column is the line's indentation. */
@@ -285,6 +291,11 @@ export class Cursor {
     return token.firstOnLine && token.kind !== 'end' && !this.#isPastEnd(index);
   }
 
+  /** Whether the token `ahead` positions on starts the line a block in the current list ended at. */
+  endsBlockInList(ahead = 0): boolean {
+    return this.startsLineInList(ahead) && this.#index + ahead === this.#current.blockEnd;
+  }
+
   /** Marks the start of this item, so continuation indentation is relative to its first line. */
   startListItem(): void {
     this.#current.listItemStart = this.token.span.start;
@@ -299,9 +310,13 @@ export class Cursor {
     return this.#current.column;
   }
 
-  /** The column of the nearest block enclosing the current region. */
+  /**
+   * The column of the nearest block enclosing the current region inside the nearest brackets: the
+   * nearest region a line break doesn't end is a block, holding its column, or a bracket or a list,
+   * whose lines may stand at any column (§2.1), holding none.
+   */
   get enclosingBlockColumn(): number | undefined {
-    return this.#enclosing.findLast((region) => region.column !== undefined)?.column;
+    return this.#enclosing.findLast((region) => region.lineBreaks !== 'end')?.column;
   }
 
   /** Runs `parse` inside the bracket `opener` opens, which its closer ends; the cursor past it. */
@@ -328,7 +343,11 @@ export class Cursor {
 
   /** Runs `parse` inside a block at `column`, starting at the next token. */
   inBlock<Result>(column: number, parse: () => Result): Result {
-    return this.#inLineRegion(blockRegion(this.#current.closer, column), parse);
+    const result = this.#inLineRegion(blockRegion(this.#current.closer, column), parse);
+    if (this.#current.lineBreaks === 'betweenItems') {
+      this.#current.blockEnd = this.#index;
+    }
+    return result;
   }
 
   /** Runs `parse` where line breaks are ignored, as in brackets, though no closer ends it. */
