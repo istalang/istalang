@@ -33,16 +33,40 @@ function fieldValue(
   return substitute(of.value, new Map([...outer, [of.parameter, key]]), checker.typeRules);
 }
 
-/** The written fields, then one field per literal in the mapping, evaluated in that order. */
+/**
+ * The written fields, then one field per literal in the mapping, evaluated in that order, each
+ * declared where `declaredAt` says.
+ */
 function* namedFields(
   of: MappedParts,
   keys: ReturnType<typeof partitionKeys>['named'],
   valueAt: (key: Type) => Type,
+  declaredAt: (name: string) => Pick<FieldMember, 'declared'> = () => ({}),
 ): Iterable<FieldMember> {
   yield* of.named;
   for (const { name, key } of keys) {
-    yield { name, type: valueAt(key) };
+    yield { name, type: valueAt(key), ...declaredAt(name) };
   }
+}
+
+/**
+ * Where the field `name` a mapping's value reads is declared: a value reading another type's field
+ * at the key mapped (`[K in keyof(S)]: S[K]`) is that field, as navigation finds it; any other
+ * value is declared nowhere. The value is read as written, `outer` not yet applied, since a read
+ * whose key is known reduces to the field's type.
+ */
+function declaredRead(
+  checker: CheckerContext,
+  { parameter, value }: MappedParts,
+  outer: Substitution,
+  name: string,
+): Pick<FieldMember, 'declared'> {
+  const readsKey =
+    value.kind === 'field' && value.key.kind === 'parameter' && value.key.declaration === parameter;
+  const source = readsKey ? substitute(value.of, outer, checker.typeRules) : undefined;
+  const declared =
+    source && checker.fieldsOf(source)?.find((field) => field.name === name)?.declared;
+  return declared === undefined ? {} : { declared };
 }
 
 /** A record whose remaining keys are still symbolic, as read or required by a struct bound. */
@@ -107,6 +131,11 @@ export function mappedTypeOf(
     return { kind: 'mapped', ...parts, value: substitute(parts.value, outer, checker.typeRules) };
   }
   return anonymousStructType(parts.origin, [
-    ...namedFields(parts, named, (key) => fieldValue(checker, parts, key, outer)),
+    ...namedFields(
+      parts,
+      named,
+      (key) => fieldValue(checker, parts, key, outer),
+      (name) => declaredRead(checker, parts, outer, name),
+    ),
   ]);
 }
