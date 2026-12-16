@@ -1,0 +1,3 @@
+enum Status { Waiting, Done }
+fn badges(status: Status) -> Array<String>:
+  ["Leave", match status: case Waiting: "w" case Done: "d"]

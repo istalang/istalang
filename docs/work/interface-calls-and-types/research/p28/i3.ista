@@ -1,0 +1,16 @@
+trait Component<E>:
+  fn draw(self: Self) -> Array<E>
+
+struct Stat { label: String }
+fn draw<E>(self: Stat) -> Array<E>: []
+
+struct Respond<E> { label: String, value: E }
+fn draw<E>(self: Respond<E>) -> Array<E>: [self.value]
+
+struct Card<E> { title: String, children: Array<any(Component<E>)> = [] }
+fn draw<E>(self: Card<E>) -> Array<E>: self.children.flatMap(fn c: c.draw())
+
+enum Did { Cancel, Done }
+
+fn id<S>(c: S) -> S: c
+fn v() -> any(Component<Did>): id(Card{title: "x", children: [Stat{label: "d"}, Respond{label: "c", value: Did.Cancel}]})

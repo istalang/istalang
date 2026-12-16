@@ -1,0 +1,8 @@
+fn badges(n: Int) -> Array<String>:
+  [
+    "Leave"
+    {
+      const y = n * 2
+      "x"
+    }
+  ]

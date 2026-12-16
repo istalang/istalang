@@ -1,0 +1,11 @@
+import * as runtime from '/std/runtime'
+extern fn record(x: Int) -> Int
+fn submit(x: Int) -> Int: record(x)
+fn pure(x: Int) -> Int: x
+ista const handler = new Shared<sendable fn(Int) -> Int>{value: pure}
+ista fn register(): handler->value = submit
+ista fn fire(x: Int) -> Int: handler->value(x)
+live async fn main() -> Result<Int>:
+  const rt = await runtime.Runtime.open(runtime.hostStore())
+  _ = await rt.call("ctx") register()
+  await rt.call("ctx") fire(5)

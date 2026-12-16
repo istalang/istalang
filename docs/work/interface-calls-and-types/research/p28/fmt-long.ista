@@ -1,0 +1,6 @@
+fn badges(n: Int) -> Array<String>: [
+  "Leave"
+  if n > 1:
+    "biggggggggggggggggggggggggggggggggggggggggggggggggggggg"
+  else: "smalllllllllllllllllllllllllllllllllllllllllllll"
+]
