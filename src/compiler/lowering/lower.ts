@@ -100,18 +100,6 @@ function tablesOf(
 }
 
 /**
- * The Definition of everything `main` and the program's startable functions reach (§17.3): `main` is
- * started through its start entry, as a host starts any of the others.
- */
-export function lower(
-  checker: Checker,
-  main: FunctionDeclaration,
-  options: LoweringOptions = {},
-): Definition {
-  return lowerProgram(checker, { main, names: undefined }, options, preparingNothing).definition;
-}
-
-/**
  * The Definition of everything the starts `names` names reach (`ista build --start`,
  * start-names.ts), `main`, where the program has one, among them only if named, or of every start
  * and `main` with no names; with those of `names` naming none, and the starts whose keys clash.
@@ -172,9 +160,9 @@ function lowerProgram<Prepared>(
     unreachable("'main' can't be started; the checker should have said why.");
   }
   const every = startables(lowering);
-  const named = names?.written.map((written) => ({
-    text: written.text,
-    ...startsNamed(lowering, { entry: names.entry, every }, written),
+  const named = names?.written.map((text) => ({
+    text,
+    ...startsNamed(lowering, { entry: names.entry, every }, text),
   }));
   const { starts, prepared } = prepare(lowering);
   const wanted = [

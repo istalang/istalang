@@ -23,7 +23,7 @@ import { checkProgram } from './checker/check.ts';
 import { isCycle } from './checker/rules/lifetimes/lifetimes.test-kit.ts';
 import { typeKeys } from './checker/types/identity/type-keys/index.ts';
 import { diagnose, type ModuleDiagnostics, mainOf } from './compile.ts';
-import { lower } from './lowering/lower.ts';
+import { lowerStarts } from './lowering/lower.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ModuleId } from './program/module-ids.ts';
 import { type Files, idOf } from './program/program.test-kit.ts';
@@ -85,7 +85,7 @@ export function encodedDespiteCycles(main: string): EncodedDefinition {
   if (errors.length > 0 || entry === undefined) {
     throw new Error(`main doesn't compile: ${errors.map(({ message }) => message).join('; ')}`);
   }
-  return validEncoded(optimize(lower(checker, entry)));
+  return validEncoded(optimize(lowerStarts(checker, entry, undefined).definition));
 }
 
 /**

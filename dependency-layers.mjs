@@ -36,6 +36,8 @@ export const layers = {
     'compiler/binder',
   ],
   'compiler/lowering': [
+    // A host's start names are text, whose type arguments lowering parses as it reads them.
+    'compiler/parser',
     'foundation/text',
     'foundation/diagnostics',
     'compiler/syntax',
@@ -53,8 +55,6 @@ export const layers = {
   ],
   'compiler/compile': [
     'compiler/alias-rewrites',
-    // A host's start names are text: their type arguments are parsed before lowering reads them.
-    'compiler/parser',
     'foundation/text',
     'foundation/diagnostics',
     'compiler/syntax',

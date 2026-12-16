@@ -6,6 +6,7 @@
 
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { FunctionInstance } from './witness-closing/index.ts';
@@ -17,6 +18,18 @@ export interface StartName {
   readonly declaration: FunctionDeclaration;
   /** Parsed apart from every module; none when the name writes no `<…>`. */
   readonly typeArguments: readonly TypeNode[];
+  /**
+   * The first names of their paths a host qualified by a module (`/pkg/views.Approval`), each
+   * read in that module instead.
+   */
+  readonly qualified: ReadonlyMap<Identifier, QualifiedName>;
+}
+
+/** A type's name as a module qualifies it: `Approval` of `/pkg/views`, spelled so. */
+export interface QualifiedName {
+  readonly module: ModuleId;
+  readonly name: string;
+  readonly text: string;
 }
 
 /** The instance a host starts by a name, or the checker's reasons it starts none. */
