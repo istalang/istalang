@@ -28,7 +28,8 @@ Criteria:
 - The proposal's `match` (research/repros/item4.ista) checks clean as an array item, as a call argument
   (item4b) and as a struct-literal field (item4q), each as a conformance test under §2.1.
 - A multi-case `select` and an `if` whose branch holds two statements (item4l) check clean inside brackets.
-- After the block's dedent the list goes on: a further item, `,`, or the closer on the last case's line or its own.
+- After the block's dedent the list goes on: a further item or a `,` on the dedented line, or the closer on the
+  last case's line or its own. A `,` on the last case's line is an error (it is inside the block).
 - A case body that is itself an indented block works inside brackets (item4n).
 - Lines that do not stand deeper keep today's reading: one-line bodies, and the multi-line `if`/`else` of item4c/item4m.
 - The formatter round-trips a multi-case `match` in brackets; the formatter, incremental-reuse and completion
