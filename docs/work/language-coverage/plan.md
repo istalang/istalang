@@ -353,6 +353,9 @@ Acceptance:
 Most of a test file's time goes to importing the toolchain again, not to running its tests. Workers
 reuse loaded modules where the tests allow it (vitest `isolate: false` per project, or running
 against the built `dist`), and any test that leans on fresh module state is fixed at its cause.
+Quick already runs unisolated, so its wall time is held by its long poles instead
+(`compile.test.ts`'s per-program diagnose, `accepted-aliases.test.ts`'s corpus pass): P9a cuts them
+at their cause (chapter batches, `sampleOf`), not by splitting them into more files.
 
 Acceptance:
 
