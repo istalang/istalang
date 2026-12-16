@@ -1,0 +1,24 @@
+# Inside brackets a body after a header's `:` opens a block only when its next line stands deeper
+# than the header's line (spec §2.1). Cases standing no deeper are no block, so the `match` has
+# none; and a block that ends at a line dedented past its list's opening reports the list's missing
+# closer, not a dedent to no enclosing block.
+
+enum Status { Waiting, Done }
+
+fn casesNotDeeper(s: Status) -> Array<String>:
+  [
+    match s:
+    #~^ 5400 `s`
+    case Waiting: "a"
+    case _: "b"
+    #~^ 2001 `case`
+  ]
+
+fn neverClosed(s: Status) -> Array<String>:
+  [
+  #~^ 2002 `[`
+    match s:
+      case Waiting: "a"
+      case _: "b"
+
+fn afterTheUnclosedList() -> Int: 1

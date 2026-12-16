@@ -1,7 +1,7 @@
 #@ spec: §11.1
-# A condition ends with `:` (§6.5, §11.1): braces after one read as a trailing lambda and are
-# reported with the `:` the condition lacks (2142); a trailing lambda inside a condition is read
-# before its `:`.
+# A condition ends with `:` (§6.5, §11.1): braces after one read as a trailing lambda, a struct
+# literal ending it included, and are reported with the `:` the condition lacks (2142); a trailing
+# lambda inside a condition is read before its `:`.
 
 fn go(): ()
 fn step(): ()
@@ -23,3 +23,9 @@ fn forWithBraces(xs: Array<Int>):
 
 fn lambdaInACondition(xs: Array<Int>):
   if xs.any { it > 0 }: go()
+
+struct Size { n: Int }
+
+fn structLiteralWithBraces(size: Size):
+  if size == Size{n: 1} { go() }
+  #~^ 5506 `Size{n: 1}` #~^ 2142 `{ go() }` #~^ 2010 ``  ``

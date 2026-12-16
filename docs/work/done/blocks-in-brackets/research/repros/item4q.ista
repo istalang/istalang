@@ -1,0 +1,8 @@
+struct P { a: Int, b: Int }
+fn f(n: Int) -> P:
+  P{
+    a: match n:
+      case 1: 10
+      case _: 20
+    b: 2
+  }

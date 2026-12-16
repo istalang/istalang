@@ -12,7 +12,7 @@ tags: [reuse, structures, memo, kind-table, invariants]
 
 ## Units
 
-- dispatch exhaustively over a discriminated union's `kind` → `Handlers`, `handlerOf`; over a union discriminating on another field (the flow IR's operations, on `op`) → `HandlersBy`, `handlerBy` (`src/foundation/structures/kind-table.ts`)
+- dispatch exhaustively over a discriminated union's `kind` → `Handlers`, `handlerOf`; over a union discriminating on another field (the flow IR's operations, on `op`) → `HandlersBy`, `handlerBy`; over some kinds, the rest to one default → `SomeHandlers`, `handlerOrElse` (`src/foundation/structures/kind-table.ts`)
 - compute and cache a derived value once per key (including `undefined`) → `memo`, `MemoCache` (`src/foundation/structures/memo/index.ts`)
 - cache a value derived from a sequence of objects (a module's items, a list of overloads), kept while they are → `SequenceMemo` (`src/foundation/structures/memo/index.ts`)
 - cache what is derived from an owner that changes in place (an inference system), once per revision the owner names, every member of a cycle answering a stand-in whichever was asked first (as `Entries`) → `RevisionMemo` (`src/foundation/structures/memo/revision-memo.ts`)
@@ -40,4 +40,4 @@ tags: [reuse, structures, memo, kind-table, invariants]
 - Recursive walks over unbounded values or heap graphs use an explicit stack (`pushAll`, `stronglyConnected`), never the JS call stack.
 - Broken invariant → `unreachable`; invalid host call/text → `Refusal` / `FormatError`; language runtime failure → `Panic` or `Result`.
 - Comparing collections, grouping, bisecting, ordering or caching uses the unit here (`sameItems`, `addToGroup`, `lastIndexAtMost`, `compareOrdered`, `memo`), never a loop of your own; `docs/audit/dry-review-2026-11-13.md` finding 19 lists the copies to replace.
-- A partial table over node kinds is a `Handlers`-like table in `kind-table.ts`, never `{ [K in Kind]?: … }` with a cast at each site (six in `editor/`, finding 11).
+- A partial table over node kinds is a `SomeHandlers` (`kind-table.ts`), never `{ [K in Kind]?: … }` with a cast at each site (six in `editor/`, finding 11).

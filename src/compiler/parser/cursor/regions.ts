@@ -17,6 +17,8 @@ export interface Region {
   start: number;
   /** Start offset of the list item being parsed, for operator indentation. */
   listItemStart?: number;
+  /** In a list, the index of the line a block opened in its item ended before: it ends the item. */
+  blockEnd?: number | undefined;
   readonly closer: Closer | undefined;
   /** Whether the closer is this region's own, rather than one it keeps from an enclosing region. */
   readonly ownsCloser: boolean;
