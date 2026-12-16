@@ -1,0 +1,32 @@
+#@ outcome: "zero one int text zero one int text value-text"
+# Statics of one name on one type overload as top-level functions do (§6.2, §6.3): each call, and a
+# static named as a value, runs the overload chosen for it, whichever is declared first.
+
+import * as runtime from '/std/runtime'
+
+struct Box { n: Int }
+
+fn Box.build(n: Int) -> String: "one"
+
+fn Box.build() -> String: "zero"
+
+fn Box.kind(n: Int) -> String: "int"
+
+fn Box.kind(s: String) -> String: "text"
+
+struct Crate { n: Int }
+
+fn Crate.build() -> String: "zero"
+
+fn Crate.build(n: Int) -> String: "one"
+
+fn Crate.kind(s: String) -> String: "text"
+
+fn Crate.kind(n: Int) -> String: "int"
+
+live async fn main() -> String:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> String:
+  const asValue: fn(String) -> String = Box.kind
+  Box.build() + " " + Box.build(1) + " " + Box.kind(1) + " " + Box.kind("s") + " " + Crate.build() + " " + Crate.build(1) + " " + Crate.kind(1) + " " + Crate.kind("s") + " value-" + asValue("s")

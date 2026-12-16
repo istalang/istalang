@@ -3,9 +3,11 @@
  * every program holding it, never by a number one checker gives, so a key is predictable and an
  * entry lowered for one program is found by it in another (docs/arch/definition.md, "Names").
  *
- * - **A declaration** by its qualified name (../keys/names.ts); an overload with its position among
- *   its module's top-level functions of that name, in source order, since its signature can hold
- *   types only an instantiation reduces, which no qualified spelling has.
+ * - **A declaration** by its qualified name (../keys/names.ts); an overload with its position in
+ *   the overload set it is among in its own module (a top-level function's, or a static's on its
+ *   type; checker's `overloadsOf`), in source order, since its signature can hold types only an
+ *   instantiation reduces, which no qualified spelling has. Two declarations spelling one key is
+ *   an invariant failure: equal keys would silently make them one entry.
  * - **A type** by its table key (../keys/names.ts).
  * - **A node**, a lambda, a local function or a field loop's header, by its module's canonical
  *   name and where it starts there.
@@ -18,7 +20,6 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { qualifiedNameOf } from '../../../checker/surface/qualified-names.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { programModule } from '../../../program/modules.ts';
-import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type {
   ContextConstantDeclaration,
@@ -49,9 +50,16 @@ export interface EntryKeys {
 export function entryKeysOf(checker: LoweringChecker): EntryKeys {
   return memo(keysByProgram, checker, () => {
     const declarations = new WeakMap<KeyedDeclaration, string>();
+    const spelledBy = new Map<string, KeyedDeclaration>();
     return {
       declaration: (declaration) =>
-        memo(declarations, declaration, () => declarationKey(checker, declaration)),
+        memo(declarations, declaration, () => {
+          const key = declarationKey(checker, declaration);
+          const earlier = memo(spelledBy, key, () => declaration);
+          return earlier === declaration
+            ? key
+            : unreachable(`Two declarations are keyed alike as ${key}.`);
+        }),
       type: (type) => tableKey(checker, type),
       node: (span, within) => {
         const { tree, id } = programModule(checker.program, ownerModule(checker, within));
@@ -98,15 +106,10 @@ function declarationKey(checker: LoweringChecker, declaration: KeyedDeclaration)
   if (declaration.kind !== 'FunctionDeclaration') {
     return name;
   }
-  const overloads = checker.topLevelFunctions(
-    checker.moduleOf(declaration),
-    declaredFunctionName(declaration),
-  );
+  const overloads = checker.overloadsOf(declaration);
   const at = overloads.indexOf(declaration);
   if (at < 0) {
-    return overloads.length === 0
-      ? name
-      : unreachable(`${name} is keyed alike with a top-level function of its name.`);
+    return unreachable(`${name} is lowered outside its own overload set.`);
   }
   return overloads.length > 1 ? `${name}/${at}` : name;
 }
