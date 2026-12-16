@@ -3,23 +3,18 @@
  * Give each trial the complete public set: a third, more specific candidate can resolve a tie.
  */
 
-import { addToGroup } from '../../../../../foundation/structures/collections/groups.ts';
-import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { introductionsOf } from '../../../../binder/bindings.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import {
-  declaredFunctions,
-  type FunctionDeclaration,
-} from '../../../../syntax/declarations/functions.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { boundName, importedNames } from '../../../../syntax/declarations/module-directives.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import type { FunctionsByName } from '../../../contexts/overload-sets.ts';
 import {
   argumentDependent,
   exportedFunctions,
 } from '../../../resolution/choosing/argument-homes.ts';
-import { declaredOwnerOf, type StaticOwner } from '../../../types/written/names/static-owners.ts';
 
 interface ClashGroup {
   readonly name: string;
@@ -29,22 +24,12 @@ interface ClashGroup {
 }
 
 export function* clashGroups(checker: CheckerContext, module: ModuleId): Generator<ClashGroup> {
-  const groups = declaredGroups(checker, module);
-  for (const [owner, names] of groups) {
-    for (const [name, declared] of names) {
-      for (const [index, item] of declared.entries()) {
-        const external =
-          owner === undefined
-            ? externalOverloads(checker, module, item).filter((other) => !declared.includes(other))
-            : [];
-        yield {
-          name,
-          span: item.name.span,
-          pairs: [...declared.slice(0, index), ...external].map((other) => [item, other] as const),
-          all: [...declared, ...external],
-        };
-      }
-    }
+  const { topLevel, statics } = checker.overloadSetsIn(module);
+  yield* declaredGroups(topLevel, (item, declared) =>
+    externalOverloads(checker, module, item).filter((other) => !declared.includes(other)),
+  );
+  for (const named of statics.values()) {
+    yield* declaredGroups(named, () => []);
   }
   yield* publishedGroups(checker, module);
   yield* importedGroups(checker, module);
@@ -69,20 +54,25 @@ function declarationsIn(entities: readonly Entity[]): readonly FunctionDeclarati
   return entities.flatMap((entity) => (entity.kind === 'functions' ? entity.overloads : []));
 }
 
-function declaredGroups(checker: CheckerContext, module: ModuleId) {
-  const items = checker.inputs.itemsOf(module);
-  const groups = new Map<StaticOwner | undefined, Map<string, FunctionDeclaration[]>>();
-  for (const item of declaredFunctions({ items })) {
-    const owner = declaredOwnerOf(checker, module, item);
-    if (item.owner === undefined || owner !== undefined) {
-      addToGroup(
-        memo(groups, owner, () => new Map()),
-        item.name.text,
-        item,
-      );
+/** One group per declaration of `named`, with its earlier overloads and `external` ones. */
+function* declaredGroups(
+  named: FunctionsByName,
+  external: (
+    item: FunctionDeclaration,
+    declared: readonly FunctionDeclaration[],
+  ) => readonly FunctionDeclaration[],
+): Generator<ClashGroup> {
+  for (const [name, declared] of named) {
+    for (const [index, item] of declared.entries()) {
+      const others = external(item, declared);
+      yield {
+        name,
+        span: item.name.span,
+        pairs: [...declared.slice(0, index), ...others].map((other) => [item, other] as const),
+        all: [...declared, ...others],
+      };
     }
   }
-  return groups;
 }
 
 function externalOverloads(
