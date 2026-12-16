@@ -56,7 +56,6 @@ import {
   fixTowardIn,
   fixVariable,
   guidedThrough,
-  type Policy,
 } from './system/fixing.ts';
 import { ConstraintSystem } from './system/index.ts';
 import { openIn, type SystemReading, tentativeOf } from './system-reading.ts';
@@ -279,9 +278,9 @@ export class Inference {
 
   /**
    * How each variable of `calls`' inferences settles, as the call it stands for settles its
-   * parameter; none for any other.
+   * parameter; any other freely.
    */
-  static settlingsOf(calls: readonly InferringCall[]): Policy {
+  static settlingsOf(calls: readonly InferringCall[]): SettlingOf {
     const settlings = new Map<OpenKey, Settling>();
     for (const { inference, settling } of calls) {
       const forVariables = inference.#variables.settlingFor(settling);
@@ -289,7 +288,7 @@ export class Inference {
         settlings.set(variable, forVariables);
       }
     }
-    return (variable) => settlings.get(variable);
+    return (variable) => settlings.get(variable) ?? settlesFreely;
   }
 
   /**
@@ -327,11 +326,11 @@ export class Inference {
   }
 
   /**
-   * Fixes what the placeholders `waiting`, open, wait on, as `policy` settles it (system/fixing.ts
+   * Fixes what the placeholders `waiting`, open, wait on, as `settlingOf` says (system/fixing.ts
    * `fixTowardIn`).
    */
-  fixToward(waiting: readonly Type[], policy: Policy): boolean {
-    return fixTowardIn(this.#system.fixing, waiting, policy);
+  fixToward(waiting: readonly Type[], settlingOf: SettlingOf): boolean {
+    return fixTowardIn(this.#system.fixing, waiting, settlingOf);
   }
 
   /** Lets the variable `open` is, a placeholder (i2-scope.md §3), stand where `admits` says. */
@@ -353,11 +352,11 @@ export class Inference {
   }
 
   /**
-   * Fixes what only a default decides of `types`, open, to it, as `policy` settles it
+   * Fixes what only a default decides of `types`, open, to it, as `settlingOf` says
    * (system/fixing.ts `fixDefaultsIn`).
    */
-  fixDefaults(types: readonly Type[], policy: Policy): boolean {
-    return fixDefaultsIn(this.#system.fixing, types, policy);
+  fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
+    return fixDefaultsIn(this.#system.fixing, types, settlingOf);
   }
 
   /**
@@ -371,12 +370,12 @@ export class Inference {
   }
 
   /**
-   * Settles and fixes each variable `type`, open, mentions, as `policy` says (settling/settle.ts),
-   * at `site` if given; one it has no settling for stands for itself.
+   * Settles and fixes each variable `type`, open, mentions, as `settlingOf` says
+   * (settling/settle.ts), at `site` if given; one another system settles stands for itself.
    */
-  fixIn(type: Type, policy: Policy, at: FixingAt = {}): void {
+  fixIn(type: Type, settlingOf: SettlingOf, at: FixingAt = {}): void {
     for (const variable of openIn(type, this.#system.reading)) {
-      fixVariable(this.#system.fixing, variable, policy, at);
+      fixVariable(this.#system.fixing, variable, settlingOf, at);
     }
   }
 

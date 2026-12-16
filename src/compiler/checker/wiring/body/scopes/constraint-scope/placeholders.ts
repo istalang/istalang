@@ -9,7 +9,7 @@
 import type { PostponedMember } from '../../../../contexts/body/scopes.ts';
 import { expectedFunction } from '../../../../types/fitting/expected.ts';
 import type { Inference } from '../../../../types/inference/infer.ts';
-import type { Policy } from '../../../../types/inference/system/fixing.ts';
+import type { SettlingOf } from '../../../../types/inference/settling/settle.ts';
 import { expectationIn, fixedIn, waitsOn } from '../../../../types/inference/system-reading.ts';
 import { mentionsAnyOf, openKeysIn } from '../../../../types/parts/type-parts.ts';
 import type { Type } from '../../../../types/type/index.ts';
@@ -20,8 +20,8 @@ import { waitedOnBy } from './waited-on.ts';
 export interface PlaceholderScope {
   /** The scope's system, which the placeholders' inferences live in. */
   readonly root: () => Inference | undefined;
-  /** How the scope settles its own variables; none for those another system settles. */
-  readonly policy: () => Policy;
+  /** How the scope settles its variables; its system never fixes one another settles. */
+  readonly settlingOf: () => SettlingOf;
 }
 
 export class ScopePlaceholders {
@@ -101,7 +101,7 @@ export class ScopePlaceholders {
       ready === undefined &&
       this.#scope.root()?.fixToward(
         waiting.map(({ type }) => type),
-        this.#scope.policy(),
+        this.#scope.settlingOf(),
       ) === true;
     return fixed ? waiting.find(isReady) : ready;
   }
@@ -113,7 +113,7 @@ export class ScopePlaceholders {
     const expectation = this.#expectationOf(member);
     const waited = waitedOnBy(expectation);
     if (root !== undefined && waited !== undefined) {
-      root.fixIn(waited, this.#scope.policy());
+      root.fixIn(waited, this.#scope.settlingOf());
     }
     const expected =
       expectation === undefined || root === undefined

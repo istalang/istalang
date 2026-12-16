@@ -153,6 +153,7 @@ export class ConstraintSystem {
       this.adopt(copying);
       if (lent) {
         this.#lender = copying;
+        this.#variables.borrowAll();
         copying.#store.lend();
       }
     }
@@ -360,6 +361,7 @@ export class ConstraintSystem {
       fallbackOf: (variable) => this.#notes.fallbackOf(variable),
       refusedOf: (variable) => this.#notes.refusedUses.get(variable) ?? [],
       variables: () => this.#variables.keys(),
+      standsForItself: (variable) => this.#variables.standsForItself(variable),
     };
   }
 
