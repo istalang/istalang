@@ -25,7 +25,7 @@ import type { NamedType } from '../../../syntax/types/index.ts';
 import type { Parser } from '../../parser.ts';
 
 /** How messages name an implicit mark parameter (the banner). */
-export const implicitMarkName = 'async';
+const implicitMarkName = 'async';
 
 /** What decides whether a function's head takes an implicit mark, as the parser read it. */
 export interface MarkedHead {
