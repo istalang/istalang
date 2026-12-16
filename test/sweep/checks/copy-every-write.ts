@@ -12,12 +12,10 @@ import type { ProgramSubject } from '../../golden/subjects.ts';
 import { type Check, compiledOf, observedOf } from '../swept.ts';
 
 async function copiesAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const copying = await observeCompiled(
-    compiledOf(subject).definition,
-    subject,
-    {},
-    { holderTestMode: { copiesEveryWrite: true } },
-  );
+  const { definition, start } = compiledOf(subject);
+  const copying = await observeCompiled(definition, subject, start, {
+    holderTestMode: { copiesEveryWrite: true },
+  });
   expect(copying).toEqual(await observedOf(subject));
   return 1;
 }

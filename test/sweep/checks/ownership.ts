@@ -10,16 +10,13 @@ import { expect } from 'vitest';
 import { readDefinition } from '../../../src/definition/definition.ts';
 import { brokenMutants } from '../../../src/definition/validation/ownership.test-kit.ts';
 import { ownershipIssues } from '../../../src/definition/validation/ownership.ts';
-import type { ProgramSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, encodedOf } from '../swept.ts';
+import { encodedDefinitionOf } from '../../golden/pipeline/index.ts';
+import { definitionCheck } from '../swept.ts';
 
-function mutantsRefused(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  expect(() => readDefinition(encodedOf(subject).bytes)).not.toThrow();
-  const { definition } = compiledOf(subject);
+export const ownership = definitionCheck((definition) => {
+  expect(() => readDefinition(encodedDefinitionOf(definition).bytes)).not.toThrow();
   const mutants = brokenMutants(definition);
   const passed = mutants.filter(({ code }) => ownershipIssues(code, definition.types).length === 0);
   expect(passed.map(({ breakage, code }) => `${breakage}: ${code.name}`)).toEqual([]);
   return mutants.length + 1;
-}
-
-export const ownership: Check = { holds: { stating: mutantsRefused, example: mutantsRefused } };
+});

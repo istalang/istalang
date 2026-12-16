@@ -12,7 +12,7 @@
 
 import { expect } from 'vitest';
 import { checkProgram } from '../../../src/compiler/checker/check.ts';
-import { mainOf, suitesOf } from '../../../src/compiler/compile.ts';
+import { suitesOf } from '../../../src/compiler/compile.ts';
 import { lower, lowerTests } from '../../../src/compiler/lowering/lower.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
@@ -20,23 +20,30 @@ import { validationIssues } from '../../../src/definition/validation/index.ts';
 import { outcomesOf, reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
 import { observeCompiled } from '../../golden/pipeline/index.ts';
 import type { ProgramSubject, SuiteSubject } from '../../golden/subjects.ts';
-import { type Check, compiledOf, observedOf, suiteCompiledOf } from '../swept.ts';
+import {
+  type Check,
+  compiledOf,
+  observedOf,
+  oncePerDefinition,
+  type Relowering,
+  reloweredOf,
+  suiteCompiledOf,
+} from '../swept.ts';
 
 /** Holds that `definition` is verified and optimized already. */
-function settledAndValid(definition: Definition): number {
+const settledAndValid = oncePerDefinition((definition) => {
   expect(validationIssues(definition)).toEqual([]);
   expect(optimize(definition)).toEqual(definition);
   return definition.functions.length;
-}
+});
+
+/** A program lowered and left unoptimized. */
+const unoptimizing: Relowering = (checker, main) => lower(checker, main);
 
 async function programAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { program, entry, definition } = compiledOf(subject);
-  const main = mainOf(program, entry);
-  if (main === undefined) {
-    throw new Error(`${subject.name} has no main.`);
-  }
-  const unoptimized = lower(checkProgram(program), main);
-  expect(await observeCompiled(unoptimized, subject)).toEqual(await observedOf(subject));
+  const { definition, start } = compiledOf(subject);
+  const unoptimized = reloweredOf(subject, unoptimizing);
+  expect(await observeCompiled(unoptimized, subject, start)).toEqual(await observedOf(subject));
   return settledAndValid(definition);
 }
 

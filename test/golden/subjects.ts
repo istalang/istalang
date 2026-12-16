@@ -29,10 +29,13 @@ import { isError } from '../../src/foundation/diagnostics/diagnostic.ts';
 import { isTestModulePath } from '../../src/foundation/language/well-known/testing.ts';
 import { loadProject } from '../../src/project/project.ts';
 import { combinedPrograms } from '../conformance/combinations/programs.ts';
+import { type Batch, batchOf } from '../conformance/harness/batch.ts';
 import {
   conformanceDirectory,
   conformanceFiles,
-  runPrograms,
+  conformanceModules,
+  moduleKeyOf,
+  runProgramOf,
   type StatedEnding,
 } from '../conformance/harness/tree.ts';
 import { formBuilder, sampleForms } from '../form-builder.ts';
@@ -45,6 +48,18 @@ export interface ProgramSubject extends ProgramRun {
   readonly name: string;
   /** How its run must end, as its source states it; none for a source stating nothing. */
   readonly stated?: StatedEnding;
+  /** The batch it compiles in beside others; compiled alone without one. */
+  readonly batched?: Batched;
+}
+
+/** A program's place in a batch (../conformance/harness/batch.ts): the batch, and its case's key. */
+export interface Batched {
+  /** What tells the batch apart from others, such as its chapter. */
+  readonly name: string;
+  readonly batch: Batch;
+  readonly key: string;
+  /** The key of every case of the batch, its own among them. */
+  readonly cases: readonly string[];
 }
 
 export interface SuiteSubject {
@@ -76,15 +91,32 @@ const stdlib = `${root}src/stdlib/`;
 /** A spec example declaring the `main` a host starts. */
 const declaresMain = /^(?:live async )?fn main\(/mu;
 
+/** The tree's whole programs, a chapter's compiled as one batch, as the tree's runner does. */
 function conformanceSubjects(): ProgramSubject[] {
-  return runPrograms.map(({ name, text, stated }) => ({
-    kind: 'program',
-    name,
-    directory: conformanceDirectory,
-    path: name,
-    text,
-    stated,
-  }));
+  const byChapter = Map.groupBy(
+    conformanceFiles.filter(({ kind }) => kind === 'whole'),
+    ({ chapter }) => chapter,
+  );
+  return [...byChapter].flatMap(([chapter, files]) => {
+    const cases = files.map(({ name }) => moduleKeyOf(name));
+    const batch = batchOf(conformanceModules, cases);
+    return files.flatMap((file) => {
+      const run = runProgramOf(file);
+      return run === undefined
+        ? []
+        : [
+            {
+              kind: 'program' as const,
+              name: file.name,
+              directory: conformanceDirectory,
+              path: file.name,
+              text: file.text,
+              stated: run.stated,
+              batched: { name: chapter, batch, key: moduleKeyOf(file.name), cases },
+            },
+          ];
+    });
+  });
 }
 
 function specExampleSubjects(): ProgramSubject[] {
