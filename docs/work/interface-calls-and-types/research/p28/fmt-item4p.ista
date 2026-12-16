@@ -1,7 +1,0 @@
-fn f(n: Int) -> Int:
-  const x = [n, n].map {
-    match it:
-      case 1: 10
-      case _: 20
-  }
-  x[0]

@@ -1,4 +1,0 @@
-fn mk() -> fn(fn() -> Int) -> Int: fn(f): f()
-fn main():
-  const g = mk() { 2 }
-  const h = mk { 1 } { 2 }

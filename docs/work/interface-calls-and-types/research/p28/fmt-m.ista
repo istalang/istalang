@@ -1,5 +1,0 @@
-fn badges(n: Int) -> Array<String>: [
-  "Leave"
-  match n:
-    case _: "d"
-]
