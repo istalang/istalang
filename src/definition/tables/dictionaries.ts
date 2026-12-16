@@ -24,7 +24,11 @@ import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { unionBranches } from '../formats/avro/branches.ts';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId, type FunctionId, functionId, indexSchema, typeId } from '../table-ids.ts';
-import { type InstanceReference, instanceReference } from './instance-reference.ts';
+import {
+  type InstanceReference,
+  instanceReference,
+  namedInstanceReference,
+} from './instance-reference.ts';
 import { placement } from './placement.ts';
 import { typeReference } from './types.ts';
 
@@ -99,16 +103,23 @@ export function isSlot<Fixed>(operand: Fixed | SlotRead): operand is SlotRead {
 }
 
 /**
- * The instance a call or a closure names: one the tables could name, the running one (`own`, a
- * shared entry calling itself as each of its instances), or a slot's where the instances of the
- * running entry name different ones.
+ * The instance a call names: one the tables could name, the running one (`own`, a shared entry
+ * calling itself as each of its instances), or a slot's where the instances of the running entry
+ * name different ones.
  */
-export const instanceOperand = orSlot(
-  z.discriminatedUnion('kind', [
-    ...instanceReference.options,
-    z.strictObject({ kind: z.literal('own') }),
-  ]),
-);
+export const instanceOperand = instanceOperandOf(instanceReference);
+
+/** The instance a closure is made of, as a call names one, but named, not called (../references.ts). */
+export const namedInstanceOperand = instanceOperandOf(namedInstanceReference);
+
+function instanceOperandOf(reference: typeof instanceReference | typeof namedInstanceReference) {
+  return orSlot(
+    z.discriminatedUnion('kind', [
+      ...reference.options,
+      z.strictObject({ kind: z.literal('own') }),
+    ]),
+  );
+}
 
 export type InstanceOperand = z.output<typeof instanceOperand>;
 

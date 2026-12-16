@@ -22,8 +22,12 @@ an activation it rides in serves for other starts (their jobs, spawns, timers): 
 - *Name positions*: `closure`'s instance, a closure value in a constant. These feed the
   address-taken set, never a call edge. `start.target` is neither (counted as named, every start's
   target would run at any value call).
-- Letting go of a function value runs its captures' disposers by runtime type: every type's
-  `dispose` is a root of every start.
+- Letting go of a function value runs its captures' disposers by runtime type, which nothing
+  static names where the value goes. Where a start's code holds a value that may carry a function
+  reaching a disposable (`reachesDisposable`, at any depth of its type's parts), every type a closure
+  is made capturing joins (read where each closure is made: a shared entry's frame or dictionaries).
+  Rooting every type's `dispose` in every start was rejected: the prelude's waits dispose by calling
+  what waits, so every start would call every value.
 - Dictionary items: a slot is read as a call or a name; the role comes from the reading instruction.
 - The per-instruction table (`operandsOf` / `instanceUse` / `SlotUse`) carries the role, so a new
   instruction declares it where it declares its operands. Table positions get the same role

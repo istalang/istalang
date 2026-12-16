@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../../../compiler/compile.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
-import { calledFromStarts } from './calls.ts';
+import { calledHostExterns } from './calls.ts';
 
 /** The host externs, by key, each of `starts` of `source` may call. */
 function callsOf(source: string, ...starts: string[]): Record<string, string[]> {
@@ -19,15 +19,7 @@ function callsOf(source: string, ...starts: string[]): Record<string, string[]> 
   }
   const { definition } = compilation;
   return Object.fromEntries(
-    definition.starts.map(({ key }) => [
-      key,
-      [...calledFromStarts(definition, [key])]
-        .flatMap((index) => {
-          const entry = definition.functions[index];
-          return entry?.kind === 'extern' && entry.host !== undefined ? [entry.key] : [];
-        })
-        .sort(),
-    ]),
+    definition.starts.map(({ key }) => [key, calledHostExterns(definition, key)]),
   );
 }
 

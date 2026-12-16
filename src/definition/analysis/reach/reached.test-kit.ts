@@ -1,7 +1,8 @@
 /**
  * What a Definition's starts reach: every function, type, constant and dictionary a path of
- * references leads to: what a program narrowed to those starts would ship. A function only named
- * as a value ships, as one called does; what a start may call is ./calls.ts's.
+ * references leads to, a function only named as a value too; what a start may call is ./calls.ts's.
+ * A test's oracle (the corpus sweep's `reachedOf`, the benchmarks' and folding's tests): no build
+ * reads it, as lowering narrows a build to its starts as it lowers them.
  *
  * References are found by walking each table's schema (./nodes.ts), so a reference a new
  * instruction or table field makes is followed as it is declared. An entry's `body` is not: it only
@@ -15,6 +16,7 @@ import { type Definition, start } from '../../tables/index.ts';
 import {
   entryAt,
   type Node,
+  nodesOf,
   partsOf,
   referencesOf,
   runOf,
@@ -50,8 +52,4 @@ function referencedBy(definition: Definition, node: Node): readonly Node[] {
       ? runOf(entryAt(definition, table, index))
       : entryAt(definition, table, index);
   return nodesOf(referencesOf(schemas[table], entry));
-}
-
-function nodesOf(references: ReturnType<typeof referencesOf>): readonly Node[] {
-  return references.map(({ node }) => node);
 }

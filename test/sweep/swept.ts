@@ -22,7 +22,7 @@ import { type Checker, checkProgram } from '../../src/compiler/checker/check.ts'
 import { compileTests, mainOf } from '../../src/compiler/compile.ts';
 import type { Program } from '../../src/compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
-import { reachedFromStarts } from '../../src/definition/analysis/reach/reached.ts';
+import { reachedFromStarts } from '../../src/definition/analysis/reach/reached.test-kit.ts';
 import type { EncodedDefinition } from '../../src/definition/definition.ts';
 import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';

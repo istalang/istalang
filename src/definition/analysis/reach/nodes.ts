@@ -1,6 +1,6 @@
 /**
- * A Definition's table entries as the nodes of the graphs its starts reach (./reached.ts) and may
- * call (./calls.ts) through: an entry by table and index, what it refers to found by its table's
+ * A Definition's table entries as the nodes of the graphs its starts may call (./calls.ts) and
+ * reach (./reached.test-kit.ts) through: an entry by table and index, what it refers to found by its table's
  * schema (../../references.ts), each reference saying whether it only names what a function value
  * runs, and a start found by key.
  */
@@ -58,7 +58,7 @@ export function entryAt<T extends Table>(
 
 /**
  * A function entry as a run reads it: without the `body`, which only `==` reads, naming its
- * family's entry of least key (./reached.ts).
+ * family's entry of least key (./reached.test-kit.ts).
  */
 export function runOf(entry: FunctionDefinition): Omit<FunctionDefinition, 'body'> {
   const { body: _, ...run } = entry;
@@ -89,6 +89,11 @@ export function referencesOf(
     node: `${tableOf[kind]}:${id}`,
     naming,
   }));
+}
+
+/** The entries `references` refer to, whatever their role. */
+export function nodesOf(references: readonly NodeReference[]): readonly Node[] {
+  return references.map(({ node }) => node);
 }
 
 const tableOf = {

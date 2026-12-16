@@ -18,6 +18,7 @@
  * value's leaves, lowered apart, so the module described holds none of it.
  */
 
+import { heldHostExterns } from '../../definition/analysis/reach/calls.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules, runtimeModule } from '../../foundation/language/well-known/index.ts';
@@ -32,7 +33,6 @@ import type { Lowering } from './context.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import {
   assembledInterface,
-  heldHostExterns,
   type InterfaceOutcome,
 } from './synthesized/boundary/program-interface/assemble.ts';
 import {
@@ -297,7 +297,7 @@ export function describeProgram(
               location: declarationLocation(lowering, anchor),
             },
       interfaceOf: (built) =>
-        assembledInterface(described, { ...built, definition: optimized, held, leaves }),
+        assembledInterface(described, { ...built, definition: optimized, leaves }),
     };
   };
   return {

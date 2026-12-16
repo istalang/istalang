@@ -16,7 +16,7 @@
 import { z } from 'zod';
 import { fieldIndex, register, variantIndex } from '../operands.ts';
 import { constantId } from '../table-ids.ts';
-import { instanceOperand, orSlot, slotRead } from '../tables/dictionaries.ts';
+import { namedInstanceOperand, orSlot, slotRead } from '../tables/dictionaries.ts';
 import { placement } from '../tables/placement.ts';
 import { defineInstruction } from './define-instruction.ts';
 import { primitiveOp } from './primitive-ops.ts';
@@ -120,10 +120,10 @@ const appendEntry = defineInstruction('appendEntry', {
   value: register,
 });
 
-/** A closure of `instance` carrying `captures` (§6.4). */
+/** A closure of `instance` carrying `captures` (§6.4), which names its instance and calls nothing. */
 const closure = defineInstruction('closure', {
   dst: register,
-  instance: instanceOperand,
+  instance: namedInstanceOperand,
   captures: z.array(register),
 });
 

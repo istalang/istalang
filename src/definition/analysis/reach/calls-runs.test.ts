@@ -10,7 +10,6 @@ import fc from 'fast-check';
 import { expect, it } from 'vitest';
 import { runtimeImport } from '../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../compiler/compile.test-kit.ts';
-import { heldHostExterns } from '../../../compiler/lowering/synthesized/boundary/program-interface/assemble.ts';
 import { lines } from '../../../compiler/parser/parse.test-kit.ts';
 import type { HostExterns } from '../../../runtime/host/boundary/host-natives.ts';
 import { testRuntime } from '../../../runtime/runtime.test-kit.ts';
@@ -92,7 +91,6 @@ it('lists every host extern an activation calls under the start it calls', async
       async (calling, starts, order) => {
         const encoded = compiledEncoded(programOf(calling, starts));
         const { definition } = encoded;
-        const held = heldHostExterns(definition);
         let current: string[] = [];
         const noting = (key: string) => (x: bigint) => {
           current.push(key);
@@ -110,7 +108,7 @@ it('lists every host extern an activation calls under the start it calls', async
           await program.activate('context', {
             call: { id: String(at), start: key, arguments: [], create: true },
           });
-          const listed = calledHostExterns(definition, key, held);
+          const listed = calledHostExterns(definition, key);
           expect(current.filter((called) => !listed.includes(called))).toEqual([]);
         }
       },
