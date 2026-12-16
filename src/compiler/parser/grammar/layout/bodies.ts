@@ -3,7 +3,9 @@
  * one (§2.3).
  *
  * A body after `:` is either one item on the same line, or a block indented deeper than the line
- * the construct starts on. A `;` right after a one-line body is an error (§10.1): a Python reader
+ * the construct starts on. Inside a list a line break after `:` is otherwise read past (§2.1), so
+ * there the next line opens a block only when it stands deeper; else the body is one line, as the
+ * cursor reads it. A `;` right after a one-line body is an error (§10.1): a Python reader
  * would think `if x: a; b` puts both statements in the body.
  *
  * A function's body is entered as a segment of its own (syntax/tree/positions.ts) after the `:` and
@@ -148,17 +150,14 @@ function parseBodyOf<Item extends SyntaxNode, Extra>(
   const alone = (parse: () => Items<Item>) =>
     read(() => ({ items: parse(), headedSegments: false }));
   const next = cursor.lineStart;
-  if (next !== undefined) {
-    const column = parser.columnOf(next);
-    if (column <= above || cursor.closesAny(next.kind)) {
-      return { value: alone(() => emptyBody(parser)), doc: undefined };
-    }
-    return cursor.inBlock(column, () => {
+  const below = next ?? (cursor.startsLineInList() ? cursor.token : undefined);
+  if (below !== undefined && parser.columnOf(below) > above && !cursor.closesAny(below.kind)) {
+    return cursor.inBlock(parser.columnOf(below), () => {
       const doc = isDocumented ? parseDocstring(parser) : undefined;
       return { value: read(() => parseLines(parser, rules)), doc };
     });
   }
-  if (cursor.at(';') || atRegionEnd(parser)) {
+  if (next !== undefined || cursor.at(';') || atRegionEnd(parser)) {
     return { value: alone(() => emptyBody(parser)), doc: undefined };
   }
   const value = alone(() => cursor.onOneLine(() => parseAnnotatedItems(parser, rules)));

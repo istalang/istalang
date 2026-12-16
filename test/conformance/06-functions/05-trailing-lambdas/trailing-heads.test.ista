@@ -1,0 +1,58 @@
+# A trailing lambda follows any postfix value operand on its line (§6.5), each form alike: a struct
+# literal, an index, a parenthesized expression, a tuple element, an unwrap and a `?` call the value
+# they give, as a call's `()` before the lambda would.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Box { n: Int }
+fn op_call(self: Box, f: fn() -> Int) -> Int: self.n + f()
+
+struct Folder { n: Int }
+fn op_call(self: Folder, f: fn(Int) -> Int) -> Int: f(self.n)
+
+fn add(n: Int) -> Int: n + 10
+fn boxed() -> Result<Box, String>: Ok(Box{n: 5})
+
+fn blocks(maybe: Box?) -> Result<Array<Int>, String>:
+  const boxes = [Box{n: 1}]
+  const pair = (Box{n: 2}, 0)
+  Ok([
+    Box{n: 1} { 2 },
+    boxes[0] { 3 },
+    (Box{n: 1}) { 4 },
+    pair.0 { 5 },
+    maybe! { 6 },
+    #~^ 5411 `maybe!`
+    boxed()? { 7 },
+  ])
+
+fn otherForms() -> Array<Int>: [Box{n: 1} add(1), Folder{n: 4} fn(n): n * 2]
+
+trait Component<E>:
+  fn draw(self: Self) -> Array<E>
+struct Stat { value: Int }
+fn draw(self: Stat) -> Array<Int>: [self.value]
+struct Card<E> { title: String, children: Array<any(Component<E>)> }
+fn draw<E>(self: Card<E>) -> Array<E>: self.children.flatMap(fn c: c.draw())
+struct Panel { title: String }
+fn op_call<E>(self: Panel, children: fn() -> Array<any(Component<E>)>) -> Card<E>:
+  Card{title: self.title, children: children()}
+
+fn tree() -> Array<Int>:
+  const card: Card<Int> = Panel{title: "Leave"} {[
+    Stat{value: 1},
+    Stat{value: 2},
+  ]}
+  card.draw()
+
+fn parenthesized() -> Int:
+  const twice = fn(f: fn() -> Int) -> Int: f() * 2
+  (twice) { 21 }
+
+@Suite{"trailing heads"}
+fn suite() -> Array<Test>: [
+  test("each postfix head takes a block", fn(): assertEq(blocks(Box{n: 1}), Ok([3, 4, 5, 7, 7, 12]))),
+  test("a struct literal takes the short and declared forms", fn(): assertEq(otherForms(), [12, 8])),
+  test("a parenthesized function value takes a block", fn(): assertEq(parenthesized(), 42)),
+  test("a generic op_call builds a tree from its block", fn(): assertEq(tree(), [1, 2])),
+]

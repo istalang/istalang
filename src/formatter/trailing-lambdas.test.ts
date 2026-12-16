@@ -25,15 +25,26 @@ describe('a trailing lambda', () => {
     '_ = g { a } { b }',
     'retry { a(); b() }',
     'if xs.some { it > 0 }: go()',
+    '_ = Panel{title: "x"} { save(order) }',
+    '_ = Box{n: 1} save(order)',
+    '_ = Folder{n: 1} fn n: n * 2',
   ])('prints %s as written', (line) => {
     expect(formatText(inF(line))).toBe(inF(line));
   });
 
-  it("leaves out a call's empty `()` before a block", () => {
-    expect(formatText(inF('retry() { save(order) }'))).toBe(inF('retry { save(order) }'));
+  it.each([
+    ['retry() { save(order) }', 'retry { save(order) }'],
+    ['_ = Box{n: 1}() { a }', '_ = Box{n: 1} { a }'],
+    ['_ = arr[0]() { a }', '_ = arr[0] { a }'],
+    ['_ = (g { a })() { b }', '_ = (g { a }) { b }'],
+    ['_ = pair.0() { a }', '_ = pair.0 { a }'],
+    ['_ = opt!() { a }', '_ = opt! { a }'],
+  ])('leaves out the empty `()` of %s before a block', (written, printed) => {
+    expect(formatText(inF(written))).toBe(inF(printed));
+    expect(formatText(inF(printed))).toBe(inF(printed));
   });
 
-  it.each(['_ = f()() { a }', '_ = f?.() { a }', '_ = arr[0]() { a }', '_ = (g { a })() { b }'])(
+  it.each(['_ = f()() { a }', '_ = f?.() { a }', '_ = Box() { a }'])(
     'keeps the `()` of %s, which reads otherwise without it',
     (line) => {
       expect(formatText(inF(line))).toBe(inF(line));

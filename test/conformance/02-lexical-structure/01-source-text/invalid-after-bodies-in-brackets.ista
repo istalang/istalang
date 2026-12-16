@@ -1,0 +1,24 @@
+# Inside brackets an indented block after a header's `:` ends its item, as one ends a statement
+# outside them: an operator or a postfix on the line the block ends at continues nothing, and is
+# reported (spec §2.1).
+
+enum Status { Waiting, Done }
+
+fn operatorAfterIf(n: Int) -> Unit:
+  _ = [
+    if n > 0:
+        1
+      else:
+        2
+      == 2
+      #~^ 2001 `==`
+  ]
+
+fn memberAfterMatch(status: Status) -> Unit:
+  _ = [
+    match status:
+      case Waiting: "waiting"
+      case Done: "done"
+    .length
+    #~^ 2001 `.`
+  ]

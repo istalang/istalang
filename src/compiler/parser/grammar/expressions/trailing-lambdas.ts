@@ -4,8 +4,9 @@
  * means; whether the function takes one is the checker's to say.
  *
  * - Each form follows a head that may take one (`canTakeTrailing`): a camelCase name or member, its
- *   type arguments, or a call, whose result a second one calls (`g { a } { b }`). Only on the
- *   head's line (`onOperandLine`), so an item on the next line of a list stays its own.
+ *   type arguments, or any postfix value operand, a call's result a second one calls
+ *   (`g { a } { b }`), a struct literal's its `op_call` (`Panel{…} { … }`). Only on the head's line
+ *   (`onOperandLine`), so an item on the next line of a list stays its own.
  * - `{`, the block form, at the postfix level: after a PascalCase name or path it is a struct
  *   literal instead (§5.2), so the last segment's case decides. Its braces are the lambda's, so a
  *   one-line block needs no `;`.
@@ -24,7 +25,11 @@
 import { casedAsType } from '../../../../foundation/language/names/naming.ts';
 import { qualifiedPath } from '../../../syntax/expressions/access/index.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
-import { canTakeTrailing, isCamelHead } from '../../../syntax/expressions/calls/readings.ts';
+import {
+  canTakeTrailing,
+  isCamelHead,
+  joinsTrailing,
+} from '../../../syntax/expressions/calls/readings.ts';
 import {
   type BlockLambda,
   blockLambda,
@@ -110,7 +115,7 @@ export function startsDeclaredTrailing(parser: Parser): boolean {
 /** `left` given `lambda` as its trailing lambda: its own where it is a call taking none yet. */
 function withTrailing(parser: Parser, left: Expression, lambda: Lambda): Call {
   const span = parser.spanFrom(parser.startOf(left));
-  return left.kind === 'Call' && left.trailing === undefined
+  return joinsTrailing(left)
     ? { ...left, span, trailing: lambda }
     : { kind: 'Call', span, callee: left, isOptional: false, arguments: [], trailing: lambda };
 }

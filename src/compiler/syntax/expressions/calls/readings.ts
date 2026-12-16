@@ -86,9 +86,31 @@ export function isCamelHead(expression: SyntaxNode): boolean {
 }
 
 /**
- * Whether a trailing lambda may follow `expression` (§6.5): a camelCase head, or any call, which
- * one without a trailing lambda takes, and one with one calls the function it gives.
+ * The postfix value operands a trailing lambda may follow (§6.5) besides a camelCase head: each a
+ * complete value after which a `{` on its line had no other meaning. A PascalCase name or path is
+ * absent, since a `{` after it builds a struct (§5.2).
+ */
+const postfixHeads: ReadonlySet<SyntaxNode['kind']> = new Set<Expression['kind']>([
+  'Call',
+  'StructLiteral',
+  'NewStructLiteral',
+  'Index',
+  'Parenthesized',
+  'TupleElement',
+  'Unwrap',
+  'Propagate',
+]);
+
+/**
+ * Whether a trailing lambda may follow `node` (§6.5): a camelCase head, or any postfix value operand,
+ * a call included, which one without a trailing lambda takes, and one with one calls the function
+ * it gives.
  */
 export function canTakeTrailing(node: SyntaxNode): boolean {
-  return node.kind === 'Call' || isCamelHead(node);
+  return postfixHeads.has(node.kind) || isCamelHead(node);
+}
+
+/** Whether a trailing lambda written after `node` is its own: a call taking none yet (§6.5). */
+export function joinsTrailing(node: SyntaxNode): node is Call {
+  return node.kind === 'Call' && (node as Call).trailing === undefined;
 }
