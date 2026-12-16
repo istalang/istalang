@@ -59,6 +59,11 @@ function blocksSeeingMoreThanBefore({ program, modules }: CorpusProgram): readon
   };
   return modules.flatMap((module) => {
     const { tree } = programModule(program, module);
+    // A broken parse can start a block right where its header's binding ends (a missing `:`), so
+    // no offset lies between them; the rule is about blocks a header ends.
+    if (tree.diagnostics.length > 0) {
+      return [];
+    }
     return nodesUnder(tree, tree.root)
       .filter((node): node is Block => node.kind === 'Block' && node.span.from < node.span.to)
       .filter((block) => seesMore(module, block))
