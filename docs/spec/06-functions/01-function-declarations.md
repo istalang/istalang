@@ -1,10 +1,10 @@
 ---
-description: function heads, bodies and results, async functions, parameter immutability, parameter patterns, arguments, defaults, named and rest parameters; read before changing calls or parameters
+description: function heads, bodies and results, async functions, parameter immutability, parameter patterns, arguments, defaults, named and rest parameters, the `__caller` parameter and callers' keys; read before changing calls or parameters
 owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-15
+last_updated: 2026-12-17
 tags: [language, spec]
 ---
 
@@ -77,3 +77,15 @@ log(level: "info", parts: more)
 - **Order.** Arguments are evaluated in the order they are written; the call then starts, computing each default left out, in parameter order, so a default sees the parameters before it however they were given. A call made later, inside a lambda such as a trailing one or a spawned function (§6.5, §17.1), therefore reads its arguments and computes its defaults when it runs. A default that, while it computes, calls its own function or builds its own struct leaving a parameter or field to its default computes that default again before it ends: `retries: Int = Order{id: "x"}.retries` and `fn f(x: Int = f())` are compile errors, whether or not a condition would stop it. Only the calls a default makes itself count, never one inside a lambda it writes, called there or not.
 - **Rest parameters** are sugar for an array. Written `...name: Array<T>`, it is the last parameter, or the last before a function-typed one (§6.5), and comes after any parameters with defaults; it collects the remaining positional arguments. `...xs` at a call spreads anything iterable into them, as in an array literal (§3.1), mixed freely with single arguments; a spread anywhere else is a compile error. Named, the rest parameter takes a whole array: `log(level: "info", parts: more)`. An extern function's rest parameter reaches its host as an array (§17.4). A rest parameter may instead be a pack, `...args: A`, which collects the arguments into a tuple and is always last (§8.1).
 - **Function values.** Names and defaults aren't part of a function's type (§6.4), so a function value's call gives every argument by position, with no spread but a pack's (§8.1): `f(...args)` for `args: A`, as `logged` does.
+- **The caller.** A module's function, a static or a method whose body reads `__caller`, itself or in a lambda or a local function inside it, takes it as a parameter after its others: `__caller: Caller? = none`, written by the compiler, never in the head. A call passes the key of the function it is written in, a `Caller` (§19.1), where it knows its target takes one: a direct call of the function, method or static, and a constrained call as each instantiation resolves it (§8.2). Every other call passes nothing, so the callee reads `none`: a call through a function value or a lambda, or on an `any` value, a host's start, and a call the runtime makes, as a native calling a closure or `dispose` (§16). A lambda or a local function takes no `__caller` of its own (§6.4): one it reads is its function's. Only a name gives it, `who(__caller: k)`, which is how a function hands its own caller on: `fn useCounter() -> Int: useState(0, __caller: __caller)`. A position never reaches it, and its own function's defaults never see it, being the last. No code may declare `__caller` (4028), and reading it outside a module's function, as in a constant or a field's default, is a compile error (4029).
+- **Callers' keys.** A key stands for its function across builds, never for where it is written: a function, static or method is keyed by its module's canonical name, its own and its parameters' types, so an edit elsewhere, a reformat or an overload added beside it leaves it alone, and renaming it or changing what it takes gives a new key. A lambda or a local function is keyed from the function holding it, by its type where no other one directly inside that function has the same type, else by its type and its code, as written but for spacing and comments, where none has both the same; one with neither apart has no key, nor has any inside it, and a call from it to a function taking `__caller` passes nothing, warned (5190). So adding a lambda of the same type beside one moves it from its type's key to its code's. A top-level constant's initializer and a field's default call as their declarations. One call written once is one caller whatever runs it: each instantiation of a generic function, each pass of a field loop.
+
+```ista
+fn traced(message: String) -> String: message + " from " + (__caller?.toString() ?? "no caller")
+fn counter() -> String: traced("count")   # counter's key, at every call
+fn badge() -> String: traced("badge")     # badge's, another key
+
+fn viaValue() -> String:
+  const t = traced
+  t("value")                              # through a value: "value from no caller"
+```

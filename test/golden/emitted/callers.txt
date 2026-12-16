@@ -1,0 +1,247 @@
+// /pkg/main.apply
+function «/pkg/main.apply»(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2;
+    r2 = callValue1(r0, r1);
+    return r2;
+}
+
+// /pkg/main.area
+function «/pkg/main.area»(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4;
+  try {
+    r1 = "/pkg/main.area(/pkg/main.Rect) argument 1";
+    r2 = «/std/json._fromJson<#/pkg/main.Rect<>>»(r0, r1);
+    r3 = «/std/json._hostInput<_>»(r2);
+    r4 = «/pkg/main.area»(r3);
+    letGo(r2, r3); return r4;
+  } catch (error) { unwound(error, r2, r3); throw error; }
+}
+
+// /pkg/main.area
+function «/pkg/main.area»(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4;
+  try {
+    r1 = "/pkg/main.area(/pkg/main.Square) argument 1";
+    r2 = «/std/json._fromJson<#/pkg/main.Square<>>»(r0, r1);
+    r3 = «/std/json._hostInput<_>»(r2);
+    r4 = «/pkg/main.area»(r3);
+    letGo(r2, r3); return r4;
+  } catch (error) { unwound(error, r2, r3); throw error; }
+}
+
+// /pkg/main.area
+function «/pkg/main.area»(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3;
+    r1 = r0.fields[0];
+    r2 = r0.fields[0];
+    r3 = r1 * r2;
+    return r3;
+}
+
+// /pkg/main.area
+function «/pkg/main.area»(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3;
+    r1 = r0.fields[1];
+    r2 = r0.fields[0];
+    r3 = r1 * r2;
+    return r3;
+}
+
+// /pkg/main.boxed
+function «/pkg/main.boxed»(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+    r1 = «any{/pkg/main.Shape<>}.area»(r0);
+    return r1;
+}
+
+// /pkg/main.later<#/std/prelude.Live<>>
+function «/pkg/main.later<#/std/prelude.Live<>>»(frame) {
+  if (--fuel.left < 0) fuel.ranOut();
+  const cl = frame.closure;
+  let [r0, r1, r2] = frame.registers;
+  let pc = frame.parkedAt === undefined ? 0 : 3 + frame.parkedAt;
+  for (;;) switch (pc) {
+  case 0:
+    r1 = 1n;
+    r2 = r0 + r1;
+    if (frame.stopping) { return STOPPED; } return r2;
+  }
+}
+
+// /pkg/main.main
+function «/pkg/main.main»(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0;
+    r0 = start(«/pkg/main.main», [], undefined);
+    return r0;
+}
+
+// /pkg/main.main
+function «/pkg/main.main»(frame) {
+  if (--fuel.left < 0) fuel.ranOut();
+  const cl = frame.closure;
+  let [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40, r41] = frame.registers;
+  try {
+  let pc = frame.parkedAt === undefined ? 0 : 49 + frame.parkedAt;
+  for (;;) switch (pc) {
+  case 0:
+    r0 = closure(30, []);
+    r1 = closure(77, []);
+    r2 = 4n;
+    r3 = «/pkg/main.twice»(r2, undefined);
+    r4 = 4n;
+    r5 = 3n;
+    r6 = «/pkg/main.twice»(r4, r5);
+    r7 = 2n;
+    r8 = struct(1, [r7]);
+    r9 = «/pkg/main.Square.unit»();
+    r10 = array([r8, r9]); r8 = r9 = undefined;
+    r11 = «/pkg/main.total<_>»(r10, I[…]);
+    r12 = 2n;
+    r13 = 3n;
+    r14 = struct(0, [r13, r12]);
+    r15 = array([r14]); r14 = undefined;
+    r16 = «/pkg/main.total<_>»(r15, I[…]);
+    r17 = 1n;
+    r18 = «/pkg/main.apply»(r0, r17);
+    r0 = letGo(r0);
+    r19 = closure(70, []);
+    r20 = 5n;
+    r21 = «/pkg/main.apply»(r19, r20);
+    r22 = 6n;
+    r23 = 1n;
+    r24 = callValue2(r1, r22, r23);
+    r1 = letGo(r1);
+    r25 = 1n;
+    r26 = 2n;
+    r27 = struct(0, [r26, r25]);
+    r28 = variant(39, 0, [r27]); r27 = undefined;
+    r29 = «/pkg/main.boxed»(r28);
+    r30 = 7n;
+    r31 = start(«/pkg/main.later<#/std/prelude.Live<>>», [r30], undefined);
+    r32 = frame.execution;
+    r33 = «/std/prelude._wait<#/std/prelude.Live<>>»(r32);
+    r34 = «/std/prelude._caseInto<Int>»();
+    r35 = 0n;
+    r36 = «/std/prelude._caseResolver<Int, #/std/prelude.Live<>>»(r33, r35, r34);
+    r37 = «/std/prelude.onAwait<Int, #/std/prelude.Live<>>»(r31, r36);
+    r36 = letGo(r36);
+    r38 = «/std/prelude._parking<#/std/prelude.Live<>>»(r33);
+    if (frame.stopping) { pc = 47; continue; } frame.parkedAt = 42; frame.registers = [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40, r41]; return PARKED;
+  case 91:
+    r39 = frame.decision; frame.decision = undefined; if (r39 === STOP) { pc = 47; continue; }
+    r40 = «/std/prelude._caseTaken<Int>»(r34);
+    r33 = letGo(r33);
+    r41 = array([r3, r6, r11, r16, r18, r21, r24, r29, r40]);
+    if (frame.stopping) { letGo(r10, r15, r19, r28, r31, r41); return STOPPED; } letGo(r10, r15, r19, r28, r31); return r41;
+  case 47:
+    letGo(r10, r15, r19, r28, r31, r33);
+    return STOPPED;
+  }
+  } catch (error) { unwound(error, r0, r1, r8, r9, r10, r14, r15, r19, r28, r31, r33, r36); throw error; }
+}
+
+// /pkg/main.main.lambda@23:15
+function «/pkg/main.main.lambda@23:15»(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2;
+    r1 = 3n;
+    r2 = r0 + r1;
+    return r2;
+}
+
+// /pkg/main.main.lambda@31:11
+function «/pkg/main.main.lambda@31:11»(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+    r1 = «/pkg/main.twice»(r0, undefined);
+    return r1;
+}
+
+// /pkg/main.Square.unit
+function «/pkg/main.Square.unit»(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0, r1;
+    r0 = 1n;
+    r1 = struct(1, [r0]);
+    return r1;
+}
+
+// /pkg/main.Square.unit
+function «/pkg/main.Square.unit»(cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r0;
+    r0 = «/pkg/main.Square.unit»();
+    return r0;
+}
+
+// /pkg/main.total<_>
+function «/pkg/main.total<_>»(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1, r2, r3, r4, r5;
+  const d = D[cl.dictionary];
+  try {
+    r1 = closure(14, [], true, d[0].dictionary);
+    r2 = «/std/prelude.map<_, Int, Never>»(r0, r1, d[1]);
+    r3 = 0n;
+    r4 = closure(27, []);
+    r5 = «/std/prelude.reduce<Int, Int, Never>»(r2, r3, r4);
+    letGo(r1, r2, r4); return r5;
+  } catch (error) { unwound(error, r1, r2, r4); throw error; }
+}
+
+// /pkg/main.total<_>.lambda@16:57
+function «/pkg/main.total<_>.lambda@16:57»(r0, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r1;
+  const d = D[cl.dictionary];
+    r1 = callValue1(d[0], r0);
+    return r1;
+}
+
+// /pkg/main.total<_>.lambda@16:83
+function «/pkg/main.total<_>.lambda@16:83»(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2;
+    r2 = r0 + r1;
+    return r2;
+}
+
+// /pkg/main.twice
+function «/pkg/main.twice»(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4, r5, r6, r7, r8;
+  try {
+    r2 = "/pkg/main.twice(Int, Int) argument 1";
+    r3 = «/std/json.Int.fromJson»(r0, r2);
+    r4 = «/std/json._hostInput<Int>»(r3);
+    r5 = "/pkg/main.twice(Int, Int) argument 2";
+    r6 = «/std/json.Int.fromJson»(r1, r5);
+    r7 = «/std/json._hostInput<Int>»(r6);
+    r8 = «/pkg/main.twice»(r4, r7);
+    letGo(r3, r6); return r8;
+  } catch (error) { unwound(error, r3, r6); throw error; }
+}
+
+// /pkg/main.twice
+function «/pkg/main.twice»(r0, r1, cl) {
+  if (--fuel.left < 0) fuel.ranOut();
+  let r2, r3, r4;
+    b5: {
+      b4: {
+        if (r1 !== undefined) { break b4; }
+        r2 = 2n;
+        r3 = r2;
+        break b5;
+      }
+      r3 = r1;
+    }
+    r4 = r0 * r3;
+    return r4;
+}

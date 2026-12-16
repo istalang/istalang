@@ -1,0 +1,25 @@
+# Callers of every kind (§6.1), each calling `remember` once: their keys' spellings are held in
+# callers.txt beside this, so a change to how keys are spelled shows as its diff.
+
+fn remember() -> Caller?: __caller
+
+struct Box { n: Int, made: fn() -> Caller? = fn() -> Caller?: remember() }
+
+fn Box.build() -> Caller?: remember()
+fn size(self: Box) -> Caller?: remember()
+
+fn overloaded(n: Int) -> Caller?: remember()
+fn overloaded(s: String) -> Caller?: remember()
+
+fn generic<T>(_: T) -> Caller?: remember()
+
+const held = fn() -> Caller?: remember()
+
+fn lambdas() -> Array<Caller?>:
+  const byType = fn() -> Caller?: remember()
+  const first = fn(n: Int) -> Caller?: if n > 0: remember() else: none
+  const second = fn(n: Int) -> Caller?: if n < 0: remember() else: none
+  fn local(n: Int, s: String) -> Caller?:
+    const inner = fn() -> Caller?: remember()
+    inner()
+  [byType(), first(1), second(-1), local(1, "")]

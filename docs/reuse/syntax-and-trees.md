@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-16
+last_updated: 2026-12-17
 tags: [reuse, syntax, ast, scanner, parser, operators]
 ---
 
@@ -77,6 +77,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 - check whether an expression is a place or decompose it into `{ root, steps }` → `isPlace`, `placePath` (`src/compiler/syntax/expressions/access/places.ts`)
 - list valid `TypeBinder`s or declared `fn`s in a module → `typeParametersOf` (`src/compiler/syntax/declarations/binders.ts`), `declaredFunctions` (`src/compiler/syntax/declarations/functions.ts`)
 - read a head as written, the implicit mark parameter an unmarked `async fn` gets left out (printing a head, matching written type arguments, declaring names) → `writtenTypeParametersOf` (`src/compiler/syntax/declarations/binders.ts`), `writtenMarkOf`, and the implicit one itself → `implicitMarkOf` (`src/compiler/syntax/declarations/functions.ts`); never test `isImplicit` yourself
+- whether a parameter is the `__caller` the parser gives a function whose body reads it (§6.1), which `FunctionDeclaration.caller` holds apart from the written parameters → `isCallerParameter` (`src/compiler/syntax/declarations/functions.ts`); the checker's `parametersOf` holds it last, so read a call's parameters there, never from `FunctionDeclaration.parameters`
 - tell a name some text spells from one the parser supplied or found missing, both empty → `isWrittenName` (`src/compiler/syntax/tree/node.ts`)
 - find the trait a function is a requirement of → `requiringTrait` (`src/compiler/syntax/declarations/type-declarations.ts`)
 - check for a `self` method, never a variant constructor's field so named → `isMethod` (`src/compiler/syntax/declarations/function-roles.ts`); whether a function is a getter, `fn get name` (§5.2) → `FunctionDeclaration.isGetter`, and the words its head spells before its name, `fn` or `fn get`, for any printer → `functionWords` (`src/compiler/syntax/declarations/functions.ts`); a field default, or a struct declared with fields, shared or not → `hasDefault` (`src/compiler/syntax/declarations/fields.ts`), `isDeclaredStruct` (`src/compiler/syntax/declarations/structs.ts`); a shared struct is its own kind, `SharedStructDeclaration`, never a flag
