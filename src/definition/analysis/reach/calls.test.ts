@@ -132,7 +132,13 @@ ista fn both() -> String?: keyOf(two) ?? keyOf(one)
       'view',
       'both',
     );
-    expect(Object.values(calls)).toEqual([[], []]);
+    // Each function `keyOf` names is a start of its own, its calls under its own key (§17.3).
+    expect(calls).toEqual({
+      '/pkg/main.both()': [],
+      '/pkg/main.one(Int)': [record],
+      '/pkg/main.two(Int)': [],
+      '/pkg/main.view()': [],
+    });
   });
 
   it("counts a captured value's disposal, where a start lets go of the function holding it", () => {

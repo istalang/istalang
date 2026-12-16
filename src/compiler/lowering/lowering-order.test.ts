@@ -4,7 +4,8 @@
  * lowered first asked first. The program reaches what an order could show: an `any` type's variants
  * met in an order apart from their keys' and named by code before every one is met, closures of
  * one source function's instances, conversions of parts and functions made async met from several
- * sites, and the job server a `delegate` reaches.
+ * sites, the job server a `delegate` reaches, and the starts `runtime.keyOf` lists as the
+ * worklist runs, whose order in the starts table is by key.
  */
 
 import fc from 'fast-check';
@@ -27,7 +28,8 @@ const main = programRunning(
     'const named: Array<any(Named)> = [bySms(), Email{to: "a"}, byPost()]',
     'const maybes: Array<Int?> = widened([1, 2])',
     'const delegated = await runtime.delegate(fn() -> Int: 4)',
-    'if isEmail(named[1]) and made(1) == made([1]) and maybes.length() == 2:',
+    'const keys = [keyOfSame<String>(), runtime.keyOf(same<Bool>), keyOfSame<Int>()]',
+    'if isEmail(named[1]) and made(1) == made([1]) and maybes.length() == 2 and keys.length() == 3:',
     '  return delegated + (await later())',
     '0',
   ].join('\n'),
@@ -41,6 +43,8 @@ const main = programRunning(
   'fn name(self: Post) -> String: self.street',
   'fn made<T>(x: T) -> fn() -> Int: fn() -> Int: 1',
   'fn one() -> Int: 1',
+  'fn same<T>(x: T) -> T: x',
+  'fn keyOfSame<T>() -> String?: runtime.keyOf(same<T>)',
   'fn bySms() -> any(Named): Sms{number: "1"}',
   'fn byPost() -> any(Named): Post{street: "s"}',
   'fn isEmail(named: any(Named)) -> Bool:',

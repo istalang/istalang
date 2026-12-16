@@ -527,7 +527,12 @@
       // How each written construct resolves to a type: per-family folders and files beside the
       // resolver (the type algebra as written among them) and the checks every written item shares
       // (its literals, its words).
-      "src/compiler/checker/types/written=12"
+      "src/compiler/checker/types/written=12",
+      // A flow written as instructions: its writer and layout, one module per kind of what it writes
+      // (operations, exits, variables, life ends, its end), and the starts a call's writing lists
+      // (key-of-starts.ts, whose one caller is operations.ts), beside a folder per family of places,
+      // waits and field loops.
+      "src/compiler/lowering/flow=11"
     ],
     "max-exports-for": [
       // What a type's values reach at a grain, the relations two reaches allow, whether a type's
