@@ -39,12 +39,12 @@ import type { Span } from '../../../foundation/text/span.ts';
 import type { Token, TokenKind } from '../../syntax/tokens/index.ts';
 import {
   type BracketOpener,
-  bracketClosers,
   type Closer,
   type Opener,
   openers,
 } from '../../syntax/tokens/lexical/brackets.ts';
 import type { SlashGoals } from '../../syntax/tokens/slash-goals.ts';
+import { groupEnd, isPastEnd } from './groups.ts';
 import {
   angleListRegion,
   blockBracesRegion,
@@ -245,31 +245,16 @@ export class Cursor {
     this.#current.start = this.#index;
   }
 
-  /**
-   * Skips a whole bracket group, the cursor at its opener. Inside the group line breaks don't
-   * count, as in the group's own region, and skipping stops early at a closer of an enclosing
-   * region; a group no closer matches ends where its region would. It loops rather than
-   * recursing, so no depth of nesting can exhaust the stack.
-   */
+  /** Skips a whole bracket group, the cursor at its opener (groups.ts). */
   skipGroup(): void {
-    const pending: Region[] = [];
-    do {
-      const { kind } = this.#rawAt(this.#index);
-      const closer = bracketClosers.get(kind);
-      if (closer !== undefined) {
-        const own = bracketRegion(this.#index, closer, this.#unclosedEnd(this.#index));
-        pending.push(entered(own, pending.at(-1) ?? this.#current));
-      } else if (pending.some((group) => group.closer === kind)) {
-        pending.splice(pending.findLastIndex((group) => group.closer === kind));
-      } else if (kind === 'end' || this.closesAny(kind)) {
-        return;
-      }
-      this.#remainder = undefined;
-      this.#index += 1;
-      while (pending.length > 0 && this.#isPastEnd(this.#index, pending.at(-1))) {
-        pending.pop();
-      }
-    } while (pending.length > 0);
+    const reading = {
+      tokenAt: (index: number) => this.#rawAt(index),
+      unclosedEnd: (opener: number) => this.#unclosedEnd(opener),
+      closesAny: (kind: TokenKind) => this.closesAny(kind),
+      region: this.#current,
+    };
+    this.#index = groupEnd(reading, this.#index);
+    this.#remainder = undefined;
   }
 
   /** The closer that ends the current region, if any. */
@@ -420,8 +405,8 @@ export class Cursor {
   }
 
   /** Whether `index` is at or past where a bracket no closer matches ends the current region. */
-  #isPastEnd(index: number, region: Region | undefined = this.#current): boolean {
-    return region?.until !== undefined && this.#rawAt(index).span.start >= region.until;
+  #isPastEnd(index: number): boolean {
+    return isPastEnd(this.#rawAt(index), this.#current);
   }
 
   /**
