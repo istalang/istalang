@@ -1,0 +1,12 @@
+#@ spec: §6.5
+# A missing comma before a short form is reported as one (5642) whatever the program declares: a
+# struct literal that is no callable struct stands in a list beside a Panel whose `op_call` takes a
+# children block, as the tree-building list of §6.2 reads.
+
+struct Stat { label: String }
+struct Panel { title: String }
+fn op_call(self: Panel, children: fn() -> Int) -> Int: children()
+fn draw(x: Int) -> Int: x
+
+fn aStructLiteralMissingAComma(): _ = [Stat{label: "a"} draw(1)]
+#~^ 5642 `Stat{label: "a"}`

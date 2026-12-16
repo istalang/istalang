@@ -73,12 +73,18 @@ describe('the type before the braces', () => {
     expect(dumpClean('expression', text)).toBe(tree);
   });
 
-  it.each(['xs[0]{a: 1}', '1{a: 1}', '(Pair){a: 1}'])(
-    'leaves the braces after %s, which is no name and takes no trailing lambda (§3.3, §6.5)',
+  it('leaves the braces after 1{a: 1}, which is no name and takes no trailing lambda (§3.3, §6.5)', () => {
+    const parsed = parseAs('expression', '1{a: 1}');
+    expect(dumpOf(parsed)).not.toContain('StructLiteral');
+    expect(parsed.rest).toBeGreaterThan(0);
+  });
+
+  it.each(['xs[0]{a: 1}', '(Pair){a: 1}'])(
+    'reads the braces after %s, which is no name, as a trailing lambda (§3.3, §6.5)',
     (text) => {
-      const parsed = parseAs('expression', text);
-      expect(dumpOf(parsed)).not.toContain('StructLiteral');
-      expect(parsed.rest).toBeGreaterThan(0);
+      const dump = dumpOf(parseAs('expression', text));
+      expect(dump).not.toContain('StructLiteral');
+      expect(dump).toMatch(/^\(Call /u);
     },
   );
 });

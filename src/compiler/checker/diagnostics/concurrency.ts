@@ -46,8 +46,8 @@ export const concurrencyTemplates = {
   },
   missingComma: {
     code: 5642,
-    message: (name: string) =>
-      `'${name}' takes no trailing lambda, so the call after it reads as none: is a ',' missing after it (§6.5)?`,
+    message: () =>
+      "This takes no trailing lambda, so the call after it reads as none: is a ',' missing after it (§6.5)?",
   },
   itHides: {
     code: 5649,
