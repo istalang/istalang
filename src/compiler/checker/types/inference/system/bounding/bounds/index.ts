@@ -57,7 +57,7 @@ import {
   strengthOf,
   type VariableBounds,
 } from '../../../variable-bounds.ts';
-import { holdsItself, relatingOf, weakerOf } from './bound-pairs.ts';
+import { type BoundsRelating, holdsItself, relatingOf, weakerOf } from './bound-pairs.ts';
 
 /** What checking bounds against each other needs. */
 export interface BoundRules {
@@ -72,6 +72,11 @@ export interface BoundRules {
   /** Whether `type` mentions a parameter still to be found. */
   readonly isOpen: (type: Type) => boolean;
   /**
+   * Whether `use`, which `variable` refuses, is noted as a refused use of a body's local rather than
+   * failing (../binding.ts `notesRefused`), handed on to it or made on it.
+   */
+  readonly notesRefused: (variable: OpenKey, use: BoundUse) => boolean;
+  /**
    * The types each value `variable` is given is matched against, holding variables, as its call's
    * conditions say (../../../settling/condition-bounds.ts).
    */
@@ -81,9 +86,9 @@ export interface BoundRules {
    * bounding what they mention as a match of `relating`'s role would; undoing what it bound when
    * not.
    */
-  readonly constrain: (found: Type, expected: Type, relating: BoundRole) => boolean;
+  readonly constrain: (found: Type, expected: Type, relating: BoundsRelating) => boolean;
   /** Whether `first` and `second` are the same type, equating what either mentions likewise. */
-  readonly equate: (first: Type, second: Type, relating: BoundRole) => boolean;
+  readonly equate: (first: Type, second: Type, relating: BoundsRelating) => boolean;
   /**
    * Whether a struct literal of `anonymousStruct` builds `target`, a struct (§5.2), its fields
    * bounding what either mentions as `constrain` does.
@@ -91,7 +96,7 @@ export interface BoundRules {
   readonly constrainAnonymousStruct: (
     target: Type,
     anonymousStruct: Type,
-    relating: BoundRole,
+    relating: BoundsRelating,
   ) => boolean;
 }
 
@@ -215,8 +220,10 @@ export class BoundStore {
       use.role === 'lower'
         ? { role: 'lower', bound: handedAcross(use.bound, made) }
         : { role: use.role, bound: handedAcross(use.bound, made) };
+    const target = use.role === 'lower' ? upper : lower;
     return (
-      this.add(use.role === 'lower' ? upper : lower, handed) ||
+      this.add(target, handed) ||
+      this.#rules.notesRefused(target, handed) ||
       strengthOf(handed.bound) !== 'requirement'
     );
   }
@@ -303,7 +310,7 @@ export class BoundStore {
     }
     const lower = role === 'lower' ? bound : asLower(bound);
     for (const type of this.#rules.matchedAgainst(parameter)) {
-      this.#agree(parameter, lower, { type, source: 'entry', by: undefined });
+      this.#agree(parameter, lower, { type, source: 'entry', by: undefined }, lower);
     }
     return [...this.relatedOf(parameter).above.keys()].every((upper) =>
       this.#hand(parameter, upper, { role: 'lower', bound: lower }),
@@ -312,8 +319,8 @@ export class BoundStore {
 
   /** A lower bound must fit the equality and upper bounds, an upper must take the converse. */
   #compatible(parameter: OpenKey, { role, bound }: BoundUse, checked: VariableBounds): boolean {
-    const takes = (lower: Bound) => this.#agree(parameter, lower, bound);
-    const fits = (upper: Bound) => this.#agree(parameter, bound, upper);
+    const takes = (lower: Bound) => this.#agree(parameter, lower, bound, bound);
+    const fits = (upper: Bound) => this.#agree(parameter, bound, upper, bound);
     const { equal } = checked;
     return (
       (role === 'lower' ||
@@ -354,12 +361,12 @@ export class BoundStore {
     const otherEqual = as === 'equal' || equal === undefined ? [] : [equal];
     if (as !== 'upper') {
       for (const above of [...before.upper.filter(isAdvice), ...otherEqual]) {
-        this.#agree(parameter, added, above);
+        this.#agree(parameter, added, above, added);
       }
     }
     if (as !== 'lower') {
       for (const below of [...joining(before.lower).filter(isAdvice), ...otherEqual]) {
-        this.#agree(parameter, below, added);
+        this.#agree(parameter, below, added, added);
       }
     }
   }
@@ -368,9 +375,10 @@ export class BoundStore {
    * Whether `parameter`'s bound `below` fits its bound `above`: as they are, or, where either
    * mentions a parameter still to be found, by bounding what it mentions (design.md §4), as Kotlin
    * incorporates a variable's bounds; a bound that is `parameter` itself is checked once settling
-   * has substituted it, as is one met past `maximumDepth` bounds deep.
+   * has substituted it, as is one met past `maximumDepth` bounds deep. What it bounds stands for
+   * `made`'s use, whichever of the two is being added.
    */
-  #agree(parameter: OpenKey, below: Bound | LowerBound, above: Bound): boolean {
+  #agree(parameter: OpenKey, below: Bound | LowerBound, above: Bound, made: Bound): boolean {
     const { isOpen, fits, takesAnonymousStruct, constrain } = this.#rules;
     if (!(isOpen(below.type) || isOpen(above.type))) {
       return (
@@ -378,7 +386,7 @@ export class BoundStore {
         (isAnonymousStruct(below) && takesAnonymousStruct(above.type, below.type))
       );
     }
-    const relating = relatingOf(below, above);
+    const relating = relatingOf(below, above, made);
     return this.#deeper(
       parameter,
       [below.type, above.type],
@@ -390,8 +398,9 @@ export class BoundStore {
   }
 
   /**
-   * Whether `parameter`'s equalities `first` and `second` agree: the same type, or, where either
-   * mentions a parameter still to be found, by equating what it mentions, as `#agree` relates.
+   * Whether `parameter`'s equalities `first` and `second`, the one being added, agree: the same
+   * type, or, where either mentions a parameter still to be found, by equating what it mentions, as
+   * `#agree` relates.
    */
   #equate(parameter: OpenKey, first: Bound, second: Bound): boolean {
     const { isOpen, same, equate } = this.#rules;
@@ -402,6 +411,7 @@ export class BoundStore {
       equate(first.type, second.type, {
         source: weakerOf(first, second),
         by: undefined,
+        site: second.site,
       }),
     );
   }

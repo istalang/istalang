@@ -89,6 +89,22 @@ export class Inference {
   }
 
   /**
+   * A system lent to a scope opened while this one is open: a copy of this one's, noting a use a
+   * body's local refuses as this one does (wiring/body/scopes/constraint-scope.ts).
+   */
+  lent(): Inference {
+    return new Inference([], this.#fitting, undefined, {
+      copying: this,
+      notesConflictingUses: this.#system.notesConflictingUses,
+    });
+  }
+
+  /** The variables this inference's system holds, its own and those it took on. */
+  variablesHeld(): ReadonlySet<OpenKey> {
+    return new Set(this.#system.reading.variables());
+  }
+
+  /**
    * Moves this inference into `scope`'s system, which takes on everything matching found in its
    * own: a chosen candidate's, whose system started as a copy of the scope's
    * (wiring/body/scopes/constraint-scope.ts).
@@ -303,9 +319,16 @@ export class Inference {
     return this.#system.unsettled;
   }
 
-  /** Fixes what the placeholders `waiting`, open, wait on (`ConstraintSystem.fixToward`). */
-  fixToward(waiting: readonly Type[], settlingOf: SettlingOf): boolean {
-    return this.#system.fixToward(waiting, settlingOf);
+  /**
+   * Fixes what the placeholders `waiting`, open, wait on (`ConstraintSystem.fixToward`), but the
+   * variables `standing` for themselves, another system's to settle.
+   */
+  fixToward(
+    waiting: readonly Type[],
+    settlingOf: SettlingOf,
+    standing?: ReadonlySet<OpenKey>,
+  ): boolean {
+    return this.#system.fixToward(waiting, settlingOf, standing);
   }
 
   /** Lets the variable `open` is, a placeholder (i2-scope.md §3), stand where `admits` says. */
@@ -326,9 +349,16 @@ export class Inference {
     }
   }
 
-  /** Fixes what only a default decides of `types`, open, to it (system/fixing.ts `fixDefaults`). */
-  fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
-    return this.#system.fixDefaults(types, settlingOf);
+  /**
+   * Fixes what only a default decides of `types`, open, to it (system/fixing.ts `fixDefaults`), but
+   * the variables `standing` for themselves.
+   */
+  fixDefaults(
+    types: readonly Type[],
+    settlingOf: SettlingOf,
+    standing?: ReadonlySet<OpenKey>,
+  ): boolean {
+    return this.#system.fixDefaults(types, settlingOf, standing);
   }
 
   /**
@@ -343,11 +373,15 @@ export class Inference {
 
   /**
    * Settles and fixes each variable `type`, open, mentions, as `settlingOf` says
-   * (settling/settle.ts).
+   * (settling/settle.ts), at `site` if given; those `standing` for themselves stay open.
    */
-  fixIn(type: Type, settlingOf: SettlingOf, site?: NodeOf<string>): void {
+  fixIn(
+    type: Type,
+    settlingOf: SettlingOf,
+    at: { readonly site?: NodeOf<string>; readonly standing?: ReadonlySet<OpenKey> } = {},
+  ): void {
     for (const variable of openIn(type, this.#system.reading)) {
-      this.#system.fix(variable, settlingOf, site);
+      this.#system.fix(variable, settlingOf, at);
     }
   }
 

@@ -144,7 +144,12 @@ export class BodyChecker implements BodyContext {
     ));
     this.narrowing = bodyNarrowing(checker, module, this, turns);
     const here = () => hereOf(this);
-    this.locals = new BodyLocals({ checker, module, here });
+    this.locals = new BodyLocals({
+      checker,
+      module,
+      here,
+      owning: (held) => this.scopes.owning(held),
+    });
     this.scopes = new BodyScopes({
       locals: this.locals,
       record: (node, type) => this.#record(node, type),

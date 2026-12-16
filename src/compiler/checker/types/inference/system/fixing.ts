@@ -46,7 +46,8 @@ export function expectedChoiceIn(
 
 /**
  * Settles `variable` now and fixes it, after what it waits on, in the order settling all of them
- * would (design.md §4, `settledBefore`); each as `settlingOf` says.
+ * would (design.md §4, `settledBefore`); each as `settlingOf` says. A variable `standing` for
+ * itself, another system's to settle (a local's, a lender's), is read as it stands, never fixed.
  */
 export function fixVariable(
   fixing: Fixing,
@@ -54,14 +55,22 @@ export function fixVariable(
   settlingOf: SettlingOf,
   {
     site,
+    standing,
     fixed = new Set<OpenKey>(),
-  }: { readonly site?: NodeOf<string> | undefined; fixed?: Set<OpenKey> } = {},
+  }: {
+    readonly site?: NodeOf<string> | undefined;
+    readonly standing?: ReadonlySet<OpenKey> | undefined;
+    fixed?: Set<OpenKey>;
+  } = {},
 ): void {
   const { reading, view, fixAs } = fixing;
+  if (standing?.has(variable) === true) {
+    return;
+  }
   fixed.add(variable);
   for (const other of settledBefore(variable, reading)) {
     if (!fixed.has(other)) {
-      fixVariable(fixing, other, settlingOf, { site, fixed });
+      fixVariable(fixing, other, settlingOf, { site, standing, fixed });
     }
   }
   // It reads what is fixed so far, as settling them all reads what it settled before.
@@ -74,14 +83,17 @@ export function fixVariable(
 
 /**
  * Fixes what only a default decides of `types` to it (`defaultsIn`): what settling would make of it,
- * nothing else bounding it; whether it fixed any.
+ * nothing else bounding it, but a variable `standing` for itself; whether it fixed any.
  */
 export function fixDefaultsIn(
   { reading, fixAs }: Fixing,
   types: readonly Type[],
   settlingOf: SettlingOf,
+  standing?: ReadonlySet<OpenKey>,
 ): boolean {
-  const fixing = types.flatMap((type) => [...defaultsIn(type, reading, settlingOf)]);
+  const fixing = types
+    .flatMap((type) => [...defaultsIn(type, reading, settlingOf)])
+    .filter(([variable]) => standing?.has(variable) !== true);
   for (const [variable, type] of fixing) {
     fixAs(variable, type);
   }
@@ -90,20 +102,23 @@ export function fixDefaultsIn(
 
 /**
  * Fixes what the placeholders `waiting`, open, wait on, by what bounds it that mentions no variable
- * (system/fixing.ts `fixingToward`); whether anything was.
+ * (system/fixing.ts `fixingToward`), but a variable `standing` for itself; whether anything was.
  */
 export function fixTowardIn(
   { reading, fixAs }: Fixing,
   waiting: readonly Type[],
   settlingOf: SettlingOf,
+  standing?: ReadonlySet<OpenKey>,
 ): boolean {
   const variables = waiting.flatMap((type) => (type.kind === 'variable' ? [type.variable] : []));
   const view = settlingViewOf(reading, new Set());
-  const fixing = fixingToward(variables, reading, view, settlingOf);
+  const fixing = [...fixingToward(variables, reading, view, settlingOf)].filter(
+    ([variable]) => standing?.has(variable) !== true,
+  );
   for (const [variable, type] of fixing) {
     fixAs(variable, type);
   }
-  return fixing.size > 0;
+  return fixing.length > 0;
 }
 
 /**

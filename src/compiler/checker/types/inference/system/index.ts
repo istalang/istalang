@@ -71,6 +71,9 @@ import { Solution } from './solution.ts';
 import { settlesOn } from './uses.ts';
 import { VariableTable } from './variable-table.ts';
 
+/** Variables another system settles, which fixing here reads as they stand (fixing.ts). */
+type Standing = ReadonlySet<OpenKey>;
+
 /** What a system starts from: one it copies, and whether it notes a use refused (binding.ts). */
 interface Starting {
   readonly copying?: ConstraintSystem | undefined;
@@ -96,8 +99,12 @@ export class ConstraintSystem {
   /** How choices made now read and fix this system (fixing.ts). */
   readonly #fixing: Fixing;
 
+  /** Whether a use a body's local refuses is noted rather than failing (binding.ts). */
+  readonly notesConflictingUses: boolean;
+
   /** A system holding no variables yet, but those of `copying`, as they are bound. */
   constructor(fitting: Fitting, { copying, notesConflictingUses = false }: Starting = {}) {
+    this.notesConflictingUses = notesConflictingUses;
     this.reading = this.#readingOf(fitting);
     this.#view = settlingViewOf(this.reading, this.#variables.atTop);
     this.#fixing = {
@@ -243,18 +250,22 @@ export class ConstraintSystem {
   }
 
   /** Settles `variable` now and takes it as found from here on (fixing.ts `fixVariable`). */
-  fix(variable: OpenKey, settlingOf: SettlingOf, site?: Matching['site']): void {
-    fixVariable(this.#fixing, variable, settlingOf, { site });
+  fix(
+    variable: OpenKey,
+    settlingOf: SettlingOf,
+    { site, standing }: { readonly site?: Matching['site']; readonly standing?: Standing } = {},
+  ): void {
+    fixVariable(this.#fixing, variable, settlingOf, { site, standing });
   }
 
   /** Fixes what only a default decides of `types` to it (fixing.ts); whether it fixed any. */
-  fixDefaults(types: readonly Type[], settlingOf: SettlingOf): boolean {
-    return fixDefaultsIn(this.#fixing, types, settlingOf);
+  fixDefaults(types: readonly Type[], settlingOf: SettlingOf, standing?: Standing): boolean {
+    return fixDefaultsIn(this.#fixing, types, settlingOf, standing);
   }
 
   /** Fixes what the placeholders `waiting` wait on (fixing.ts); whether anything was. */
-  fixToward(waiting: readonly Type[], settlingOf: SettlingOf): boolean {
-    return fixTowardIn(this.#fixing, waiting, settlingOf);
+  fixToward(waiting: readonly Type[], settlingOf: SettlingOf, standing?: Standing): boolean {
+    return fixTowardIn(this.#fixing, waiting, settlingOf, standing);
   }
 
   /** `type` with what is fixed in place, the expected type's choice guiding the rest (fixing.ts). */

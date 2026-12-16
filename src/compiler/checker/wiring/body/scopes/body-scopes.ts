@@ -28,7 +28,7 @@ import type {
 } from '../../../contexts/body/scopes.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
-import type { Type } from '../../../types/type/index.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { BodyLocals } from './body-locals.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope.ts';
 import type { Here } from './here.ts';
@@ -149,9 +149,28 @@ export class BodyScopes implements Scopes {
     return false;
   }
 
-  /** A scope of its own, its system starting as a copy of the open locals', if any. */
+  /**
+   * A scope of its own, borrowing from the innermost open scope holding a system, else from the
+   * open locals, if any (constraint-scope.ts).
+   */
   #newScope(): ConstraintScope {
-    return new ConstraintScope(this.#seams.locals.held);
+    const locals = this.#seams.locals.held;
+    const lender = this.#openScopes().find((scope) => scope.lending !== undefined)?.lending;
+    return new ConstraintScope(lender ?? locals?.root, locals);
+  }
+
+  /**
+   * The system of the innermost open scope holding every one of `held`, the body's open locals'
+   * variables, which owns them while it is open (open-locals.ts); undefined where none does.
+   */
+  owning(held: ReadonlySet<OpenKey>): Inference | undefined {
+    return this.#openScopes().find((scope) => scope.knowsAll(held))?.lending;
+  }
+
+  /** The scopes open, the current one first, then those around it, innermost first. */
+  #openScopes(): readonly ConstraintScope[] {
+    const current = this.#current === undefined ? [] : [this.#current];
+    return [...current, ...this.#around.toReversed()];
   }
 
   /**
@@ -263,9 +282,7 @@ export class BodyScopes implements Scopes {
    * with none current records what its parameters hold of the scope it was judged in.
    */
   recorded(type: Type, write: (solved: Type) => void): void {
-    const holding = [this.#current, ...this.#around.toReversed()].find(
-      (scope) => scope?.holds(type) === true,
-    );
+    const holding = this.#openScopes().find((scope) => scope.holds(type));
     if (holding !== undefined) {
       const here = this.#seams.here();
       holding.whenSolved((solved) => here(() => write(solved(type))));
