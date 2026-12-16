@@ -10,6 +10,7 @@ import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
 import { checkProgram } from '../../src/compiler/checker/check.ts';
 import { checkerDiagnostics } from '../../src/compiler/checker/diagnostics/index.ts';
 import { idOf } from '../../src/compiler/program/program.test-kit.ts';
+import { codesIn } from '../../src/foundation/diagnostics/diagnostic.test-kit.ts';
 import { completionNamesAt, hoverCodeAt } from '../written-types.test-kit.ts';
 
 const { nonExhaustiveMatch } = checkerDiagnostics;
@@ -68,7 +69,7 @@ describe('what a case takes', () => {
         '    case (B, _): 1',
       ].join('\n');
     const codes = (checked: ReturnType<typeof checkProgram>) =>
-      checked.diagnosticsOf(main).map(({ code }) => code);
+      codesIn(checked.diagnosticsOf(main));
     const before = stdProgramOf({ 'main.ista': text('A, B') });
     expect(codes(checkProgram(before))).toEqual([]);
     const after = stdProgramOf({ 'main.ista': text('A, B, C') }, before);

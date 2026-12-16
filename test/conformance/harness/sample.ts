@@ -9,30 +9,44 @@
  *   it per sweep.
  * - The checker's and parser's edit sweeps edit each chapter's sample (`sampledByChapter`), each
  *   file a property's runs of its own.
+ * - `ista fmt` formats a copy of the sample with what it imports (`sampledWithImports`), and the
+ *   isolation sweep diagnoses the sample inside a project of the whole tree.
+ * - The combination engine's quick tier samples its context runs and equivalence sets, at the share
+ *   its table states (../combinations/generators.ts).
  */
 
+import { join } from 'node:path';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { bytesToHex, utf8ToBytes } from '@noble/hashes/utils.js';
 import { compareOrdered } from '../../../src/foundation/language/values/order.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
-import { chapterOf } from './tree.ts';
+import { moduleIdIn } from '../../../src/project/file-loader.test-kit.ts';
+import { loadProject } from '../../../src/project/project.ts';
+import { type ConformanceFile, chapterOf, conformanceDirectory, conformanceFiles } from './tree.ts';
 
-/** One in how many of a group's files a sample takes (the banner). */
+/** One in how many of a group's files a sample takes (the banner), unless its caller says. */
 const sampledOneIn = 4;
 
-const samples = new WeakMap<readonly string[], ReadonlySet<string>>();
+const samples = new WeakMap<readonly string[], Map<number, ReadonlySet<string>>>();
 
-/** Of `names`, a group's, the sample (the banner), taken once however often it is asked. */
-export function sampleOf(names: readonly string[]): ReadonlySet<string> {
-  return memo(samples, names, () => firstByHash(names));
+/**
+ * Of `names`, a group's, the sample (the banner): one in `oneIn` of them, one at least, taken once
+ * however often it is asked.
+ */
+export function sampleOf(names: readonly string[], oneIn = sampledOneIn): ReadonlySet<string> {
+  return memo(
+    memo(samples, names, () => new Map()),
+    oneIn,
+    () => firstByHash(names, oneIn),
+  );
 }
 
-/** Of `names`, the first by hash, as many as the sample takes. */
-function firstByHash(names: readonly string[]): ReadonlySet<string> {
+/** Of `names`, the first by hash, one in `oneIn` of them. */
+function firstByHash(names: readonly string[], oneIn: number): ReadonlySet<string> {
   const byHash = names
     .map((name) => ({ name, hash: hashOf(name) }))
     .toSorted((first, second) => compareOrdered(first.hash, second.hash));
-  return new Set(byHash.slice(0, Math.ceil(byHash.length / sampledOneIn)).map(({ name }) => name));
+  return new Set(byHash.slice(0, Math.ceil(byHash.length / oneIn)).map(({ name }) => name));
 }
 
 /** `text`'s SHA-256, in hex. */
@@ -50,4 +64,26 @@ export function sampledByChapter<File extends { readonly name: string }>(
     ]),
   );
   return files.filter(({ name }) => sampled.has(name));
+}
+
+let withImports: readonly ConformanceFile[] | undefined;
+
+/**
+ * Each chapter's sample of the tree's files and every file of the tree they import, in path order:
+ * a project of its own that loads as the whole tree loads those files.
+ */
+export function sampledWithImports(): readonly ConformanceFile[] {
+  withImports ??= importedBy(sampledByChapter(conformanceFiles));
+  return withImports;
+}
+
+/** The tree's files that loading `roots` as a project loads, in path order. */
+function importedBy(roots: readonly ConformanceFile[]): readonly ConformanceFile[] {
+  const { program } = loadProject(
+    conformanceDirectory,
+    roots.map(({ name }) => join(conformanceDirectory, name)),
+  );
+  return conformanceFiles.filter(({ name }) =>
+    program.modules.has(moduleIdIn(join(conformanceDirectory, name), conformanceDirectory)),
+  );
 }

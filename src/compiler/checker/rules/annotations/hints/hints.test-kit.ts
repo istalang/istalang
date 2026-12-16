@@ -4,14 +4,12 @@
  */
 
 import { textOf } from '../../../../../foundation/text/span.ts';
-import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import type { Files } from '../../../../program/program.test-kit.ts';
+import { diagnosedMain } from '../../../check.test-kit.ts';
 
 /** Each diagnostic `text` reports as `main.ista` beside `others`: code, span text, message, and each related location. */
 export function worded(text: string, others: Files = {}) {
-  const program = stdProgramOf({ 'main.ista': text, ...others });
-  const { source, diagnostics } = diagnosedAt(program, 'main.ista');
+  const { source, diagnostics } = diagnosedMain(text, others);
   return diagnostics.map(({ code, message, span, related }) => ({
     code,
     at: textOf(source, span),

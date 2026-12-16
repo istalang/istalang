@@ -1,7 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../../src/compiler/binder/bind.test-kit.ts';
-import { diagnosedAt } from '../../../src/compiler/compile.test-kit.ts';
+import { diagnosedMain } from '../../../src/compiler/checker/check.test-kit.ts';
 import {
   directivesOf,
   fitOf,
@@ -19,7 +18,7 @@ const oneLine = /^[^\n\r]*$/u;
 
 /** What a module of `text` alone reports, as markers name it. */
 function reportedBy(text: string): readonly Marked[] {
-  return markedIn(diagnosedAt(stdProgramOf({ main: text }), 'main'));
+  return markedIn(diagnosedMain(text));
 }
 
 describe('markers', () => {

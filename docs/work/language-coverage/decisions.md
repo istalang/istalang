@@ -132,3 +132,31 @@ tags: [decisions, autopilot]
   The phases share no files.
 - **Alternatives:** fix must-fix only and leave the rest as todo items; run one serial fix phase.
 - **Shows in:** `plan.md § P8a–c`, `debts.md`.
+
+## A suite recording a bug in both markers and tests carries both labels, with one id
+- **Question:** the plan said a suite carries `failing(` alone. But `rest-clones.test.ista`'s `#~^ 5233` marker records B903's wrong warning, and without `#@ known-bug` that marker reads as correct behaviour.
+- **Decided:** design §5 now says a suite whose markers record a bug carries `#@ known-bug: B<id>` for the markers and `failing("B<id>: …")` for the tests, with one id.
+- **Why:** each label covers what it can label; dropping the header would teach a wrong rule.
+- **Alternatives:** drop the header, so 5233 reads as correct.
+- **Shows in:** `design.md §5`, P8c's diff.
+
+## P9a/P9b added: test speed, two levers only
+
+- Question: after the human chose levers 1 and 2 of the speed options, how to phase them.
+- Decided: two parallel phases off P7: P9a module reuse across test files, P9b one shared checked
+  workspace for the editor sweeps. The std disk cache stays a todo proposal; the agents' verify
+  policy and draw budgets are out (human's choice).
+- Why: the two touch disjoint surfaces (vitest config vs editor sweep setup) and measure
+  independently.
+- Alternatives: one phase (would serialize two independent measurements); waiting for P8a–c
+  (they don't touch these surfaces).
+
+## P9a also cuts quick's two long poles
+
+- Question: P9a found quick already runs `isolate: false`; its wall time (180 s) is held by
+  `compile.test.ts` (104 s) and `accepted-aliases.test.ts` (78 s), not loading. Widen P9a?
+- Decided: yes; P9a cuts both poles at their cause (batching or per-chapter sampling), plan text
+  amended.
+- Why: the human asked for faster tests; module reuse alone can't move quick's wall clock.
+- Alternatives: drop the quick criterion (leaves the biggest quick cost); split them into more
+  files (more wall parallelism, same CPU).

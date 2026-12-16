@@ -5,7 +5,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { codesIn, reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { type Files, idOf, moduleAt, programOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
 import {
@@ -258,12 +258,11 @@ describe('what a name denotes', () => {
       other: 'enum E { Some(value: Int) }',
     };
     const project = programOf(files, { roots: Object.keys(files) });
-    const codesOfMain = (program: Program) =>
-      bindProgram(program)
-        .diagnosticsOf(idOf('main'))
-        .map(({ code }) => code);
+    const mainDiagnostics = (program: Program) => bindProgram(program).diagnosticsOf(idOf('main'));
     expect(entityOfName(project, 'main', 'Some', 0)?.kind).toBeUndefined();
-    expect(codesOfMain(project)).toEqual(codesOfMain(programOf({ main: files.main })));
+    expect(codesIn(mainDiagnostics(project))).toEqual(
+      codesIn(mainDiagnostics(programOf({ main: files.main }))),
+    );
   });
 
   it('a module function named like a prelude one overloads it, seen the same way everywhere', () => {

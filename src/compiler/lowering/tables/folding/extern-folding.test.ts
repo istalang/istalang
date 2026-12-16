@@ -6,15 +6,18 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { definitionOf, mainGives, programRunning } from '../../../../../test/main-runs.test-kit.ts';
+import {
+  definitionOf,
+  mainGives,
+  programRunning,
+  testDefinitionOf,
+  testModule,
+} from '../../../../../test/main-runs.test-kit.ts';
 import {
   externSignatureOf,
   signatureTypeIn,
 } from '../../../../definition/tables/extern-signature.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
-import { testModule } from '../../../../runtime/testing/testing.test-kit.ts';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { compileTests } from '../../../compile.ts';
 import { lines } from '../../../parser/parse.test-kit.ts';
 
 /** Structs held alike and unlike, to push, pop and encode through one generic extern. */
@@ -108,8 +111,8 @@ describe('a generic extern', () => {
   });
 
   it('stays an entry per instance in a test build, where a test may rebind any extern', () => {
-    const program = stdProgramOf({
-      'main.test.ista': lines(
+    const definition = testDefinitionOf(
+      lines(
         testModule(''),
         'struct Foo { a: Int }',
         'ista async fn pushes():',
@@ -120,19 +123,14 @@ describe('a generic extern', () => {
         '@Suite{"pushes"}',
         'fn pushesSuite() -> Array<Test>: [test("pushes", pushes)]',
       ),
-    });
-    const compiled = compileTests(program);
-    expect(compiled.kind).toBe('compiled');
-    if (compiled.kind !== 'compiled') {
-      return;
-    }
+    );
     const folded = definitionOf(
       programRunning('Int', 'let ints: Array<Int> = []\nints.push(1)\nints.length()', declarations),
     );
-    expect(externsKeyed(compiled.definition, '/std/prelude.push(').length).toBeGreaterThan(
+    expect(externsKeyed(definition, '/std/prelude.push(').length).toBeGreaterThan(
       externsKeyed(folded, '/std/prelude.push(').length,
     );
-    const keys = compiled.definition.functions.flatMap((entry) =>
+    const keys = definition.functions.flatMap((entry) =>
       entry.kind === 'extern' && entry.key.startsWith('/std/prelude.push(') ? [entry.key] : [],
     );
     expect(new Set(keys).size).toBe(1);

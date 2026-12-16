@@ -7,9 +7,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { stdProgramOf } from '../../src/compiler/binder/bind.test-kit.ts';
-import { decidedValuesOf } from '../../src/compiler/checker/check.test-kit.ts';
-import { diagnosedAt } from '../../src/compiler/compile.test-kit.ts';
+import { decidedValuesOf, diagnosedMain } from '../../src/compiler/checker/check.test-kit.ts';
 
 /** Two traits, and a struct meeting both (`A`), only `Shows` (`B`) and only `Sized` (`C`). */
 const shapes = [
@@ -30,12 +28,7 @@ describe('an any(X) pattern (§11.3)', () => {
   it("is decided by any other value's type, as always true or always false", () => {
     const decided = (type: string, traits: string) =>
       decidedValuesOf(
-        diagnosedAt(
-          stdProgramOf({
-            'main.ista': [...shapes, `fn f(x: ${type}) -> Bool: x is any(${traits})`].join('\n'),
-          }),
-          'main.ista',
-        ).diagnostics,
+        diagnosedMain([...shapes, `fn f(x: ${type}) -> Bool: x is any(${traits})`]).diagnostics,
       );
     expect(decided('A', 'Shows & Sized')).toEqual([true]);
     expect(decided('B', 'Sized')).toEqual([false]);

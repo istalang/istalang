@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { valueSemanticsWays } from '../../../test/golden/pipeline/index.ts';
 import { programEnding, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import { errorCodesOf } from '../../compiler/checker/check.test-kit.ts';
+import { codesOf } from '../../compiler/checker/check.test-kit.ts';
 
 const declarations = `${runtimeImport}
 struct Inner { items: Array<Int> = [] }
@@ -43,7 +43,7 @@ async function fares(body: string) {
     .split('\n')
     .map((line) => `  ${line}`)
     .join('\n')}\n`;
-  const errors = errorCodesOf(text);
+  const errors = codesOf(text, 'errors');
   if (errors.length > 0) {
     return { rejected: errors };
   }

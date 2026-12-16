@@ -1,5 +1,6 @@
 /** Each copy demand's quick fix (proposal 25B, rule 2), applied, removes the demand it answers. */
 import { describe, expect, it } from 'vitest';
+import { codesOf } from '../../../compiler/checker/check.test-kit.ts';
 import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
 import { diagnoseModule } from '../../../compiler/compile.ts';
 import { applyEdits } from '../../../foundation/text/edits.ts';
@@ -15,11 +16,6 @@ shared struct State { orders: Array<Order> = [] }
 shared struct Cart { items: Array<Line> = [] }
 ista async fn ship(o: Order) -> Int: 1
 `;
-
-function problemsOf(text: string) {
-  const { program, module } = mainProgram(text);
-  return diagnoseModule(program, module).diagnostics.map(({ code }) => code);
-}
 
 /** `text` with every offered fix of the first diagnostic `code` applied, one at a time. */
 function fixedBy(text: string, code: number): string[] {
@@ -87,11 +83,11 @@ describe('the quick fix of a copy demand', () => {
     ],
   ])('for %s removes the diagnostic', (_name, code, body) => {
     const text = `${prelude}${body}`;
-    expect(problemsOf(text)).toContain(code);
+    expect(codesOf(text)).toContain(code);
     const fixed = fixedBy(text, code);
     expect(fixed).not.toEqual([]);
     for (const next of fixed) {
-      expect(problemsOf(next)).not.toContain(code);
+      expect(codesOf(next)).not.toContain(code);
     }
   });
 
@@ -99,7 +95,7 @@ describe('the quick fix of a copy demand', () => {
     // A part either of which may be the argument (`pick`) reports 5231, where the clone is
     // somewhere the caller can't see; an error with no fix is a dead end the editor can't resolve.
     const text = `${prelude}fn pick(xs: Array<Int>, f: Bool) -> (Array<Int>, Array<Int>):\n  if f: (xs, clone(xs)) else: (clone(xs), xs)\nfn g():\n  let (a, b) = pick([1], true)\n  a.push(2)\n  _ = b\n`;
-    expect(problemsOf(text)).toContain(uncausedCopy.code);
+    expect(codesOf(text)).toContain(uncausedCopy.code);
     expect(fixedBy(text, uncausedCopy.code)).not.toEqual([]);
   });
 });

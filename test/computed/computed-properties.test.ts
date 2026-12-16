@@ -13,7 +13,8 @@ import { compareOrdered } from '../../src/foundation/language/values/order.ts';
 import { mainGives } from '../main-runs.test-kit.ts';
 import { longTestTimeout } from '../timeouts.ts';
 import { compareWrittenTypes } from '../written-types.test-kit.ts';
-import { generatedFieldsArbitrary, sameComputedType } from './computed.test-kit.ts';
+import { sameComputedType } from './computed.test-kit.ts';
+import { generatedFieldsArbitrary } from './generated-fields.test-kit.ts';
 
 describe('a rest through a union member an instantiation collapses', () => {
   it('reads the member’s value whether the union collapsed or not', async () => {

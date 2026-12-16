@@ -12,12 +12,11 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { diagnosedAt } from '../compile.test-kit.ts';
 import { parseText } from '../parser/parse.test-kit.ts';
 import { lastName } from '../syntax/tree/node.ts';
 import { spanIn } from '../syntax/tree/positions.ts';
 import { nodesUnder } from '../syntax/tree/traversal.ts';
+import { diagnosedMain } from './check.test-kit.ts';
 
 /**
  * A corpus program with one name cut short: `from` starts what the dot follows, `at` is the name.
@@ -72,8 +71,7 @@ const cuts = runPrograms.flatMap(({ name, text }) =>
  * What `cut` reports beyond scanning and parsing that starts at what it cuts and covers the name.
  */
 function reportedAtCut({ text, from, at }: Cut): readonly string[] {
-  const program = stdProgramOf({ 'main.ista': text });
-  const { diagnostics } = diagnosedAt(program, 'main.ista');
+  const { diagnostics } = diagnosedMain(text);
   return diagnostics
     .filter(({ code, span }) => code >= 3000 && span.start >= from && span.start <= at)
     .filter(({ span }) => span.end >= at)
