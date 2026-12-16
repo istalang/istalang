@@ -39,3 +39,14 @@ export class SpelledParts<Part> {
     }).join('');
   }
 }
+
+/**
+ * `root`'s graph spelled whole: its table of parts and the root's reference after it, which names
+ * the root even where it spells like one of its parts. For many roots, spell through one
+ * `SpelledParts` and name each.
+ */
+export function spelledWhole<Part>(spell: PartSpelling<Part>, root: Part): string {
+  const parts = new SpelledParts(spell);
+  const ref = parts.refOf(root);
+  return `${parts.table()}${ref}`;
+}

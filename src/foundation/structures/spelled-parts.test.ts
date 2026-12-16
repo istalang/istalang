@@ -6,7 +6,7 @@
 
 import fc from 'fast-check';
 import { expect, it } from 'vitest';
-import { SpelledParts } from './spelled-parts.ts';
+import { spelledWhole } from './spelled-parts.ts';
 
 /** A tree of labelled nodes, possibly sharing subtrees as one object. */
 interface Node {
@@ -28,13 +28,11 @@ const trees: fc.Arbitrary<Node> = fc.letrec<{ node: Node }>((tie) => ({
 const unfolded = (node: Node): string =>
   `${JSON.stringify(node.label)}(${node.children.map(unfolded).join(',')})`;
 
-const spelled = (node: Node): string => {
-  const parts = new SpelledParts<Node>(
+const spelled = (node: Node): string =>
+  spelledWhole<Node>(
     (each, refOf) => `${JSON.stringify(each.label)}(${each.children.map(refOf).join(',')})`,
+    node,
   );
-  parts.refOf(node);
-  return parts.table();
-};
 
 /** `node` rebuilt as new objects, a part shared where it was copied apart, so it unfolds alike. */
 const copied = (node: Node): Node => ({ label: node.label, children: node.children.map(copied) });
