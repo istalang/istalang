@@ -178,20 +178,25 @@ function aloneOf(subject: ProgramSubject): ProgramSubject {
 
 /**
  * What `holds` holds of `subject`, where it holds of what `subject` shares with its batch (the
- * Definition, the program lowered again): failing on the batch, held again of `subject` alone, so a
- * failure names its file (design §2), and a program the batch's failure isn't of passes.
+ * Definition, the program lowered again). Failing on the batch, it holds again of `subject` alone,
+ * so a failure of the file's own names it (design §2); one the file alone doesn't show fails still,
+ * as the batch's, since the batch's Definition is the compiler's output as much as the file's.
  */
 export function heldNamingItsFile(
   subject: ProgramSubject,
   holds: (each: ProgramSubject) => Held,
 ): Held {
-  if (subject.batched === undefined) {
+  const { batched } = subject;
+  if (batched === undefined) {
     return holds(subject);
   }
   try {
     return holds(subject);
-  } catch {
-    return holds(aloneOf(subject));
+  } catch (failure) {
+    holds(aloneOf(subject));
+    throw new Error(`${subject.name} holds alone, but not in batch ${batched.name}`, {
+      cause: failure,
+    });
   }
 }
 
