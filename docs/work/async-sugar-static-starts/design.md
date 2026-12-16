@@ -84,9 +84,12 @@ A host starts a function with a body, by-value parameters, `Decodable` arguments
 
   **One reader, one closing.** One reader (`readStartName`) reads a host's start text in four forms: a name, a
   name with type arguments (`wrap<Int>`, parsed by the parser's type-argument-list entry), a key, and a generic
-  instance's key. A type qualified as keys spell it (`/pkg/views.Approval`) binds to the module that names it.
-  One checker entry, `Checker.startInstance`, closes each named function. It binds the type arguments at the
-  entry module's top level, resolves them, and then closes the instance as a call from live code
+  instance's key. A name's type arguments are source syntax, bound at the entry module's top level, and qualify no
+  type. A key's spell every type argument as `keyTypeText` does, the implicit mark's included, each named type
+  qualified by its module (`/pkg/views.Approval`), which binds to what that module declares; the implicit mark's
+  argument settles the mark (`StartName.form`). A reader of the key grammar resolving `KeyType`s back was
+  rejected: a second type resolver, over a projection lossy on purpose. One checker entry,
+  `Checker.startInstance`, closes each named function. It binds the type arguments, resolves them, and then closes the instance as a call from live code
   (`callWithTypes` at a host site of code kind Live). So defaults, bound checks, mark settling and messages are
   the checker's own. A missing type argument reports the checker's "Can't infer 'T' for 'wrap'; give the type
   arguments explicitly." The closing is a call's, not a value reference's, because a value reference never
@@ -113,9 +116,9 @@ Two starts sharing one key in a build fail it with a message naming both, never 
 
 ### Naming a start
 
-- **`ista build --start`** takes a key, or a name as a declaration is named (`namesStart`/`namesDeclaration`,
+- **`ista build --start`** takes a key, or a name as a declaration is named (`namesDeclaration`,
   which already spell statics through `declaredFunctionName` → `staticName`), optionally followed by type
-  arguments `<…>`, written as the entry module would write them or qualified. Without `<…>` it names every
+  arguments `<…>`, written as the entry module would write them. Without `<…>` it names every
   overload, each at its defaults.
 - **Whole build** (no `--start`, no `--const`): every startable non-generic function, statics included, as
   today. A generic instantiation starts only when a `--start` or a constant names it. Otherwise every library

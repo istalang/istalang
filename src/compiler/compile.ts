@@ -47,6 +47,7 @@ import { isMain } from './syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from './syntax/declarations/functions.ts';
 import { writtenPart } from './syntax/expressions/literals/written-parts.ts';
 import { topLevelConstant } from './syntax/statements/top-level-constants.ts';
+import { bodyOf } from './syntax/tree/index.ts';
 import { spanIn } from './syntax/tree/positions.ts';
 
 export interface ModuleDiagnostics {
@@ -183,7 +184,7 @@ function compile(
   if (describe !== undefined) {
     return compiledDescribed(program, { main, names, constants: describe.constants });
   }
-  const { definition, unnamed, clashes } = lowerStarts(checkProgram(program), main, names);
+  const { definition, unnamed, clashes } = lowerStarts(checkProgram(program), main, { names });
   return (
     refusedStarts({ unnamed, clashes }) ?? { kind: 'compiled', definition: optimize(definition) }
   );
@@ -301,5 +302,10 @@ function hasErrors(program: Program): boolean {
 /** The `live async fn main()` that `entry` declares (§17.1). */
 export function mainOf(program: Program, entry: ModuleId): FunctionDeclaration | undefined {
   const entity = bindProgram(program).exportsOf(entry).get(entryFunction);
-  return entity?.kind === 'functions' ? entity.overloads.find(isMain) : undefined;
+  const { tree } = programModule(program, entry);
+  return entity?.kind === 'functions'
+    ? entity.overloads.find((overload) =>
+        isMain(overload, (declaration) => bodyOf(tree, declaration)),
+      )
+    : undefined;
 }

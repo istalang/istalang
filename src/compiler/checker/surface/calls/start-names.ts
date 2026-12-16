@@ -11,18 +11,26 @@ import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { FunctionInstance } from './witness-closing/index.ts';
 
-/** A function a host names, with the type arguments it writes. */
-export interface StartName {
-  /** The module whose top level reads the type arguments: the program's entry module. */
+/**
+ * A function a host names, with the type arguments it writes: as the entry module's source would,
+ * for the parameters its head writes (`name`); or as its key spells them, every one, a mark's
+ * implicit one included, each named type qualified by its module (`key`).
+ */
+export type StartName =
+  | (StartNamed & { readonly form: 'name' })
+  | (StartNamed & {
+      readonly form: 'key';
+      /** The first name of each path, read as declared by the module qualifying it. */
+      readonly qualified: ReadonlyMap<Identifier, QualifiedName>;
+    });
+
+/** What both forms of a start name give. */
+interface StartNamed {
+  /** The module whose top level reads an unqualified name: the program's entry module. */
   readonly module: ModuleId;
   readonly declaration: FunctionDeclaration;
-  /** Parsed apart from every module; none when the name writes no `<…>`. */
+  /** Parsed apart from every module; none when it writes no `<…>`. */
   readonly typeArguments: readonly TypeNode[];
-  /**
-   * The first names of their paths a host qualified by a module (`/pkg/views.Approval`), each
-   * read in that module instead.
-   */
-  readonly qualified: ReadonlyMap<Identifier, QualifiedName>;
 }
 
 /** A type's name as a module qualifies it: `Approval` of `/pkg/views`, spelled so. */

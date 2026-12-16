@@ -146,7 +146,8 @@ function checkFieldDefaults(
 
 /** `main` gives its host an outcome as JSON (§17.4), so what it gives must be `Encodable`. */
 function checkOutcome(checker: CheckerContext, node: FunctionDeclaration, module: ModuleId): void {
-  if (checker.isStd(module) || !isMain(node)) {
+  const bodyOf = (declaration: FunctionDeclaration) => checker.inputs.bodyOf(module, declaration);
+  if (checker.isStd(module) || !isMain(node, bodyOf)) {
     return;
   }
   const outcome = outcomeOf(checker, checker.resultOf(node));

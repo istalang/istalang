@@ -70,7 +70,7 @@ describe('a program lowered', () => {
     const { checker, entry } = checkedProgram();
     const hashOf = (order?: (count: number) => number) =>
       encodeDefinition(
-        lowerStarts(checker, entry, undefined, {
+        lowerStarts(checker, entry, {
           std: new StdLowering(),
           ...(order === undefined ? {} : { order }),
         }).definition,

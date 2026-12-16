@@ -150,7 +150,7 @@ function loweredHash(subject: Subject, std: StdLowering): string {
   const definition =
     main === undefined
       ? lowerTests(checker, suitesOf(program, checker), { std })
-      : lowerStarts(checker, main, undefined, { std }).definition;
+      : lowerStarts(checker, main, { std }).definition;
   return encodeDefinition(definition).hash;
 }
 

@@ -14,15 +14,18 @@
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
-import { ownItems } from '../../../program/modules.ts';
-import { declaredStartShapeOf } from '../../../syntax/declarations/function-roles.ts';
+import {
+  declaredStartShapeOf,
+  declaresTypeParameters,
+} from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { bodyOf } from '../../../syntax/tree/index.ts';
 import type { Lowering } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { startDeclarationOf } from '../../tables/entries.ts';
 import { namesDeclaration } from '../../tables/keys/names.ts';
 import { readStartName } from './start-name-text.ts';
-import { type Startable, startableOf } from './starts.ts';
+import { ownItemsIn, type Startable, startableOf } from './starts.ts';
 
 /** The names a host gives its starts, read at the top level of the program's `entry` module. */
 export interface StartNames {
@@ -78,7 +81,7 @@ export function startsNamed(
       : instantiable(checker)
           .filter(
             (declaration) =>
-              (typeArguments !== undefined || declaredStartShapeOf(declaration).isGeneric) &&
+              (typeArguments !== undefined || declaresTypeParameters(declaration)) &&
               namesDeclaration(checker, name, declaration),
           )
           .map((declaration) =>
@@ -86,7 +89,9 @@ export function startsNamed(
               module: entry,
               declaration,
               typeArguments: typeArguments?.nodes ?? [],
-              qualified: typeArguments?.qualified ?? new Map(),
+              ...(isKey
+                ? { form: 'key', qualified: typeArguments?.qualified ?? new Map() }
+                : { form: 'name' }),
             }),
           );
   const instances = closings.flatMap((closing) => {
@@ -105,7 +110,10 @@ export function startsNamed(
 
 /** The functions of the program's own modules with a body: those a host may name an instance of. */
 function instantiable(checker: LoweringChecker): readonly FunctionDeclaration[] {
-  return ownItems(checker.program).flatMap((item) =>
-    item.kind === 'FunctionDeclaration' && declaredStartShapeOf(item).hasBody ? [item] : [],
+  return ownItemsIn(checker.program).flatMap(({ item, tree }) =>
+    item.kind === 'FunctionDeclaration' &&
+    declaredStartShapeOf(item, (declaration) => bodyOf(tree, declaration)).hasBody
+      ? [item]
+      : [],
   );
 }

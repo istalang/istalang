@@ -17,7 +17,7 @@ import { type Check, observedOf, observedWith, type Relowering } from '../swept.
 
 /** A program lowered without folding a constant. */
 const unfolding: Relowering = (checker, main) =>
-  lowerStarts(checker, main, undefined, { fold: false }).definition;
+  lowerStarts(checker, main, { fold: false }).definition;
 
 async function unfoldedAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   const shown = await observedWith(subject, { relowering: unfolding });

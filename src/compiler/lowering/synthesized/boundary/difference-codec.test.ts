@@ -39,7 +39,7 @@ const writingOptional = [
 it('leaves a type with a codec of its own no derived one', () => {
   // Over a std lowering of its own, so no std instance another program lowered first is taken over.
   const program = stdProgramOf({ main: writingOptional });
-  const lowered = lowerStarts(checkProgram(program), entryOf(program), undefined, {
+  const lowered = lowerStarts(checkProgram(program), entryOf(program), {
     std: new StdLowering(),
   }).definition;
   expect(lowered.functions.map(({ name }) => name)).not.toContain('json._toJson<Int>');

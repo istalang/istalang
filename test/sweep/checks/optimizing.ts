@@ -38,8 +38,7 @@ const settledAndValid = oncePerDefinition((definition) => {
 });
 
 /** A program lowered and left unoptimized. */
-const unoptimizing: Relowering = (checker, main) =>
-  lowerStarts(checker, main, undefined).definition;
+const unoptimizing: Relowering = (checker, main) => lowerStarts(checker, main).definition;
 
 async function programAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
   expect(await observedWith(subject, { relowering: unoptimizing })).toEqual(

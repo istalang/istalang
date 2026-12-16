@@ -15,8 +15,7 @@ import { writtenAlikeCheck } from './written-alike.ts';
 /** A program lowered and optimized with a std lowering of its own, its functions last first. */
 const loweredAlone: Relowering = (checker, main) =>
   optimize(
-    lowerStarts(checker, main, undefined, { std: new StdLowering(), order: (count) => count - 1 })
-      .definition,
+    lowerStarts(checker, main, { std: new StdLowering(), order: (count) => count - 1 }).definition,
   );
 
 export const stdReuse: Check = writtenAlikeCheck((subject) => reloweredOf(subject, loweredAlone));
