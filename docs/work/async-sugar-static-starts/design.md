@@ -79,16 +79,19 @@ A host starts a function with a body, by-value parameters, `Decodable` arguments
   - else each parameter's written default (`<T = Int>`);
   - else, for a mark parameter, implicit or written, the host's settling: a host start is live code calling, so
     a mark nothing else fixes settles as a call from live code settles it (§9.2).
-  A type parameter left with none of these fails the start where it is named ("name its type arguments").
+  A type parameter left with none of these fails the start where it is named, with the checker's message.
   Arguments that don't meet the parameter's bounds fail the same way, with the checker's own message.
 
-  **One resolver, one settling.** A start name with type arguments is parsed as an expression (`wrap<Int>`) by the
-  parser's expression entry, then checked by a checker entry that checks one expression in a module's top-level
-  scope as live code: "check this expression in module M". It uses the same resolution, bound checks, witnesses
-  and messages as in-source `f<…>`, and live code's settling (§8.1, §9.2) fills defaults and marks. Its
-  diagnostics are rendered against the `--start` argument. A `--const` value already reaches the same
-  `FunctionCall { typeArguments, witnesses }` through its declared constant. `--start name` without `<…>` closes
-  through the same entry. P2 writes no default-filling or settling code of its own.
+  **One reader, one closing.** One reader (`readStartName`) reads a host's start text in four forms: a name, a
+  name with type arguments (`wrap<Int>`, parsed by the parser's type-argument-list entry), a key, and a generic
+  instance's key. A type qualified as keys spell it (`/pkg/views.Approval`) binds to the module that names it.
+  One checker entry, `Checker.startInstance`, closes each named function. It binds the type arguments at the
+  entry module's top level, resolves them, and then closes the instance as a call from live code
+  (`callWithTypes` at a host site of code kind Live). So defaults, bound checks, mark settling and messages are
+  the checker's own. A missing type argument reports the checker's "Can't infer 'T' for 'wrap'; give the type
+  arguments explicitly." The closing is a call's, not a value reference's, because a value reference never
+  settles a mark parameter (research/p2-checker-reference-closing.md). `--const` values reach the same
+  `FunctionCall { typeArguments, witnesses }` through their declared constant.
 - **Generic statics** combine both: `--start 'Optional.default<Int>'`.
 
 `StartShape.isGeneric` leaves `isStartable`. Whether a generic function can start becomes a question about the
