@@ -5,6 +5,20 @@
  * (5690–5699). A part of the checker's one catalog (index.ts).
  */
 
+/** Where an unmarked async head stands that no mark of its own makes generic (§9.1, §9.2). */
+export type UnkindedAsync = 'generic' | 'extern' | 'type' | 'nested';
+
+/** What 5612 asks of each unmarked async head, the advice its form can follow. */
+const unkindedAdvice = {
+  generic:
+    "An unmarked 'async fn' with type parameters has no kind for its future to take; write 'live async fn' or 'ista async fn', or 'K async fn' with 'K in Persistence' among its type parameters (§9.2).",
+  extern:
+    "An unmarked 'extern async fn' has no kind for its future to take; write 'extern live async fn' (§17.2).",
+  type: "An unmarked 'async fn' type has no kind for its future to take; write 'live async fn' or 'ista async fn' (§6.4).",
+  nested:
+    "An unmarked async function in a body has no kind for its future to take; write 'live async fn' or 'ista async fn' (§9.1).",
+} as const satisfies Record<UnkindedAsync, string>;
+
 export const concurrencyTemplates = {
   caseNeedsFuture: {
     code: 5600,
@@ -82,8 +96,7 @@ export const concurrencyTemplates = {
   },
   unkindedFuture: {
     code: 5612,
-    message: () =>
-      `An unmarked 'async fn' takes the calling code's kind only as a declared function with no type parameters; here, write 'live async fn' or 'ista async fn', or 'K async fn' with 'K in Persistence' among its type parameters (§9.2).`,
+    message: (form: UnkindedAsync) => unkindedAdvice[form],
   },
   oneKindOfEither: {
     code: 5613,

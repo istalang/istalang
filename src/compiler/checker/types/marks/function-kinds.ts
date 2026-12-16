@@ -13,7 +13,7 @@
 
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { parentOf } from '../../../syntax/tree/traversal.ts';
+import { requiringTrait } from '../../../syntax/declarations/type-declarations.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
@@ -83,11 +83,9 @@ export function namedMarkOf(
   if (!isMarkVariable(names, named)) {
     return undefined;
   }
-  const trait = parentOf(names.inputs.treeOf(module), declaration);
+  const trait = requiringTrait(names.inputs.treeOf(module), declaration);
   const ownSelf =
     named.kind !== 'associated' ||
-    (trait?.kind === 'TraitDeclaration' &&
-      named.of.kind === 'parameter' &&
-      named.of.declaration === trait);
+    (trait !== undefined && named.of.kind === 'parameter' && named.of.declaration === trait);
   return ownSelf ? named : undefined;
 }

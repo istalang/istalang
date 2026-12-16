@@ -17,6 +17,7 @@ import { codesIn, reportedIn } from '../foundation/diagnostics/diagnostic.test-k
 import { stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { binderDiagnostics } from './binder/diagnostics.ts';
+import { diagnosedMain } from './checker/check.test-kit.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { diagnosedAt } from './compile.test-kit.ts';
 import { compileProgram, diagnose, diagnoseModule, type ModuleDiagnostics } from './compile.ts';
@@ -206,12 +207,12 @@ describe('compileProgram', () => {
     expect(compileProgram(unmarked, idOf('main')).kind).toBe('noMain');
   });
 
-  it("words no message with an unmarked async head's implicit mark parameter, which no code spells (§9.2)", () => {
-    const program = stdProgramOf({
-      main: 'live fn liveOnly() -> Int: 1\nasync fn callsLive() -> Int: liveOnly()',
-    });
-    const messages = diagnosedAt(program, 'main').diagnostics.map(({ message }) => message);
-    expect(messages).not.toEqual([]);
-    expect(messages.filter((message) => message.includes("K'"))).toEqual([]);
+  it("names an unmarked async head's implicit mark as its code's, `async` (§9.2)", () => {
+    const { diagnostics } = diagnosedMain([
+      'live fn liveOnly() -> Int: 1',
+      'async fn callsLive() -> Int: liveOnly()',
+    ]);
+    const messages = diagnostics.map(({ message }) => message);
+    expect(messages).toEqual(["async code calls nothing live: 'liveOnly' is live (§9.1)."]);
   });
 });

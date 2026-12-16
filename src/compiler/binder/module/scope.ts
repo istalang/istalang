@@ -116,6 +116,15 @@ export class Scope {
     return new Scope(undefined, true);
   }
 
+  /** The module's top-level scope around this one, which sees its declarations, imports and the prelude's. */
+  topLevel(): Scope {
+    let scope: Scope = this;
+    while (scope.#isLocal && scope.#parent !== undefined) {
+      scope = scope.#parent;
+    }
+    return scope;
+  }
+
   /** A scope for a block of statements, or for the module's top level. */
   static block(parent: Scope): Scope {
     return new Scope(parent, true);
