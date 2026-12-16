@@ -5,8 +5,10 @@
  * function value into the closure a body would make of it: a lambda's of no captures of its own
  * entry, which the constant owns; a named function's of the entry its value calls (§6.4), so `==`
  * holds between the two; a converted one's of its pair's wrapping entry capturing it, where the
- * conversion changes its layout, as functions/fits/ wraps a value at run time. Reading one is a
- * `constant` instruction like any literal's, interned by its value (tables.ts).
+ * conversion changes its layout, as functions/fits/ wraps a value at run time. A value an `any`
+ * type holds is its variant by the index the entry being written reads, so the entry is written
+ * again as the type grows (docs/reuse/lowering-and-ir.md). Reading one is a `constant` instruction
+ * like any literal's, interned by its value (tables.ts).
  */
 
 import type { Register } from '../../../definition/operands.ts';
@@ -81,6 +83,14 @@ export function constantValue(lowering: Lowering, form: ConstantForm): Value {
       );
     case 'member':
       return unionConstant(lowering, form);
+    case 'any': {
+      // Read while the entry reading the constant is written, so it is written again with the
+      // variant's final index once the `any` type grows (tables/type-table/index.ts).
+      const { variant } = tables.types.anyVariant(form.holder, form.member);
+      return variantValue(tables.types.anyIndex(form.holder), variant, [
+        constantValue(lowering, form.value),
+      ]);
+    }
     case 'function':
       return functionConstant(lowering, form.code);
     default: {
@@ -130,7 +140,7 @@ function unionConstant(lowering: Lowering, form: Extract<ConstantForm, { kind: '
   // A union is an enum with a variant per member, a member of one value its tag
   // (type-table/index.ts), a recursive one what it unfolds to; one its differences stripped into
   // one type is that type's value.
-  const union = unfolded(concrete(form.union));
+  const union = unfolded(concrete(form.holder));
   if (union.kind !== 'union') {
     return constantValue(lowering, form.value);
   }

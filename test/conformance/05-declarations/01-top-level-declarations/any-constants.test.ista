@@ -1,0 +1,66 @@
+# A top-level constant may hold a value put into an `any` type (§5.1, §8.3), held as running its
+# initializer would hold it: a value as itself, a literal as its base, an `any` value's held value
+# in the wider `any` type, a union's value as its member's, and each item of a collection converted
+# part by part so too. A program reads it as one built at run time: calls through it, `==`, a
+# downcast.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Shows { fn show(self: Self) -> String }
+trait Named { fn name(self: Self) -> String }
+
+struct Stat { label: String }
+struct Note { text: String }
+enum Did { Done, Skipped(why: String) }
+
+fn show(self: Stat) -> String: "stat " + self.label
+fn show(self: Note) -> String: "note " + self.text
+fn show(self: Did) -> String: "did"
+fn name(self: Stat) -> String: self.label
+
+struct Card { title: String, children: Array<any(Shows)> = [] }
+
+const home = Card{title: "Home", children: [Stat{label: "Days"}, Note{text: "hi"}, Did.Skipped("late")]}
+fn treesAsRun() -> Bool:
+  const local = Card{title: "Home", children: [Stat{label: "Days"}, Note{text: "hi"}, Did.Skipped("late")]}
+  home == local and [for c in home.children: c.show()] == ["stat Days", "note hi", "did"]
+
+const both: any(Shows & Named) = Stat{label: "both"}
+const widened: any(Shows) = both
+const shown: Array<any(Shows & Named)> = [Stat{label: "a"}, Stat{label: "b"}]
+const widenedItems: Array<any(Shows)> = shown
+fn anyIntoAnyAsRun() -> Bool:
+  const localBoth: any(Shows & Named) = Stat{label: "both"}
+  const localWidened: any(Shows) = localBoth
+  const localShown: Array<any(Shows & Named)> = [Stat{label: "a"}, Stat{label: "b"}]
+  const localItems: Array<any(Shows)> = localShown
+  (widened, widenedItems) == (localWidened, localItems) and widened.show() == "stat both"
+
+const either: Stat | Note = Note{text: "u"}
+const fromUnion: any(Shows) = either
+fn unionIntoAnyAsRun() -> Bool:
+  const localEither: Stat | Note = Note{text: "u"}
+  const local: any(Shows) = localEither
+  fromUnion == local and fromUnion.show() == "note u"
+
+const text: any(Stringable) = "x"
+fn literalAsBase() -> Bool:
+  const local: any(Stringable) = "x"
+  const isString = match text:
+    case String as s: s == "x"
+    case _: false
+  text == local and isString
+
+const named: Map<String, any(Shows)> = ["s": Stat{label: "m"}]
+fn mapValuesAsRun() -> Bool:
+  const local: Map<String, any(Shows)> = ["s": Stat{label: "m"}]
+  named == local
+
+@Suite{"any constants"}
+fn suite() -> Array<Test>: [
+  test("a tree of `any` children reads as one built at run time", fn(): assertEq(treesAsRun(), true))
+  test("an `any` value into a wider `any` type holds the value it held", fn(): assertEq(anyIntoAnyAsRun(), true))
+  test("a union's value into an `any` type holds its member's value", fn(): assertEq(unionIntoAnyAsRun(), true))
+  test("a literal is held as its base", fn(): assertEq(literalAsBase(), true))
+  test("a map's values are held as run time holds them", fn(): assertEq(mapValuesAsRun(), true))
+]
