@@ -7,10 +7,10 @@
  *    bound fits, the parameter admits and every other upper bound takes, so a value is built at the
  *    type it goes to (`pair(1, 2)` as an `Array<Int?>` settles `Int?`). At the result's top, where
  *    the call's value converts, it has no say: `biggest(a, b)` as an `Int?` settles `Int`;
- * 3. the join of the lower bounds (types/fitting/join.ts), which every upper bound
- *    takes; a struct literal's anonymous struct joins only where no typed lower bound stands
- *    beside it, giving no type of its own (§5.2), so `same(Params{…}, struct{…})` settles
- *    `Params` and the literal is built as one, or says which field it lacks;
+ * 3. the join of the lower bounds (types/fitting/join.ts), which every upper bound takes; a struct
+ *    literal's shape joins only where no typed lower bound stands beside it (../shapes.ts), so
+ *    `same(Params{…}, struct{…})` settles `Params` and the literal is built as one, or says which
+ *    field it lacks;
  * 4. an upper bound every lower bound fits and every other upper bound takes, a written union among
  *    them (`pick("draft", "sent")` as a `Status`); one its constraints refuse is still the only
  *    type left, so the refusal is reported rather than nothing inferred. Settling says which bound
@@ -37,6 +37,7 @@ import { mentionsAnyOf } from '../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
+import { givingLower, isAnonymousStruct } from '../shapes.ts';
 import {
   asLower,
   atLeast,
@@ -44,7 +45,6 @@ import {
   fixedBound,
   fromConsumer,
   isAdvice,
-  isAnonymousStruct,
   type LowerBound,
   type Related,
   strengthOf,
@@ -186,7 +186,13 @@ export function settleOne(
       callOf: view.callOf,
     }),
   );
-  const bounds = { ...related, lower: settlingLower(related) };
+  // Items apart (../variable-bounds.ts) settle on what takes them where something does, and shapes
+  // on what a typed lower bound gives (`givingLower`), each judged there after.
+  const given = givingLower(related);
+  const isTaken = given.equal !== undefined || given.upper.length > 0;
+  const bounds = isTaken
+    ? { ...given, lower: given.lower.filter(({ isApart }) => isApart !== true) }
+    : given;
   // Rules 1 to 3, the numeric guide before the join.
   const byFirstRules = (of: VariableBounds) =>
     (of.equal === undefined || isAdvice(of.equal) ? undefined : of.equal.type) ??
@@ -219,20 +225,6 @@ export function settleOne(
     settling.defaultOf(parameter, settled) ??
     view.fallbackOf(parameter);
   return type && { type };
-}
-
-/**
- * The lower bounds `bounds` settles by, each set aside one settles on what takes it, judged there
- * after: items apart (../variable-bounds.ts) where an equal or upper bound takes them, and a struct
- * literal's anonymous struct, which gives no type of its own (§5.2), where a typed lower bound
- * does, so `same(Params{…}, struct{…})` settles `Params` (rule 3).
- */
-function settlingLower({ lower, upper, equal }: VariableBounds): readonly LowerBound[] {
-  const isTaken = equal !== undefined || upper.length > 0;
-  const isTyped = lower.some((bound) => !isAnonymousStruct(bound));
-  return lower.filter(
-    (bound) => !((isTaken && bound.isApart === true) || (isTyped && isAnonymousStruct(bound))),
-  );
 }
 
 /**

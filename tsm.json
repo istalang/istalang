@@ -368,6 +368,9 @@
       // `isAdvice` and `fromConsumer` define what `BoundRole`'s fields mean, so the types and their
       // readers change together.
       "src/compiler/checker/types/inference/variable-bounds.ts",
+      // A struct literal's shape gives way to typed bounds (§8.1 rule 3): one home for the rule,
+      // which settling, sibling expectations, the bound store and applicability each read.
+      "src/compiler/checker/types/inference/shapes.ts",
       // The algebra's emptiness questions (proposal 21, Rule 1) and the tables keeping their
       // answers, which every question reads and nothing else.
       "src/compiler/checker/types/algebra/questions.ts",
@@ -621,7 +624,7 @@
       // them (see the contract entry).
       "src/compiler/checker/types/inference/system-reading.ts=12",
       // The bounds vocabulary: its types, what gave each and how firmly it holds, and their readers.
-      "src/compiler/checker/types/inference/variable-bounds.ts=26",
+      "src/compiler/checker/types/inference/variable-bounds.ts=25",
       // The condition record: a condition, its two kinds of alternative and a shape, one type each.
       "src/compiler/checker/types/type/conditions/conditions.ts=12",
       // The algebra's surface: constructors (a union of each one's answer among them), the normal
