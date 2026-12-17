@@ -1,5 +1,5 @@
 # A JSON number written with a fraction or an exponent beyond a Float's range is refused, plain
-# digits read exactly at any size, one below a Float's precision reads as 0, and the sign of a zero
+# digits read exactly at any size, one below a Float's precision reads as 0.0, and the sign of a zero
 # isn't kept (§19.2 `json`).
 
 import * as json, Json from '/std/json'
@@ -20,8 +20,8 @@ fn suite() -> Array<Test>: [
   test("plain digits read exactly at any size, beyond a Float's range too", fn(): {
     assertEq(json.parse<Int>("1" + "0".repeat(400)), Ok(10 ** 400))
   })
-  test("a number below a Float's precision reads as 0", fn(): {
-    assertEq(json.parse<Json>("1e-400"), Ok(0))
+  test("a number below a Float's precision reads as 0.0, a Float, its written value not whole", fn(): {
+    assertEq(json.parse<Json>("1e-400"), Ok(0.0))
   })
   test("a zero's sign isn't kept", fn(): {
     assertEq(json.parse<Json>("-0"), Ok(0))

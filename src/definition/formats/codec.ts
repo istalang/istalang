@@ -22,9 +22,11 @@
  *   depth collects each object's keys; a repeat is reported once the parser has read the text, so
  *   text that isn't JSON is refused as such first.
  * - JSON has no float that differs from an integer. Schemas that need the distinction tag their
- *   floats (values/on-disk.ts); this layer stays type-agnostic. JSON that keeps none, such as an
- *   extern payload, takes one form instead, every whole number a bigint (`exactIntegers`), which
- *   its decoders give it back in, since a decoded safe integer is a number.
+ *   floats (values/on-disk.ts); this layer stays type-agnostic. JSON that keeps none, such as
+ *   `json.parse`'s text or an extern payload, has its numbers decoded `exact`: whether one is
+ *   whole is decided here, once, by its written value, never by the double it rounds to. A payload
+ *   inside a persisted text, decoded `plain` with the rest, is made so afterwards
+ *   (`exactIntegers`), since a decoded safe integer is a number.
  */
 
 import { parse } from 'lossless-json';
@@ -77,15 +79,27 @@ export class NestingError extends Error {
 }
 
 /**
- * Decodes JSON text; integers outside the safe range come back as bigints. Text nesting deeper
- * than `deepest` levels is refused before it is parsed (`NestingError`).
+ * How decoding gives JSON's numbers. `plain`, for the formats the toolchain persists: a safe
+ * integer as a number, which keeps indexes plain, any other whole number as a bigint. `exact`, for
+ * JSON whose ints and floats only its text tells apart: every number whose written value is whole
+ * as a bigint, every other as a number, so its reader tells them apart by `typeof` alone.
  */
-export function decodeJson(text: string, deepest = Number.POSITIVE_INFINITY): unknown {
+export type JsonNumbers = 'plain' | 'exact';
+
+/**
+ * Decodes JSON text, its numbers in the form `numbers` names. Text nesting deeper than `deepest`
+ * levels is refused before it is parsed (`NestingError`).
+ */
+export function decodeJson(
+  text: string,
+  deepest = Number.POSITIVE_INFINITY,
+  numbers: JsonNumbers = 'plain',
+): unknown {
   const { depth, repeatedKey } = scanned(text);
   if (depth > deepest) {
     throw new NestingError(`JSON text nests deeper than ${deepest} levels.`);
   }
-  const json = parse(text, null, decodeNumber);
+  const json = parse(text, null, numberDecoders[numbers]);
   if (repeatedKey !== undefined) {
     throw new SyntaxError(`Duplicate key '${repeatedKey}': an object names it twice.`);
   }
@@ -206,7 +220,12 @@ const numberParts =
 /** Digits that are all zero, or none: what a whole number's dropped fraction must be. */
 const zerosOnly = /^0*$/u;
 
-function decodeNumber(text: string): number | bigint {
+const numberDecoders = {
+  plain: plainNumber,
+  exact: exactNumber,
+} satisfies Record<JsonNumbers, (text: string) => number | bigint>;
+
+function plainNumber(text: string): number | bigint {
   const number = Number(text);
   if (integerSyntax.test(text)) {
     return Number.isSafeInteger(number) ? number : BigInt(text);
@@ -216,7 +235,19 @@ function decodeNumber(text: string): number | bigint {
     : number;
 }
 
-/** The exact integer a number written with a fraction or an exponent spells, if it is whole. */
+function exactNumber(text: string): number | bigint {
+  if (integerSyntax.test(text)) {
+    return BigInt(text);
+  }
+  const number = Number(text);
+  return Number.isFinite(number) ? (exactWhole(text) ?? number) : number;
+}
+
+/**
+ * The exact integer a number written with a fraction or an exponent spells, if it is whole. Only
+ * asked of a number a double holds, so the digits it writes out stay as few as a double's range
+ * allows; zero is answered before its exponent is.
+ */
 function exactWhole(text: string): bigint | undefined {
   const parts = numberParts.exec(text)?.groups;
   if (parts === undefined) {
@@ -225,6 +256,9 @@ function exactWhole(text: string): bigint | undefined {
   const { sign = '', whole = '', fraction = '', exponent = '0' } = parts;
   const shift = Number(exponent) - fraction.length;
   const digits = whole + fraction;
+  if (zerosOnly.test(digits)) {
+    return 0n;
+  }
   if (shift >= 0) {
     return BigInt(`${sign}${digits}${'0'.repeat(shift)}`);
   }

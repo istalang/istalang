@@ -176,4 +176,11 @@ fn reading() -> Array<Test>: [
     assertEq(json.parse<Int>("1.2345678901234567890e19"), Ok(12345678901234567890))
     assertEq(json.parse<Int>("-123456789012345678900e-1"), Ok(-12345678901234567890))
   })
+  test("a number is an Int where its written value is whole, a Float otherwise", fn(): {
+    assertEq(describe(parsed("12345678901234567890.5")), "float:12345678901234567000.0")
+    assertEq(describe(parsed("1.00000000000000001")), "float:1.0")
+    assertEq(describe(parsed("3.0")), "int:3")
+    assertEq(describe(parsed("2.5e1")), "int:25")
+    assertEq(describe(parsed("1e-400")), "float:0.0")
+  })
 ]

@@ -82,6 +82,16 @@ describe('codec', () => {
     expect(decodeJson('-25e399')).toBe(Number.NEGATIVE_INFINITY);
   });
 
+  it('decodes `exact`: every number whose written value is whole a bigint, every other a number', () => {
+    expect(
+      decodeJson('[3, 3.0, 2.5e1, -0.0, 0e99999999]', Number.POSITIVE_INFINITY, 'exact'),
+    ).toEqual([3n, 3n, 25n, 0n, 0n]);
+    for (const text of ['12345678901234567890.5', '1.00000000000000001', '1e-400', '0.5']) {
+      expect(typeof decodeJson(text, Number.POSITIVE_INFINITY, 'exact')).toBe('number');
+    }
+    expect(decodeJson('1e400', Number.POSITIVE_INFINITY, 'exact')).toBe(Number.POSITIVE_INFINITY);
+  });
+
   it('keeps a number with a fraction beyond the safe range a double', () => {
     expect(decodeJson('12345678901234567890.5')).toBe(Number('12345678901234567890.5'));
   });

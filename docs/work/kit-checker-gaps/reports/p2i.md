@@ -34,10 +34,14 @@ DEVIATED:
   as `Time.parse` already did.
 PLAN IMPACT: none.
 DEFERRED: none.
-DEBT FILED: tracker B909 (review). A non-whole JSON number beyond the safe range,
-  `12345678901234567890.5`, reads as an `Int`. "Whole" is decided twice: by codec.ts from the text
-  (B851), and by json-values.ts from the double. It is pre-existing, the mirror of B851, and needs
-  the codec ↔ json-values contract to name who owns the Int/Float decision.
+DEBT FILED: none. B909 (filed by the review) is paid here, on the lead's request: the codec owns
+  the Int/Float decision. `decodeJson(text, deepest, 'exact')` gives every number whose written
+  value is whole as a bigint and every other as a number. `json.parse` (`jsonOfText`) reads text's
+  numbers by `typeof` alone, while a host's plain values keep "whole is an Int" (`hostNumbers`).
+  Avro's untyped JSON (`json-type.ts`) decodes `exact` too, no longer through `exactIntegers`.
+  Visible change: `1e-400` reads as `0.0`, a Float, its written value not whole (§19.2 and
+  json-numbers.test.ista updated). Std test red first: `12345678901234567890.5` gave
+  `int:12345678901234567168`. Tracker row B909 deleted.
 QA (kezile, r44), round 1: "VERDICT: fail — design.md § S8 · B851 … Whole numbers past a double's
   range (about 1.8e308) still go through `Number(text)` … `json.parse<Int>("1e400")` is `err` …
   Any fix has to cap the exponent." Added a regex `$nn` case (kept) and an `it.fails` codec case,

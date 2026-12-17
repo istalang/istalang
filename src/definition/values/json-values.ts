@@ -15,7 +15,9 @@
  *   an object, so a host function returning nothing gives `Unit` or `none`.
  * - Text is that JavaScript value in the canonical form (definition/formats/codec.ts): an integer
  *   keeps every digit at any size and an object's entries are sorted by key, so equal values always
- *   give the same text (§17.4). A float JSON can't hold, NaN or an infinity, is `null`, as
+ *   give the same text (§17.4). Read back, whether a number is an `Int` is decided by the codec
+ *   from its written value (`exact` numbers), never by the double it rounds to, so text gives a
+ *   bigint for every `Int` and a number for every `Float`. A float JSON can't hold, NaN or an infinity, is `null`, as
  *   `JSON.stringify` writes it. A key given twice in one object is refused, whatever its values,
  *   rather than resolved by position (codec.ts).
  * - `Json` nests no deeper than a persisted value may (`maximumDepth`), checked before either
@@ -113,11 +115,11 @@ export function jsonText(json: Value, shape: JsonType): string {
 export function jsonOfText(text: string, shape: JsonType): Value {
   let parsed: unknown;
   try {
-    parsed = decodeJson(text, maximumDepth);
+    parsed = decodeJson(text, maximumDepth, 'exact');
   } catch (error) {
     throw new JsonError(unreadMessage(error), { cause: error });
   }
-  return jsonOfPlain(parsed, shape);
+  return jsonOf(parsed, shape, textNumbers);
 }
 
 /** Why JSON text couldn't be read, as `decodeJson` refused it. */
@@ -213,8 +215,22 @@ function heightAbove(parts: readonly Plain[]): number {
   return parts.length === 0 ? 0 : 1 + Math.max(...parts.map((part) => part.height));
 }
 
-/** The `Json` value a JavaScript value holds; a JsonError for one that JSON can't hold. */
-export function jsonOfPlain(plain: unknown, shape: JsonType, depth = 0): Value {
+/** Which member a JavaScript number is, by where the value came from. */
+type NumberMember = (number: number) => 'Int' | 'Float';
+
+/** A host's numbers: a whole one is an `Int`, so a host need not say which it means. */
+const hostNumbers: NumberMember = (number) => (Number.isInteger(number) ? 'Int' : 'Float');
+
+/** Text's numbers, decoded `exact`: every `Int` is already a bigint, so a number is a `Float`. */
+const textNumbers: NumberMember = () => 'Float';
+
+/** The `Json` value a host's JavaScript value holds; a JsonError for one that JSON can't hold. */
+export function jsonOfPlain(plain: unknown, shape: JsonType): Value {
+  return jsonOf(plain, shape, hostNumbers);
+}
+
+/** The `Json` value `plain` holds, its numbers' members read by `numbers`. */
+function jsonOf(plain: unknown, shape: JsonType, numbers: NumberMember, depth = 0): Value {
   if (depth > maximumDepth) {
     throw nestingError();
   }
@@ -235,13 +251,13 @@ export function jsonOfPlain(plain: unknown, shape: JsonType, depth = 0): Value {
           Number.isNaN(plain) ? "JSON can't hold NaN." : "A JSON number is beyond a Float's range.",
         );
       }
-      return Number.isInteger(plain) ? of('Int', BigInt(plain)) : of('Float', plain);
+      return numbers(plain) === 'Int' ? of('Int', BigInt(plain)) : of('Float', plain);
     case 'object':
       if (plain === null) {
         return of('None');
       }
       if (Array.isArray(plain)) {
-        const items = plain.map((item: unknown) => jsonOfPlain(item, shape, depth + 1));
+        const items = plain.map((item: unknown) => jsonOf(item, shape, numbers, depth + 1));
         return of('Array', arrayValue(items));
       }
       return of(
@@ -249,7 +265,7 @@ export function jsonOfPlain(plain: unknown, shape: JsonType, depth = 0): Value {
         closureFreeMap(
           Object.entries(plain)
             .filter(([, item]) => item !== undefined)
-            .map(([key, item]) => [key, jsonOfPlain(item, shape, depth + 1)]),
+            .map(([key, item]) => [key, jsonOf(item, shape, numbers, depth + 1)]),
         ),
       );
     default:
