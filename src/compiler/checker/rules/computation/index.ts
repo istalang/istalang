@@ -5,8 +5,10 @@
  *
  * A function named as a value is a closure that captures nothing (§6.4), as a capture-free lambda
  * is, so both are computed: the named one as the call its closure makes, closed where it is named,
- * as a field default's is. A requirement named as a value dispatches on a value only the runtime
- * has, so it is refused.
+ * as a field default's is. A requirement named on a type parameter of the instance computing it
+ * closes to the witness the instance was given (`P.load` in a field default at `P` a `Home` is
+ * `Home.load`); one left open, on an `any` value, a union or another function's type parameter,
+ * dispatches on a value only the runtime has, so it is refused.
  *
  * Struct and enum constructors share field defaults. A default runs in its declaration's module
  * with the constructor's type arguments and its earlier fields. One building a value that needs
@@ -31,6 +33,7 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import {
   type Closing,
   closedFunctionCall,
+  closedInside,
   closingIn,
   substitutionOf,
 } from '../../surface/calls/witness-closing/index.ts';
@@ -163,21 +166,17 @@ class Computation {
 
   /**
    * A function named as a value (§6.4), closed inside the instance computing it; undefined where
-   * the name names no function.
+   * the name names no function. A requirement it doesn't close to a function is refused.
    */
   #namedFunction(node: Identifier | MemberAccess | TypeApplication): Outcome | undefined {
     const named = this.scope.body.functionValues.get(node);
     if (named === undefined) {
       return undefined;
     }
-    if (named.kind !== 'function') {
-      return refused(node);
-    }
-    const { typeArguments, witnesses } = closedFunctionCall(named, this.#closing, this.scope.checker);
-    return computed({
-      kind: 'function',
-      code: { kind: 'named', call: { ...named, typeArguments, witnesses } },
-    });
+    const closed = closedInside(named, this.#closing, this.scope.checker);
+    return closed.kind === 'function'
+      ? computed({ kind: 'function', code: { kind: 'named', call: closed } })
+      : refused(node);
   }
 
   /** A refused field default is reported at the construction that omitted it. */

@@ -1,0 +1,38 @@
+# A trait's requirement named on a type parameter in a field default is a compile-time value where
+# the construction knows the parameter (§5.1): the function the instance's witness gives, so a
+# constant built with that default holds the witness itself, as a body building it does.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+trait Loads { fn Self.load(id: Int) -> Self }
+
+struct Home: n: Int
+
+fn Home.load(id: Int) -> Home: Home{n: id}
+
+struct Page<P: Loads>:
+  title: String
+  load: fn(Int) -> P = P.load
+
+struct Site<P: Loads>:
+  page: Page<P> = Page<P>{title: "nested"}
+
+struct Tag<P: Loads>:
+  load: fn(Int) -> P = P.load
+
+const app = Page<Home>{title: "t"}
+const site = Site<Home>{}
+
+@Tag<Home>{}
+fn annotated() -> Int: 1
+
+fn sameAsRun() -> Bool:
+  const local = Page<Home>{title: "t"}
+  app.load == Home.load and app.load == local.load and site.page.load == Home.load
+
+@Suite{"requirement defaults in constants"}
+fn suite() -> Array<Test>: [
+  test("a default naming a requirement holds the instance's witness", fn(): assertEq(sameAsRun(), true))
+  test("the witness runs as the instance's", fn(): assertEq(app.load(4).n, 4))
+  test("an annotation computes it too", fn(): assertEq(annotated(), 1))
+]
