@@ -130,6 +130,10 @@ fn unboundedPassesLive<V>() -> Int: needLive<V>()
 fn boundedHeldPassesNever<V: DataKind<Never>>() -> Int: needNever<W<V>>()
 fn liveHeldPassesNever<V: DataKind<Live>>() -> Int: needNever<W<V>>()
 #~^ 5101 `needNever<W<V>>()`
+fn membersPassNever<S in Int | String>() -> Int: needNever<S>()
+fn membersHeldPassNever<S in Int | String>() -> Int: needNever<W<S>>()
+fn liveMemberHeldPassesNever<S in Int | LiveResource>() -> Int: needNever<W<S>>()
+#~^ 5101 `needNever<W<S>>()`
 fn takesTagged<S: { k: Tag }>(s: S) -> Int: 1
 fn forwardsUnbounded<U: Tag>(w: W<U>) -> Int: takesTagged(w)
 #~^ 5134 `takesTagged(w)`

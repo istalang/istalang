@@ -53,12 +53,18 @@ export function boundKindsOf(checker: CheckerContext, type: Type): Type {
  * parameter's may be of whatever kind its argument is.
  */
 export function mayBeOfKind(checker: CheckerContext, type: Type): boolean {
+  const said = saidKindsOf(checker, type);
+  return said === undefined || !isSimpleKind(said);
+}
+
+/**
+ * The kinds the values of `type`, a type known by its trait bounds, may hold as what bounds it says
+ * them: its members' (`S in Int | String`), else those its bounds allow (`boundMarksOf`); undefined
+ * where nothing says them, as for an unbounded type parameter, whose argument may be of any.
+ */
+function saidKindsOf(checker: CheckerContext, type: Type): Type | undefined {
   const members = unionStoodFor(type, checker.fitting);
-  if (members !== undefined) {
-    return !isSimpleKind(checker.valueKindsOf(members));
-  }
-  const marks = boundMarksOf(checker, type);
-  return marks === undefined || !isSimpleKind(marks);
+  return members === undefined ? boundMarksOf(checker, type) : checker.valueKindsOf(members);
 }
 
 /**
@@ -69,7 +75,11 @@ function boundMarksOf(checker: CheckerContext, type: Type): Type | undefined {
   return marksMeeting(checker, guaranteedBy(knownOf(checker, type)));
 }
 
-/** What `type` lacks to meet `traitBound`, a `DataKind<K>`; undefined when nothing. */
+/**
+ * What `type` lacks to meet `traitBound`, a `DataKind<K>`; undefined when nothing. A type whose
+ * bounds say its kinds is of them; any other is of the kinds its values hold and those each type
+ * parameter it holds is said to be of, one nothing says lacking the bound that would.
+ */
 export function lackedKind(
   checker: CheckerContext,
   type: Type,
@@ -79,24 +89,44 @@ export function lackedKind(
   if (wanted === undefined) {
     return undefined;
   }
-  const bounded = boundMarksOf(checker, type);
-  const parameters = bounded === undefined ? parametersHeld(checker, type) : [];
-  const unbounded = parameters.find((parameter) => boundMarksOf(checker, parameter) === undefined);
-  if (unbounded !== undefined) {
-    return { kind: 'kindUnbounded', wanted, parameter: unbounded };
+  const said = saidKindsOf(checker, type);
+  const kinds =
+    said === undefined ? heldKinds(checker, type) : ({ kind: 'said', marks: said } as const);
+  if (kinds.kind === 'unbounded') {
+    return { kind: 'kindUnbounded', wanted, parameter: kinds.parameter };
   }
-  const marks =
-    bounded ??
-    unionOf(
-      [
-        checker.valueKindsOf(type),
-        ...parameters.map((parameter) => boundMarksOf(checker, parameter) ?? simpleKind),
-      ],
-      checker.typeRules,
-    );
+  const { marks } = kinds;
   return isWithin(marks, wanted, checker.typeRules)
     ? undefined
     : { kind: 'kindNotAmong', wanted, held: marks };
+}
+
+/**
+ * The kinds a type's values may hold (`said`), or a type parameter it holds that nothing says the
+ * kinds of (`unbounded`).
+ */
+type HeldKinds =
+  | { readonly kind: 'said'; readonly marks: Type }
+  | { readonly kind: 'unbounded'; readonly parameter: Type };
+
+/**
+ * The kinds the values of `type` hold with those each type parameter they hold is said to be of;
+ * the first parameter nothing says them of, where there is one.
+ */
+function heldKinds(checker: CheckerContext, type: Type): HeldKinds {
+  const parameters = parametersHeld(checker, type).map((parameter) => ({
+    parameter,
+    said: saidKindsOf(checker, parameter),
+  }));
+  const unbounded = parameters.find(({ said }) => said === undefined);
+  if (unbounded !== undefined) {
+    return { kind: 'unbounded', parameter: unbounded.parameter };
+  }
+  const marks = unionOf(
+    [checker.valueKindsOf(type), ...parameters.flatMap(({ said }) => (said ? [said] : []))],
+    checker.typeRules,
+  );
+  return { kind: 'said', marks };
 }
 
 /** The type parameters a value of `type` holds, at any depth, each once. */
