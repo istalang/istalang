@@ -247,7 +247,8 @@ export class ProgramChecker implements CheckerContext {
 
   readonly reachesDisposable = (type: Type): boolean => this.lifetimes.reachesDisposable(type);
   readonly diagnosticsOf = (module: ModuleId) => this.#moduleChecks.diagnosticsOf(module);
-  readonly diagnosticsReachedIn = (std: ModuleId) => this.#moduleChecks.diagnosticsReachedIn(std);
+  readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
+    this.#moduleChecks.diagnosticsReachedIn(module, from);
 
   /** Checks a function's body, which must produce `declaredResult` if given. */
   #checkBody(

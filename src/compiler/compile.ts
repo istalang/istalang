@@ -77,7 +77,7 @@ export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnost
 export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostics {
   const modules = memo(diagnosedModules, program, () => new Map<ModuleId, ModuleDiagnostics>());
   return memo(modules, id, () => {
-    const { tree, diagnostics, isStd } = programModule(program, id);
+    const { tree, diagnostics } = programModule(program, id);
     return {
       source: tree.source,
       diagnostics: [
@@ -85,7 +85,7 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
         ...literalDiagnostics(tree, program.stdLiterals),
         ...diagnostics,
         ...bindProgram(program).diagnosticsOf(id),
-        ...checkedDiagnosticsOf(program, id, isStd),
+        ...checkedDiagnosticsOf(program, id),
         ...program.constantChecks.flatMap((check) =>
           check.module === id ? check.check(constantReadingOf(program, id, check.constant)) : [],
         ),
@@ -94,12 +94,22 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
   });
 }
 
-/** The checker's diagnostics of module `id`: a std module not named as a root, as far as reached. */
-function checkedDiagnosticsOf(program: Program, id: ModuleId, isStd: boolean) {
+/**
+ * The checker's diagnostics of module `id`: all of them for one checked whole, else what checking
+ * the modules checked whole reached in it.
+ */
+function checkedDiagnosticsOf(program: Program, id: ModuleId) {
   const checker = checkProgram(program);
-  return isStd && !program.roots.includes(id)
-    ? checker.diagnosticsReachedIn(id)
-    : checker.diagnosticsOf(id);
+  if (checkedWhole(program, id)) {
+    return checker.diagnosticsOf(id);
+  }
+  const whole = [...program.modules.keys()].filter((module) => checkedWhole(program, module));
+  return checker.diagnosticsReachedIn(id, whole);
+}
+
+/** Whether a compile checks module `id` whole: any but a std module the program names no root (`diagnose`). */
+function checkedWhole(program: Program, id: ModuleId): boolean {
+  return !programModule(program, id).isStd || program.roots.includes(id);
 }
 
 /**

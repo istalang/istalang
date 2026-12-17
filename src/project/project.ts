@@ -16,7 +16,7 @@ import { join, resolve } from 'node:path';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
 import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
-import { stdModuleSources } from '../stdlib/std-sources.ts';
+import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
 import { type StdSources, stdEnvironment, stdModuleOf } from '../stdlib/stdlib-loader.ts';
 import { fileLoader, fileModuleOf, locateFile, type NoModule } from './file-loader.ts';
 import { manifestFileName, packageRootOf, rootLock, rootManifest } from './package-root.ts';
@@ -76,16 +76,16 @@ export function loadProject(
   const packages = given ?? packageLayoutOf(packageRoot, files);
   const place = { root: packageRoot, cwd: resolve(cwd), packages };
   const loader = fileLoader(place, files);
-  const named = paths.map((path) => ({ path, file: resolve(cwd, path) }));
-  const stdSources = { ...(std ?? stdModuleSources), ...stdSourcesAmong(named, files) };
-  const roots = named.map(({ path, file }) => {
-    const stdName = stdNamedAt(file, files);
-    return {
-      path,
-      found:
-        stdName === undefined ? fileModuleOf(file, place, files) : stdModuleOf(stdName, stdSources),
-    };
+  const named = paths.map((path) => {
+    const file = resolve(cwd, path);
+    return { path, file, stdName: files.isFile(file) ? stdModuleSourcedAt(file) : undefined };
   });
+  const stdSources = { ...(std ?? stdModuleSources), ...stdSourcesAmong(named, files) };
+  const roots = named.map(({ path, file, stdName }) => ({
+    path,
+    found:
+      stdName === undefined ? fileModuleOf(file, place, files) : stdModuleOf(stdName, stdSources),
+  }));
   const manifest = locateFile(join(packageRoot, manifestFileName), place, files);
   const lockfile = lockfileAt(packageRoot, files);
   const program = buildProgram(
@@ -123,20 +123,17 @@ export function loadProject(
   };
 }
 
-/** The texts of the std sources among the `named` files, by their modules' names. */
+/**
+ * The texts of the std sources among the `named` files, by their modules' names: each that exists,
+ * as a missing one is reported as any file is.
+ */
 function stdSourcesAmong(
-  named: readonly { readonly file: string }[],
+  named: readonly { readonly file: string; readonly stdName: StdModuleName | undefined }[],
   files: ProjectFiles,
 ): StdSources {
   return Object.fromEntries(
-    named.flatMap(({ file }) => {
-      const name = stdNamedAt(file, files);
-      return name === undefined ? [] : [[name, files.read(file)]];
-    }),
+    named.flatMap(({ file, stdName }) =>
+      stdName === undefined ? [] : [[stdName, files.read(file)]],
+    ),
   );
-}
-
-/** The std module whose source `file` is, when it exists; a missing one is reported as any file. */
-function stdNamedAt(file: string, files: ProjectFiles) {
-  return files.isFile(file) ? stdModuleSourcedAt(file) : undefined;
 }

@@ -7,15 +7,18 @@
  * no second prelude.
  *
  * A std source is told by its place in the running toolchain's checkout, never by its text, which
- * a std developer edits: another checkout's `src/stdlib` is not this toolchain's std.
+ * a std developer edits: another checkout's `src/stdlib` is not this toolchain's std. Its place is
+ * compared as the system resolves it, through links and in the case the disk spells it, as Node
+ * resolves this module's own place.
  */
 
+import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sourceExtension } from '../foundation/language/names/source-files.ts';
 import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
 
-const toolchainRoot = fileURLToPath(new URL('../../', import.meta.url));
+const toolchainRoot = realpathSync.native(fileURLToPath(new URL('../../', import.meta.url)));
 
 /** The path of the toolchain's file at `path`, relative to its root. */
 export function toolchainFile(path: string): string {
@@ -29,7 +32,20 @@ const stdModulesBySource: ReadonlyMap<string, StdModuleName> = new Map(
   ]),
 );
 
-/** The std module whose source is the file at the absolute path `file`; none for any other file. */
+/**
+ * The std module whose source is the file at the absolute path `file`; none for any other file,
+ * and for one the disk doesn't hold, such as an editor's unsaved buffer.
+ */
 export function stdModuleSourcedAt(file: string): StdModuleName | undefined {
-  return stdModulesBySource.get(file);
+  const resolved = resolvedOnDisk(file);
+  return resolved === undefined ? undefined : stdModulesBySource.get(resolved);
+}
+
+function resolvedOnDisk(file: string): string | undefined {
+  try {
+    return realpathSync.native(file);
+  } catch {
+    // Nothing there to resolve: no std source, which is a file of the checkout.
+    return undefined;
+  }
 }

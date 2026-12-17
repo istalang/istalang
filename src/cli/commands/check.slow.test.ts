@@ -17,6 +17,7 @@ describe('ista check in the std sources', () => {
   });
 
   it('finds no error in every source of the std folder', { timeout: longTestTimeout }, async () => {
+    // The std's own test modules call aliases (5146) to test them, so the check warns.
     const { code, out } = await ista(toolchainFile('src/stdlib'), 'check');
     expect({ code, errors: out.split('\n').filter((line) => line.includes(' error ')) }).toEqual({
       code: 0,

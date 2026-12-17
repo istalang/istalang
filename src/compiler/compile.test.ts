@@ -16,7 +16,7 @@ import type { Prepare } from '../../test/golden/pipeline/index.ts';
 import { codesIn, reportedIn } from '../foundation/diagnostics/diagnostic.test-kit.ts';
 import { isError } from '../foundation/diagnostics/diagnostic.ts';
 import { stdModuleSources } from '../stdlib/std-sources.ts';
-import { stdEnvironment, stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
+import { stdEnvironment, stdlibLoader, stdModuleOf, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { binderDiagnostics } from './binder/diagnostics.ts';
 import { diagnosedMain } from './checker/check.test-kit.ts';
@@ -26,7 +26,7 @@ import { compileProgram, diagnose, diagnoseModule, type ModuleDiagnostics } from
 import { programDiagnostics } from './program/diagnostics.ts';
 import { stdModuleId } from './program/module-ids.ts';
 import { idOf, programOf } from './program/program.test-kit.ts';
-import type { Program } from './program/program.ts';
+import { buildProgram, type Program } from './program/program.ts';
 import { scannerDiagnostics } from './scanner/diagnostics.ts';
 
 describe('diagnose', () => {
@@ -102,6 +102,21 @@ describe('a mistake in a std body', () => {
       expect(compileProgram(program, idOf('main.ista')).kind).toBe('failed');
     },
   );
+
+  it('a std module named as a root uses is reported, as a root is checked whole', () => {
+    const sources = {
+      ...stdModuleSources,
+      strings: `${stdModuleSources.strings}\nfn badLen(self: String) -> Int: nope(self)\n`,
+      math: `${stdModuleSources.math}\nimport badLen from '/std/strings'\nfn usesBadLen() -> Int: "ab".badLen()\n`,
+    };
+    const program = buildProgram({
+      ...stdEnvironment([], sources),
+      roots: [stdModuleOf('math', sources)],
+    });
+    expect(codesIn(diagnose(program).get(stdModuleId('strings'))?.diagnostics ?? [])).toEqual([
+      checkerDiagnostics.noFunctionNamed.code,
+    ]);
+  });
 
   it('the program never uses is not reported: a compile checks no std module whole', () => {
     const sources = {

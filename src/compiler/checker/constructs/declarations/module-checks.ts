@@ -15,9 +15,9 @@
  * code and message for the same reason. They leave the checker through an entry of their own,
  * which reads the hints worded for them (rules/annotations/hints/) once the check is done.
  *
- * That entry keeps, beside the module's own, the diagnostics its check reached in std modules: a
- * compile checks no std module whole (compiler/compile.ts `diagnose`), so a mistake in a std body
- * shows where a program's own check reads it, which a lowering of that body would otherwise meet.
+ * That entry keeps the diagnostics the check reached in every module, by module, not only its own:
+ * whoever checks some modules no further than others use them, as a compile does the std's, asks
+ * what the checks of those others reached there (`diagnosticsReachedIn`).
  */
 
 import {
@@ -26,7 +26,7 @@ import {
 } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
-import { isStdModuleId, type ModuleId } from '../../../program/module-ids.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import { programModule } from '../../../program/modules.ts';
 import type { Program } from '../../../program/program.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
@@ -59,7 +59,7 @@ export interface ModuleRules {
   readonly copies: Pick<Copies, 'check'>;
 }
 
-/** The diagnostics a module's check accounts for, by the module they stand in (the banner). */
+/** The diagnostics a module's check reached, by the module they stand in (the banner). */
 type ReachedDiagnostics = ReadonlyMap<ModuleId, readonly Diagnostic<AnchoredSpan, ModuleId>[]>;
 
 export class ModuleChecks {
@@ -138,7 +138,7 @@ export class ModuleChecks {
       name: 'module diagnostics',
       compute: (module) => {
         this.#modules.get(module);
-        return accountedDiagnostics(module, checker, hints);
+        return reachedDiagnostics(checker, hints);
       },
     });
   }
@@ -153,14 +153,16 @@ export class ModuleChecks {
   }
 
   /**
-   * The diagnostics in the std module `std` that checking the program's own modules whole reached,
-   * at text positions as `diagnosticsOf` gives them.
+   * The diagnostics in `module` that checking each module of `from` whole reached, at text
+   * positions as `diagnosticsOf` gives them.
    */
-  diagnosticsReachedIn(std: ModuleId): readonly Diagnostic<Span, ModuleId>[] {
-    const own = [...this.#program.modules.values()].filter(({ isStd }) => !isStd);
+  diagnosticsReachedIn(
+    module: ModuleId,
+    from: readonly ModuleId[],
+  ): readonly Diagnostic<Span, ModuleId>[] {
     return this.#atTextPositions(
-      std,
-      own.flatMap(({ id }) => this.#diagnostics.get(id).get(std) ?? []),
+      module,
+      from.flatMap((reacher) => this.#diagnostics.get(reacher).get(module) ?? []),
     );
   }
 
@@ -177,22 +179,10 @@ export class ModuleChecks {
   }
 }
 
-/**
- * The diagnostics `module`'s check accounts for, among the notes it reached (the banner): its own,
- * and those in std modules.
- */
-function accountedDiagnostics(
-  module: ModuleId,
-  checker: CheckerContext,
-  hints: Hints,
-): ReachedDiagnostics {
-  const accounted = Map.groupBy(
-    checker.entries
-      .notesReached()
-      .filter((note) => note.module === module || isStdModuleId(note.module)),
-    (note) => note.module,
-  );
-  return new Map([...accounted].map(([at, notes]) => [at, hints.diagnosticsIn(at, notes)]));
+/** The diagnostics among the notes a module's check reached, by the module each stands in. */
+function reachedDiagnostics(checker: CheckerContext, hints: Hints): ReachedDiagnostics {
+  const reached = Map.groupBy(checker.entries.notesReached(), (note) => note.module);
+  return new Map([...reached].map(([at, notes]) => [at, hints.diagnosticsIn(at, notes)]));
 }
 
 /**
