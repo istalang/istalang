@@ -9,5 +9,5 @@ phases:
     title: Inference and named overloads
     worktree: own
   - id: p1d
-    title: Any types and signature cycles
+    title: Any types in their own traits
     worktree: own
