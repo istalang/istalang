@@ -386,7 +386,7 @@ Each decision is stated in §19.2 with a std test; code changes stay in `.ista` 
   (`desugaring/index.ts`) reads once both the operand's carrier (as `?` does: optional first, then
   `Result`) and the overload the core chose, and refuses a `Result` operand that got the optional
   overload, which is what an `E` that isn't `Stringable` gets by implicit wrap: the wording names
-  `match` (D32). A `Result` with a `Stringable` `E` takes the `Result` overload as the more specific
+  `match` (D32), reported instead of 5406, never beside it; its case asserts that one diagnostic. A `Result` with a `Stringable` `E` takes the `Result` overload as the more specific
   one; a case pins it. A value that is neither optional nor `Result` takes the optional overload and
   is warned of once as redundant (5406), as today. Order: on `Result<T, E>?` the carrier read is the
   optional one, so `!` takes the optional's value; the phase first checks `?`'s outcome there
