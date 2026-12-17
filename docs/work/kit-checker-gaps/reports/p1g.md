@@ -64,3 +64,19 @@ RISK:         A segment that spellingsOf misses throws when its spelling is read
     inside `suite()` also rechecks `arithmetic()`. It fails on main too, and implements-clause
     debts.md records it ("fails at 9b2ccdf16"). Bisected: passes at 5d5dd117c (p1c), fails at
     ee05e0330 (the p1b merge). This is p1b's regression, not p1g's.
+
+## Reopen (wave-1 merge review, finding 3)
+
+- Holds. `seal` left a segment that `spellingsOf` misses unspelled, so the getter threw far from the
+  cause, with a message wrong for that case. The two phases are load-bearing: a header's text, and
+  so its spelling, is known only once its parse ends (an ordinal or a start offset at construction
+  is not stable under a reuse). Fix (this commit): `seal` refuses, at the parse that made it, any
+  segment it can't spell, so every segment of a finished tree is spelled and only a read during its
+  own parse can throw. The banner says so. Stale `docs/reuse/syntax-and-trees.md` line: now
+  `Segment.spelling`, a property given as its parse ends.
+- Review correctness 2 (one header text written twice under one holder spells alike) is left as
+  is. An ordinal among runs of one text broke reuse consistency: after a duplicated line, a reused
+  segment keeps an ordinal that a fresh parse assigns differently (the reuse sweep failed on
+  traits.ista and invalid-mark-heads.ista). Recorded as rejected in segment-texts.ts's banner.
+- Ran: parser, syntax, keys, compile.test and the reuse sweep (1520), plus the check-totality and
+  editor-corpus-3 sweeps (1161). All pass.
