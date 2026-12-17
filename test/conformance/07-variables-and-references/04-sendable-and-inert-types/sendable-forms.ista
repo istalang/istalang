@@ -30,6 +30,9 @@ fn meetOfNeither<T, U>(x: T & U): sends(x)
 
 fn difference<T: Sendable>(x: T - None): sends(x)
 
+fn differenceOfNeither<T>(x: T - None): sends(x)
+#~^ 5101 `sends(x)`
+
 fn encodable<T: json.Encodable>(x: T): sends(x)
 
 fn sendableAny(shown: any(Stringable & Sendable), inert: any(Stringable & Inert)):
@@ -40,3 +43,6 @@ fn inertAnyIsNotSendable(inert: any(Stringable & Inert)): sends(inert)
 #~^ 5101 `sends(inert)`
 
 fn instance<T>(running: Instance<T>): sends(running)
+
+fn arrayOfHandles(held: Array<Counter>): sends(held)
+#~^ 5101 `sends(held)`
