@@ -256,12 +256,12 @@ function noteInvocation(
   const invocation: Invocation = {
     of,
     result: type,
-    passings: args.map(({ passing }) => passing),
     arguments: argumentsGiven.map((value, position) => {
       const before = known?.arguments[position];
       return {
         relations: [...(before?.relations ?? []), ...value.relations],
         reachesItself: before?.reachesItself === true || value.reachesItself,
+        passing: args[position]?.passing,
       };
     }),
   };

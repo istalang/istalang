@@ -6,7 +6,7 @@
  * takes both: structs, tuples, enums, arrays, maps, type parameters, `any`, and a union with a
  * member of one of these. A word on a struct's parameter stays right when the struct gains a field.
  * A value that may be a function (`mayBeFunction`, one member is) may be called after the call,
- * which `esc` says, so the words rule asks it here, beside the members this file already reads.
+ * which `esc` says.
  */
 
 import { isHandleDeclaration } from '../handle-declarations.ts';

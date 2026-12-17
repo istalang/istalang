@@ -29,7 +29,7 @@
  */
 
 import { wordsTakenBy } from '../../types/type/functions/words-taken.ts';
-import { mayKeepArgument } from '../lifetimes/analysis/calls/unseen-given.ts';
+import { argumentTaking } from '../lifetimes/analysis/calls/unseen-given.ts';
 import { isParameterPart } from '../lifetimes/analysis/state/paths.ts';
 import { type Input, sameInput } from '../lifetimes/input.ts';
 import type { Summary } from '../lifetimes/summaries/summary.ts';
@@ -59,10 +59,10 @@ export function keepsParameter(summary: Summary, index: number, items = false): 
   );
   return (
     keptByEffect ||
-    summary.invocations.some(({ arguments: given, passings }) =>
+    summary.invocations.some(({ arguments: given }) =>
       given.some(
-        (value, position) =>
-          mayKeepArgument(passings[position]) && holdsParameter(value, index, items),
+        (argument) =>
+          argumentTaking(argument.passing) === 'kept' && holdsParameter(argument, index, items),
       ),
     )
   );

@@ -79,7 +79,7 @@ interface Substituted {
   readonly made: Made;
   readonly result: NodeId;
   readonly type: Type;
-  /** The arguments, each as the invoked input takes it (`Invocation.passings`). */
+  /** The arguments, each as the invoked input takes it (`InvokedArgument.passing`). */
   readonly args: readonly GivenArgument[];
 }
 
@@ -106,7 +106,7 @@ function invokedAt(
       : invocation.result;
   const result = nodes.callNode(made.into, `invocation:${key}`, resultType);
   state.reach.fresh(result);
-  const argumentsGiven = invocation.arguments.map((value, position) => {
+  const args = invocation.arguments.map((value, position) => {
     const node = nodes.callNode(made.into, `argument:${key}:${position}`);
     giveValue(at, node, {
       relations: value.relations.flatMap(({ input, relation }) =>
@@ -114,12 +114,8 @@ function invokedAt(
       ),
       reachesItself: value.reachesItself,
     });
-    return node;
+    return { nodes: [node], passing: value.passing };
   });
-  const args = argumentsGiven.map((node, position) => ({
-    nodes: [node],
-    passing: invocation.passings[position],
-  }));
   const substituted = { made, result, type: invocation.result, args };
   const { of } = invocation;
   if (of.kind === 'witness') {
