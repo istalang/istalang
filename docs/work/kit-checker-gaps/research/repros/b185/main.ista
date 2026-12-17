@@ -1,0 +1,9 @@
+fn only<T>(x: T - 0, y: T) -> Int: 1
+fn a() -> Int: only((1,), 2)
+fn f(d: ((Int,), Int) - ((0,), 0)) -> Int: 1
+fn b() -> Int: f((1, 2))
+fn h(d: (Int | String) - (0 | "")) -> Int: 1
+fn c(k: Bool) -> Int: h((if k: 1 else: "a",))
+fn m(self: ((Int,), Int) - ((0,), 0)) -> Int: 1
+fn d() -> Int: (1, 0).m()
+fn e() -> Int: only(1, 2)

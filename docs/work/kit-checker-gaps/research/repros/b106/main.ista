@@ -1,0 +1,8 @@
+struct B { n: Int }
+fn op_add<R>(left: B, right: B) -> Array<R>: []
+fn op_neg<R>(x: B) -> Array<R>: []
+fn add<R>(left: B, right: B) -> Array<R>: []
+fn id<T>(x: T) -> T: x
+fn viaCall(b: B) -> Array<Int>: id(add(b, b))
+fn viaOp(b: B) -> Array<Int>: id(b + b)
+fn viaNeg(b: B) -> Array<Int>: id(-b)

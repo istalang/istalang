@@ -1,0 +1,9 @@
+type Num<T> = match T:
+  case String: Int
+  case _: Int
+fn d<T>(x: Num<T>) -> Int: x
+type Lit<T> = match T:
+  case String: "a"
+  case _: "b"
+fn e<T>(x: Lit<T>) -> String: x
+fn f<T>(x: Lit<T>) -> Int: x.length

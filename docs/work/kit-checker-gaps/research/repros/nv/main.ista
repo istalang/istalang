@@ -1,0 +1,10 @@
+type Pair<T> = (T, T)
+fn f(x: Int | String) -> Int:
+  match x:
+    case Never: 1
+    case _: 0
+fn g(x: Int | String) -> Int:
+  match x:
+    case Bool: 1
+    case _: 0
+live async fn main(): f(1) + g(1)

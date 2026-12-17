@@ -1,0 +1,12 @@
+#@ known-bug: B702
+#@ modes: -acceptedLowers (B702: lowering meets a mistake checking recorded but never reported)
+# An empty literal left postponed in its scope, as it stands alone inside parentheses, takes the type
+# a generic call expects of it, as a call does (§10.2, §4.3): the program checks clean and must lower.
+
+fn id<T>(x: T) -> T: x
+
+fn take<T>(xs: Array<T>) -> Int: 0
+
+fn empty() -> Int: take(id(([])))
+
+live async fn main() -> Int: empty()

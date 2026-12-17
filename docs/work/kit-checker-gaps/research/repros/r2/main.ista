@@ -1,0 +1,21 @@
+import * as rpc from '/std/rpc'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+
+shared struct Log { ran: Array<Int> = [] }
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Array<Int>:
+  const log = new Log{}
+  const m = rpc.create<Int, Int>()
+  const server = m.onMessage(async fn n: {
+    await time.delay(50ms)
+    log->ran.push(n)
+    n
+  })
+  const won = await select:
+    case m.call(1) as r: 0
+    case time.delay(10ms): 1
+  await time.delay(100ms)
+  clone(log->ran)

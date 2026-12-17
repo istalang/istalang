@@ -1,0 +1,4 @@
+import test, Test, Suite, assertEq from '/std/testing'
+import badLen from '/std/strings'
+@Suite{"s"}
+fn suite() -> Array<Test>: [test("a", async fn(): assertEq("a".badLen(), 1))]

@@ -1,0 +1,7 @@
+shared struct D<M: Persistence = Never> { f: Fn<(), Unit, M> }
+M fn dispose<M: Persistence = Never>(self: D<M>): self->f()
+M fn mkD<M: Persistence = Never>(esc f: Fn<(), Unit, M>) -> D<M>: new D<M>{f}
+fn nothing(): ()
+ista fn host():
+  const f = fn(): mkD<Never>(fn(): nothing())
+  const g: fn() -> D<Never> = f

@@ -1,0 +1,3 @@
+trait Describe { fn describe(self: Self) -> String }
+fn describe(self: Int | String) -> String: "a"
+fn describe(self: Int | Bool) -> String: "b"

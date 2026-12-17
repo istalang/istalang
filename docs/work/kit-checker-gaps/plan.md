@@ -4,27 +4,33 @@ Goal: close every open language issue — the kit report, the language-coverage 
 the tracker's behaviour rows that are language (checker, runtime, std, codegen, spec). Inventory,
 owner phase and status of each: `items.md`. Decisions: `spec-decisions.md`.
 
-**Process:** three waves of phases, one phase per subsystem, each in its own worktree with phase
-review and QA; merge review after the last merge. Related items share a phase (one root, one reading
-of the area). Wave 1's phases touch disjoint subsystems and run in parallel; wave 2's build on the
-wave-1 phase owning their subsystem's base (`needs` in task.yaml); wave 3 settles the spec's fences
-and docs. Heavy test runs go through `herd queue`. Editor, tooling and test-infra rows stay in the
-tracker (`items.md` § Not language).
+**Process:** three waves of phases, one phase per subsystem, each in its own worktree, with phase
+review and QA (p1h: review only, its conformance cases are its check). `items.md` is the single owner
+map; a phase's scope is its line there, and the sections below hold its acceptance.
+- **Decisions gate the fork:** a phase forks only once every `D<n>` its items.md line lists is
+  recorded as decided in `spec-decisions.md`.
+- **Wave 1** phases touch disjoint subsystems and run in parallel.
+- **Between waves:** a merge review of the merged wave-1 base; then the lead writes each wave-2
+  phase's `design.md` section from its triage (shared roots named: one "may give back" fact for
+  B202/B87, one "settle now" for B905–B908, one producer link for B236/B238), and has them
+  plan-reviewed, before wave 2 forks.
+- **Wave 2** phases build on that base and run in parallel; a merge review of the merged wave-2
+  base precedes p3.
+- **Wave 3** (p3) runs alone: the `Fn` slot rename sweeps names every phase uses.
+- Final merge review over the task branch.
+- Heavy test runs go through `herd queue`. Editor, tooling and test-infra rows stay in the tracker.
 
 Every phase:
-- Items the triage marked open are first reproduced on the phase base; one found fixed gets a
-  conformance case and its tracker row deleted.
-- Each closed item gets a conformance case under the spec section stating its rule (its repro, with
-  the outcome its decision states), and its tracker row or spec question is deleted.
-- An item needing a decision (`spec-decisions.md` D…) is built as the human answered it; the phase
-  edits the spec text that decision names.
-- Refactors are its first commits, before behaviour (structural first); it updates the
-  `docs/reuse/` lines its units change.
-- An item whose cause turns out to sit in another phase's subsystem goes to the lead, not fixed
-  in place.
+- Reproduces its items on its base first (`research/repros/`); one found fixed gets a conformance
+  case and its row deleted.
+- Closes each item with a conformance case under the spec section stating its rule (its repro, with
+  the outcome its decision states) and deletes its tracker row or spec question.
+- Builds decided items as recorded, editing the spec text the decision names.
+- Lands refactors first (structural first) and updates the `docs/reuse/` lines its units change.
+- Sends an item whose cause sits in another phase's subsystem to the lead, not fixed in place.
 
-Repros: `research/repros.md` (kit), `research/triage-*.md` (the rest). Causes and fix shapes for the
-kit items: `research/*.md` and `design.md`, whose bullets cite the research they rest on.
+Repros: `research/repros.md` (kit), `research/repros/` (the rest). Causes and fix shapes:
+`research/*.md`, and `design.md`, whose bullets cite the research they rest on.
 
 ## P1a · Escape words
 
@@ -67,7 +73,7 @@ Scope (design.md § Inference): I1 a placeholder's bound gives way to typed sour
 value is chosen by parameters and result through the existing chooser; I5 5507/5100 wording when
 the expected parameter types are still open, and 5507 naming every candidate that fits (a prelude
 method included) when a named value stays ambiguous; B227, B239 (an arity mismatch or a lone
-candidate reports its own misfit, not 5003/5100/5002); B176 ("Expected Never, found Int").
+candidate reports its own misfit, not 5003/5100/5002).
 
 Acceptance:
 1. D1 calls report 5014/5013 naming `name`/`nmae`, and the String/Int misfit for `name: 3`.
@@ -79,7 +85,7 @@ Acceptance:
 5. `id(struct{a: 1}).a`, `same(struct{a: 1}, struct{a: 2}).a`, `ap(struct{a: 1}, fn(s): s.a)` still
    check (a placeholder alone still settles its parameter).
 6. Every existing 5100/5507 conformance case keeps its code.
-7. B227, B239, B176 repros report the misfit of the candidate the call names.
+7. B227, B239 repros report the misfit of the candidate the call names.
 
 ## P1d · Any types and traits
 
@@ -97,41 +103,41 @@ Acceptance:
 
 ## P1e · Select and disposal
 
-Scope: Qp3e-1 + B651 (a losing case's take), Qp4a-1 + B900 (a winning case's call argument), B550,
-B800. Decisions D… per `spec-decisions.md` § select.
+Scope: `items.md` p1e.
 
 Acceptance: each repro gives the outcome its decision states (Qp3e-1's `box` still holds 5; B900's
 log has no `held:` past the call's end); B550's panic names `onAwait`; B800's marked case passes.
 
 ## P1f · Std checked as user code
 
-Scope: B113 (std bodies go unchecked outside std's own tests), B114 (`check` on a std file), B267
-(the errors inside `src/stdlib`). A checker false positive found in std goes to the lead.
+Scope: `items.md` p1f.
 
 Acceptance: `ista check` and `ista run` report a type error and a name error put in a std body (no
 `Unreachable`); `ista check src/stdlib/time/time.ista` and the whole `src/stdlib` check clean.
 
-## P1g · Codegen and definition
+## P1g · Codegen, definition and keys
 
-Scope: B400 (V8 `is_int26` crash on the emitted module), B263 (validation checks an entry against
-whether its function is shared).
+Scope: `items.md` p1g.
 
 Acceptance: B400's repro runs on Node 26 arm64; a Definition with a shared function's entry
-mismatched fails validation with a named error.
+mismatched fails validation with a named error; B142's repro keys each segment apart.
+
+## P1i · Parser
+
+Scope: `items.md` p1i.
+
+Acceptance: B217's repro parses as its row states, and the parser's existing cases are unchanged.
 
 ## P1h · Spec statements
 
-Scope: every item in `spec-decisions.md` § Close without change: spec text, plus a conformance case
-where none pins the behaviour; Qp3i-21 gets a test holding the spec's prelude fragment to the
-prelude source.
+Scope: `items.md` p1h.
 
 Acceptance: each item's spec section states the rule; its case passes; the prelude test fails on a
 drifted fragment.
 
 ## P2a · Lifetimes through joins and cycles
 
-Scope: B202, B87 (one "may give back" fact that survives joins, fields and parameters), B258,
-Qp3c-2 (`WeakRef.deref()` and the cycle rule), Qp3c-3 (what a future holds, one general rule).
+Scope: `items.md` p2a.
 
 Acceptance: B202's and B87's still-missed forms (joined argument, joined local, field callback,
 `any(Homed)` witness, joined callback) report; Qp3c-2's and Qp3c-3's examples give their decided
@@ -139,68 +145,66 @@ outcome; the 6.x and 16 conformance cases keep their diagnostics otherwise.
 
 ## P2b · Inference order and settling
 
-Scope: B106, B191, B905, B906, B908 (one "settle now" for a local), B260, B907, B702.
+Scope: `items.md` p2b.
 
 Acceptance: each repro checks or reports as its row states; a method call and its plain-call twin
 (B906) give the same outcome; B191's result no longer depends on member order; B702 lowers.
 
 ## P2c · Agreeing values and literals
 
-Scope: B235, B236, B238, B243, B450, B185, B208.
+Scope: `items.md` p2c.
 
 Acceptance: each repro gives the outcome its row or decision states; `if k: o() else: e()` and
 `[o(), e()]` agree (B236).
 
 ## P2d · Type match and conditions
 
-Scope: B139, B170, B242, B257, B700, B701, B902, B600, B259, Qp4d-1, Qp3f-1.
+Scope: `items.md` p2d.
 
-Acceptance: each repro gives the outcome its row or decision states.
+Acceptance: each repro gives the outcome its row or decision states; an emptied meet has one
+representation, shown by its operator spelling in B176's misfit and reported as empty per D15.
 
 ## P2e · Marks and kinds
 
-Scope: B145, B196, B200, B245, B804.
+Scope: `items.md` p2e.
 
-Acceptance: each repro gives the outcome its row or decision states; B245's rename leaves no
-punned name in source or spec.
+Acceptance: each repro gives the outcome its row or decision states.
 
 ## P2f · Visible copies
 
-Scope: B500, B901, B903, B268.
+Scope: `items.md` p2f.
 
 Acceptance: each repro gives the outcome its row or decision states; `clone(tail)` gets no 5233.
 
 ## P2g · Crash-mode re-runs
 
-Scope: B301, B805, B803.
+Scope: `items.md` p2g.
 
 Acceptance: B301's and B805's `spawnCrashingEveryAwait` repros pass; live contexts can run in crash
 mode and B803's opt-out marker is gone.
 
 ## P2h · Async traces
 
-Scope: Qp3g-1 (+ F35): an `Error`'s trace across awaits, as decided.
+Scope: `items.md` p2h.
 
 Acceptance: Qp3g-1's example lists the decided frames before and after the commit.
 
 ## P2i · Std modules
 
-Scope: time (Qp3i-9, 10, 11, 15, subtraction), strings and regex (Qp3i-13, 14, `Array.indexOf`
-from), JSON (B850, B851, Qp3i-19), NaN, equality and array contracts (Qp3i-1, 2, 3, 5, 7), Float
-`-0.0` text.
+Scope: `items.md` p2i.
 
 Acceptance: each item's example gives its decided outcome, as a std conformance case.
 
 ## P2j · Taking a Result's value
 
-Scope: Qp6-1 + Q141, as decided; std's hand-rolled unwraps replaced.
+Scope: `items.md` p2j.
 
 Acceptance: `Int.parse("12")!` gives the `Int` (or the decided form); no std or conformance file
 keeps a hand-rolled unwrap-or-panic.
 
-## P3 · Spec fences and docs
+## P3 · Kind slot rename and docs
 
-Scope: B14 (spec and guide fences check clean; `uncheckedExamples` empty), `architecture.md` and
-`docs/reuse` reconciled, `done/language-coverage/spec-questions.md` emptied.
+Scope: `items.md` p3.
 
-Acceptance: `check.test.ts` with an empty `uncheckedExamples`; citations check passes.
+Acceptance: no punned `Kind`/`simpleKind` name left in source or spec (D29); `check.test.ts` with
+an empty `uncheckedExamples`; citations check passes.

@@ -1,0 +1,6 @@
+struct B { n: Int }
+fn op_negate<R>(x: B) -> Array<R>: []
+fn neg<R>(x: B) -> Array<R>: []
+fn id<T>(x: T) -> T: x
+fn viaCall(b: B) -> Array<Int>: id(neg(b))
+fn viaNeg(b: B) -> Array<Int>: id(-b)

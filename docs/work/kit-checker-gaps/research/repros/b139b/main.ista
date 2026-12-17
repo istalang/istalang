@@ -1,0 +1,8 @@
+struct S { n: Int }
+fn a(s: S) -> String: "${s}"
+fn b<T>(x: T) -> String: "${x}"
+type Elem<T> = match T:
+  case Array<infer E>: E
+  case _: Int
+fn c<T>(x: Elem<T>) -> String: "${x}"
+fn d<T>(x: Elem<T>) -> Int: x

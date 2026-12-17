@@ -1,0 +1,5 @@
+struct Cell { pair: (Int,
+  Cell) }  # c
+
+fn main():
+  _ = 1  # end

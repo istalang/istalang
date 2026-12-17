@@ -1,0 +1,2 @@
+import * as fanout from '/std/fanout'
+live async fn main(): fanout.create<Int>()

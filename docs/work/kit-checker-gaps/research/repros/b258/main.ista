@@ -1,0 +1,22 @@
+shared struct Lease { n: Int }
+fn dispose(self: Lease): ()
+shared struct Node { lease: Lease, next: Node? = none }
+shared struct Slot { value: Node }
+
+fn valueOf(s: Slot) -> Node: s->value
+
+ista fn named(s: Slot):
+  const p = s->value
+  p->next = s->value
+
+ista fn unnamed(s: Slot):
+  const p = valueOf(s)
+  p->next = valueOf(s)
+
+ista fn both(s: Slot, c: Bool):
+  const p = if c: s->value else: valueOf(s)
+  p->next = valueOf(s)
+
+ista fn both2(s: Slot, c: Bool):
+  const p = if c: valueOf(s) else: s->value
+  p->next = s->value

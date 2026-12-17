@@ -1,0 +1,14 @@
+shared struct Lease { n: Int }
+fn dispose(self: Lease): ()
+shared struct Node { lease: Lease, next: Node? = none }
+shared struct Cell { a: Node, b: Node }
+
+fn wNamedA(s: Cell, x: Node):
+  const p = s->a
+  p->next = x
+
+ista fn control():
+  const na = new Node{lease: new Lease{n: 0}}
+  const nb = new Node{lease: new Lease{n: 1}}
+  const s = new Cell{a: na, b: nb}
+  wNamedA(s, nb)

@@ -1,0 +1,4 @@
+type Elem<T> = match T:
+  case Array<infer E>: Int
+  case _: String
+fn c<T>(x: Elem<T>) -> String: `${x}`

@@ -1,0 +1,5 @@
+fn take<T>(v: { x: T, y: String }) -> T: v.x
+fn a<U: { x: Int }>(u: U & { y: String }) -> Int: take(u)
+fn b<U: struct { x: Int }>(u: U) -> Int: take2(u)
+fn take2<T>(v: { x: T }) -> T: v.x
+fn c<U: struct { x: Int }>(u: U) -> Int: take2<Int>(u)

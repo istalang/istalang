@@ -1,0 +1,3 @@
+ista fn holder<A>() -> Shared<Array<A>?>:
+  transient let met = new Shared<Array<A>?>{value: none}
+  met

@@ -6,7 +6,7 @@ last_updated: 2026-12-17
 # Triage · tracker B rows B257 … B908
 
 Main at `f768a0405`, CLI `dist/cli/main.js` built from it. Repros live in
-`/private/tmp/claude-501/s/347412794989/scratchpad/tb/<id>/` (scratch; each a `main.ista` or `a.test.ista`),
+`docs/work/kit-checker-gaps/research/repros/<id>/` (scratch; each a `main.ista` or `a.test.ista`),
 run with `node <cli> check|run|test|fmt` from that directory. No row has a fix commit
 (`git log --all --grep` per id finds only the filing commits).
 

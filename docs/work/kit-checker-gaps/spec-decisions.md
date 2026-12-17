@@ -7,7 +7,8 @@ last_updated: 2026-12-17
 
 Sources: `research/triage-spec-questions-{a,b}.md`, `research/triage-tracker-b-{a,b}.md`, the
 original questions in `docs/work/done/language-coverage/spec-questions.md`. "Today" is main
-`f768a0405`, run. Each item stands alone.
+`f768a0405`, run. Each item stands alone. Once the human answers, each D gets a
+`- **Decided (2026-…):** …` line; a phase forks only when every D it lists has one (`items.md`).
 
 ## Close without change
 

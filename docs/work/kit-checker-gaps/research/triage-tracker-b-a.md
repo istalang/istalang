@@ -6,7 +6,7 @@ last_updated: 2026-12-17
 # Tracker B triage, part A (B7–B245)
 
 Checked against main `f768a0405` with `dist/cli/main.js` built from it. Repros live in
-`/private/tmp/claude-501/s/347412794989/scratchpad/tb/<id>/main.ista` (ephemeral). Design overlap
+`docs/work/kit-checker-gaps/research/repros/<id>/main.ista` (ephemeral). Design overlap
 refers to `docs/work/kit-checker-gaps/design.md` (W1–W4, C1–C4, I1–I5, A1).
 
 ## Summary

@@ -1,0 +1,14 @@
+fn e() -> Result<Never, String>: Err("x")
+fn o() -> Result<Int, Never>: Ok(1)
+fn a(k: Bool):
+  const z = if k: [Result.Ok(1)] else: [e()]
+  ()
+fn b(k: Bool):
+  const z = if k: Result.Ok(1) else: e()
+  ()
+fn c(k: Bool):
+  const z = if k: o() else: e()
+  ()
+fn d():
+  const z = [o(), e()]
+  ()

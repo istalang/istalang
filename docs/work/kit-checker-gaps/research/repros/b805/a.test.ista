@@ -1,0 +1,23 @@
+import assert, assertEq, mock, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+extern fn charge(amount: Int) -> String
+
+ista async fn child():
+  _ = charge(7)
+
+ista async fn parent() -> String:
+  spawn child()
+  charge(5)
+
+ista async fn everywhere() -> Array<(Int,)>:
+  const charged = mock(charge, fn(amount: Int): "charged " + amount)
+  _ = await (spawn parent()).result()
+  await time.delay(1s)
+  clone(charged.calls())
+
+@Suite{"b805"}
+fn suite() -> Array<Test>: [
+  test("plain", async fn(): assertEq(await everywhere(), [(5,), (7,)]))
+  test("crashing", async fn(): assertEq(await spawnCrashingEveryAwait(everywhere).result(), Ok([(5,), (7,)])))
+]

@@ -1,0 +1,13 @@
+fn open<T>(x: T) -> Int:
+  match x:
+    case true: 1
+    case false: 2
+    case Bool: 3
+    case _: 4
+
+fn closed(x: Int | Bool) -> Int:
+  match x:
+    case true: 1
+    case false: 2
+    case Bool: 3
+    case _: 4

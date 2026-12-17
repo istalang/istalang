@@ -1,0 +1,6 @@
+struct P { n: Int }
+fn take(p: P, k: Int) -> Int: 1
+fn take(s: String, b: Bool, c: Bool) -> Int: 2
+fn a() -> Int: take(P{n: 1}, "x")
+fn only(p: P, k: Int) -> Int: 1
+fn b() -> Int: only(P{n: 1}, "x")

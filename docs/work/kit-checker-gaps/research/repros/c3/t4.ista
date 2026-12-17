@@ -1,0 +1,3 @@
+ista fn qqzz<A>() -> Shared<Array<A>?>:
+  let met = new Shared<Array<A>?>{value: none}
+  met

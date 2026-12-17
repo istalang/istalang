@@ -1,0 +1,11 @@
+import * as testing from '/std/testing'
+import * as runtime from '/std/runtime'
+shared struct Box:
+  f: Future<Unit, Ista>? = none
+ista fn dispose(self: Box): ()
+ista async fn work():
+  await runtime.commit()
+ista async fn keep():
+  const b = new Box{}
+  b->f = work()
+  await runtime.commit()

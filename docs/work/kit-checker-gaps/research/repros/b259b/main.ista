@@ -1,0 +1,26 @@
+type Me<T> = match T:
+  case Int: Me<T>
+  case _: T
+
+fn branch<T>(x: T, n: Int) -> Int:
+  if n == 0:
+    const y: Array<Me<T>> = []
+    return 0
+  1
+
+fn rec<T>(x: T, n: Int) -> Int:
+  const y: Array<Me<T>> = []
+  if n == 0: return 0
+  rec(x, n - 1)
+
+fn g<T>(x: T, n: Int) -> Int:
+  const y: Array<Me<T>> = []
+  if n == 0: return 0
+  h(x, n - 1)
+
+fn h<T>(x: T, n: Int) -> Int: g(x, n)
+
+fn a() -> Int: branch(1, 0)
+fn b() -> Int: rec(1, 0)
+fn c() -> Int: h(1, 0)
+fn d() -> Int: g(1, 0)

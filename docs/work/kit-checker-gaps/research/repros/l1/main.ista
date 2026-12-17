@@ -1,0 +1,7 @@
+import * as log from '/std/log'
+import * as time from '/std/time'
+live async fn main() -> Int:
+  log.info("first")
+  await time.delay(20ms)
+  log.info("second", struct{n: 1})
+  1

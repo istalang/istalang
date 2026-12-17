@@ -1,0 +1,2 @@
+trait Describe { fn describe(self: Self) -> String }
+fn helper() -> Int: 1

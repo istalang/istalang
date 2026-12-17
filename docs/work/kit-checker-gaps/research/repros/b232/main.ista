@@ -1,0 +1,4 @@
+import helper, Describe from './lib'
+fn describe(self: Int | String) -> String: "a"
+fn describe(self: Int | Bool) -> String: "b"
+fn use(d: any(Describe)) -> Int: helper()

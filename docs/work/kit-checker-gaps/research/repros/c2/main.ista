@@ -1,0 +1,20 @@
+import * as runtime from '/std/runtime'
+
+shared struct Keeper:
+  running: Future<Unit, Ista>? = none
+ista fn dispose(self: Keeper): ()
+
+ista async fn stops(keeper: WeakRef<Keeper>):
+  await runtime.commit()
+  if keeper.deref() is Keeper as k: k->running = none
+  await runtime.commit()
+
+ista async fn _main():
+  const keeper = new Keeper{}
+  keeper->running = stops(WeakRef(keeper))
+
+ista fn syncMain():
+  const keeper = new Keeper{}
+  keeper->running = stops(WeakRef(keeper))
+
+live async fn main(): await runtime.run(runtime.id()) _main()

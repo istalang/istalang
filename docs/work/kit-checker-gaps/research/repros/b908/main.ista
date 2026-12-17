@@ -1,0 +1,8 @@
+fn h<A>(n: Int, ys: &Array<A>, a: A) -> Int: n
+fn ints(ys: &Array<Int>) -> Int: 0
+fn j2<A>(ys: &Array<A>, a: A): ()
+fn a1(): { let xs = []; _ = ints(&xs); _ = h(1, &xs, none) }
+fn a2(): { let xs = []; _ = ints(&xs); xs.push(none) }
+fn a3(): { let xs = []; xs.push(1); const k = xs[0] + 1; _ = h(k, &xs, none) }
+fn a4(): { let xs = []; xs.push(1); _ = h(xs[0] + 1, &xs, none) }
+fn a5(): { let xs = []; xs.push(1); j2(&xs, none) }

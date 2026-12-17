@@ -1,0 +1,19 @@
+import * as futures from '/std/futures'
+import * as time from '/std/time'
+
+live async fn ok(n: Int, d: time.Duration) -> Result<Int, String>:
+  await time.delay(d)
+  Ok(n)
+
+live async fn bad(e: String, d: time.Duration) -> Result<Int, String>:
+  await time.delay(d)
+  Err(e)
+
+live async fn slow(n: Int, d: time.Duration) -> Int:
+  await time.delay(d)
+  n
+
+live async fn main():
+  const q = await futures.quorum(3, [bad("e2", 20ms), ok(1, 5ms), bad("e0", 10ms), ok(3, 30ms)])
+  const tie = await futures.timeout(slow(7, 10ms), 10ms)
+  struct{q, tie}

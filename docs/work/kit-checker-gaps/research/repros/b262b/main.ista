@@ -1,0 +1,25 @@
+trait Shows:
+  fn show(self: Self) -> String
+
+fn show(self: Int) -> String: "i"
+
+fn needs<X: Shows>(x: X) -> String: x.show()
+
+fn shown<S: { [_]: Int }, T: { [_]: Int }>(v: S & T) -> Int:
+  let n = 0
+  for K in keyof(S & T):
+    const i: Int = v[K]
+    n += i
+  n
+
+fn shown2<S: { [_]: Shows }, T: { [_]: Shows }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    _ = needs(v[K])
+  1
+
+fn one<S: { [_]: Int }>(v: S) -> Int:
+  let n = 0
+  for K in keyof(S):
+    const i: Int = v[K]
+    n += i
+  n

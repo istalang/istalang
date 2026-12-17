@@ -1,0 +1,8 @@
+struct Box<T, M: Persistence> { f: Fn<(), T, M> }
+M fn box<T, M: Persistence>(f: Fn<(), T, M>) -> Box<T, M>: Box{f}
+live fn l() -> Int: 1
+K fn run<T, K in Persistence>(b: Box<T, K>, x: Int) -> Int: x
+K fn op_call<T, K in Persistence>(self: Box<T, K>, x: Int) -> Int: x
+live fn a() -> Int: run(box { l() }, 1)
+live fn b() -> Int: box { l() }(1)
+live fn c() -> Int: run(box(live fn(): l()), 1)

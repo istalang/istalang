@@ -1,0 +1,23 @@
+shared struct Node { next: Node? = none }
+fn dispose(self: Node): ()
+fn install(target: Node, make: fn() -> Node?):
+  const result = make()
+  target->next = result
+fn forward(target: Node, make: fn() -> Node?): install(target, make)
+ista fn direct():
+  const target = new Node{}
+  const weak = WeakRef(target)
+  install(target, fn(): weak.deref())
+ista fn joined(flag: Bool):
+  const target = new Node{}
+  const weak = WeakRef(target)
+  install(target, if flag: fn(): weak.deref() else: fn(): none)
+ista fn forwarded():
+  const target = new Node{}
+  const weak = WeakRef(target)
+  forward(target, fn(): weak.deref())
+ista fn sameBody(flag: Bool):
+  const target = new Node{}
+  const weak = WeakRef(target)
+  const f = if flag: fn(): weak.deref() else: fn(): none
+  target->next = f()
