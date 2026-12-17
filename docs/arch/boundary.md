@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-16
+last_updated: 2026-12-17
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -48,9 +48,10 @@ path):
   each instantiation chooses from the type it makes (`types/parts/type-parts.ts`,
   `awaitsInstantiation`): at `T = Int` it is `Int`'s own codec, never a derived `_toJson<Int>`, so
   one type crosses by one codec however it is reached. Closing one toward the host finds a
-  disposable host type's codec as its crossing did (`TraitObjects.memberWitnesses`).
+  disposable host type's codec as its crossing did: closing looks witnesses up, judging nothing
+  (`TraitObjects.memberWitnesses`, `lookupSite`).
 - `Encodable` and `Decodable` imply Sendable, except where values cross to the host
-  (`checker/contexts/use-site.ts`, `toHost`): an extern's parameters and results, an extern constant,
+  (`checker/contexts/use-site.ts`, `codecsAlone`): an extern's parameters and results, an extern constant,
   `main`'s outcome, a start entry. There only codecs count, so a disposable host type, which isn't
   sendable, crosses to its own host alone or inside other values.
 - Lowering writes each derived codec's body from its form, which carries the type it takes apart

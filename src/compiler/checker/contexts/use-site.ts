@@ -1,8 +1,10 @@
 /**
  * Where something is used, for checks that report there: how they report, at the span the site
  * stands at, and whether values cross to the host there. What a check searches never depends on
- * where it is used (witnesses are coherent, §8.2); only crossing to the host spares a codec the
- * Sendable its traits imply (`toHost`), and a clash check's trial call takes its type parameters
+ * where it is used (witnesses are coherent, §8.2); a site only changes what is judged there: a codec
+ * trait is met by its codec alone, without the Sendable it implies, where values cross to the host or
+ * witnesses are looked up for what was judged where it was made (`codecsAlone`), and a clash check's
+ * trial call takes its type parameters
  * as meeting every bound (`meetingEveryBound`), standing for any type both functions take. A
  * search whose failure its caller reports as a whole, or that can't fail, searches through a site
  * that reports nothing, and whose instantiations it notes for no check.
@@ -29,12 +31,14 @@ export interface UseSite {
   /** Reports the diagnostic `diagnosticAt` makes at the site's span; a silent site reports none. */
   readonly report: (diagnosticAt: (at: AnchoredSpan) => Diagnostic<AnchoredSpan, ModuleId>) => void;
   /**
-   * Whether values cross to the host here, as JSON (§17.2, §17.4). Encodable and Decodable imply
-   * Sendable because a value that goes through JSON and back is a copy, sent; a disposable host
-   * type isn't sendable, since a copy would be a second handle to the one resource, but its own
-   * host takes it back, so only its codecs matter here.
+   * Whether a codec trait is met here by its codec alone, without the Sendable it implies. Encodable
+   * and Decodable imply Sendable because a value that goes through JSON and back is a copy, sent; a
+   * disposable host type isn't sendable, since a copy would be a second handle to the one resource,
+   * but where values cross to the host as JSON (§17.2, §17.4, `hostSite`), its own host takes it
+   * back, so only its codecs matter. A lookup of the witnesses an instance or an `any` value was
+   * made with (`lookupSite`) judges nothing: what it finds was judged where it was made.
    */
-  readonly toHost: boolean;
+  readonly codecsAlone: boolean;
   /**
    * The type parameters taken here as meeting every trait and shape asked of them, and every
    * `within` bound sharing a type with their own, in every search asked here: a clash check's trial
@@ -100,7 +104,7 @@ export function useSite(checker: CheckerContext, module: ModuleId, at: AnchoredS
   return {
     checker,
     report: (diagnosticAt) => checker.report(module, diagnosticAt(at)),
-    toHost: false,
+    codecsAlone: false,
     instantiates: (declaration, typeArguments, witnesses = new Map()) => {
       checker.noteCheck(module, { kind: 'instantiates', at, declaration, typeArguments });
       for (const witness of witnessCallsOf(witnesses)) {
@@ -130,12 +134,20 @@ export function meetingEveryBoundAt(site: UseSite, type: Type): TypeBinder | und
 
 /** A site that only searches, reporting nothing. */
 export function searchSite(checker: CheckerContext): UseSite {
-  return { checker, toHost: false, ...silence };
+  return { checker, codecsAlone: false, ...silence };
 }
 
-/** The same site, where values cross to the host. */
+/** The same site, where values cross to the host, so a codec trait is met by its codec alone. */
 export function hostSite(site: UseSite): UseSite {
-  return { ...site, toHost: true };
+  return { ...site, codecsAlone: true };
+}
+
+/**
+ * A site that looks up the witnesses an instance or an `any` value was made with, judged where it
+ * was made, so a codec trait is met by its codec alone there, as wherever it was made.
+ */
+export function lookupSite(checker: CheckerContext): UseSite {
+  return { ...searchSite(checker), codecsAlone: true };
 }
 
 /** The same site, reporting nothing. */

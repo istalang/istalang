@@ -80,7 +80,7 @@ function sendabilityAt(site: UseSite, type: Type): ValueSendability {
 /** The derivation of the trait a value crosses as JSON by in `direction`. */
 function codecDerivation(direction: JsonDirection): Derivation {
   return {
-    lacking: (site, type) => (site.toHost ? undefined : unsendable(site, type)),
+    lacking: (site, type) => (site.codecsAlone ? undefined : unsendable(site, type)),
     derive: (site, type, asking) => site.checker.json.derivedOf(type, direction, asking),
   };
 }

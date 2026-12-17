@@ -24,7 +24,7 @@ import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { hostSite, searchSite } from '../../contexts/use-site.ts';
+import { lookupSite } from '../../contexts/use-site.ts';
 import { instanceOf, substitutionOf } from '../../surface/calls/witness-closing/index.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
 import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
@@ -53,14 +53,16 @@ import { witnessesFor } from './witnesses/root-goals.ts';
 
 /** How `checker`'s program calls, reads and takes apart values of `any` types (`TraitObjects`). */
 export function traitObjectsOf(checker: CheckerContext): TraitObjects {
+  // A lookup, judging nothing: the instance or value was judged where it was made, a disposable
+  // host type given a codec trait where it crosses to its host among them (`lookupSite`). The
+  // instantiation is the one it meets in the trait bound's place, or, where a mistake put it in,
+  // the trait bound itself, which finds none.
   const memberWitnesses: TraitObjects['memberWitnesses'] = (through, member) => {
     const asked = { through, member };
-    if (meetsMember(checker, asked)) {
-      return witnessesFor(searchSite(checker), member, memberTraitBounds(checker, asked).met);
-    }
-    // A disposable host type meets a codec trait only where it crosses to its host, as every
-    // instance closed with one was made.
-    return witnessesFor(hostSite(searchSite(checker)), member, calledTraitBound(checker, asked));
+    const traitBound = meetsMember(checker, asked)
+      ? memberTraitBounds(checker, asked).met
+      : calledTraitBound(checker, asked);
+    return witnessesFor(lookupSite(checker), member, traitBound);
   };
   return {
     memberWitnesses,
