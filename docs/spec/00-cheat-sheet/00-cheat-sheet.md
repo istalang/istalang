@@ -187,6 +187,7 @@ hold onExit { if not shipped: release(item) }   # a trailing lambda: shipped rea
 await runtime.commit()             # commit without waiting
 await runtime.delegate charge(id)  # live work, run after the commit, again until its result commits
 panic("bug")                       # freeze the instance for an operator
+fn later() -> Int: todo()          # unwritten: warns, and a release build refuses it
 
 import Inbox from '/std/inbox'          # names starting with _ are private
 extern fn chargeCard(id: String) -> Result<String>

@@ -13,7 +13,7 @@
  *   which has no declaration to carry one (§5.5): the json module's on fields (`@JsonSkip` only on
  *   a field with a declared initializer or a default witness for its type,
  *   rules/boundary/json-forms.ts; `@JsonBigInt` only on an `Int`), `@Waypoint` on a statement that
- *   waits, `@Suite` on a function (rules/testing/index.ts says which), `lifetimes`' `@Holds` on an
+ *   waits, `@BlocksRelease` only beside `@Warn`, `@Suite` on a function (rules/testing/index.ts says which), `lifetimes`' `@Holds` on an
  *   extern struct and `@Keeps` on an extern function, both of the std's only, since a host keeps no
  *   language values and other code shows what it holds (rules/lifetimes/type-facts/externs.ts reads
  *   them), and any other struct on fields, functions, struct declarations and constants, extern
@@ -201,13 +201,22 @@ export class Annotations implements AnnotationChecks {
    * computes an annotation, and a hint's text is read only once the module is checked (hints/).
    */
   carries(declaration: GenericDeclaration, name: Known): boolean {
+    const module = this.#seams.checker.moduleOf(declaration);
+    return this.#carriesOn(
+      { module, item: declaration, place: declarationPlace(declaration) },
+      name,
+    );
+  }
+
+  /** Whether `item`, standing at `place`, carries `name` where it means something (`carries`). */
+  #carriesOn(standing: Omit<Standing, 'found'>, name: Known): boolean {
     const { checker } = this.#seams;
+    const { module, item, place } = standing;
     const wanted = checker.wellKnownEntity(known[name]);
-    const module = checker.moduleOf(declaration);
     return (
       wanted !== undefined &&
-      placements[name](declarationPlace(declaration), this.#facts(module)) === undefined &&
-      (declaration.annotations ?? []).some(
+      placements[name](place, this.#facts(standing)) === undefined &&
+      (item.annotations ?? []).some(
         (node) => annotationTypeHead(checker, module, node.value) === wanted,
       )
     );
@@ -326,15 +335,16 @@ export class Annotations implements AnnotationChecks {
    */
   #problem(
     annotation: CheckedAnnotation,
-    { found, place, module, item }: Standing,
+    standing: Standing,
   ): Diagnostic<AnchoredSpan> | undefined {
+    const { found, place, module, item } = standing;
     const { node, type } = annotation;
     const name = type.entity.declaration.name.text;
     if (found.some((earlier) => earlier.type.entity === type.entity)) {
       return checkerDiagnostics.repeatedAnnotation(node.span, name);
     }
     const toolchains = this.knownOf(annotation);
-    const misplaced = placements[toolchains ?? 'any'](place, this.#facts(module));
+    const misplaced = placements[toolchains ?? 'any'](place, this.#facts(standing));
     if (misplaced === 'elsewhere') {
       return checkerDiagnostics.misplacedAnnotation(node.span, name, placeText(place));
     }
@@ -350,13 +360,14 @@ export class Annotations implements AnnotationChecks {
       : undefined;
   }
 
-  /** What a placement reads beyond the place, for an item of `module`. */
-  #facts(module: ModuleId): PlaceFacts {
+  /** What a placement reads beyond the place, for `standing`'s item. */
+  #facts(standing: Omit<Standing, 'found'>): PlaceFacts {
     const { checker } = this.#seams;
     return {
       maySkip: (field) =>
         field.type.kind === 'error' || checker.json.skippedValueOf(field) !== undefined,
-      isStd: checker.isStd(module),
+      isStd: checker.isStd(standing.module),
+      carries: (name) => this.#carriesOn(standing, name),
     };
   }
 

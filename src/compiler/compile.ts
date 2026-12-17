@@ -25,6 +25,7 @@ import type { Span } from '../foundation/text/span.ts';
 import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';
+import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
@@ -70,6 +71,25 @@ export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnost
     program,
     () => new Map([...program.modules.keys()].map((id) => [id, diagnoseModule(program, id)])),
   );
+}
+
+/**
+ * Every module's diagnostics as a release build reports them (§17.3): the warning at each use of a
+ * function marked `@BlocksRelease` an error, so nothing is built; the checker's own stay the same in
+ * every mode.
+ */
+export function diagnoseForRelease(program: Program): ReadonlyMap<ModuleId, ModuleDiagnostics> {
+  return new Map(
+    [...diagnose(program)].map(([id, { source, diagnostics }]) => [
+      id,
+      { source, diagnostics: diagnostics.map(refusedInRelease) },
+    ]),
+  );
+}
+
+function refusedInRelease(diagnostic: Diagnostic<Span, ModuleId>): Diagnostic<Span, ModuleId> {
+  const [, , blocksRelease] = checkerDiagnostics.warnedFunction.argumentsOf(diagnostic) ?? [];
+  return blocksRelease === true ? { ...diagnostic, severity: 'error' } : diagnostic;
 }
 
 /** One module's diagnostics from every phase, in their order (`compareDiagnostics`); an editor asks per document. */
