@@ -42,3 +42,15 @@ fn take(x: Int) -> Int: x
 fn emptyThroughACall() -> Int:
   const y = first([])
   take(y)
+
+fn disagreeingResult() -> Bag<Int>:
+  const b = id(Bag{label: "x"})
+  _ = b.put([1])
+  b.put(["s"])
+  #~^ 5310 `b.put(["s"])`
+
+fn disagreeingResultOfTheLiteral() -> Bag<Int>:
+  const b = Bag{label: "x"}
+  _ = b.put([1])
+  b.put(["s"])
+  #~^ 5310 `b.put(["s"])`
