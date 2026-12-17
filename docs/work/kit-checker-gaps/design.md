@@ -11,8 +11,9 @@ marks an item the research only observed: its phase finds the cause before chang
 raises a cause that doesn't fit the rule below to the lead.
 
 ## Escape words (P1a, `checker/rules/words`, lifetimes)
-- **W4 (refactor).** "Which members of this type are functions" has one home, `wordsTakenBy`
-  (`words-taken.ts`); `mayBeFunction` (`words.ts`) calls it. [5182, quality notes]
+- **W4 (refactor).** "May a value of this type be a function" has one home, `mayBeFunction`, beside
+  `wordsTakenBy` (`words-taken.ts`), which reads the same members; it can't be expressed through
+  `wordsTakenBy` (`Int | fn` takes `esc`, `Struct | fn` both). [5182, quality notes]
 - **W1.** §6.1: a parameter that may be a function escapes when a kept or returned closure captures
   it, or a result holding a closure returns it. The words rule's "given" test is one condition: may
   be a function **and** `holdsClosure(given)` **and** the summary relates result to parameter by
@@ -24,11 +25,13 @@ raises a cause that doesn't fit the rule below to the lead.
   three consumers take the change: `Lifetimes.holdsClosure`, `summaries/escaping.ts`,
   `analysis/state/nodes.ts`; the phase checks each against its conformance cases. [5182, quality
   notes; consumers from plan review]
-- **W3 (root-cause first).** §6.4: a parameter passed where a function argument takes an `esc`
-  parameter is kept. Home: `unseenGiven` (`analysis/calls/unseen-given.ts`, "what fills an `esc`
-  one may come to hold"). Suspected gate: `calls.ts` runs `runGiven(…, unseenGiven(…),
-  calledInput(…) === undefined)`, skipping the invocation of an own input. No second "esc item
-  keeps" mechanism. [5182, unconfirmed; home from plan review]
+- **W3 + Qp3c-1 (root-caused in p1a: `research/w3-esc-invocations.md`).** §6.4: a parameter passed
+  where a function input (a function parameter, or a requirement's witness) takes an `esc` parameter
+  is kept, the input's words being a claim callers trust. Such a call is substituted by callers, so it
+  records an `Invocation`, not an effect; each invocation argument carries how the input takes it
+  (`InvokedArgument.passing`), and `keepsParameter` counts one taken `esc` that is or holds the
+  parameter. One reading of a passing's words, `argumentTaking` (`unseen-given.ts`: read, kept, or
+  unsaid), serves lifetimes and words alike.
 
 ## Constants (P1b, `checker/rules/computation`)
 - **C4 (refactor).** `enclosing` / `closingIn(enclosing)` is computed once for `#namedFunction` and
