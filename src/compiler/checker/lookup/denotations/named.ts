@@ -14,7 +14,6 @@ import {
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import { declarationOrigins, namedFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { exactDecimalText } from '../../../syntax/expressions/literals/numbers.ts';
@@ -27,7 +26,7 @@ import { entityInBody } from '../../surface/body/chosen-names.ts';
 import type { FunctionNaming, ResolvedSite } from '../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { Denotation, JoinedBody } from '../../surface/denotation.ts';
-import { nominalType, parameterType, type Type } from '../../types/type/index.ts';
+import { nominalType, ownInstanceOf, type Type } from '../../types/type/index.ts';
 import { declaredOutsideBodies } from '../../types/written/names/declared-values.ts';
 import { entityType } from '../../types/written/names/named-types.ts';
 
@@ -112,11 +111,10 @@ function variantDenotation(
 ): Denotation {
   const { enum: declaration } = entity;
   const isItsEnum = type?.kind === 'nominal' && type.entity.declaration === declaration;
-  const own = typeParametersOf(declaration.typeParameters).map(parameterType);
   return {
     declared: { kind: 'variant', entity },
     origins,
-    type: isItsEnum ? type : nominalType(boundTypeEntity(declaration), own),
+    type: isItsEnum ? type : ownInstanceOf(boundTypeEntity(declaration)),
   };
 }
 

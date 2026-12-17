@@ -64,7 +64,7 @@ import { typeText } from '../../types/text/type-text.ts';
 import { mayBeOfKind } from '../../types/traits/derived/data-kind.ts';
 import { isComputed } from '../../types/type/computed-types.ts';
 import { isSimpleKind, kindType, simpleKind } from '../../types/type/functions/code-kinds.ts';
-import { isNominalEntity, nominalType, parameterType, type Type } from '../../types/type/index.ts';
+import { isNominalEntity, ownInstanceOf, type Type } from '../../types/type/index.ts';
 import { type Holding, heldKindRefusal, signatureRefusal } from './signature-kinds.ts';
 
 /**
@@ -208,8 +208,7 @@ export function checkDeclaredKinds(
   if (entity?.kind !== 'type' || !isNominalEntity(entity)) {
     return;
   }
-  const parameters = typeParametersOf(declaration.typeParameters);
-  const own = nominalType(entity, parameters.map(parameterType));
+  const own = ownInstanceOf(entity);
   if (holdsBothKinds(checker.valueKindsOf(own))) {
     checker.report(module, checkerDiagnostics.holdsBothKinds(declaration.name.span, typeText(own)));
   }

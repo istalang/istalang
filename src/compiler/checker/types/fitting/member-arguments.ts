@@ -11,10 +11,12 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import {
+  type GenericDeclaration,
+  isGenericDeclaration,
+  type TypeBinder,
+} from '../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
-import type { Declaration } from '../../../syntax/declarations/index.ts';
-import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
@@ -125,35 +127,6 @@ function kindHolderName(
   return owner.kind === 'FunctionDeclaration'
     ? `'${declaredFunctionName(owner)}'`
     : `'${owner.name.text}'`;
-}
-
-/** The declarations that write type parameters. */
-type GenericDeclaration = Extract<
-  Declaration,
-  {
-    kind:
-      | 'FunctionDeclaration'
-      | 'StructDeclaration'
-      | 'SharedStructDeclaration'
-      | 'EnumDeclaration'
-      | 'ExternStructDeclaration'
-      | 'TraitDeclaration'
-      | 'TypeAliasDeclaration';
-  }
->;
-
-const genericKinds: ReadonlySet<string> = new Set<GenericDeclaration['kind']>([
-  'FunctionDeclaration',
-  'StructDeclaration',
-  'SharedStructDeclaration',
-  'EnumDeclaration',
-  'ExternStructDeclaration',
-  'TraitDeclaration',
-  'TypeAliasDeclaration',
-]);
-
-function isGenericDeclaration(node: SyntaxNode): node is SyntaxNode & GenericDeclaration {
-  return genericKinds.has(node.kind);
 }
 
 /** The declaration whose type parameter `parameter` is. */

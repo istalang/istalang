@@ -111,7 +111,7 @@ export class ReductionRequirements {
    * `declaration`, instantiated by `typeArguments`, reaches (the banner); undefined for none.
    */
   failure(declaration: Instantiable, typeArguments: Substitution): UnreducedUse | undefined {
-    if (declaration.kind === 'FunctionDeclaration' && !isGenericDeclaration(declaration)) {
+    if (declaration.kind === 'FunctionDeclaration' && !hasTypeParameters(declaration)) {
       // Its types are all known where they are written, which reduces them.
       return undefined;
     }
@@ -262,7 +262,7 @@ function associated(checker: CheckerContext, declaration: AssociatingDeclaration
 }
 
 /** Whether `declaration` has type parameters, which an instantiation gives arguments. */
-function isGenericDeclaration(declaration: Instantiable): boolean {
+function hasTypeParameters(declaration: Instantiable): boolean {
   return typeParametersOf(declaration.typeParameters).length > 0;
 }
 
