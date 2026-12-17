@@ -37,12 +37,16 @@ never read at the function writing the words. The suspected gate in design.md (`
 
 ## Fix (built)
 
-- Each invocation argument carries how the input takes it (`InvokedArgument.passing`, recorded
-  where the call is analysed: the function type's parameters, or the required function's).
+- Each invocation argument carries how the input takes it (`InvokedArgument.taking`, recorded
+  where the call is analysed: the function type's parameters, or the required function's). Takings
+  of several calls of one input join to the strongest (read < unsaid < kept), and summary equality
+  compares them, so neither the order of the calls nor the fixpoint drops an `esc` (wave-1 review).
+  Rejected: keeping the whole `Passing` on each argument; every reader asked only its taking, and a
+  `Passing` has no join.
 - `keepsParameter` (words/kept.ts) counts an invocation argument taken `esc` that is the parameter
   or holds it (`aliases`/`reaches`) as a keep. Callers still substitute: only the words read the
   claim, so no caller's copies get coarser.
-- One reading of a passing's words: `argumentTaking` (unseen-given.ts) → `read` | `kept` | `unsaid`;
+- One reading of a passing's words: `argumentTaking` (types/type/functions/argument-taking.ts) → `read` | `unsaid` | `kept`;
   lifetimes reads `unsaid` as kept (leaks), words as no claim.
 - Found on the way: substituted runs of an unknown function value took their arguments' passings
   from the invocation's *result* type (`typedArguments(invocation.result, …)`), so every argument

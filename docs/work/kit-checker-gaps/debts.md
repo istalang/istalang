@@ -34,7 +34,7 @@ tags: [debts, kit-checker-gaps]
   (`definition/analysis/liveness.ts` `grew`/`liveBefore`, `flow/liveness.ts` `walkBack`) and about
   5 s in GC, about 19 s for `ista run` in all; `ista check` takes 3 s. Its slow test
   (`codegen/control/parking.slow.test.ts`) takes the long limit for it.
-- [ ] (wave-1 review) `argumentTaking` reads `Passing` alone yet lives in `rules/lifetimes/analysis/calls/unseen-given.ts`, and direct `passing.kind === 'value' && passing.esc` readings remain (`surface/flow/flow-graph.ts`, `lifetimes/summaries/declaration-summaries.ts` twice, `lifetimes/type-facts/externs.ts`): move it beside `Passing` and route them through it.
+- [x] (wave-1 review) `argumentTaking` reads `Passing` alone yet lives in `rules/lifetimes/analysis/calls/unseen-given.ts`, and direct `passing.kind === 'value' && passing.esc` readings remain (`surface/flow/flow-graph.ts`, `lifetimes/summaries/declaration-summaries.ts` twice, `lifetimes/type-facts/externs.ts`): move it beside `Passing` and route them through it.
 - [ ] (wave-1 review) A start's encoded outcome (`starts.ts` `jsonOut`: refusal, no depth check) and an instance's (`answering.ts` `outcomeJson`: panic after `tooDeepToPersist`) convert alike under two policies: one function with the policy passed in, or the reason they differ written down.
 - [ ] (wave-1 review) `writtenElementType` probes through `applyCall`/`completeCall`, which may report and settle scope variables, though it claims to record and report nothing: choose through `chooseCall` alone, or state why it is safe.
 - [ ] (wave-1 review) `callValue.async` (flow-ir.ts) stores what the callee's type says while `isAsyncCall` reads a `call`'s declaration: one question, two answers; note why, or pass the reading in.

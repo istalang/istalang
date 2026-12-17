@@ -8,7 +8,7 @@
  */
 
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
-import type { Passing } from '../../../types/type/functions/passing.ts';
+import type { ArgumentTaking } from '../../../types/type/functions/argument-taking.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { exactInputKey, type Input, type InvokedInput } from '../input.ts';
 
@@ -199,8 +199,8 @@ export interface GivenValue {
  * it, by its type's parameters (`undefined` where no parameter says): what the unseen code standing
  * for it may keep (calls/unseen-given.ts), a claim callers trust (§6.1, §6.4).
  */
-interface InvokedArgument extends GivenValue {
-  readonly passing: Passing | undefined;
+export interface InvokedArgument extends GivenValue {
+  readonly taking: ArgumentTaking;
 }
 
 /** A value related to no input: a call's fresh, or one that gives nothing a disposable. */

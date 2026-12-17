@@ -29,9 +29,10 @@ raises a cause that doesn't fit the rule below to the lead.
   where a function input (a function parameter, or a requirement's witness) takes an `esc` parameter
   is kept, the input's words being a claim callers trust. Such a call is substituted by callers, so it
   records an `Invocation`, not an effect; each invocation argument carries how the input takes it
-  (`InvokedArgument.passing`), and `keepsParameter` counts one taken `esc` that is or holds the
-  parameter. One reading of a passing's words, `argumentTaking` (`unseen-given.ts`: read, kept, or
-  unsaid), serves lifetimes and words alike.
+  (`InvokedArgument.taking`), and `keepsParameter` counts one taken `esc` that is or holds the
+  parameter. One reading of a passing's words, `argumentTaking` (`argument-taking.ts`, beside `Passing`: read,
+  unsaid or kept), serves lifetimes and words alike; takings from several calls join to the strongest, and a
+  summary's equality compares them.
 
 ## Constants (P1b, `checker/rules/computation`)
 - **C4 (refactor).** `enclosing` / `closingIn(enclosing)` is computed once for `#namedFunction` and
@@ -101,7 +102,7 @@ below was re-run on d2669bae6 (wave 1 merged) and still shows the triage's outco
 checked against that base (B106's `scope-protocol.ts`, B908's `BoundStore.handTo`, B450's
 `'built'` origin, B259's `cyclic: { standIn: () => [] }`, Qp3c-3's `transients: () =>
 checker.inputs.modules()…`, B804's `isTestModulePath(String(declaring))` are where the triage says).
-Wave 1 moved two contracts these phases read: lifetimes invocations carry `InvokedArgument.passing`
+Wave 1 moved two contracts these phases read: lifetimes invocations carry `InvokedArgument.taking`
 (P1a), and a struct literal's placeholder gives way through one flag at matching, the bound store,
 the scope expectation (`SiblingsTelling`) and settling (P1c).
 

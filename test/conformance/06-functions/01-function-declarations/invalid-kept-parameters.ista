@@ -107,6 +107,14 @@ fn handsToKeeperEsc<T>(esc f: fn() -> T, wrap: fn(esc fn() -> T) -> T) -> T: wra
 fn passesOn<A>(f: fn(esc A), a: A): f(a)
 #~^ 5180 `a: A`
 fn passesOnEsc<A>(f: fn(esc A), esc a: A): f(a)
+fn handsThenReads<A>(f: fn(A), a: A):
+#~^ 5180 `a: A`
+  passesOnEsc(f, a)
+  f(a)
+fn readsThenHands<A>(f: fn(A), a: A):
+#~^ 5180 `a: A`
+  f(a)
+  passesOnEsc(f, a)
 fn applies<T>(f: fn(T), x: T): f(x)
 struct Handlers { g: fn(Array<Int>) }
 fn handsToReader(h: Handlers, xs: Array<Int>): applies(h.g, xs)

@@ -22,8 +22,10 @@
 
 import type { RequirementCall } from '../../../../../surface/calls/resolved-call.ts';
 import type { OperationOf } from '../../../../../surface/flow/flow-ir.ts';
+import { argumentTaking } from '../../../../../types/type/functions/argument-taking.ts';
 import type { Type } from '../../../../../types/type/index.ts';
 import { type InvokedInput, inputKey, invokedKey, type WitnessInput } from '../../../input.ts';
+import { joinedArgument } from '../../../summaries/given-value.ts';
 import type { Invocation } from '../../../summaries/summary-items.ts';
 import { nodesAreValues } from '../../../type-facts/reach.ts';
 import { resultRelations } from '../../callers/summarize.ts';
@@ -56,7 +58,7 @@ export function invokedParameter(
     },
     args.map((argument, position) => ({
       nodes: nodesGiven(at, [argument]),
-      passing: parameters[position]?.passing,
+      taking: argumentTaking(parameters[position]?.passing),
     })),
   );
 }
@@ -89,7 +91,7 @@ export function invokedWitness(
   const parameters = at.analysis.context.parametersOf(call.function);
   const given = call.binding.map((_, index) => ({
     nodes: bindings.get(inputKey({ kind: 'parameter', index }))?.nodes ?? [],
-    passing: parameters[index]?.passing,
+    taking: argumentTaking(parameters[index]?.passing),
   }));
   const type = at.analysis.nodes.typeOf(into);
   invokedHere(
@@ -240,7 +242,8 @@ function noteInvocation(
     return;
   }
   const slots = analysis.nodes.inputs.filter((slot) => analysis.nodes.isTracked(slot.node));
-  const argumentsGiven = args.map(({ nodes }) => ({
+  const argumentsGiven = args.map(({ nodes, taking }) => ({
+    taking,
     relations: slots.flatMap((slot) =>
       nodes.flatMap((node) =>
         resultRelations(state, node, analysis.inputNodeOf(slot)).map((relation) => ({
@@ -258,11 +261,7 @@ function noteInvocation(
     result: type,
     arguments: argumentsGiven.map((value, position) => {
       const before = known?.arguments[position];
-      return {
-        relations: [...(before?.relations ?? []), ...value.relations],
-        reachesItself: before?.reachesItself === true || value.reachesItself,
-        passing: args[position]?.passing,
-      };
+      return before === undefined ? value : joinedArgument([before, value]);
     }),
   };
   analysis.invocations.set(key, invocation);
