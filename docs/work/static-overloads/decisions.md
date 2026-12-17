@@ -51,3 +51,22 @@ tags: [static-overloads, decisions]
 - Question: the reviewer filed "three overload discriminators" as debt for the tracker.
 - Decided: settled as the todo proposal recorded above ("Overloads stay keyed by position"); the
   lead does not edit `docs/work/tracker.md` or `todo.md` on the human's behalf.
+
+## Declaration identity spelling
+
+- Question: `qualifiedName` joins module and name with `.`, which module ids hold too
+  (`/pkg/main` + `Approval.render` = `/pkg/main.Approval` + `render`). The phase's duplicate-key
+  guard turned that clash into a crash; the fix keyed entries by the `[module, name]` pair, a
+  second spelling beside `qualifiedName`, still used as identity by caller keys, host-extern keys,
+  program-interface keys, Definition function names and the CLI's `--start`/`--const` names.
+  Fix it here?
+- Decided: no; proposed to the human as its own task: one identity spelling (the pair) for every
+  reader that means identity, `qualifiedName` kept for host-facing text with its clashes
+  diagnosed, or an unambiguous separator in every key.
+- Why: pre-existing; the remedy changes host-visible key text (spec §17.3) and durable keys
+  (call-site's caller keys), the kind of key-format decision the human has made himself in
+  call-site. Module ids legitimately hold dots (`x.gen`, `x.test`), so forbidding dots is no
+  option.
+- Alternatives: change the separator here; keep `qualifiedName` in entry keys and let the guard
+  defer to the existing start-clash diagnostic.
+- Shows in: `entry-keys.ts` (the pair), debts.md.
