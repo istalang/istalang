@@ -3,8 +3,9 @@
  * `toString`, `String(x)` and appending to a string spell, and what `parse` accepts. A Bool's are
  * the prelude's code.
  *
- * - A float keeps its `.0` when whole, so `1.0` never reads as the int `1`; NaN and the infinities
- *   are spelled as JavaScript spells them, so `parse` reads every text `toString` writes.
+ * - A float keeps its `.0` when whole, so `1.0` never reads as the int `1`, and its sign when zero
+ *   (`-0.0`, which JavaScript's `String` drops); NaN and the infinities are spelled as JavaScript
+ *   spells them, so `parse` reads back every text `toString` writes, the same float.
  * - `parse` is strict, since its text comes from outside: decimal digits for an int, at any size,
  *   and JavaScript's number syntax for a float. What it refuses is a `Result` of an `Error` with
  *   code `parse`, never a panic (§12).
@@ -29,7 +30,7 @@ const floatWords = new Map([
 /** A primitive's text, as `toString` writes it. */
 export function primitiveText(value: Value | undefined): string {
   if (typeof value === 'number') {
-    const digits = String(value);
+    const digits = Object.is(value, -0) ? '-0' : String(value);
     return wholeDigits.test(digits) ? `${digits}.0` : digits;
   }
   return String(value);
