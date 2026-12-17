@@ -6,8 +6,10 @@
  * nothing nested in it does (parser.ts `inFunctionBody`).
  *
  * - **A segment's spelling** (syntax/tree/positions.ts) is given once the parse ended (`seal`),
- *   from the finished tree (segment-texts.ts `spellingsOf`): a segment holds that string alone,
- *   never the parse's state, and read before it throws.
+ *   from the finished tree (segment-texts.ts `spellingsOf`), since a header's text is known only
+ *   then: a segment holds that string alone, never the parse's state. `seal` refuses a segment it
+ *   can't spell, at the parse that made it, so every segment of a tree is spelled and only a read
+ *   during its own parse can find none.
  */
 
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -68,10 +70,12 @@ export class SegmentPlaces implements SegmentBases {
     this.#place = { segment, base, itemStart: undefined };
   }
 
-  /** Gives each segment entered its spelling, once the parse ended; one `spellings` lacks keeps none. */
+  /** Gives each segment entered its spelling, once the parse ended; refuses one `spellings` lacks. */
   seal(spellings: ReadonlyMap<Segment, string>): void {
     for (const [segment, spelled] of this.#awaiting) {
-      spelled.spelling = spellings.get(segment);
+      spelled.spelling =
+        spellings.get(segment) ??
+        unreachable(`A ${segment.kind} segment holds no node its tree's lists or bodies reach.`);
     }
     this.#awaiting.clear();
   }

@@ -8,7 +8,10 @@
  * - **A segment's spelling** (syntax/tree/positions.ts): the module's path for its own segment; a
  *   header's, the spelling of the segment holding its list (the module's, or its trait's header)
  *   and a hash of its run's text; a body's, its function's header's, which holds that one body.
- *   Rejected: a segment's start in the text, which an edit before it moves while a reuse keeps it.
+ *   Two runs of one text under one holder (a declaration written twice, already an error) spell
+ *   alike. Rejected: a segment's start in the text, which an edit before it moves while a reuse
+ *   keeps it; an ordinal among the runs of one text, which a reuse keeps where a duplicated line
+ *   before it shifts a fresh parse's (the reuse sweep found it).
  */
 
 import { hashText } from '../../foundation/language/values/hashes.ts';
