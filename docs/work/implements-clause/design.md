@@ -1,5 +1,5 @@
 ---
-description: final state of the implements-clause task (proposal 29) — the shared parts view, the clause's syntax and check, trait and shape expansion, todo/@BlocksRelease and the release gate, the missing-members query and fix; read before building or examining an implements-clause phase
+description: final state of the implements-clause task (proposal 29) — the codec walk over the value walk, the clause's syntax and check, trait and shape expansion, todo/@BlocksRelease and the release gate, the missing-members query and fix; read before building or examining an implements-clause phase
 owner: tech-lead
 status: active
 applies_to: istalang
