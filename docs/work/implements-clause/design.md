@@ -66,7 +66,8 @@ names, except where the research names today's code being replaced.
 - **Docs.** `architecture.md`'s description of conditions says named traits and shapes are expanded
   at construction; `trait-implication.ts`'s banner no longer says traits declare no supertraits.
 - **Shape check.** A shape's expansion merges entries and `[_]`. An unmeetable combination is judged
-  by §8.5's emptiness check, run on the declaration and reported at the `extends` (5960).
+  by §8.5's one emptiness check (5834), which counts a known type surely missing a trait wherever a
+  condition is written, the `extends` among them.
 
 ## 4. `todo` and the release gate (P3)
 

@@ -25,7 +25,7 @@ time, and merge the task branch to main after each merge that leaves it releasab
 
 Each phase writes the spec sections and docs it changes (the proposal's "Spec changes"), and
 `docs/reuse/` lines for the units it adds. New checker diagnostic codes are allocated here so
-parallel phases can't clash: P2 5955–5957, P3 5958, P4 5959–5960. Heavy test runs go through
+parallel phases can't clash: P2 5955–5957, P3 5958, P4 5959. Heavy test runs go through
 `herd queue`.
 
 ## P1 · One tethered predicate and §7.4's forms
@@ -97,8 +97,10 @@ Acceptance:
   refused when a part isn't object-safe.
 - A type missing an extended trait's member reports that trait's unmet requirement in its own
   wording.
-- A cycle (5959); `shape LineItem extends Priced { qty: Slot<Int> }` with `Priced`'s
-  `[_]: Encodable` reported at the `extends` (5960).
+- A cycle (5959). §8.5's emptiness counts a known type surely missing a trait, everywhere:
+  `shape LineItem extends Priced { qty: Slot<Int> }` (with `Priced`'s `[_]: Encodable`),
+  `shape S { qty: Slot<Int> & Encodable }` and `T: Point & Named` are each reported by the one
+  emptiness check (5834); the tests that asserted silence are flipped.
 - An `implements Ordered` clause (P2) checks the extended parts.
 - `npm run verify` green.
 
