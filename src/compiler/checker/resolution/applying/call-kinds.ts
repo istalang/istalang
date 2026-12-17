@@ -13,7 +13,10 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
+import {
+  declaredFunctionName,
+  isFieldsFunction,
+} from '../../../syntax/declarations/field-defaults.ts';
 import { requiringTrait } from '../../../syntax/declarations/type-declarations.ts';
 import { isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -72,9 +75,17 @@ interface ChosenCall {
  * Persistence>` called from ista code chooses a `fetch` generic over its mark, which runs in
  * `total`'s kind. Its other type parameters the inner call decides freely, bounded by nothing of
  * the callee's, so none of them is replaced.
+ *
+ * A fields function (a variant's constructor) chooses itself alone: its witnesses serve only its
+ * defaults, which run in its own simple code, where its declaration judges every call they make;
+ * a default naming a witness as a value (`= P.load`) calls nothing. So `E.A()` and the struct
+ * literal leaving the same default, which records no call to judge, follow one rule.
  */
 function callsChosenBy(checker: CheckerContext, call: ResolvedCall): readonly ChosenCall[] {
   const calleeKind = kindOfCall(checker, call);
+  if (isFieldsFunction(call.function)) {
+    return [{ call, kind: calleeKind }];
+  }
   return callsMadeWith(call).flatMap((each) => {
     if (each === call) {
       return [{ call, kind: calleeKind }];
