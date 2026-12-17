@@ -57,8 +57,15 @@ tags: [debts, kit-checker-gaps]
   Not split: an unmade call's error leaving an argument unbounded explains a later failure there as
   a reported mistake does (cascade), and a call's own abandoning can't reach it, as it reads first.
 - [x] (p2b qa re-exam, new) A local through a generic call whose uses disagree reports 5100 at the declaration, where the direct literal reports 5310 at the disagreeing use (§7.1): `fn id<T>(x: T) -> T: x`, `struct Bag<T> { label: String, items: Array<T> = [] }`, `fn put<T>(self: Bag<T>, xs: Array<T>) -> Bag<T>: self`; `const b = id(Bag{label: "x"})` then `b.put([1])` and `b.put(["s"])` gives "Can't infer 'T' for 'Bag'" at `id(Bag{…})`; `const b = Bag{label: "x"}` with the same two uses gives 5310 at `b.put(["s"])`.
-- [ ] (p2b re-review) The error type's two meanings ("reported mistake" vs "nothing reported") now
+- [x] (paid by p2b) (p2b re-review) The error type's two meanings ("reported mistake" vs "nothing reported") now
   have a third reader beside `reachesError`/`abandonUnmade`: `settle.ts` `Closing` tells an
   unreported error by `isPlaceholderKey` and `#unsettled`. The "not split" rationale on the closed
   debt above covers the cascade case only; if a fourth reader appears, give the unreported error
   its own variant instead.
+  Paid: the error nothing reports is its own variant, `ErrorType.unsettled` (`type/error-type.ts`,
+  beside `unreduced`), which `Closing` substitutes and dispatches on; `#unsettled` and `readsOf` are
+  gone. `reachesError` needs no variant: any error met explains a call's failure, and its own isn't
+  met yet when it reads. An "unmade call's" variant was rejected: every construct judged against an
+  expected error (`[]`, a bare variant, a lambda) builds a fresh `errorType`, so it would be lost on
+  the way and the call fall silent (B702 again). A refused call an error explains now says nothing
+  more once its arguments settle, written (no 5380) and value calls alike.

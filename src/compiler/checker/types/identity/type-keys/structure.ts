@@ -29,6 +29,7 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { MappedType, MatchType } from '../../type/computed-types.ts';
 import type { FieldSource } from '../../type/conditions/conditions.ts';
+import type { UnreducedUse } from '../../type/error-type.ts';
 import { passingText, plainValue } from '../../type/functions/passing.ts';
 import type {
   AnonymousStructType,
@@ -39,7 +40,6 @@ import type {
   TraitBound,
   Type,
   TypeParameterType,
-  UnreducedUse,
   VariableType,
 } from '../../type/index.ts';
 import { literalText } from '../../type/literals.ts';

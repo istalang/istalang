@@ -17,15 +17,8 @@ import { mapRecursive } from '../algebra/recursion/index.ts';
 import { mappedAsWritten } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
 import { type ComputedType, isComputed, type RecursiveType } from '../type/computed-types.ts';
-import type {
-  AnyType,
-  DifferenceType,
-  ErrorType,
-  MeetType,
-  OpenKey,
-  Type,
-  UnionType,
-} from '../type/index.ts';
+import type { ErrorType } from '../type/error-type.ts';
+import type { AnyType, DifferenceType, MeetType, OpenKey, Type, UnionType } from '../type/index.ts';
 import {
   boundParameters,
   isLeafType,
@@ -115,11 +108,19 @@ export function mentionsError(type: Type): boolean {
 
 /** The error type `type` is, or the first it is built from; undefined for none. */
 export function errorIn(type: Type): ErrorType | undefined {
+  return errorMatchingIn(type, () => true);
+}
+
+/** The error type `type` is, or the first it is built from, that `matching` takes; else undefined. */
+export function errorMatchingIn(
+  type: Type,
+  matching: (error: ErrorType) => boolean,
+): ErrorType | undefined {
   if (type.kind === 'error') {
-    return type;
+    return matching(type) ? type : undefined;
   }
   for (const child of typeChildren(type)) {
-    const found = errorIn(child);
+    const found = errorMatchingIn(child, matching);
     if (found !== undefined) {
       return found;
     }

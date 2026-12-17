@@ -37,7 +37,8 @@
 import { isWithin } from '../../conditions/implication.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
-import { mentionsAnyOf, mentionsError, openKeysIn } from '../../parts/type-parts.ts';
+import { errorMatchingIn, mentionsAnyOf } from '../../parts/type-parts.ts';
+import type { ErrorType } from '../../type/error-type.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
@@ -51,7 +52,6 @@ import {
   isAdvice,
   type LowerBound,
   type Related,
-  relativesOf,
   strengthOf,
   strengths,
   type VariableBounds,
@@ -60,7 +60,7 @@ import { type CallVariables, isPlaceholderKey } from '../variables.ts';
 import { aggregateGuides } from './aggregate-agreement.ts';
 import { boundFallback } from './bound-fallback.ts';
 import { discounted } from './condition-bounds.ts';
-import { nextToSettle, waitedOn } from './settle-order.ts';
+import { nextToSettle } from './settle-order.ts';
 import { closedBounds, withRelatives } from './settled-bounds.ts';
 
 /** What settling asks of the program for a parameter. */
@@ -165,8 +165,7 @@ export function settleAll(
     if (settlement?.upperChoice !== undefined) {
       upperChoices.set(parameter, settlement.upperChoice);
     }
-    const closed = parameter;
-    closing.close(closed, settlement?.type, () => readsOf(closed, view, taken));
+    closing.close(parameter, settlement?.type);
     parameter = nextToSettle(pending, view, given);
   }
   return { settled: closing.settled, upperChoices };
@@ -175,48 +174,36 @@ export function settleAll(
 /**
  * What later variables' bounds read as settling goes (`settleAll`): the settled ones, and the error
  * type for one that couldn't be, so no variable is left in what another settles to; it stays out of
- * `settled`, and so does one whose type holds that error type, read through an expression's
- * placeholder that couldn't be (rule 6). A call's parameter that couldn't be is reported by its
- * call; an expression's placeholder nothing reports, so what reads it can't be inferred either.
+ * `settled`, and so does one whose type holds the `unsettled` error type, read through an
+ * expression's placeholder that couldn't be (rule 6). A call's parameter that couldn't be is
+ * reported by its call, so it reads as a reported error; an expression's placeholder nothing
+ * reports, so what reads it can't be inferred either.
  */
 class Closing {
   readonly settled: Map<OpenKey, Type>;
   readonly substitution: Map<OpenKey, Type>;
-  readonly #unsettled = new Set<OpenKey>();
 
   constructor(settled: Iterable<readonly [OpenKey, Type]>) {
     this.settled = new Map(settled);
     this.substitution = new Map(this.settled);
   }
 
-  /** Closes `parameter` as settling it gave `type`, reading the variables `reads` gives. */
-  close(parameter: OpenKey, type: Type | undefined, reads: () => readonly OpenKey[]): void {
-    const readsUnsettled = (found: Type) =>
-      mentionsError(found) && reads().some((other) => this.#unsettled.has(other));
-    if (type !== undefined && !readsUnsettled(type)) {
+  /** Closes `parameter` as settling it gave `type`. */
+  close(parameter: OpenKey, type: Type | undefined): void {
+    if (type !== undefined && errorMatchingIn(type, isUnsettled) === undefined) {
       this.substitution.set(parameter, type);
       this.settled.set(parameter, type);
       return;
     }
-    if (isPlaceholderKey(parameter)) {
-      this.#unsettled.add(parameter);
-    }
-    this.substitution.set(parameter, errorType);
+    this.substitution.set(parameter, isPlaceholderKey(parameter) ? unsettledError : errorType);
   }
 }
 
-/**
- * The variables settling `parameter` reads: those the type it is given mentions, else those it
- * waits on (`waitedOn`) and those it is related to, whose bounds it is handed.
- */
-function readsOf(
-  parameter: OpenKey,
-  view: SettlingView,
-  taken: Type | undefined,
-): readonly OpenKey[] {
-  return taken === undefined
-    ? [...waitedOn(parameter, view), ...relativesOf(view.relatedOf(parameter))]
-    : openKeysIn(taken);
+/** What settling reads for an expression's placeholder it couldn't settle (`Closing`). */
+const unsettledError: ErrorType = { kind: 'error', unsettled: true };
+
+function isUnsettled(error: ErrorType): boolean {
+  return error.unsettled === true;
 }
 
 /** What `parameter` settles to, its bounds read with `settled`; undefined when nothing. */

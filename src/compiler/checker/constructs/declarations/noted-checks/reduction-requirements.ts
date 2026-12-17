@@ -57,7 +57,8 @@ import {
 } from '../../../types/parts/substitution.ts';
 import { spellingText, typeText } from '../../../types/text/type-text.ts';
 import { unfoldRecursive } from '../../../types/type/computed-types.ts';
-import type { RecursiveUse, Type, UnreducedUse } from '../../../types/type/index.ts';
+import type { UnreducedUse } from '../../../types/type/error-type.ts';
+import type { RecursiveUse, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import { declaredMembers } from '../../../types/written/keys/declared-fields.ts';
 import { aliasInstance, type TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
