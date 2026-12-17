@@ -95,7 +95,7 @@ Everything above them is Istalang in the prelude:
   so the value goes as the put settles or is let go of, a `select`'s loser included (spec §16, §15.4);
   one given up on (every case awaiting it lost) is passed over, and served where it stands once
   awaited again (`_whenAwaited`). A take is served only while something waiting on it may still
-  take its value (`_taken`: a resolver that may decide, or the run following it, `_followed`), so a
+  take its value (`_taken`: a resolver that may decide, or the run itself waiting on it, `_followed`), so a
   take nothing waits on keeps its place, and one only a losing case waited on consumes nothing
   (§15.4), whichever operation serves the slot meanwhile.
   Reads at the head are one event and a take after them the next, so a `select` the reads decide

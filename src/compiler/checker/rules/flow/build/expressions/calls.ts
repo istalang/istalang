@@ -8,6 +8,7 @@
  * call's trailing lambda (`Call.trailing`, §6.5) is its last argument.
  */
 
+import { wellKnown } from '../../../../../../foundation/language/well-known/index.ts';
 import { argumentValue } from '../../../../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../../../../syntax/expressions/calls/index.ts';
 import {
@@ -20,6 +21,8 @@ import { argumentsInOrder, parameterOfArgument } from '../../../../surface/calls
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
 import { variantOfName } from '../../../../surface/fields/named-variants.ts';
 import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import { unfolded } from '../../../../types/type/computed-types.ts';
+import { wellKnownArguments } from '../../../../types/type/well-known.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { resolvedCall, valueAt } from '../implicit-calls.ts';
 import { enterPlace } from '../places.ts';
@@ -38,7 +41,8 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
     const order = binding === undefined ? undefined : argumentsInOrder(binding);
     const ordered = order?.flatMap(({ index }) => passed[index] ?? []) ?? passed;
     const spreads = order?.flatMap(({ isSpread }, index) => (isSpread ? [index] : [])) ?? [];
-    builder.emit({ op: 'callValue', site: node, into, callee, arguments: ordered, spreads });
+    const async = callsAsyncValue(builder, callee);
+    builder.emit({ op: 'callValue', site: node, into, callee, arguments: ordered, spreads, async });
     return into;
   }
   const call = builder.body.resolved.get(node);
@@ -132,4 +136,17 @@ function parametersOf(
     const parameter = parameterOf.get(index);
     return parameter === undefined ? undefined : parameters[parameter];
   };
+}
+
+/**
+ * Whether calling `callee`, a function value, may run an async function: its type gives a future
+ * (flow-ir.ts `callValue`'s `async`).
+ */
+export function callsAsyncValue(builder: FlowBuilder, callee: ValueId): boolean {
+  const type = builder.valueOf(callee).type;
+  const own = type === undefined ? undefined : unfolded(type);
+  return (
+    own?.kind === 'function' &&
+    wellKnownArguments(builder.inputs.checker, wellKnown.future, own.result) !== undefined
+  );
 }

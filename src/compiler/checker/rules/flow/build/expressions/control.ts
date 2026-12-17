@@ -1,3 +1,20 @@
+/**
+ * Control (§11.1; `await` and `select` are waits.ts's):
+ *
+ * - `if`: each condition runs where the ones before failed, then its body or the next condition; a
+ *   condition checking decided, or its instantiation does (`FlowBuilder.decided`), runs alone,
+ *   ruling its body out when false and every later branch when true. A branch is a scope its
+ *   condition binds into, ended on both of its paths. `match` tests each case's pattern and guard
+ *   in turn, a failing guard ending the case's scope.
+ * - `and`, `or` and `??` run their right side only sometimes. Postfix `?` on an optional uses
+ *   the same presence branch as `??` and returns none on absence. On a Result it reads the Ok
+ *   payload or returns an Err of the enclosing result type, converting its payload (§12).
+ * - A comparison its operands' types decide is that constant, its operands still run; any other is
+ *   the built-in `==`, or what the `op_compare` or `includes` checking made gives, related or negated.
+ *
+ * A construct giving a value gives it through a temporary each path copies its value into.
+ */
+
 import type { If } from '../../../../../syntax/expressions/control/index.ts';
 import type { Is, Match } from '../../../../../syntax/expressions/control/match.ts';
 import { casesOf } from '../../../../../syntax/expressions/control/match.ts';

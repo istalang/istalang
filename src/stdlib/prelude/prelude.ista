@@ -157,8 +157,8 @@ K fn _givenUp<T, K in Persistence>(future: Future<T, K>) -> Bool:
   const mayDecide = _pruned(waiters)
   waiters->lost and not mayDecide
 
-# Whether something waiting on `future` may still take what it gives: the run following it (a
-# call another instance answers, `_followed`), or a resolver registered on it that may decide. A take
+# Whether something waiting on `future` may still take what it gives: the run itself waiting on it
+# (`_followed`), or a resolver registered on it that may decide. A take
 # nothing waits on so yet, or only lost cases do, keeps its place in its slot, taking nothing (§15.1,
 # §15.4). It keeps nothing, as `_givenUp` doesn't.
 @Keeps{[:]}
@@ -541,7 +541,8 @@ extern K fn _valueOf<T, K in Persistence>(future: Future<T, K>) -> T
 # What waits on `future`, pending, once something came to wait on it (`_wait`): none or one.
 extern K fn _waitersOf<T, K in Persistence>(future: Future<T, K>) -> Array<_Waiters<T, K>>
 
-# Whether something of the run itself follows `future`, pending: a call another instance answers.
+# Whether the run itself waits on `future`, pending: a caller following what a function another
+# instance holds answers, or a context's call waiting on its invocation.
 extern K fn _followed<T, K in Persistence>(future: Future<T, K>) -> Bool
 
 # Has `future` keep `waiters` until it settles, calling `arrived` with its value then, or `disposed`
