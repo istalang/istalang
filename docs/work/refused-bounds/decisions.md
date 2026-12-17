@@ -34,3 +34,10 @@ last_updated: 2026-12-17
 - **Question:** this task's plan and design call link targets joining "Q248"; main meanwhile filed an unrelated Q248 (`npm run citations` missing a deleted symbol). Our Q248 never reached main.
 - **Decided:** main's Q248 keeps the id; this task's docs keep their wording, read as "the link-target item the plan review filed", now done. Q246 and Q247 are removed from the tracker as done.
 - **Alternatives:** renumbering main's item (not this task's to change).
+
+## Main's cohesion violation fixed here
+
+- **Question:** after merging main, verify failed on cohesion: `src/formatter/layout/lists.ts` has 11 exports (main's 10d0fb071), not this task's code, and it blocks this task's verify.
+- **Decided:** un-export `ListEnds`, used only inside lists.ts, in one commit on this branch.
+- **Why:** a one-word change that keeps main's own rule; waiting on another task would stall this one on a red main.
+- **Alternatives:** a `tsm.json` exception (a reason would be invented); leaving main red.
