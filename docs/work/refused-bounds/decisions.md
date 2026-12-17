@@ -28,3 +28,9 @@ last_updated: 2026-12-17
 - **Why:** this task's debts are paid before it is done; Q250 is a new instance of Q249's pattern, and fixing it alone would leave two ways of writing tool facts (a double standard) until Q249 is done.
 - **Alternatives:** filing Q251–Q253 and the nits (debt carried over); doing Q249+Q250 here (widens the task into tools records).
 - **Who:** dane (P2's author) the ownership items (finding 1, Q253) and Q252; zobome (P3's) findings 2–4, Q251, the `membersReadNow` nit; the lead the architecture.md split, after both.
+
+## Tracker id Q248 reused on main
+
+- **Question:** this task's plan and design call link targets joining "Q248"; main meanwhile filed an unrelated Q248 (`npm run citations` missing a deleted symbol). Our Q248 never reached main.
+- **Decided:** main's Q248 keeps the id; this task's docs keep their wording, read as "the link-target item the plan review filed", now done. Q246 and Q247 are removed from the tracker as done.
+- **Alternatives:** renumbering main's item (not this task's to change).
