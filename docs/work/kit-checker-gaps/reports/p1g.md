@@ -47,3 +47,20 @@ REVIEW:       gami (r27), round 1: "changes required — 1. dry: a header segmen
 RISK:         A segment that spellingsOf misses throws when its spelling is read; the reuse sweep
               reads every node's segment over corpus edits. The combinations suites can't run here
               (`covertable` missing from node_modules), so they weren't run.
+
+## Reopen (task-branch verify)
+
+- compile.test.ts "one module diagnosed alone" (06, 07). Cause: B142's `Segment.spelling` was a
+  closure. Diagnostic 5180 carries anchored spans, segments included, in its arguments, so two parses
+  of one text gave unequal segments under `toEqual`, though both printed alike. Fix (540cd69cd):
+  `spelling` is a string property, a getter that throws before the parse ends. Segments from
+  parses of one text now compare equal.
+- golden emitted "callers". Its diff is B400's intended shape: the park jumps to `pc = 100`, and
+  one `case 100` saves the registers. Re-recorded with `-u` (770bc6b4d); that is the only change.
+- verify after the fixes: two failure groups, neither from p1g.
+  - examples.slow FormBuilder `tsc` (2): an empty `node_modules` in this worktree hid the main
+    checkout's `typescript`. Environment only; removed.
+  - revisions.slow "checks only the body edited in std time/time.test.ista" (both routes): an edit
+    inside `suite()` also rechecks `arithmetic()`. It fails on main too, and implements-clause
+    debts.md records it ("fails at 9b2ccdf16"). Bisected: passes at 5d5dd117c (p1c), fails at
+    ee05e0330 (the p1b merge). This is p1b's regression, not p1g's.
