@@ -52,7 +52,7 @@ function conversionsFor(
   numeric: readonly LowerBound[],
   reading: SystemReading,
 ): readonly LowerBound[] {
-  const expected = expectationOf(key, reading, false);
+  const expected = expectationOf(key, reading, 'none');
   const target = expected === undefined ? undefined : tentativeIn(expected, reading);
   return target === undefined
     ? []

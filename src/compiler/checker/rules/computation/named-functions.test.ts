@@ -51,3 +51,16 @@ live async fn main() -> Bool:
   expect(reported(main)).toEqual(reportedNothing);
   expect(await programGives(main)).toBe(true);
 });
+
+it('computes a plain witness of an async requirement a default names, converted to its type', async () => {
+  const main = `trait Loads { live async fn Self.load(id: Int) -> Self }
+struct Home { n: Int }
+live fn Home.load(id: Int) -> Home: Home{n: id}
+struct Page<P: Loads> { load: live async fn(Int) -> P = P.load }
+const app = Page<Home>{}
+live async fn main() -> Bool:
+  const local = Page<Home>{}
+  (await app.load(3)).n == 3 and (await local.load(3)).n == 3`;
+  expect(reported(main)).toEqual(reportedNothing);
+  expect(await programGives(main)).toBe(true);
+});

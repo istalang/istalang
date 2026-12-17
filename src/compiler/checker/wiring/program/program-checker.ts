@@ -41,7 +41,7 @@ import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { CheckedConstant, SignatureParameter, TraitObjects } from '../../check.ts';
+import type { CheckedConstant, TraitObjects } from '../../check.ts';
 import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
@@ -336,11 +336,13 @@ export class ProgramChecker implements CheckerContext {
     return resolveAnyType(this, module, operands, argumentType);
   }
 
-  parametersOf(declaration: FunctionDeclaration): readonly SignatureParameter[] {
-    return this.#parameters.parametersOf(declaration);
-  }
+  readonly parametersOf: CheckerContext['parametersOf'] = (declaration) =>
+    this.#parameters.parametersOf(declaration);
 
   readonly typingDefaults = (): boolean => this.#parameters.typingDefaults();
+
+  readonly defaultedTypeOf: CheckerContext['defaultedTypeOf'] = (declaration, parameter) =>
+    this.#parameters.defaultedTypeOf(declaration, parameter);
 
   defaultsOf(declaration: FunctionDeclaration): CheckedBody | undefined {
     return this.#parameters.defaultsOf(declaration);

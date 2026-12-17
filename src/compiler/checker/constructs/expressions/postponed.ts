@@ -99,11 +99,7 @@ export function postponed(
  */
 export function postponedAdmits(context: BodyContext, node: Expression): Admits | undefined {
   const admits = ownAdmits(context, node);
-  if (admits === undefined) {
-    return undefined;
-  }
-  const taking = takingUnfolded(admits);
-  return (expected, isOpen) => isOpen(expected) || taking(expected, isOpen);
+  return admits === undefined ? undefined : takingUnfolded(admits);
 }
 
 /**
@@ -176,26 +172,38 @@ function formAdmits(context: BodyContext, node: Expression, expected: Type): Adm
   }
 }
 
+/** `admits`, taking as well a type a part of which a scope is still finding, which may be anything. */
+function admittingOpen(admits: Admits | undefined): Admits | undefined {
+  return admits && ((expected, isOpen) => isOpen(expected) || admits(expected, isOpen));
+}
+
+/**
+ * What `node` can be a value of by its kind, a type a part of which a scope is still finding being
+ * anything (`admittingOpen`), but a lambda's or a block's, which reads what such a type already
+ * says itself (closures/lambdas.ts, closures/blocks.ts).
+ */
 function ownAdmits(context: BodyContext, node: Expression): Admits | undefined {
   switch (node.kind) {
     case 'Lambda':
       return lambdaAccepts(context, node);
     case 'Identifier':
-      return nameAccepts(context, node);
+      return admittingOpen(nameAccepts(context, node));
     case 'MemberAccess':
-      return memberAccepts(context, node);
+      return admittingOpen(memberAccepts(context, node));
     case 'TypeApplication':
-      return namedFunctionsAccepted(context, node);
+      return admittingOpen(namedFunctionsAccepted(context, node));
     case 'Call':
-      return variantCallAccepts(context, node);
+      return admittingOpen(variantCallAccepts(context, node));
     case 'StructLiteral':
       return node.type === undefined && comprehensionOf(node) !== undefined
-        ? (expected) => builtFrom(expected) !== undefined
+        ? admittingOpen((expected) => builtFrom(expected) !== undefined)
         : undefined;
     case 'ArrayLiteral':
-      return node.elements.length === 0 ? emptyArrayAdmits(context, node) : undefined;
+      return node.elements.length === 0
+        ? admittingOpen(emptyArrayAdmits(context, node))
+        : undefined;
     case 'MapLiteral':
-      return node.entries.length === 0 ? emptyMapAdmits(context, node) : undefined;
+      return node.entries.length === 0 ? admittingOpen(emptyMapAdmits(context, node)) : undefined;
     default:
       return undefined;
   }

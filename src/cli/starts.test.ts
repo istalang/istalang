@@ -156,6 +156,46 @@ const wiring = Wiring{wrap: wrap<Int>, render: Approval.render}
       '/pkg/main.wrap<Int>(Int)',
     ]);
   });
+
+  it('starts the witness a field default names through a type parameter, at the instance built', async () => {
+    const main = `trait Loads { live async fn Self.load(id: Int) -> Self }
+struct Home { n: Int }
+live async fn Home.load(id: Int) -> Home: Home{n: id}
+fn pageHome(h: Home) -> String: "home"
+struct Page<P: Loads> { view: fn(P) -> String, load: live async fn(Int) -> P = P.load }
+
+const app = Page{view: pageHome}
+`;
+    const written = await built({ 'main.ista': main }, '--const', 'app');
+    expect(written).toMatchObject({
+      constants: {
+        '/pkg/main.app': {
+          value: { view: '/pkg/main.pageHome(/pkg/main.Home)', load: '/pkg/main.Home.load(Int)' },
+        },
+      },
+    });
+    expect('starts' in written ? written.starts.map(({ key }) => key) : written).toEqual([
+      '/pkg/main.Home.load(Int)',
+      '/pkg/main.pageHome(/pkg/main.Home)',
+    ]);
+  });
+
+  it('starts a plain witness of an async requirement a field default names, as itself', async () => {
+    const main = `trait Loads { live async fn Self.load(id: Int) -> Self }
+struct Home { n: Int }
+live fn Home.load(id: Int) -> Home: Home{n: id}
+struct Page<P: Loads> { load: live async fn(Int) -> P = P.load }
+
+const app = Page<Home>{}
+`;
+    const written = await built({ 'main.ista': main }, '--const', 'app');
+    expect(written).toMatchObject({
+      constants: { '/pkg/main.app': { value: { load: '/pkg/main.Home.load(Int)' } } },
+    });
+    expect(
+      'starts' in written ? written.starts.map(({ key, async }) => ({ key, async })) : written,
+    ).toEqual([{ key: '/pkg/main.Home.load(Int)', async: false }]);
+  });
 });
 
 describe('naming a start by its key (§17.3)', () => {

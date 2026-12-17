@@ -36,12 +36,14 @@ import { checkKeyArguments } from '../../../../types/written/keys/key-types.ts';
 import { fieldlessStructOf } from '../../../../types/written/names/named-types.ts';
 import {
   chosenValue,
+  findsParameters,
   functionsAccepted,
   instantiatedValue,
   type MadeValue,
-  ownChoice,
+  meantFunctions,
 } from './named-functions.ts';
 import { type NamedFunctions, namedFunctions } from './naming.ts';
+import { ownChoice } from './own-choice.ts';
 
 /** The type of the function `named` names as a value; the error type after a report. */
 export function checkFunctionValue(
@@ -142,7 +144,9 @@ export function namedFunctionsAccepted(
 
 /**
  * Reports why `named` gives no value where `shape` is expected: the type arguments written for its
- * one function, which it can't take; else that it needs a function type, or fits none of `shape`.
+ * one function, which it can't take; else that it needs a function type; that several of its
+ * functions may be a `shape` whose parameters a call is still finding, each named where declared,
+ * a prelude one too (§6.4); or that it fits none of `shape`.
  */
 function reportUnchosen(
   context: BodyContext,
@@ -158,9 +162,24 @@ function reportUnchosen(
     explain(context, { site, name, arguments: [], typeArguments: written }, reason);
     return;
   }
-  context.report(
-    shape === undefined
-      ? checkerDiagnostics.functionValueUnchosen(site.span, name)
-      : checkerDiagnostics.functionValueMisfit(site.span, name, typeText(shape)),
-  );
+  if (shape === undefined) {
+    context.report(checkerDiagnostics.functionValueUnchosen(site.span, name));
+    return;
+  }
+  const expected = typeText(shape);
+  const isFinding = findsParameters(shape);
+  const meant = isFinding ? meantFunctions(context, named, shape) : [];
+  if (meant.length < 2) {
+    context.report(checkerDiagnostics.functionValueMisfit(site.span, name, expected, isFinding));
+    return;
+  }
+  const { checker, module } = context;
+  checker.report(module, {
+    ...checkerDiagnostics.functionValueUnchosen(site.span, name, expected),
+    related: meant.map(({ declaration }) => ({
+      message: `'${name}' may be this one`,
+      module: checker.moduleOf(declaration),
+      span: declaration.name.span,
+    })),
+  });
 }

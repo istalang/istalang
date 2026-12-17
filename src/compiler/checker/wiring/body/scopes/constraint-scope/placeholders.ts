@@ -186,7 +186,7 @@ export class ScopePlaceholders {
     const expectation =
       root === undefined
         ? undefined
-        : expectationIn(member.type, root.reading, member.standsAlone !== true);
+        : expectationIn(member.type, root.reading, member.standsAlone === true ? 'typed' : 'all');
     if (expectation === undefined || expectation.kind !== 'union') {
       return expectation;
     }

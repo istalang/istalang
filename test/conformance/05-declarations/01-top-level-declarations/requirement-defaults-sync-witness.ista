@@ -1,0 +1,21 @@
+# A plain witness of an async requirement, named by a field default in a constant (§5.1), checks
+# as a constant: the default is the function the requirement's type converts it to (§6.4), as it
+# is where a body builds the value, a variant's call and a struct literal alike.
+
+trait Loads { live async fn Self.load(id: Int) -> Self }
+
+struct Home: n: Int
+
+live fn Home.load(id: Int) -> Home: Home{n: id}
+
+struct Page<P: Loads>:
+  title: String
+  load: live async fn(Int) -> P = P.load
+
+enum Wired<P: Loads>:
+  Named(load: live async fn(Int) -> P = P.load)
+
+const app = Page<Home>{title: "t"}
+const wired: Wired<Home> = Wired.Named()
+
+fn built() -> Page<Home>: Page<Home>{title: "t"}

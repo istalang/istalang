@@ -11,7 +11,8 @@
  *   what the innermost block takes.
  * - While a call chooses its function, a block takes a function type of any number of parameters,
  *   but exactly one where it uses an `it` nothing else could mean (`blockAccepts`), so a
- *   candidate's arity is never guessed from a block's body alone.
+ *   candidate's arity is never guessed from a block's body alone; a type a call is still finding a
+ *   part of may be anything.
  */
 
 import {
@@ -59,12 +60,13 @@ export function blockParameters(
  */
 export function blockAccepts(context: BodyContext, block: BlockLambda): Admits {
   const needsOne = usesUnclaimedIt(context, block);
-  return (expected) => {
+  return (expected, isOpen) => {
     const shape = expectedFunction(expected);
     return (
-      shape !== undefined &&
-      shape.pack === undefined &&
-      (!needsOne || shape.parameters.length === 1)
+      isOpen(expected) ||
+      (shape !== undefined &&
+        shape.pack === undefined &&
+        (!needsOne || shape.parameters.length === 1))
     );
   };
 }

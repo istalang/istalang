@@ -10,10 +10,10 @@
  * - An async function declares its real result, `Future<T>`; its body produces the `T` (§6.1).
  * - A parameter's default (§6.1) is checked as part of one body per function, in which each default
  *   sees the parameters before it (`DefaultValues`). A parameter with a default may omit its type,
- *   which is then the default's. Every parameter after one with a default has one too, since a call
- *   gives its arguments in order, as it does a variant's fields; a struct's fields, read as
- *   parameters (syntax/declarations/field-defaults.ts), are named in a literal, so any of them may
- *   have one.
+ *   which is then the default's, typed alone (functions/parameters.ts). Every parameter after one
+ *   with a default has one too, since a call gives its arguments in order, as it does a variant's
+ *   fields; a struct's fields, read as parameters (syntax/declarations/field-defaults.ts), are
+ *   named in a literal, so any of them may have one.
  * - A rest parameter is the last, an `Array<T>` with no default (§6.1): a call it collects nothing
  *   into gives it an empty array.
  */
@@ -72,12 +72,15 @@ export interface DefaultValues {
   readonly declare: (parameter: Parameter, type: Type) => void;
 }
 
-/** The parameters of `declaration`, their types resolved in its module, its defaults checked. */
+/**
+ * The parameters of `declaration`, their types resolved in its module; one writing none takes the
+ * type `defaulted` gives it from its default, else the error type.
+ */
 export function declaredParameters(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
-  defaults: DefaultValues | undefined,
+  defaulted: ((node: Parameter) => Type) | undefined,
 ): readonly SignatureParameter[] {
   let afterDefault = false;
   const inOrder = takesArgumentsInOrder(declaration);
@@ -114,15 +117,12 @@ export function declaredParameters(
     });
     afterDefault ||= defaultValue !== undefined;
     const valueType =
-      defaultValue === undefined || defaults === undefined
-        ? undefined
-        : defaults.check(defaultValue, declared);
+      declared === undefined && defaultValue !== undefined ? defaulted?.(node) : undefined;
     const type = declared ?? valueType ?? errorType;
     // A rest parameter's words are the parser's to refuse (2144), whatever its type.
     for (const misplaced of node.isRest ? [] : misplacedWords(node.words, type)) {
       site.report(misplaced);
     }
-    defaults?.declare(node, type);
     return [signatureParameter(checker, node, type)];
   });
 }

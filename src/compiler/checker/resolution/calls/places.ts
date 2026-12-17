@@ -72,9 +72,22 @@ type PlaceUse = 'assigned' | 'referenced';
 export function checkChangedPlace(context: BodyContext, node: Expression, use: PlaceUse): Type {
   const type = context.placeType(node);
   if (type.kind === 'error') {
+    noteMeantChange(context, node);
     return type;
   }
   return changePlace(context, node, use) ? type : errorType;
+}
+
+/**
+ * Notes that the variable at the root of `node`, a place whose mistake was reported, is changed
+ * all the same, as the code means: so no warning follows that it never is.
+ */
+function noteMeantChange(context: BodyContext, node: Expression): void {
+  const { root } = placePath(node);
+  const entity = root.kind === 'Identifier' ? context.entityOf(root) : undefined;
+  if (entity?.kind === 'variable' && context.variables.isChangeable(entity)) {
+    context.variables.noteChanged(entity);
+  }
 }
 
 /**

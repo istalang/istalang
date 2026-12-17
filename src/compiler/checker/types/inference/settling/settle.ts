@@ -8,7 +8,9 @@
  *    type it goes to (`pair(1, 2)` as an `Array<Int?>` settles `Int?`). At the result's top, where
  *    the call's value converts, it has no say: `biggest(a, b)` as an `Int?` settles `Int`;
  * 3. the join of the lower bounds (types/fitting/join.ts), which every upper bound
- *    takes;
+ *    takes; a struct literal's anonymous struct joins only where no typed lower bound stands
+ *    beside it, giving no type of its own (§5.2), so `same(Params{…}, struct{…})` settles
+ *    `Params` and the literal is built as one, or says which field it lacks;
  * 4. an upper bound every lower bound fits and every other upper bound takes, a written union among
  *    them (`pick("draft", "sent")` as a `Status`); one its constraints refuse is still the only
  *    type left, so the refusal is reported rather than nothing inferred. Settling says which bound
@@ -184,12 +186,7 @@ export function settleOne(
       callOf: view.callOf,
     }),
   );
-  // Items apart (../variable-bounds.ts) settle on what takes them where something does, judged
-  // there after.
-  const isTaken = related.equal !== undefined || related.upper.length > 0;
-  const bounds = isTaken
-    ? { ...related, lower: related.lower.filter(({ isApart }) => isApart !== true) }
-    : related;
+  const bounds = { ...related, lower: settlingLower(related) };
   // Rules 1 to 3, the numeric guide before the join.
   const byFirstRules = (of: VariableBounds) =>
     (of.equal === undefined || isAdvice(of.equal) ? undefined : of.equal.type) ??
@@ -222,6 +219,20 @@ export function settleOne(
     settling.defaultOf(parameter, settled) ??
     view.fallbackOf(parameter);
   return type && { type };
+}
+
+/**
+ * The lower bounds `bounds` settles by, each set aside one settles on what takes it, judged there
+ * after: items apart (../variable-bounds.ts) where an equal or upper bound takes them, and a struct
+ * literal's anonymous struct, which gives no type of its own (§5.2), where a typed lower bound
+ * does, so `same(Params{…}, struct{…})` settles `Params` (rule 3).
+ */
+function settlingLower({ lower, upper, equal }: VariableBounds): readonly LowerBound[] {
+  const isTaken = equal !== undefined || upper.length > 0;
+  const isTyped = lower.some((bound) => !isAnonymousStruct(bound));
+  return lower.filter(
+    (bound) => !((isTaken && bound.isApart === true) || (isTyped && isAnonymousStruct(bound))),
+  );
 }
 
 /**

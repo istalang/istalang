@@ -272,7 +272,7 @@ export class Entries<Note> {
         entry.value = options.compute(entry.key, entry.context);
         entry.member = isMember(entry);
         if (entry.member) {
-          options.cyclic?.reportMember?.(entry.key);
+          options.cyclic?.reportMember?.(entry.key, entry.context);
         }
       }
     } catch (error) {

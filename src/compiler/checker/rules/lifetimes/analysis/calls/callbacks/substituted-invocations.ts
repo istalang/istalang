@@ -79,7 +79,8 @@ interface Substituted {
   readonly made: Made;
   readonly result: NodeId;
   readonly type: Type;
-  readonly argumentsGiven: readonly NodeId[];
+  /** The arguments, each as the invoked input takes it (`InvokedArgument.passing`). */
+  readonly args: readonly GivenArgument[];
 }
 
 /** The result of running what stands for `invocation`'s function input, as the banner says. */
@@ -105,7 +106,7 @@ function invokedAt(
       : invocation.result;
   const result = nodes.callNode(made.into, `invocation:${key}`, resultType);
   state.reach.fresh(result);
-  const argumentsGiven = invocation.arguments.map((value, position) => {
+  const args = invocation.arguments.map((value, position) => {
     const node = nodes.callNode(made.into, `argument:${key}:${position}`);
     giveValue(at, node, {
       relations: value.relations.flatMap(({ input, relation }) =>
@@ -113,9 +114,9 @@ function invokedAt(
       ),
       reachesItself: value.reachesItself,
     });
-    return node;
+    return { nodes: [node], passing: value.passing };
   });
-  const substituted = { made, result, type: invocation.result, argumentsGiven };
+  const substituted = { made, result, type: invocation.result, args };
   const { of } = invocation;
   if (of.kind === 'witness') {
     runWitness(at, substituted, of, runner);
@@ -130,12 +131,12 @@ function invokedAt(
 
 /** Runs the function `function_` a call passed over its arguments, giving its result. */
 function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: Runner): void {
-  const { made, result, type, argumentsGiven } = substituted;
+  const { made, result, args } = substituted;
   const { analysis, state } = at;
   const known = state.callees.get(function_);
   if (known?.kind === 'closure') {
     const bindings = capturedBindings(at, known, function_);
-    for (const [key, value] of positionalBindings(argumentsGiven)) {
+    for (const [key, value] of positionalBindings(args)) {
       bindings.set(key, value);
     }
     bindings.set(inputKey({ kind: 'self' }), { nodes: [function_], owner: undefined });
@@ -150,11 +151,10 @@ function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: 
     runDeclared(at, substituted, { call: known.call, bound: (summary) => summary }, runner);
   } else if (known?.kind === 'parameter') {
     analysis.calledInput(state, function_);
-    const given = argumentsGiven.map((each) => [each]);
     const of = { kind: 'parameter', index: known.index } as const;
-    invokedOwn(at, { into: result, of, type, given });
+    invokedOwn(at, { into: result, of, type: substituted.type, args });
   } else {
-    runner.unknown(at, result, unseenGiven(at, function_, typedArguments(type, argumentsGiven)));
+    runner.unknown(at, result, unseenGiven(at, function_, args));
   }
 }
 
@@ -165,7 +165,7 @@ function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: 
  * body that made it, that body's own.
  */
 function runWitness(at: At, substituted: Substituted, witness: WitnessInput, runner: Runner): void {
-  const { made, result, type, argumentsGiven } = substituted;
+  const { made, result, args } = substituted;
   const { context } = at.analysis;
   const { instance } = made;
   if (instance.kind === 'body') {
@@ -175,7 +175,7 @@ function runWitness(at: At, substituted: Substituted, witness: WitnessInput, run
   const calls = instance.kind === 'call' ? [instance.call] : instance.calls;
   const met = calls.flatMap((call) => context.witnessFor(witness, call) ?? []);
   if (met.length === 0) {
-    runner.unknown(at, result, unseenGiven(at, undefined, typedArguments(type, argumentsGiven)));
+    runner.unknown(at, result, unseenGiven(at, undefined, args));
   }
   for (const each of met) {
     if (each.kind === 'function') {
@@ -191,15 +191,14 @@ function runWitness(at: At, substituted: Substituted, witness: WitnessInput, run
 /** This body's own invocation of `witness`, for its callers to substitute; code nobody sees if none. */
 function runOwn(
   at: At,
-  { result, type, argumentsGiven }: Substituted,
+  { result, type, args }: Substituted,
   witness: WitnessInput | undefined,
   runner: Runner,
 ): void {
   if (witness === undefined) {
-    runner.unknown(at, result, unseenGiven(at, undefined, typedArguments(type, argumentsGiven)));
+    runner.unknown(at, result, unseenGiven(at, undefined, args));
   } else {
-    const given = argumentsGiven.map((each) => [each]);
-    invokedOwn(at, { into: result, of: witness, type, given });
+    invokedOwn(at, { into: result, of: witness, type, args });
   }
 }
 
@@ -210,33 +209,25 @@ function runOwn(
  */
 function runDeclared(
   at: At,
-  { made, result, type, argumentsGiven }: Substituted,
+  { made, result, args }: Substituted,
   { call, bound }: { readonly call: FunctionCall; readonly bound: (summary: Summary) => Summary },
   runner: Runner,
 ): void {
   const summary = at.analysis.context.calleeSummary(call);
   if (summary === undefined) {
-    runner.unknown(at, result, unseenGiven(at, undefined, typedArguments(type, argumentsGiven)));
+    runner.unknown(at, result, unseenGiven(at, undefined, args));
     return;
   }
   const called = { ...made, into: result, ...calledAs(call) };
-  runner.apply(at, called, bound(summary), positionalBindings(argumentsGiven));
+  runner.apply(at, called, bound(summary), positionalBindings(args));
 }
 
 /** Arguments bound to parameters by position. */
-function positionalBindings(argumentsGiven: readonly NodeId[]): Map<string, Bound> {
+function positionalBindings(args: readonly GivenArgument[]): Map<string, Bound> {
   return new Map(
-    argumentsGiven.map((node, index) => [
+    args.map(({ nodes }, index) => [
       inputKey({ kind: 'parameter', index }),
-      { nodes: [node], owner: undefined },
+      { nodes, owner: undefined },
     ]),
   );
-}
-
-/** `argumentsGiven`, each as `type`, the function invoked, takes it (../unseen-given.ts). */
-function typedArguments(type: Type, argumentsGiven: readonly NodeId[]): readonly GivenArgument[] {
-  return argumentsGiven.map((node, position) => ({
-    nodes: [node],
-    passing: type.kind === 'function' ? type.parameters[position]?.passing : undefined,
-  }));
 }

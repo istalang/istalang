@@ -244,7 +244,7 @@ fn scope<N: FormNode>(self: Hidden<N>) -> N.Scope?:
 fn read<N: FormNode>(self: Hidden<N>) -> Result<N.Data?>:
   if self.shown.any.read(): Ok(self.node.read()?) else: Ok(none)
 
-fn load<N: FormNode>(self: Hidden<N>, v: N.Seen?) -> Unit:
+fn load<N: FormNode>(self: Hidden<N>, esc v: N.Seen?) -> Unit:
   match v:
     case None: ()
     case x: self.node.load(x)
@@ -267,7 +267,7 @@ fn read<N: FormNode>(self: Local<N>) -> Result<None>:
   self.node.read()?
   Ok(none)
 
-fn load<N: FormNode>(self: Local<N>, v: N.Seen) -> Unit:
+fn load<N: FormNode>(self: Local<N>, esc v: N.Seen) -> Unit:
   self.node.load(v)
 
 # A mounted dynamic form: its data, JSON its own runtime validates, opaque to this form. Seen holds

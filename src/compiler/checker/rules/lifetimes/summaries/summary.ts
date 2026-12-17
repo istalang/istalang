@@ -174,7 +174,10 @@ const invocationsField: SummaryField<readonly Invocation[]> = {
   canonical: (invocations) =>
     canonical(joinedInvocations(invocations), ({ of }) => invokedKey(of)).map((invocation) => ({
       ...invocation,
-      arguments: invocation.arguments.map(valueField.canonical),
+      arguments: invocation.arguments.map((argument) => ({
+        ...valueField.canonical(argument),
+        passing: argument.passing,
+      })),
     })),
   same: sameItems<Invocation>(
     (first, second) =>
@@ -186,7 +189,10 @@ const invocationsField: SummaryField<readonly Invocation[]> = {
   mapped: (invocations, mapping) =>
     invocations.flatMap(({ of, arguments: given, result }) => {
       const mapped = mappedInvoked(of, mapping);
-      const mappedArguments = given.map((each) => valueField.mapped(each, mapping));
+      const mappedArguments = given.map((each) => ({
+        ...valueField.mapped(each, mapping),
+        passing: each.passing,
+      }));
       return mapped === undefined
         ? []
         : [{ of: mapped, arguments: mappedArguments, result: mapping.type(result) }];
@@ -208,9 +214,10 @@ function joinedInvocations(invocations: readonly Invocation[]): readonly Invocat
   for (const invocation of invocations) {
     const key = invokedKey(invocation.of);
     const known = byInput.get(key);
-    const given = invocation.arguments.map((value, index) =>
-      valueField.joined([known?.arguments[index] ?? unrelatedValue, value]),
-    );
+    const given = invocation.arguments.map((value, index) => ({
+      ...valueField.joined([known?.arguments[index] ?? unrelatedValue, value]),
+      passing: value.passing,
+    }));
     byInput.set(key, { ...invocation, arguments: given });
   }
   return [...byInput.values()];

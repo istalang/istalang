@@ -313,9 +313,15 @@ export class BoundStore {
     );
   }
 
-  /** A lower bound must fit the equality and upper bounds, an upper must take the converse. */
+  /**
+   * A lower bound must fit the equality and upper bounds, an upper must take the converse. An
+   * equality fixing the variable takes a struct literal's anonymous struct whatever it is: that
+   * gives no type of its own (§5.2), so the literal is built as what is fixed and reports there what
+   * that type doesn't take (§8.1 rule 3).
+   */
   #compatible(parameter: OpenKey, { role, bound }: BoundUse, checked: VariableBounds): boolean {
-    const takes = (lower: Bound) => this.#agree(parameter, lower, bound, bound);
+    const takes = (lower: Bound) =>
+      (role === 'equal' && isAnonymousStruct(lower)) || this.#agree(parameter, lower, bound, bound);
     const fits = (upper: Bound) => this.#agree(parameter, bound, upper, bound);
     const { equal } = checked;
     return (

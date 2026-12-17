@@ -40,7 +40,7 @@ import { type Runner, substitutedInvocations } from './callbacks/substituted-inv
 import type { Instantiation } from './composition.ts';
 import { applyEffects, plainParametersOf } from './effects.ts';
 import { giveResult } from './given.ts';
-import { keepsNoArgument, runGiven, type UnseenGiven, unseenGiven } from './unseen-given.ts';
+import { argumentTaking, runGiven, type UnseenGiven, unseenGiven } from './unseen-given.ts';
 import { checkEscapingCalls, putIntoAny } from './witness-checks.ts';
 
 /** How a call is made: where, giving what, instantiated by what, and whether it gives its future. */
@@ -134,7 +134,7 @@ function calledBack(at: At, node: NodeId, given: readonly NodeId[], seen: Set<No
   const passing =
     type?.kind === 'function' &&
     type.pack === undefined &&
-    type.parameters.every((parameter) => keepsNoArgument(parameter.passing))
+    type.parameters.every((parameter) => argumentTaking(parameter.passing) === 'read')
       ? plainValue
       : undefined;
   const args = given.map((each) => ({ nodes: [each], passing }));
