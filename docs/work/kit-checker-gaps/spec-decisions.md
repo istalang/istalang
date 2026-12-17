@@ -370,4 +370,13 @@ Fn<…, gives Kind: Persistence = Never, …>   # §19.1 prelude; it holds a mar
 - Alt: keep `Kind`.
 - **Breaks:** code naming the slot `Kind:` in `Fn<…>`.
 
+### D30 · Qk-1 · two conversions of one function and `==`
+- **Decided (2026-12-17):** transparent: a conversion of `f` equals another conversion of `f` between the same types. §6.4 already defines function equality as "the same body with equal captures", which a conversion keeps; unequal would contradict it. (lead, on the human's delegation to decide clear cases)
+
+### D31 · Qp6-1 · 5411 on `!` in test modules
+- **Decided (2026-12-17):** 5411 is not reported in test modules: with `assertOk` gone (D5), `!` is the test unwrap; Rust's `unwrap` and Swift's `try!` don't warn in tests either. (lead, as D30)
+
+### D32 · Qp6-1 · `!` on a `Result` whose error isn't `Error`
+- **Decided (2026-12-17):** `!` panics with the error's `toString` when it is `Stringable`, and is refused otherwise, as Rust's `unwrap` needs `E: Debug`. (lead, as D30)
+
 Reply `defaults` to accept every Recommended.

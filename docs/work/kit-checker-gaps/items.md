@@ -39,20 +39,23 @@ wave 2's `design.md` sections (below) and has them plan-reviewed in the same gap
 ## Wave 2 — on the reviewed wave-1 base
 
 - **p2a Lifetimes through joins and cycles** (D23, D24, D25): B202, B87, B258, Qp3c-2, Qp3c-3.
-- **p2b Inference order and settling:** B106, B191, B905, B906, B907, B908, B260, B702.
+- **p2b Inference order and settling:** B106, B191, B905, B906, B907, B908, B260, B702; B200 (a
+  lambda's mark from its body, B907's rule); p1c's lambda `Never`-result debt.
 - **p2c Agreeing values and literals** (D16, D17, D18, D19): B235, B236, B238, B243, B450, B185,
-  B208.
-- **p2d Type match and conditions** (D14, D15, D20, D21): B139, B170, B176, B242, B257, B700, B701,
+  B208; B701 (D18's tuple join).
+- **p2d Type match and conditions** (D14, D15, D20, D21): B139, B170, B176, B242, B257, B700,
   B902, B600, B259, Qp4d-1; B100 + B101 (a field of a layout typed alone: dereference and struct
   patterns, research/b100-b101-field-reads.md).
 - **p2e Marks and kinds** (D27, D28; B145 after implements-clause, whose §8.5 implication edge it
-  reads): B145, B196, B200, B804.
-- **p2f Visible copies** (D26): B500, B901, B903, B268.
-- **p2g Crash-mode re-runs:** B301, B805, B803.
-- **p2h Async traces** (D4): Qp3g-1 (+ F35).
+  reads): B145, B196, B804.
+- **p2f Visible copies** (D26, D30): B500, B901, B903, B268; Qk-1 (conversions and equality).
+- **p2g Crash-mode re-runs:** B301, B805, B803; p1e's remote-follower debt (B805's follower
+  protocol).
+- **p2h Async traces** (D4): Qp3g-1 (+ F35); p1e's `handedTo` debt (a wait site named through
+  debug information).
 - **p2i Std modules** (D6–D13): Qp3i-7, 9, 11, 13, 14 (`from`), 15, `time` subtraction, Float
   `-0.0`, B850, B851.
-- **p2j Taking a Result's value** (D5): Qp6-1 + Q141.
+- **p2j Taking a Result's value** (D5, D31, D32): Qp6-1 + Q141.
 
 **Gate:** merge review over the merged wave-2 base before p3.
 
@@ -66,11 +69,6 @@ wave 2's `design.md` sections (below) and has them plan-reviewed in the same gap
 
 Editor/LSP: B19, B26, B904. Tooling/package: B7, B269, B300 (formatter). Test infra / perf: B30,
 B71, B264. Proposed to the human as a separate task.
-
-## Found during the task, owner decided with wave 2
-
-- Qk-1 (p1b QA): two conversions of one function compare unequal (`app.load == built().load` is
-  false), with or without a constant; §6.4 doesn't say.
 
 ## Released to main
 
