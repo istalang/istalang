@@ -8,6 +8,11 @@
  * only the tree knows, so a segment a later parse reuses keeps every span under it, and so does
  * everything keyed by those nodes.
  *
+ * A segment has no name, yet a key the same in every run must tell two apart (the checker's stable
+ * keys, B142): its spelling names it by its module, the segment holding it, and its own text, which
+ * a reuse finds alike, so a reused segment and one parsed afresh spell alike
+ * (parser/segment-places.ts).
+ *
  * An anchored span is not a text `Span`, so the compiler finds every place that needs a text
  * position; those convert through the tree (`spanIn`, and index.ts `extentIn`). Spans of
  * different segments never compare: their offsets count from different starts. The helpers here
@@ -22,6 +27,8 @@ import type { Span } from '../../../foundation/text/span.ts';
 export interface Segment {
   /** What it holds: the module's own text, an item's or a member's header, or a body. */
   readonly kind: 'module' | 'header' | 'body';
+  /** How a key names it, the same in every run and in a reuse; read once its parse ended. */
+  readonly spelling: () => string;
 }
 
 /** A half-open range [from, to) of UTF-16 offsets from the start of `segment`. */
