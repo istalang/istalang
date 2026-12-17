@@ -198,15 +198,18 @@ export function expectationOf(
   variable: OpenKey,
   reading: SystemReading,
   siblings = true,
-  seen = new Set<OpenKey>(),
 ): Type | undefined {
-  if (seen.has(variable)) {
-    return undefined;
-  }
+  return toldFromAbove(variable, reading, {
+    own: (each) => ownExpectation(each, reading),
+    through: siblings ? (above) => siblingType(above, reading) : undefined,
+  });
+}
+
+/** What `variable` itself tells is expected of it (`expectationOf`), none from a related one. */
+function ownExpectation(variable: OpenKey, reading: SystemReading): Type | undefined {
   if (reading.fallbackOf(variable)?.kind === 'error') {
     return errorType;
   }
-  seen.add(variable);
   const anonymousStruct = anonymousStructExpected(variable, reading, (part) =>
     tentativeIn(part, reading),
   );
@@ -215,16 +218,39 @@ export function expectationOf(
   }
   const { equal, upper } = reading.boundsOf(variable);
   const bound = equal ?? upper.find((each) => !isAdvice(each)) ?? upper.find(isAdvice);
-  const found = reading.fixedOf(variable) ?? bound?.type;
+  return reading.fixedOf(variable) ?? bound?.type;
+}
+
+/** What a walk up from a variable reads (`toldFromAbove`). */
+interface ToldFromAbove {
+  /** What a variable tells itself. */
+  readonly own: (variable: OpenKey) => Type | undefined;
+  /** What a variable above tells where neither it nor one above it does. */
+  readonly through?: ((above: OpenKey) => Type | undefined) | undefined;
+}
+
+/**
+ * What `variable` tells (`own`), else the first a variable it is related to from below tells, each
+ * walked once: a branch that is an item of a literal is told what the item is.
+ */
+function toldFromAbove(
+  variable: OpenKey,
+  reading: SystemReading,
+  told: ToldFromAbove,
+  seen = new Set<OpenKey>(),
+): Type | undefined {
+  if (seen.has(variable)) {
+    return undefined;
+  }
+  seen.add(variable);
+  const found = told.own(variable);
   if (found !== undefined) {
     return found;
   }
   for (const above of reading.relatedOf(variable).above.keys()) {
-    const told =
-      expectationOf(above, reading, siblings, seen) ??
-      (siblings ? siblingType(above, reading) : undefined);
-    if (told !== undefined) {
-      return told;
+    const fromAbove = toldFromAbove(above, reading, told, seen) ?? told.through?.(above);
+    if (fromAbove !== undefined) {
+      return fromAbove;
     }
   }
   return undefined;
@@ -246,31 +272,11 @@ export function destinationIn(type: Type, reading: SystemReading): Type | undefi
   );
 }
 
-/**
- * The first type `variable`'s values convert into, else one a variable it is related to from
- * below converts into, as `expectationOf` reads expectations: a branch that is an item of a
- * literal goes where the item does.
- */
-function convertingOf(
-  variable: OpenKey,
-  reading: SystemReading,
-  seen = new Set<OpenKey>(),
-): Type | undefined {
-  if (seen.has(variable)) {
-    return undefined;
-  }
-  seen.add(variable);
-  const [own] = reading.boundsOf(variable).converting;
-  if (own !== undefined) {
-    return own.type;
-  }
-  for (const above of reading.relatedOf(variable).above.keys()) {
-    const told = convertingOf(above, reading, seen);
-    if (told !== undefined) {
-      return told;
-    }
-  }
-  return undefined;
+/** The first type `variable`'s values convert into, else one told from above (`toldFromAbove`). */
+function convertingOf(variable: OpenKey, reading: SystemReading): Type | undefined {
+  return toldFromAbove(variable, reading, {
+    own: (each) => reading.boundsOf(each).converting[0]?.type,
+  });
 }
 
 /** Where no one sibling already decides the type, try their joint aggregate destinations. */
