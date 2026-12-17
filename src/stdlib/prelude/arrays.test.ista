@@ -87,6 +87,12 @@ fn arrays() -> Array<Test>: [
       assertEq([1, 2, 1].lastIndexOf(1), 2)
       assertEq([1, 2].lastIndexOf(3), -1)
     })
+    test("indexOf and lastIndexOf search from `from`, a negative one counting from the end", fn(): {
+      const xs = [3, 1, 3, 1]
+      assertEq((xs.indexOf(3, 1), xs.indexOf(3, -2), xs.indexOf(3, -9), xs.indexOf(1, 9)), (2, 2, 0, -1))
+      assertEq((xs.lastIndexOf(1, 2), xs.lastIndexOf(1, -2), xs.lastIndexOf(3, 9)), (1, 1, 2))
+      assertEq(xs.lastIndexOf(3, -9), -1)
+    })
   ])
   group("ordering", [
     test("sort orders Comparable items in place", fn(): {

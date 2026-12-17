@@ -34,12 +34,12 @@ const roundingCase = fc.record({
 
 /**
  * What `shown` writes for `x` rounded in `mode`, by decimal.js and the sign of `x`: a whole float's
- * text keeps its `.0`, unless JavaScript writes it with an exponent.
+ * text keeps its `.0`, unless JavaScript writes it with an exponent, and a zero its sign.
  */
 function expectedText(x: number, mode: Rounding): string {
   const r = new Decimal(String(x)).toDecimalPlaces(0, decimalJsRoundings[mode]).toNumber();
   const negative = r < 0 || (r === 0 && (x < 0 || Object.is(x, -0)));
-  const digits = String(r);
+  const digits = r === 0 && negative ? '-0' : String(r);
   const text = wholeDigits.test(digits) ? `${digits}.0` : digits;
   return negative ? `${text} negative` : text;
 }
@@ -72,7 +72,7 @@ describe('math.round', () => {
     const lines = roundings.flatMap((mode) =>
       special.map((x) => `shown(math.round(${x}, Rounding.${mode}))`),
     );
-    const each = ['NaN', 'Infinity', '-Infinity', '0.0', '0.0 negative'];
+    const each = ['NaN', 'Infinity', '-Infinity', '0.0', '-0.0 negative'];
     expect(await shownTexts(lines)).toEqual(roundings.flatMap(() => each));
   });
 });

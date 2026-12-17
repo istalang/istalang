@@ -2,7 +2,7 @@
 import * as json, decodeText, Json, JsonName from '/std/json'
 import Decimal from '/std/decimal'
 import * as time from '/std/time'
-import assert, assertEq, assertOk, failing, mock, Suite, Test, test from '/std/testing'
+import assert, assertEq, assertOk, mock, Suite, Test, test from '/std/testing'
 
 struct Row { n: Json }
 fn increment(n: Int) -> Int: n + 1
@@ -162,17 +162,18 @@ fn reading() -> Array<Test>: [
   test("parse refuses an object naming one key twice with different values", fn(): {
     assert(refused(json.parse<Json>("{\"a\":1,\"a\":2}")))
   })
-  failing(
-    "B850: an object naming one key twice with equal values parses"
-    test("parse refuses an object naming one key twice, whatever the values", fn(): {
-      assert(refused(json.parse<Json>("{\"a\":1,\"a\":1}")))
-      assert(refused(json.parse<Renamed>("{\"order_id\":\"o1\",\"order_id\":\"o1\"}")))
-    })
-  )
-  failing(
-    "B851: a whole number written with a fraction loses digits beyond a double's"
-    test("a whole number keeps every digit, however it is written", fn(): {
-      assertEq(json.parse<Int>("12345678901234567890.0"), Ok(12345678901234567890))
-    })
-  )
+  test("parse refuses an object naming one key twice, whatever the values", fn(): {
+    assert(refused(json.parse<Json>("{\"a\":1,\"a\":1}")))
+    assert(refused(json.parse<Renamed>("{\"order_id\":\"o1\",\"order_id\":\"o1\"}")))
+    assert(refused(json.parse<Json>("[{\"a\":{\"b\":1,\"b\":1}}]")))
+  })
+  test("a key repeated in different objects, or as a value, is no repeat", fn(): {
+    assert(json.parse<Json>("[{\"a\":1},{\"a\":1}]") is Ok(...))
+    assert(json.parse<Json>("{\"a\":\"a\",\"b\":{\"a\":[\"a\"]}}") is Ok(...))
+  })
+  test("a whole number keeps every digit, however it is written", fn(): {
+    assertEq(json.parse<Int>("12345678901234567890.0"), Ok(12345678901234567890))
+    assertEq(json.parse<Int>("1.2345678901234567890e19"), Ok(12345678901234567890))
+    assertEq(json.parse<Int>("-123456789012345678900e-1"), Ok(-12345678901234567890))
+  })
 ]

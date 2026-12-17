@@ -22,7 +22,27 @@ fn op_add(left: Duration, right: Duration) -> Duration:
   Duration{value: left.value + right.value}
 
 fn op_multiply(left: Duration, right: Int) -> Duration:
-  Duration{value: left.value * right} # Duration * int
+  Duration{value: left.value * right}
+
+fn op_multiply(left: Int, right: Duration) -> Duration:
+  Duration{value: left * right.value}
+
+fn op_subtract(left: Time, right: Time) -> Duration:
+  Duration{value: left.value - right.value}
+
+fn op_subtract(left: Time, right: Duration) -> Time:
+  Time{value: left.value - right.value}
+
+fn op_subtract(left: Duration, right: Duration) -> Duration:
+  Duration{value: left.value - right.value}
+
+fn op_negate(value: Duration) -> Duration:
+  Duration{value: -value.value}
+
+# A duration divided by an int stays a duration, truncated toward zero to the millisecond as `div`
+# truncates, and panics on 0 as `div` does; an Int `/` would give a Float.
+fn op_divide(left: Duration, right: Int) -> Duration:
+  Duration{value: div(left.value, right)}
 
 K fn delay<K in Persistence>(duration: Duration) -> Future<Unit, K>:
   at(now() + duration)
@@ -42,10 +62,10 @@ fn op_compare(left: Duration, right: Duration) -> Int:
 # - A duration is written as Temporal.Duration writes the exact time between two instants: hours at
 #   most, since a day is a calendar unit that isn't always 24 hours, as `PT1H30M`, with seconds
 #   carrying any milliseconds (`PT0.25S`), `PT0S` for none, and `-` before a negative one.
-# - Reading accepts what writing gives, plus a UTC offset instead of `Z` and a time without
-#   milliseconds; a duration may also count days, read as 24 hours each. Calendar units (years,
-#   months, weeks) have no fixed length, and anything finer than a millisecond can't be held, so
-#   both are refused rather than rounded.
+# - Reading accepts what writing gives, plus a UTC offset, to the minute or the second, instead of
+#   `Z` and a time without milliseconds; a duration may also count days, read as 24 hours each.
+#   Calendar units (years, months, weeks) have no fixed length, and anything finer than a
+#   millisecond can't be held, so both are refused rather than rounded.
 fn toString(self: Time) -> String:
   if self.value < -_maximumTime or self.value > _maximumTime:
     panic("The time " + self.value + " ms from the epoch has no ISO 8601 text.")
@@ -128,7 +148,7 @@ fn Zone.fromJson(value: json.Json, path: String) -> Result<Zone>:
   json.decodeText(value, path)
 
 # As Temporal.PlainDateTime writes it: `2026-10-25T13:00:00`, a fraction of a second only when
-# there is one.
+# there is one. `DateTime.parse` reads that shape alone: a date alone, an offset or a zone is refused.
 extern fn toString(self: DateTime) -> String
 
 fn DateTime.parse(text: String) -> Result<DateTime>:
@@ -157,7 +177,8 @@ extern fn inZone(self: Time, zone: Zone) -> DateTime
 # repeats it, and moved forward by the gap where one skips it. Panics on a date that doesn't exist.
 extern fn Time.of(dateTime: DateTime, zone: Zone) -> Time
 
-# ISO 8601 with `zone`'s offset, `2026-10-25T13:00:00.000+01:00`, which `Time.parse` reads.
+# ISO 8601 with `zone`'s offset, `2026-10-25T13:00:00.000+01:00`, to the second where it isn't
+# whole minutes (`+00:53:28`), which `Time.parse` reads back to the same time.
 extern fn format(self: Time, zone: Zone) -> String
 
 const _millisecondsPerSecond = 1000
@@ -266,15 +287,19 @@ fn _timeMilliseconds(chars: Array<String>) -> Int?:
     case None: none
 
 # How far ahead of UTC the zone ending `chars` at `at` is, in milliseconds: `Z`, or a sign and an
-# offset below 24:00; none for anything else.
+# offset below 24:00, to the minute or to the second (`+00:53:28`, as `format` writes a local mean
+# time); none for anything else.
 fn _zoneOffset(chars: Array<String>, at: Int) -> Int?:
   if at + 1 == chars.length() and chars[at] == "Z": return 0
-  if at + 6 != chars.length() or not _fits(chars, at, "#00:00"):
+  const toSecond = at + 9 == chars.length() and _fits(chars, at, "#00:00:00")
+  if not toSecond and (at + 6 != chars.length() or not _fits(chars, at, "#00:00")):
     return none
   const hours = _number(chars, at + 1, at + 3)
   const minutes = _number(chars, at + 4, at + 6)
-  if hours >= 24 or minutes >= 60: return none
-  const offset = hours * _millisecondsPerHour + minutes * _millisecondsPerMinute
+  const seconds = if toSecond: _number(chars, at + 7, at + 9)
+  else: 0
+  if hours >= 24 or minutes >= 60 or seconds >= 60: return none
+  const offset = hours * _millisecondsPerHour + minutes * _millisecondsPerMinute + seconds * 1000
   if chars[at] == "-": -offset else: offset
 
 # The milliseconds `chars` name as a duration: an optional sign, `P`, days, then after `T` hours,

@@ -104,6 +104,11 @@ fn suite() -> Array<Test>: [
       assertEq(date().replace("on 2026-10", "$<month>/$<year>"), "on 10/2026")
       assertEq(Regex{"b"}.replace("abc", "[$&]"), "a[b]c")
       assertEq(Regex{"b"}.replace("abc", "$$"), "a$c")
+      assertEq(Regex{"b"}.replace("abc", "[$`|$']"), "a[a|c]c")
+      assertEq(Regex{"(a)"}.replace("ab", "$12"), "a2b")
+    })
+    test("split never includes a group's captures", fn(): {
+      assertEq(Regex{"(,)"}.split("a,b"), ["a", "b"])
     })
     test("split cuts around each match, keeping empty pieces", fn(): {
       assertEq(Regex{",\\s*"}.split("a, b,c,"), [

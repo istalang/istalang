@@ -11,8 +11,12 @@
  *   `DateTime.parse` refuses a date that doesn't exist, so one reaches the other natives only in a
  *   struct the program built itself, which panics (§12), as a reading beyond the years Temporal
  *   holds does.
- * - An offset is written to the minute, as ISO 8601 writes one, so a time before a zone's
- *   standard offsets, whose local mean time runs to the second, reads back seconds apart.
+ * - An offset is written to the minute, as ISO 8601 writes one, and to the second where it isn't
+ *   whole minutes, as a zone's local mean time before its standard offsets often is (`+00:53:28`),
+ *   which Temporal's own text would round: `Time.parse` reads it, so the round trip is exact.
+ * - `DateTime.parse` reads a date and a time of day to the second, with an optional fraction, and
+ *   nothing else: Temporal's reader would also take a date alone and drop an offset or a zone
+ *   silently, so the text's shape is checked before Temporal reads it (spec §19.2).
  */
 
 import { Temporal } from 'temporal-polyfill';
@@ -57,6 +61,9 @@ const fieldDigits = {
 /** How Temporal writes the id of a zone that is a fixed UTC offset: `+01:00`. */
 const utcOffset = /^[+-]\d{2}:\d{2}$/u;
 
+/** The one shape of a DateTime's text: a date, `T`, a time to the second, an optional fraction. */
+const dateTimeShape = /^(?:[+-]\d{6}|\d{4})-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/u;
+
 /** The canonical id of Coordinated Universal Time, as Temporal writes it. */
 const utcId = 'UTC';
 
@@ -100,9 +107,15 @@ export const zoneNatives = (keys: NativeKeys): Natives<NativeContext> => {
         return resultMilliseconds(context, BigInt(zoned.epochMilliseconds));
       },
     ),
-    [keys.of('format', timeType, zoneType)]: fixed(([time, zone], context) =>
-      zonedOf(context, time, zone).toString({ timeZoneName: 'never', fractionalSecondDigits: 3 }),
-    ),
+    [keys.of('format', timeType, zoneType)]: fixed(([time, zone], context) => {
+      const zoned = zonedOf(context, time, zone);
+      const local = zoned.toString({
+        timeZoneName: 'never',
+        offset: 'never',
+        fractionalSecondDigits: 3,
+      });
+      return `${local}${zoned.offset}`;
+    }),
   };
 };
 
@@ -118,10 +131,13 @@ function canonicalZone(id: string): string | undefined {
 }
 
 /**
- * A DateTime's text read as Temporal reads one; undefined when it doesn't exist or is finer than a
- * millisecond.
+ * A DateTime's text read as Temporal reads one; undefined when it has another shape, doesn't exist
+ * or is finer than a millisecond.
  */
 function readPlain(source: string): Temporal.PlainDateTime | undefined {
+  if (!dateTimeShape.test(source)) {
+    return undefined;
+  }
   const read = unlessRefused(() => Temporal.PlainDateTime.from(source, { overflow: 'reject' }));
   return read?.microsecond === 0 && read.nanosecond === 0 ? read : undefined;
 }

@@ -55,6 +55,47 @@ describe('codec', () => {
     ]);
   });
 
+  it('reads a whole number beyond the safe range exactly, however it is written', () => {
+    fc.assert(
+      fc.property(
+        fc.bigInt({ min: 2n ** 53n, max: 2n ** 200n }),
+        fc.boolean(),
+        (whole, negative) => {
+          const value = negative ? -whole : whole;
+          const digits = whole.toString();
+          const sign = negative ? '-' : '';
+          const exponentForm = `${sign}${digits[0]}.${digits.slice(1)}e${digits.length - 1}`;
+          for (const text of [`${value}.0`, `${value}.000e0`, `${value}0e-1`, exponentForm]) {
+            expect(decodeJson(text)).toBe(value);
+          }
+        },
+      ),
+    );
+  });
+
+  it('keeps a number with a fraction beyond the safe range a double', () => {
+    expect(decodeJson('12345678901234567890.5')).toBe(Number('12345678901234567890.5'));
+  });
+
+  it('refuses an object naming one key twice, whatever the values, at any depth', () => {
+    for (const text of [
+      '{"a":1,"a":1}',
+      '{"a":1,"a":2}',
+      '[0,{"b":{"a":[],"a":[]}}]',
+      '{"a":1,"\\u0061":1}',
+    ]) {
+      expect(() => decodeJson(text)).toThrow(SyntaxError);
+    }
+  });
+
+  it('reads one key in sibling objects, and a key spelled inside a string, as no repeat', () => {
+    expect(decodeJson('[{"a":1},{"a":1}]')).toEqual([{ a: 1 }, { a: 1 }]);
+    expect(decodeJson('{"a":"{\\"a\\":1,","b":{"a":["a"]}}')).toEqual({
+      a: '{"a":1,',
+      b: { a: ['a'] },
+    });
+  });
+
   it('refuses values JSON cannot hold', () => {
     expect(() => encodeJson(undefined)).toThrow(Unreachable);
   });

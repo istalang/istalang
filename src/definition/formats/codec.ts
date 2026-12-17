@@ -3,14 +3,20 @@
  * signatures, extern payloads and values crossing the host boundary.
  *
  * - Integers are exact at any size. lossless-json writes a bigint as plain digits and gives the
- *   decoder each number's source text, so an integer outside the safe range decodes to a bigint
- *   instead of being rounded. A safe integer decodes to a number, which keeps indexes plain.
+ *   decoder each number's source text, so a whole number outside the safe range decodes to a bigint
+ *   instead of being rounded, however it is written (`1e20`, `12345678901234567890.0`): its value
+ *   comes from its digits and exponent, never through a double. A safe integer decodes to a number,
+ *   which keeps indexes plain.
  * - The text is canonical: object keys sorted by UTF-16 code unit (the order RFC 8785 uses), no
  *   whitespace. Equal values therefore have one text, whatever order their keys were
  *   built or received in. It is written from the sorted entries themselves, since a JavaScript
  *   object puts keys that spell array indexes first, in numeric order, whatever order it is given.
  * - A reader may bound how deeply the text nests: that is checked on the text itself, before the
  *   parser, which recurses on the host's stack, walks it (`NestingError`).
+ * - An object naming one key twice is refused, whatever the two values (spec §19.2): a reader
+ *   keeping exact integers has no last-wins to fall back on. lossless-json refuses only differing
+ *   values (its `onDuplicateKey` is never asked about equal ones), so the same scan that measures
+ *   depth collects each object's keys.
  * - JSON has no float that differs from an integer. Schemas that need the distinction tag their
  *   floats (values/on-disk.ts); this layer stays type-agnostic. JSON that keeps none, such as an
  *   extern payload, takes one form instead, every whole number a bigint (`exactIntegers`), which
@@ -71,25 +77,79 @@ export class NestingError extends Error {
  * than `deepest` levels is refused before it is parsed (`NestingError`).
  */
 export function decodeJson(text: string, deepest = Number.POSITIVE_INFINITY): unknown {
-  if (textDepth(text) > deepest) {
+  const { depth, repeatedKey } = scanned(text);
+  if (depth > deepest) {
     throw new NestingError(`JSON text nests deeper than ${deepest} levels.`);
+  }
+  if (repeatedKey !== undefined) {
+    throw new SyntaxError(`Duplicate key '${repeatedKey}': an object names it twice.`);
   }
   return parse(text, null, decodeNumber);
 }
 
-/** A JSON string, escapes included, and what isn't a bracket: what nesting depth skips. */
-const jsonStrings = /"(?:[^"\\]|\\.)*"/gu;
-const notBrackets = /[^[\]{}]/gu;
+/** A JSON string token, escapes included, matched where the scan stands. */
+const jsonString = /"(?:[^"\\]|\\.)*"/uy;
 
-/** How deeply JSON text nests, counting brackets outside strings, without parsing it. */
-function textDepth(text: string): number {
+/** An object being scanned: the keys it named, and whether a key comes next. */
+interface ScannedObject {
+  readonly keys: Set<string>;
+  keyNext: boolean;
+}
+
+type ScannedFrame = ScannedObject | 'array';
+
+/**
+ * What a scan of JSON text finds before it is parsed: how deeply it nests, counting brackets
+ * outside strings, and the first key an object names twice. Text that isn't JSON is left to the
+ * parser to refuse; the scan only must not misread it.
+ */
+function scanned(text: string): { depth: number; repeatedKey: string | undefined } {
+  const open: ScannedFrame[] = [];
   let depth = 0;
-  let deepest = 0;
-  for (const bracket of text.replace(jsonStrings, '').replace(notBrackets, '')) {
-    depth += bracket === '[' || bracket === '{' ? 1 : -1;
-    deepest = Math.max(deepest, depth);
+  let repeatedKey: string | undefined;
+  let at = 0;
+  while (at < text.length) {
+    if (text[at] === '"') {
+      jsonString.lastIndex = at;
+      const token = jsonString.exec(text)?.[0];
+      if (token === undefined) {
+        break;
+      }
+      repeatedKey ??= repeatedBy(open.at(-1), token);
+      at += token.length;
+    } else {
+      depth = Math.max(depth, opened(open, text[at]));
+      at += 1;
+    }
   }
-  return deepest;
+  return { depth, repeatedKey };
+}
+
+/** How many frames stand open once `char`, outside any string, opened, closed or divided one. */
+function opened(open: ScannedFrame[], char: string | undefined): number {
+  const top = open.at(-1);
+  if (char === '{') {
+    open.push({ keys: new Set(), keyNext: true });
+  } else if (char === '[') {
+    open.push('array');
+  } else if (char === '}' || char === ']') {
+    open.pop();
+  } else if (char === ',' && top !== undefined && top !== 'array') {
+    top.keyNext = true;
+  }
+  return open.length;
+}
+
+/** The key `token` repeats, when it is the next key of the object `top`, which notes it. */
+function repeatedBy(top: ScannedFrame | undefined, token: string): string | undefined {
+  if (top === undefined || top === 'array' || !top.keyNext) {
+    return undefined;
+  }
+  const key = JSON.parse(token) as string;
+  const repeated = top.keys.has(key);
+  top.keys.add(key);
+  top.keyNext = false;
+  return repeated ? key : undefined;
 }
 
 /** How deep a JSON-shaped value nests, each array and object a level; walked with a stack of its own. */
@@ -128,10 +188,35 @@ export function exactIntegers(json: unknown): unknown {
   return json;
 }
 
+/** A JSON number's parts: sign, digits before and after the point, exponent. */
+const numberParts =
+  /^(?<sign>-?)(?<whole>\d+)(?:\.(?<fraction>\d+))?(?:[eE](?<exponent>[+-]?\d+))?$/u;
+
+/** Digits that are all zero, or none: what a whole number's dropped fraction must be. */
+const zerosOnly = /^0*$/u;
+
 function decodeNumber(text: string): number | bigint {
   const number = Number(text);
-  if (integerSyntax.test(text) && !Number.isSafeInteger(number)) {
-    return BigInt(text);
+  if (integerSyntax.test(text)) {
+    return Number.isSafeInteger(number) ? number : BigInt(text);
   }
-  return number;
+  return Number.isInteger(number) && !Number.isSafeInteger(number)
+    ? (exactWhole(text) ?? number)
+    : number;
+}
+
+/** The exact integer a number written with a fraction or an exponent spells, if it is whole. */
+function exactWhole(text: string): bigint | undefined {
+  const parts = numberParts.exec(text)?.groups;
+  if (parts === undefined) {
+    return undefined;
+  }
+  const { sign = '', whole = '', fraction = '', exponent = '0' } = parts;
+  const shift = Number(exponent) - fraction.length;
+  const digits = whole + fraction;
+  if (shift >= 0) {
+    return BigInt(`${sign}${digits}${'0'.repeat(shift)}`);
+  }
+  const kept = digits.slice(0, shift);
+  return zerosOnly.test(digits.slice(shift)) ? BigInt(`${sign}${kept || '0'}`) : undefined;
 }

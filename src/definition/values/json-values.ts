@@ -16,8 +16,8 @@
  * - Text is that JavaScript value in the canonical form (definition/formats/codec.ts): an integer
  *   keeps every digit at any size and an object's entries are sorted by key, so equal values always
  *   give the same text (§17.4). A float JSON can't hold, NaN or an infinity, is `null`, as
- *   `JSON.stringify` writes it. A key given twice with different values is refused rather than
- *   resolved by position, since the two readers of such text could disagree.
+ *   `JSON.stringify` writes it. A key given twice in one object is refused, whatever its values,
+ *   rather than resolved by position (codec.ts).
  * - `Json` nests no deeper than a persisted value may (`maximumDepth`), checked before either
  *   form is walked, so deep input is refused instead of overflowing the host's stack.
  * - What a host gets is frozen, and an array or a map given before, unchanged, is the same object
