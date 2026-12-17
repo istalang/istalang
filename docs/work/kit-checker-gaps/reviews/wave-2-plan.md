@@ -254,3 +254,49 @@ as rules, and debts are in the owner map. The U1 gap is a residue of designing t
 signatures without running them through the chooser's rules (implicit wrap plus specificity): an
 overload set meant to partition operands by carrier must be checked against every operand, not only
 the intended one.
+
+---
+
+# Recheck 2 · 6e1ca1d7c
+
+REVIEW: plan (wave 2, recheck of U1 and the lifetimes seam)
+VERDICT: lifetimes seam approved; p2j U1 still changes required (one sentence of mechanism).
+Every other phase stays approved.
+
+Second witness, as before: check this against `constructs/desugaring/index.ts` yourself.
+
+## Lifetimes seam: resolved
+
+§ Seams names P2a as owner of `rules/lifetimes/lifetimes.ts`, and P2k's E2 states its hook there.
+
+## U1: the chosen mechanism contradicts the sugar contract
+
+1. **Local reasoning / Contain complexity — `checked` can't choose the core's callee.** U1 now says
+   "the sugar's `checked` reads the operand's carrier once … and calls that carrier's function".
+   The `Desugar` contract doesn't allow that.
+   - `core(context, node)` builds the core before anything is checked.
+   - `checked(context, node)` runs after the core is checked and only reports
+     (`desugaring/index.ts`: "What the sugar reports of `node` itself once its core is checked").
+   - By the time `checked` runs, the callee is already fixed in a checked core, so it can't pick
+     between two functions.
+
+   Two shapes are buildable:
+   - (a) **`core` types the operand first, then builds the call of its carrier's function.** No sugar
+     does this today: `indented-values.ts` checks only entries left out of its core, not the reused
+     ones. U1 would have to state:
+     - The reused operand node is checked once, and the core reads that record without checking it
+       again.
+     - The operand loses the expected type the core gives it today (`??`'s left side gets `T?`).
+       So `const x: Int = make()!`, with `make` generic in its result, infers differently. It needs
+       a case.
+   - (b) **One overloaded name, a type-blind core as today, and the carrier refused in `checked`.**
+     The core calls one prelude name with a `T?` overload and a `Result` overload. `checked` reads
+     the carrier once (as `?` does) and the overload chosen. A `Result` operand that got the `T?`
+     overload is refused there, naming `match`. That case is a non-`Stringable` `E`, or a `Result`
+     arriving by the implicit wrap.
+
+   (b) adds no ahead-of-core typing and no new sugar capability; it is the recheck's fix. (a) is
+   sound only with the two points above stated. Pick one and say it in U1.
+2. **Nit — stale wording.** U1 still says "takes the `T?` overload" and "only the `T?` overload
+   fits" after switching to "a function per carrier". Under (a) those are two functions, not
+   overloads; reword to match whichever shape is chosen.
