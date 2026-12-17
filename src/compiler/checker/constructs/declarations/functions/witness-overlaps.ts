@@ -12,7 +12,9 @@
  * member's own settles it, as does the narrower of two unions, one holding the other (§6.3), and
  * two unions tie only where conformance would tie. A tie is reported at each union function of the
  * module tied, after the other: the later one, or the one beside a tied function of another module,
- * naming the other's union.
+ * naming the other's union. The traits tried are every trait of the program, not those the module
+ * sees: a function declared beside its types witnesses a trait its module never names, and
+ * coherence asks one witness per type wherever the trait is met.
  */
 
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -20,10 +22,10 @@ import {
   declaredFunctions,
   type FunctionDeclaration,
 } from '../../../../syntax/declarations/functions.ts';
+import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { visibleTraits } from '../../../resolution/choosing/candidates.ts';
 import {
   chooseWitness,
   coveredUnion,
@@ -45,7 +47,7 @@ interface Overlap {
 
 /** Reports every function of `module` declared for a union whose witness overlaps another's. */
 export function checkWitnessOverlaps(checker: CheckerContext, module: ModuleId): void {
-  const traits = visibleTraits(checker, module);
+  const traits = programTraits(checker);
   const functions = declaredFunctions({ items: checker.inputs.itemsOf(module) });
   // Another module's function counts as before, so the tie is reported in this one.
   const before = (other: FunctionDeclaration, declaration: FunctionDeclaration) =>
@@ -72,6 +74,14 @@ export function checkWitnessOverlaps(checker: CheckerContext, module: ModuleId):
       );
     }
   }
+}
+
+/** Every trait the program declares, in its modules' order. */
+function programTraits(checker: CheckerContext): readonly TraitDeclaration[] {
+  const { inputs } = checker;
+  return inputs
+    .modules()
+    .flatMap((module) => inputs.itemsOf(module).filter((item) => item.kind === 'TraitDeclaration'));
 }
 
 /**
