@@ -18,8 +18,8 @@ there as decided. Each phase deletes the tracker rows and spec questions it clos
   parameter of a function value or a requirement: invocation arguments carry their passing, read by
   `keepsParameter` (design.md § Escape words); 5183 false warning),
   W4 (refactor).
-- **p1b Constants and field defaults:** C1 (kit B2, §5.1 decided), C2, C3, C4 (refactor); B99,
-  B100, B101; B650.
+- **p1b Constants and field defaults:** C1 (kit B2, §5.1 decided), C2, C3, C4 (refactor); B99;
+  B650. (B100, B101 moved to p2d: one field read without the rest, research/b100-b101-field-reads.md.)
 - **p1c Overloads and misfits:** I1, I2 (§8.1 rule 3 decided), I3, I5 (kit D1, 5507); B227, B239.
 - **p1d Any types and traits** (waits for the implements-clause task, human 2026-12-17: no trait-
   conformance work before it finishes): A1 (kit D2); B232; B156; B261; B189, B262 (fixed: regression
@@ -43,7 +43,8 @@ wave 2's `design.md` sections (below) and has them plan-reviewed in the same gap
 - **p2c Agreeing values and literals** (D16, D17, D18, D19): B235, B236, B238, B243, B450, B185,
   B208.
 - **p2d Type match and conditions** (D14, D15, D20, D21): B139, B170, B176, B242, B257, B700, B701,
-  B902, B600, B259, Qp4d-1.
+  B902, B600, B259, Qp4d-1; B100 + B101 (a field of a layout typed alone: dereference and struct
+  patterns, research/b100-b101-field-reads.md).
 - **p2e Marks and kinds** (D27, D28; B145 after implements-clause, whose §8.5 implication edge it
   reads): B145, B196, B200, B804.
 - **p2f Visible copies** (D26): B500, B901, B903, B268.
