@@ -23,9 +23,8 @@ names, except where the research names today's code being replaced.
   and stay. The codec walk (`rules/boundary/codec-parts.ts`, `json-forms.ts`) lists struct, enum,
   tuple and anonymous fields a second time; four readers compose "tethered" each; `sendabilityAt`
   answers a site-dependent question outside the cache.
-- **After:** the codec walk reads the value walk's per-kind listing of parts (`partsByKind`) and
-  keeps only its own judging of each part through conformance and its fixed rules (unions,
-  functions, handles, tags). One `tethered` predicate, called by every reader. `sendabilityAt` is
+- **After:** the codec walk keeps its own listing, which is the JSON form (each field's annotations
+  and name), sharing the checker's `fieldsOf`/`variantsOf` with the value walk. One `tethered` predicate, called by every reader. `sendabilityAt` is
   replaced by substituting a stand-in that holds nothing for a parameter meeting every bound, then
   asking the cached path.
 - Differences between readers are settled only where a spec sentence decides them, one behavioural

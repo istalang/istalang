@@ -30,10 +30,9 @@ parallel phases can't clash: P2 5955–5957, P3 5958, P4 5959–5960. Heavy test
 
 ## P1 · The codec walk over the value walk
 
-Scope: the codec walk (`rules/boundary/codec-parts.ts` `partsOf`, `json-forms.ts` `#formsByKind`)
-reads the value walk's own listing of a type's parts (`partsByKind`) instead of listing struct,
-enum, tuple and anonymous fields a second time, keeping only its judging of each part through
-conformance and its fixed rules. The value walk keeps its two views (held, handled): they answer
+Scope: the codec walk (`rules/boundary/codec-parts.ts`, `json-forms.ts`) keeps its own listing of
+parts: it is the JSON form, needing each field's annotations and names, while its overlap with the
+value walk is one-liners over the checker's `fieldsOf`/`variantsOf` (changed during P1). The value walk keeps its two views (held, handled): they answer
 different questions on purpose (`@Holds` is ignored by kinds because a native may hand back a value
 its handle only watches, proposal 8 Rule 2: `WeakRef<T>`'s `deref`). The `tethered` predicate gets
 one home its four readers call. `sendabilityAt`, the site-dependent answer where a parameter meeting
@@ -45,7 +44,7 @@ structs, mapped types, meets, `any(…)`) and how `@Holds` reads on extern struc
 Acceptance:
 - One structural commit whose output is unchanged over the conformance corpus and examples, then
   one behavioural commit per settled difference, each with its spec sentence and a test.
-- The codec walk lists no part kind the value walk lists; one `tethered` predicate.
+- One `tethered` predicate.
 - No `sendabilityAt`; its callers' answers unchanged (tests at each call site's case).
 - §7.4 states each form the code accepts; a conformance test per newly stated form.
 - `npm run verify` green.
