@@ -209,16 +209,12 @@ function kindsUnion(checker: CheckerContext, kinds: readonly Type[]): Type {
 }
 
 /**
- * Whether a value of `part` may be of a kind by what it is, whatever its arguments: a handle that
- * stays in its process, or a value with an identity of its own, which may be disposable, a future
- * and a resolver among them.
+ * Whether a value of `part` may be of a kind by what it is, whatever its arguments: a tethered
+ * handle, `live` when it stays in its process, else only if disposable, a future and a resolver
+ * among them.
  */
 function mayOwnKind(part: Type): part is NominalType {
-  if (part.kind !== 'nominal') {
-    return false;
-  }
-  const { declaration } = part.entity;
-  return staysInProcess(declaration) || isTethered(declaration);
+  return part.kind === 'nominal' && isTethered(part.entity.declaration);
 }
 
 /**

@@ -70,6 +70,10 @@ const signatures = [
   '<T>(a: Map<Int, T>, b: Int?, c: Int)',
   '<T: Stringable>(a: Array<T>)',
   '<U: Sendable>(a: U)',
+  '<U: Inert>(a: U)',
+  '<T: Keyed>(a: T.Key)',
+  '<T: Keyed>(a: Array<T.Key>)',
+  '<T: Keyed>(a: (T.Key, T))',
   '<U: Show>(a: U)',
   '<K in "a" | "b">(a: K)',
   '<J in "a" | "b">(a: J)',
@@ -85,7 +89,7 @@ type Signature = (typeof signatures)[number];
 
 /** Whether declaring `f` with `first`, then with `second`, reports a clash. */
 function clashes(first: Signature, second: Signature): boolean {
-  const text = `trait Show { fn show(self: Self) -> String }\nstruct Point { x: Int }\nstruct Box<T> { value: T }\nfn f${first} -> Int: 1\nfn f${second} -> Int: 2\n`;
+  const text = `trait Show { fn show(self: Self) -> String }\ntrait Keyed:\n  type Key\n  fn key(self: Self) -> Self.Key\nstruct Point { x: Int }\nstruct Box<T> { value: T }\nfn f${first} -> Int: 1\nfn f${second} -> Int: 2\n`;
   return codesOf(text).includes(checkerDiagnostics.overloadClash.code);
 }
 
@@ -142,6 +146,14 @@ describe('overload clashes', () => {
     ['<T>(a: Map<T, Int>, b: Int, c: Int?)', '<T>(a: Map<Int, T>, b: Int?, c: Int)', true],
     ['<T: Stringable>(a: Array<T>)', '<U: Sendable>(a: U)', true],
     ['<T: Stringable>(a: Array<T>)', '<U: Show>(a: U)', false],
+    ['<T>(a: Box<T>)', '<U: Sendable>(a: U)', true],
+    ['<T>(a: Box<T>)', '<U: Inert>(a: U)', true],
+    ['<T>(a: Slot<T>)', '<U: Sendable>(a: U)', false],
+    ['<T>(a: Slot<T>)', '<U: Inert>(a: U)', false],
+    ['<T: Keyed>(a: T.Key)', '<U: Sendable>(a: U)', false],
+    ['<T: Keyed>(a: T.Key)', '<U: Stringable>(a: U)', false],
+    ['<T: Keyed>(a: Array<T.Key>)', '<U: Sendable>(a: U)', false],
+    ['<T: Keyed>(a: (T.Key, T))', '<U: Inert>(a: U)', false],
     ['<K in "a" | "b">(a: K)', '<J in "a" | "b">(a: J)', true],
     ['<K in "a" | "b">(a: K)', '<J in "c">(a: J)', false],
     ['<K in "a" | "b">(a: K)', '<J: Stringable>(a: J)', true],
