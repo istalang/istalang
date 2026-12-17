@@ -48,6 +48,7 @@ import type { PrimitiveName } from '../../../../foundation/language/primitives.t
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import { isAssociatingDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type {
   DeclaredStruct,
@@ -143,13 +144,7 @@ export interface NominalType extends WrittenThrough {
 
 /** Whether `entity` declares a nominal type: a struct, an enum or an extern type. */
 export function isNominalEntity(entity: TypeEntity): entity is NominalEntity {
-  const { kind } = entity.declaration;
-  return (
-    kind === 'StructDeclaration' ||
-    kind === 'SharedStructDeclaration' ||
-    kind === 'EnumDeclaration' ||
-    kind === 'ExternStructDeclaration'
-  );
+  return isAssociatingDeclaration(entity.declaration);
 }
 
 /**

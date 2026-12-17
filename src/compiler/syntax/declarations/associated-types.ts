@@ -30,8 +30,24 @@ export interface RequiredAssociatedType extends NodeOf<'RequiredAssociatedType'>
   readonly binder: TypeBinder;
 }
 
-/** A declaration whose body may declare associated types (§5.2, §17.2). */
+/**
+ * A declaration whose body may declare associated types (§5.2, §17.2), and whose head an
+ * `implements` clause (§8.2).
+ */
 export type AssociatingDeclaration = DeclaredStruct | EnumDeclaration | ExternStructDeclaration;
+
+/** The kinds of `AssociatingDeclaration`. */
+const associatingKinds: ReadonlySet<string> = new Set<AssociatingDeclaration['kind']>([
+  'StructDeclaration',
+  'SharedStructDeclaration',
+  'EnumDeclaration',
+  'ExternStructDeclaration',
+]);
+
+/** Whether `node` is an `AssociatingDeclaration`. */
+export function isAssociatingDeclaration(node: NodeOf<string>): node is AssociatingDeclaration {
+  return associatingKinds.has(node.kind);
+}
 
 /**
  * A struct's or an enum's members as written: its fields or variants and its associated types,

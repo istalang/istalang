@@ -20,6 +20,7 @@ import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../foundation/text/span.ts';
 import { respellAlias } from './alias-calls.ts';
 import { dropClone, rebindClone, writeClone } from './clones.ts';
+import { declareMissingMembers } from './missing-members.ts';
 import { cloneKept, dropWord, escOrClone, writeConfined, writeEsc } from './parameter-words.ts';
 import { type FixSite, fixing, type ListedFix, type QuickFix } from './quick-fix.ts';
 import { declareConst } from './unchanged-variables.ts';
@@ -38,6 +39,8 @@ const fixes: ReadonlyMap<number, ListedFix> = new Map([
   fixing(checkerDiagnostics.escNeverKept, dropWord('esc')),
   fixing(checkerDiagnostics.mutNeverChanged, dropWord('mut')),
   fixing(checkerDiagnostics.unconfinedWitness, writeConfined),
+  fixing(checkerDiagnostics.notConforming, declareMissingMembers),
+  fixing(checkerDiagnostics.unmetCondition, declareMissingMembers),
   fixing(checkerDiagnostics.extraHolder, writeClone),
   fixing(checkerDiagnostics.keptTwice, writeClone),
   fixing(checkerDiagnostics.uncausedCopy, rebindClone),

@@ -54,8 +54,7 @@
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { Asking } from '../../contexts/goals.ts';
-import { type Failure, isFailure } from '../../contexts/goals.ts';
+import { type Asking, type Failure, isFailure } from '../../contexts/goals.ts';
 import { judging, meetingEveryBoundAt, silent, type UseSite } from '../../contexts/use-site.ts';
 import type { ResolvedCall, Witness } from '../../surface/calls/resolved-call.ts';
 import type { RequiredField } from '../../surface/fields/checked-field.ts';
@@ -378,7 +377,7 @@ function functionWitness(
 }
 
 /** The getter meeting `required`'s field for `type`, which stores none of its name (§8.2). */
-function getterWitness(
+export function getterWitness(
   site: UseSite,
   type: Type,
   required: RequiredField,
@@ -392,7 +391,8 @@ function getterWitness(
   return witnessChosen(site, choice, { type, signature }, search);
 }
 
-function witnessOf(
+/** The function declared to meet `required` for `type`, as a search chooses and instantiates it. */
+export function witnessOf(
   site: UseSite,
   type: Type,
   required: RequiredFunction,

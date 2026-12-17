@@ -7,6 +7,7 @@
 
 import type { VariableEntity } from '../../binder/entities/variables.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
+import type { AssociatingDeclaration } from '../../syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { argumentValue } from '../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../syntax/expressions/calls/index.ts';
@@ -20,8 +21,15 @@ import { bodyDeclaring, bodyHolding } from '../contexts/passes/holding-body.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
 import { valuedMember } from '../resolution/choosing/members/member-clashes.ts';
 import { membersNamed, methodsNamed } from '../resolution/choosing/members/member-meaning.ts';
-import type { Denotation, JoinedBody, LookupQueries } from '../surface/denotation.ts';
+import type {
+  Denotation,
+  JoinedBody,
+  LookupQueries,
+  MissingMember,
+} from '../surface/denotation.ts';
+import { substituteCondition } from '../types/conditions/condition/index.ts';
 import { openUpperBoundOf } from '../types/conditions/reading/open-bounds.ts';
+import { noSubstitution, type Substitution } from '../types/parts/substitution.ts';
 import { heldTypes } from '../types/properties/value-walk.ts';
 import { boundText } from '../types/text/condition-text.ts';
 import { typeText } from '../types/text/type-text.ts';
@@ -32,6 +40,7 @@ import { denotationsOf } from './denotations/index.ts';
 import { itemHolding } from './holders.ts';
 import { keyDenotationsOf } from './key-denotations.ts';
 import { accessibleMembers } from './members.ts';
+import { missingMembersOf } from './missing-members.ts';
 import { namesReadByName } from './names-read-by-name.ts';
 
 export class Lookup implements LookupQueries {
@@ -41,6 +50,13 @@ export class Lookup implements LookupQueries {
   constructor(checker: CheckerContext) {
     this.#checker = checker;
     this.accessibleMembersOf = accessibleMembers(checker);
+  }
+
+  missingMembersOf(
+    module: ModuleId,
+    declaration: AssociatingDeclaration,
+  ): readonly MissingMember[] {
+    return missingMembersOf(this.#checker, module, declaration);
   }
 
   parameterDefaultsOf(declaration: FunctionDeclaration): readonly boolean[] {
@@ -96,14 +112,15 @@ export class Lookup implements LookupQueries {
     return [...met, ...unmet].map((candidate) => candidate.declaration);
   }
 
-  boundTextOf(type: Type): string | undefined {
+  boundTextOf(type: Type, substitution: Substitution = noSubstitution): string | undefined {
     if (type.kind !== 'parameter' && type.kind !== 'associated') {
       return undefined;
     }
+    const checker = this.#checker;
     return boundText(
       typeText(type),
-      knownOf(this.#checker, type),
-      conditionSpelling(this.#checker, type),
+      substituteCondition(knownOf(checker, type), substitution, checker.typeRules),
+      conditionSpelling(checker, type),
     );
   }
 

@@ -10,8 +10,8 @@
  *   (`refusalOf`): several alternatives (5955), a relation to a type (5956) or a shape on a type
  *   whose fields `.` doesn't read (5957) are the clause's own errors, and judge nothing. An `or`
  *   between parts, which no single operand holds, is the clause's (5955).
- * - Reading the clause returns what to report and what to judge (`clauseParts`); only
- *   `checkImplementsClause` reports.
+ * - Reading the clause returns what to report and what to judge (`implementsClauseOf`), which the
+ *   check reports and judges and the editor's missing members read (lookup/missing-members.ts).
  * - Each trait is judged apart; the shapes together, as one bound's shapes meet into one, at the one
  *   shape's span, or the clause's for several.
  * - A part whose resolution reported a mistake reads as within the error type, and judges nothing.
@@ -32,7 +32,7 @@ import { conditionOf } from '../../../../types/conditions/condition/index.ts';
 import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import type { Condition, Conjunction } from '../../../../types/type/conditions/conditions.ts';
-import { ownInstanceOf } from '../../../../types/type/index.ts';
+import { type NominalType, ownInstanceOf } from '../../../../types/type/index.ts';
 import { boundNominalEntityOf } from '../../../../types/written/names/named-types.ts';
 import { operandCondition } from '../reading.ts';
 import { type Reading, readingIn } from '../site-reading.ts';
@@ -44,34 +44,73 @@ export function checkImplementsClause(
   module: ModuleId,
   declaration: AssociatingDeclaration,
 ): void {
+  const reading = implementsClauseOf(checker, module, declaration);
+  if (reading === undefined) {
+    return;
+  }
+  const { own, refusals, traits, shape } = reading;
+  const judge = ({ condition, at }: JudgedPart) =>
+    conditionWitnesses(own, condition, rootGoalsAt(useSite(checker, module, at)), () =>
+      unreachable('A clause asks no member union: `in` is refused before judging.'),
+    );
+  for (const refusal of refusals) {
+    checker.report(module, refusal);
+  }
+  traits.forEach(judge);
+  if (shape !== undefined) {
+    judge(shape);
+  }
+}
+
+/**
+ * An `implements` clause as read (the banner): the type it is written on, at its own type
+ * parameters; the clause's own errors; its traits, each judged alone; and its shapes, met into one.
+ */
+export interface ImplementsClause {
+  readonly own: NominalType;
+  readonly refusals: readonly CheckerDiagnostic[];
+  readonly traits: readonly JudgedPart[];
+  readonly shape: JudgedPart | undefined;
+}
+
+/** A part of a clause to judge, traits alone or the clause's shapes met, and where it is reported. */
+interface JudgedPart {
+  readonly kind: 'traits' | 'shape';
+  readonly condition: Condition;
+  readonly at: AnchoredSpan;
+}
+
+/** `declaration`'s `implements` clause, read; undefined for one without, or naming no type. */
+export function implementsClauseOf(
+  checker: CheckerContext,
+  module: ModuleId,
+  declaration: AssociatingDeclaration,
+): ImplementsClause | undefined {
   const clause = declaration.implements;
   const entity = boundNominalEntityOf(checker, declaration);
   if (clause === undefined || entity === undefined) {
-    return;
+    return undefined;
   }
   const own = ownInstanceOf(entity);
   const reading = readingIn(checker, module, { selfOf: () => own });
   const parts = clauseParts(reading, declaration, clause);
-  const judge = (condition: Condition, at: AnchoredSpan) =>
-    conditionWitnesses(own, condition, rootGoalsAt(useSite(checker, module, at)), () =>
-      unreachable('A clause asks no member union: `in` is refused before judging.'),
-    );
-  for (const part of parts) {
-    if (part.kind === 'refused') {
-      checker.report(module, part.diagnostic);
-    } else if (part.kind === 'traits') {
-      judge(part.condition, part.at);
-    }
-  }
-  const shapes = parts.filter((part): part is JudgedPart => part.kind === 'shape');
+  const refusals = parts.flatMap((part) => (part.kind === 'refused' ? [part.diagnostic] : []));
+  const judged = (kind: JudgedPart['kind']) =>
+    parts.filter((part): part is JudgedPart => part.kind === kind);
+  const shapes = judged('shape');
   const [only, ...others] = shapes;
-  if (only !== undefined) {
-    const met = conditionOf(
-      shapes.map((shape) => shape.condition),
-      checker.typeRules,
-    );
-    judge(met, others.length === 0 ? only.at : clause.span);
-  }
+  const shape =
+    only === undefined
+      ? undefined
+      : {
+          kind: 'shape' as const,
+          condition: conditionOf(
+            shapes.map((each) => each.condition),
+            checker.typeRules,
+          ),
+          at: others.length === 0 ? only.at : clause.span,
+        };
+  return { own, refusals, traits: judged('traits'), shape };
 }
 
 /**
@@ -79,13 +118,6 @@ export function checkImplementsClause(
  * clause's own error it makes.
  */
 type ClausePart = JudgedPart | { readonly kind: 'refused'; readonly diagnostic: CheckerDiagnostic };
-
-/** A part of a clause to judge: traits alone, or a shape the clause's shapes meet into. */
-interface JudgedPart {
-  readonly kind: 'traits' | 'shape';
-  readonly condition: Condition;
-  readonly at: AnchoredSpan;
-}
 
 /** What `clause`, `declaration`'s, asks, operand by operand (the banner). */
 function clauseParts(
