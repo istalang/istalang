@@ -21,6 +21,11 @@ export function isAnonymousStruct(bound: Bound | LowerBound): boolean {
   return 'isAnonymousStruct' in bound && bound.isAnonymousStruct;
 }
 
+/** Whether a shape bounds `bounds`' variable from below. */
+export function hasShape(bounds: VariableBounds): boolean {
+  return bounds.lower.some(isAnonymousStruct);
+}
+
 /** `bounds` without the shapes, which give no type of their own (`isAnonymousStruct`). */
 export function typedBounds(bounds: VariableBounds): VariableBounds {
   return { ...bounds, lower: bounds.lower.filter((bound) => !isAnonymousStruct(bound)) };
