@@ -65,7 +65,7 @@ function commaItems(printer: Printer, items: readonly SyntaxNode[]): builders.Do
  * What a comma list stands between, the comments printed right after `open`, and what follows its
  * last item.
  */
-export interface ListEnds {
+interface ListEnds {
   readonly open: builders.Doc;
   readonly close: builders.Doc;
   readonly inside: builders.Doc;
