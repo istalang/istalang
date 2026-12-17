@@ -300,3 +300,25 @@ Second witness, as before: check this against `constructs/desugaring/index.ts` y
 2. **Nit — stale wording.** U1 still says "takes the `T?` overload" and "only the `T?` overload
    fits" after switching to "a function per carrier". Under (a) those are two functions, not
    overloads; reword to match whichever shape is chosen.
+
+---
+
+# Recheck 3 · b04ca7306
+
+REVIEW: plan (wave 2, recheck of U1)
+VERDICT: approve. Wave 2 is approved in full.
+
+U1 is now option (b) and fits the `Desugar` contract:
+- The core is type-blind, a call of one overloaded prelude name.
+- `checked` reads the operand's carrier and the chosen overload once, and refuses a `Result` that
+  got the optional overload, naming `match`. That covers a non-`Stringable` `E` arriving by the
+  implicit wrap.
+- A `Stringable` `E` reaching the `Result` overload by specificity is pinned by a case.
+- The stale wording is gone.
+
+One note for the implementer, not blocking. In the refused case, the optional overload also makes
+U2's redundancy reading (5406) true, so `checked` must report the refusal *instead of* 5406, not
+beside it. U2's "decided once" already implies this; the pinning case should assert a single
+diagnostic.
+
+As before, this is a second witness: verify before relying on it.
