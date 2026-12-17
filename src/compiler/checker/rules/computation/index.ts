@@ -29,9 +29,9 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../check.ts';
-import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { signatureOf } from '../../resolution/choosing/choice.ts';
 import { functionValueType } from '../../resolution/choosing/function-values.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { isSugar } from '../../surface/body/sugars.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import {

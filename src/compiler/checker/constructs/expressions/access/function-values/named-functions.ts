@@ -38,13 +38,13 @@ import type {
 } from '../../../../resolution/choosing/binding/call-arguments.ts';
 import { callMade } from '../../../../resolution/choosing/calls-made.ts';
 import type { Candidate } from '../../../../resolution/choosing/candidates.ts';
-import { functionValueType } from '../../../../resolution/choosing/function-values.ts';
 import {
   type Application,
   type Choice,
   chooseAsValue,
   signatureOf,
 } from '../../../../resolution/choosing/choice.ts';
+import { functionValueType } from '../../../../resolution/choosing/function-values.ts';
 import type { ChosenInstantiation } from '../../../../resolution/chosen-instantiation.ts';
 import { instantiate } from '../../../../resolution/conformance/conformance.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
