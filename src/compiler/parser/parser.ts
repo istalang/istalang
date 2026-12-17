@@ -106,7 +106,7 @@ export class Parser {
 
   constructor(source: SourceText, cursor: Cursor, grammar: Grammar, nesting = { depth: 0 }) {
     this.#source = source;
-    this.segments = new SegmentPlaces(source);
+    this.segments = new SegmentPlaces(source.path);
     this.#cursor = cursor;
     this.#nesting = nesting;
     this.#grammar = grammar;

@@ -5,19 +5,19 @@
  * lines of its own; such an item's function body, or its members, take segments of their own, as
  * nothing nested in it does (parser.ts `inFunctionBody`).
  *
- * - **A segment's spelling** (syntax/tree/positions.ts) is derived once asked for, after the parse:
- *   the spelling of the segment holding it (the module's, a trait's header, a function's header)
- *   and a hash of its own text, from the start of its line to the furthest span anchored in it. A
- *   reuse keeps a header whose text is alike and a body only with its header (incremental/reuse.ts),
- *   so a reused segment spells as the fresh parse would. A body is its header's, which holds one.
- *   Rejected: the segment's start in the text, which an edit before it moves while a reuse keeps it.
+ * - **A segment's spelling** (syntax/tree/positions.ts) is given once the parse ended (`seal`),
+ *   from the finished tree (segment-texts.ts `spellingsOf`): a segment holds that string alone,
+ *   never the parse's state, and read before it throws.
  */
 
-import { hashText } from '../../foundation/language/values/hashes.ts';
-import { lineStartAt } from '../../foundation/text/line-map.ts';
-import type { SourceText } from '../../foundation/text/source-text.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { AnchoredSpan, Segment, SegmentBases } from '../syntax/tree/positions.ts';
+
+/** A segment's spelling, once its parse ended. */
+interface Spelled {
+  spelling?: string | undefined;
+}
 
 interface Place {
   readonly segment: Segment;
@@ -26,20 +26,16 @@ interface Place {
 }
 
 export class SegmentPlaces implements SegmentBases {
-  readonly #source: SourceText;
   readonly #bases = new Map<Segment, number>();
-  /** The furthest each segment's spans reach, from its start. */
-  readonly #ends = new Map<Segment, number>();
+  /** The spelling each segment entered awaits, until `seal`. */
+  readonly #awaiting = new Map<Segment, Spelled>();
   #place: Place;
-  /** The segment holding those entered now: the module's, or the one a `restoring` began in. */
-  #holder: Segment;
 
-  constructor(source: SourceText) {
-    this.#source = source;
-    const segment: Segment = { kind: 'module', spelling: () => source.path };
+  /** Starts in the module's own segment, spelled `path`. */
+  constructor(path: string) {
+    const segment: Segment = { kind: 'module', spelling: () => path };
     this.#bases.set(segment, 0);
     this.#place = { segment, base: 0, itemStart: undefined };
-    this.#holder = segment;
   }
 
   /** Where each segment parsed starts in the text. */
@@ -52,35 +48,28 @@ export class SegmentPlaces implements SegmentBases {
     const { segment, base } = this.#place;
     // Before a header's first token is read, the end of the last one read lies in the segment
     // before; a position there, where an empty node is taken to stand, is the header's start.
-    const to = Math.max(0, end - base);
-    this.#ends.set(segment, Math.max(this.#ends.get(segment) ?? 0, to));
-    return { segment, from: Math.max(0, start - base), to };
+    return { segment, from: Math.max(0, start - base), to: Math.max(0, end - base) };
   }
 
-  /** Parses on in a new segment of `kind`, starting at `base`, held by the holder now. */
+  /** Parses on in a new segment of `kind`, starting at `base`. */
   enter(kind: 'header' | 'body', base: number): void {
-    const holder = this.#holder;
-    let spelled: string | undefined;
+    const spelled: Spelled = {};
     const segment: Segment = {
       kind,
-      spelling: () => {
-        spelled ??= this.#spelled(segment, holder);
-        return spelled;
-      },
+      spelling: () =>
+        spelled.spelling ?? unreachable("A segment's spelling was read before its parse ended."),
     };
+    this.#awaiting.set(segment, spelled);
     this.#bases.set(segment, base);
     this.#place = { segment, base, itemStart: undefined };
   }
 
-  /** `segment`'s spelling, held by `holder` (the banner). */
-  #spelled(segment: Segment, holder: Segment): string {
-    if (segment.kind === 'body') {
-      return `${holder.spelling()}>`;
+  /** Gives each segment entered its spelling, once the parse ended; one `spellings` lacks keeps none. */
+  seal(spellings: ReadonlyMap<Segment, string>): void {
+    for (const [segment, spelled] of this.#awaiting) {
+      spelled.spelling = spellings.get(segment);
     }
-    const base = this.#bases.get(segment) ?? 0;
-    const { text } = this.#source;
-    const own = text.slice(lineStartAt(text, base), base + (this.#ends.get(segment) ?? 0));
-    return `${holder.spelling()}/${String(hashText(own))}`;
+    this.#awaiting.clear();
   }
 
   /** Marks `start` as where the item of the header segment begun last starts. */
@@ -97,17 +86,11 @@ export class SegmentPlaces implements SegmentBases {
     return segment.kind === 'header' && start === itemStart;
   }
 
-  /**
-   * Runs `parse`, the segments it enters held by the one current now, then parses on in that
-   * segment, and for the item, current before it.
-   */
+  /** Runs `parse`, then parses on in the segment, and for the item, current before it. */
   restoring<Result>(parse: () => Result): Result {
     const place = this.#place;
-    const holder = this.#holder;
-    this.#holder = place.segment;
     const result = parse();
     this.#place = place;
-    this.#holder = holder;
     return result;
   }
 }
