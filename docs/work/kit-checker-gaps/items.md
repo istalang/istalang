@@ -74,4 +74,4 @@ B71, B264. Proposed to the human as a separate task.
 
 ## Released to main
 
-- p1a (19daef939), p1c (5d5dd117c), p1b (ee05e0330), p1e (9b2ccdf16).
+- p1a (19daef939), p1c (5d5dd117c), p1b (ee05e0330), p1e (9b2ccdf16); p1f, p1g, p1h, p1i and p1b's revisions fix (d2669bae6).
