@@ -15,7 +15,8 @@ there as decided. Each phase deletes the tracker rows and spec questions it clos
 ## Wave 1 — independent subsystems
 
 - **p1a Escape words** (D22): W1 (kit B1), W2 (`any(Trait)` holds a closure), W3 + Qp3c-1 (an `esc`
-  parameter of a function value or a requirement: one rule, `unseenGiven`; 5183 false warning),
+  parameter of a function value or a requirement: invocation arguments carry their passing, read by
+  `keepsParameter` (design.md § Escape words); 5183 false warning),
   W4 (refactor).
 - **p1b Constants and field defaults:** C1 (kit B2, §5.1 decided), C2, C3, C4 (refactor); B99,
   B100, B101; B650.
