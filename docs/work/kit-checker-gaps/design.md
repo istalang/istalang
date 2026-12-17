@@ -11,8 +11,9 @@ marks an item the research only observed: its phase finds the cause before chang
 raises a cause that doesn't fit the rule below to the lead.
 
 ## Escape words (P1a, `checker/rules/words`, lifetimes)
-- **W4 (refactor).** "Which members of this type are functions" has one home, `wordsTakenBy`
-  (`words-taken.ts`); `mayBeFunction` (`words.ts`) calls it. [5182, quality notes]
+- **W4 (refactor).** "May a value of this type be a function" has one home, `mayBeFunction`, beside
+  `wordsTakenBy` (`words-taken.ts`), which reads the same members; it can't be expressed through
+  `wordsTakenBy` (`Int | fn` takes `esc`, `Struct | fn` both). [5182, quality notes]
 - **W1.** §6.1: a parameter that may be a function escapes when a kept or returned closure captures
   it, or a result holding a closure returns it. The words rule's "given" test is one condition: may
   be a function **and** `holdsClosure(given)` **and** the summary relates result to parameter by
@@ -24,11 +25,13 @@ raises a cause that doesn't fit the rule below to the lead.
   three consumers take the change: `Lifetimes.holdsClosure`, `summaries/escaping.ts`,
   `analysis/state/nodes.ts`; the phase checks each against its conformance cases. [5182, quality
   notes; consumers from plan review]
-- **W3 (root-cause first).** §6.4: a parameter passed where a function argument takes an `esc`
-  parameter is kept. Home: `unseenGiven` (`analysis/calls/unseen-given.ts`, "what fills an `esc`
-  one may come to hold"). Suspected gate: `calls.ts` runs `runGiven(…, unseenGiven(…),
-  calledInput(…) === undefined)`, skipping the invocation of an own input. No second "esc item
-  keeps" mechanism. [5182, unconfirmed; home from plan review]
+- **W3 + Qp3c-1 (root-caused in p1a: `research/w3-esc-invocations.md`).** §6.4: a parameter passed
+  where a function input (a function parameter, or a requirement's witness) takes an `esc` parameter
+  is kept, the input's words being a claim callers trust. Such a call is substituted by callers, so it
+  records an `Invocation`, not an effect; each invocation argument carries how the input takes it
+  (`InvokedArgument.passing`), and `keepsParameter` counts one taken `esc` that is or holds the
+  parameter. One reading of a passing's words, `argumentTaking` (`unseen-given.ts`: read, kept, or
+  unsaid), serves lifetimes and words alike.
 
 ## Constants (P1b, `checker/rules/computation`)
 - **C4 (refactor).** `enclosing` / `closingIn(enclosing)` is computed once for `#namedFunction` and
@@ -51,15 +54,13 @@ raises a cause that doesn't fit the rule below to the lead.
   lowering's closing — and `data-kinds.ts`); if the fix must change what it counts rather than route
   variants, the phase stops and raises it. A default that calls a witness (`= P.make()`) still counts
   as a call. [5026, quality 1; consumers from plan review]
-- **C3.** `closedGiven` today returns a `members` dispatch when the witness is sync and the requirement
-  async. `closedInside`'s result gains a variant for that case: the closed witness call plus the
-  requirement it meets (`met`), so a consumer converts it to the requirement's type (§6.4 conversion,
-  as `const f: live async fn(Int) -> Home = Home.load` already is) with no second `resolvesFuture`.
-  Consumers updated: the constant walk (emits the converted function value), lowering
-  (`closed-calls.ts`, two sites) and expansion (`expansion/functions.ts`, two sites). [5026, quality 2;
-  consumer list from plan review]
-
-## Inference (P1c, `checker/calls`, `bounds`, settling, `named-functions`)
+- **C3.** A sync witness of an async requirement, closed at a known instance, is the value
+  `const f: live async fn(Int) -> Home = Home.load` already makes: `{converted, from, to, value: named
+  witness}`. The constant walk resolves the `members` dispatch `closedGiven` returns on a known type with
+  `memberWitness` (what lowering uses), and types the witness through the one rule `valueTypeOf`
+  (`named-functions.ts`) states, refactored so both call it. `closedInside` and its consumers are
+  unchanged: a `ResolvedCall` variant would touch every switch on that union for one case only the walk
+  needs. [p1b, approved deviation 2026-12-17]
 - **I1.** A placeholder (`struct{…}`, `isPlaceholder`) has no type of its own: its bound gives way to
   bounds from typed sources and never conflicts with them; with no other source it still settles the
   parameter. At matching this is `judgedArgument` (`applicability.ts`): a `TypeBinder` conflict the
@@ -75,11 +76,11 @@ raises a cause that doesn't fit the rule below to the lead.
   and the known result; `takesCount` stays the arity step, with no second filter beside it. [D §side
   observation]
 - **I4 (dropped, human 2026-12-17).** Bare self-first functions stay nameable as values
-  (`ps.map(double)` works today; Rust, Kotlin and Swift allow it). The `take` clash is I5's.
+  (`ps.map(double)` works today; Rust, Kotlin and Swift allow it). The `take` clash resolves by I3: the prelude `take` gives a future.
 - **I5.** 5507 and 5100 say the expected parameter types are still open when they are, rather than
-  printing a type that isn't known yet (`reportUnchosen`, `closures.ts`). A named value that stays
-  ambiguous lists every candidate that fits, a prelude method included, and suggests a rename or a
-  lambda. No side attribution in
+  printing a type that isn't known yet (`reportUnchosen`, `closures.ts`); 5507 means no candidate
+  fits. A named value that stays ambiguous after I3 reports 5503 naming every candidate that fits
+  where it is declared, a prelude method included. No side attribution in
   `between`: which side refuses depends on bounding order. [D quality notes; attribution rejected in D]
 
 ## Any types (P1d, `checker/types`, `noted-checks`)

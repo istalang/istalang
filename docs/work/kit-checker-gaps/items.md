@@ -15,18 +15,21 @@ there as decided. Each phase deletes the tracker rows and spec questions it clos
 ## Wave 1 — independent subsystems
 
 - **p1a Escape words** (D22): W1 (kit B1), W2 (`any(Trait)` holds a closure), W3 + Qp3c-1 (an `esc`
-  parameter of a function value or a requirement: one rule, `unseenGiven`; 5183 false warning),
+  parameter of a function value or a requirement: invocation arguments carry their passing, read by
+  `keepsParameter` (design.md § Escape words); 5183 false warning),
   W4 (refactor).
-- **p1b Constants and field defaults:** C1 (kit B2, §5.1 decided), C2, C3, C4 (refactor); B99,
-  B100, B101; B650.
+- **p1b Constants and field defaults:** C1 (kit B2, §5.1 decided), C2, C3, C4 (refactor); B99;
+  B650. (B100, B101 moved to p2d: one field read without the rest, research/b100-b101-field-reads.md.)
 - **p1c Overloads and misfits:** I1, I2 (§8.1 rule 3 decided), I3, I5 (kit D1, 5507); B227, B239.
-- **p1d Any types and traits:** A1 (kit D2); B232; B156; B261; B189, B262 (fixed: regression cases).
+- **p1d Any types and traits** (waits for the implements-clause task, human 2026-12-17: no trait-
+  conformance work before it finishes): A1 (kit D2); B232; B156; B261; B189, B262 (fixed: regression
+  cases); Qp4d-2 (a trait's getter requirement written twice: proposal 29's clash rule).
 - **p1e Select and disposal** (D1, D2): Qp3e-1 + B651, Qp4a-1 + B900, B550, B800.
 - **p1f Std checked as user code:** B113, B114, B267. A checker false positive found in std goes to
   the lead, who routes it to its owner phase.
 - **p1g Codegen, definition and keys:** B400, B263, B142 (stable keys tie across segments).
 - **p1h Spec statements** (D3): every line of `spec-decisions.md` § Close without change — Qp3a-1,
-  Qp3d-1, Qp4d-2, Qp3f-1, Qp3i-1, 2, 3, 4, 5, 6, 8, 10, 12, 14 (trim, format), 16, 17 (D3), 18, 19
+  Qp3d-1, Qp3f-1, Qp3i-1, 2, 3, 4, 5, 6, 8, 10, 12, 14 (trim, format), 16, 17 (D3), 18, 19
   (with its json message), 20, 21 (+ prelude-vs-spec test), 22, Qp2-1.
 - **p1i Parser:** B217 (speculative type-argument parse).
 
@@ -40,8 +43,10 @@ wave 2's `design.md` sections (below) and has them plan-reviewed in the same gap
 - **p2c Agreeing values and literals** (D16, D17, D18, D19): B235, B236, B238, B243, B450, B185,
   B208.
 - **p2d Type match and conditions** (D14, D15, D20, D21): B139, B170, B176, B242, B257, B700, B701,
-  B902, B600, B259, Qp4d-1.
-- **p2e Marks and kinds** (D27, D28): B145, B196, B200, B804.
+  B902, B600, B259, Qp4d-1; B100 + B101 (a field of a layout typed alone: dereference and struct
+  patterns, research/b100-b101-field-reads.md).
+- **p2e Marks and kinds** (D27, D28; B145 after implements-clause, whose §8.5 implication edge it
+  reads): B145, B196, B200, B804.
 - **p2f Visible copies** (D26): B500, B901, B903, B268.
 - **p2g Crash-mode re-runs:** B301, B805, B803.
 - **p2h Async traces** (D4): Qp3g-1 (+ F35).
@@ -61,3 +66,7 @@ wave 2's `design.md` sections (below) and has them plan-reviewed in the same gap
 
 Editor/LSP: B19, B26, B904. Tooling/package: B7, B269, B300 (formatter). Test infra / perf: B30,
 B71, B264. Proposed to the human as a separate task.
+
+## Released to main
+
+- p1a (19daef939), p1c (5d5dd117c).

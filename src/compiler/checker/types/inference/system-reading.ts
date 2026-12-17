@@ -21,6 +21,7 @@ import {
   type BoundUse,
   hasBounds,
   isAdvice,
+  isAnonymousStruct,
   type LowerBound,
   mentionedBy,
   noBounds,
@@ -181,11 +182,18 @@ export function fixedIn(type: Type, reading: SystemReading): Type {
   return fixed.size === 0 ? type : substitute(type, fixed, reading.fitting);
 }
 
+/**
+ * Which siblings of a variable tell what is expected of it (`expectationOf`): all of them; those of
+ * a type of their own alone, as a `struct{…}`, which gives none (§5.2), takes the join of the typed
+ * values beside it (§8.1 rule 3); or none.
+ */
+type SiblingsTelling = 'all' | 'typed' | 'none';
+
 /** What is expected so far of `type`, open, when it is one of the system's variables (`expectationOf`). */
 export function expectationIn(
   type: Type,
   reading: SystemReading,
-  siblings = true,
+  siblings: SiblingsTelling = 'all',
 ): Type | undefined {
   return type.kind === 'variable' && reading.isVariable(type.variable)
     ? expectationOf(type.variable, reading, siblings)
@@ -196,16 +204,21 @@ export function expectationIn(
  * What is expected of `variable` so far (i2-scope.md §3): the error type where it met it, as a
  * placeholder an unmade call abandoned did; what it is taken as, else its equality, else an upper
  * bound, the arguments' first; else what a variable it is related to from below is expected to
- * be, or, with `siblings`, holds: what the siblings bounding that one give.
+ * be, or what the `siblings` bounding that one give.
  */
 export function expectationOf(
   variable: OpenKey,
   reading: SystemReading,
-  siblings = true,
+  siblings: SiblingsTelling = 'all',
 ): Type | undefined {
+  const through = {
+    all: (above: OpenKey) => siblingType(above, reading),
+    typed: (above: OpenKey) => typedSiblingType(above, reading),
+    none: undefined,
+  } satisfies Record<SiblingsTelling, ((above: OpenKey) => Type | undefined) | undefined>;
   return toldFromAbove(variable, reading, {
     own: (each) => ownExpectation(each, reading),
-    through: siblings ? (above) => siblingType(above, reading) : undefined,
+    through: through[siblings],
   });
 }
 
@@ -308,6 +321,18 @@ function siblingType(variable: OpenKey, reading: SystemReading): Type | undefine
     closed.push({ ...bound, type });
   }
   return reading.join(variable, closed, upper);
+}
+
+/**
+ * What the values of a type of their own bounding `variable` from below join to, the struct
+ * literals' anonymous structs and the values still open set aside; undefined where none is.
+ */
+function typedSiblingType(variable: OpenKey, reading: SystemReading): Type | undefined {
+  const { lower, upper } = reading.boundsOf(variable);
+  const typed = lower.filter(
+    (bound) => !(isAnonymousStruct(bound) || openKeysIn(bound.type).some(reading.isVariable)),
+  );
+  return typed.length === 0 ? undefined : reading.join(variable, typed, upper);
 }
 
 /**

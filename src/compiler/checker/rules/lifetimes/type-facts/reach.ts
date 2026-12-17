@@ -320,13 +320,17 @@ function relevantOwn(checker: CheckerContext, unknown: Unknown): (part: Type) =>
   };
 }
 
-/** What a part holds itself at the `nodes` grain: a closure, or anything where not known yet. */
+/**
+ * What a part holds itself at the `nodes` grain: a closure, or anything where not known yet. An
+ * `any` value's own type is known to no instantiation, so it may hold anything in both readings: a
+ * function giving back an `any(Named)` may give back a closure.
+ */
 function copiedOwn(unknown: Unknown): (part: Type) => Reached {
   return (part) => {
     if (part.kind === 'function') {
       return { ...reachesNone, top: { ...holdsNone, closures: true } };
     }
-    return isUnknown(part) && unknown === 'anything'
+    return part.kind === 'any' || (isUnknown(part) && unknown === 'anything')
       ? { ...reachesNone, top: { ...holdsNone, any: true } }
       : reachesNone;
   };

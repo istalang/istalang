@@ -79,20 +79,16 @@ export function explain(
   }
 }
 
+/** Reports why no candidate takes the call: the refusal meant (`meantReason`), else that none does. */
 export function explainNone(
   context: BodyContext,
   request: CallRequest,
   reasons: readonly Inapplicability[],
 ): void {
   const { site, name, candidates } = request;
-  const [reason] = reasons;
-  // A trailing lambda no candidate can take is that, whatever else each refuses.
-  const takesNoTrailing =
-    reasons.length > 0 && reasons.every(({ kind }) => kind === 'takesNoTrailing');
-  if ((candidates.length === 1 && reasons.length === 1) || takesNoTrailing) {
-    if (reason !== undefined) {
-      explain(context, request, reason);
-    }
+  const reason = meantReason(candidates.length, reasons);
+  if (reason !== undefined) {
+    explain(context, request, reason);
   } else if (candidates.length === 0 && request.form === 'call') {
     const primitive = primitiveOnceSpelled(name);
     context.report(
@@ -114,6 +110,46 @@ export function explainNone(
     context.report(noOverloadTakes(request, onUnion));
   }
 }
+
+/**
+ * The refusal that says why the call fails, when one does: its one candidate's; that it passes a
+ * trailing lambda, where no candidate takes one, whatever else each refuses; or, of several, the
+ * one candidate that takes the call's shape, its arguments' count, names and type arguments, as
+ * Swift and Rust single it out (B239). Undefined when several might be meant.
+ */
+function meantReason(
+  candidates: number,
+  reasons: readonly Inapplicability[],
+): Inapplicability | undefined {
+  const [first] = reasons;
+  if (candidates === 1 && reasons.length === 1) {
+    return first;
+  }
+  if (reasons.length > 0 && reasons.every(({ kind }) => kind === 'takesNoTrailing')) {
+    return first;
+  }
+  const shaped = reasons.filter(({ kind }) => !refusesShape[kind]);
+  const [only] = shaped;
+  return shaped.length === 1 && reasons.length === candidates ? only : undefined;
+}
+
+/** Whether each kind of refusal refuses the call's shape, rather than what its arguments are. */
+const refusesShape = {
+  arity: true,
+  unnamed: true,
+  twice: true,
+  missing: true,
+  spread: true,
+  packNamed: true,
+  takesNoTrailing: true,
+  typeArgumentCount: true,
+  packTypeArgument: true,
+  reference: false,
+  conflict: false,
+  severalMembers: false,
+  pack: false,
+  arguments: false,
+} satisfies Record<Inapplicability['kind'], boolean>;
 
 /** That no function of the call's name takes its arguments, about their types. */
 function noOverloadTakes(request: ExplainedCall, onUnion = false): Diagnostic<AnchoredSpan> {

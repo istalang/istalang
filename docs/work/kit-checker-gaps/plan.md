@@ -10,6 +10,8 @@ map; a phase's scope is its line there, and the sections below hold its acceptan
 - **Decisions gate the fork:** a phase forks only once every `D<n>` its items.md line lists is
   recorded as decided in `spec-decisions.md`.
 - **Wave 1** phases touch disjoint subsystems and run in parallel.
+- **Release per phase** (human, 2026-12-17): each phase merged with green checks goes to main at
+  once; the task branch then continues from main.
 - **Between waves:** a merge review of the merged wave-1 base; then the lead writes each wave-2
   phase's `design.md` section from its triage (shared roots named: one "may give back" fact for
   B202/B87, one "settle now" for B905–B908, one producer link for B236/B238), and has them
@@ -71,8 +73,8 @@ Acceptance:
 Scope (design.md § Inference): I1 a placeholder's bound gives way to typed sources at matching
 (5100 on `struct{…}`); I2 the same at settling, **[spec]** §8.1 rule 3; I3 an overload named as a
 value is chosen by parameters and result through the existing chooser; I5 5507/5100 wording when
-the expected parameter types are still open, and 5507 naming every candidate that fits (a prelude
-method included) when a named value stays ambiguous; B227, B239 (an arity mismatch or a lone
+the expected parameter types are still open, 5507 when no candidate fits, and 5503 naming every
+candidate that fits (a prelude method included) when a named value stays ambiguous; B227, B239 (an arity mismatch or a lone
 candidate reports its own misfit, not 5003/5100/5002).
 
 Acceptance:
@@ -80,8 +82,9 @@ Acceptance:
 2. `same(Params{…}, struct{nmae: 'x'})` and `box([Params{…}], struct{nmae: 'x'})` report the field
    misfit, not 5100.
 3. Two user overloads `conv` differing only in result: `mk(conv)` picks the one whose result fits.
-4. `Form{run: take}` with user `fn take(p: Params) -> Int` reports 5507 naming both `take`s (the
-   user's and the prelude method) and suggesting a rename or a lambda.
+4. `Form{run: take}` with user `fn take(p: Params) -> Int` checks (the prelude `take` gives a
+   future, so I3 picks the user's); two candidates that both fit report 5503 naming each where it
+   is declared, prelude ones included.
 5. `id(struct{a: 1}).a`, `same(struct{a: 1}, struct{a: 2}).a`, `ap(struct{a: 1}, fn(s): s.a)` still
    check (a placeholder alone still settles its parameter).
 6. Every existing 5100/5507 conformance case keeps its code.

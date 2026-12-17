@@ -134,7 +134,7 @@ function invokedHere(at: At, invoked: Invoked, args: readonly GivenArgument[]): 
     at.analysis.leak(at.state, called);
   }
   runGiven(at, unseen, false);
-  invokedOwn(at, { into, of, type, given });
+  invokedOwn(at, { into, of, type, args });
 }
 
 /** Whether `node` relates to none of the body's inputs: no caller sees it (unseen/index.ts). */
@@ -174,8 +174,9 @@ function storageMayChange(at: At, held: ReadonlySet<NodeId>): void {
 }
 
 /**
- * `into`, the result of calling this function's input `of`, of type `type`, given `given`: the
- * call noted, with how what it was given relates to the inputs, and the result the invocation input.
+ * `into`, the result of calling this function's input `of`, of type `type`, given `args`: the
+ * call noted, with how what it was given relates to the inputs and how the input takes each, and
+ * the result the invocation input.
  */
 export function invokedOwn(
   at: At,
@@ -183,15 +184,16 @@ export function invokedOwn(
     into,
     of,
     type,
-    given,
+    args,
   }: {
     readonly into: NodeId;
     readonly of: InvokedInput;
     readonly type: Type | undefined;
-    readonly given: readonly (readonly NodeId[])[];
+    readonly args: readonly GivenArgument[];
   },
 ): void {
   const { analysis, state } = at;
+  const given = args.map(({ nodes }) => nodes);
   // What the function value runs is code nobody sees here, for what it may open of state: what it
   // is given it only reads, or changes as its type's words let it, handed over.
   noteUnseenOpenings(analysis, state, {
@@ -199,7 +201,7 @@ export function invokedOwn(
     readOnly: given.flat(),
     unseen: true,
   });
-  noteInvocation(at, { of, type }, given);
+  noteInvocation(at, { of, type }, args);
   const node = invocationNode(at, of, type);
   if (analysis.nodes.isTracked(into) && node !== undefined) {
     state.reach.copy(into, node);
@@ -224,18 +226,21 @@ function invocationNode(at: At, of: InvokedInput, type: Type | undefined): NodeI
   return node;
 }
 
-/** Notes how each argument `given` of a call of `of`, giving a `type`, relates to the inputs. */
+/**
+ * Notes how each argument of `args` of a call of `of`, giving a `type`, relates to the inputs, and
+ * how `of` takes it.
+ */
 function noteInvocation(
   at: At,
   { of, type }: { readonly of: InvokedInput; readonly type: Type | undefined },
-  given: readonly (readonly NodeId[])[],
+  args: readonly GivenArgument[],
 ): void {
   const { analysis, state } = at;
   if (!analysis.recording || type === undefined) {
     return;
   }
   const slots = analysis.nodes.inputs.filter((slot) => analysis.nodes.isTracked(slot.node));
-  const argumentsGiven = given.map((nodes) => ({
+  const argumentsGiven = args.map(({ nodes }) => ({
     relations: slots.flatMap((slot) =>
       nodes.flatMap((node) =>
         resultRelations(state, node, analysis.inputNodeOf(slot)).map((relation) => ({
@@ -256,6 +261,7 @@ function noteInvocation(
       return {
         relations: [...(before?.relations ?? []), ...value.relations],
         reachesItself: before?.reachesItself === true || value.reachesItself,
+        passing: args[position]?.passing,
       };
     }),
   };

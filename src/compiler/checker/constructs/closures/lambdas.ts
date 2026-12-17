@@ -35,7 +35,7 @@ import {
 } from '../../types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
 import { plainValue } from '../../types/type/functions/passing.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType, expectsError, neverType } from '../../types/type/primitives.ts';
 import { blockTail, type Produced, producedBy } from '../agreement/agreement.ts';
 import { declaredBodyResult, wholeWrittenTypeOf } from '../declarations/functions/signatures.ts';
@@ -68,7 +68,7 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
   const hasRest = fixed < parameters.length;
   // A pack still open takes what written parameters are left past the fixed ones (§8.1).
   const isWritten = written.every((type) => type !== undefined) && !hasRest;
-  return (expected, isOpen) => {
+  const accepts: Admits = (expected, isOpen) => {
     const shape = expectedFunction(expected);
     const fillsPack =
       isWritten &&
@@ -83,8 +83,7 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
       (!awaits(node.qualifiers) ||
         isOpen(shape.result) ||
         checker.fitting.awaitedOf(shape.result)?.value !== undefined) &&
-      (fillsPack ||
-        (shape.parameters.length === fixed && (shape.pack !== undefined) === hasRest)) &&
+      (fillsPack || takesCountOf(shape, fixed, hasRest)) &&
       parameters.every((parameter, index) => {
         const slot = shape.parameters[index];
         const type = written[index];
@@ -98,6 +97,19 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
       })
     );
   };
+  // A function type's count is its form, known while a call is still finding its parameters, so
+  // `fn x: 1` is no `fn(U, U) -> Int` even then; one ending in a pack is counted once chosen (§8.1).
+  return (expected, isOpen) => {
+    const shape = expectedFunction(expected);
+    const counted =
+      shape === undefined || shape.pack !== undefined || takesCountOf(shape, fixed, hasRest);
+    return counted && (isOpen(expected) || accepts(expected, isOpen));
+  };
+}
+
+/** Whether a lambda of `fixed` parameters, and a rest if it `hasRest`, takes `shape`'s count. */
+function takesCountOf(shape: FunctionType, fixed: number, hasRest: boolean): boolean {
+  return shape.parameters.length === fixed && (shape.pack !== undefined) === hasRest;
 }
 
 /**

@@ -9,3 +9,18 @@ const h: fn(Bool) -> Unit = g
 fn takesF(f: fn(Bool) -> Unit): ()
 fn passes(): takesF(g)
 #~^ 5507 `g`
+
+# Where the call is still finding the parameters, the functions that may be meant are those taking
+# as many and giving what is expected: of several, each is named where declared (5503); of none, it
+# fits no function type (5507).
+struct Params { name: String }
+fn alt(p: Params) -> Int: 1
+fn alt(n: Int) -> Int: 2
+fn mk<P>(run: fn(P) -> Int) -> Int: 1
+fn several(): _ = mk(alt)
+#~^ 5503 `alt`
+fn conv(p: Params) -> Int: 1
+fn conv(n: Int) -> String: "x"
+fn mkFlag<P>(run: fn(P) -> Bool) -> Int: 1
+fn givesNone(): _ = mkFlag(conv)
+#~^ 5507 `conv`
