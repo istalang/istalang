@@ -14,6 +14,10 @@
  * transitively, so they never depend on what was asked before; ties at one position are sorted by
  * code and message for the same reason. They leave the checker through an entry of their own,
  * which reads the hints worded for them (rules/annotations/hints/) once the check is done.
+ *
+ * That entry keeps the diagnostics the check reached in every module, by module, not only its own:
+ * whoever checks some modules no further than others use them, as a compile does the std's, asks
+ * what the checks of those others reached there (`diagnosticsReachedIn`).
  */
 
 import {
@@ -23,6 +27,8 @@ import {
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import { programModule } from '../../../program/modules.ts';
+import type { Program } from '../../../program/program.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import {
   type AnchoredSpan,
@@ -53,7 +59,11 @@ export interface ModuleRules {
   readonly copies: Pick<Copies, 'check'>;
 }
 
+/** The diagnostics a module's check reached, by the module they stand in (the banner). */
+type ReachedDiagnostics = ReadonlyMap<ModuleId, readonly Diagnostic<AnchoredSpan, ModuleId>[]>;
+
 export class ModuleChecks {
+  readonly #program: Program;
   readonly #modules: EntryTable<CheckerNote, ModuleId, void>;
   readonly #items: EntryTable<CheckerNote, Declaration, void, ModuleId>;
   readonly #clashes: EntryTable<CheckerNote, ModuleId, void>;
@@ -64,13 +74,10 @@ export class ModuleChecks {
   readonly #words: EntryTable<CheckerNote, ModuleId, void>;
   readonly #mockFits: EntryTable<CheckerNote, ModuleId, void>;
   readonly #copies: EntryTable<CheckerNote, ModuleId, void>;
-  readonly #diagnostics: EntryTable<
-    CheckerNote,
-    ModuleId,
-    readonly Diagnostic<AnchoredSpan, ModuleId>[]
-  >;
+  readonly #diagnostics: EntryTable<CheckerNote, ModuleId, ReachedDiagnostics>;
 
-  constructor(checker: CheckerContext, rules: ModuleRules) {
+  constructor(checker: CheckerContext & { readonly program: Program }, rules: ModuleRules) {
+    this.#program = checker.program;
     this.#modules = checker.entries.table({
       name: 'module checks',
       compute: (module) => {
@@ -131,27 +138,51 @@ export class ModuleChecks {
       name: 'module diagnostics',
       compute: (module) => {
         this.#modules.get(module);
-        return hints.diagnosticsIn(module, checker.entries.notesReached());
+        return reachedDiagnostics(checker, hints);
       },
     });
   }
 
   /**
-   * Every diagnostic of `module`, once it is checked whole, at text positions in the trees
-   * `treeOf` gives, its own and those of the modules its related locations stand in: entries keep
-   * anchored spans (syntax/tree/positions.ts), and they leave the checker here.
+   * Every diagnostic of `module`, once it is checked whole, at text positions in its tree and in
+   * those of the modules its related locations stand in: entries keep anchored spans
+   * (syntax/tree/positions.ts), and they leave the checker here.
    */
-  diagnosticsOf(
+  diagnosticsOf(module: ModuleId): readonly Diagnostic<Span, ModuleId>[] {
+    return this.#atTextPositions(module, this.#diagnostics.get(module).get(module) ?? []);
+  }
+
+  /**
+   * The diagnostics in `module` that checking each module of `from` whole reached, at text
+   * positions as `diagnosticsOf` gives them.
+   */
+  diagnosticsReachedIn(
     module: ModuleId,
-    treeOf: (module: ModuleId) => SegmentBases,
+    from: readonly ModuleId[],
   ): readonly Diagnostic<Span, ModuleId>[] {
-    return diagnosticsIn(module, treeOf, this.#diagnostics.get(module));
+    return this.#atTextPositions(
+      module,
+      from.flatMap((reacher) => this.#diagnostics.get(reacher).get(module) ?? []),
+    );
+  }
+
+  #atTextPositions(
+    module: ModuleId,
+    diagnostics: readonly Diagnostic<AnchoredSpan, ModuleId>[],
+  ): readonly Diagnostic<Span, ModuleId>[] {
+    return diagnosticsIn(module, (id) => programModule(this.#program, id).tree, diagnostics);
   }
 
   /** Checks the top-level item `item` of `module` whole, once. */
   checkItem(module: ModuleId, item: Declaration): void {
     this.#items.get(item, module);
   }
+}
+
+/** The diagnostics among the notes a module's check reached, by the module each stands in. */
+function reachedDiagnostics(checker: CheckerContext, hints: Hints): ReachedDiagnostics {
+  const reached = Map.groupBy(checker.entries.notesReached(), (note) => note.module);
+  return new Map([...reached].map(([at, notes]) => [at, hints.diagnosticsIn(at, notes)]));
 }
 
 /**

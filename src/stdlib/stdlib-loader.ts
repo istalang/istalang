@@ -27,14 +27,14 @@ import type { LocatedModule, ModuleLoader, ProgramOptions } from '../compiler/pr
 import { type LanguageModule, languageModules } from '../foundation/language/well-known/index.ts';
 import { stdScheme } from '../foundation/language/well-known/std-paths.ts';
 import { stdLiterals } from './std-literals.ts';
-import { stdModuleSources } from './std-sources.ts';
+import { type StdModuleName, stdModuleSources } from './std-sources.ts';
 
 /** Std module sources by name. */
 export type StdSources = Readonly<Record<string, string>>;
 
 /** The prelude, as a module for the program to load (§13.1). */
 export function preludeModule(): LocatedModule {
-  return roleModule(languageModules.prelude, stdModuleSources);
+  return stdModuleOf(languageModules.prelude, stdModuleSources);
 }
 
 /** The std modules a program is handed by role, as every app hands them (§3.1, §13.1). */
@@ -42,7 +42,7 @@ export function stdRoles(
   sources: StdSources = stdModuleSources,
 ): Readonly<Record<LanguageModule, LocatedModule>> {
   return Object.fromEntries(
-    Object.values(languageModules).map((role) => [role, roleModule(role, sources)]),
+    Object.values(languageModules).map((role) => [role, stdModuleOf(role, sources)]),
   ) as Record<LanguageModule, LocatedModule>;
 }
 
@@ -89,9 +89,9 @@ function importableSources(sources: StdSources): ReadonlyMap<string, string> {
   return texts;
 }
 
-/** The std module that plays a role, which bears the role's name: from `sources`, or shipped. */
-function roleModule(role: LanguageModule, sources: StdSources): LocatedModule {
-  return located(role, sources[role] ?? stdModuleSources[role]);
+/** The std module `name` (a role's module bears the role's name): from `sources`, or shipped. */
+export function stdModuleOf(name: StdModuleName, sources: StdSources): LocatedModule {
+  return located(name, sources[name] ?? stdModuleSources[name]);
 }
 
 /** The shipped source of the std module `id`; undefined for an id that names none. */
