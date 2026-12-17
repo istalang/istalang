@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-15
+last_updated: 2026-12-17
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -94,17 +94,22 @@ Everything above them is Istalang in the prelude:
   a waiting put's value sits in an `_Offer` its future alone holds, the queue reaching it weakly,
   so the value goes as the put settles or is let go of, a `select`'s loser included (spec §16, §15.4);
   one given up on (every case awaiting it lost) is passed over, and served where it stands once
-  awaited again (`_whenAwaited`). Reads at the head are one event and a take after them the next, so
-  a `select` the reads decide has cancelled a losing take before it is reached. `put`, `take` and
-  `read` carry `@Keeps` (below).
+  awaited again (`_whenAwaited`). A take is served only while something waiting on it may still
+  take its value (`_taken`: a resolver that may decide, or the run itself waiting on it, `_followed`), so a
+  take nothing waits on keeps its place, and one only a losing case waited on consumes nothing
+  (§15.4), whichever operation serves the slot meanwhile.
+  Reads at the head are one event and a take after them the next, so a `select` the reads decide
+  has cancelled a losing take before it is reached. `put`, `take` and `read` carry `@Keeps` (below).
 - **Instance ends** cross as a plain `(Array<R>, String, String)` ending; `Instance.result()` and
   `runtime._ended` are Istalang wrappers making the `Result`. No native builds an optional, a
   `Result` or an enum: natives speak primitives (decision 8; `stdlib/values/results.ts`).
 - **Outcome encoders.** An `Instance<T>` type entry carries `encoder`, the entry of `T`'s codec
   writing it, where one does (lowering's type table). An instance spawned as one calls it, in the
   instance, as its root returns (`rootInvocation`), so it ends `finished` with its outcome and that
-  outcome's JSON (`encoded`), or panics if encoding panics. `outcomeText` writes `encoded` as JSON
-  text, and a plain outcome's text where there is none.
+  outcome's JSON (`encoded`, plain JSON as a host reads it, so a snapshot persists it in JSON's own
+  levels, not the two a `Json` value takes for each), or panics if encoding panics or the outcome
+  is too deep to persist. `outcomeText` writes `encoded` as JSON text, and a plain outcome's text
+  where there is none.
 
 `@Keeps` stands on a std function with a body when its body calls code the lifetime analysis can't
 follow (closures held in a resolver; a slot's queue read back through weak references): callers read

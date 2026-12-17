@@ -3,7 +3,7 @@
 # panic for whoever waits on it.
 
 import * as runtime from '/std/runtime'
-import assert, assertEq, failing, Suite, Test, test from '/std/testing'
+import assert, assertEq, Suite, Test, test from '/std/testing'
 import * as time from '/std/time'
 
 struct Tree { children: Array<Tree> }
@@ -47,9 +47,6 @@ fn suite() -> Array<Test>: [
   test("a value nesting 256 levels is held across a commit", deepestHeld)
   test("a commit holding a value nesting deeper than 256 levels panics", tooDeepHeld)
   test("a panic at a commit holding a too-deep value is heard by the instance awaiting it", tooDeepHeldThenWaits)
-  failing(
-    "B800: an outcome nesting 256 levels is counted as 512"
-    test("an instance may end with a value nesting 256 levels", deepestOutcome)
-  )
+  test("an instance may end with a value nesting 256 levels", deepestOutcome)
   test("an instance ending with a value nesting deeper than 256 levels panics", tooDeepOutcome)
 ]

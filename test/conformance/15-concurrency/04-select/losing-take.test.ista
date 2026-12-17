@@ -1,0 +1,75 @@
+# A `select` takes at most one value, its winner's (§15.4): a take a losing case evaluated, even on a
+# full slot or an inbox holding a message, consumes nothing, so the value is still there for the next
+# take; nor does a put a later case's expression makes serve it, nor a `select` that doesn't wait.
+
+import Inbox from '/std/inbox'
+import assertEq, Suite, Test, test from '/std/testing'
+
+ista async fn loserInbox() -> (Int, Int):
+  const full = Slot.create<Int>()
+  await full.put(1)
+  const box = Inbox.create<Int>()
+  box.send(5)
+  const won = await select:
+    case full.read() as v: v
+    case box.receive() as m: m * 10
+  (won, await box.receive())
+
+ista async fn loserSlot() -> (Int, Int):
+  const first = Slot.create<Int>()
+  await first.put(1)
+  const second = Slot.create<Int>()
+  await second.put(2)
+  const won = await select:
+    case first.take() as v: v
+    case second.take() as v: v * 10
+  (won, await second.take())
+
+ista async fn zero(u: Unit) -> Int: 0
+
+ista async fn putWhileLaterCaseEvaluates() -> (Int, Int):
+  const ready = Slot.create<Int>()
+  await ready.put(1)
+  const box = Slot.create<Int>()
+  const won = await select:
+    case ready.read() as v: v
+    case box.take() as v: v * 10
+    case zero(await box.put(5)) as v: v * 100
+  const left = select:
+    case box.take() as v: v
+    else: -1
+  (won, left)
+
+ista async fn loserNotWaiting() -> (Int, Int):
+  const ready = Slot.create<Int>()
+  await ready.put(1)
+  const box = Slot.create<Int>()
+  await box.put(5)
+  const won = select:
+    case ready.read() as v: v
+    case box.take() as v: v * 10
+    else: -1
+  const left = select:
+    case box.take() as v: v
+    else: -1
+  (won, left)
+
+@Suite{"losing take"}
+fn suite() -> Array<Test>: [
+  test(
+    "a losing receive leaves the message in its inbox"
+    async fn(): assertEq(await loserInbox(), (1, 5))
+  )
+  test(
+    "a losing take leaves the value in its full slot"
+    async fn(): assertEq(await loserSlot(), (1, 2))
+  )
+  test(
+    "a put a later case makes leaves a losing take's slot full"
+    async fn(): assertEq(await putWhileLaterCaseEvaluates(), (1, 5))
+  )
+  test(
+    "a losing take of a select that doesn't wait leaves its slot full"
+    async fn(): assertEq(await loserNotWaiting(), (1, 5))
+  )
+]

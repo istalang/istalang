@@ -1,7 +1,11 @@
 ---
-description: debts kit-checker-gaps made or found, each paid before the task is done — read before closing the task or picking up a phase
+description: debts kit-checker-gaps made or found, each paid before the task is done — read before closing a phase or the task
+owner: tech-lead
 status: active
+applies_to: istalang
+last_verified: 2026-12-17
 last_updated: 2026-12-17
+tags: [debts, kit-checker-gaps]
 ---
 # Debts
 
@@ -10,3 +14,18 @@ last_updated: 2026-12-17
 - [ ] (p1c review, pre-existing, route to p2b) A lambda placeholder's `Never` result leaks into a settled type parameter: `fn lam<T>(a: T, b: T) -> T` with `lam(fn(x: Int): 1, fn x: "s")(1)` gives two 5001 "Expected fn(Int) -> Never"; with `-> Int` and no call it checks clean. Same on 23b29263d.
 - [ ] (p1b, found on main) The call rule judges every witness a generic call carries as called (`callsMadeWith`), so `fn loaderOf<P: Loads>() -> live async fn(Int) -> P: P.load` called as `loaderOf<Home>()` from unmarked code reports 5606 "calls live 'Home.load'", though `loaderOf` only names the witness as a value. Constructors are exempt since p1b (their defaults' calls are judged at the declaration); a general fix needs per-callee "calls vs names" data. Repro: p1b report.
 - [ ] (p1b) `x[k] = v` on a container its uses still decide (`let b = Bag{items: []}` with open type arguments) types the element by its `op_index` (`indexing.ts` `checkWrittenElement`), since `op_setIndex` is chosen only once the local settles (`writeElement`): for a user container with a marked `op_index`, the data rule still judges it there. Std `Array`/`Map` locals are unaffected (their accessors are unmarked).
+- [ ] (p1e) A take a mock's replacement gives back (a mocked `receive` returning an inbox's future,
+  `testing.FakeQueue`) counts as taken (`_taken`, through `_followed`) from the moment
+  `remote-calls.ts` follows it, not from when the caller's code awaits the follower, so such a
+  receive losing a `select` still consumes its message. The fix makes the follower a taker only
+  while the caller's own waiter on it may decide: the answer's standing must read the caller's
+  follower, across instances (an arrival), which the cross-instance follower protocol doesn't carry
+  yet.
+- [ ] (p1e review) B550's `handedTo` is a diagnostic string carried in runtime state: a string
+  constant emitted at every await site and persisted in every pending case resolution
+  (`_Decides.Case`), only to name an `onAwait` in a panic that rarely fires. Question for the lead:
+  keep it, or name the site through what the Definition already knows (a per-wait-site table
+  lowering writes), so snapshots and emitted code carry no message text.
+- [ ] (p1e, old) `checker/rules/flow/build/builder/flow-builder.ts` stands over the 400-line cap
+  (429 lines on main; p1e's `operations()` makes it 434): split along its capabilities (values and
+  temporaries, blocks and exits, views) before it grows again.

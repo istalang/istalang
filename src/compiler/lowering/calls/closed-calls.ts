@@ -81,6 +81,11 @@ export type ClosedCall =
   | ClosedFunctionCall
   | { readonly kind: 'dispatch'; readonly dispatch: Dispatch; readonly binding: Binding };
 
+/** The function `called` runs: its instance's declaration, or the required one a dispatch runs. */
+export function calledDeclaration(called: ClosedCall): FunctionDeclaration {
+  return called.kind === 'dispatch' ? called.dispatch.required : called.instance.declaration;
+}
+
 /**
  * The parameters of the function `called` runs, or of the required one a dispatch runs, of the
  * types they take in its instance.
@@ -89,15 +94,15 @@ export function calledParameters(
   { checker, tables }: Lowering,
   called: ClosedCall,
 ): readonly SignatureParameter[] {
-  const declaration =
-    called.kind === 'dispatch' ? called.dispatch.required : called.instance.declaration;
-  return tables.declared.parametersOf(declaration, substitutionOfCall(checker, called));
+  return tables.declared.parametersOf(
+    calledDeclaration(called),
+    substitutionOfCall(checker, called),
+  );
 }
 
 /** What `call` gives, of the type its function's result is in its instance, or its dispatch. */
 export function resultOfCall({ checker, tables }: Lowering, call: ClosedCall): Type {
-  const declaration = call.kind === 'dispatch' ? call.dispatch.required : call.instance.declaration;
-  return tables.declared.resultOf(declaration, substitutionOfCall(checker, call));
+  return tables.declared.resultOf(calledDeclaration(call), substitutionOfCall(checker, call));
 }
 
 /** How `call`'s function maps its type parameters: its instance's, or its dispatch's. */

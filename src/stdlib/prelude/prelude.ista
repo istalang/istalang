@@ -115,7 +115,9 @@ K fn _waitersMade<T, K in Persistence>(future: Future<T, K>) -> _Waiters<T, K>:
     _emptied(waiters)
     for resolver in resolvers: _cancel(resolver->resolution)
 
-  _wait(future, waiters, arrived, disposed)
+  K fn awaited(): _awaitedBy(waiters)
+
+  _wait(future, waiters, arrived, disposed, awaited)
   waiters
 
 # Lets go of what `waiters` held for its future, which settled or was disposed.
@@ -155,6 +157,16 @@ K fn _givenUp<T, K in Persistence>(future: Future<T, K>) -> Bool:
   const mayDecide = _pruned(waiters)
   waiters->lost and not mayDecide
 
+# Whether something waiting on `future` may still take what it gives: the run itself waiting on it
+# (`_followed`), or a resolver registered on it that may decide. A take
+# nothing waits on so yet, or only lost cases do, keeps its place in its slot, taking nothing (§15.1,
+# §15.4). It keeps nothing, as `_givenUp` doesn't.
+@Keeps{[:]}
+K fn _taken<T, K in Persistence>(future: Future<T, K>) -> Bool:
+  if _followed(future): return true
+  const found = _waitersOf(future)
+  found.length() == 1 and _pruned(found[0])
+
 # Has `run` run each time something comes to wait on `future`, while it is pending.
 @Keeps{["future": ["run"]]}
 K fn _whenAwaited<T, K in Persistence>(future: Future<T, K>, esc run: Fn<(), Unit, K>):
@@ -189,7 +201,7 @@ K fn _converted<T, U, K in Persistence>(future: Future<T, K>, esc convert: fn(T)
 
   K fn standing() -> _Standing:
     if following.deref() is Future<U, K> as waited:
-      if _givenUp(waited): Idle else: MayDecide
+      if _taken(waited): MayDecide else: Idle
     else: Withdrawn
 
   const registered = _registeredOn(
@@ -257,7 +269,7 @@ fn _cancellable(state: _ResolverState) -> Bool:
 # `Resolver.at` one decides; a callback; or a future following the one it is registered on, which
 # `standing` tells where it stands, reached weakly (`_converted`).
 enum _Decides<K in Persistence>:
-  Case(wait: WeakRef<_Wait<K>>, call: _Call)
+  Case(wait: WeakRef<_Wait<K>>, call: _Call, handedTo: String)
   At(done: _Resolution<K>)
   Callback
   Follows(standing: Fn<(), _Standing, K>)
@@ -273,7 +285,7 @@ K fn _standing<K in Persistence>(resolution: _Resolution<K>) -> _Standing:
   if resolution->state is Withdrawn: return Withdrawn
   if not (resolution->state is Pending): return Lost
   match resolution->decides:
-    case Case(_, _):
+    case Case(_, _, _):
       if _caseWait(resolution)?->decided is Undecided: MayDecide
       else: Lost
     case At(done): _standing(done)
@@ -283,7 +295,7 @@ K fn _standing<K in Persistence>(resolution: _Resolution<K>) -> _Standing:
 # The wait `resolution`, a case's, decides, while its waiter holds it; none for any other.
 K fn _caseWait<K in Persistence>(resolution: _Resolution<K>) -> _Wait<K>?:
   match resolution->decides:
-    case Case(weak, _): _waitOf(weak)
+    case Case(weak, _, _): _waitOf(weak)
     case _: none
 
 # Notes that `deciding`, what a resolver comes down to deciding (`_decidedBy`), is registered on
@@ -292,7 +304,7 @@ K fn _caseWait<K in Persistence>(resolution: _Resolution<K>) -> _Wait<K>?:
 K fn _registered<K in Persistence>(deciding: _Resolution<K>) -> _Call?:
   deciding->registered = true
   match deciding->decides:
-    case Case(_, call): call
+    case Case(_, call, _): call
     case _: none
 
 # What `resolution` comes down to deciding: itself, or what the resolver a `Resolver.at` one decides
@@ -371,17 +383,22 @@ K fn dispose<K in Persistence>(self: _Resolution<K>): ()
 # A resolver let go of (`dispose`): cancelled, or, a case's never registered while its wait hasn't
 # begun or still waits, a panic: nothing can decide the wait through it any more (§15.2).
 K fn _released<K in Persistence>(resolution: _Resolution<K>):
-  if resolution->state is Pending and not resolution->registered and _awaited(resolution):
+  if (
+    resolution->state is Pending
+    and not resolution->registered
+    and resolution->decides is Case(weak, _, handedTo)
+    and _stillWaiting(_waitOf(weak))
+  ):
     panic(
-      "A resolver was let go of unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn."
+      `${handedTo} dropped its resolver unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn.`
     )
   _cancel(resolution)
 
-# Whether `resolution` is a case's whose wait hasn't begun, its cases still being given their
+# Whether `wait`, while its waiter holds it, hasn't begun, its cases still being given their
 # resolvers, or still waits.
-K fn _awaited<K in Persistence>(resolution: _Resolution<K>) -> Bool:
-  if _caseWait(resolution) is _Wait as wait:
-    not wait->known or wait->decided is Undecided
+K fn _stillWaiting<K in Persistence>(wait: _Wait<K>?) -> Bool:
+  if wait is _Wait as waiting:
+    not waiting->known or waiting->decided is Undecided
   else: false
 
 # Cancels `resolution`, still pending or resolved to no effect, running its `onCancel` callbacks;
@@ -430,6 +447,7 @@ K fn _caseResolver<T, K in Persistence>(
   wait: _Wait<K>
   position: Int
   into: Shared<Array<T>>
+  handedTo: String
 ) -> Resolver<T, K>:
   const weak = WeakRef(wait)
   K fn decide(esc value: T) -> Bool:
@@ -442,7 +460,7 @@ K fn _caseResolver<T, K in Persistence>(
 
   new Resolver<T, K>{
     decide
-    resolution: _caseResolution(wait, position)
+    resolution: _caseResolution(wait, position, handedTo)
   }
 
 # Where a case's resolver puts its value (`_caseResolver`), empty until then: an array, never an
@@ -466,9 +484,13 @@ K fn _decide<K in Persistence>(wait: _Wait<K>, position: Int):
 
 # The state of the resolver of `wait`'s case at `position` (`_caseResolver`), which `wait` cancels
 # through a weak reference once another case decides it.
-K fn _caseResolution<K in Persistence>(wait: _Wait<K>, position: Int) -> _Resolution<K>:
+K fn _caseResolution<K in Persistence>(
+  wait: _Wait<K>
+  position: Int
+  handedTo: String
+) -> _Resolution<K>:
   const resolution = new _Resolution<K>:
-    decides: Case(WeakRef(wait), wait->call)
+    decides: Case(WeakRef(wait), wait->call, handedTo)
   const weak = WeakRef(resolution)
   K fn cancel(withdrawn: Bool):
     if weak.deref() is _Resolution as pending:
@@ -519,14 +541,21 @@ extern K fn _valueOf<T, K in Persistence>(future: Future<T, K>) -> T
 # What waits on `future`, pending, once something came to wait on it (`_wait`): none or one.
 extern K fn _waitersOf<T, K in Persistence>(future: Future<T, K>) -> Array<_Waiters<T, K>>
 
+# Whether the run itself waits on `future`, pending: a caller following what a function another
+# instance holds answers, or a context's call waiting on its invocation.
+extern K fn _followed<T, K in Persistence>(future: Future<T, K>) -> Bool
+
 # Has `future` keep `waiters` until it settles, calling `arrived` with its value then, or `disposed`
 # as it is disposed first, as code its disposal runs: what that lets go of is disposed at once (§16).
-@Keeps{["future": ["waiters", "arrived", "disposed"]]}
+# `awaited` is what the run calls as something of its own comes to wait on `future`, as a function
+# another instance holds is followed (`_whenAwaited`).
+@Keeps{["future": ["waiters", "arrived", "disposed", "awaited"]]}
 extern K fn _wait<T, K in Persistence>(
   future: Future<T, K>
   waiters: _Waiters<T, K>
   esc arrived: Fn<(esc T,), Unit, K>
   esc disposed: Fn<(), Unit, K>
+  esc awaited: Fn<(), Unit, K>
 )
 
 extern K fn _pendingFuture<T, K in Persistence>() -> Future<T, K>
@@ -609,11 +638,12 @@ extern fn Caller._read(text: String) -> Array<Caller>
 # `none` among them, fills it. Its waiting operations are one queue, longest waiter first, which
 # holds nothing (§16): it reaches each one's future, and a put's offer, weakly, so an operation its
 # holders let go of leaves the queue, as an inbox's retracted message does, and a put's value goes
-# with its future, which alone holds it while it waits. An operation that can complete when it is
-# called completes then, its future settled, and a full slot never has a read or take waiting that
-# it would serve, nor an empty one such a put, so completing at once never jumps a waiter. Its
-# operations declare what they keep: serving reads the queue's futures back through weak
-# references, which the analysis of lifetimes can't follow (§16).
+# with its future, which alone holds it while it waits. A put or read that can complete when it is
+# called completes then, its future settled, and a full slot never has a read waiting that it would
+# serve, nor an empty one such a put, so completing at once never jumps a waiter. A take waits until
+# it is awaited, even on a full slot, so a take a `select` evaluates but loses consumes nothing
+# (§15.4). Its operations declare what they keep: serving reads the queue's futures back through
+# weak references, which the analysis of lifetimes can't follow (§16).
 shared struct Slot<T>:
   contents: Array<T> = []
   waiting: Array<_SlotOperation<T>> = []
@@ -652,20 +682,17 @@ ista fn _keeping<T>(offer: _Offer<T>) -> Fn<(), Unit, Ista>:
   ista fn kept(): const retained = offer
   kept
 
-# Empties the slot once it is full, giving its value, which the slot no longer holds: its future is
-# settled through the queue's weak references, which the analysis of lifetimes can't follow.
+# Empties the slot once it is full and the take is awaited, giving its value, which the slot no
+# longer holds: its future is settled through the queue's weak references, which the analysis of
+# lifetimes can't follow. Taking only once awaited, never as it is called, is what lets a take that
+# loses a `select` consume nothing (§15.4): the case awaited first decides the wait before a later
+# case's take is served, which the slot then passes over as given up on.
 @Keeps{[:]}
 @Takes
 ista fn take<T>(self: Slot<T>) -> Future<T, Ista>:
   const future = _pendingFuture<T, Ista>()
-  if self->contents.length() == 1:
-    const value = clone(self->contents[0])
-    self->contents = []
-    _settle(future, value)
-    _serve(self)
-  else:
-    self->waiting.push(Take(WeakRef(future)))
-    _whenAwaited(future, _serving(self))
+  self->waiting.push(Take(WeakRef(future)))
+  _whenAwaited(future, _serving(self))
   future
 
 # Gives the slot's value once it is full, leaving it there.
@@ -690,11 +717,13 @@ ista fn _serve<T>(slot: Slot<T>):
   let serving = true
   while serving: serving = _servedOnce(slot)
 
-# Serves the next event of `slot`'s queue, if its head can be served: while it is full, the reads
-# at the head yield its value together, or else the take at the head empties it, so a `select` the
-# reads decide has cancelled a losing take before it is reached; while it is empty, the put at the
-# head fills it. An operation no longer held is dropped, one given up on, every case awaiting it
-# lost, passed over (§15.4).
+# Serves the next event of `slot`'s queue, if it can serve one: while it is full, the reads waiting
+# yield its value together, or else the first take something waits on to take (`_taken`) empties
+# it, so a `select` the reads decide has cancelled a losing take before it is reached; while it is
+# empty, the first waiting put fills it. What can't be served as the slot stands keeps its place:
+# puts while it is full, reads and takes while it is empty, a take nothing waits on to take. An
+# operation no longer held is dropped, one given up on, every case awaiting it lost, passed over
+# (§15.4).
 ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
   const waiting = clone(slot->waiting)
   const full = slot->contents.length() == 1
@@ -706,14 +735,18 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
       case Read(weak):
         if _waiting(weak) is Future<T, Ista> as future:
           if not full:
-            return _readersServed(slot, readers, [...kept, ...waiting[index..]])
+            kept.push(operation)
+            continue
           # Not pushed in place: a future pushed into a local it may reach would make the cycle §16
           # forbids, which the analysis can't rule out.
           readers = [...readers, future]
         elif weak._held(): kept.push(operation)
       case Take(weak):
         if _waiting(weak) is Future<T, Ista> as future:
-          if not full or readers.length() > 0:
+          if not full or not _taken(future):
+            kept.push(operation)
+            continue
+          if readers.length() > 0:
             return _readersServed(slot, readers, [...kept, ...waiting[index..]])
           const value = slot->contents[0]
           slot->contents = []
@@ -724,7 +757,8 @@ ista fn _servedOnce<T>(slot: Slot<T>) -> Bool:
       case Put(weak, offered):
         if _waiting(weak) is Future<Unit, Ista> as future:
           if full:
-            return _readersServed(slot, readers, [...kept, ...waiting[index..]])
+            kept.push(operation)
+            continue
           # A put still waiting keeps its offer.
           slot->contents = [offered._referent()->value]
           slot->waiting = [...kept, ...waiting[index + 1..]]

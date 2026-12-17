@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-14
-last_updated: 2026-12-16
+last_updated: 2026-12-17
 tags: [definition, ir, lowering, avro]
 ---
 
@@ -319,7 +319,7 @@ Instruction names are in `code`. A call is always to a function-table entry; for
 | `WeakRef`, `deref()`, `disposed()` (§16) | calls to prelude externs (`stdlib/prelude/weak-natives.ts`) |
 | `await try { … } catch fn(e): …` (§12, §16) | ordinary calls of the private `_attempts` module's `try`/`catch`; a future row's call keeps an `onExit` and a flag, so a try call disposed at its await calls the handler with `Cancelled` |
 | `sendRevertible`, `Revertible<T>` (§15.3) | library code: a `Revertible<T>` is a shared struct of its retraction, an `ista fn() -> Unit`, which its declared `dispose` calls; an inbox retracts through a weak reference to itself, a host queue by disposing the host's revertible send it holds (`Revertible.holding`), which tells its host |
-| `select`, `await select` (§15.4) | the case awaitables in source order, then a wait on them opened as an `await`'s is, a `_caseResolver` per case, then `_parking(wait)` and `park`, its landing a `switch` on the position decided; per case: the registers its expression created (`holds`), `bind` for `as`, and the target, where the case's `as` is a target its body declares; `otherwise` for the non-blocking form, which is `else`'s body. The `holds` are unnamed registers of the enclosing block, so the winner's last until it ends |
+| `select`, `await select` (§15.4) | the case awaitables in source order, then a wait on them opened as an `await`'s is, a `_caseResolver` per case, then `_parking(wait)` and `park`, its landing a `switch` on the position decided; per case: the registers its expression created (`holds`), `bind` for `as`, and the target, where the case's `as` is a target its body declares; `otherwise` for the non-blocking form, which is `else`'s body. The `holds` are unnamed registers of the enclosing block, so the winner's last until it ends, but what a case gives an async call, which is the call's: its statement lets go of it |
 | Prelude and standard-library functions: `push`, `at`, `get`, `length`, … (§19.3) | calls to their entries; runtime-backed ones are externs |
 | Versioning (§14) | an instance references its Definition's content hash for its whole life |
 | Disposable cycles (§16) | a compile error; a cycle reaching no disposable is left out of the next commit (Holders) |

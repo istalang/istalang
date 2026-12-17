@@ -53,6 +53,25 @@ describe('reading an instance back', () => {
     expect((await test.wake('p/1')).state).toMatchObject({ kind: 'finished' });
   });
 
+  it('reads back a finished instance whose codec writes an outcome nesting 256 levels', async () => {
+    const deepProgram = compiledEncoded(
+      programRunning(
+        'Int',
+        ['_ = spawn deepest()', '0'].join('\n'),
+        'struct Tree { children: Array<Tree> }',
+        'ista async fn deepest() -> Tree:',
+        '  let tree = Tree{children: []}',
+        '  for _ in 0..127: tree = Tree{children: [tree]}',
+        '  tree',
+      ),
+    );
+    const first = testRuntime();
+    await startToEnd(first, deepProgram, { instance: 'p' });
+    expect(first.store.readSnapshot('p/1')).toContain('"encoded"');
+    const second = testRuntime({ store: first.store, clock: first.clock });
+    expect((await second.wake('p/1')).state).toMatchObject({ kind: 'finished' });
+  });
+
   it('refuses a snapshot of a format version it does not know, saying so', async () => {
     const test = await readingBack((snapshot) =>
       written(snapshot).replace(versionAtEnd, '"version":99}'),

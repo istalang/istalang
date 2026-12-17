@@ -40,6 +40,7 @@ function futurePrimitives(run: Run) {
     settled: (given: Value) => futureOf(given).settled,
     valueOf: (given: Value) => futureOf(given).value,
     waitersOf: (given: Value) => futureOf(given).waiting?.waiters,
+    followed: (given: Value) => futureOf(given).listeners.length > 0,
     wait: (given: Value, waiting: Waiting) => {
       for (const value of waitingValues(waiting)) {
         run.lifetimes.hold(value);

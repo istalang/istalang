@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-15
+last_updated: 2026-12-17
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
 ---
 
@@ -43,8 +43,9 @@ How the run works: docs/arch/runtime.md.
 - turn a JavaScript stack into the program's trace → `Traces`, `traceText`; where an instruction stands, as a trace's frame or `module:line:column` → `tracedFrameOf`, `instructionLocation` (`src/runtime/run/compiled/traces.ts`); what tracing reads of a resident's program → `tracedOf` (`src/runtime/host/instances/waiting.ts`)
 - convert V8 limit `RangeError`s to `Panic`, in any runtime → `panicOf` (`src/runtime/natives/panic.ts`)
 - bind a program to the runtime's natives with a host's externs beside them → `withHost` (`src/runtime/host/boundary/host-natives.ts`)
-- the start of a function by key, its arguments from JSON, refusing an outcome JSON can't hold → `startOf`, `jsonIn`, `checkJsonOut` (`src/runtime/host/entries/starts.ts`)
+- the start of a function by key, its arguments from JSON, refusing an outcome JSON can't hold → `startOf`, `jsonIn`, `jsonOut` (`src/runtime/host/entries/starts.ts`)
 - the entry encoding a spawned instance's outcome, from its `Instance<T>` type entry → `outcomeEncoderOf` (`src/definition/tables/type-facts.ts`)
+- an outcome its codec wrote as `Json`, as a host reads it and a snapshot keeps it (plain JSON; one JSON can't hold panics) → `outcomeJson` (`src/runtime/host/instances/answering.ts`); why a value can't persist, too deep (§14) → `tooDeepToPersist` (`src/definition/values/depth.ts`)
 - create a host runtime: deploy a Definition or a built module, retry, terminate, inspect → `createRuntime`, `Runtime` (`src/runtime/host/index.ts`); start a deployed program as a live run, read an outcome's JSON text → `DeployedProgram`, `deployed` (`src/runtime/host/entries/programs.ts`); activate one context, with a host's call into it → `activate`, `ActivationOptions`, `Activation` (`src/runtime/host/entries/activation.ts`); make the world of one host call, its externs bound → `Hosting` (`src/runtime/host/entries/hosting.ts`); catch a host refusal → `Refusal` (`src/runtime/refusal.ts`)
 - read where an instance stands from its last commit, running nothing → `committedInspection`, `inspectionOf` (`src/runtime/host/entries/standing.ts`); a program's identity, its run tables' hash, a Definition's or a built module's → `keyedTablesOf` (`src/definition/tables/run-tables.ts`)
 - run a program's live code to its end with a store of its own → `startLive` (`src/runtime/program.ts`), its code a built module's or compiled in process → `compiledInProcess` (`src/runtime/run/compiled/in-process.ts`); as a built module does → `program` (`src/live/program.ts`); write a built module, debug or release → `builtModule`, `releaseModule` (`src/codegen/build/built-module.ts`)

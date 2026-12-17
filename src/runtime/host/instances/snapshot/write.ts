@@ -15,7 +15,7 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { handleTo } from '../../../../definition/values/builders.ts';
-import { depthOf, maximumDepth } from '../../../../definition/values/depth.ts';
+import { tooDeepToPersist } from '../../../../definition/values/depth.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
 import {
   type CompositeValue,
@@ -149,11 +149,9 @@ function sharingWriter({
     return id;
   };
   return (value) => {
-    const depth = depthOf(value);
-    if (depth > maximumDepth) {
-      throw new Unpersistable(
-        `A value nests ${depth} levels deep, deeper than the ${maximumDepth} an instance can persist.`,
-      );
+    const refused = tooDeepToPersist(value);
+    if (refused !== undefined) {
+      throw new Unpersistable(refused);
     }
     return writtenOf(value);
   };
@@ -235,7 +233,7 @@ function statusOf(status: PersistedStatus, persisted: Naming['persisted']): Pers
   return {
     kind: 'finished',
     outcome: persisted(outcome),
-    ...(encoded === undefined ? {} : { encoded: persisted(encoded) }),
+    ...(encoded === undefined ? {} : { encoded }),
   };
 }
 
@@ -302,6 +300,7 @@ function futureOf(future: Future, persisted: Naming['persisted']): PersistedObje
             waiters: persisted(waiting.waiters),
             arrived: persisted(waiting.arrived),
             disposed: persisted(waiting.disposed),
+            awaited: persisted(waiting.awaited),
           },
         }),
   };

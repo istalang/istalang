@@ -23,7 +23,7 @@ export type InstanceState =
       readonly until: bigint | undefined;
       readonly watching: readonly string[];
     }
-  | { readonly kind: 'finished'; readonly outcome: Value; readonly encoded?: Value | undefined }
+  | { readonly kind: 'finished'; readonly outcome: Value; readonly encoded?: unknown }
   | { readonly kind: 'panicked'; readonly message: string; readonly trace: string }
   | { readonly kind: 'terminated'; readonly message: string; readonly trace: string };
 
