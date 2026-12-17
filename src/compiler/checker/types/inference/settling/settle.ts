@@ -142,52 +142,67 @@ export function settleAll(
   settling: Settling,
 ): Settlements {
   const guides = aggregateGuides(parameters, view);
-  const settled = new Map<OpenKey, Type>();
   const inSystem = new Set(parameters);
-  const mentionsOthers = (type: Type) => mentionsAnyOf(type, inSystem);
-  for (const parameter of parameters) {
-    const type = given.get(parameter);
-    if (type !== undefined && !mentionsOthers(type)) {
-      settled.set(parameter, type);
-    }
-  }
-  // What later variables' bounds read: the settled ones, and the error type for one that couldn't
-  // be, so no variable is left in what another settles to; it stays out of `settled`, and so does
-  // one whose type holds that error type, read through it (rule 6).
-  const closing = new Map(settled);
-  const unsettled = new Set<OpenKey>();
+  const closing = new Closing(
+    parameters.flatMap((parameter) => {
+      const type = given.get(parameter);
+      return type === undefined || mentionsAnyOf(type, inSystem)
+        ? []
+        : [[parameter, type] as const];
+    }),
+  );
   const upperChoices = new Map<OpenKey, UpperChoice>();
   // In order, so ties go to the first.
-  const pending = new Set(parameters.filter((parameter) => !settled.has(parameter)));
+  const pending = new Set(parameters.filter((parameter) => !closing.settled.has(parameter)));
   for (let parameter = nextToSettle(pending, view, given); parameter !== undefined; ) {
     pending.delete(parameter);
     const taken = given.get(parameter);
+    const read = closing.substitution;
     const settlement =
       taken === undefined
-        ? settleOne(parameter, closing, view, { ...settling, numericGuide: guides.get(parameter) })
-        : { type: substitute(taken, closing, view.rules) };
-    const type = settlement?.type;
+        ? settleOne(parameter, read, view, { ...settling, numericGuide: guides.get(parameter) })
+        : { type: substitute(taken, read, view.rules) };
     if (settlement?.upperChoice !== undefined) {
       upperChoices.set(parameter, settlement.upperChoice);
     }
-    const readsUnsettled =
-      type !== undefined &&
-      mentionsError(type) &&
-      readsOf(parameter, view, taken).some((other) => unsettled.has(other));
-    if (type === undefined || readsUnsettled) {
-      // A call's parameter its call reports as not inferred; an expression's placeholder nothing
-      // reports, so what reads it can't be inferred either.
-      if (isPlaceholderKey(parameter)) {
-        unsettled.add(parameter);
-      }
-      closing.set(parameter, errorType);
-    } else {
-      closing.set(parameter, type);
-      settled.set(parameter, type);
-    }
+    const closed = parameter;
+    closing.close(closed, settlement?.type, () => readsOf(closed, view, taken));
     parameter = nextToSettle(pending, view, given);
   }
-  return { settled, upperChoices };
+  return { settled: closing.settled, upperChoices };
+}
+
+/**
+ * What later variables' bounds read as settling goes (`settleAll`): the settled ones, and the error
+ * type for one that couldn't be, so no variable is left in what another settles to; it stays out of
+ * `settled`, and so does one whose type holds that error type, read through an expression's
+ * placeholder that couldn't be (rule 6). A call's parameter that couldn't be is reported by its
+ * call; an expression's placeholder nothing reports, so what reads it can't be inferred either.
+ */
+class Closing {
+  readonly settled: Map<OpenKey, Type>;
+  readonly substitution: Map<OpenKey, Type>;
+  readonly #unsettled = new Set<OpenKey>();
+
+  constructor(settled: Iterable<readonly [OpenKey, Type]>) {
+    this.settled = new Map(settled);
+    this.substitution = new Map(this.settled);
+  }
+
+  /** Closes `parameter` as settling it gave `type`, reading the variables `reads` gives. */
+  close(parameter: OpenKey, type: Type | undefined, reads: () => readonly OpenKey[]): void {
+    const readsUnsettled = (found: Type) =>
+      mentionsError(found) && reads().some((other) => this.#unsettled.has(other));
+    if (type !== undefined && !readsUnsettled(type)) {
+      this.substitution.set(parameter, type);
+      this.settled.set(parameter, type);
+      return;
+    }
+    if (isPlaceholderKey(parameter)) {
+      this.#unsettled.add(parameter);
+    }
+    this.substitution.set(parameter, errorType);
+  }
 }
 
 /**
