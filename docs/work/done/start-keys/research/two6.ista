@@ -1,0 +1,10 @@
+import * as json, Encodable from '/std/json'
+struct A { a: Int }
+struct B { b: Int }
+trait Loads:
+  fn Self.load(x: Int) -> Self
+fn A.load(x: Int) -> A: A{a: x}
+fn B.load(x: Int) -> B: B{b: x}
+fn page<V: Loads & Encodable>(x: Int) -> json.Json: json.encode(V.load(x))
+const a = page<A>
+const b = page<B>

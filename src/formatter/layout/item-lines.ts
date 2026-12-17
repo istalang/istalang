@@ -13,6 +13,14 @@ import type { Printer } from '../printer.ts';
 
 const { group, hardline, hardlineWithoutBreakParent, ifBreak } = builders;
 
+/** How `itemLines` prints its first item and breaks between two. */
+interface ItemLayout {
+  /** The first item, printed already. */
+  readonly first?: builders.Doc;
+  /** The line break between two items: a hard line, or one that breaks no group around. */
+  readonly newline?: builders.Doc;
+}
+
 /**
  * Items one per line, with one blank line where the source had one or more between them, and
  * after a declaration with a body or members printed on several lines (`spacedDeclaration`).
@@ -20,15 +28,15 @@ const { group, hardline, hardlineWithoutBreakParent, ifBreak } = builders;
 export function itemLines(
   printer: Printer,
   items: readonly SyntaxNode[],
-  first?: builders.Doc,
+  { first, newline = hardline }: ItemLayout = {},
 ): builders.Doc {
   return items.map((item, index) => {
     const previous = items[index - 1];
     if (previous === undefined) {
       return first ?? printer.print(item);
     }
-    const blank = blankBetween(printer, previous, item) ? hardline : blankAfter(previous);
-    return [hardline, blank, printer.print(item)];
+    const blank = blankBetween(printer, previous, item) ? newline : blankAfter(previous);
+    return [newline, blank, printer.print(item)];
   });
 }
 

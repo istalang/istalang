@@ -300,7 +300,7 @@ function notFunctionReport(node: Call, callee: Expression, calleeType: Type) {
 
 /** The slots a function value's type takes its arguments in: by position, unnamed, its pack last. */
 function valueSlotsOf({ parameters, pack }: FunctionType) {
-  const unnamed = { name: undefined, isReceiver: false, hasDefault: false };
+  const unnamed = { name: undefined, isReceiver: false, hasDefault: false, namedOnly: false };
   const fixed = parameters.map((slot) => ({ ...slot, ...unnamed, rest: undefined }));
   const packed =
     pack === undefined ? [] : [{ type: pack, passing: plainValue, ...unnamed, rest: packRestSlot }];

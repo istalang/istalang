@@ -19,6 +19,7 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
@@ -26,6 +27,7 @@ import {
   takesArgumentsInOrder,
 } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { isCallerParameter } from '../../../../syntax/declarations/functions.ts';
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import {
   parameterSite,
@@ -34,13 +36,14 @@ import {
   writtenByReference,
 } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { lastName } from '../../../../syntax/tree/node.ts';
+import { type Invalid, lastName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
+import { optionalOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { bodyValueOf } from '../../../types/type/functions/function-qualifiers.ts';
 import {
@@ -79,13 +82,15 @@ export function declaredParameters(
   let afterDefault = false;
   const inOrder = takesArgumentsInOrder(declaration);
   const parameters = declaration.parameters.filter((node) => node.kind === 'Parameter');
-  const declaredTypes = parameters.map((node) =>
+  // Its `__caller` follows the written ones, which alone decide what is last.
+  const taken = declaration.caller === undefined ? parameters : [...parameters, declaration.caller];
+  const declaredTypes = taken.map((node) =>
     writtenTypeOf(checker, module, node, (written) => checker.resolveType(module, written)),
   );
   const callback = callbackLast(declaration, parameters, declaredTypes);
   // Only a callback may follow an array's rest, which is then last but for it (§6.1).
   const restAt = parameters.length - (callback === undefined ? 1 : 2);
-  return parameters.flatMap((node, index) => {
+  return taken.flatMap((node, index) => {
     const site = {
       checker,
       module,
@@ -184,7 +189,7 @@ export function writtenParameters(
   declaration: FunctionDeclaration,
 ): readonly SignatureParameter[] {
   const resolve = (written: TypeNode) => checker.resolveType(module, written);
-  return declaration.parameters.flatMap((node) => {
+  return takenParametersOf(declaration).flatMap((node) => {
     if (node.kind === 'Invalid') {
       return [];
     }
@@ -203,6 +208,11 @@ export function writtenTypeOf(
   node: Parameter,
   resolve: (written: TypeNode) => Type,
 ): Type | undefined {
+  if (isCallerParameter(node)) {
+    // The parser's `__caller` writes no type, which the prelude's `Caller` gives whatever the
+    // module names so (parser/grammar/declarations/implicit-callers.ts).
+    return optionalOf(checker.wellKnownType(wellKnown.caller) ?? errorType, checker.typeRules);
+  }
   return resolvedOrCut(node, node.type ?? namedByPattern(checker, module, node), resolve);
 }
 
@@ -383,4 +393,15 @@ export function declaredBodyResult(
     return undefined;
   }
   return bodyValueOf(checker, declaration.qualifiers, resolve(declaration.returnType));
+}
+
+/**
+ * Every parameter a call of `declaration` fills, in order: the written ones, then its `__caller`
+ * where it takes one.
+ */
+export function takenParametersOf(
+  declaration: Pick<FunctionDeclaration, 'parameters' | 'caller'>,
+): readonly (Parameter | Invalid)[] {
+  const { parameters, caller } = declaration;
+  return caller === undefined ? parameters : [...parameters, caller];
 }

@@ -28,6 +28,7 @@ import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import type { CheckedBody } from './surface/body/checked-body.ts';
+import type { CallerKeyQueries } from './surface/caller-keys.ts';
 import type { FunctionCall, Witness } from './surface/calls/resolved-call.ts';
 import type { StartInstance, StartName } from './surface/calls/start-names.ts';
 import type { AnnotationQueries } from './surface/declared/checked-annotation.ts';
@@ -180,8 +181,16 @@ export interface Checker {
     module: LanguageModule,
     name: string,
   ) => readonly FunctionDeclaration[];
-  /** The functions of `name` `module` declares at its top level, private ones included (§13.1). */
+  /**
+   * The functions of `name` `module` itself declares at its top level, private ones included
+   * (§13.1), in source order; never the prelude's or an import's.
+   */
   readonly topLevelFunctions: (module: ModuleId, name: string) => readonly FunctionDeclaration[];
+  /**
+   * The overload set `declaration` is among in its own module, in source order: the top-level
+   * functions of its name, or a static's statics of its name on its type (§6.2, §6.3).
+   */
+  readonly overloadsOf: (declaration: FunctionDeclaration) => readonly FunctionDeclaration[];
   /**
    * A well-known type, such as `Future`, with its type arguments; undefined when the program
    * lacks its module.
@@ -195,6 +204,8 @@ export interface Checker {
    * codecs' forms.
    */
   readonly json: JsonFormQueries;
+  /** The keys of callers, which a callee's `__caller` takes (§6.1). */
+  readonly callers: CallerKeyQueries;
   /** Annotations, each checked once where its item stands (§5.5; rules/annotations/). */
   readonly annotations: AnnotationQueries;
   /**

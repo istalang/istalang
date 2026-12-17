@@ -1,6 +1,6 @@
 /**
  * The naming rules (foundation/language/names/naming.ts) as the binder reports them: a declared
- * name breaking its convention, or taking a built-in type's name; and a name that resolves to
+ * name breaking its convention, taking a built-in type's name or a reserved one; and a name that resolves to
  * nothing: with the reason its scopes noted for missing it (module/scope.ts `Miss`), or as declared
  * nowhere, which, spelled as a primitive was before type names were all PascalCase (`int`), is told
  * the one it became.
@@ -11,8 +11,10 @@ import {
   type Convention,
   followsConvention,
   isBuiltInTypeName,
+  isReservedName,
 } from '../../../foundation/language/names/naming.ts';
 import { primitiveOnceSpelled } from '../../../foundation/language/primitives.ts';
+import { callerParameter } from '../../../foundation/language/well-known/index.ts';
 import { type Identifier, isMissingName } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
@@ -23,6 +25,9 @@ export function namingViolation(
   name: Identifier,
   convention: Convention,
 ): Diagnostic<AnchoredSpan> | undefined {
+  if (isReservedName(name.text)) {
+    return binderDiagnostics.reservedName(name.span, name.text);
+  }
   if (convention === 'type' && isBuiltInTypeName(name.text)) {
     return binderDiagnostics.builtInTypeName(name.span, name.text);
   }
@@ -47,6 +52,10 @@ export function unresolvedName(
   isAssigned: boolean,
   miss: Miss | undefined,
 ): Diagnostic<AnchoredSpan> {
+  // Only a named function declares `__caller` (§6.1), whatever a scope missed.
+  if (name.text === callerParameter) {
+    return binderDiagnostics.callerOutsideFunction(name.span, name.text);
+  }
   if (miss !== undefined) {
     return missDiagnostics[miss](name.span, name.text);
   }

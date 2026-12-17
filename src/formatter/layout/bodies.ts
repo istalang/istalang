@@ -6,9 +6,13 @@
  * (compact.ts), which the caller's group decides, unless the item opens a body of its own outside
  * brackets: an `else` after it would then belong to it (spec §10.1, "Continuing a construct"). A
  * collection literal keeps its opening bracket on the header's line when it breaks; a struct
- * literal never does, moving to the next line whole. A body with a docstring is always indented, the docstring first. A braced block
- * never moves off the header's line, since breaking before its `{` only adds a level of
- * indentation around the braces; unless a comment or annotation stands before its `{`.
+ * literal never does, moving to the next line whole. A body with a docstring is always indented, the
+ * docstring first.
+ *
+ * A braced block stands on its header's line only while it fits there (compact.ts,
+ * `bracedOrIndented`): a body on lines of its own needs no braces (§10.1), so a broken one drops
+ * them and its items become the body. A comment or annotation before its `{` ends its own line, and
+ * one after its `}` the brace's, so either keeps the braces as written.
  *
  * Annotations written before an item stand on lines of their own above it; those written after it
  * stay on its line (§5.5).
@@ -16,15 +20,19 @@
 
 import { builders } from 'prettier/doc';
 import type { Docstring } from '../../compiler/syntax/declarations/index.ts';
+import type { BlockExpression } from '../../compiler/syntax/expressions/index.ts';
 import type { Annotatable, Annotation } from '../../compiler/syntax/items.ts';
 import type { Block } from '../../compiler/syntax/statements/index.ts';
 import { rawStringDelimiter } from '../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../compiler/syntax/tree/positions.ts';
 import { extentIn, fieldChildrenOf } from '../../compiler/syntax/tree/traversal.ts';
+import { lineEndAt } from '../../foundation/text/line-map.ts';
+import { huggedValue } from '../expressions/collections.ts';
 import type { Printer } from '../printer.ts';
 import { standingIn } from './brackets.ts';
-import { blankBetween, hasComments, itemLines } from './item-lines.ts';
+import { bracedOrIndented } from './compact.ts';
+import { blankBetween, itemLines } from './item-lines.ts';
 import { hugging, parenthesized } from './lists.ts';
 
 const { hardline, ifBreak, indent, line } = builders;
@@ -58,16 +66,62 @@ export function opensBody(node: SyntaxNode): boolean {
 }
 
 /**
- * Whether `statement`, `block`'s one item, is a braced block whose `{` is the first thing the body
+ * The braced block `statement`, `block`'s one item, is, when its `{` is the first thing the body
  * prints. A comment or annotation before the brace ends its own line, so the body is indented then.
  */
-function startsWithBrace(printer: Printer, block: Block, statement: SyntaxNode): boolean {
+function bracedItem(
+  printer: Printer,
+  block: Block,
+  statement: SyntaxNode,
+): BlockExpression | undefined {
   if (statement.kind !== 'ExpressionStatement' || statement.expression.kind !== 'BlockExpression') {
-    return false;
+    return undefined;
   }
-  const brace = extentIn(printer.tree, statement.expression).start;
-  return [block, statement, statement.expression].every(
-    (node) => printer.extentOf(node).start === brace,
+  const braced = statement.expression;
+  const brace = extentIn(printer.tree, braced).start;
+  const first = [block, statement, braced].every((node) => printer.extentOf(node).start === brace);
+  return first ? braced : undefined;
+}
+
+/**
+ * `braced`, `statement`'s block, printed as `contents`: on the header's line where it fits, else
+ * its items as the body, braces dropped. One item, or one opening a body, never stands in braces on
+ * one line (§10.1), so those always drop them.
+ */
+function bracedBody(
+  printer: Printer,
+  statement: SyntaxNode,
+  braced: BlockExpression,
+  contents: builders.Doc,
+): builders.Doc {
+  const inner = braced.block;
+  if (keepsBraces(printer, statement, braced)) {
+    return [' ', contents];
+  }
+  if (inner.statements.length === 1 || inner.statements.some(opensBody)) {
+    return body(printer, inner);
+  }
+  return bracedOrIndented({
+    before: '',
+    braced: [' ', contents],
+    header: printer.dangling(inner),
+    rows: (newline) =>
+      printer.withComments(inner, itemLines(printer, inner.statements, { newline })),
+  });
+}
+
+/**
+ * Whether `braced` keeps its braces however it breaks: holding no item, which a body can't be; with
+ * comments or an annotation placed on it, which print around its braces; or with a comment after
+ * its `}`, which ends the brace's line and no other.
+ */
+function keepsBraces(printer: Printer, statement: SyntaxNode, braced: BlockExpression): boolean {
+  const { text } = printer.tree.source;
+  const brace = extentIn(printer.tree, braced).end;
+  return (
+    braced.block.statements.length === 0 ||
+    [statement, braced].some((node) => printer.extentOf(node).end > brace) ||
+    printer.commentsIn({ start: brace, end: lineEndAt(text, brace) }).length > 0
   );
 }
 
@@ -85,30 +139,14 @@ export function body(
   if (only === undefined || rest.length > 0 || opensBody(only)) {
     return [header, indent([hardline, contents])];
   }
-  if (startsWithBrace(printer, block, only)) {
-    return [header, ' ', contents];
+  const braced = bracedItem(printer, block, only);
+  if (braced !== undefined) {
+    return [header, bracedBody(printer, only, braced, contents)];
   }
   const indented = indent([line, contents]);
-  return hugsItsBrackets(printer, only)
-    ? [header, hugging([' ', contents, ''], indented)]
-    : [header, indented];
-}
-
-/** Kinds of a body's one item that keep their opening bracket on the header's line. */
-const huggedKinds: ReadonlySet<SyntaxNode['kind']> = new Set([
-  'ArrayLiteral',
-  'MapLiteral',
-  'Comprehension',
-  'FieldComprehension',
-]);
-
-function hugsItsBrackets(printer: Printer, statement: SyntaxNode): boolean {
-  return (
-    statement.kind === 'ExpressionStatement' &&
-    huggedKinds.has(statement.expression.kind) &&
-    !hasComments(printer, statement) &&
-    !hasComments(printer, statement.expression)
-  );
+  return huggedValue(printer, only) === undefined
+    ? [header, indented]
+    : [header, hugging([' ', contents, ''], indented)];
 }
 
 /** An indented body of `items`, `doc` first, after a header's `:` the caller prints. */
@@ -145,7 +183,7 @@ export function functionBody(
       return body(
         printer,
         block,
-        printer.withComments(block, itemLines(printer, block.statements, guarded)),
+        printer.withComments(block, itemLines(printer, block.statements, { first: guarded })),
       );
     }
     return body(printer, block);

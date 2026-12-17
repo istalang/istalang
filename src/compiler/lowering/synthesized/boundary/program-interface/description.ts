@@ -31,6 +31,7 @@ import {
 import { lambdaRunBy } from '../../../../checker/surface/declared/constant-form.ts';
 import { isHostExtern } from '../../../../checker/surface/declared/host-externs.ts';
 import type { JsonDirection } from '../../../../checker/surface/declared/json-form.ts';
+import { namesDeclaration, qualifiedNameOf } from '../../../../checker/surface/qualified-names.ts';
 import { awaitedOf } from '../../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -45,7 +46,6 @@ import { type AnchoredSpan, spanIn } from '../../../../syntax/tree/positions.ts'
 import type { Lowering } from '../../../context.ts';
 import { type StartTarget, startDeclarationOf } from '../../../tables/entries.ts';
 import { keyOf, keyType } from '../../../tables/keys/extern-keys.ts';
-import { namesDeclaration, qualifiedNameOf } from '../../../tables/keys/names.ts';
 import { type Startable, startableOf } from '../starts.ts';
 import { type ExportedJson, type ExportProblem, exportedValue } from './constant-export.ts';
 import { type JsonSchema, JsonSchemas } from './json-schemas.ts';
@@ -114,7 +114,7 @@ export interface DescribedInterface {
     | FunctionDeclaration
     | ExternConstantDeclaration
     | undefined;
-  readonly starts: readonly Omit<InterfaceStart, 'calls'>[];
+  readonly starts: readonly InterfaceStart[];
   readonly externs: readonly DescribedExtern[];
   readonly constants: readonly ExportedConstant<DescribedValue, TypedJson>[];
   readonly types: ProgramInterface['types'];
@@ -247,11 +247,7 @@ function describedBy(typed: Typed): (walked: WalkedValue) => DescribedValue {
   return ({ type, json }) => ({ ...typed(type, 'write'), json });
 }
 
-function describedStart(
-  lowering: Lowering,
-  startable: Startable,
-  typed: Typed,
-): Omit<InterfaceStart, 'calls'> {
+function describedStart(lowering: Lowering, startable: Startable, typed: Typed): InterfaceStart {
   const declaration = startDeclarationOf(startable.target);
   const names = parameterNamesOf(lowering, declaration);
   return {

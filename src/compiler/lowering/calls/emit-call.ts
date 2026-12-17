@@ -21,20 +21,24 @@
 
 import type { Argument, Callee } from '../../../definition/instructions/calls.ts';
 import type { PrimitiveOp } from '../../../definition/instructions/primitive-ops.ts';
+import { spellingDigest } from '../../../definition/keys/digests.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
+import { externValue } from '../../../definition/values/builders.ts';
+import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
 import type { RestItem } from '../../checker/surface/calls/call-bindings.ts';
 import { ownsParameter } from '../../checker/surface/declared/owned-parameters.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
+import { isCallerParameter } from '../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { handedArgument } from '../functions/owned-parameters.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
-import { buildConstructed } from '../values/variant-values.ts';
+import { buildConstructed, memberConstant } from '../values/variant-values.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
 import { packElements, packElementsOf } from './packs.ts';
 
@@ -80,6 +84,11 @@ export interface FunctionCallToEmit {
   readonly call: ClosedCall;
   /** Numbered as the call's binding numbers them: a method's receiver first, then as written. */
   readonly arguments: readonly (Register | Argument)[];
+  /**
+   * The key, spelled, of the function the call is written in, which a callee's `__caller` takes
+   * where the call leaves it out (§6.1), asked only then; none for a call no keyed function writes.
+   */
+  readonly caller?: (() => string | undefined) | undefined;
 }
 
 /**
@@ -93,9 +102,22 @@ export function emitFunctionCall(
   toEmit: FunctionCallToEmit,
   narrowed?: Type,
 ): Register {
+  const made: Register[] = [];
+  const parameters = boundParameters(context, toEmit, made);
+  const given = emitBoundCall(context, toEmit, parameters, narrowed);
+  context.code.letGo(made, toEmit.span);
+  return given;
+}
+
+/** Writes `toEmit` passing `parameters`, its parameters bound (`emitFunctionCall`). */
+function emitBoundCall(
+  context: CodeContext,
+  toEmit: FunctionCallToEmit,
+  parameters: (Register | Argument)[],
+  narrowed: Type | undefined,
+): Register {
   const { span, call } = toEmit;
   const result = context.tables.types.reference(narrowed ?? resultOfCall(context, call));
-  const parameters = boundParameters(context, toEmit);
   if (call.kind === 'dispatch') {
     const callee = context.tables.index({ kind: 'dispatch', dispatch: call.dispatch });
     return emitCall(context, { span, callee, arguments: parameters }, result);
@@ -172,11 +194,13 @@ function isOmitted(parameter: Register | Argument): boolean {
 
 /**
  * The parameters `toEmit` passes its function, in their order, as its binding says: an argument,
- * a rest parameter's array or a pack's elements, or a default, left out.
+ * a rest parameter's array or a pack's elements, or a default, left out but for `__caller`, whose
+ * value it makes, put in `made` to let go of once called.
  */
 function boundParameters(
   context: CodeContext,
   toEmit: FunctionCallToEmit,
+  made: Register[],
 ): (Register | Argument)[] {
   const { span, call } = toEmit;
   const parameters: (Register | Argument)[] = [];
@@ -201,7 +225,7 @@ function boundParameters(
         if (call.kind === 'dispatch') {
           unreachable('A required function has no defaults; checking refuses them.');
         }
-        parameters.push(omitted);
+        parameters.push(defaultParameter(context, toEmit, declaredParameters[parameter], made));
         break;
       default: {
         const unhandled: never = source;
@@ -210,6 +234,34 @@ function boundParameters(
     }
   }
   return parameters;
+}
+
+/**
+ * What a call passes a parameter it leaves to its default: its caller's key for `__caller`, where
+ * the call knows it (§6.1), the constant of the parameter's `Caller?` holding it, put in `made`;
+ * else nothing, for the callee to compute.
+ */
+function defaultParameter(
+  context: CodeContext,
+  { span, caller }: FunctionCallToEmit,
+  declared: SignatureParameter | undefined,
+  made: Register[],
+): Register | Argument {
+  const key = declared !== undefined && isCallerParameter(declared.node) ? caller?.() : undefined;
+  if (key === undefined || declared === undefined) {
+    return omitted;
+  }
+  const { tables } = context;
+  const member = context.checker.wellKnownType(wellKnown.caller) ?? unreachable('No `Caller`.');
+  const holder = declared.type.kind === 'union' ? declared.type : unreachable('`Caller?` is one.');
+  const keyValue = externValue(tables.types.index(member), spellingDigest(key));
+  const passed = context.constant(
+    memberConstant(tables, { holder, member }, keyValue),
+    holder,
+    span,
+  );
+  made.push(passed);
+  return passed;
 }
 
 /** A rest parameter of a call to write, and the arguments the call passes, by number. */

@@ -123,6 +123,18 @@ function ownTypesOf(form: ConstantForm): readonly Type[] {
   }
 }
 
+/** The code of each function value `form` holds, at any depth: what the value's starts run. */
+export function functionsIn(form: ConstantForm): readonly ConstantCode[] {
+  switch (form.kind) {
+    case 'function':
+      return [form.code];
+    case 'map':
+      return form.entries.flatMap(([key, value]) => [...functionsIn(key), ...functionsIn(value)]);
+    default:
+      return partsOf(form).flatMap(functionsIn);
+  }
+}
+
 /**
  * The lambda a function value runs, through every conversion taking it as a wider function type;
  * undefined for a named function's value, which runs that function.

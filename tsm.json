@@ -44,9 +44,9 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
-      // What a Definition's starts may call: a reading of the Definition, as its validation and
-      // analysis are, which the build's interface and the corpus sweep read.
-      "src/definition/analysis/reach/calls.ts",
+      // The host externs a Definition holds: a reading of the Definition, as its validation and
+      // analysis are, which the build's interface lists.
+      "src/definition/analysis/host-externs.ts",
       // Beneath every layer: the language's vocabulary, generic structures and source text.
       "src/foundation/language/**",
       "src/foundation/structures/**",
@@ -169,6 +169,9 @@
       "src/compiler/parser/parse.ts",
       // The one index rule, and references into the Definition's and the snapshot's tables.
       "src/definition/table-ids.ts",
+      // The instance reference every table, run state and snapshot holds, and the one key telling
+      // instances apart, which the run's transients and its start keys read.
+      "src/definition/tables/instance-reference.ts",
       // What a code entry's paths leave in its registers: the dataflow every pass over a Definition
       // reads (codegen's catches, the optimizer's let-gos).
       "src/definition/analysis/empty-registers.ts",
@@ -230,6 +233,9 @@
       // One reading of a named type's path (§5.2, §13.1), every reader's: what it names and the
       // associated types past it (`namedPathOf`), and whether it is a parameter's bare use.
       "src/compiler/checker/types/written/names/named-paths.ts",
+      // A spelling's digest and the check of its form share one home: lowering writes callers' keys
+      // (§6.1) and function keys by it, the prelude's natives read a caller's back.
+      "src/definition/keys/digests.ts",
       // Readings over nodes whose users span phases: one rule each, judged as one module.
       // `writesType`, `patternNamedType` and `typingPattern` are one reading of a parameter's
       // pattern (§6.1), beside the `Parameter` node every phase reads.
@@ -527,11 +533,16 @@
       // One catalog split by code block; every part's one user is index.ts.
       "src/compiler/checker/diagnostics=19",
       // One folder per semantic rule shared by constructs (architecture.md), beside the tests' rules.
-      "src/compiler/checker/rules=12",
+      "src/compiler/checker/rules=13",
       // How each written construct resolves to a type: per-family folders and files beside the
       // resolver (the type algebra as written among them) and the checks every written item shares
       // (its literals, its words).
-      "src/compiler/checker/types/written=12"
+      "src/compiler/checker/types/written=12",
+      // A flow written as instructions: its writer and layout, one module per kind of what it writes
+      // (operations, calls, exits, variables, life ends, its end), and the starts a call's writing
+      // lists (key-of-starts.ts, whose one caller is call-operations.ts), beside a folder per family
+      // of places, waits and field loops.
+      "src/compiler/lowering/flow=12"
     ],
     "max-exports-for": [
       // What a type's values reach at a grain, the relations two reaches allow, whether a type's
@@ -543,17 +554,10 @@
       // which parameters it owns, which registers its lends write).
       "src/definition/tables/functions.ts=15",
       // What a type entry tells lowering, codegen, the runtime and the verifier: its lifetime class,
-      // representation, roles, disposal, whether it may reach a disposable, and what its values hold.
-      "src/definition/tables/type-facts.ts=15",
-      // Dictionaries and every operand that may read one of their slots: an instance a call names,
-      // and one a closure names, which the reference walk tells apart by its schema.
-      "src/definition/tables/dictionaries.ts=11",
-      // The node vocabulary both reach analyses share: a table entry as a node, its references with
-      // their role, a start by key, an entry as a run reads it and its operands read once.
-      "src/definition/analysis/reach/nodes.ts=11",
-      // One id schema and its type per table a Definition or a snapshot refers into, and one per
-      // table a function value's target is named in, which holding it never runs.
-      "src/definition/table-ids.ts=14",
+      // representation, roles, disposal and whether it may reach a disposable.
+      "src/definition/tables/type-facts.ts=11",
+      // One id schema and its type per table a Definition or a snapshot refers into.
+      "src/definition/table-ids.ts=12",
       // A trait by identity: the union of declared and converted traits, a converted one's parts and
       // its one constructor, and the readers every rule asks instead of reading a trait as syntax.
       "src/compiler/checker/types/type/traits/trait.ts=11",

@@ -14,7 +14,8 @@
  *   reused whole. A trait heading its members' segments is reused only with all of them, since its
  *   node holds them.
  * - A body is reused when its text is alike and its function's header was, which decides the column
- *   it is laid out from. Its span runs to the last token its parse read, a separator recovery took
+ *   it is laid out from. A header alike is reused only where its function still takes `__caller`
+ *   or still doesn't, which its body decides (grammar/declarations/implicit-callers.ts). Its span runs to the last token its parse read, a separator recovery took
  *   after its last statement included (layout/bodies.ts). A reused header whose body changed keeps
  *   its node with the new body: a function's identity is its header (syntax/tree/index.ts).
  * - Old runs are matched to new ones by text, in order, so an item moved or repeated is found too.
@@ -152,9 +153,11 @@ class SegmentReuse {
       );
     }
     if (old.kind === 'FunctionDeclaration' && node.kind === 'FunctionDeclaration') {
+      // Whether it takes `__caller` follows its body, so a header alike may differ in it.
       return (
         (this.#previous.bodies.get(old) === undefined) ===
-        (this.#fresh.bodies.get(node) === undefined)
+          (this.#fresh.bodies.get(node) === undefined) &&
+        (old.caller === undefined) === (node.caller === undefined)
       );
     }
     return true;

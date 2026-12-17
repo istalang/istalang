@@ -6,16 +6,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../test/main-runs.test-kit.ts';
-import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
-import { compileProgram } from '../compiler/compile.ts';
-import { idOf } from '../compiler/program/program.test-kit.ts';
-import { keyedTablesOf } from '../definition/tables/run-tables.ts';
-import { ManualClock } from '../runtime/clock.ts';
-import { startLive } from '../runtime/program.ts';
-import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
-import { testSeed } from '../runtime/runtime.test-kit.ts';
-import { stdNatives } from '../stdlib/natives.ts';
 import { built } from './program-interface.test-kit.ts';
+import { startedGives, startKeys } from './starts.test-kit.ts';
 
 const views = `import Encodable, Decodable from '/std/json'
 
@@ -33,15 +25,6 @@ fn Box.of(value: Int) -> Box<Int>: Box{value: value}
 fn wrap<T: Encodable & Decodable>(value: T) -> T: value
 fn widen<T = Int>(value: T) -> Array<T>: [value]
 `;
-
-/** The keys of the starts `ista build` lists for `files` with `args`; its failure's text otherwise. */
-async function startKeys(
-  files: Readonly<Record<string, string>>,
-  ...args: string[]
-): Promise<readonly string[] | string> {
-  const written = await built(files, ...args);
-  return 'starts' in written ? written.starts.map(({ key }) => key) : written.err;
-}
 
 describe('static functions as starts', () => {
   it('starts a static named by its owner, qualified or not', async () => {
@@ -207,28 +190,6 @@ async fn later() -> Int: 1
   });
 });
 
-/** What a host gets starting `key` with `args`, of `main` built with the starts `names`. */
-async function startedGives(
-  main: string,
-  names: readonly string[],
-  key: string,
-  args: readonly unknown[],
-): Promise<unknown> {
-  const compiled = compileProgram(stdProgramOf({ main }), idOf('main'), names);
-  if (compiled.kind !== 'compiled') {
-    throw new Error(`not compiled: ${compiled.kind}`);
-  }
-  const { definition } = compiled;
-  const binding = { natives: stdNatives, clock: new ManualClock(), seed: testSeed };
-  const { end } = await startLive(
-    keyedTablesOf({ definition }),
-    binding,
-    { key, arguments: args },
-    { code: compiledInProcess(definition) },
-  );
-  return end.kind === 'finished' ? end.outcome : end;
-}
-
 describe('a host starting a static or an instance', () => {
   const keyed = `${views}
 ${runtimeImport}
@@ -241,21 +202,26 @@ fn keys() -> Array<String?>: [keyOfRender<Approval>(), runtime.keyOf(wrap<Int>),
     expect(
       await startedGives(
         keyed,
-        names,
+        { names },
         '/pkg/main.Approval.render(/pkg/main.Approval, /pkg/main.Comment)',
         [{ requester: 'Ann' }, { text: ' asks' }],
       ),
     ).toBe('Ann asks');
-    expect(await startedGives(keyed, names, '/pkg/main.wrap<Int>(Int)', [5n])).toBe(5n);
+    expect(await startedGives(keyed, { names }, '/pkg/main.wrap<Int>(Int)', [5n])).toBe(5n);
   });
 
-  it("keys a static named through a type parameter, and an instance a start of the build's", async () => {
+  it('keys a static named through a type parameter, and each instance keyOf names, a start so', async () => {
     expect(
-      await startedGives(keyed, ['Approval.render', 'wrap<Int>', 'keys'], '/pkg/main.keys()', []),
+      await startedGives(
+        keyed,
+        { names: ['Approval.render', 'wrap<Int>', 'keys'] },
+        '/pkg/main.keys()',
+        [],
+      ),
     ).toEqual([
       '/pkg/main.Approval.render(/pkg/main.Approval, /pkg/main.Comment)',
       '/pkg/main.wrap<Int>(Int)',
-      null,
+      '/pkg/main.wrap<String>(String)',
     ]);
   });
 });
@@ -286,7 +252,7 @@ fn loadKey() -> String?: runtime.keyOf(app.load)
 
   it('runs, and runtime.keyOf gives its key', async () => {
     const names = ['Home.load', 'loadKey'];
-    expect(await startedGives(pages, names, loadKey, [{ name: 'Ann' }])).toEqual({ left: 3n });
-    expect(await startedGives(pages, names, '/pkg/main.loadKey()', [])).toBe(loadKey);
+    expect(await startedGives(pages, { names }, loadKey, [{ name: 'Ann' }])).toEqual({ left: 3n });
+    expect(await startedGives(pages, { names }, '/pkg/main.loadKey()', [])).toBe(loadKey);
   });
 });

@@ -35,10 +35,7 @@ import type {
   ContextConstantDeclaration,
   Declaration,
 } from '../../../syntax/declarations/index.ts';
-import type {
-  AliasDeclaration,
-  ShapeDeclaration,
-} from '../../../syntax/declarations/type-declarations.ts';
+import type { ShapeDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -50,12 +47,12 @@ import { resolveAnyType } from '../../constructs/declarations/conditions/any-typ
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
+import { DeclaredOverloads } from '../../constructs/declarations/functions/declared-overloads.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
 import {
   type DefaultsBody,
   Parameters,
 } from '../../constructs/declarations/functions/parameters.ts';
-import { StaticFunctions } from '../../constructs/declarations/functions/statics.ts';
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
 import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
@@ -68,6 +65,7 @@ import type {
 } from '../../contexts/context.ts';
 import type { CheckerDiagnostic } from '../../contexts/diagnostic-about.ts';
 import type { RootGoals } from '../../contexts/goals.ts';
+import type { DeclaredOverloadSets } from '../../contexts/overload-sets.ts';
 import { withSynthesizedNames } from '../../contexts/synthesized.ts';
 import { Lookup } from '../../lookup/lookup.ts';
 import { rootSearch } from '../../resolution/conformance/conformance.ts';
@@ -76,6 +74,7 @@ import { programRootGoals } from '../../resolution/conformance/witnesses/root-go
 import { Annotations } from '../../rules/annotations/index.ts';
 import { JsonForms } from '../../rules/boundary/json-forms.ts';
 import { startInstancesOf } from '../../rules/boundary/start-instances.ts';
+import { CallerKeys } from '../../rules/callers/caller-keys.ts';
 import { programDisposals } from '../../rules/disposal/disposal-entries.ts';
 import { Lifetimes } from '../../rules/lifetimes/lifetimes.ts';
 import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.ts';
@@ -95,7 +94,6 @@ import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/keys/literal-key.ts';
 import type { TypeMatchQueries } from '../../types/written/matches/type-match.ts';
-import type { StaticOwner } from '../../types/written/names/static-owners.ts';
 import { type ResolvedTypes, resolvedTypesOf } from '../../types/written/resolved-type-entries.ts';
 import { BodyChecker } from '../body/body-checker/index.ts';
 import type { BodyRoots } from '../body/body-checker/roots.ts';
@@ -173,8 +171,12 @@ export class ProgramChecker implements CheckerContext {
   readonly contextConstants: ContextConstantChecks;
   readonly #layouts: Layouts;
   readonly #parameters: Parameters;
+  readonly aliasedType: CheckerContext['aliasedType'] = (alias) => this.#bodies.aliasedType(alias);
+  readonly defaultTypeOf: CheckerContext['defaultTypeOf'] = (parameter) =>
+    this.#bodies.defaultTypeOf(parameter);
+  readonly callers = new CallerKeys(this);
   readonly #bodies: Bodies;
-  readonly #statics: StaticFunctions;
+  readonly #overloads: DeclaredOverloads;
   readonly startInstance: (name: StartName) => StartInstance;
   readonly #conditions: Conditions;
   readonly #notedChecks: NotedChecks;
@@ -227,7 +229,7 @@ export class ProgramChecker implements CheckerContext {
       checker: this,
       withDefaults: (declaration, check) => this.#withDefaults(declaration, check),
     });
-    this.#statics = new StaticFunctions(this);
+    this.#overloads = new DeclaredOverloads(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
     this.#notedChecks = new NotedChecks(this);
     this.startInstance = startInstancesOf(this, (module) => this.#notedChecks.checkNoted(module));
@@ -374,20 +376,12 @@ export class ProgramChecker implements CheckerContext {
     this.#notedChecks.noteCheck(module, check);
   }
 
-  staticFunctionsIn(module: ModuleId, owner: StaticOwner): readonly FunctionDeclaration[] {
-    return this.#statics.in(module, owner);
+  overloadSetsIn(module: ModuleId): DeclaredOverloadSets {
+    return this.#overloads.in(module);
   }
 
   get typeMatches(): TypeMatchQueries {
     return this.#bodies;
-  }
-
-  aliasedType(alias: AliasDeclaration): Type {
-    return this.#bodies.aliasedType(alias);
-  }
-
-  defaultTypeOf(parameter: TypeBinder): Type {
-    return this.#bodies.defaultTypeOf(parameter);
   }
 
   resultOf(declaration: FunctionDeclaration): Type {
@@ -415,7 +409,11 @@ export class ProgramChecker implements CheckerContext {
   }
 
   topLevelFunctions(module: ModuleId, name: string): readonly FunctionDeclaration[] {
-    return this.bindings.functionsNamed(module, name).map((f) => f.declaration);
+    return this.#overloads.topLevel(module, name);
+  }
+
+  overloadsOf(declaration: FunctionDeclaration): readonly FunctionDeclaration[] {
+    return this.#overloads.overloadsOf(this.moduleOf(declaration), declaration);
   }
 
   diagnosticsOf(module: ModuleId) {

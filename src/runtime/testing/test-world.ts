@@ -23,7 +23,7 @@ import type { Definition } from '../../definition/tables/index.ts';
 import { runTablesOf } from '../../definition/tables/run-tables.ts';
 import { closureValue, externValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
-import { jobWaypoint } from '../../foundation/language/well-known/jobs.ts';
+import { jobWaypoint } from '../../foundation/language/well-known/runtime.ts';
 import type { Clock } from '../clock.ts';
 import { DurableWorld } from '../host/durable-world.ts';
 import { inspectionOf } from '../host/entries/standing.ts';

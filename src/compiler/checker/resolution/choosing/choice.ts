@@ -29,6 +29,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { isMethod } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { isCallerParameter } from '../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
@@ -159,6 +160,7 @@ function slotsOf(
       name: isReceiver ? undefined : node.name?.text,
       isReceiver,
       hasDefault: node.defaultValue !== undefined,
+      namedOnly: isCallerParameter(node),
       rest:
         rest?.kind === 'array'
           ? { kind: 'array', item: substitute(rest.item, substitution, rules) }

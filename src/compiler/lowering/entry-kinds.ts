@@ -15,6 +15,7 @@ import {
   type FunctionInstance,
   substitutionOf,
 } from '../checker/surface/calls/witness-closing/index.ts';
+import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { Lowering } from './context.ts';
 import { writtenBodyOf } from './functions/bodies.ts';
 import {
@@ -56,7 +57,6 @@ import {
 } from './tables/instances/instance-keys.ts';
 import { type OwnEntry, ownEntryOf } from './tables/instances/own-entries.ts';
 import { keyOf } from './tables/keys/extern-keys.ts';
-import { qualifiedNameOf } from './tables/keys/names.ts';
 import { parameterTypeOf } from './tables/parameter-types.ts';
 
 /** One kind of entry: how the tables tell two apart, and what lowering makes of one. */
@@ -199,15 +199,13 @@ function nativeEntry(lowering: Lowering, instance: FunctionInstance): UnfoldedFu
   const { checker, tables } = lowering;
   const { declaration } = instance;
   const substitution = substitutionOf(instance);
-  const written = tables.declared.writtenSignatureOf(declaration).parameters;
   return {
     kind: 'extern',
     ...tables.entryHeader(instance),
-    key: keyOf(checker, declaration, written),
+    key: keyOf(checker, declaration, tables.declared.writtenSignatureOf(declaration).parameters),
     constant: false,
-    parameters: tables.declared.parametersOf(declaration, substitution).map((parameter, at) => ({
+    parameters: tables.declared.parametersOf(declaration, substitution).map((parameter) => ({
       type: parameterTypeOf(tables.types, parameter),
-      ...(written[at]?.type.kind === 'function' ? { invoked: true as const } : {}),
     })),
     result: tables.types.reference(tables.declared.resultOf(declaration, substitution)),
   };

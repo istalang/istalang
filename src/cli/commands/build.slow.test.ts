@@ -2,8 +2,9 @@
  * `ista build` writes one JavaScript module that a host imports and starts, its runtime library
  * reached as `istalang/live` through the package's own exports, so the module runs as a host
  * installing the package runs it, its ista code and the host's store included, kept in memory; a
- * program with errors writes nothing. `--start` keeps only the starts it names, and `--release`
- * builds what runs alike with empty traces.
+ * program with errors writes nothing. `--start` keeps only the starts it names, a build keeps the
+ * functions `runtime.keyOf` keys and a whole build its constants' instances, and `--release` builds
+ * what runs alike with empty traces.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -16,11 +17,14 @@ import { distRoot } from '../../../test/built-modules.test-kit.ts';
 import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { tempProject as project } from '../../project/project.test-kit.ts';
 import { ista } from '../cli.test-kit.ts';
+import { framework, openKey, renderKey } from '../starts.test-kit.ts';
 
 /** How a built module begins: importing the runtime library by its package's name. */
 const importsLibrary = /^import \{ program \} from "istalang\/live";/u;
 const panicked = /^panic: /u;
 const reportsError = /error/u;
+/** A caller's key as a program reads it: 16 lowercase hex digits. */
+const sixteenHex = /^[0-9a-f]{16}$/u;
 /** An outcome whose second item is a trace starting in `main`, at the `Error` literal. */
 const tracedInMain = /^\["8","at \/pkg\/main\.main \(\/pkg\/main:1:59\)/u;
 
@@ -123,12 +127,26 @@ describe('ista build', () => {
     expect(run.code).toBe(0);
     expect(printed(out, 'console.log(JSON.stringify(program.starts));')).toBe(
       JSON.stringify([
-        '/pkg/main.add(Int, Int)',
         '/pkg/main.add(Float, Float)',
+        '/pkg/main.add(Int, Int)',
         '/pkg/main.other()',
       ]),
     );
     expect(started(out, "{ function: '/pkg/main.add(Int, Int)', arguments: [2n, 3n] }")).toBe('5');
+  });
+
+  it("keeps a framework's page a constant names and the view its code keys, as a whole build does", async () => {
+    const root = project({ 'main.ista': framework });
+    const drawn = JSON.stringify({ props: { name: 'Sara' }, render: renderKey });
+    const wiring = output();
+    const interfaceFile = join(root, 'interface.json');
+    const args = ['build', 'main.ista', '--interface', interfaceFile, '--const', 'home'];
+    expect((await ista(root, ...args, '--out', wiring)).code).toBe(0);
+    expect(started(wiring, `{ function: '${openKey}', arguments: ['Sara'] }`)).toBe(drawn);
+    const whole = output();
+    expect((await ista(root, 'build', 'main.ista', '--out', whole)).code).toBe(0);
+    expect(started(whole)).toBe(drawn);
+    expect(started(whole, `{ function: '${openKey}', arguments: ['Sara'] }`)).toBe(drawn);
   });
 
   it('builds the starts it names of a program with no main, and only those (§17.1)', async () => {
@@ -194,6 +212,25 @@ describe('ista build', () => {
     expect(started(debug)).toMatch(tracedInMain);
     expect(started(release)).toBe('["8",""]');
     expect(readFileSync(release, 'utf8').length).toBeLessThan(readFileSync(debug, 'utf8').length);
+  });
+
+  it('builds for release the caller keys a debug build passes, their 16 hex digits alike (§6.1)', async () => {
+    const root = project({
+      'main.ista': [
+        'fn who() -> String: __caller?.toString() ?? "none"',
+        'fn caller() -> String: who()',
+        'live async fn main() -> Array<String>: [caller(), (fn(): who())()]',
+        '',
+      ].join('\n'),
+    });
+    const [debug, release] = [output(), output()];
+    expect((await ista(root, 'build', 'main.ista', '--out', debug)).code).toBe(0);
+    expect((await ista(root, 'build', 'main.ista', '--out', release, '--release')).code).toBe(0);
+    const [fromFunction, fromLambda] = JSON.parse(started(debug)) as string[];
+    expect(fromFunction).toMatch(sixteenHex);
+    expect(fromLambda).toMatch(sixteenHex);
+    expect(fromFunction).not.toBe(fromLambda);
+    expect(started(release)).toBe(started(debug));
   });
 
   it('builds for release a panic and a failing extern alike, their traces empty (§12)', async () => {
