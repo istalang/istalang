@@ -17,7 +17,11 @@
  *    it chose and over which lower bounds (`UpperChoice`), as Rule 4's literal hint reads it;
  * 5. its default;
  * 6. else nothing: the error type where it met one, a mistake reported already, `Never` where only
- *    it met one, and otherwise it can't be inferred.
+ *    it met one, and otherwise it can't be inferred. A type read through an expression's
+ *    placeholder that can't be holds the error type nothing reported, so it can't be inferred
+ *    either: two lambdas joined into a `T` that disagree on their result leave `T` to be asked
+ *    for, as `lam(1, "s")` does, never settled holding an error nothing reports. A call's
+ *    parameter that can't be is reported by its call, so what reads it settles as ever.
  *
  * Bounds hold by their strength (../variable-bounds.ts `strengths`): where a parameter's bounds
  * leave it no type by 1–4, the weakest are set aside in turn, the expected type's advice, then
@@ -33,7 +37,7 @@
 import { isWithin } from '../../conditions/implication.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
-import { mentionsAnyOf } from '../../parts/type-parts.ts';
+import { mentionsAnyOf, mentionsError, openKeysIn } from '../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
@@ -47,15 +51,16 @@ import {
   isAdvice,
   type LowerBound,
   type Related,
+  relativesOf,
   strengthOf,
   strengths,
   type VariableBounds,
 } from '../variable-bounds.ts';
-import type { CallVariables } from '../variables.ts';
+import { type CallVariables, isPlaceholderKey } from '../variables.ts';
 import { aggregateGuides } from './aggregate-agreement.ts';
 import { boundFallback } from './bound-fallback.ts';
 import { discounted } from './condition-bounds.ts';
-import { nextToSettle } from './settle-order.ts';
+import { nextToSettle, waitedOn } from './settle-order.ts';
 import { closedBounds, withRelatives } from './settled-bounds.ts';
 
 /** What settling asks of the program for a parameter. */
@@ -147,8 +152,10 @@ export function settleAll(
     }
   }
   // What later variables' bounds read: the settled ones, and the error type for one that couldn't
-  // be, so no variable is left in what another settles to; it alone stays out of `settled`.
+  // be, so no variable is left in what another settles to; it stays out of `settled`, and so does
+  // one whose type holds that error type, read through it (rule 6).
   const closing = new Map(settled);
+  const unsettled = new Set<OpenKey>();
   const upperChoices = new Map<OpenKey, UpperChoice>();
   // In order, so ties go to the first.
   const pending = new Set(parameters.filter((parameter) => !settled.has(parameter)));
@@ -163,13 +170,38 @@ export function settleAll(
     if (settlement?.upperChoice !== undefined) {
       upperChoices.set(parameter, settlement.upperChoice);
     }
-    closing.set(parameter, type ?? errorType);
-    if (type !== undefined) {
+    const readsUnsettled =
+      type !== undefined &&
+      mentionsError(type) &&
+      readsOf(parameter, view, taken).some((other) => unsettled.has(other));
+    if (type === undefined || readsUnsettled) {
+      // A call's parameter its call reports as not inferred; an expression's placeholder nothing
+      // reports, so what reads it can't be inferred either.
+      if (isPlaceholderKey(parameter)) {
+        unsettled.add(parameter);
+      }
+      closing.set(parameter, errorType);
+    } else {
+      closing.set(parameter, type);
       settled.set(parameter, type);
     }
     parameter = nextToSettle(pending, view, given);
   }
   return { settled, upperChoices };
+}
+
+/**
+ * The variables settling `parameter` reads: those the type it is given mentions, else those it
+ * waits on (`waitedOn`) and those it is related to, whose bounds it is handed.
+ */
+function readsOf(
+  parameter: OpenKey,
+  view: SettlingView,
+  taken: Type | undefined,
+): readonly OpenKey[] {
+  return taken === undefined
+    ? [...waitedOn(parameter, view), ...relativesOf(view.relatedOf(parameter))]
+    : openKeysIn(taken);
 }
 
 /** What `parameter` settles to, its bounds read with `settled`; undefined when nothing. */

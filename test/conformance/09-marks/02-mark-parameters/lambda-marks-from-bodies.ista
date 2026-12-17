@@ -1,7 +1,8 @@
 #@ spec: §6.4
 # A lambda given no mark takes it from what its body calls and handles (§6.4, §9.2), then fits it to
-# the mark its position expects: an open expected mark never decides it, and a kind a call still
-# infers decides nothing until it settles.
+# the mark its position expects: an open expected mark never decides it, nor does a bare type
+# parameter's, which only the lambda's own type settles, and a kind a call still infers decides
+# nothing until it settles.
 
 struct Box<T, M: Persistence> { f: Fn<(), T, M> }
 M fn box<T, M: Persistence>(esc f: Fn<(), T, M>) -> Box<T, M>: Box{f}
@@ -20,3 +21,11 @@ fn nothing(): ()
 ista fn simpleInIstaCode():
   const f = fn(): disposer(fn(): nothing())
   const g: fn() -> Disposer<Never> = f
+
+fn id<T>(x: T) -> T: x
+live fn throughBareParameter() -> Int: id(fn(): reading())()
+live fn keptFromBareParameter() -> Int:
+  const f = id(fn(): reading())
+  f()
+fn simpleThroughBareParameter() -> Int: id(fn(): reading())()
+#~^ 5606 `reading()`
