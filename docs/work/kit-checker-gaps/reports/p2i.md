@@ -69,3 +69,13 @@ RISK:
 - Lint: clean but for `docs/work/kit-checker-gaps/task.yaml`'s formatting (the lead's file; I
   reverted my reformat of it). Cohesion: one hit that predates the phase, the
   `--contract src/compiler/syntax/tree/node.ts` entry.
+## B909 recheck (0b3aa71d3)
+REVIEW (filevo): "approve. B909 is fixed at its root: the codec alone decides whether a number is
+  whole, from its text ("exact" numbers, a typed decoder table), and json-values no longer reads
+  that from the double for text. Host values keep their own rule, stated in code. Avro payloads now
+  use the same exact decoder instead of exactIntegers after the fact. The spec, the conformance test
+  (1e-400 reads as 0.0) and the tracker row are all updated. Lint is clean and callers match."
+QA (kezile): "VERDICT: pass … whether a JSON number is whole is now decided once, in the codec, from
+  its written text … `-0` still reads as `0`, and `1e400` is still refused. `0e99999999` and
+  `1e-99999999` return at once without building a huge digit string … No new findings and no root
+  causes."
