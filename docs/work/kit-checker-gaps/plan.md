@@ -15,7 +15,9 @@ map; a phase's scope is its line there, and the sections below hold its acceptan
 - **Between waves:** a merge review of the merged wave-1 base; then the lead writes each wave-2
   phase's `design.md` section from its triage (shared roots named: one "may give back" fact for
   B202/B87, one "settle now" for B905–B908, one producer link for B236/B238), and has them
-  plan-reviewed, before wave 2 forks.
+  plan-reviewed, before wave 2 forks. p1d waits for the implements-clause task (human, 2026-12-17),
+  so the wave-1 merge review covers the rest; only p2e, whose B145 rests on the same proposal,
+  waits for p1d.
 - **Wave 2** phases build on that base and run in parallel; a merge review of the merged wave-2
   base precedes p3.
 - **Wave 3** (p3) runs alone: the `Fn` slot rename sweeps names every phase uses.

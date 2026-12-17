@@ -1,4 +1,4 @@
-# Wave 2 needs every wave-1 phase: it forks from the merged, merge-reviewed wave-1 base (plan.md).
+# Wave 2 forks from the merged, merge-reviewed wave-1 base (plan.md); p1d waits for implements-clause, so only p2e (B145) needs it.
 phases:
   - { id: p1a, title: Escape words, worktree: own }
   - { id: p1b, title: Constants and field defaults, worktree: own }
@@ -13,25 +13,25 @@ phases:
       id: p2a,
       title: Lifetimes through joins and cycles,
       worktree: own,
-      needs: [p1a, p1b, p1c, p1d, p1e, p1f, p1g, p1h, p1i],
+      needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
   - {
       id: p2b,
       title: Inference order and settling,
       worktree: own,
-      needs: [p1a, p1b, p1c, p1d, p1e, p1f, p1g, p1h, p1i],
+      needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
   - {
       id: p2c,
       title: Agreeing values and literals,
       worktree: own,
-      needs: [p1a, p1b, p1c, p1d, p1e, p1f, p1g, p1h, p1i],
+      needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
   - {
       id: p2d,
       title: Type match and conditions,
       worktree: own,
-      needs: [p1a, p1b, p1c, p1d, p1e, p1f, p1g, p1h, p1i],
+      needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
   - {
       id: p2e,
@@ -43,31 +43,31 @@ phases:
       id: p2f,
       title: Visible copies,
       worktree: own,
-      needs: [p1a, p1b, p1c, p1d, p1e, p1f, p1g, p1h, p1i],
+      needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
   - {
       id: p2g,
       title: Crash-mode re-runs,
       worktree: own,
-      needs: [p1a, p1b, p1c, p1d, p1e, p1f, p1g, p1h, p1i],
+      needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
   - {
       id: p2h,
       title: Async traces,
       worktree: own,
-      needs: [p1a, p1b, p1c, p1d, p1e, p1f, p1g, p1h, p1i],
+      needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
   - {
       id: p2i,
       title: Std modules,
       worktree: own,
-      needs: [p1a, p1b, p1c, p1d, p1e, p1f, p1g, p1h, p1i],
+      needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
   - {
       id: p2j,
       title: "Taking a Result's value",
       worktree: own,
-      needs: [p1a, p1b, p1c, p1d, p1e, p1f, p1g, p1h, p1i],
+      needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
   - {
       id: p3,
