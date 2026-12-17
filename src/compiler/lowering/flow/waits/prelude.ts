@@ -21,19 +21,21 @@
  */
 
 import type { Register } from '../../../../definition/operands.ts';
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { wellKnown, wellKnownName } from '../../../../foundation/language/well-known/index.ts';
 import type { Persistence } from '../../../../foundation/language/well-known/marks.ts';
 import { awaitFunction, waitFunctions } from '../../../../foundation/language/well-known/waits.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type WaitFunction, waitArguments } from '../../../checker/surface/calls/wait-calls.ts';
 import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
+import { typeText } from '../../../checker/types/text/type-text.ts';
 import { kindType } from '../../../checker/types/type/functions/code-kinds.ts';
 import type { NominalType, Type } from '../../../checker/types/type/index.ts';
-import { intType } from '../../../checker/types/type/primitives.ts';
+import { intType, stringType } from '../../../checker/types/type/primitives.ts';
 import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/emit-call.ts';
 import type { CodeContext } from '../../context.ts';
+import { emitConstant } from '../../tables/constants.ts';
 import { rootInstance } from '../../tables/instances/index.ts';
 
 /** A wait being written: its register, its kind, and each case's shared value, by position. */
@@ -61,10 +63,15 @@ export function openWait(context: CodeContext, mode: Persistence, span: Anchored
   return { wait, kind, cases: [] };
 }
 
-/** A case of a wait: what its awaitable gives once it settles, and the case's position. */
+/**
+ * A case of a wait: what its awaitable gives once it settles, the case's position, and the
+ * `onAwait` its resolver is handed to, by its qualified name and its awaitable's type, which a
+ * resolver dropped unresolved names (§15.2): `/pkg/main.onAwait(Forgets)`.
+ */
 interface WaitCase {
   readonly type: Type;
   readonly position: number;
+  readonly handedTo: { readonly name: string; readonly awaitable: Type };
 }
 
 /**
@@ -75,7 +82,7 @@ interface WaitCase {
 export function caseResolver(
   context: CodeContext,
   open: OpenWait,
-  { type, position }: WaitCase,
+  { type, position, handedTo }: WaitCase,
   span: AnchoredSpan,
 ): Register {
   const { code } = context;
@@ -83,12 +90,14 @@ export function caseResolver(
   const shared = callPrelude(context, { ...waitCall('caseInto', { value: type, mode }) }, span);
   code.pin(shared);
   open.cases[position] = { shared, type };
-  const at = emitConstantInt(context, position, span);
+  const at = emitConstant(context, BigInt(position), intType, span);
+  const spelled = `${handedTo.name}(${typeText(handedTo.awaitable)})`;
+  const name = emitConstant(context, spelled, stringType, span);
   return callPrelude(
     context,
     {
       ...waitCall('caseResolver', { value: type, mode }),
-      arguments: [open.wait, at, shared],
+      arguments: [open.wait, at, shared, name],
     },
     span,
   );
@@ -173,7 +182,11 @@ export function awaitFuture(
     return unreachable(`Synthesized code awaits a ${type.kind} type.`);
   }
   const open = openWait(context, mode, span);
-  const done = caseResolver(context, open, { type: valueType, position: 0 }, span);
+  const handedTo = {
+    name: wellKnownName({ role: 'prelude', name: awaitFunction }),
+    awaitable: type,
+  };
+  const done = caseResolver(context, open, { type: valueType, position: 0, handedTo }, span);
   const result = callPrelude(
     context,
     { name: awaitFunction, typeArguments: parts, arguments: [future, done] },
@@ -232,13 +245,5 @@ function wellKnownTypeOf(
   return (
     context.checker.wellKnownType(declaration, typeArguments) ??
     unreachable(`The program lacks ${declaration.name}.`)
-  );
-}
-
-function emitConstantInt(context: CodeContext, value: number, span: AnchoredSpan): Register {
-  return context.code.constant(
-    context.tables.constant(BigInt(value)),
-    context.tables.types.reference(intType),
-    span,
   );
 }

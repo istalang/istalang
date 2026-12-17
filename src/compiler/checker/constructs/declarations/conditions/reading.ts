@@ -59,6 +59,7 @@ import {
 import { writtenInOf } from '../../../types/written/names/written-in.ts';
 import { type ResolvedParts, refuseDividedOneTypes } from './checks/divided-parts.ts';
 import { isUninhabited } from './checks/emptiness.ts';
+import { withExtendedTraits } from './head-clauses/extended-traits.ts';
 import { nestedConditionsIn } from './nested-ownership.ts';
 import { namedShape } from './shapes/named-shapes.ts';
 import { structShapeOf } from './shapes/struct-shapes.ts';
@@ -155,26 +156,45 @@ function resolveTerm(
 }
 
 function resolvePart(reading: Reading, part: ConditionPartNode): readonly ConditionPart[] {
+  return operandParts(reading, part, part.operand);
+}
+
+/**
+ * `operand`, `part`'s or one of its `&` operands, read as `part`'s relation reads it (Rule 3), apart
+ * from the condition holding it: what an `implements` clause judges part by part (§8.2).
+ */
+export function operandCondition(
+  reading: Reading,
+  part: ConditionPartNode,
+  operand: TypeNode,
+): Condition {
+  return conditionOf(operandParts(reading, part, operand), reading.checker.typeRules);
+}
+
+/** `operand` read as `part`'s relation reads it: the one reader of every relation's operand. */
+function operandParts(
+  reading: Reading,
+  part: ConditionPartNode,
+  operand: TypeNode,
+): readonly ConditionPart[] {
   const { resolve } = reading;
   switch (part.relation) {
     case 'in':
-      return [{ memberOf: reading.memberUnion(part.operand) }];
+      return [{ memberOf: reading.memberUnion(operand) }];
     case 'within':
     case 'exactly':
-      if (!takesType(reading, part.relation, part.operand)) {
+      if (!takesType(reading, part.relation, operand)) {
         return mistaken;
       }
       return [
-        part.relation === 'within'
-          ? { within: resolve(part.operand) }
-          : { exactly: resolve(part.operand) },
+        part.relation === 'within' ? { within: resolve(operand) } : { exactly: resolve(operand) },
       ];
     case 'extends':
-      return [extendsCondition(reading, part.operand, written)];
+      return [extendsCondition(reading, operand, written)];
     default:
       return bareReadingOf(reading.checker.inputs.treeOf(reading.module), part) === 'type'
-        ? [{ exactly: resolve(part.operand) }]
-        : [bareCondition(reading, part.operand)];
+        ? [{ exactly: resolve(operand) }]
+        : [bareCondition(reading, operand)];
   }
 }
 
@@ -335,7 +355,9 @@ function traitBound(
     selfOf: reading.selfOf,
     argumentType: resolve,
   });
-  return bound === undefined ? mistaken : [{ traits: [bound] }];
+  return bound === undefined
+    ? mistaken
+    : [{ traits: withExtendedTraits(checker, bound, reading.selfOf) }];
 }
 
 /** The shape `source` names: braces' own, or a shape declaration's (`namedShape`). */

@@ -231,7 +231,9 @@ export function jsonOfPlain(plain: unknown, shape: JsonType, depth = 0): Value {
       return of('Int', plain);
     case 'number':
       if (!Number.isFinite(plain)) {
-        throw new JsonError(`JSON can't hold the number ${plain}.`);
+        throw new JsonError(
+          Number.isNaN(plain) ? "JSON can't hold NaN." : "A JSON number is beyond a Float's range.",
+        );
       }
       return Number.isInteger(plain) ? of('Int', BigInt(plain)) : of('Float', plain);
     case 'object':

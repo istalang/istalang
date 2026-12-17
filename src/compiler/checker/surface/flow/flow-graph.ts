@@ -2,6 +2,7 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { argumentTaking } from '../../types/type/functions/argument-taking.ts';
 import { awaitedOf } from '../../types/type/functions/futures.ts';
 import type { ParameterSlot, Type } from '../../types/type/index.ts';
 import type {
@@ -110,7 +111,7 @@ export function keptParameters(
   flow: FlowFunction,
   parameters: readonly Pick<ParameterSlot, 'passing'>[],
 ): ReadonlySet<ValueId> {
-  return parametersPassed(flow, parameters, (passing) => passing.kind === 'value' && passing.esc);
+  return parametersPassed(flow, parameters, (passing) => argumentTaking(passing) === 'kept');
 }
 
 /** Flow variables of the parameters whose passing `matches`. */

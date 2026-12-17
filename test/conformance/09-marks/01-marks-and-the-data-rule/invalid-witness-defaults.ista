@@ -1,0 +1,35 @@
+# A field default runs in its constructor's own unmarked code (§9.1), whose declaration judges every
+# call the default makes: one calling a live witness is refused there. A default naming a witness as
+# a value calls nothing, so building the value from unmarked code, by a variant's call or a struct
+# literal alike, or in a constant (§5.1), calls nothing live.
+
+trait Loads { live async fn Self.load(id: Int) -> Self }
+struct Home: n: Int
+live async fn Home.load(id: Int) -> Home: Home{n: id}
+live async fn loaded<P: Loads>(id: Int) -> P: await P.load(id)
+
+enum Wired<P: Loads>:
+  Named(load: live async fn(Int) -> P = P.load)
+  Instance(load: live async fn(Int) -> P = loaded<P>)
+
+struct Page<P: Loads>:
+  load: live async fn(Int) -> P = P.load
+
+fn namedVariant() -> Wired<Home>: Wired.Named()
+fn instanceVariant() -> Wired<Home>: Wired.Instance()
+fn literal() -> Page<Home>: Page<Home>{}
+const wired: Wired<Home> = Wired.Named()
+
+trait Makes { live fn Self.make() -> Self }
+live fn Home.make() -> Home: Home{n: 1}
+
+enum Made<P: Makes>:
+  Called(value: P = P.make())
+#~^ 5606 `P.make()`
+
+struct Built<P: Makes>:
+  value: P = P.make()
+#~^ 5606 `P.make()`
+
+fn calledVariant() -> Made<Home>: Made.Called()
+fn calledLiteral() -> Built<Home>: Built<Home>{}

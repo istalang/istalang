@@ -1,0 +1,25 @@
+# A zone holds its IANA id in IANA's case: `Zone.parse` reads an id in any case, and a link stays a
+# zone of its own, never the zone it names (§19.2 `time`).
+
+import * as time, Zone from '/std/time'
+import assert, assertEq, Suite, Test, test from '/std/testing'
+
+fn zone(id: String) -> Zone:
+  match Zone.parse(id):
+    case Ok(read): read
+    case Err(error): panic(error.message)
+
+@Suite{"zone ids"}
+fn suite() -> Array<Test>: [
+  test("an id is read in any case and kept in IANA's", fn(): {
+    assertEq(zone("europe/berlin"), zone("Europe/Berlin"))
+    assertEq(zone("europe/berlin").toString(), "Europe/Berlin")
+  })
+  test("a link stays distinct from the zone it names", fn(): {
+    assert(zone("Asia/Calcutta") != zone("Asia/Kolkata"))
+    assertEq(zone("Asia/Calcutta").toString(), "Asia/Calcutta")
+  })
+  test("utc is the zone named UTC", fn(): {
+    assertEq(time.utc().toString(), "UTC")
+  })
+]

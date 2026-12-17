@@ -107,6 +107,8 @@ fn sum<T: Addable & Monoid>(xs: Array<T>) -> T: ...
 fn label<S in Status>(s: S) -> String: ...            # S stands for one member of Status
 fn title<S: { title: String, [_]: Stringable }>(s: S): ...  # a shape: a struct storing these fields
 shape Priced { price: Float }                          # a named shape (§8.6)
+trait Ordered extends Comparable & Stringable: ...     # its parts' requirements beside its own (§8.2)
+shape Item extends Priced { qty: Int }                 # a shape's too (§8.6)
 fn pick<T: Status>(a: T, b: T) -> T: ...              # within: a member of Status, or a union of them
 fn norm<P extends Point>(p: P) -> Float: ...           # Point's fields: Point3 meets it too
 trait Named { fn get name(self: Self) -> String }      # a getter requirement: a getter or a field
@@ -187,6 +189,7 @@ hold onExit { if not shipped: release(item) }   # a trailing lambda: shipped rea
 await runtime.commit()             # commit without waiting
 await runtime.delegate charge(id)  # live work, run after the commit, again until its result commits
 panic("bug")                       # freeze the instance for an operator
+fn later() -> Int: todo()          # unwritten: warns, and a release build refuses it
 
 import Inbox from '/std/inbox'          # names starting with _ are private
 extern fn chargeCard(id: String) -> Result<String>

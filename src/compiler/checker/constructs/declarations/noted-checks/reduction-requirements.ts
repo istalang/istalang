@@ -30,7 +30,7 @@
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import type { AssociatingDeclaration } from '../../../../syntax/declarations/associated-types.ts';
+import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   type FieldsFunction,
@@ -111,7 +111,7 @@ export class ReductionRequirements {
    * `declaration`, instantiated by `typeArguments`, reaches (the banner); undefined for none.
    */
   failure(declaration: Instantiable, typeArguments: Substitution): UnreducedUse | undefined {
-    if (declaration.kind === 'FunctionDeclaration' && !isGenericDeclaration(declaration)) {
+    if (declaration.kind === 'FunctionDeclaration' && !hasTypeParameters(declaration)) {
       // Its types are all known where they are written, which reduces them.
       return undefined;
     }
@@ -255,14 +255,14 @@ export class ReductionRequirements {
 }
 
 /** The types a type's own associated types stand for, its parameters open (§5.2). */
-function associated(checker: CheckerContext, declaration: AssociatingDeclaration): readonly Type[] {
+function associated(checker: CheckerContext, declaration: NominalDeclaration): readonly Type[] {
   return declaration.associatedTypes.map((each) =>
     aliasInstance(each, checker.aliasedType(each), new Map(), checker.typeRules),
   );
 }
 
 /** Whether `declaration` has type parameters, which an instantiation gives arguments. */
-function isGenericDeclaration(declaration: Instantiable): boolean {
+function hasTypeParameters(declaration: Instantiable): boolean {
   return typeParametersOf(declaration.typeParameters).length > 0;
 }
 

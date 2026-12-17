@@ -27,7 +27,6 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { bindProgram } from '../../../binder/bind.ts';
 import type { Bindings } from '../../../binder/bindings.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import { programModule } from '../../../program/modules.ts';
 import type { Program } from '../../../program/program.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -35,13 +34,12 @@ import type {
   ContextConstantDeclaration,
   Declaration,
 } from '../../../syntax/declarations/index.ts';
-import type { ShapeDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { CheckedConstant, SignatureParameter, TraitObjects } from '../../check.ts';
+import type { CheckedConstant, TraitObjects } from '../../check.ts';
 import { Bodies } from '../../constructs/declarations/bodies/index.ts';
 import { resolveAnyType } from '../../constructs/declarations/conditions/any-types.ts';
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
@@ -88,8 +86,7 @@ import { programKinds } from '../../types/properties/kind-entries.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
 import { traitRecordsOf } from '../../types/traits/trait-record.ts';
-import type { Condition, ConditionStage, Shape } from '../../types/type/conditions/conditions.ts';
-import type { NestedCondition, NominalType, Type } from '../../types/type/index.ts';
+import type { NominalType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/keys/literal-key.ts';
@@ -247,6 +244,9 @@ export class ProgramChecker implements CheckerContext {
   }
 
   readonly reachesDisposable = (type: Type): boolean => this.lifetimes.reachesDisposable(type);
+  readonly diagnosticsOf = (module: ModuleId) => this.#moduleChecks.diagnosticsOf(module);
+  readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
+    this.#moduleChecks.diagnosticsReachedIn(module, from);
 
   /** Checks a function's body, which must produce `declaredResult` if given. */
   #checkBody(
@@ -336,11 +336,13 @@ export class ProgramChecker implements CheckerContext {
     return resolveAnyType(this, module, operands, argumentType);
   }
 
-  parametersOf(declaration: FunctionDeclaration): readonly SignatureParameter[] {
-    return this.#parameters.parametersOf(declaration);
-  }
+  readonly parametersOf: CheckerContext['parametersOf'] = (declaration) =>
+    this.#parameters.parametersOf(declaration);
 
   readonly typingDefaults = (): boolean => this.#parameters.typingDefaults();
+
+  readonly defaultedTypeOf: CheckerContext['defaultedTypeOf'] = (declaration, parameter) =>
+    this.#parameters.defaultedTypeOf(declaration, parameter);
 
   defaultsOf(declaration: FunctionDeclaration): CheckedBody | undefined {
     return this.#parameters.defaultsOf(declaration);
@@ -356,21 +358,14 @@ export class ProgramChecker implements CheckerContext {
   readonly fitValue = (producer: TypedProducer, expected: Type): Fit | undefined =>
     matchConversion(producer, expected, this.fitting);
 
-  conditionOf(
-    binder: TypeBinder,
-    stage?: ConditionStage,
-    resolve?: (node: TypeNode) => Type,
-  ): Condition {
-    return this.#conditions.conditionOf(binder, stage, resolve);
-  }
-
-  declaredShapeOf(declaration: ShapeDeclaration): Shape {
-    return this.#conditions.declaredShapeOf(declaration);
-  }
-
-  nestedConditionOf(key: NestedCondition, stage?: ConditionStage): Condition {
-    return this.#conditions.nestedConditionOf(key, stage);
-  }
+  readonly conditionOf: CheckerContext['conditionOf'] = (binder, stage, resolve) =>
+    this.#conditions.conditionOf(binder, stage, resolve);
+  readonly declaredShapeOf: CheckerContext['declaredShapeOf'] = (declaration) =>
+    this.#conditions.declaredShapeOf(declaration);
+  readonly extendedTraitsOf: CheckerContext['extendedTraitsOf'] = (declaration) =>
+    this.#conditions.extendedTraitsOf(declaration);
+  readonly nestedConditionOf: CheckerContext['nestedConditionOf'] = (key, stage) =>
+    this.#conditions.nestedConditionOf(key, stage);
 
   noteCheck(module: ModuleId, check: NotedCheck): void {
     this.#notedChecks.noteCheck(module, check);
@@ -414,10 +409,6 @@ export class ProgramChecker implements CheckerContext {
 
   overloadsOf(declaration: FunctionDeclaration): readonly FunctionDeclaration[] {
     return this.#overloads.overloadsOf(this.moduleOf(declaration), declaration);
-  }
-
-  diagnosticsOf(module: ModuleId) {
-    return this.#moduleChecks.diagnosticsOf(module, (id) => programModule(this.program, id).tree);
   }
 
   checkItem(module: ModuleId, item: Declaration): void {

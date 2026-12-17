@@ -10,10 +10,14 @@ map; a phase's scope is its line there, and the sections below hold its acceptan
 - **Decisions gate the fork:** a phase forks only once every `D<n>` its items.md line lists is
   recorded as decided in `spec-decisions.md`.
 - **Wave 1** phases touch disjoint subsystems and run in parallel.
+- **Release per phase** (human, 2026-12-17): each phase merged with green checks goes to main at
+  once; the task branch then continues from main.
 - **Between waves:** a merge review of the merged wave-1 base; then the lead writes each wave-2
   phase's `design.md` section from its triage (shared roots named: one "may give back" fact for
   B202/B87, one "settle now" for B905–B908, one producer link for B236/B238), and has them
-  plan-reviewed, before wave 2 forks.
+  plan-reviewed, before wave 2 forks. p1d waits for the implements-clause task (human, 2026-12-17),
+  so the wave-1 merge review covers the rest; B145, which rests on the same proposal, moved into
+  p1d, and nothing in wave 2 waits for it.
 - **Wave 2** phases build on that base and run in parallel; a merge review of the merged wave-2
   base precedes p3.
 - **Wave 3** (p3) runs alone: the `Fn` slot rename sweeps names every phase uses.
@@ -24,10 +28,30 @@ Every phase:
 - Reproduces its items on its base first (`research/repros/`); one found fixed gets a conformance
   case and its row deleted.
 - Closes each item with a conformance case under the spec section stating its rule (its repro, with
-  the outcome its decision states) and deletes its tracker row or spec question.
+  the outcome its design.md bullet states) and deletes its tracker row or spec question.
 - Builds decided items as recorded, editing the spec text the decision names.
 - Lands refactors first (structural first) and updates the `docs/reuse/` lines its units change.
 - Sends an item whose cause sits in another phase's subsystem to the lead, not fixed in place.
+
+## Seams
+
+Surfaces two wave-2 phases touch: one owner builds, the others state the hook they need and send a
+change inside it to the lead.
+- Settling (`types/inference/settling/`, `wiring/body/scopes/`): p2b. p2c's A1 relies on rule 5
+  calling `defaultOf` after every producer is registered.
+- Callee closure (`rules/reach/callee-closure.ts`, generalized): p2k; read by reach, expansion,
+  any-entries, reduction requirements and lifetimes' transients.
+- Checker input `isTestModule`: p2j (U0); read by D31 and B804, both p2j.
+- `TypeRules` bounds (`openBoundOf`, `knownBoundsOf`): p2d (T1 extends `openBoundOf`); p2c's A3
+  reads them.
+- Lifetimes summaries (`rules/lifetimes/summaries/`): p2a; p2f's F1 adds `mut`-parameter openings
+  through the existing `Opening` item.
+- Lifetimes' transients (`rules/lifetimes/lifetimes.ts`): p2a; p2k's E2 reads them through the
+  callee closure and states its hook there.
+- Traces (`run/compiled/traces.ts`): p2h; p2j's U3 needs the unwrap function's frame left out.
+- Snapshot body (`definition/formats/format.ts`): p2g (R2, R3) and p2h (H2, H4) may change it.
+  Each phase that changes it bumps the format's version on its rebase; p2h states before building
+  whether H2 changes it, and checks H2's re-run claim against p2g's contract.
 
 Repros: `research/repros.md` (kit), `research/repros/` (the rest). Causes and fix shapes:
 `research/*.md`, and `design.md`, whose bullets cite the research they rest on.
@@ -71,8 +95,8 @@ Acceptance:
 Scope (design.md § Inference): I1 a placeholder's bound gives way to typed sources at matching
 (5100 on `struct{…}`); I2 the same at settling, **[spec]** §8.1 rule 3; I3 an overload named as a
 value is chosen by parameters and result through the existing chooser; I5 5507/5100 wording when
-the expected parameter types are still open, and 5507 naming every candidate that fits (a prelude
-method included) when a named value stays ambiguous; B227, B239 (an arity mismatch or a lone
+the expected parameter types are still open, 5507 when no candidate fits, and 5503 naming every
+candidate that fits (a prelude method included) when a named value stays ambiguous; B227, B239 (an arity mismatch or a lone
 candidate reports its own misfit, not 5003/5100/5002).
 
 Acceptance:
@@ -80,8 +104,9 @@ Acceptance:
 2. `same(Params{…}, struct{nmae: 'x'})` and `box([Params{…}], struct{nmae: 'x'})` report the field
    misfit, not 5100.
 3. Two user overloads `conv` differing only in result: `mk(conv)` picks the one whose result fits.
-4. `Form{run: take}` with user `fn take(p: Params) -> Int` reports 5507 naming both `take`s (the
-   user's and the prelude method) and suggesting a rename or a lambda.
+4. `Form{run: take}` with user `fn take(p: Params) -> Int` checks (the prelude `take` gives a
+   future, so I3 picks the user's); two candidates that both fit report 5503 naming each where it
+   is declared, prelude ones included.
 5. `id(struct{a: 1}).a`, `same(struct{a: 1}, struct{a: 2}).a`, `ap(struct{a: 1}, fn(s): s.a)` still
    check (a placeholder alone still settles its parameter).
 6. Every existing 5100/5507 conformance case keeps its code.
@@ -91,7 +116,8 @@ Acceptance:
 
 Scope (design.md § Any types): A1 object safety becomes a noted check (5007 on `-> any Shape`,
 5112 on `other: any Shape`); B232 (an imported trait's coherence, 5141); B156 (the witness retry at
-the host site goes through the one witness search); B261; B189 and B262 (fixed: regression cases).
+the host site goes through the one witness search); B261; B189 and B262 (fixed: regression cases);
+Qp4d-2; K1 · B145 (D27, on proposal 29's implication edge).
 
 Acceptance:
 1. `trait Shape { fn area(self: Self) -> Int; fn grow(self: Self) -> any Shape }` checks clean, and
@@ -100,6 +126,8 @@ Acceptance:
 3. A real recursive function without a return type still reports 5007; a real self-dependent default
    still reports 5112.
 4. B232, B156, B261 repros give their stated outcome; B189, B262 each pinned by a case.
+5. B145 (`b145`): `h<U: Tag>(w: W<U>) -> Int: f(w)` is 5134, and checks with
+   `U: Tag & DataKind<Never>` or a mark (design.md § Any types · K1).
 
 ## P1e · Select and disposal
 
@@ -135,72 +163,75 @@ Scope: `items.md` p1h.
 Acceptance: each item's spec section states the rule; its case passes; the prelude test fails on a
 drifted fragment.
 
+Wave 2: each phase's scope is its `items.md` line (items, repro dirs, debts); its acceptance is
+the outcome each item's design.md bullet states, shown by that item's repro or case, plus what
+follows.
+
 ## P2a · Lifetimes through joins and cycles
 
-Scope: `items.md` p2a.
-
-Acceptance: B202's and B87's still-missed forms (joined argument, joined local, field callback,
-`any(Homed)` witness, joined callback) report; Qp3c-2's and Qp3c-3's examples give their decided
-outcome; the 6.x and 16 conformance cases keep their diagnostics otherwise.
+Acceptance: design.md § Lifetimes L0, L1, L2, L4: B202's and B87's still-missed forms (joined
+argument, joined local, field callback, `any(Homed)` witness, joined callback) report 5720/5721;
+the weak-self `deref()` local (Qp3c-2) checks; the 6.x and 16 conformance cases keep their
+diagnostics otherwise.
 
 ## P2b · Inference order and settling
 
-Scope: `items.md` p2b.
-
-Acceptance: each repro checks or reports as its row states; a method call and its plain-call twin
-(B906) give the same outcome; B191's result no longer depends on member order; B702 lowers.
+Acceptance: design.md § Inference order S0–S6: `b106b`, `b191` (both orders), `b905`, `b907`,
+`b200`, `b260` check; a method call and its plain-call twin (B906) agree; B908's
+`h(xs[0] + 1, &xs, none)` gives 5310; `take(id(([])))` lowers (B702); `const timer =
+time.delay(1s)` in simple code is 5613 (B196); each debt its line names has a case.
 
 ## P2c · Agreeing values and literals
 
-Scope: `items.md` p2c.
-
-Acceptance: each repro gives the outcome its row or decision states; `if k: o() else: e()` and
-`[o(), e()]` agree (B236).
+Acceptance: design.md § Agreeing values A0–A5: `b235b` checks with no written result; `if k: o()
+else: e()` and `[o(), e()]` agree (B236); `Result<Int, Never>` and `Result<Never, String>` join to
+`Result<Int, String>`; `[(1, 20), (none, none)]` is `Array<(Int?, Int?)>`; `[bD(), bD()]` is
+`Array<Box<"draft">>`; all four `b185` forms check.
 
 ## P2d · Type match and conditions
 
-Scope: `items.md` p2d.
-
-Acceptance: each repro gives the outcome its row or decision states; an emptied meet has one
-representation, shown by its operator spelling in B176's misfit and reported as empty per D15.
-
-## P2e · Marks and kinds
-
-Scope: `items.md` p2e.
-
-Acceptance: each repro gives the outcome its row or decision states.
+Acceptance: design.md § Type match T7 (landed first), T1–T6: `b100`, `b101`, `b139`–`b139d` check;
+`U & { y: String }` under `U: { x: Int }` and `Int & String` are reported where written (D15);
+B176's misfit spells `Int & (Int,)`; `[P in K]` over a member parameter is 5135; B257 warns 5401;
+B700 reports 5416; `inf` is 5892 (D21); `update-copy` is 5840 under `x: Int`.
 
 ## P2f · Visible copies
 
-Scope: `items.md` p2f.
-
-Acceptance: each repro gives the outcome its row or decision states; `clone(tail)` gets no 5233.
+Acceptance: design.md § Visible copies F1, F2, F3, F5: `b500` gives 5230 at the argument; the
+`ista async` twin in `b901` gives 5230 (D26); `clone(tail)` gets no 5233 and
+`native-parts.test.ts` runs without its carve-out; two conversions of one function are `==`.
 
 ## P2g · Crash-mode re-runs
 
-Scope: `items.md` p2g.
-
-Acceptance: B301's and B805's `spawnCrashingEveryAwait` repros pass; live contexts can run in crash
-mode and B803's opt-out marker is gone.
+Acceptance: design.md § Crash-mode R1–R3: B301's and B805's repros pass under
+`spawnCrashingEveryAwait`; every `#@ modes: -crashEveryAwait` opt-out R3 names is gone; a mocked
+receive losing a `select` consumes nothing (p1e debt).
 
 ## P2h · Async traces
 
-Scope: `items.md` p2h.
-
-Acceptance: Qp3g-1's example lists the decided frames before and after the commit.
+Acceptance: design.md § Async traces H1–H5: Qp3g-1's example lists the whole await chain before
+and after the commit, alike under `crashEveryAwait`; an un-awaited `start` ends at its own frame;
+the dropped-resolver panic names its `onAwait` with no string in runtime state; a deep value in a
+test panics through the form H5 chose.
 
 ## P2i · Std modules
 
-Scope: `items.md` p2i.
-
-Acceptance: each item's example gives its decided outcome, as a std conformance case.
+Acceptance: design.md § Std modules S1–S8: each decision's example as a std test; both `failing`
+marks in `json.test.ista` go.
 
 ## P2j · Taking a Result's value
 
-Scope: `items.md` p2j.
+Acceptance: design.md § Taking a Result's value U0–U5: `Int.parse("12")!` gives the `Int` (`un`);
+`!` on an `Err` panics with its error's text at the `!` site; a non-`Stringable` `E` is refused
+naming `match`; no 5411 in a test module; `b804`'s `a.test.ista` checks in a project; no std or
+conformance file keeps a hand-rolled unwrap-or-panic or `assertOk`.
 
-Acceptance: `Int.parse("12")!` gives the `Int` (or the decided form); no std or conformance file
-keeps a hand-rolled unwrap-or-panic.
+## P2k · Callee closure
+
+Acceptance: design.md § Callee closure E0–E2: one closure algorithm over callees (reach,
+expansion, any-entries, reduction requirements) with unchanged behaviour; `rec(1, 0)`, `g(1, 0)`,
+`h(1, 0)` give 5106 (B259); Qp3c-3 per D24: a repro whose verdict changes and the narrower
+transients, or the §16 rule stated and "no observable change" recorded.
 
 ## P3 · Kind slot rename and docs
 

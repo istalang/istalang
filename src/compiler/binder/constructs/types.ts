@@ -159,7 +159,7 @@ function bindMappedField(binder: LocalBinder, node: MappedField, scope: Scope): 
 }
 
 /** Every operand of `condition`, bound in `scope`. */
-function bindCondition(
+export function bindCondition(
   binder: LocalBinder,
   condition: ConditionNode | undefined,
   scope: Scope,

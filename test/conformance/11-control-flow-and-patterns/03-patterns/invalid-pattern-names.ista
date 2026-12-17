@@ -1,7 +1,7 @@
 #@ from: rust tests/ui/pattern/pat-tuple-bad-type.rs
 # What a pattern can't name (§11.3): a referring name naming no variant, type or constant, such as a
 # function; and a struct or tuple taken apart on a type parameter's value, which an instantiation
-# may leave none of. (`case Never` waits on spec-questions.md Qp3f-1.)
+# may leave none of. `case Never` is ruled out, a warning (ruled-out-cases.test.ista).
 
 import * as strings from '/std/strings'
 

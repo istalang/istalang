@@ -1,13 +1,15 @@
 /**
- * Functions named as values with type arguments written after the name (§8.1, §6.4): every way
+ * Functions named as values (§8.1, §6.4): with type arguments written after the name, every way
  * of naming a function takes them, the value is the function they instantiate, whatever types they
- * are, and hover shows it. What such values check, refuse and run is a conformance test
+ * are, and hover shows it; one that may be several functions names each where it is declared. What such values check, refuse and run is a conformance test
  * (`test/conformance/06-functions/04-function-types-and-closures/`, `08-generics-and-traits/01-generics/`).
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { textOf } from '../../../../../../foundation/text/span.ts';
 import type { TypeApplication } from '../../../../../syntax/expressions/calls/index.ts';
+import { diagnosedMain } from '../../../../check.test-kit.ts';
 import { checkedMain } from '../../../../lookup/lookup.test-kit.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 
@@ -57,5 +59,30 @@ describe('a function named as a value with type arguments', () => {
     const [denotation] = checker.lookup.denotationsOf(module, named('listed', 1));
     expect(denotation?.declared.kind).toBe('function');
     expect(denotation?.type && typeText(denotation.type)).toBe('sendable fn(Int) -> Array<Int>');
+  });
+});
+
+describe('a function named as a value that may be several', () => {
+  it('names each function it may be where that one is declared', () => {
+    const text = [
+      'struct Params { name: String }',
+      'fn alt(p: Params) -> Int: 1',
+      'fn alt(n: Int) -> Int: 2',
+      'fn alt(s: String) -> String: s',
+      'fn mk<P>(run: fn(P) -> Int) -> Int: 1',
+      'fn several() -> Int: mk(alt)',
+    ].join('\n');
+    const { source, diagnostics } = diagnosedMain(text);
+    expect(
+      diagnostics.map(({ code, related }) => ({
+        code,
+        related: related.map(({ span, module }) => `${module}: ${textOf(source, span)}`),
+      })),
+    ).toEqual([{ code: 5503, related: ['/pkg/main: alt', '/pkg/main: alt'] }]);
+    const [found] = diagnostics;
+    const lines = found?.related.map(
+      ({ span }) => source.text.slice(0, span.start).split('\n').length,
+    );
+    expect(lines).toEqual([2, 3]);
   });
 });

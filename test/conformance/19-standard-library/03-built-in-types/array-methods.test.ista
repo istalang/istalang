@@ -1,0 +1,57 @@
+# How an array's methods compare and call (§19.3): `indexOf`, `lastIndexOf` and `includes` use the
+# built-in `==`; a method calls its function once per item, in order, a search stopping at its
+# answer; `sort`'s order puts the left item first when negative. `xs.at(i)` is the safe read
+# (§10.2); invalid-array-methods.ista shows there is no `get`.
+
+import assert, assertEq, Suite, Test, test from '/std/testing'
+
+fn nan() -> Float: 0.0 / 0.0
+
+# The items `call` passes to its function, in the order it passes them.
+fn seen(call: fn(fn(Int) -> Bool) -> Unit) -> Array<Int>:
+  const log = new Shared<Array<Int>>{value: []}
+  call(fn n: { log->value.push(n); n == 2 })
+  clone(log->value)
+
+@Suite{"array methods compare with == and call in order"}
+fn suite() -> Array<Test>: [
+  test("indexOf, lastIndexOf and includes find no NaN", fn(): {
+    assert(not [nan()].includes(nan()))
+    assertEq([nan()].indexOf(nan()), -1)
+    assertEq([nan()].lastIndexOf(nan()), -1)
+    assertEq([nan(), nan()].unique().length(), 2)
+  })
+  test("a search calls its function in order, stopping at its answer", fn(): {
+    assertEq(seen(fn f: { [1, 2, 3].find(f); () }), [1, 2])
+    assertEq(seen(fn f: { [1, 2, 3].findIndex(f); () }), [1, 2])
+    assertEq(seen(fn f: { [1, 2, 3].some(f); () }), [1, 2])
+    assertEq(seen(fn f: { [1, 2, 3].every(fn n: not f(n)); () }), [1, 2])
+  })
+  test("findLast and findLastIndex search from the end", fn(): {
+    assertEq(seen(fn f: { [1, 2, 3].findLast(f); () }), [3, 2])
+    assertEq(seen(fn f: { [1, 2, 3].findLastIndex(f); () }), [3, 2])
+  })
+  test("map, filter and reduce call once per item, from the start", fn(): {
+    assertEq(seen(fn f: { [1, 2, 3].map(f); () }), [1, 2, 3])
+    assertEq(seen(fn f: { [1, 2, 3].filter(f); () }), [1, 2, 3])
+    assertEq([1, 2, 3].reduce("", fn(text, n): text + n), "123")
+  })
+  test("a negative order puts the left item first", fn(): {
+    let xs = [2, 3, 1]
+    xs.sort(fn(a, b): a - b)
+    assertEq(xs, [1, 2, 3])
+    xs.sort(fn(a, b): b - a)
+    assertEq(xs, [3, 2, 1])
+  })
+  test("an order that isn't total keeps every item", fn(): {
+    let xs = [3, 1, 2, 1, 3]
+    xs.sort(fn(a, b): 1)
+    let sorted = clone(xs)
+    sorted.sort()
+    assertEq(sorted, [1, 1, 2, 3, 3])
+  })
+  test("at reads safely, none outside either end", fn(): {
+    assertEq([1, 2].at(9), none)
+    assertEq([1, 2].at(-1), 2)
+  })
+]

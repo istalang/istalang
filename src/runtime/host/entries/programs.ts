@@ -15,8 +15,8 @@
  *   (runtime/natives/run-capabilities.ts `HostFilling`).
  */
 
+import { encodeJson } from '../../../definition/formats/codec.ts';
 import type { RunTables } from '../../../definition/tables/run-tables.ts';
-import { jsonText, jsonTypeOf } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Advanced, Finished, LogRecord, StartOptions } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
@@ -29,7 +29,7 @@ import { runUntil } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
 import { hostTurn } from './host-turns.ts';
 import type { Hosting } from './hosting.ts';
-import { checkJsonOut, jsonIn, startOf } from './starts.ts';
+import { jsonIn, jsonOut, startOf } from './starts.ts';
 
 /**
  * What a host asks a start for: which function, with what JSON arguments, how it runs, and what it
@@ -62,9 +62,7 @@ export function deployed(hosting: Hosting, program: WorldProgram): DeployedProgr
     activate: (context, options = {}) =>
       hostTurn(() => activate(hosting, program, context, options)),
     outcomeText: (finished) =>
-      finished.encoded === undefined
-        ? plainText(finished.outcome)
-        : jsonText(finished.encoded, jsonTypeOf(tables.types)),
+      finished.encoded === undefined ? plainText(finished.outcome) : encodeJson(finished.encoded),
   };
 }
 
@@ -91,13 +89,13 @@ async function started(
     }
     // A host's misuse in the step its root returned in panics it all the same.
     run.arrivals.raiseMisuse();
-    const encoded = run.callInstance(start.encode, [outcome]) as Value;
+    const written = run.callInstance(start.encode, [outcome]) as Value;
     const kept = keptOutcome(outcome);
     run.finish([given as Value]);
     world.endLive(run);
     // The instances it reached go on as far as they can without waiting, as a host runs any other.
     world.drain();
-    checkJsonOut(tables, encoded);
+    const encoded = jsonOut(tables, written);
     return { state: { kind: 'finished', outcome: kept, encoded }, spawned: [], logs };
   } catch (error) {
     const { message, trace } = run.traces.panicOf(error);

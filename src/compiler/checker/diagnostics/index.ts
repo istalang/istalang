@@ -17,6 +17,7 @@ import { collectionTemplates } from './collections.ts';
 import { concurrencyTemplates } from './concurrency.ts';
 import { conditionTemplates } from './conditions.ts';
 import { copyTemplates } from './copies.ts';
+import { headClauseTemplates } from './head-clauses.ts';
 import { cycleTemplates, lifetimeTemplates } from './lifetimes.ts';
 import { packTemplates } from './packs.ts';
 import { patternTemplates } from './patterns.ts';
@@ -179,6 +180,7 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   ...traitObjectTemplates,
   ...typeMatchTemplates,
   ...conditionTemplates,
+  ...headClauseTemplates,
   ...structKeyTemplates,
   ...varianceTemplates,
   ...valueTemplates,

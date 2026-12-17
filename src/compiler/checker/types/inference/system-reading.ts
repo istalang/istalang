@@ -16,6 +16,7 @@ import { anonymousStructExpected, takesAnonymousStruct } from './anonymous-struc
 import { aggregateGuides, constructionVariable } from './settling/aggregate-agreement.ts';
 import { callConditionsOf, discounted, withConditions } from './settling/condition-bounds.ts';
 import type { SettlingView } from './settling/settle.ts';
+import { typedBounds } from './shapes.ts';
 import {
   type Bound,
   type BoundUse,
@@ -97,9 +98,16 @@ export function* reachedFrom(
   }
 }
 
-/** What `variable`'s bounds tell so far: its equality, its lower bounds' join, else its upper bound. */
-export function tentativeOf(variable: OpenKey, reading: SystemReading): Type | undefined {
-  const { equal, lower, upper } = reading.boundsOf(variable);
+/**
+ * What `variable`'s bounds, as `bounds` reads them, tell so far: its equality, its lower bounds'
+ * join, else its upper bound.
+ */
+export function tentativeOf(
+  variable: OpenKey,
+  reading: SystemReading,
+  bounds: VariableBounds = reading.boundsOf(variable),
+): Type | undefined {
+  const { equal, lower, upper } = bounds;
   if (equal !== undefined) {
     return equal.type;
   }
@@ -181,11 +189,28 @@ export function fixedIn(type: Type, reading: SystemReading): Type {
   return fixed.size === 0 ? type : substitute(type, fixed, reading.fitting);
 }
 
+/**
+ * Which siblings of a variable tell what is expected of it (`expectationOf`): all of them; those of
+ * a type of their own alone, as a `struct{…}`, which gives none, takes the join of the typed values
+ * beside it (shapes.ts `isAnonymousStruct`); or none.
+ */
+type SiblingsTelling = 'all' | 'typed' | 'none';
+
+/** What of a variable's bounds each way of siblings telling reads (`SiblingsTelling`). */
+const siblingsReadings = {
+  all: (bounds) => bounds,
+  typed: typedBounds,
+  none: undefined,
+} as const satisfies Record<
+  SiblingsTelling,
+  ((bounds: VariableBounds) => VariableBounds) | undefined
+>;
+
 /** What is expected so far of `type`, open, when it is one of the system's variables (`expectationOf`). */
 export function expectationIn(
   type: Type,
   reading: SystemReading,
-  siblings = true,
+  siblings: SiblingsTelling = 'all',
 ): Type | undefined {
   return type.kind === 'variable' && reading.isVariable(type.variable)
     ? expectationOf(type.variable, reading, siblings)
@@ -196,16 +221,17 @@ export function expectationIn(
  * What is expected of `variable` so far (i2-scope.md §3): the error type where it met it, as a
  * placeholder an unmade call abandoned did; what it is taken as, else its equality, else an upper
  * bound, the arguments' first; else what a variable it is related to from below is expected to
- * be, or, with `siblings`, holds: what the siblings bounding that one give.
+ * be, or what the `siblings` bounding that one give.
  */
 export function expectationOf(
   variable: OpenKey,
   reading: SystemReading,
-  siblings = true,
+  siblings: SiblingsTelling = 'all',
 ): Type | undefined {
+  const read = siblingsReadings[siblings];
   return toldFromAbove(variable, reading, {
     own: (each) => ownExpectation(each, reading),
-    through: siblings ? (above) => siblingType(above, reading) : undefined,
+    through: read && ((above) => siblingType(above, reading, read(reading.boundsOf(above)))),
   });
 }
 
@@ -283,13 +309,20 @@ function convertingOf(variable: OpenKey, reading: SystemReading): Type | undefin
   });
 }
 
-/** Where no one sibling already decides the type, try their joint aggregate destinations. */
-function siblingType(variable: OpenKey, reading: SystemReading): Type | undefined {
-  const tentative = tentativeOf(variable, reading);
+/**
+ * What the siblings bounding `variable`, as `bounds` reads them, tell: their tentative type, else,
+ * where no one already decides it, their joint aggregate destinations.
+ */
+function siblingType(
+  variable: OpenKey,
+  reading: SystemReading,
+  bounds: VariableBounds,
+): Type | undefined {
+  const tentative = tentativeOf(variable, reading, bounds);
   if (tentative !== undefined) {
     return tentative;
   }
-  const { lower, upper } = reading.boundsOf(variable);
+  const { lower, upper } = bounds;
   if (
     lower.length < 2 ||
     !lower.some(({ type }) =>

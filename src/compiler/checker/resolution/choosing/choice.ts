@@ -90,6 +90,12 @@ export type Choice =
   | { readonly kind: 'none'; readonly reasons: readonly Inapplicability[] }
   | { readonly kind: 'several'; readonly tied: readonly Application[] };
 
+/** What reading a signature asks of the checker. */
+export type SignatureReader = Pick<
+  CheckerContext,
+  'functionAliasOf' | 'parametersOf' | 'resultOf' | 'kindOf' | 'typeRules'
+>;
+
 /**
  * The signature of `declaration`, with a requirement's trait mapped by `substitution`; a trait's
  * parameters it leaves `inferred` are found as the function's own are, after them, so type
@@ -97,7 +103,7 @@ export type Choice =
  * `Requirement`).
  */
 export function signatureOf(
-  checker: CheckerContext,
+  checker: SignatureReader,
   declaration: FunctionDeclaration,
   substitution: Substitution = noSubstitution,
   inferred: readonly TypeBinder[] = [],

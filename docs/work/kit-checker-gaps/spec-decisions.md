@@ -82,15 +82,15 @@ const r = await method.call(1)    # same instance as the handler
 ### Errors and traces
 
 ### D4 · Qp3g-1 · An error's trace after an `await`
-- **Decided (2026-12-17):** Recommended: the full await chain. (lead, on the human's delegation, after `research/decisions-review.md`)
+- **Decided (2026-12-17):** the full await chain (the rule below). (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 async fn caller(): await before()
 async fn before(): await runtime.commit(); failure()
 ```
 - **Today:** after the wait the trace holds only frames since resume: `failure`, `before`, no `caller`, no test runner. Before the wait it is full.
-- **Recommended:** the full await chain, panics included. A future nobody awaits (`start`, a `select` case) ends its chain at the first frame no one awaits.
-- Alt: frames since resume, stated in §12.
-- **Breaks:** nothing; codegen gains a caller link per live async call (F35), M–L. **Peers:** V8 `at async`, .NET, Python, Rust all show the chain.
+- **Rule:** a trace after a wait lists the full await chain, panics included. A future nobody awaits (`start`, a `select` case) ends its chain at its own frame. The chain is read where frames park, at trace time (design.md P2h H2), with no caller link written per async call.
+- Alt (rejected): frames since resume, stated in §12. Alt (rejected): a caller link per live async call (F35), a hot-path cost.
+- **Breaks:** traces after a wait list more frames: expectations on them (`traces.test.ista`'s async case) change. **Peers:** V8 `at async`, .NET, Python, Rust all show the chain.
 
 ### D5 · Qp6-1 · Taking the value out of a `Result`
 - **Decided (2026-12-17):** Recommended: `!` takes a `Result`'s value too; `assertOk` goes. (human: the lead's leans)
@@ -206,14 +206,14 @@ fn d<T>(x: Num<T>) -> Int: x    # 5001 today
 - **Breaks:** nothing (only accepts more). **Peers:** TypeScript's conditional-type constraint is its branches' union.
 
 ### D15 · B170 · `U & { y: String }` where `U` has field `x`
-- **Decided (2026-12-17):** Alternative (review): every written meet empty for every instantiation is reported, `Int & String` included, one rule rather than this case alone. (lead, on the human's delegation, after `research/decisions-review.md`)
+- **Decided (2026-12-17):** every written meet empty for every instantiation is reported (the rule below). (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 fn a<U: { x: Int }>(u: U & { y: String }) -> Int: take(u)   # take<T>(v: { x: T, y: String })
 ```
 - **Today:** `u.x` and `u.y` read fine, but the call is 5002 "no `take` takes".
-- **Recommended:** a struct type is exact (§8.5), so `U & { y: String }` holds no value: report the empty type at the parameter, suggesting `U & { x: Int, y: String }`.
-- Alt: read a meet's fields from all members, so the call fits (makes struct types non-exact in meets).
-- **Breaks:** such parameters become errors. **Peers:** TS intersections are open, so no direct twin.
+- **Rule:** a written meet that is empty for every instantiation is reported where it is written, `Int & String` included. A struct type is exact (§8.5), so `U & { y: String }` under `U: { x: Int }` holds no value: reported at the parameter, suggesting `U & { x: Int, y: String }`.
+- Alt (rejected): report only this struct case. Alt (rejected): read a meet's fields from all members, so the call fits (makes struct types non-exact in meets).
+- **Breaks:** every written meet no instantiation fills becomes an error, `Int & String` and such parameters included. **Peers:** TS intersections are open, so no direct twin.
 
 ### D16 · B208 · A literal assigned to a `let` of a literal union
 - **Decided (2026-12-17):** Recommended: narrows to the literal; `== E.C` decides as `is` does. (lead, on the human's delegation, after `research/decisions-review.md`)
@@ -268,16 +268,16 @@ fn f(x: F<"a">) -> Bool: x.m    # checks today: the field is the error type, mis
 - **Breaks:** such declarations become errors (none known in use). **Peers:** TS accepts.
 
 ### D21 · Qp4d-1 · A top-level union case holding `infer` beside fixed members
-- **Decided (2026-12-17):** Alternative (review): an error, by extending 5892 (which refuses `exactly U` for the same distribution reason, with its `match (T,)` hint); no new warning. (lead, on the human's delegation, after `research/decisions-review.md`)
+- **Decided (2026-12-17):** an error, by extending 5892 (the rule below). (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 type Opt<T> = match T:
   case infer V | None: V    # never matches: the subject arrives one member at a time
   case _: Never
 ```
 - **Today:** silently `Never` (`const a: Opt<Int?> = 1` → 5001), no warning. `match (T,)` with `(infer V | None,)` works.
-- **Recommended:** keep the meaning; warn at the case that it never matches, suggesting `match (T,)`.
-- Alt: read it member by member as an `or`: one pattern, two meanings by position (and `RowOf` must change only if applied in positions too).
-- **Breaks:** nothing. **Peers:** TS `T extends infer V | null` users expect the alt, hence the warning.
+- **Rule:** a top-level union case holding `infer` beside fixed members is an error, 5892 extended (it already refuses `exactly U` for the same distribution reason), with its `match (T,)` hint. No new diagnostic.
+- Alt (rejected): keep the meaning and warn at the case that it never matches. Alt (rejected): read it member by member as an `or`: one pattern, two meanings by position.
+- **Breaks:** such cases, silently `Never` today, become errors (5892). **Peers:** TS `T extends infer V | null` users expect the member-by-member reading, hence the error with its hint.
 
 ### Lifetimes
 
@@ -304,7 +304,7 @@ keeper->running = stops(WeakRef(keeper))                # 5720 cycle today
 - **Breaks:** nothing. **Peers:** Swift `guard let self`, Rust `Weak::upgrade`, JS `deref()`.
 
 ### D24 · Qp3c-3 · `/std/testing`'s transient and a test program's futures
-- **Decided (2026-12-17):** Recommended: the general callee-reach rule; p2a first finds a program whose verdict it changes, and builds the checker change only with that repro (else the spec states the rule and the item records no observable change). (human: the lead's leans)
+- **Decided (2026-12-17):** Recommended: the general callee-reach rule; p2k first finds a program whose verdict it changes, and builds the checker change only with that repro (else the spec states the rule and the item records no observable change). (human: the lead's leans)
 ```ista
 # /std/testing: transient let met: Shared<Array<A>?>   (generic: may reach any future)
 ```
@@ -326,7 +326,7 @@ settleCb(f, n)                                                     # both pass t
 - **Breaks:** writes into what such code returns may now report 5721; workaround: write where the global is named.
 
 ### D26 · B901 · 5230 depends on the function's mark
-- **Decided (2026-12-17):** Alternative (review): `clone` is required in every mark, as §7.2 counts unseen calls as possible writers; the `ista async` silence is the bug. (lead, on the human's delegation, after `research/decisions-review.md`)
+- **Decided (2026-12-17):** `clone` is required in every mark (the rule below). (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 fn reads() -> String:
   const held: any(Named) = Tag
@@ -334,9 +334,9 @@ fn reads() -> String:
   …held.name()
 # same body in an `ista async fn` with `await keepsLater(held)`: clean
 ```
-- **Recommended:** no `clone` needed in any mark: copy-on-change already keeps both holders apart; the rule differs by what writes, never by mark.
-- Alt: require `clone` in every mark.
-- **Breaks:** nothing (only accepts more). **Peers:** Swift's CoW values need no copy here.
+- **Rule:** `clone` is required in every mark: §7.2 counts code running unseen as a possible writer, whatever the function's mark, so the `ista async` twin reports 5230 like the unmarked form. No rule in `rules/copies` depends on the mark.
+- Alt (rejected): no `clone` needed in any mark (copy-on-change keeps both holders apart).
+- **Breaks:** `ista async` code handing a held value to a call that may keep it now needs `clone` (5230); `invalid-kept-trait-objects.ista` and the combinations grid line citing B901 flip. **Peers:** Swift's CoW values need no copy here; the language's §7.2 rule asks for one.
 
 ### Marks and kinds
 
@@ -369,5 +369,14 @@ Fn<…, gives Kind: Persistence = Never, …>   # §19.1 prelude; it holds a mar
 - **Recommended:** rename the slot `Mark` (free since the `Mark` type is gone), and the code's `simpleKind`/`isSimpleKind`/`kindSlotOf` names with it (one `tsm rename` sweep, 29 files). Consider `DataKind<M>`'s argument too.
 - Alt: keep `Kind`.
 - **Breaks:** code naming the slot `Kind:` in `Fn<…>`.
+
+### D30 · Qk-1 · two conversions of one function and `==`
+- **Decided (2026-12-17):** transparent: a conversion of `f` equals another conversion of `f` between the same types. §6.4 already defines function equality as "the same body with equal captures", which a conversion keeps; unequal would contradict it. (lead, on the human's delegation to decide clear cases)
+
+### D31 · Qp6-1 · 5411 on `!` in test modules
+- **Decided (2026-12-17):** 5411 is not reported in test modules: with `assertOk` gone (D5), `!` is the test unwrap; Rust's `unwrap` and Swift's `try!` don't warn in tests either. (lead, as D30)
+
+### D32 · Qp6-1 · `!` on a `Result` whose error isn't `Error`
+- **Decided (2026-12-17):** `!` panics with the error's `toString` when it is `Stringable`, and is refused otherwise, as Rust's `unwrap` needs `E: Debug`. (lead, as D30)
 
 Reply `defaults` to accept every Recommended.

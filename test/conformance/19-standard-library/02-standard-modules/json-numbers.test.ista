@@ -1,0 +1,28 @@
+# A JSON number beyond a Float's range is refused, one below its precision reads as 0, and the sign
+# of a zero isn't kept (§19.2 `json`).
+
+import * as json, Json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn refusal(text: String) -> String:
+  match json.parse<Json>(text):
+    case Ok(_): "read"
+    case Err(error): error.message
+
+@Suite{"JSON numbers at a Float's edges"}
+fn suite() -> Array<Test>: [
+  test("a number beyond a Float's range is refused", fn(): {
+    assertEq(refusal("1e400"), "Not JSON: A JSON number is beyond a Float's range.")
+    assertEq(refusal("-1e400"), "Not JSON: A JSON number is beyond a Float's range.")
+  })
+  test("a number below a Float's precision reads as 0", fn(): {
+    assertEq(json.parse<Json>("1e-400"), Ok(0))
+  })
+  test("a zero's sign isn't kept", fn(): {
+    assertEq(json.parse<Json>("-0"), Ok(0))
+    assertEq(json.parse<Json>("-0.0"), Ok(0))
+    match json.parse<Float>("-0.0"):
+      case Ok(zero): assertEq(String(zero), "0.0")
+      case Err(error): panic(error.message)
+  })
+]

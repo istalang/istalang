@@ -22,6 +22,7 @@ import type { VariantEntity, VariantsEntity } from '../../binder/entities/types.
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { PackageIdentity } from '../../program/program.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
+import type { NominalDeclaration } from '../../syntax/declarations/associated-types.ts';
 import type { GenericDeclaration, TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { DeclaringField } from '../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -30,8 +31,10 @@ import type { DeclaredStruct } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
   ShapeDeclaration,
+  TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
+import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import type { Annotation } from '../../syntax/items.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
@@ -52,13 +55,7 @@ import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Condition, ConditionStage, Shape } from '../types/type/conditions/conditions.ts';
-import type {
-  FieldMember,
-  NestedCondition,
-  NominalDeclaration,
-  TraitBound,
-  Type,
-} from '../types/type/index.ts';
+import type { FieldMember, NestedCondition, TraitBound, Type } from '../types/type/index.ts';
 import type { Trait } from '../types/type/traits/trait.ts';
 import type { TraitRecord } from '../types/type/traits/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
@@ -245,6 +242,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * default is (constructs/declarations/functions/parameters.ts).
    */
   readonly typingDefaults: () => boolean;
+  /**
+   * The type `parameter` of `declaration`, writing none, takes from its default, typed alone, so a
+   * field reading another of its struct reaches that one only (functions/parameters.ts).
+   */
+  readonly defaultedTypeOf: (declaration: FunctionDeclaration, parameter: Parameter) => Type;
   /** An enum declaration's variants, types as declared (not substituted). */
   readonly declaredVariantsOf: (declaration: EnumDeclaration) => readonly VariantMember[];
   /** How types cross as JSON, with what meeting `Encodable` and `Decodable` asks (§17.4). */
@@ -278,6 +280,13 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * themselves; a use substitutes its arguments. One naming itself is reported, standing for none.
    */
   readonly declaredShapeOf: (declaration: ShapeDeclaration) => Shape;
+  /**
+   * What the trait `declaration` extends (§8.2), transitively, each once, its type parameters and
+   * `Self` standing for themselves; a written bound naming it substitutes its arguments and the
+   * site's `Self` (`withExtendedTraits`). A member of a cycle is reported, extending none of the
+   * others.
+   */
+  readonly extendedTraitsOf: (declaration: TraitDeclaration) => readonly TraitBound[];
   /**
    * What a condition written at a nested position asks of the type there (proposal 22, Rule 7;
    * types/written/names/nested-conditions.ts), whole or to its bounds' stage, each trait's `Self`

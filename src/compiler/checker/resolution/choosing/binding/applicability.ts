@@ -17,6 +17,9 @@
  * - An argument whose type the chosen function decides (`none`, a bare variant, a literal holding
  *   one) takes part with no type: it fits a parameter of a type it can take (an optional, an enum
  *   with that variant), any part of which may be a type parameter still to be inferred.
+ * - A `struct{…}`'s shape gives way to typed bounds (types/inference/shapes.ts), so a bound its
+ *   match refuses is that argument's misfit, checked against the type it didn't take, never a type
+ *   parameter's conflict (5100), which typed arguments alone make.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
@@ -27,6 +30,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
 import { Inference } from '../../../types/inference/infer.ts';
+import { hasShape } from '../../../types/inference/shapes.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { fillsPack } from '../../../types/type/functions/function-types.ts';
@@ -305,7 +309,7 @@ function judgedArgument(
   const { waits } = inference;
   const fits = matchArgumentType(slot, argument, matching);
   const conflict = addedBy(inference.conflicts, conflicts);
-  if (conflict?.kind === 'TypeBinder') {
+  if (conflict?.kind === 'TypeBinder' && !isStructLiteral(argument.type, inference)) {
     return { kind: 'conflict', parameter: conflict };
   }
   const several = addedBy(inference.severalMembers, severalMembers);
@@ -320,6 +324,11 @@ function judgedArgument(
     };
   }
   return inference.waits > waits ? 'waits' : 'fits';
+}
+
+/** Whether `type` is a `struct{…}`'s placeholder, bounded by the literal's shape. */
+function isStructLiteral(type: Type | undefined, inference: Inference): boolean {
+  return isPlaceholder(type) && hasShape(inference.reading.boundsOf(type.variable));
 }
 
 /**

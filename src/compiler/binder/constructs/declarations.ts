@@ -24,7 +24,7 @@
 
 import { selfType } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import type { AssociatingDeclaration } from '../../syntax/declarations/associated-types.ts';
+import type { NominalDeclaration } from '../../syntax/declarations/associated-types.ts';
 import {
   type TypeParameters,
   typeParametersOf,
@@ -58,6 +58,7 @@ import {
   bindAliasBody,
   bindBinderAhead,
   bindBinderBehind,
+  bindCondition,
   bindFields,
   bindFieldType,
   bindTypeBinder,
@@ -186,10 +187,20 @@ function bindDefaults(
 }
 
 function bindStruct(binder: LocalBinder, node: DeclaredStruct, scope: Scope): void {
-  const inner = typeParameterScope(binder, node, scope);
-  bindAssociatedTypes(binder, node, inner);
+  const inner = nominalScope(binder, node, scope);
   bindFields(binder, node.fields, inner);
   bindFieldDefaults(binder, node, fieldsFunctionOf(node), inner);
+}
+
+/**
+ * The scope of a struct's or an enum's type parameters, its `implements` clause bound there as their
+ * own conditions are, before its associated types, which neither sees (§8.2).
+ */
+function nominalScope(binder: LocalBinder, node: NominalDeclaration, scope: Scope): Scope {
+  const inner = typeParameterScope(binder, node, scope);
+  bindCondition(binder, node.implements, inner);
+  bindAssociatedTypes(binder, node, inner);
+  return inner;
 }
 
 /**
@@ -197,11 +208,7 @@ function bindStruct(binder: LocalBinder, node: DeclaredStruct, scope: Scope): vo
  * its fields, variants and other associated types name them bare (§5.2), then binds what each
  * names. In an enum, each differs from every variant's name.
  */
-function bindAssociatedTypes(
-  binder: LocalBinder,
-  node: AssociatingDeclaration,
-  scope: Scope,
-): void {
+function bindAssociatedTypes(binder: LocalBinder, node: NominalDeclaration, scope: Scope): void {
   const variants = new Set(
     node.kind === 'EnumDeclaration'
       ? node.variants.flatMap((variant) => (variant.kind === 'Variant' ? [variant.name.text] : []))
@@ -233,16 +240,14 @@ const declarationHandlers: Handlers<LocalBinder, Declaration, [Scope], void> = {
   ContextConstantDeclaration: bindVariableValue,
   StructDeclaration: bindStruct,
   SharedStructDeclaration: bindStruct,
-  ExternStructDeclaration: (binder, node, scope) => {
-    const inner = typeParameterScope(binder, node, scope);
-    bindAssociatedTypes(binder, node, inner);
-    bindFields(binder, node.fields, inner);
-  },
+  ExternStructDeclaration: (binder, node, scope) =>
+    bindFields(binder, node.fields, nominalScope(binder, node, scope)),
   TypeAliasDeclaration: (binder, node, scope) =>
     bindAliasBody(binder, node.type, typeParameterScope(binder, node, scope)),
   ShapeDeclaration: (binder, node, scope) => {
     const inner = typeParameterScope(binder, node, scope);
     inner.define(selfType, selfEntity(binder.module, node));
+    bindCondition(binder, node.extends, inner);
     binder.walk.type(binder, node.fields, inner);
   },
   EnumDeclaration: bindEnum,
@@ -261,8 +266,7 @@ export function bindDeclaration(binder: LocalBinder, node: Declaration, scope: S
 }
 
 function bindEnum(binder: LocalBinder, node: EnumDeclaration, scope: Scope): void {
-  const inner = typeParameterScope(binder, node, scope);
-  bindAssociatedTypes(binder, node, inner);
+  const inner = nominalScope(binder, node, scope);
   binder.eachItem(node.variants, inner, (variant) => {
     bindFields(binder, variant.fields, inner);
     bindFieldDefaults(binder, variant, fieldsFunctionOf(node, variant), inner);
@@ -275,6 +279,7 @@ function bindTrait(binder: LocalBinder, node: TraitDeclaration, scope: Scope): v
   defineTypeParameters(binder, node.typeParameters, inner);
   binder.annotations(node, inner);
   binder.enter(node, inner);
+  bindCondition(binder, node.extends, inner);
   checkRequiredFieldNames(binder, node.members);
   binder.checkMemberNames(
     node.members.flatMap((member) =>

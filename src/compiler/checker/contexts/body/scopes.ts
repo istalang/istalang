@@ -46,7 +46,7 @@ export interface PostponedMember {
   readonly admits: Admits;
   /**
    * Whether it has a type of its own where nothing is expected of it, as a `struct{…}`'s shape, so
-   * what siblings beside it hold never decides it.
+   * only siblings of a type of their own beside it decide it (§8.1 rule 3), never other literals.
    */
   readonly standsAlone?: boolean | undefined;
   /**

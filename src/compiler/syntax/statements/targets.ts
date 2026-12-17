@@ -10,6 +10,7 @@ import type { Expression } from '../expressions/index.ts';
 import { unparenthesized } from '../expressions/index.ts';
 import { itemName, itemValue, type StructLiteral } from '../expressions/structs/index.ts';
 import { unparenthesizedPattern } from '../patterns/readings.ts';
+import type { SyntaxNode } from '../tree/index.ts';
 import type { Identifier } from '../tree/node.ts';
 import type { AnchoredSpan } from '../tree/positions.ts';
 import type { VariableDeclaration } from './index.ts';
@@ -127,4 +128,25 @@ export function wholeBindingName({ targets }: VariableDeclaration): Identifier |
     pattern.typeArguments.length === 0
     ? pattern.path[0]
     : undefined;
+}
+
+/**
+ * Whether `place` is written whole by an `=` assignment among `holders`, the nodes holding it: one
+ * of its targets, or a part of a destructuring one, never read first, as `x op= v` reads its target
+ * (§10.2).
+ */
+export function writtenWhole(holders: readonly SyntaxNode[], place: Expression): boolean {
+  const assignment = holders.find((node) => node.kind === 'Assignment');
+  return (
+    assignment?.kind === 'Assignment' &&
+    assignment.operator === '=' &&
+    assignment.targets.some((target) => placesWritten(target).includes(place))
+  );
+}
+
+/** The places `target` writes: itself unparenthesized, or those of each part it takes apart. */
+function placesWritten(target: Expression): readonly Expression[] {
+  return destructures(target)
+    ? targetParts(target).flatMap(placesWritten)
+    : [unparenthesized(target)];
 }

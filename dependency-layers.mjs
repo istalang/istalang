@@ -245,6 +245,7 @@ export const checkerSurface = [
   'types/marks/marks.ts',
   'types/parts/substitution.ts',
   'types/parts/type-parts.ts',
+  'types/text/naming.ts',
   'types/text/type-text.ts',
   'types/type/alias-uses.ts',
   'types/type/answers.ts',

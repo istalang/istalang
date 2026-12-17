@@ -200,6 +200,11 @@ export type Operation = { readonly site: NodeOf<string> } & (
       readonly callee: ValueId;
       readonly arguments: readonly Argument[];
       readonly spreads: readonly number[];
+      /**
+       * Whether the callee may be an async function, whose frame holds what it is given: its type
+       * gives a future, which tells no async function from a plain one giving a future.
+       */
+      readonly async: boolean;
     }
   | { readonly op: 'suspend'; readonly site: Await | Select; readonly awaited: readonly ValueId[] }
   | {

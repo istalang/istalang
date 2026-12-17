@@ -6,6 +6,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { toolchainFile } from './toolchain-files.ts';
 
 let version: string | undefined;
 
@@ -15,7 +16,6 @@ export function toolchainVersion(): string {
   return version;
 }
 
-/** The manifest sits two levels up from this module, in `src` and in `dist` alike. */
 function versionInManifest(): string {
-  return JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')).version;
+  return JSON.parse(readFileSync(toolchainFile('package.json'), 'utf8')).version;
 }

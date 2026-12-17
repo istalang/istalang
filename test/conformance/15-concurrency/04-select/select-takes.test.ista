@@ -1,0 +1,108 @@
+#@ spec: §15.1, §15.4
+# A `select` takes at most one value, its winner's, whatever the state of the slots its cases take
+# from as the cases are evaluated: a winning take empties its slot, a losing one leaves its slot
+# alone, in the blocking form and the non-blocking one alike, and a take no one awaits holds
+# nothing.
+
+import Inbox from '/std/inbox'
+import assertEq, Suite, Test, test from '/std/testing'
+
+ista async fn fullSlot(value: Int) -> Slot<Int>:
+  const s = Slot.create<Int>()
+  await s.put(value)
+  s
+
+# The slot a winning take emptied takes a put at once, and the losing one still holds its value.
+ista async fn winnerEmptiesLoserKeeps() -> (Int, Bool, Int):
+  const first = await fullSlot(1)
+  const second = await fullSlot(2)
+  const won = await select:
+    case first.take() as v: v
+    case second.take() as v: v * 10
+  const firstEmptied = select:
+    case first.put(7): true
+    else: false
+  (won, firstEmptied, await second.take())
+
+# `else` included: an earlier case found resolved decides, so a later full take is left alone.
+ista async fn nonBlockingLoser() -> (Int, Int):
+  const read = await fullSlot(1)
+  const full = await fullSlot(2)
+  const won = select:
+    case read.read() as v: v
+    case full.take() as v: v * 10
+    else: -1
+  (
+    won
+    select:
+      case full.read() as v: v
+      else: -1
+  )
+
+# A non-blocking select whose only found case is a take on a full slot takes it.
+ista async fn nonBlockingWinner() -> (Int, Int):
+  const full = await fullSlot(2)
+  const won = select:
+    case full.take() as v: v
+    else: -1
+  (
+    won
+    select:
+      case full.read() as v: v
+      else: -1
+  )
+
+# The same slot in two cases: the first wins and takes, the second takes nothing more.
+ista async fn sameSlotTwice() -> (Int, Int):
+  const s = await fullSlot(4)
+  const won = await select:
+    case s.take() as v: v
+    case s.take() as v: v * 10
+  (
+    won
+    select:
+      case s.read() as v: v
+      else: -1
+  )
+
+# Two inboxes, a message in each: only the winner's message is gone.
+ista async fn twoInboxes() -> (Int, Int, Int):
+  const a = Inbox.create<Int>()
+  const b = Inbox.create<Int>()
+  a.send(1)
+  b.send(2)
+  const won = await select:
+    case a.receive() as m: m
+    case b.receive() as m: m * 10
+  (won, a.pending().length(), await b.receive())
+
+# A take no one awaits takes nothing: the slot stays full for a read.
+ista async fn unawaitedTake() -> (Int, Int):
+  const s = await fullSlot(3)
+  const taken = s.take()
+  (await s.read(), await taken)
+
+@Suite{"select takes"}
+fn suite() -> Array<Test>: [
+  test(
+    "a winning take empties its slot, a losing one keeps its value"
+    async fn(): assertEq(await winnerEmptiesLoserKeeps(), (1, true, 2))
+  )
+  test(
+    "a non-blocking select's losing take leaves its slot full"
+    async fn(): assertEq(await nonBlockingLoser(), (1, 2))
+  )
+  test(
+    "a non-blocking select takes a full slot's value when no earlier case resolved"
+    async fn(): assertEq(await nonBlockingWinner(), (2, -1))
+  )
+  test(
+    "a slot named by two cases is taken once"
+    async fn(): assertEq(await sameSlotTwice(), (4, -1))
+  )
+  test(
+    "a message in a losing inbox stays there"
+    async fn(): assertEq(await twoInboxes(), (1, 0, 2))
+  )
+  test("a take no one awaits takes nothing", async fn(): assertEq(await unawaitedTake(), (3, 3)))
+]

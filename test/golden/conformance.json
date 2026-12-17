@@ -73,7 +73,7 @@
     ]
   },
   "16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver.ista": {
-    "frame": "at /pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver._main (/pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver:16:31)"
+    "frame": "at /pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver._main (/pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver:14:31)"
   },
   "17-programs-and-the-host/01-program-structure/context-key-slash.ista": {
     "frame": "at /pkg/17-programs-and-the-host/01-program-structure/context-key-slash.main (/pkg/17-programs-and-the-host/01-program-structure/context-key-slash:11:15)"
@@ -86,6 +86,9 @@
   },
   "19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt.ista": {
     "frame": "at /pkg/19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt.main (/pkg/19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt:5:33)"
+  },
+  "19-standard-library/02-standard-modules/live-random-and-log.ista": {
+    "logs": ["info drawn {}"]
   },
   "19-standard-library/03-built-in-types/panic-index.ista": {
     "frame": "at /pkg/19-standard-library/03-built-in-types/panic-index._main (/pkg/19-standard-library/03-built-in-types/panic-index:11:3)"

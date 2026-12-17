@@ -21,6 +21,7 @@ import { isCloneFunction } from '../../../surface/declared/clone-function.ts';
 import { isHostExtern } from '../../../surface/declared/host-externs.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
+import { argumentTaking } from '../../../types/type/functions/argument-taking.ts';
 import { awaitedOf } from '../../../types/type/functions/futures.ts';
 import { identityOf } from '../../../types/type/handle-declarations.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
@@ -159,7 +160,7 @@ function escapingEffects(
     passing.kind === 'reference' || isHandleType(type) ? [index] : [],
   );
   return parameters.flatMap(({ passing }, value) =>
-    passing.kind === 'value' && passing.esc && !placed.has(value)
+    argumentTaking(passing) === 'kept' && !placed.has(value)
       ? holders
           .filter((holder) => holder !== value)
           .map((holder) => ({
@@ -395,7 +396,7 @@ function argumentRelations(
   sent: boolean,
 ): readonly ResultRelation[] {
   return parameters.flatMap(({ type, passing }, index) =>
-    sent && type.kind === 'function' && passing.kind === 'value' && !passing.esc
+    sent && type.kind === 'function' && argumentTaking(passing) === 'read'
       ? []
       : relationsOf(type).map((relation) => ({ input: parameter(index), relation })),
   );

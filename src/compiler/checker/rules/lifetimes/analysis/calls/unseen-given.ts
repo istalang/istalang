@@ -12,15 +12,21 @@
  *   word never stops a value's handles being kept.
  */
 
+import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
+import {
+  type ArgumentTaking,
+  argumentTaking,
+} from '../../../../types/type/functions/argument-taking.ts';
 import type { Passing } from '../../../../types/type/functions/passing.ts';
+import { argumentPassing } from '../../../flow/passed-places.ts';
 import { nodesAreValues } from '../../type-facts/reach.ts';
-import type { At } from '../state/bindings.ts';
+import { type At, nodesGiven } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
-/** One argument unseen code is given: the nodes filling it, and how it takes them, where known. */
+/** One argument unseen code is given: the nodes filling it, and how it takes them. */
 export interface GivenArgument {
   readonly nodes: readonly NodeId[];
-  readonly passing: Passing | undefined;
+  readonly taking: ArgumentTaking;
 }
 
 /** What unseen code is given (the banner). */
@@ -48,14 +54,26 @@ export function unseenGiven(
   if (!nodesAreValues(at.analysis.context.facts.grain)) {
     return { given, readOnly: [] };
   }
-  const readOnly = args
-    .filter(({ passing }) => keepsNoArgument(passing))
-    .flatMap(({ nodes }) => nodes);
+  const readOnly = args.filter(({ taking }) => taking === 'read').flatMap(({ nodes }) => nodes);
   if (called === undefined) {
     return { given, readOnly };
   }
   const kept = values.filter((node) => !readOnly.includes(node));
   return { given, readOnly: [called, ...readOnly], kept: { by: called, values: kept } };
+}
+
+/** What `operation` gives code nobody sees: each argument, as the parameter it fills takes it. */
+export function givenArguments(
+  at: At,
+  operation: OperationOf<'call'> | OperationOf<'callValue'>,
+): readonly GivenArgument[] {
+  const { flow } = at.analysis.nodes;
+  return operation.arguments.map((argument, position) => ({
+    nodes: nodesGiven(at, [argument]),
+    taking: argumentTaking(
+      argumentPassing(flow, operation, position, at.analysis.context.parametersOf),
+    ),
+  }));
 }
 
 /** The positions of `passings` that unseen code may only read what fills (the banner). */
@@ -66,7 +84,9 @@ export function readOnlyPositions(
   if (!nodesAreValues(at.analysis.context.facts.grain)) {
     return new Set();
   }
-  return new Set(passings.flatMap((passing, index) => (keepsNoArgument(passing) ? [index] : [])));
+  return new Set(
+    passings.flatMap((passing, index) => (argumentTaking(passing) === 'read' ? [index] : [])),
+  );
 }
 
 /**
@@ -91,9 +111,4 @@ export function runGiven(at: At, unseen: UnseenGiven, isUnseen: boolean): void {
     confined,
     substituted,
   });
-}
-
-/** Whether a parameter passing so leaves its argument as it was: by value with no `esc` (§6.1). */
-export function keepsNoArgument(passing: Passing | undefined): boolean {
-  return passing?.kind === 'value' && !passing.esc;
 }

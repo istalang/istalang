@@ -38,6 +38,6 @@ export function watchFuture(kept: Future | undefined, made: () => Future): Futur
 }
 
 /** What `waiting` holds, which its future holds while it is pending. */
-export function waitingValues({ waiters, arrived, disposed }: Waiting): readonly Value[] {
-  return [waiters, arrived, disposed];
+export function waitingValues({ waiters, arrived, disposed, awaited }: Waiting): readonly Value[] {
+  return [waiters, arrived, disposed, awaited];
 }

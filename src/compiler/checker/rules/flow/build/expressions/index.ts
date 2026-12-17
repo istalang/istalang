@@ -33,15 +33,7 @@ import { partOfField } from '../places.ts';
 import { madeVariant } from '../variants.ts';
 import { callFlow } from './calls.ts';
 import { stepTarget } from './chains.ts';
-import {
-  awaitFlow,
-  binaryFlow,
-  ifFlow,
-  isFlow,
-  matchFlow,
-  selectFlow,
-  unaryFlow,
-} from './control.ts';
+import { binaryFlow, ifFlow, isFlow, matchFlow, unaryFlow } from './control.ts';
 import {
   arrayLiteral,
   comprehension,
@@ -51,6 +43,7 @@ import {
 } from './literals.ts';
 import { memberValue } from './member-values.ts';
 import { propagateErr, propagateNone } from './propagation.ts';
+import { awaitFlow, selectFlow } from './waits.ts';
 
 /** The constant `node` writes; unknown where checking found its type no duration's. */
 function literal(builder: FlowBuilder, node: Literal): ValueId {

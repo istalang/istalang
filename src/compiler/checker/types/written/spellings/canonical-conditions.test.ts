@@ -18,6 +18,11 @@ describe('the canonical form of a condition', () => {
     expect(joinedIn('fn d<T: Int or String>(t: T): t\n')).toBe(1);
   });
 
+  it("joins an `implements` clause's traits with `&`", () => {
+    const main = ['struct V implements Comparable and Stringable { major: Int }', ''];
+    expect(joinedIn(main.join('\n'))).toBe(1);
+  });
+
   // `or` alternatives each bind the `infer` names, the first matching (§4.6, 5871); a union's
   // members holding variables bind them otherwise, so `|` would read another case.
   it.each([

@@ -20,7 +20,8 @@
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { folded } from '../identity/folding.ts';
-import { sameNormalForm, sameTraitBound } from '../identity/identity.ts';
+import { sameNormalForm } from '../identity/identity.ts';
+import { distinctTraitBounds } from '../identity/trait-bound-sets.ts';
 import { type Answer, mustHold, negatedAnswer } from '../type/answers.ts';
 import { unfolded } from '../type/computed-types.ts';
 import {
@@ -41,6 +42,7 @@ import {
 } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { isPrimitive, neverType, noneType } from '../type/primitives.ts';
+import type { Trait } from '../type/traits/trait.ts';
 import { tupleElements } from '../type/tuples.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -232,17 +234,20 @@ function metAt(
 
 /**
  * `any(…)` of `traitBounds` (§8.3): a set of them, each once, a trait bound the others imply
- * dropped (`traitImplies`), so `any(X & Y)` and `any(Y & X)` are one type; kept in the order
+ * dropped (`traitImplies`) unless another is held through it, so `any(X & Y)` and `any(Y & X)` are one type; kept in the order
  * written, which of two implying each other stays decided in the listing order (keys.ts).
  */
 export function anyOf(
   traitBounds: readonly TraitBound[],
   rules: Pick<TypeRules, 'traitImplies'>,
 ): AnyType {
-  const written = distinctItems(traitBounds, sameTraitBound);
+  const written = distinctTraitBounds(traitBounds);
   const listed = [...written].sort((one, other) => byKey(anyOfTrait(one), anyOfTrait(other)));
   const kept = new Set(listed);
-  for (const traitBound of listed) {
+  // A trait others are held through names them as written, so it stays, though it asks nothing
+  // of its own beyond them (§8.2).
+  const extending = new Set<Trait>(written.flatMap((each) => each.through ?? []));
+  for (const traitBound of listed.filter((each) => !extending.has(each.trait))) {
     const others = [...kept].filter((each) => each !== traitBound);
     if (others.length > 0 && mustHold(rules.traitImplies(others, traitBound), 'fails')) {
       kept.delete(traitBound);

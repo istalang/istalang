@@ -1,7 +1,7 @@
 /**
  * Parsing after an edit (docs/work/done/m6-m7/incremental-checking.md, 7A.7): over random edits of the
  * corpus programs, each chapter's sample, and std test modules, the tree built from the one before matches a fresh parse,
- * positions, comments and diagnostics included; after an edit inside one function's body, every
+ * positions, segments' spellings, comments and diagnostics included; after an edit inside one function's body, every
  * other segment keeps its nodes. The module's own segment (its root and docstring) is always new.
  */
 
@@ -36,14 +36,14 @@ function parsedOnce(text: string): SyntaxTree {
   return memo(freshTrees, text, () => parsed(text));
 }
 
-/** Everything a tree tells of its text: nodes, their places, comments and diagnostics. */
+/** Everything a tree tells of its text: nodes, their places and segments, comments, diagnostics. */
 function told(tree: SyntaxTree) {
   return {
     dump: dump(tree, tree.root),
     places: nodesUnder(tree, tree.root).map((node) => {
       const own = spanIn(tree, node.span);
       const extent = extentIn(tree, node);
-      return `${node.kind} ${own.start}-${own.end} ${extent.start}-${extent.end}`;
+      return `${node.kind} ${node.span.segment.spelling} ${own.start}-${own.end} ${extent.start}-${extent.end}`;
     }),
     comments: tree.comments,
     diagnostics: tree.diagnostics,

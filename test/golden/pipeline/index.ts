@@ -91,7 +91,7 @@ export function compiledAt(
     buffers: [{ id, label: path, read: () => text }],
   });
   prepare?.(program, id);
-  const compilation = compileProgram(program, id, starts);
+  const compilation = compileProgram(program, id, { starts });
   if (compilation.kind === 'compiled') {
     return { program, entry: id, definition: compilation.definition };
   }

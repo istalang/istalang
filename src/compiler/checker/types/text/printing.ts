@@ -1,15 +1,18 @@
 /**
  * Where a type prints, passed down through every part it prints, so how a part reads depends on
  * what holds it, never on which caller is up the stack: the site assigning braces their kind
- * (decision 32), the types one message spells together, and the recursive types under way. Only
+ * (decision 32), the types one message spells together, the recursive types under way, and who is
+ * how it serves text written into source. Only
  * the primes of parameters printed together accumulate, since a later type's primes follow from
  * an earlier one's.
  */
 
 import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
+import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { Site } from '../../../syntax/types/conditions.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
 import type { NominalEntity } from '../type/index.ts';
+import type { Writing } from './naming.ts';
 import type { SharedNameReading } from './shared-names.ts';
 
 export interface Printing {
@@ -23,6 +26,8 @@ export interface Printing {
   readonly spelling: Spelling | undefined;
   /** The unlabelled recursive types printing as their bodies, each `…` where reached again. */
   readonly unfolding: ReadonlySet<RecursiveType>;
+  /** How it serves text written into source, where it does (naming.ts). */
+  readonly writing?: Writing | undefined;
 }
 
 interface Spelling {
@@ -52,4 +57,13 @@ export function primesOf({ spelling }: Printing, name: string, parameter: object
   const primes = "'".repeat(printed.length);
   addToGroup(together, name, parameter);
   return primes;
+}
+
+/**
+ * How `binder` reads: by the fresh name text written into source gives it, else by its name,
+ * primed apart from the distinct parameters of its name printed before it (`primesOf`).
+ */
+export function binderName(printing: Printing, binder: TypeBinder, identity: object): string {
+  const { text } = binder.name;
+  return printing.writing?.renamed?.get(binder) ?? `${text}${primesOf(printing, text, identity)}`;
 }

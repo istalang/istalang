@@ -1,0 +1,12 @@
+---
+status: done
+---
+PHASE p1i — done
+SHIPPED:      B217. Type arguments after a name are tried speculatively, and the try now tolerates a name found missing (`Parser.speculateCutShort`, counted in `identifier()`); any other error brings back the comparison. `echo<String.>("hi")` is a call reporting one 2001; `a<[B]>(d)` still compares cleanly. Patterns read `<` by the expression rule, one rule reached through the parser (`Parser.nameTypeArguments` → `parseNameTypeArguments`); a cut-short name is judged by what is written of it (`typeNamesOf`). A clause of what holds them (a case's or comprehension's `if`, `atFollowingClause`) ends type arguments. Spec §8.1 Parsing states the rule; reuse index updated; tracker row B217 deleted. Conformance: 08/01-generics/invalid-cut-short-type-arguments.ista.
+DEVIATED:     none
+PLAN IMPACT:  Patterns now follow the expression rule (intended, "one rule"): pattern type arguments need type-cased names (`Some<b>` no longer reads them); `x is P<A>[0]` compares; a bare `x is P<A> if c` reads as a comparison with an `if` (2001, 2010). Base read these differently; no clean base parse of an expression changed (QA's differential run over ~233k inputs).
+DEFERRED:     The other `speculate` sites (`a, b = …`, trailing lambdas, conditions, types.ts, bodies.ts, indented values) still fail on any diagnostic; no tracker item asks otherwise.
+DEBT FILED:   none
+QA:           rute (r24) round 1: VERDICT fail — `a<[B]>(d)`, clean comparisons at base, became a call with `IndexedType ? [B]` and 2001; root cause: `speculateShape` accepted any error that didn't "break". Fixed in 44093a27e (tolerate only a missing name). Round 2: "Fixed: the one regression is gone, and the only remaining differences from the base are the intended ones." — approve.
+REVIEW:       suma (r23) round 1: changes — §8.1 named instances, not the rule. Fixed c9ec1f2c0; approved. Recheck of 44093a27e: "approve. Narrowing to missing names removes the break channel (noteBroken gone, recovery.ts back to original), the rule is more predictable, and the spec and banners match the code. The counter is sound: identifier() reports exactly once per miss, with no dedup. Nit, no action needed: the counter tolerates any missing name inside the brackets (e.g. a struct type field with no name), which is a little wider than "a name cut short". Rare enough to ignore."
+RISK:         Checker/editor on trees holding a TypeApplication with a missing name are covered only by the conformance case's 2001; biome ran without the worktree's own node_modules.

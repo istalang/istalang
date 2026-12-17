@@ -30,6 +30,7 @@ import type {
   ImportItem,
   ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
+import { headClauseOf } from '../compiler/syntax/declarations/type-declarations.ts';
 import type { Annotation } from '../compiler/syntax/items.ts';
 import { modifiersAroundMark, modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import { bodyOf, type SyntaxNode } from '../compiler/syntax/tree/index.ts';
@@ -57,8 +58,8 @@ type DeclarationKind =
   | Annotation;
 
 /**
- * `struct Name<T>` and its members: what a declaration with members prints, its `head` the words
- * before its name.
+ * `struct Name<T>`, its head's clause (`headClauseOf`), and its members: what a declaration with
+ * members prints, its `head` the words before its name.
  */
 function typeDeclarationDoc(
   printer: Printer,
@@ -66,11 +67,13 @@ function typeDeclarationDoc(
   head: string,
   items: readonly SyntaxNode[],
 ): builders.Doc {
+  const clause = headClauseOf(node);
   return spacedDeclaration(
     node,
     annotated(printer, node, [
       head,
       named(printer, node.name, node.typeParameters),
+      clause === undefined ? '' : [` ${clause.word} `, printer.print(clause.condition)],
       members(printer, node, items),
     ]),
   );

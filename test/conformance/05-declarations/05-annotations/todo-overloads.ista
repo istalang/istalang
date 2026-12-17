@@ -1,0 +1,8 @@
+#@ spec: §13.1
+# A module's own `todo` joins the prelude's overloads (§13.1): one taking an `Int` is called as
+# itself, while the prelude's still warns (5915).
+
+fn todo(issue: Int) -> Never: panic("issue ${issue}")
+fn tracked() -> Int: todo(7)
+fn untracked() -> Int: todo()
+#~^ 5915 `todo()`

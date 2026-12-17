@@ -1,10 +1,14 @@
 # A parameter its function keeps after the call writes `esc` (§6.1): a plain one kept is an error
-# offering `esc` or a `clone` (5180), also kept through a callee, never where it is returned or a
-# clone of it is kept. A function value called after the call, kept or returned writes `esc` (5182):
-# a union that may be a function alike, whatever its other members take; an async function read by
-# the value its future settles with; a function given wherever the result holds a closure, kept in a
-# handle or handed to what keeps it; never where a tuple or array holding a function is returned as
-# given, nor where only a lambda running during the call calls it.
+# offering `esc` or a `clone` (5180), also kept through a callee, a function value's or a
+# requirement's `esc` parameter included, whose words are the claim callers trust (§6.4); never
+# where it is returned or a clone of it is kept, nor where a function value nobody sees, one read
+# out of a field, takes it plainly. A function value called after the call, kept or
+# returned writes `esc` (5182): a union that may be a function alike, whatever its other members
+# take; an async function read by the value its future settles with; a function given wherever the
+# result holds a closure, an `any` value among them, kept in a handle or handed to what keeps it;
+# never where a tuple or array holding a function is returned as given, where only a lambda running
+# during the call calls it, nor where a generic callee keeps only what calling it gives, a bare type
+# parameter holding no closure.
 
 struct Line { n: Int }
 struct Order { id: Int, lines: Array<Line> = [] }
@@ -79,3 +83,42 @@ fn run(body: fn(Int) -> Int) -> Int: body(1)
 fn outer(f: fn(Int) -> Int) -> Int: run(fn x: f(x))
 fn kept(f: fn(Int) -> Int) -> fn(Int) -> Int: fn x: f(x)
 #~^ 5182 `f: fn(Int) -> Int`
+
+fn runs(draw: fn() -> Unit): draw()
+fn within<T>(children: fn() -> T) -> T:
+  let out: T? = none
+  runs { out = children() }
+  out ?? panic('x')
+fn forwards<E>(children: fn() -> E) -> E: within { children() }
+fn forwardsInt(children: fn() -> Int) -> Int: within { children() }
+fn givesCapture<E>(children: fn() -> E) -> fn() -> E: fn(): children()
+#~^ 5182 `children: fn() -> E`
+
+trait Named { fn name(self: Self) -> String }
+struct Thunked { f: fn() -> Int }
+fn name(self: Thunked) -> String: "t"
+fn boxesAny(f: fn() -> Int) -> any(Named): Thunked{f: f}
+#~^ 5182 `f: fn() -> Int`
+fn boxesAnyEsc(esc f: fn() -> Int) -> any(Named): Thunked{f: f}
+
+fn handsToKeeper<T>(f: fn() -> T, wrap: fn(esc fn() -> T) -> T) -> T: wrap(f)
+#~^ 5182 `f: fn() -> T`
+fn handsToKeeperEsc<T>(esc f: fn() -> T, wrap: fn(esc fn() -> T) -> T) -> T: wrap(f)
+fn passesOn<A>(f: fn(esc A), a: A): f(a)
+#~^ 5180 `a: A`
+fn passesOnEsc<A>(f: fn(esc A), esc a: A): f(a)
+fn handsThenReads<A>(f: fn(A), a: A):
+#~^ 5180 `a: A`
+  passesOnEsc(f, a)
+  f(a)
+fn readsThenHands<A>(f: fn(A), a: A):
+#~^ 5180 `a: A`
+  f(a)
+  passesOnEsc(f, a)
+fn applies<T>(f: fn(T), x: T): f(x)
+struct Handlers { g: fn(Array<Int>) }
+fn handsToReader(h: Handlers, xs: Array<Int>): applies(h.g, xs)
+trait SelfLinker { fn linkSelf(esc self: Self) }
+fn links<T: SelfLinker>(x: T): x.linkSelf()
+#~^ 5180 `x: T`
+fn linksEsc<T: SelfLinker>(esc x: T): x.linkSelf()

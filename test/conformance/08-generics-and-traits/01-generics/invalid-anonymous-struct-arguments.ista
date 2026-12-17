@@ -1,0 +1,32 @@
+# A `struct{…}` gives no type of its own (§5.2), so it never disagrees with a typed argument
+# (§8.1): one the parameter's other bounds don't take is the error at the literal, as where that
+# type is expected outright, never 5100.
+
+struct Params { name: String }
+struct Form<P> { run: fn(P) -> Int }
+fn consume(p: Params) -> Int: 1
+const form = Form<Params>{run: consume}
+fn ask<P>(form: Form<P>, params: P) -> Int: 1
+fn same<T>(a: T, b: T) -> Int: 1
+fn box<T>(a: Array<T>, b: T) -> Int: 1
+
+fn misspelled() -> Int: ask(form, struct{nmae: "x"})
+#~^ 5014 `struct{nmae: "x"}`
+#~^^ 5013 `nmae`
+fn mistyped() -> Int: ask(form, struct{name: 3})
+#~^ 5001 `3`
+fn beside() -> Int: same(Params{name: "x"}, struct{nmae: "x"})
+#~^ 5014 `struct{nmae: "x"}`
+#~^^ 5013 `nmae`
+fn item() -> Int: box([Params{name: "x"}], struct{nmae: "x"})
+#~^ 5014 `struct{nmae: "x"}`
+#~^^ 5013 `nmae`
+
+# The literal's error is the call's only one: the parameter settled to the type the typed argument
+# gives (§8.1 rule 3), so what is read of the call's value is read of a `Params`.
+fn sameAs<T>(a: T, b: T) -> T: b
+fn cascade() -> String: sameAs(Params{name: "x"}, struct{nmae: "x"}).name
+#~^ 5014 `struct{nmae: "x"}`
+#~^^ 5013 `nmae`
+fn retyped() -> String: sameAs(Params{name: "x"}, struct{name: 3}).name
+#~^ 5001 `3`

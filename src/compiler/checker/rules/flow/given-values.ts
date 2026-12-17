@@ -11,7 +11,6 @@
 
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../surface/flow/uses.ts';
 import { entryValuesOf } from './entry-values.ts';
@@ -52,15 +51,21 @@ function valuesGivenBy(
   return cloned;
 }
 
-/** Whether `operation` calls an async function, whose frame holds what it is given (the banner). */
+/**
+ * Whether `operation` calls an async function, whose frame holds what it is given (the banner): one
+ * declared `async`, called by name or through a trait, or a function value that may be one.
+ */
 export function isAsyncCall(
   operation: Operation | undefined,
-): operation is OperationOf<'call'> & { readonly call: FunctionCall } {
-  return (
-    operation?.op === 'call' &&
-    operation.call.kind === 'function' &&
-    operation.call.function.qualifiers.async !== undefined
-  );
+): operation is OperationOf<'call' | 'callValue'> {
+  switch (operation?.op) {
+    case 'call':
+      return operation.call.function.qualifiers.async !== undefined;
+    case 'callValue':
+      return operation.async;
+    default:
+      return false;
+  }
 }
 
 const futures = new WeakMap<FlowFunction, ReadonlyMap<ValueId, readonly Call[]>>();

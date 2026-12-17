@@ -1,10 +1,8 @@
-#@ known-bug: B900
-#@ spec-outcome: ["held:1","held:1"]
-#@ outcome: ["held:0","held:1"]
+#@ outcome: ["held:1","held:1","held:1"]
 # A disposable an async call takes as its argument is disposed when its last holder, the call's
 # parameter, is released at the call's end (§16, deterministic disposal), whether the call is
-# awaited or wins a `select` (§15.4). A call winning a `select` keeps it instead until the function
-# holding the `select` returns.
+# awaited or wins a `select` (§15.4), called by its name or through a function value: an argument is
+# the call's, never one of the case's holdings.
 
 import * as runtime from '/std/runtime'
 
@@ -30,11 +28,20 @@ ista async fn winning() -> String:
     case slow() as v: v
   `${won}:${log->value}`
 
+ista async fn throughValue() -> String:
+  const log = new Shared<Int>{value: 0}
+  const f = holds
+  const won = await select:
+    case f(new Tracked{log}) as v: v
+    case slow() as v: v
+  `${won}:${log->value}`
+
 ista async fn awaited() -> String:
   const log = new Shared<Int>{value: 0}
   const won = await holds(new Tracked{log})
   `${won}:${log->value}`
 
-live async fn main() -> (String, String): await runtime.run(runtime.id()) _main()
+live async fn main() -> (String, String, String): await runtime.run(runtime.id()) _main()
 
-ista async fn _main() -> (String, String): (await winning(), await awaited())
+ista async fn _main() -> (String, String, String):
+  (await winning(), await awaited(), await throughValue())

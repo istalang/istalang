@@ -23,6 +23,7 @@ import type { VariableEntity } from '../../binder/entities/variables.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type {
   AssociatedType,
+  NominalDeclaration,
   RequiredAssociatedType,
 } from '../../syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -36,7 +37,9 @@ import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Variants } from '../contexts/narrowing-facts.ts';
-import type { FieldMember, Type } from '../types/type/index.ts';
+import type { Substitution } from '../types/parts/substitution.ts';
+import type { Writing } from '../types/text/naming.ts';
+import type { FieldMember, NominalType, Type } from '../types/type/index.ts';
 import type { BodyFacts, WrittenType } from './body/checked-body.ts';
 import type { CheckedFunction } from './body/checked-function.ts';
 import type { FunctionNaming, ResolvedSite } from './calls/call-sites.ts';
@@ -112,8 +115,39 @@ export interface TypeMembers {
   readonly clashing: { readonly reads: ReadonlySet<string>; readonly calls: ReadonlySet<string> };
 }
 
+/**
+ * What an `implements` clause's type lacks (§8.2), as a tool reads it to declare it: the type, at
+ * its own type parameters, and each requirement it lacks.
+ */
+export interface MissingMembers {
+  readonly self: NominalType;
+  readonly members: readonly MissingMember[];
+}
+
+/**
+ * A requirement an `implements` clause's type lacks: a function the trait requires, with `Self` and
+ * the trait's parameters mapped to the type's; a getter, with the result it must give; or a field
+ * a shape names one type for.
+ */
+type MissingMember =
+  | {
+      readonly kind: 'function';
+      readonly declaration: FunctionDeclaration;
+      readonly substitution: Substitution;
+    }
+  | { readonly kind: 'getter'; readonly name: string; readonly result: Type }
+  | { readonly kind: 'field'; readonly name: string; readonly type: Type };
+
 /** What tools ask of a checked program, by module and node. */
 export interface LookupQueries {
+  /**
+   * What `declaration`'s `implements` clause asks that it lacks, every requirement of it (§8.2);
+   * undefined without a clause.
+   */
+  readonly missingMembersOf: (
+    module: ModuleId,
+    declaration: NominalDeclaration,
+  ) => MissingMembers | undefined;
   /** The default positions used by ordinary overload resolution, including those an alias inherits. */
   readonly parameterDefaultsOf: (declaration: FunctionDeclaration) => readonly boolean[];
   /**
@@ -156,10 +190,15 @@ export interface LookupQueries {
   ) => readonly FunctionDeclaration[] | undefined;
   /**
    * `type`, a named open type (a type parameter, an associated type, §8.2), as its binder writes it
-   * with the condition it is known by (`boundText`): `T: Priced & Labeled`; undefined for any other
-   * type, which no source binds, or one known by nothing.
+   * with the condition it is known by (`boundText`), `substitution` applied to it, as `writing`
+   * serves source where it does: `T: Priced & Labeled`; undefined for any other type, which no
+   * source binds, or one known by nothing.
    */
-  readonly boundTextOf: (type: Type) => string | undefined;
+  readonly boundTextOf: (
+    type: Type,
+    substitution?: Substitution,
+    writing?: Writing,
+  ) => string | undefined;
   /**
    * The type every value of an open `type` is below, as what it is known by says (`S: S1 | S2` is
    * below `S1 | S2`; types/conditions/reading/open-bounds.ts); undefined for any other type.

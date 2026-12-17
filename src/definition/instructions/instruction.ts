@@ -51,7 +51,8 @@ export interface Operands {
   readonly written: readonly Register[];
   readonly moved: readonly Register[];
   readonly labels: readonly Label[];
-  readonly functions: readonly FunctionId[];
+  /** The entries its instance operands name with no dictionary: entries no instances share. */
+  readonly entries: readonly FunctionId[];
   readonly constants: readonly ConstantId[];
   readonly dictionaries: readonly DictionaryId[];
   /** The slots of the running entry's dictionary it reads, each with the item kind it expects. */
@@ -213,7 +214,7 @@ const operandTable: Handlers<undefined, Instruction, [], Partial<Operands>> = {
 function instanceUse(operand: InstanceOperand): Partial<Operands> {
   switch (operand.kind) {
     case 'entry':
-      return { functions: [operand.function] };
+      return { entries: [operand.function] };
     case 'instance':
       return { dictionaries: [operand.dictionary] };
     case 'own':
@@ -238,7 +239,7 @@ export function operandsOf(subject: Instruction): Operands {
     written: found.written ?? [],
     moved: found.moved ?? [],
     labels: found.labels ?? [],
-    functions: found.functions ?? [],
+    entries: found.entries ?? [],
     constants: found.constants ?? [],
     dictionaries: found.dictionaries ?? [],
     slots,

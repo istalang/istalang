@@ -34,16 +34,18 @@ const futureNatives = (keys: NativeKeys): RunNatives => {
   return {
     [keys.of('_settled', future)]: fixed(([settled], { run }) => run.settled(given(settled))),
     [keys.of('_valueOf', future)]: fixed(([settled], { run }) => run.valueOf(given(settled))),
+    [keys.of('_followed', future)]: fixed(([followed], { run }) => run.followed(given(followed))),
     [keys.of('_waitersOf', future)]: fixed(([waited], { run }) => {
       const waiters = run.waitersOf(given(waited));
       return arrayOf(waiters === undefined ? [] : [waiters]);
     }),
-    [keys.of('_wait', future, waitersType, functionKey([value], 'Unit'), action)]: fixed(
-      ([waited, kept, arrived, disposed], { run }) => {
+    [keys.of('_wait', future, waitersType, functionKey([value], 'Unit'), action, action)]: fixed(
+      ([waited, kept, arrived, disposed, awaited], { run }) => {
         run.wait(given(waited), {
           waiters: given(kept),
           arrived: given(arrived),
           disposed: given(disposed),
+          awaited: given(awaited),
         });
         return null;
       },

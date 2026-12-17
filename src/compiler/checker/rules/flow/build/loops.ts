@@ -28,7 +28,7 @@ import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import type { BlockId, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
-import { implicitCall } from './implicit-calls.ts';
+import { callsAsyncValue, implicitCall } from './implicit-calls.ts';
 import { bindTargets, readPayload } from './parts.ts';
 import { variantTest } from './variants.ts';
 
@@ -63,6 +63,7 @@ export function itemLoop(
       callee: cursor,
       arguments: [],
       spreads: [],
+      async: callsAsyncValue(builder, cursor),
     } as const;
     builder.emit({ ...call, site: node });
     const test = variantTest(builder, step, stepVariants.next);

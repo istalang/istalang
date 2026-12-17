@@ -1,0 +1,53 @@
+#@ outcome: [["loser lease","after select with 3"],[2,4,6]]
+# What a `select` case gives an async call is the call's (§15.4): the call's frame holds it until the
+# call ends. A loser's argument goes when the loser is aborted, before the winning body (§15.4,
+# losers are released); the winner's is disposed by the time the statement holding the `select` is
+# done, never kept to the end of the block holding it, so every pass of a loop lets its own go. Where
+# the winner's falls relative to the winning body is not pinned here.
+
+import * as runtime from '/std/runtime'
+
+shared struct Lease { name: String, log: Shared<Array<String>> }
+
+fn dispose(self: Lease): self->log->value.push(self->name)
+
+ista async fn pause(): ()
+
+ista async fn quick(lease: Lease) -> String:
+  await pause()
+  "quick"
+
+ista async fn slow(lease: Lease) -> String:
+  await pause()
+  await pause()
+  await pause()
+  "slow"
+
+ista async fn racing(log: Shared<Array<String>>) -> String:
+  await select:
+    case quick(new Lease{name: "winner lease", log}) as v: v
+    case slow(new Lease{name: "loser lease", log}) as v: v
+
+ista async fn once() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  _ = await select:
+    case quick(new Lease{name: "winner lease", log}) as v:
+      log->value.push("winner body")
+      v
+    case slow(new Lease{name: "loser lease", log}) as v: v
+  log->value.push(`after select with ${log->value.length()}`)
+  [log->value[0], log->value[log->value.length() - 1]]
+
+ista async fn inALoop() -> Array<Int>:
+  const log = new Shared<Array<String>>{value: []}
+  let counts: Array<Int> = []
+  for _ in 0..3:
+    _ = await racing(log)
+    counts.push(log->value.length())
+  counts
+
+live async fn main() -> (Array<String>, Array<Int>):
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> (Array<String>, Array<Int>):
+  (await once(), await inALoop())

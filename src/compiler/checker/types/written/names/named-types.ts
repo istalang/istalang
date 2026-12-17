@@ -12,6 +12,7 @@
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
+import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
 import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
@@ -19,13 +20,7 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unfolded } from '../../type/computed-types.ts';
-import {
-  isNominalEntity,
-  membersOf,
-  type NominalDeclaration,
-  type NominalEntity,
-  type Type,
-} from '../../type/index.ts';
+import { isNominalEntity, membersOf, type NominalEntity, type Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { typeOfEntity } from './entity-types.ts';
 
@@ -36,11 +31,22 @@ export function nominalEntityOf(
   checker: Pick<Checker, 'bindings' | 'moduleOf'>,
   declaration: NominalDeclaration,
 ): NominalEntity {
+  return (
+    boundNominalEntityOf(checker, declaration) ??
+    unreachable(`'${declaration.name.text}' declares no nominal type.`)
+  );
+}
+
+/**
+ * The entity `declaration` declares, as its checks read it; none where the parser found no name
+ * for it, which binds no type.
+ */
+export function boundNominalEntityOf(
+  checker: Pick<Checker, 'bindings' | 'moduleOf'>,
+  declaration: NominalDeclaration,
+): NominalEntity | undefined {
   const entity = checker.bindings.entityOf(checker.moduleOf(declaration), declaration.name);
-  if (entity?.kind !== 'type' || !isNominalEntity(entity)) {
-    unreachable(`'${declaration.name.text}' declares no nominal type.`);
-  }
-  return entity;
+  return entity?.kind === 'type' && isNominalEntity(entity) ? entity : undefined;
 }
 
 /**

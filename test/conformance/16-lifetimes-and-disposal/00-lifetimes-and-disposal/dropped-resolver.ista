@@ -1,6 +1,4 @@
-#@ known-bug: B550
-#@ spec-outcome: a panic naming who let the resolver go, Forgets' onAwait
-#@ panic: A resolver was let go of unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn.
+#@ panic: /pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver.onAwait(Forgets) dropped its resolver unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn.
 # A resolver its holder lets go of unresolved panics the wait it was to resume, naming who dropped
 # it (§16, §15.2): an awaitable's `onAwait` that neither registers nor resolves its resolver.
 

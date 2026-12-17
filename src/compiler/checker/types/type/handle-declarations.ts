@@ -4,8 +4,8 @@
  * reads it here, beneath everything that asks whether a type is a handle (../properties/handles.ts).
  */
 
+import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import type { ModifierWord } from '../../../syntax/tokens/words/modifiers.ts';
-import type { NominalDeclaration } from './index.ts';
 
 /** Whether `declaration`'s values are handles, which every copy shares. */
 export function isHandleDeclaration(declaration: NominalDeclaration): boolean {

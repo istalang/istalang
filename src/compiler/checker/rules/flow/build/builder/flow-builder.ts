@@ -360,6 +360,11 @@ export class FlowBuilder {
     this.#open(this.#live()).operations.push(operation);
   }
 
+  /** Every operation built so far, block by block. */
+  operations(): readonly Operation[] {
+    return this.#blocks.flatMap((block) => block.operations);
+  }
+
   newBlock(): BlockId {
     this.#blocks.push({ operations: [], exit: undefined });
     return this.#blocks.length - 1;

@@ -48,15 +48,16 @@ import type { PrimitiveName } from '../../../../foundation/language/primitives.t
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import type {
-  DeclaredStruct,
-  ExternStructDeclaration,
-} from '../../../syntax/declarations/structs.ts';
+import {
+  isNominalDeclaration,
+  type NominalDeclaration,
+} from '../../../syntax/declarations/associated-types.ts';
+import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type {
   AliasDeclaration,
-  EnumDeclaration,
   ShapeDeclaration,
+  TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import type { FieldHeader } from '../../../syntax/expressions/collections.ts';
@@ -90,9 +91,6 @@ export interface PrimitiveType extends WrittenThrough {
   readonly name: PrimitiveName;
 }
 
-/** The declarations a nominal type can come from. */
-export type NominalDeclaration = DeclaredStruct | EnumDeclaration | ExternStructDeclaration;
-
 /** The binder's entity for a declaration a nominal type comes from. */
 export type NominalEntity = TypeEntity & { readonly declaration: NominalDeclaration };
 
@@ -106,6 +104,12 @@ export interface TraitBoundOf<Argument> {
 export interface TraitBound extends TraitBoundOf<Type> {
   /** A converted trait's: where the field it reads was declared, for tools only (`FieldSource`). */
   readonly declared?: FieldSource | undefined;
+  /**
+   * A trait a written one extends (§8.2): that written trait, which names it in print and in a
+   * report, so `Ordered` prints as written; never part of what the bound means or its key, and kept
+   * over a copy without it wherever a set keeps one of two (identity/trait-bound-sets.ts).
+   */
+  readonly through?: TraitDeclaration | undefined;
 }
 
 /** `any(A & B)`: a value of any type meeting every trait bound, a set (§8.3). */
@@ -136,13 +140,7 @@ export interface NominalType extends WrittenThrough {
 
 /** Whether `entity` declares a nominal type: a struct, an enum or an extern type. */
 export function isNominalEntity(entity: TypeEntity): entity is NominalEntity {
-  const { kind } = entity.declaration;
-  return (
-    kind === 'StructDeclaration' ||
-    kind === 'SharedStructDeclaration' ||
-    kind === 'EnumDeclaration' ||
-    kind === 'ExternStructDeclaration'
-  );
+  return isNominalDeclaration(entity.declaration);
 }
 
 /**
@@ -150,10 +148,23 @@ export function isNominalEntity(entity: TypeEntity): entity is NominalEntity {
  * type declaration, so this checks once what a caller narrowed by the declaration's kind.
  */
 export function nominalType(entity: TypeEntity, typeArguments: readonly Type[]): NominalType {
+  return { kind: 'nominal', entity: nominalEntity(entity), arguments: typeArguments };
+}
+
+/** The nominal type `entity` declares at its own type parameters, as its declaration sees itself. */
+export function ownInstanceOf(entity: TypeEntity): NominalType {
+  const nominal = nominalEntity(entity);
+  return nominalType(
+    nominal,
+    typeParametersOf(nominal.declaration.typeParameters).map(parameterType),
+  );
+}
+
+function nominalEntity(entity: TypeEntity): NominalEntity {
   if (!isNominalEntity(entity)) {
     unreachable(`A ${entity.declaration.kind} declares no nominal type.`);
   }
-  return { kind: 'nominal', entity, arguments: typeArguments };
+  return entity;
 }
 
 export interface TupleType extends WrittenThrough {

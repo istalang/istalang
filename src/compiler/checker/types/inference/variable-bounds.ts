@@ -167,14 +167,6 @@ export function handedAcross<Handed extends Bound>(
   return source === 'related' && !isAdvice(bound) ? { ...bound, source: 'related' } : bound;
 }
 
-/**
- * Whether `bound` is a struct literal's anonymous struct, which a struct it settles to may take
- * (§5.2).
- */
-export function isAnonymousStruct(bound: Bound | LowerBound): boolean {
-  return 'isAnonymousStruct' in bound && bound.isAnonymousStruct;
-}
-
 /** `bounds` without those weaker than `strength` (`strengths`). */
 export function atLeast(bounds: VariableBounds, strength: Strength): VariableBounds {
   const floor = strengths.indexOf(strength);

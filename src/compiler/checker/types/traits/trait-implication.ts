@@ -2,10 +2,13 @@
  * What trait bounds imply of one another (§8.2): a type meeting some meets another when it is one
  * of them, or Sendable implied by one requiring it of every type meeting it (`Encodable`,
  * `Decodable`), or Inert implied by Sendable, every sendable type being inert, or every
- * `DataKind<K>` implied by Sendable, no sendable value holding a kind (proposal 23, Rule 8); one `DataKind` implies another by `K`'s covariance alone (proposal 22, Rule 6), as any
- * trait's instantiations relate (`traitsImply`). Traits declare no supertraits, so this is all one
- * implies of another. Apart from sendability (derived/sendability.ts), which reads what a type
- * meets, so what reads what a type meets may ask it too.
+ * `DataKind<K>` implied by Sendable, no sendable value holding a kind (proposal 23, Rule 8); one
+ * `DataKind` implies another by `K`'s covariance alone (proposal 22, Rule 6), as any trait's
+ * instantiations relate (`traitsImply`). What a trait extends (§8.2) is no edge here: a condition
+ * or an `any` type naming it holds its parts beside it, joined in where it is resolved
+ * (constructs/declarations/conditions/head-clauses/extended-traits.ts), so being one of them covers
+ * it. Apart from sendability (derived/sendability.ts), which reads what a type meets, so what reads
+ * what a type meets may ask it too.
  */
 
 import {

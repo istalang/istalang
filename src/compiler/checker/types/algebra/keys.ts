@@ -63,11 +63,11 @@ function convertedName(key: ConvertedTrait | ConvertedParameter): string {
 }
 
 /**
- * `name` at where `node` is written: its segment's kind and its offset there, which no run changes;
- * the segment itself has no name a key could spell.
+ * `name` at where `node` is written: its segment's spelling and its offset there, which no run
+ * changes (syntax/tree/positions.ts).
  */
 function placed(name: string, node: NodeOf<string>): string {
-  return `${name}@${node.span.segment.kind}:${node.span.from}`;
+  return `${name}@${node.span.segment.spelling}:${node.span.from}`;
 }
 
 /**

@@ -1,0 +1,25 @@
+# `any` over a trait that extends others (§8.3) is `any` over all of them: it converts into `any`
+# over any part, `any(Shown & Stringable)` is `any(Shown)`, and it is object safe where every part
+# is.
+
+trait Shown extends Stringable:
+  fn label(self: Self) -> String
+
+trait Ordered extends Comparable & Stringable:
+  fn rank(self: Self) -> Int
+
+fn widened(item: any(Shown)) -> any(Stringable): item
+
+fn named(item: any(Shown & Stringable)) -> any(Shown): item
+
+fn renamed(item: any(Shown)) -> any(Shown & Stringable): item
+
+fn printed(item: any(Shown)) -> String: item.toString()
+
+# A part that isn't object safe, named at the trait extending it.
+fn ranked(item: any(Ordered)) -> Int: 0
+#~^ 5150 `Ordered`
+
+# Printed as written, without the parts.
+fn shown(item: any(Shown & Stringable)) -> Int: item
+#~^ 5001 `item`

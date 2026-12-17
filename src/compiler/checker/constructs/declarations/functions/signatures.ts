@@ -10,10 +10,10 @@
  * - An async function declares its real result, `Future<T>`; its body produces the `T` (§6.1).
  * - A parameter's default (§6.1) is checked as part of one body per function, in which each default
  *   sees the parameters before it (`DefaultValues`). A parameter with a default may omit its type,
- *   which is then the default's. Every parameter after one with a default has one too, since a call
- *   gives its arguments in order, as it does a variant's fields; a struct's fields, read as
- *   parameters (syntax/declarations/field-defaults.ts), are named in a literal, so any of them may
- *   have one.
+ *   which is then the default's, typed alone (functions/parameters.ts). Every parameter after one
+ *   with a default has one too, since a call gives its arguments in order, as it does a variant's
+ *   fields; a struct's fields, read as parameters (syntax/declarations/field-defaults.ts), are
+ *   named in a literal, so any of them may have one.
  * - A rest parameter is the last, an `Array<T>` with no default (§6.1): a call it collects nothing
  *   into gives it an empty array.
  */
@@ -21,7 +21,6 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   isFieldsFunction,
   takesArgumentsInOrder,
@@ -57,7 +56,7 @@ import {
   type Passing,
   plainValue,
 } from '../../../types/type/functions/passing.ts';
-import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
+import { ownInstanceOf, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { nominalEntityOf } from '../../../types/written/names/named-types.ts';
@@ -72,12 +71,15 @@ export interface DefaultValues {
   readonly declare: (parameter: Parameter, type: Type) => void;
 }
 
-/** The parameters of `declaration`, their types resolved in its module, its defaults checked. */
+/**
+ * The parameters of `declaration`, their types resolved in its module; one writing none takes the
+ * type `defaulted` gives it from its default, else the error type.
+ */
 export function declaredParameters(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
-  defaults: DefaultValues | undefined,
+  defaulted: ((node: Parameter) => Type) | undefined,
 ): readonly SignatureParameter[] {
   let afterDefault = false;
   const inOrder = takesArgumentsInOrder(declaration);
@@ -114,15 +116,12 @@ export function declaredParameters(
     });
     afterDefault ||= defaultValue !== undefined;
     const valueType =
-      defaultValue === undefined || defaults === undefined
-        ? undefined
-        : defaults.check(defaultValue, declared);
+      declared === undefined && defaultValue !== undefined ? defaulted?.(node) : undefined;
     const type = declared ?? valueType ?? errorType;
     // A rest parameter's words are the parser's to refuse (2144), whatever its type.
     for (const misplaced of node.isRest ? [] : misplacedWords(node.words, type)) {
       site.report(misplaced);
     }
-    defaults?.declare(node, type);
     return [signatureParameter(checker, node, type)];
   });
 }
@@ -375,8 +374,7 @@ export function declaredResultOf(
   }
   const { fieldsOwner } = declaration;
   const owner = 'struct' in fieldsOwner ? fieldsOwner.struct : fieldsOwner.enumeration;
-  const parameters = typeParametersOf(owner.typeParameters).map(parameterType);
-  return nominalType(nominalEntityOf(checker, owner), parameters);
+  return ownInstanceOf(nominalEntityOf(checker, owner));
 }
 
 /**
