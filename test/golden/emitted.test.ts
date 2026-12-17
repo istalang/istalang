@@ -33,8 +33,8 @@ function ownCode(definition: Definition): string {
         (...match) => `«${JSON.stringify(constants[indexOf(match)])}»`,
       )
       .replaceAll(
-        /\bstart\((?<index>\d+),/gu,
-        (...match) => `start(«${functions[indexOf(match)]?.name}»,`,
+        /\b(?<call>start|closure)\((?<index>\d+),/gu,
+        (...match) => `${groupsOf(match).call}(«${functions[indexOf(match)]?.name}»,`,
       )
       // A dictionary's instance, numbered among every instance the program makes.
       .replaceAll(/\bI\[\d+\]/gu, 'I[…]');
@@ -49,9 +49,13 @@ function ownCode(definition: Definition): string {
 }
 
 /** The number a match's `index` group holds. */
+/** A replacer's named groups, the last of its arguments. */
+function groupsOf(match: readonly unknown[]): { readonly index?: string; readonly call?: string } {
+  return match.at(-1) as { readonly index?: string; readonly call?: string };
+}
+
 function indexOf(match: readonly unknown[]): number {
-  const groups = match.at(-1) as { readonly index: string };
-  return Number(groups.index);
+  return Number(groupsOf(match).index);
 }
 
 it.each(fixtures)('emits %s as recorded', (name) => {

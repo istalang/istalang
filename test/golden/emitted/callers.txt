@@ -91,8 +91,8 @@ function «/pkg/main.main»(frame) {
   let pc = frame.parkedAt === undefined ? 0 : 49 + frame.parkedAt;
   for (;;) switch (pc) {
   case 0:
-    r0 = closure(30, []);
-    r1 = closure(77, []);
+    r0 = closure(«/pkg/main.main.lambda@23:15», []);
+    r1 = closure(«/pkg/main.twice», []);
     r2 = 4n;
     r3 = «/pkg/main.twice»(r2, undefined);
     r4 = 4n;
@@ -111,7 +111,7 @@ function «/pkg/main.main»(frame) {
     r17 = 1n;
     r18 = «/pkg/main.apply»(r0, r17);
     r0 = letGo(r0);
-    r19 = closure(70, []);
+    r19 = closure(«/pkg/main.main.lambda@31:11», []);
     r20 = 5n;
     r21 = «/pkg/main.apply»(r19, r20);
     r22 = 6n;
@@ -187,10 +187,10 @@ function «/pkg/main.total<_>»(r0, cl) {
   let r1, r2, r3, r4, r5;
   const d = D[cl.dictionary];
   try {
-    r1 = closure(14, [], true, d[0].dictionary);
+    r1 = closure(«/pkg/main.total<_>.lambda@16:57», [], true, d[0].dictionary);
     r2 = «/std/prelude.map<_, Int, Never>»(r0, r1, d[1]);
     r3 = 0n;
-    r4 = closure(27, []);
+    r4 = closure(«/pkg/main.total<_>.lambda@16:83», []);
     r5 = «/std/prelude.reduce<Int, Int, Never>»(r2, r3, r4);
     letGo(r1, r2, r4); return r5;
   } catch (error) { unwound(error, r1, r2, r4); throw error; }
