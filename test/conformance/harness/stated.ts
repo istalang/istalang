@@ -46,6 +46,7 @@ const paddedText = /^ .* $/u;
 const leadingBlanks = /^[ \t]*/u;
 const endingDirective = /^#@ (?:outcome|panic): .*$/mu;
 const tickRuns = /`+/gu;
+const markerSign = /#~/gu;
 
 /** The directives among the leading comment lines of `text`. */
 export function directivesOf(text: string): Directives {
@@ -98,9 +99,14 @@ interface WrittenMarker {
   readonly marked: Marked;
 }
 
-/** The markers on line `index`, `line`'s text; throws on one written wrongly. */
+/**
+ * The markers on line `index`, `line`'s text; throws on one written wrongly. A `#~` that starts no
+ * marker and sits in no marker's text is one missing its code or text, which `markerStart` can't
+ * match: refused, as skipping it would leave the diagnostic it meant to name unmarked.
+ */
 function lineMarkers(line: string, index: number): readonly WrittenMarker[] {
   const found: WrittenMarker[] = [];
+  const covered: [number, number][] = [];
   const ownLine = line.trimStart().startsWith('#~');
   for (const match of line.matchAll(markerStart)) {
     const { spec, place, code, ticks = '`' } = match.groups ?? {};
@@ -114,6 +120,7 @@ function lineMarkers(line: string, index: number): readonly WrittenMarker[] {
         `line ${index + 1}: a marker stands on its own line, saying where with ^ or v`,
       );
     }
+    covered.push([match.index, textEnd]);
     const written = line.slice(textStart, textEnd);
     const text = ticks.length > 1 && paddedText.test(written) ? written.slice(1, -1) : written;
     const offset = place === 'v' ? 1 : -place.length;
@@ -121,6 +128,13 @@ function lineMarkers(line: string, index: number): readonly WrittenMarker[] {
       spec: spec !== undefined,
       marked: { code: Number(code), line: index + offset, text },
     });
+  }
+  for (const sign of line.matchAll(markerSign)) {
+    if (!covered.some(([start, end]) => sign.index >= start && sign.index < end)) {
+      throw new Error(
+        `line ${index + 1}: a marker names a code and its text in backticks: #~^ <code> \`<text>\``,
+      );
+    }
   }
   return found;
 }
