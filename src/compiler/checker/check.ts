@@ -153,6 +153,16 @@ export interface Checker {
    */
   readonly fieldNamed: (type: Type, name: string) => LaidOutField | undefined;
   /**
+   * The names of a struct type's fields, declared or anonymous, in `fieldsOf`'s order, none typed;
+   * undefined for another type.
+   */
+  readonly fieldNamesOf: (type: Type) => readonly string[] | undefined;
+  /**
+   * The field `name` of the value behind the shared struct `handle`, `(*x).name`, and its position,
+   * only that field typed; undefined for another type, or one with no such field.
+   */
+  readonly fieldBehind: (handle: Type, name: string) => LaidOutField | undefined;
+  /**
    * The variants of an enum type, substituted for its type arguments; undefined for another type.
    */
   readonly variantsOf: (type: NominalType) => readonly VariantMember[] | undefined;

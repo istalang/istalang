@@ -155,6 +155,12 @@ export class ProgramChecker implements CheckerContext {
   readonly fieldNamed: CheckerContext['fieldNamed'] = (type, name) =>
     this.#layouts.fieldNamed(type, name);
   readonly variantsOf: CheckerContext['variantsOf'] = (type) => this.#layouts.variantsOf(type);
+  readonly fieldNamesOf: CheckerContext['fieldNamesOf'] = (type) =>
+    this.#layouts.fieldNamesOf(type);
+
+  readonly fieldBehind: CheckerContext['fieldBehind'] = (handle, name) =>
+    this.#layouts.fieldBehind(handle, name);
+
   readonly sharedValueOf: CheckerContext['sharedValueOf'] = (type) =>
     this.#layouts.sharedValueOf(type);
   readonly declaredFieldsOf: CheckerContext['declaredFieldsOf'] = (declaration) =>

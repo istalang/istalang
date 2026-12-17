@@ -204,7 +204,7 @@ function shapeOf(context: BodyContext, type: Type): LiteralShape | undefined {
   if (type.kind === 'anonymous') {
     return { owner: undefined, known: undefined, fields: type.fields, typeOf: () => type };
   }
-  if (type.kind === 'nominal' && context.checker.fieldsOf(type) !== undefined) {
+  if (type.kind === 'nominal' && context.checker.fieldNamesOf(type) !== undefined) {
     return declaredShape(context, type.entity, type.arguments);
   }
   return undefined;

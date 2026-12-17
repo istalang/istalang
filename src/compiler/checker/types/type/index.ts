@@ -224,6 +224,16 @@ export interface RecursiveUse {
 }
 
 /**
+ * `field` as an anonymous struct holds it: a field a nominal struct declares keeps where, as a
+ * structural one, since an anonymous struct's fields are its own.
+ */
+export function structuralField(field: FieldMember): FieldMember {
+  return field.declared?.kind === 'nominal'
+    ? { ...field, declared: { ...field.declared, kind: 'structural' } }
+    : field;
+}
+
+/**
  * A structural field keeps its source for navigation. Nominal visibility and defaults belong to the
  * declaration.
  */
@@ -234,11 +244,7 @@ export function anonymousStructType(
   return {
     kind: 'anonymous',
     origin,
-    fields: inFieldOrder(fields).map((field) =>
-      field.declared?.kind === 'nominal'
-        ? { ...field, declared: { ...field.declared, kind: 'structural' } }
-        : field,
-    ),
+    fields: inFieldOrder(fields).map(structuralField),
   };
 }
 

@@ -54,6 +54,7 @@ import {
   anonymousStructType,
   type FieldMember,
   type NominalType,
+  structuralField,
   type Type,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -100,6 +101,13 @@ function namedFieldsOf(declaration: DeclaredStruct): readonly NamedField[] {
       })),
     ),
   );
+}
+
+const fieldNames = new WeakMap<DeclaredStruct, readonly string[]>();
+
+/** A struct's field names in name order (`namedFieldsOf`). */
+function fieldNamesOfDeclaration(declaration: DeclaredStruct): readonly string[] {
+  return memo(fieldNames, declaration, () => namedFieldsOf(declaration).map(({ name }) => name));
 }
 
 export class Layouts {
@@ -192,6 +200,40 @@ export class Layouts {
     const { declaration } = type.entity;
     return positioned(namedFieldsOf(declaration), name, ({ field }) =>
       this.#member(declaration, this.#typed.get(field, declaration), substitutionOf(type)),
+    );
+  }
+
+  /**
+   * The names of the fields of a struct type, nominal or anonymous, in the order `fieldsOf` lays
+   * them out, none typed: a pattern places its fields by them while a default of the struct is
+   * still being typed. Undefined for another type, a shared struct included.
+   */
+  fieldNamesOf(type: Type): readonly string[] | undefined {
+    if (type.kind === 'anonymous') {
+      return type.fields.map((field) => field.name);
+    }
+    if (type.kind === 'recursive') {
+      return this.fieldNamesOf(unfolded(type));
+    }
+    return type.kind === 'nominal' && type.entity.declaration.kind === 'StructDeclaration'
+      ? fieldNamesOfDeclaration(type.entity.declaration)
+      : undefined;
+  }
+
+  /**
+   * The field `name` of the value behind the shared struct `handle`, `(*x).name`, as `sharedValueOf`
+   * lays it out, and its position. Only that field is typed, as `fieldNamed` reads a struct's, so
+   * `x->f` in a default of `x`'s struct reaches no field but `f`.
+   */
+  fieldBehind(handle: Type, name: string): LaidOutField | undefined {
+    if (handle.kind !== 'nominal' || handle.entity.declaration.kind !== 'SharedStructDeclaration') {
+      return undefined;
+    }
+    const { declaration } = handle.entity;
+    return positioned(namedFieldsOf(declaration), name, ({ field }) =>
+      structuralField(
+        this.#member(declaration, this.#typed.get(field, declaration), substitutionOf(handle)),
+      ),
     );
   }
 
