@@ -13,9 +13,11 @@
  * have subjects of their own, so their traits keep their arguments.
  */
 
+import type { Site } from '../../../syntax/types/conditions.ts';
 import { writtenTraitBounds } from '../identity/trait-bound-sets.ts';
 import type { Alternative, Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../type/index.ts';
+import type { Naming } from './naming.ts';
 import { traitBoundText, typeTextAt } from './type-text.ts';
 
 /** How a caller spells the conditions of one subject. */
@@ -24,6 +26,8 @@ export interface ConditionSpelling {
   readonly hidden: (bound: TraitBound) => boolean;
   /** A trait's arguments as a source writes them for the subject. */
   readonly writtenArguments: (bound: TraitBound) => readonly Type[];
+  /** Told of each declaration the text names (printing.ts). */
+  readonly naming?: Naming | undefined;
 }
 
 /** `condition` as a message writes it. */
@@ -70,7 +74,7 @@ export function boundText(
 export function alternativeText(alternative: Alternative, spelling: ConditionSpelling): string {
   if ('rest' in alternative) {
     const { exactly, rest } = alternative;
-    return `exactly ${typeTextAt('type', exactly)} and (${conditionText(rest, spelling)})`;
+    return `exactly ${typeTextAt('type', exactly, spelling.naming)} and (${conditionText(rest, spelling)})`;
   }
   const { relations, bare } = conjunctionParts(alternative, spelling);
   return [...relations, ...(bare.length === 0 ? [] : [bare.join(' & ')])].join(' and ');
@@ -86,17 +90,20 @@ function conjunctionParts(conjunction: Conjunction, spelling: ConditionSpelling)
   const asked = [
     ...writtenTraitBounds(traits)
       .filter((trait) => !spelling.hidden(trait))
-      .map((trait) => traitBoundText({ ...trait, arguments: spelling.writtenArguments(trait) })),
+      .map((trait) =>
+        traitBoundText({ ...trait, arguments: spelling.writtenArguments(trait) }, spelling.naming),
+      ),
     ...(shape === undefined ? [] : [shapeText(shape, spelling)]),
   ];
   const withinAlone =
     within !== undefined && memberOf === undefined && exactly === undefined && asked.length === 0;
+  const text = (site: Site, type: Type) => typeTextAt(site, type, spelling.naming);
   const relations = [
-    ...(memberOf === undefined ? [] : [`in ${typeTextAt('type', memberOf)}`]),
-    ...(within === undefined || withinAlone ? [] : [`within ${typeTextAt('type', within)}`]),
-    ...(exactly === undefined ? [] : [`exactly ${typeTextAt('type', exactly)}`]),
+    ...(memberOf === undefined ? [] : [`in ${text('type', memberOf)}`]),
+    ...(within === undefined || withinAlone ? [] : [`within ${text('type', within)}`]),
+    ...(exactly === undefined ? [] : [`exactly ${text('type', exactly)}`]),
   ];
-  return { relations, bare: withinAlone ? [typeTextAt('condition', within)] : asked };
+  return { relations, bare: withinAlone ? [text('condition', within)] : asked };
 }
 
 /** A trait's arguments as its record holds them, for a spelling with no subject to read them for. */

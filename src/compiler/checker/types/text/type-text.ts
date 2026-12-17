@@ -52,6 +52,7 @@ import {
 import { tuplePassings } from '../type/tuples.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { ownFutureValue, spelledAsFn, writtenFnSlots } from './function-spellings.ts';
+import type { NamedDeclaration, Naming } from './naming.ts';
 import {
   groupedAsMember,
   groupedAsOperand,
@@ -82,9 +83,9 @@ export function typeTextsTogether(
   return types.map((type) => textIn({ ...alone, spelling }, type));
 }
 
-/** `type` as `typeText` spells it, standing where `site` assigns braces their kind. */
-export function typeTextAt(site: Site, type: Type): string {
-  return textIn({ ...alone, site }, type);
+/** `type` spelled where `site` assigns braces their kind, `naming` told of what it names. */
+export function typeTextAt(site: Site, type: Type, naming?: Naming): string {
+  return textIn({ ...alone, site, naming }, type);
 }
 
 /** A recursive type no alias wrote, read as its body, itself `…` inside it. */
@@ -199,7 +200,7 @@ const textsOf: Handlers<Printing, Type, [], string> = {
   mapped: mappedText,
   match: (printing, type) =>
     type.owner === undefined
-      ? parameterizedText(printing, type.declaration.name.text, type.arguments)
+      ? parameterizedText(printing, namedText(printing, type.declaration), type.arguments)
       : associatedText(
           printing,
           nominalType(type.owner, type.arguments),
@@ -283,8 +284,8 @@ function fnParts(printing: Printing, type: FunctionType): FunctionTextParts {
 }
 
 /** A parameter's type as written: `&T` for one passed by reference (§7.3), `mut T` with words. */
-export function slotText(slot: ParameterSlot): string {
-  return slotTextIn(alone, slot);
+export function slotText(slot: ParameterSlot, naming?: Naming): string {
+  return slotTextIn({ ...alone, naming }, slot);
 }
 
 function slotTextIn(printing: Printing, { type, passing }: ParameterSlot): string {
@@ -296,8 +297,8 @@ function slotTextIn(printing: Printing, { type, passing }: ParameterSlot): strin
  * standing for each value's own type, is the default it came from, so trailing ones are left out
  * (`Iterable<Int>`).
  */
-export function traitBoundText(traitBound: TraitBound): string {
-  return traitBoundTextIn(alone, traitBound);
+export function traitBoundText(traitBound: TraitBound, naming?: Naming): string {
+  return traitBoundTextIn({ ...alone, naming }, traitBound);
 }
 
 function traitBoundTextIn(
@@ -313,13 +314,20 @@ function traitBoundTextIn(
   while (written > 0 && isOwnSelf(typeArguments[written - 1])) {
     written -= 1;
   }
+  printing.naming?.(trait);
   const inCondition: Printing = { ...printing, site: 'condition' };
   return parameterizedText(inCondition, traitNameOf(trait), typeArguments.slice(0, written));
 }
 
+/** The name `declaration` gives, `printing`'s naming told of it. */
+function namedText(printing: Printing, declaration: NamedDeclaration): string {
+  printing.naming?.(declaration);
+  return declaration.name.text;
+}
+
 function nominalTypeText(printing: Printing, type: NominalType): string {
   const { entity } = type;
-  const name = entity.declaration.name.text;
+  const name = namedText(printing, entity.declaration);
   const reads = printing.spelling?.sharedNames.get(entity);
   const text = parameterizedText(printing, reads?.name ?? name, type.arguments);
   return reads?.label === undefined ? text : `${text} (${reads.label})`;
@@ -446,7 +454,7 @@ type WrittenSpelling = Exclude<AliasUse, { kind: 'operator' }>;
 function spellingTextIn(printing: Printing, alias: WrittenSpelling): string {
   switch (alias.kind) {
     case 'alias':
-      return parameterizedText(printing, alias.declaration.name.text, alias.arguments);
+      return parameterizedText(printing, namedText(printing, alias.declaration), alias.arguments);
     case 'associated':
       return associatedText(printing, alias.of, alias.name);
     case 'keyof':

@@ -1,7 +1,8 @@
 /**
  * Where a type prints, passed down through every part it prints, so how a part reads depends on
  * what holds it, never on which caller is up the stack: the site assigning braces their kind
- * (decision 32), the types one message spells together, and the recursive types under way. Only
+ * (decision 32), the types one message spells together, the recursive types under way, and who is
+ * told of the declarations it names. Only
  * the primes of parameters printed together accumulate, since a later type's primes follow from
  * an earlier one's.
  */
@@ -10,6 +11,7 @@ import { addToGroup } from '../../../../foundation/structures/collections/groups
 import type { Site } from '../../../syntax/types/conditions.ts';
 import type { RecursiveType } from '../type/computed-types.ts';
 import type { NominalEntity } from '../type/index.ts';
+import type { Naming } from './naming.ts';
 import type { SharedNameReading } from './shared-names.ts';
 
 export interface Printing {
@@ -23,6 +25,8 @@ export interface Printing {
   readonly spelling: Spelling | undefined;
   /** The unlabelled recursive types printing as their bodies, each `…` where reached again. */
   readonly unfolding: ReadonlySet<RecursiveType>;
+  /** Told of each declaration a part spells by its name, for a caller importing them. */
+  readonly naming?: Naming | undefined;
 }
 
 interface Spelling {

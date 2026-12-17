@@ -18,10 +18,11 @@ import {
   type Substitution,
   substitute,
 } from '../../../compiler/checker/types/parts/substitution.ts';
+import type { Naming } from '../../../compiler/checker/types/text/naming.ts';
 import {
   functionTypeParts,
   slotText,
-  typeText,
+  typeTextAt,
 } from '../../../compiler/checker/types/text/type-text.ts';
 import { outcomeOf } from '../../../compiler/checker/types/type/functions/futures.ts';
 import { plainValue } from '../../../compiler/checker/types/type/functions/passing.ts';
@@ -76,12 +77,13 @@ export interface DeclaredFor {
 /**
  * The signature `declaration` declares; or, `declaredFor` a type, the one its witness declares: a
  * static function named on the type, the type's own type parameters before the requirement's, and
- * no parameter default, since `…` is no code.
+ * no parameter default, since `…` is no code. `naming` is told of each declaration it names.
  */
 export function signatureOf(
   checker: Checker,
   declaration: FunctionDeclaration,
   declaredFor?: DeclaredFor,
+  naming?: Naming,
 ): Signature {
   const { owner, name, qualifiers, typeParameters } = declaration;
   const substitution = declaredFor?.substitution ?? noSubstitution;
@@ -102,34 +104,25 @@ export function signatureOf(
         ...(declaredFor === undefined ? [] : ownTypeParameters(declaredFor.self)),
         ...typeParametersOf(writtenTypeParametersOf(typeParameters)),
       ],
-      substitution,
+      { substitution, naming },
     ),
   ].join('');
   const { tree } = programModule(checker.program, checker.moduleOf(declaration));
   const defaults = checker.lookup.parameterDefaultsOf(declaration);
-  const typed = typesDeclared(checker, declaration, substitution);
-  const parameters = typed.parameters.map((parameter, index) =>
-    parameterText(tree, parameter, declaredFor === undefined && defaults[index] === true),
-  );
-  const { result } = typed;
+  const typed = (type: Type) => substitute(type, substitution, checker.typeRules);
+  const parameters = checker
+    .parametersOf(declaration)
+    .map((parameter, index) =>
+      parameterText(
+        tree,
+        { ...parameter, type: typed(parameter.type) },
+        { hasDefault: declaredFor === undefined && defaults[index] === true, naming },
+      ),
+    );
+  const result = typed(checker.resultOf(declaration));
   // An async head says its call gives a future, so it spells what its body gives (§6.4).
   const written = awaits(qualifiers) ? outcomeOf(checker, result) : result;
-  return joined(`${head}(`, parameters, `) -> ${typeText(written)}`);
-}
-
-/** The parameters and result `declaration` declares, `substitution` applied to their types. */
-export function typesDeclared(
-  checker: Checker,
-  declaration: FunctionDeclaration,
-  substitution: Substitution,
-): { readonly parameters: readonly SignatureParameter[]; readonly result: Type } {
-  const typed = (type: Type) => substitute(type, substitution, checker.typeRules);
-  return {
-    parameters: checker
-      .parametersOf(declaration)
-      .map((parameter) => ({ ...parameter, type: typed(parameter.type) })),
-    result: typed(checker.resultOf(declaration)),
-  };
+  return joined(`${head}(`, parameters, `) -> ${typeTextAt('type', written, naming)}`);
 }
 
 /**
@@ -140,9 +133,13 @@ export function getterSignatureFor(
   checker: Checker,
   self: NominalType,
   { name, result }: { readonly name: string; readonly result: Type },
+  naming?: Naming,
 ): string {
-  const generics = typeParametersText(checker, ownTypeParameters(self), noSubstitution);
-  return `fn get ${name}${generics}(self: ${typeText(self)}) -> ${typeText(result)}`;
+  const generics = typeParametersText(checker, ownTypeParameters(self), {
+    substitution: noSubstitution,
+    naming,
+  });
+  return `fn get ${name}${generics}(self: ${typeTextAt('type', self, naming)}) -> ${typeTextAt('type', result, naming)}`;
 }
 
 /**
@@ -152,15 +149,19 @@ export function getterSignatureFor(
 function typeParametersText(
   checker: Checker,
   binders: readonly TypeBinder[],
-  substitution: Substitution,
+  {
+    substitution,
+    naming,
+  }: { readonly substitution: Substitution; readonly naming?: Naming | undefined },
 ): string {
   const texts = binders.map((parameter) => {
     const bound =
-      checker.lookup.boundTextOf(parameterType(parameter), substitution) ?? parameter.name.text;
+      checker.lookup.boundTextOf(parameterType(parameter), substitution, naming) ??
+      parameter.name.text;
+    const defaultType = () =>
+      substitute(checker.defaultTypeOf(parameter), substitution, checker.typeRules);
     const given =
-      parameter.defaultType === undefined
-        ? ''
-        : ` = ${typeText(substitute(checker.defaultTypeOf(parameter), substitution, checker.typeRules))}`;
+      parameter.defaultType === undefined ? '' : ` = ${typeTextAt('type', defaultType(), naming)}`;
     return `${parameter.isPack ? '...' : ''}${bound}${given}`;
   });
   return texts.length === 0 ? '' : `<${texts.join(', ')}>`;
@@ -185,7 +186,7 @@ export function functionTypeSignature(type: FunctionType): Signature {
 function parameterText(
   tree: SyntaxTree,
   parameter: SignatureParameter,
-  hasDefault: boolean,
+  { hasDefault, naming }: { readonly hasDefault: boolean; readonly naming?: Naming | undefined },
 ): string {
   const { node } = parameter;
   const { isRest, name, pattern } = node;
@@ -198,7 +199,7 @@ function parameterText(
   const { passing, type } = parameter;
   const words = passing.kind === 'value' ? parameterWordsText(passing) : '';
   const slot = { type, passing: passing.kind === 'value' ? plainValue : passing };
-  const written = `${words}${isRest ? '...' : ''}${bound}${typedByPattern ? '' : `: ${slotText(slot)}`}`;
+  const written = `${words}${isRest ? '...' : ''}${bound}${typedByPattern ? '' : `: ${slotText(slot, naming)}`}`;
   return hasDefault ? `${written} = …` : written;
 }
 

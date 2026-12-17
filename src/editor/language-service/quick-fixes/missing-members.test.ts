@@ -37,6 +37,9 @@ function fixed(main: string, others: Readonly<Record<string, string>> = {}): str
 
 const todoWarning = 5915;
 
+/** The line importing `Area`, from whatever path names its module. */
+const areaImport = /^import Area from '[^']+'$/mu;
+
 describe('declaring missing members', () => {
   it.each([
     {
@@ -116,6 +119,68 @@ describe('declaring missing members', () => {
     expect(codesIn(text ?? '', { clock }).filter((code) => code !== todoWarning)).toEqual([]);
   });
 
+  it('declares for a trait whose type argument must meet a condition', () => {
+    const main =
+      'trait Holds<T: Stringable> { fn held(self: Self) -> T }\nstruct A implements Holds<Int> {}\n';
+    expect(codesIn(main)).toContain(5101);
+    const text = fixed(main);
+    expect(text).toBe(`${main}\nfn held(self: A) -> Int: todo()\n`);
+    expect(codesIn(text ?? '').filter((code) => code !== todoWarning)).toEqual([]);
+  });
+
+  it("imports a trait naming a requirement's own type parameter's condition, which the module does not see", () => {
+    const shapes = 'trait Area { fn area(self: Self) -> Int }\n';
+    const clock =
+      "import Area from './shapes'\ntrait Ticks { fn every<D: Area>(self: Self, d: D) -> Int }\n";
+    const main = "import Ticks from './clock'\nstruct T implements Ticks {}\n";
+    const text = fixed(main, { clock, shapes });
+    expect(text).toMatch(areaImport);
+    expect(text).toContain('fn every<D: Area>(self: T, d: D) -> Int: todo()');
+    expect(codesIn(text ?? '', { clock, shapes }).filter((code) => code !== todoWarning)).toEqual(
+      [],
+    );
+  });
+
+  it('writes the type an associated type of the clause stands for in a requirement naming it', () => {
+    const main =
+      'trait Keyed { type Key\n fn key(self: Self, from: Self.Key) -> Self.Key }\nstruct A implements Keyed { type Key = Int }\n';
+    const text = fixed(main);
+    expect(text).toBe(`${main}\nfn key(self: A, from: A.Key) -> A.Key: todo()\n`);
+    expect(codesIn(text ?? '').filter((code) => code !== todoWarning)).toEqual([]);
+  });
+
+  it('imports what a stub names through an alias or in a bound, and nothing it does not name', () => {
+    const clock =
+      'trait Shows { fn show(self: Self) -> String }\nstruct Pt { x: Int }\ntype Pts = Array<Pt>\ntrait Applies:\n  fn apply<U: Shows>(self: Self, u: U) -> Int\n  fn items(self: Self) -> Pts\n';
+    const main = "import Applies from './clock'\nstruct A implements Applies {}\n";
+    const text = fixed(main, { clock });
+    expect(text).toBe(
+      "import Applies, Shows, Pts from './clock'\nstruct A implements Applies {}\n\nfn apply<U: Shows>(self: A, u: U) -> Int: todo()\nfn items(self: A) -> Pts: todo()\n",
+    );
+    expect(codesIn(text ?? '', { clock }).filter((code) => code !== todoWarning)).toEqual([]);
+  });
+
+  it('declares a field a shape asks of a getter a trait also requires, and no getter', () => {
+    const main =
+      'trait Shows { label: String }\nstruct A implements Shows & { label: String }:\n    y: Int\n';
+    const text = fixed(main);
+    expect(text).toBe(
+      'trait Shows { label: String }\nstruct A implements Shows & { label: String }:\n    y: Int\n    label: String\n',
+    );
+    expect(codesIn(text ?? '')).toEqual([]);
+  });
+
+  it("keeps a comment closing the declaration's line on it", () => {
+    const main = 'struct A implements Stringable {} # shown\n';
+    expect(fixed(main)).toBe(`${main}\nfn toString(self: A) -> String: todo()\n`);
+  });
+
+  it('stands on a clause whose reading reports a mistake, declaring what it can', () => {
+    const main =
+      'struct A implements Stringable & { x: Int, [_]: Int, [_]: String }:\n    y: Int\n';
+    expect(() => fixed(main)).not.toThrow();
+  });
+
   it.each([
     [
       'after the last field of a one-line body',
@@ -154,6 +219,11 @@ describe('declaring missing members leaves alone', () => {
     ],
     [5101, 'a missing associated type', 'trait Keyed { type Key }\nstruct A implements Keyed {}\n'],
     [
+      5101,
+      'a function naming an associated type the type lacks',
+      'trait Keyed { type Key\n fn key(self: Self) -> Self.Key }\nstruct A implements Keyed {}\n',
+    ],
+    [
       5134,
       'a shape entry naming a condition',
       'shape Tagged { tag: Stringable }\nstruct A implements Tagged {}\n',
@@ -161,6 +231,24 @@ describe('declaring missing members leaves alone', () => {
   ])('%i for %s', (code, _, main) => {
     expect(codesIn(main)).toContain(code);
     expect(fixed(main)).toBeUndefined();
+  });
+
+  it('is refused where a type a stub names means something else in the module', () => {
+    const clock =
+      "import Duration from '/std/time'\ntrait Ticks { fn every(self: Self) -> Duration }\n";
+    const main =
+      "import Ticks from './clock'\nstruct Duration { n: Int }\nstruct T implements Ticks {}\n";
+    const fixes = quickFixesAt(programOf(main, { clock }), idOf('main'), {
+      start: 0,
+      end: main.length,
+    });
+    expect(fixes).toEqual([
+      {
+        kind: 'refused',
+        title: 'Declare missing members',
+        reason: "'Duration' names something else in this module.",
+      },
+    ]);
   });
 
   it('a type with no clause, which says nothing of what it means to meet', () => {

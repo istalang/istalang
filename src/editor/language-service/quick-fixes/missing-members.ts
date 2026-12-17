@@ -5,24 +5,16 @@
  *
  * - Each function or getter is a stub after the type's declaration, `todo()` its body, written as
  *   hover writes a signature (signatures.ts), in the order the clause lists its traits.
+ * - What the text names is what its printer reports naming, so the imports follow the text.
  * - Each field a shape names one type for goes after the struct's last field, on its line in a
  *   one-line body and on a line of its own in an indented one; a struct with none gets braces.
- * - The types they name that the module doesn't see are imported (import-edits.ts).
+ * - The types they name that the module doesn't see are imported (import-edits.ts); where one's
+ *   name means something else in the module, the fix is refused, saying which.
  */
 
-import type { TypeEntity } from '../../../compiler/binder/entities/types.ts';
-import { boundTypeEntity } from '../../../compiler/binder/entities/types.ts';
-import { type Checker, checkProgram } from '../../../compiler/checker/check.ts';
-import type { MissingMember } from '../../../compiler/checker/surface/denotation.ts';
-import { anyTypesIn } from '../../../compiler/checker/types/parts/type-parts.ts';
-import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
-import {
-  isNominalEntity,
-  type NominalType,
-  ownInstanceOf,
-  type Type,
-} from '../../../compiler/checker/types/type/index.ts';
-import { nominalsIn } from '../../../compiler/checker/types/type/type-children.ts';
+import { checkProgram } from '../../../compiler/checker/check.ts';
+import type { NamedDeclaration } from '../../../compiler/checker/types/text/naming.ts';
+import { typeTextAt } from '../../../compiler/checker/types/text/type-text.ts';
 import {
   type AssociatingDeclaration,
   isAssociatingDeclaration,
@@ -33,8 +25,8 @@ import { extentIn, nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
 import { type Edit, insertion } from '../../../foundation/text/edits.ts';
 import { indentationAt, lineEndAt } from '../../../foundation/text/line-map.ts';
 import { encloses, type Span } from '../../../foundation/text/span.ts';
-import { getterSignatureFor, signatureOf, typesDeclared } from '../signatures/signatures.ts';
-import { importEditsFor } from './import-edits.ts';
+import { getterSignatureFor, signatureOf } from '../signatures/signatures.ts';
+import { importsFor } from './import-edits.ts';
 import type { Fix, FixSite } from './quick-fix.ts';
 
 /** Empty braces ending a text: a struct body with no members. */
@@ -45,30 +37,55 @@ export const declareMissingMembers: Fix<readonly unknown[]> = (_, { span }, site
   const { program, module, tree } = site;
   const declaration = claimingAt(tree, span);
   const checker = checkProgram(program);
-  const entity =
-    declaration === undefined ? undefined : checker.bindings.entityOf(module, declaration.name);
-  if (declaration === undefined || entity?.kind !== 'type' || !isNominalEntity(entity)) {
+  const missing =
+    declaration === undefined ? undefined : checker.lookup.missingMembersOf(module, declaration);
+  if (declaration === undefined || missing === undefined) {
     return [];
   }
-  const missing = checker.lookup.missingMembersOf(module, declaration);
-  if (missing.length === 0) {
+  const named: NamedDeclaration[] = [];
+  const naming = (each: NamedDeclaration) => {
+    named.push(each);
+  };
+  const stubs: string[] = [];
+  const fields: string[] = [];
+  const { self, members } = missing;
+  for (const member of members) {
+    switch (member.kind) {
+      case 'function': {
+        const { declaration: required, substitution } = member;
+        const { label } = signatureOf(checker, required, { self, substitution }, naming);
+        stubs.push(`${label}: todo()`);
+        break;
+      }
+      case 'getter':
+        stubs.push(`${getterSignatureFor(checker, self, member, naming)}: todo()`);
+        break;
+      case 'field':
+        fields.push(`${member.name}: ${typeTextAt('type', member.type, naming)}`);
+        break;
+      default: {
+        const unhandled: never = member;
+        return unhandled;
+      }
+    }
+  }
+  if (members.length === 0) {
     return [];
   }
-  const self = ownInstanceOf(entity);
-  const written = missing.map((member) => memberWritten(checker, self, member));
-  const stubs = written.flatMap(({ stub }) => (stub === undefined ? [] : [stub]));
-  const fields = written.flatMap(({ field }) => (field === undefined ? [] : [field]));
-  const { end } = extentIn(tree, declaration);
+  const title = 'Declare missing members';
+  const imports = importsFor(checker, module, named);
+  const [clash] = imports.unnameable;
+  if (clash !== undefined) {
+    return [{ kind: 'refused', title, reason: `'${clash}' names something else in this module.` }];
+  }
+  // After a comment closing the declaration's last line, which stays its own.
+  const end = lineEndAt(tree.source.text, extentIn(tree, declaration).end);
   const edits: Edit[] = [
     ...(fields.length === 0 ? [] : fieldEdits(site, declaration, fields)),
     ...(stubs.length === 0 ? [] : [insertion(end, `\n\n${stubs.join('\n')}`)]),
-    ...importEditsFor(
-      checker,
-      module,
-      written.flatMap(({ types }) => types.flatMap(typesNamedIn)),
-    ),
+    ...imports.edits,
   ];
-  return [{ kind: 'edits', title: 'Declare missing members', edits }];
+  return [{ kind: 'edits', title, edits }];
 };
 
 /** The type declaration whose `implements` clause holds `span`. */
@@ -79,45 +96,6 @@ function claimingAt(tree: SyntaxTree, span: Span): AssociatingDeclaration | unde
       node.implements !== undefined &&
       encloses(spanIn(tree, node.implements.span), span),
   );
-}
-
-/** How `member` is written for `self`'s type: a stub, or a field, and the types it names. */
-function memberWritten(
-  checker: Checker,
-  self: NominalType,
-  member: MissingMember,
-): { readonly stub?: string; readonly field?: string; readonly types: readonly Type[] } {
-  switch (member.kind) {
-    case 'function': {
-      const { declaration, substitution } = member;
-      const { parameters, result } = typesDeclared(checker, declaration, substitution);
-      return {
-        stub: `${signatureOf(checker, declaration, { self, substitution }).label}: todo()`,
-        types: [...parameters.map(({ type }) => type), result],
-      };
-    }
-    case 'getter':
-      return {
-        stub: `${getterSignatureFor(checker, self, member)}: todo()`,
-        types: [member.result],
-      };
-    case 'field':
-      return { field: `${member.name}: ${typeText(member.type)}`, types: [member.type] };
-    default: {
-      const unhandled: never = member;
-      return unhandled;
-    }
-  }
-}
-
-/** The declared types `type` names, its traits' included: those an import may have to bring. */
-function typesNamedIn(type: Type): readonly TypeEntity[] {
-  const traits = anyTypesIn(type).flatMap(({ traitBounds }) =>
-    traitBounds.flatMap(({ trait }) =>
-      trait.kind === 'TraitDeclaration' ? [boundTypeEntity(trait)] : [],
-    ),
-  );
-  return [...nominalsIn(type).map(({ entity }) => entity), ...traits];
 }
 
 /**
