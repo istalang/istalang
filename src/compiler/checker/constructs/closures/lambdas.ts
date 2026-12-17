@@ -68,7 +68,7 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
   const hasRest = fixed < parameters.length;
   // A pack still open takes what written parameters are left past the fixed ones (§8.1).
   const isWritten = written.every((type) => type !== undefined) && !hasRest;
-  return (expected, isOpen) => {
+  const accepts: Admits = (expected, isOpen) => {
     const shape = expectedFunction(expected);
     const fillsPack =
       isWritten &&
@@ -97,25 +97,13 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
       })
     );
   };
-}
-
-/**
- * For a lambda declaring its parameters, the function types whose count of parameters it can be a
- * value of, whatever their types (§6.4): a function type's count is part of its form, known while a
- * call is still finding what its parameters are, so `fn x: 1` is no `fn(U, U) -> Int`. One ending
- * in a pack, whose count is known only once a function is chosen (§8.1), and any other type, it
- * leaves to what else it takes. Undefined for a block, which takes any count (blocks.ts).
- */
-export function lambdaCountAdmits(node: Lambda): Admits | undefined {
-  if (isBlockLambda(node)) {
-    return undefined;
-  }
-  const parameters = node.parameters.filter((parameter) => parameter.kind === 'Parameter');
-  const fixed = parameters.filter((parameter) => !parameter.isRest).length;
-  const hasRest = fixed < parameters.length;
-  return (expected) => {
+  // A function type's count is its form, known while a call is still finding its parameters, so
+  // `fn x: 1` is no `fn(U, U) -> Int` even then; one ending in a pack is counted once chosen (§8.1).
+  return (expected, isOpen) => {
     const shape = expectedFunction(expected);
-    return shape?.pack !== undefined || shape === undefined || takesCountOf(shape, fixed, hasRest);
+    const counted =
+      shape === undefined || shape.pack !== undefined || takesCountOf(shape, fixed, hasRest);
+    return counted && (isOpen(expected) || accepts(expected, isOpen));
   };
 }
 

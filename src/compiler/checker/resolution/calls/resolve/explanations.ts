@@ -128,36 +128,28 @@ function meantReason(
   if (reasons.length > 0 && reasons.every(({ kind }) => kind === 'takesNoTrailing')) {
     return first;
   }
-  const shaped = reasons.filter((reason) => !refusesShape(reason));
+  const shaped = reasons.filter(({ kind }) => !refusesShape[kind]);
   const [only] = shaped;
   return shaped.length === 1 && reasons.length === candidates ? only : undefined;
 }
 
-/** Whether `reason` refuses the call's shape, rather than what its arguments are. */
-function refusesShape({ kind }: Inapplicability): boolean {
-  switch (kind) {
-    case 'arity':
-    case 'unnamed':
-    case 'twice':
-    case 'missing':
-    case 'spread':
-    case 'packNamed':
-    case 'takesNoTrailing':
-    case 'typeArgumentCount':
-    case 'packTypeArgument':
-      return true;
-    case 'reference':
-    case 'conflict':
-    case 'severalMembers':
-    case 'pack':
-    case 'arguments':
-      return false;
-    default: {
-      const unexplained: never = kind;
-      return unreachable(`No shape reading for ${unexplained}.`);
-    }
-  }
-}
+/** Whether each kind of refusal refuses the call's shape, rather than what its arguments are. */
+const refusesShape = {
+  arity: true,
+  unnamed: true,
+  twice: true,
+  missing: true,
+  spread: true,
+  packNamed: true,
+  takesNoTrailing: true,
+  typeArgumentCount: true,
+  packTypeArgument: true,
+  reference: false,
+  conflict: false,
+  severalMembers: false,
+  pack: false,
+  arguments: false,
+} satisfies Record<Inapplicability['kind'], boolean>;
 
 /** That no function of the call's name takes its arguments, about their types. */
 function noOverloadTakes(request: ExplainedCall, onUnion = false): Diagnostic<AnchoredSpan> {

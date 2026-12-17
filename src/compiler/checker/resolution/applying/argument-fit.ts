@@ -7,15 +7,11 @@
  * - An argument with no node stands for no expression of its own (an implicit call's operand
  *   that isn't wrappable), so there is nothing to wrap and it isn't fitted.
  * - A spread's items are copied or iterated as they are (§6.1), so a spread isn't fitted either.
- * - A placeholder judged before the call settled what it fills, a `struct{…}` built as its own
- *   anonymous struct, which then doesn't fit the type it fills, is built as that type (§5.2,
- *   §8.1 rule 3): the error says which field, or there is none.
  */
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { isPlaceholder } from '../../types/inference/variables.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -29,8 +25,6 @@ import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 /** An argument as fitting sees it; its type is undefined when the chosen function decides it. */
 interface FittedArgument extends Pick<CallArgument, 'type' | 'literal' | 'isSpread'> {
   readonly node?: Expression | undefined;
-  /** Whether its type was solved from a placeholder, which gives no type of its own (§5.2). */
-  readonly fromPlaceholder?: boolean | undefined;
 }
 
 /**
@@ -78,7 +72,7 @@ export function fitArguments(
   expected: readonly (Type | undefined)[],
 ): void {
   argumentList.forEach((argument, index) => {
-    const { node, type, isSpread, fromPlaceholder } = argument;
+    const { node, type, isSpread } = argument;
     const parameter = expected[index];
     if (node === undefined || parameter === undefined) {
       return;
@@ -86,10 +80,6 @@ export function fitArguments(
     if (isSpread !== true) {
       // A decided argument judged already, a lambda or a `struct{…}`, keeps what it was checked to be.
       const own = type ?? context.checkedTypeOf(node);
-      if (fromPlaceholder === true && !fitsAsChecked(context, node, parameter)) {
-        context.expectSettled(node, parameter);
-        return;
-      }
       const checked = own === undefined || argument.literal !== undefined;
       context.fit(checked ? context.expression(node, parameter) : own, parameter, node);
     }
@@ -149,11 +139,9 @@ export function argumentListText(
 export function withSolvedTypes<Argument extends { readonly type: Type | undefined }>(
   given: readonly Argument[],
   solved: (type: Type) => Type,
-): readonly (Argument & Pick<FittedArgument, 'fromPlaceholder'>)[] {
+): readonly Argument[] {
   return given.map((argument) =>
-    argument.type === undefined
-      ? argument
-      : { ...argument, type: solved(argument.type), fromPlaceholder: isPlaceholder(argument.type) },
+    argument.type === undefined ? argument : { ...argument, type: solved(argument.type) },
   );
 }
 
@@ -167,10 +155,4 @@ function takesNarrowed(type: Type, argument: Pick<CallArgument, 'type' | 'stored
     argument.type !== undefined &&
     sameNormalForm(type, argument.type)
   );
-}
-
-/** Whether `node`, as it was checked, fits `expected`. */
-function fitsAsChecked(context: BodyContext, node: Expression, expected: Type): boolean {
-  const checked = context.checkedTypeOf(node);
-  return checked !== undefined && context.checker.fitOf(checked, expected) !== undefined;
 }

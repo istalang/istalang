@@ -184,7 +184,6 @@ export function settleOne(
     withRelatives(closedBounds(parameter, settled, view), view.relatedOf(parameter), {
       settled,
       callOf: view.callOf,
-      boundsOf: view.boundsOf,
     }),
   );
   const bounds = { ...related, lower: settlingLower(related) };

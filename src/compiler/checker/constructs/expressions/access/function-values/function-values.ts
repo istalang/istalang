@@ -29,7 +29,6 @@ import type { Application } from '../../../../resolution/choosing/choice.ts';
 import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
 import { expectedFunction, writtenNominal } from '../../../../types/fitting/expected.ts';
-import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { type FunctionType, isNominalEntity, type Type } from '../../../../types/type/index.ts';
 import { errorType, expectsError } from '../../../../types/type/primitives.ts';
@@ -37,13 +36,14 @@ import { checkKeyArguments } from '../../../../types/written/keys/key-types.ts';
 import { fieldlessStructOf } from '../../../../types/written/names/named-types.ts';
 import {
   chosenValue,
+  findsParameters,
   functionsAccepted,
   instantiatedValue,
   type MadeValue,
-  ownChoice,
-  takingCount,
+  meantFunctions,
 } from './named-functions.ts';
 import { type NamedFunctions, namedFunctions } from './naming.ts';
+import { ownChoice } from './own-choice.ts';
 
 /** The type of the function `named` names as a value; the error type after a report. */
 export function checkFunctionValue(
@@ -167,16 +167,16 @@ function reportUnchosen(
     return;
   }
   const expected = typeText(shape);
-  const isFinding = shape.parameters.some(({ type }) => openKeysIn(type).length > 0);
-  const taking = takingCount(context, named, shape);
-  if (!isFinding || taking.length < 2) {
+  const isFinding = findsParameters(shape);
+  const meant = isFinding ? meantFunctions(context, named, shape) : [];
+  if (meant.length < 2) {
     context.report(checkerDiagnostics.functionValueMisfit(site.span, name, expected, isFinding));
     return;
   }
   const { checker, module } = context;
   checker.report(module, {
     ...checkerDiagnostics.functionValueUnchosen(site.span, name, expected),
-    related: taking.map(({ declaration }) => ({
+    related: meant.map(({ declaration }) => ({
       message: `'${name}' may be this one`,
       module: checker.moduleOf(declaration),
       span: declaration.name.span,

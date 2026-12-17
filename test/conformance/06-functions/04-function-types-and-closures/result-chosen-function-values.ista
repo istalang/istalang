@@ -1,8 +1,12 @@
 # An overloaded function named as a value is chosen, where the call is still finding its
-# parameters, by what its result gives (§6.4): `mk(conv)` is the `conv` giving an `Int`.
+# parameters, by what its result gives (§6.4): `mk(conv)` is the `conv` giving an `Int`, and
+# `Form{run: take}` the `take` giving one, never the prelude's, which gives a future.
 
 struct Params { name: String }
 fn conv(p: Params) -> Int: 1
 fn conv(n: Int) -> String: "x"
 fn mk<P>(run: fn(P) -> Int) -> Int: 1
 fn chosen() -> Int: mk(conv)
+fn take(p: Params) -> Int: 1
+struct Form<P> { run: fn(P) -> Int }
+const form = Form{run: take}
