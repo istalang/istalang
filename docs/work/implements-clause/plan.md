@@ -97,8 +97,11 @@ Acceptance:
   refused when a part isn't object-safe.
 - A type missing an extended trait's member reports that trait's unmet requirement in its own
   wording.
-- A cycle (5959). An extending shape is judged by the same emptiness as any condition: a known type
-  missing a trait just makes that field's meet `Never`, with no error at the `extends`.
+- A cycle (5959). §8.5's emptiness counts a known type surely missing a trait wherever a condition
+  is written: `shape LineItem extends Priced { qty: Slot<Int> }` (with `Priced`'s `[_]: Encodable`),
+  `shape S { qty: Slot<Int> & Encodable }`, `T: Point & Named` and a type `match` case
+  `case Slot<Int> & Encodable:` are each reported by the one emptiness check (5834); tests asserting
+  silence are flipped. A `Never` reached by instantiation stays no error.
 - An `implements Ordered` clause (P2) checks the extended parts.
 - `npm run verify` green.
 
