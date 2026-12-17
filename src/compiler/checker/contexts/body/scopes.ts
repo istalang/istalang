@@ -132,11 +132,14 @@ export interface Scopes {
    */
   readonly settledNow: (type: Type, site: NodeOf<string>) => Type;
   /**
-   * `type`, a value's read to choose by it now (a member, a pattern, `??`): settled first where it
-   * is itself a variable (`settledNow`), as `xs[0]` of an open `xs` is; a type holding one further
-   * in, as `xs` itself, stays open.
+   * `type`, a value's read to choose by it now (a member, a callee, a pattern, `??`), settled
+   * first (`settledNow`) where what it holds open can't answer what is read of it: where it is
+   * itself a variable, as `xs[0]` of an open `xs` is, or holds a computed type the scope still
+   * holds, or `answers`, the reader's own question, says the open type can't (`bag().put([])`'s
+   * `Bag<T>` finds `put`; `same(xs, ys)`'s bare `T` finds nothing). A type holding a variable
+   * further in, as `xs` itself, stays open otherwise.
    */
-  readonly choosing: (type: Type, site: NodeOf<string>) => Type;
+  readonly choosing: (type: Type, site: NodeOf<string>, answers?: (open: Type) => boolean) => Type;
   /**
    * Gives the error type where each of `types` still open in the current scope goes, those of
    * arguments a call that can't be made took, so variables only that call would have bounded

@@ -45,7 +45,6 @@ import {
 import type { FieldRead, FieldReading, FoundField } from '../../../surface/fields/checked-field.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
 import { optionalInner } from '../../../types/identity/identity.ts';
-import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -129,9 +128,8 @@ export function checkMemberAccess(
 /**
  * What `access`'s member means on its target read open in the scope of what reads it (`read`),
  * a receiver its tests left some variants of its enum having their shared fields (proposal 19),
- * and the type it was looked up as: where the open type can't answer, finding nothing or holding
- * a computed type its scope still holds, what it holds is settled first, as a choice made now at
- * `site` (§7.1), and it is looked up again, fields, getters and methods alike. The type looked up
+ * and the type it was looked up as: settled first where the open type finds no member
+ * (`Scopes.choosing`), then looked up again, fields, getters and methods alike. The type looked up
  * on is recorded, as tools offer members of it.
  */
 export function membersReadNow(
@@ -143,12 +141,13 @@ export function membersReadNow(
   const variants = context.narrowing.variantsOf(access.target);
   const lookedUp = (type: Type) =>
     membersOfAccess(context.checker, context.module, access, { type, variants });
-  const found = lookedUp(read);
-  const answers =
-    !context.scopes.holds(read) || (meansSomething(found) && computedTypesIn(read).length === 0);
-  const on = answers ? read : context.scopes.settledNow(read, site);
+  let found: NamedMembers | undefined;
+  const on = context.scopes.choosing(read, site, (open) => {
+    found = lookedUp(open);
+    return meansSomething(found);
+  });
   context.recordLookedUpOn(access, on);
-  return { type: on, members: on === read ? found : lookedUp(on) };
+  return { type: on, members: on === read && found !== undefined ? found : lookedUp(on) };
 }
 
 /**

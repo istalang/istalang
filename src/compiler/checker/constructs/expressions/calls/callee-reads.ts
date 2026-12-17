@@ -21,7 +21,6 @@ import { candidatesOf } from '../../../resolution/choosing/members/keyed-indexes
 import { callClash, valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
 import type { NamedMembers } from '../../../resolution/choosing/members/member-meaning.ts';
 import type { LookedUpReceiver } from '../../../resolution/choosing/members/receivers.ts';
-import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { accessOwner } from '../../../types/written/names/named-types.ts';
 import { type CalledRead, readGetter, readKeyed } from '../access/getter-reads.ts';
@@ -63,14 +62,15 @@ export function calleeRead(context: BodyContext, node: Call): CalleeRead {
 /**
  * The type of `callee`, an expression other than a name, read open in its call's scope, as an
  * argument is (§6.2, §8.1): `bag()([1])` gives `bag` its `T` as `op_call(bag(), [1])` does. Where
- * what it holds open can't be called as it is, a function type's or a computed type its scope
- * still holds, rather than a type whose head finds its `op_call`, it is settled first, as a choice
- * made now at `site` (§7.1).
+ * its open type can't be called as it is, a function type's rather than a head finding its
+ * `op_call`, it is settled first (`Scopes.choosing`).
  */
 function calledValue(context: BodyContext, callee: Expression, site: Call): Type {
-  const value = context.expression(callee);
-  const callable = value.kind === 'nominal' && computedTypesIn(value).length === 0;
-  return callable || !context.scopes.holds(value) ? value : context.scopes.settledNow(value, site);
+  return context.scopes.choosing(
+    context.expression(callee),
+    site,
+    (open) => open.kind === 'nominal',
+  );
 }
 
 /** What a call reads first of `callee`, a name bound to `entity`: a variable's value, else nothing. */
