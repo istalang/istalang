@@ -28,15 +28,15 @@ import type {
   Scopes,
 } from '../../../contexts/body/scopes.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
-import { settlesFreely } from '../../../types/inference/settling/settle.ts';
 import { fixedIn } from '../../../types/inference/system-reading.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
 import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { BodyLocals } from './body-locals.ts';
-import { ConstraintScope, type Lender, type ScopeSettling } from './constraint-scope/index.ts';
+import { ConstraintScope, type ScopeSettling } from './constraint-scope/index.ts';
 import type { Here } from './here.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
+import type { Lender } from './settle-now.ts';
 import type { VariableReporting } from './undecided.ts';
 
 /** How a body's scopes reach the rest of its checker. */
@@ -180,12 +180,7 @@ export class BodyScopes implements Scopes {
   /** What a scope opened now borrows from: the live scope, else the open locals, if any. */
   #lender(): Lender | undefined {
     const locals = this.#seams.locals.held;
-    return (
-      this.#live()?.asLender ??
-      (locals === undefined
-        ? undefined
-        : { system: locals.root, policy: (each) => locals.settlingOf(each) ?? settlesFreely })
-    );
+    return this.#live()?.asLender ?? locals?.asLender;
   }
 
   /** The scopes open, the current one first, then those around it, innermost first. */

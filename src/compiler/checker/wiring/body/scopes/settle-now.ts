@@ -36,10 +36,18 @@ interface LocalsSettledNow {
 }
 
 /** Where a choice made now settles: the system owning what it reads, and how its variables settle. */
-export interface SettlingNow {
+/**
+ * What a scope borrows from (the banner): the system owning the body's open variables when it
+ * opens, the innermost open scope's or the open locals', and how each variable it holds settles.
+ */
+export interface Lender {
   readonly system: Inference;
   /** How each variable the system holds settles, by its own policy. */
-  readonly settlingOf: SettlingOf;
+  readonly policy: SettlingOf;
+}
+
+/** A choice made now settling in the system that owns the type's variables (`settledNow`). */
+export interface SettlingNow extends Lender {
   /**
    * The body's open locals' variables, which stay open unless the type needs them, decided by their
    * uses; any other the system holds, a lender scope's included, is solved with the type.
@@ -58,7 +66,7 @@ export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): 
   const { system, locals } = now;
   locals?.readByChoices(type, system, site);
   const { among = () => true } = now;
-  const { left, undecided } = system.fixJointly(type, now.settlingOf, { site, among }, now);
+  const { left, undecided } = system.fixJointly(type, now.policy, { site, among }, now);
   // Only what solving couldn't settle is reported, as settling the system would: one solved to the
   // error type met a mistake reported where it arose (`id(id(missingFn()))[0]`), and one solved to
   // a type holding another waits on that one (`id(empty())[0]` asks for `empty`'s type alone).
