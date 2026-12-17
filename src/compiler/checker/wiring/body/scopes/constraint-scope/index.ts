@@ -197,7 +197,7 @@ export class ConstraintScope {
     return openKeysIn(type).some(
       (key) =>
         root.reading.isVariable(key) &&
-        (!root.reading.standsForItself(key) || held?.has(key) === true),
+        (!root.reading.settledElsewhere(key) || held?.has(key) === true),
     );
   }
 
@@ -326,20 +326,20 @@ export class ConstraintScope {
       return local;
     }
     const borrowed =
-      this.#root?.reading.standsForItself(variable) === true
+      this.#root?.reading.isBorrowed(variable) === true
         ? this.#lender?.policy(variable)
         : undefined;
     return borrowed ?? this.#settlingOf()(variable);
   }
 
   /**
-   * The variables another system settles, which the scope's system holds open (`standsForItself`):
+   * The variables another system settles, which the scope's system holds open (`settledElsewhere`):
    * those it borrowed and the body's open locals'.
    */
   #standing(): ReadonlySet<OpenKey> {
     const reading = this.#root?.reading;
     return new Set(
-      reading === undefined ? [] : [...reading.variables()].filter(reading.standsForItself),
+      reading === undefined ? [] : [...reading.variables()].filter(reading.settledElsewhere),
     );
   }
 

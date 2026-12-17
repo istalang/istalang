@@ -361,7 +361,8 @@ export class ConstraintSystem {
       fallbackOf: (variable) => this.#notes.fallbackOf(variable),
       refusedOf: (variable) => this.#notes.refusedUses.get(variable) ?? [],
       variables: () => this.#variables.keys(),
-      standsForItself: (variable) => this.#variables.standsForItself(variable),
+      settledElsewhere: (variable) => this.#variables.settledElsewhere(variable),
+      isBorrowed: (variable) => this.#variables.isBorrowed(variable),
     };
   }
 

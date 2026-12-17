@@ -75,10 +75,11 @@ describe('a system lent to a scope', () => {
     return { lender, open, borrower: lender.lent() };
   };
 
-  it('takes no bound while lent: the copy owns its variables, standing for themselves there', () => {
+  it('takes no bound while lent: the copy holds its variables, borrowed, open', () => {
     const { lender, open, borrower } = lent();
     const [variable] = openKeysIn(open) as [OpenKey];
-    expect(borrower.reading.standsForItself(variable)).toBe(true);
+    expect(borrower.reading.settledElsewhere(variable)).toBe(true);
+    expect(borrower.reading.isBorrowed(variable)).toBe(true);
     expect(borrower.match(open, named('Int'))).toBe(true);
     expect(() => lender.match(open, named('Int'))).toThrow('lent to a scope');
   });
