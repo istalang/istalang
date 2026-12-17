@@ -1,9 +1,0 @@
-phases:
-  - id: p1
-    title: Converting upper bounds
-  - id: p2
-    title: One owner per variable, one settle-now
-    worktree: own
-  - id: p3
-    title: Every callee, receiver and link target joins
-    needs: [p1, p2]
