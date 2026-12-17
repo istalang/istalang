@@ -10,6 +10,7 @@
 import { describe, expect, it } from 'vitest';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { anyOf, differenceOf, meetOf, unionOf } from '../algebra/index.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
@@ -26,7 +27,7 @@ import { convertsIntoAny, type Relating, relatedAsIs } from './system/relating/r
 const standing = {
   kind: 'TypeBinder',
   name: { text: 'T' },
-  span: { segment: { kind: 'module' }, from: 0 },
+  span: handMadeSpan(0),
 } as unknown as TypeBinder;
 const unknown = variableOf({ of: 'parameter', standing, site: { kind: 'unsited' } });
 const open = variableType(unknown);

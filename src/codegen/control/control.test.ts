@@ -28,6 +28,7 @@ const taken = (at: number) => `(${decision(at, 2)} === 1)`;
 const probe: LinePrinter = {
   line: (instruction, at, edges) => `visit(${at}); ${controlOf(instruction, at, edges)}`,
   resumed: () => unreachable('No probe parks.'),
+  parking: () => unreachable('No probe parks.'),
 };
 
 function controlOf(instruction: Instruction, at: number, edges: Edges): string {

@@ -34,6 +34,7 @@ const scopeOf = (entry: CodeFunction = codeEntry([], [])): EntryScope => ({
 const noEdges: Edges = {
   to: () => '',
   away: () => '',
+  parked: () => '',
   branch: () => '',
   dispatch: () => '',
 };

@@ -9,6 +9,10 @@
  * - **Falling through is no jump:** finishing a line goes to the next instruction's.
  * - **A parked frame resumes** at a case of its own past every instruction's, which takes the
  *   decision and falls into the instruction after the `park`.
+ * - **Every park leaves through one case** past the resume cases, which saves the registers and
+ *   returns: an entry's code grows with its parks plus its registers, never their product. A save
+ *   at each park made a function awaiting 600 calls 27 MB of code, past the branch range of V8's
+ *   arm64 baseline compiler, which aborted the process.
  */
 
 import { endsBlock, operandsOf } from '../../definition/instructions/instruction.ts';
@@ -24,14 +28,13 @@ export function jumpingBody(
   onFrames: boolean,
 ): readonly BodyLine[] {
   const jumps = new Set<number>();
+  const parking = parkingCaseOf(entry);
+  const edgesBefore = (next: number) => jumpingEdges(jumps, next, parking);
   const printed = entry.instructions.map((instruction, at) => ({
-    text: printer.line(instruction, at, jumpingEdges(jumps, at + 1)),
+    text: printer.line(instruction, at, edgesBefore(at + 1)),
     resume:
       instruction.kind === 'park'
-        ? {
-            at: resumeCaseOf(entry, at),
-            text: printer.resumed(instruction, jumpingEdges(jumps, at + 1)),
-          }
+        ? { at: resumeCaseOf(entry, at), text: printer.resumed(instruction, edgesBefore(at + 1)) }
         : undefined,
   }));
   requireCases(entry, jumps);
@@ -57,6 +60,10 @@ export function jumpingBody(
       line(`    ${resume.text}`, at);
     }
   });
+  if (jumps.has(parking)) {
+    line(`  case ${parking}:`);
+    line(`    ${printer.parking()}`);
+  }
   const last = entry.instructions.at(-1);
   if (jumping) {
     line('  }');
@@ -68,9 +75,9 @@ export function jumpingBody(
 
 /**
  * The edges of the line ending before `next`, each going through `pc` and recorded in `jumps`, so
- * the entry places a case there.
+ * the entry places a case there; a park's through the `parking` case.
  */
-function jumpingEdges(jumps: Set<number>, next: number): Edges {
+function jumpingEdges(jumps: Set<number>, next: number, parking: number): Edges {
   const away = (target: number) => {
     jumps.add(target);
     return `pc = ${target}; continue;`;
@@ -79,6 +86,7 @@ function jumpingEdges(jumps: Set<number>, next: number): Edges {
   return {
     to,
     away,
+    parked: () => away(parking),
     branch: (condition, whenTrue, whenFalse) => {
       if (whenTrue === next || whenFalse === next) {
         return branchOver(to, condition, whenTrue, whenFalse);
@@ -105,6 +113,11 @@ function jumpingEdges(jumps: Set<number>, next: number): Edges {
  */
 function resumeCaseOf(entry: CodeFunction, at: number): number {
   return entry.instructions.length + at;
+}
+
+/** The case every park leaves through, past every resume case. */
+function parkingCaseOf(entry: CodeFunction): number {
+  return resumeCaseOf(entry, entry.instructions.length);
 }
 
 /**

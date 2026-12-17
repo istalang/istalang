@@ -8,9 +8,10 @@
 import { describe, expect, it } from 'vitest';
 import { Unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
+import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { DroppedCode, type Label, placedCode, type Written } from './written-code.ts';
 
-const span: AnchoredSpan = { segment: { kind: 'body' }, from: 0, to: 0 };
+const span: AnchoredSpan = handMadeSpan(0);
 const label = (id: number): Label => ({ id });
 const jump = (target: number): Written => ({ kind: 'jump', span, target });
 const placed = (id: number): Written => ({ placed: label(id) });

@@ -295,6 +295,7 @@ class Placer {
       to,
       away,
       branch,
+      parked: () => unreachable('An entry parks only on its frame record, which jumps through pc.'),
       dispatch: (position, targets, otherwise) => {
         const choice = twoWayOfSwitch(targets, otherwise);
         if (choice !== undefined) {

@@ -29,3 +29,8 @@ tags: [debts, kit-checker-gaps]
 - [x] (p1e, old; left by the human 2026-12-17: lint and cohesion don't flag it) `checker/rules/flow/build/builder/flow-builder.ts` stands over the 400-line cap
   (429 lines on main; p1e's `operations()` makes it 434): split along its capabilities (values and
   temporaries, blocks and exits, views) before it grows again.
+- [ ] (p1g, found) Compiling a function of thousands of registers is slow: B400's 600-await
+  expression (about 6,000 registers) spends about 5 s in register liveness
+  (`definition/analysis/liveness.ts` `grew`/`liveBefore`, `flow/liveness.ts` `walkBack`) and about
+  5 s in GC, about 19 s for `ista run` in all; `ista check` takes 3 s. Its slow test
+  (`codegen/control/parking.slow.test.ts`) takes the long limit for it.

@@ -24,6 +24,7 @@ import { lineStartRole } from './grammar/expressions/expression.ts';
 import { createParser } from './grammar/index.ts';
 import { bodiesHeldBy } from './incremental/held-bodies.ts';
 import { reusingSegments } from './incremental/reuse.ts';
+import { spellingsOf } from './segment-texts.ts';
 import { slashGoalResolver } from './slash-goals.ts';
 
 /** Scans with this grammar's disambiguation of slash literals. All source tools share the result. */
@@ -44,9 +45,11 @@ export function parse(source: SourceText, scanned: ScanResult, previous?: Syntax
     comments: scanned.comments,
     diagnostics,
   };
+  const recorded = { ...parsed, bodies: parser.bodies.recorded };
+  parser.segments.seal(spellingsOf(recorded));
   return previous === undefined
-    ? { ...parsed, bodies: bodiesHeldBy([root], parser.bodies.recorded) }
-    : reusingSegments({ ...parsed, bodies: parser.bodies.recorded }, previous);
+    ? { ...parsed, bodies: bodiesHeldBy([root], recorded.bodies) }
+    : reusingSegments(recorded, previous);
 }
 
 /**
