@@ -22,3 +22,13 @@ tags: [debt, static-overloads]
   function `render` of `/pkg/main.Approval`: the two callers read one `Caller`. Entry keys keep
   module and name apart since static-overloads; caller keys would need the same, a change to
   durable caller keys.
+- [ ] **→ human** (p1 recheck review) Root of the caller-key debt above: `qualifiedName`
+  (`checker/surface/qualified-names.ts`) joins module and name with `.`, which module ids hold
+  too, so `/pkg/main` + `Approval.render` and `/pkg/main.Approval` + `render` spell one name.
+  Entry keys now spell `[module, name]` instead: a second spelling of a declaration's identity
+  (no double standards). Every other reader of `qualifiedNameOf` as an identity is still exposed:
+  caller keys, host-extern keys (`synthesized/boundary/host-externs.ts`), program-interface keys
+  (`program-interface/description.ts`), Definition function names (`instanceNameParts`,
+  `Tables.declarationHeader`), and the CLI's `namesDeclaration` (`--start`, `--const`). Fix once at
+  the spelling (an unambiguous separator between module and name, or a spec rule refusing the
+  clash), then let entry keys go back to the one spelling. Ends the interim: entry keys' JSON pair.
