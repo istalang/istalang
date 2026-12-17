@@ -66,9 +66,11 @@ export function sharedEntryIssue(index: number, shared: ReadonlySet<number>): st
     : undefined;
 }
 
-/** Every way `definition`'s tables break the rules above, each naming where. */
-export function referenceIssues(definition: Definition): readonly string[] {
-  const shared = sharedEntriesOf(definition);
+/** Every way `definition`'s tables break the rules above, each naming where; `shared` its shared entries. */
+export function referenceIssues(
+  definition: Definition,
+  shared: ReadonlySet<number>,
+): readonly string[] {
   const sizes: Record<Table, number> = {
     type: definition.types.length,
     function: definition.functions.length,

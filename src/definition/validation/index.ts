@@ -42,15 +42,15 @@ import { outsideIssue, referenceIssues, sharedEntriesOf, sharedEntryIssue } from
 
 /** Every way `definition` breaks the rules above, each a message naming where. */
 export function validationIssues(definition: Definition): readonly string[] {
+  const shared = sharedEntriesOf(definition);
   const issues: string[] = [
-    ...referenceIssues(definition),
+    ...referenceIssues(definition, shared),
     ...startIssues(definition),
     ...keyIssues(definition),
     ...dictionaryIssues(definition),
   ];
   const { functions } = definition;
   const dictionariesOf = Map.groupBy(definition.dictionaries, (each) => each.function);
-  const shared = sharedEntriesOf(definition);
   for (const { function: called, caller, where } of purposeCalls(definition.purpose)) {
     const outside = outsideIssue('function', called, functions.length);
     if (outside !== undefined) {
@@ -99,10 +99,10 @@ function codeIssues(
     };
     within('register', [...operands.read, ...operands.written], registers.length, 'frame');
     within('label', operands.labels, instructions.length, 'code');
-    within('function', operands.functions, definition.functions.length);
+    within('function', operands.entries, definition.functions.length);
     within('constant', operands.constants, definition.constants.length);
     within('dictionary', operands.dictionaries, definition.dictionaries.length);
-    for (const named of operands.functions) {
+    for (const named of operands.entries) {
       const issue = sharedEntryIssue(named, shared);
       if (issue !== undefined) {
         issues.push(`${atInstruction(where, pc, each)}: ${issue}`);
