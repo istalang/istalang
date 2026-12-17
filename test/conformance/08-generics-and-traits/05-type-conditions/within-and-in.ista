@@ -156,8 +156,10 @@ fn f5<T: Point3>(t: T) -> Int: 0
 # says nothing at "fn f<T: Point | Label>(t: T) -> Int: 0"
 fn f6<T: Point | Label>(t: T) -> Int: 0
 
-# says nothing at "fn f<T: Point & Named>(t: T) -> Int: 0"
+# reports "fn f<T: Point & Named>(t: T) -> Int: 0": a Point has no `name`, so no type with values
+# meets it (§8.5)
 fn f7<T: Point & Named>(t: T) -> Int: 0
+#~^ 5834 `Point & Named`
 
 # says nothing at "fn f<T: struct { x: Int }>(t: T) -> Int: 0"
 fn f8<T: struct { x: Int }>(t: T) -> Int: 0
@@ -184,5 +186,6 @@ fn f14<T: Point?>(t: T) -> Int: 0
 fn f15<T: Status>(t: T) -> Int: 0
 
 fn f16<T: Point and Named>(t: T) -> Int: 0
+#~^ 5834 `Point and Named`
 
 fn f17<T: Lease>(t: T) -> Int: 0

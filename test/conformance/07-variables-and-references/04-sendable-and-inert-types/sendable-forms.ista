@@ -1,0 +1,48 @@
+# The forms §7.4 derives sendability for beyond declared structs and enums: an anonymous struct by
+# its fields, a mapped one by its named fields and the type of each field its keys give (§5.2), a
+# meet when either side is and a difference when its left side is (§4.2), a type parameter or an
+# `any` type whose traits imply `Sendable`, as `Encodable` does (§8.3, §8.4), and a std extern type
+# by what its `@Holds` says it holds rather than its type arguments (§5.5): an `Instance` holds
+# nothing, so it is sendable whatever it gives.
+
+import * as json from '/std/json'
+
+fn sends<T: Sendable>(x: T): ()
+
+fn staysInert<T: Inert>(x: T): ()
+
+shared struct Counter { n: Int }
+
+fn anonymous(point: { x: Int, y: Int }, held: { c: Counter }):
+  sends(point)
+  sends(held)
+  #~^ 5101 `sends(held)`
+
+fn mapped<S: { [_]: Sendable }>(row: { id: Int, [F in keyof(S)]: S[F] }): sends(row)
+
+fn mappedOverAnything<S: { [_]: Int }, T>(row: { [F in keyof(S)]: T }): sends(row)
+#~^ 5101 `sends(row)`
+
+fn meet<T, U: Sendable>(x: T & U): sends(x)
+
+fn meetOfNeither<T, U>(x: T & U): sends(x)
+#~^ 5101 `sends(x)`
+
+fn difference<T: Sendable>(x: T - None): sends(x)
+
+fn differenceOfNeither<T>(x: T - None): sends(x)
+#~^ 5101 `sends(x)`
+
+fn encodable<T: json.Encodable>(x: T): sends(x)
+
+fn sendableAny(shown: any(Stringable & Sendable), inert: any(Stringable & Inert)):
+  sends(shown)
+  staysInert(inert)
+
+fn inertAnyIsNotSendable(inert: any(Stringable & Inert)): sends(inert)
+#~^ 5101 `sends(inert)`
+
+fn instance<T>(running: Instance<T>): sends(running)
+
+fn arrayOfHandles(held: Array<Counter>): sends(held)
+#~^ 5101 `sends(held)`

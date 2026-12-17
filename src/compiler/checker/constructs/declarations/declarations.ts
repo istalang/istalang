@@ -14,7 +14,8 @@
  *   (rules/boundary/host-boundary.ts), and so does `main`, whose outcome its host reads (§17.3).
  * - A `dispose` a program declares makes its type disposable, on its rules
  *   (rules/disposal/disposal.ts).
- * - A struct's or an enum's `implements` clause is judged (conditions/implements-clauses.ts).
+ * - A struct's or an enum's `implements` clause is judged
+ *   (conditions/head-clauses/implements-clauses.ts).
  * - Every item's annotations are checked where it stands (rules/annotations/): a function's, a
  *   field's and, of the rest, each declaration's, which none may carry. A function marked
  *   `@Suite` is held to what a suite function may be (rules/testing/index.ts).
@@ -60,7 +61,7 @@ import {
 import { requirementsOf } from '../../types/traits/trait-record.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';
-import { checkImplementsClause } from './conditions/implements-clauses.ts';
+import { checkImplementsClause } from './conditions/head-clauses/implements-clauses.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
@@ -229,6 +230,8 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
   TraitDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
+    // Reading what it extends reports what its clause misnames, and a cycle (§8.2).
+    checker.extendedTraitsOf(node);
     for (const member of node.members) {
       if (member.kind === 'FunctionDeclaration') {
         checkFunction(checker, member, 'trait');
@@ -251,7 +254,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
   ShapeDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
-    // Resolving its entries reports what they misname (§8.1).
+    // Resolving its entries and what it extends reports what they misname (§8.1, §8.6).
     checker.declaredShapeOf(node);
   },
   TypeAliasDeclaration: (checker, node, module) => {

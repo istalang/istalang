@@ -1,0 +1,20 @@
+# A module using `Mid` and `Costly` meets what they extend without importing it.
+import Mid, Costly from './mid'
+
+struct Thing implements Mid { n: Int, price: Float, qty: Int }
+fn shown(self: Thing) -> String: "thing"
+fn hidden(self: Thing) -> String: "hidden"
+fn mid(self: Thing) -> Int: self.n
+
+struct Half implements Mid { n: Int }
+#~^ 5101 `Mid`
+fn mid(self: Half) -> Int: self.n
+
+fn describe<T: Mid>(item: T) -> String: item.shown() + item.hidden()
+fn priced<T: Costly>(item: T) -> Float: item.price
+
+fn described() -> String: describe(Thing { n: 1, price: 1.0, qty: 1 })
+fn pricedThing() -> Float: priced(Thing { n: 1, price: 1.0, qty: 1 })
+
+fn halved() -> String: describe(Half { n: 1 })
+#~^ 5101 `describe(Half { n: 1 })`

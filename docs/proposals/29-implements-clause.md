@@ -187,7 +187,9 @@ fn top<T: Ordered>(xs: Array<T>) -> T: least(xs)     # least<U: Comparable>: T: 
 - **A shape's `[_]`.** An extended shape's `[_]` covers every field none of the parts' entries
   names, the extending shape's own included: with `shape Priced { price: Float, [_]: Encodable }`,
   `shape LineItem extends Priced { qty: Int }` asks `qty` to be encodable too. Parts no type meets
-  together, as `qty: Slot<Int>` there, are an error at the `extends`, not only at a use.
+  together, as `qty: Slot<Int>` there, are an error at the `extends`, by §8.5's one emptiness
+  check, which counts a known type surely missing a trait wherever a condition is written:
+  `shape Held { qty: Slot<Int> & Encodable }` and `T: Point & Named` are errors alike.
 - **Cycles.** A trait or shape extending itself, directly or through others, is an error.
 - **The editor fix** (section 3) stubs an extended trait's requirements as any part's.
 - **Keyword.** `extends` after a trait's or shape's name and type parameters (§2.2), where it already

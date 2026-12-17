@@ -24,6 +24,7 @@ import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import { modifiersText } from '../../../syntax/tokens/words/modifiers.ts';
 import type { Site } from '../../../syntax/types/conditions.ts';
 import { folded } from '../identity/folding.ts';
+import { writtenTraitBounds } from '../identity/trait-bound-sets.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
 import { modifiersOf } from '../type/functions/function-qualifiers.ts';
@@ -128,13 +129,15 @@ export function writtenAndNamedText(type: Type): string {
 }
 
 /**
- * An `any` type as written (§8.3). One naming a trait twice, the meet of two of its instantiations
+ * An `any` type as written (§8.3), the traits its traits extend left to them (`through`). One
+ * naming a trait twice, the meet of two of its instantiations
  * neither holding the other (proposal 21, Rule 6), can be written only as that meet.
  */
 function anyText(printing: Printing, type: AnyType): string {
+  const written = writtenTraitBounds(type.traitBounds);
   return printsAsMeet(type)
-    ? type.traitBounds.map((each) => `any(${traitBoundTextIn(printing, each)})`).join(' & ')
-    : `any(${traitBoundsText(printing, type.traitBounds)})`;
+    ? written.map((each) => `any(${traitBoundTextIn(printing, each)})`).join(' & ')
+    : `any(${traitBoundsText(printing, written)})`;
 }
 
 /**

@@ -25,7 +25,7 @@ time, and merge the task branch to main after each merge that leaves it releasab
 
 Each phase writes the spec sections and docs it changes (the proposal's "Spec changes"), and
 `docs/reuse/` lines for the units it adds. New checker diagnostic codes are allocated here so
-parallel phases can't clash: P2 5955–5957, P3 5958, P4 5959–5960. Heavy test runs go through
+parallel phases can't clash: P2 5955–5957, P3 5958, P4 5959. Heavy test runs go through
 `herd queue`.
 
 ## P1 · One tethered predicate and §7.4's forms
@@ -86,11 +86,10 @@ Acceptance:
 ## P4 · `extends` on traits and shapes
 
 Scope: proposal §4: the head grammar; a named trait or shape expanded into its parts at
-construction, in `conditionOf` (`types/conditions/condition/`), through a `TypeRules` entry memoized
-per declaration and substituted for its type arguments, the written name kept as the bound's display,
+the site where a written trait bound is resolved (design §3), substituted for its type arguments, the written name kept as the bound's display,
 so every reader (implication, `any` normalization, object safety, witness search, `@OnUnmet`) sees the
 parts unchanged; cycles, an extended shape's `[_]` over the extending
-shape's fields with unmeetable parts reported at the `extends`, formatter and editor names.
+shape's fields, formatter and editor names.
 
 Acceptance:
 - `top<T: Ordered>` passing `T` to `least<U: Comparable>` checks; `any(Ordered)` converts to
@@ -98,8 +97,11 @@ Acceptance:
   refused when a part isn't object-safe.
 - A type missing an extended trait's member reports that trait's unmet requirement in its own
   wording.
-- A cycle (5959); `shape LineItem extends Priced { qty: Slot<Int> }` with `Priced`'s
-  `[_]: Encodable` reported at the `extends` (5960).
+- A cycle (5959). §8.5's emptiness counts a known type surely missing a trait wherever a condition
+  is written: `shape LineItem extends Priced { qty: Slot<Int> }` (with `Priced`'s `[_]: Encodable`),
+  `shape S { qty: Slot<Int> & Encodable }`, `T: Point & Named` and a type `match` case
+  `case Slot<Int> & Encodable:` are each reported by the one emptiness check (5834); tests asserting
+  silence are flipped. A `Never` reached by instantiation stays no error.
 - An `implements Ordered` clause (P2) checks the extended parts.
 - `npm run verify` green.
 

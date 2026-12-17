@@ -13,6 +13,7 @@
  * have subjects of their own, so their traits keep their arguments.
  */
 
+import { writtenTraitBounds } from '../identity/trait-bound-sets.ts';
 import type { Alternative, Condition, Conjunction, Shape } from '../type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../type/index.ts';
 import { traitBoundText, typeTextAt } from './type-text.ts';
@@ -83,7 +84,7 @@ export function alternativeText(alternative: Alternative, spelling: ConditionSpe
 function conjunctionParts(conjunction: Conjunction, spelling: ConditionSpelling) {
   const { memberOf, within, exactly, traits, shape } = conjunction;
   const asked = [
-    ...traits
+    ...writtenTraitBounds(traits)
       .filter((trait) => !spelling.hidden(trait))
       .map((trait) => traitBoundText({ ...trait, arguments: spelling.writtenArguments(trait) })),
     ...(shape === undefined ? [] : [shapeText(shape, spelling)]),

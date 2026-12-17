@@ -20,6 +20,7 @@ import { membersAsWritten } from '../../../compiler/syntax/declarations/associat
 import { typeParametersOf } from '../../../compiler/syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
 import { nameDeclaredBy } from '../../../compiler/syntax/declarations/index.ts';
+import { headClauseOf } from '../../../compiler/syntax/declarations/type-declarations.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../../compiler/syntax/tree/traversal.ts';
 import { formatTextWithin } from '../../../formatter/format.ts';
@@ -102,10 +103,17 @@ function membersOf(
   }
 }
 
-/** A declaration's header as written: its annotations and words through its name and `<…>`. */
+/**
+ * A declaration's header as written: its annotations and words through its name and `<…>`, and the
+ * clause its head names (`headClauseOf`).
+ */
 function headerText(tree: SyntaxTree, declaration: TypeEntity['declaration']): string {
   const { text } = tree.source;
   const { start } = extentIn(tree, declaration);
+  const clause = headClauseOf(declaration);
+  if (clause !== undefined) {
+    return textOf(tree.source, { start, end: extentIn(tree, clause.condition).end });
+  }
   const parameters =
     'typeParameters' in declaration ? typeParametersOf(declaration.typeParameters) : [];
   const last = parameters.at(-1);

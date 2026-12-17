@@ -1,0 +1,133 @@
+# A trait's `extends` (§8.2) is `&` written once, so it composes as `&` does: through any depth of
+# extending traits and a diamond of them, each requirement met once however often it is reached, an
+# associated type of one name one type for every bound, and a part's own `@OnUnmet` wording kept.
+
+import Encodable from '/std/json'
+
+@OnUnmet{message: "{Self} has no rating"}
+trait Rated:
+  fn rating(self: Self) -> Int
+
+@OnUnmet{message: "{Self} has no name"}
+trait Named:
+  fn name(self: Self) -> String
+
+trait Base extends Rated
+trait Left extends Base
+trait Right extends Base & Named
+trait Diamond extends Left & Right:
+  fn extra(self: Self) -> Int
+
+fn rated<T: Rated>(item: T) -> Int: item.rating()
+fn passedDown<T: Diamond>(item: T) -> Int: rated(item) + item.extra() + item.name().length()
+fn passedAcross<T: Diamond>(item: T) -> Int: rated<T>(item)
+
+struct Whole implements Diamond { n: Int }
+fn rating(self: Whole) -> Int: self.n
+fn name(self: Whole) -> String: "whole"
+fn extra(self: Whole) -> Int: self.n
+
+fn whole() -> Int: passedDown(Whole { n: 1 })
+
+# Each requirement a part adds is checked, however deep, and reported in its own wording.
+struct Nameless { n: Int }
+fn rating(self: Nameless) -> Int: self.n
+fn extra(self: Nameless) -> Int: self.n
+
+fn nameless() -> Int: passedDown(Nameless { n: 1 })
+#~^ 5101 `passedDown(Nameless { n: 1 })`
+
+struct Unrated implements Diamond { n: Int }
+#~^ 5101 `Diamond`
+fn name(self: Unrated) -> String: "unrated"
+fn extra(self: Unrated) -> Int: self.n
+
+# Two parts requiring one name are each met by one function.
+trait Counts:
+  fn count(self: Self) -> Int
+trait Totals:
+  fn count(self: Self) -> Int
+trait Tally extends Counts & Totals
+
+struct Tallied implements Tally { n: Int }
+fn count(self: Tallied) -> Int: self.n
+
+# A part's requirement the trait's own declaration contradicts is unmet by a type meeting its own.
+trait Strict extends Counts:
+  fn count(self: Self) -> String
+
+struct Counted implements Strict { n: Int }
+#~^ 5101 `Strict`
+fn count(self: Counted) -> Int: self.n
+
+# An associated type of one name meets each part's bound.
+trait Printable:
+  type Key: Stringable
+trait Encoded:
+  type Key: Encodable
+trait Keyed extends Printable & Encoded
+
+struct Keyed1 implements Keyed { n: Int, type Key = Int }
+struct Keyed2 implements Keyed { n: Int, type Key = fn() -> Int }
+#~^ 5101 `Keyed`
+
+fn keyOf<T: Keyed>(item: T) -> T.Key: keyOf(item)
+
+# An associated type an extended trait requires is the type's, read in generic code through the
+# extending trait.
+trait Source:
+  type Item
+  fn next(self: Self) -> Self.Item
+trait Peekable extends Source:
+  fn peek(self: Self) -> Int
+
+fn firstOf<T: Peekable>(source: T) -> T.Item: source.next()
+
+struct Numbers implements Peekable { n: Int, type Item = Int }
+fn next(self: Numbers) -> Int: self.n
+fn peek(self: Numbers) -> Int: self.n
+
+struct Itemless implements Peekable { n: Int }
+#~^ 5101 `Peekable`
+fn next(self: Itemless) -> Int: self.n
+fn peek(self: Itemless) -> Int: self.n
+
+# A built-in trait is extended too.
+trait Job extends Sendable:
+  fn run(self: Self) -> Int
+
+struct Task implements Job { n: Int }
+fn run(self: Task) -> Int: self.n
+
+struct Closure implements Job { call: fn() -> Int }
+#~^ 5101 `Job`
+fn run(self: Closure) -> Int: 0
+
+# Type arguments of an extended trait are checked as anywhere: against their bounds and arity.
+trait Sorted<T: Comparable>:
+  fn sorted(self: Self) -> T
+trait Unordered extends Sorted<Unrated>
+#~^ 5101 `Sorted<Unrated>`
+trait Pair<A, B>
+trait Short extends Pair<Int>
+#~^ 5020 `Pair<Int>`
+
+# A trait extending a generic one keeps its arguments through every level.
+trait Into<T>:
+  fn into(self: Self) -> T
+trait Intoable<T> extends Into<T>
+trait Stringy extends Intoable<String>
+
+fn intoString<T: Stringy>(item: T) -> String: item.into()
+
+# A cycle expanding without end, through arguments that grow, is a cycle.
+trait Grow<T> extends Shrink<T>
+#~^ 5959 `Shrink<T>`
+trait Shrink<T> extends Grow<Array<T>>
+#~^ 5959 `Grow<Array<T>>`
+
+# A name naming nothing, or an optional.
+trait Missing extends NoSuchTrait
+#~^ 4000 `NoSuchTrait`
+trait Maybe extends Rated?
+#~^ 5955 `Rated?`

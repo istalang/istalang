@@ -307,3 +307,26 @@ describe('an implements clause', () => {
     expect(dumpClean('module', 'struct Tag\nfn implements() -> Int: 1')).not.toContain('Condition');
   });
 });
+
+describe('an extends clause', () => {
+  it.each([
+    [
+      'trait Ordered extends Comparable & Stringable:\n    fn rank(self: Self) -> Int',
+      '(TraitDeclaration Ordered [] (Condition [[(ConditionPart _ (MeetType [(NamedType [Comparable] []) (NamedType [Stringable] [])]))]]) [(FunctionDeclaration _ rank [] [(Parameter _ self _ (NamedType [Self] []) _)] (NamedType [Int] []) _)])',
+    ],
+    [
+      'trait Shown<T> extends Convertible<T> and Stringable',
+      '(TraitDeclaration Shown [(TypeBinder _ T _ _)] (Condition [[(ConditionPart _ (NamedType [Convertible] [(NamedType [T] [])])) (ConditionPart _ (NamedType [Stringable] []))]]) [])',
+    ],
+    [
+      'shape LineItem extends Priced { qty: Int }',
+      '(ShapeDeclaration LineItem [] (Condition [[(ConditionPart _ (NamedType [Priced] []))]]) (Fields [(FieldEntry qty (Condition [[(ConditionPart _ (NamedType [Int] []))]]))]))',
+    ],
+  ])('parses %s on its head', (text, tree) => {
+    expect(dumpClean('module', text)).toBe(moduleOf(tree));
+  });
+
+  it('reads `extends` on the next line as a name of its own', () => {
+    expect(dumpClean('module', 'trait Tag\nfn extends() -> Int: 1')).not.toContain('Condition');
+  });
+});

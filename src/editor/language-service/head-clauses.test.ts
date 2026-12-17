@@ -1,6 +1,7 @@
 /**
- * An `implements` clause's names are read by the editor as any condition's (§8.2): a hover shows
- * the trait a clause names, and the trait's references include the clause's use, and renaming the trait renames it there.
+ * A head's clause, a type's `implements` and a trait's or a shape's `extends`, has its names read by
+ * the editor as any condition's (§8.2, §8.6): a hover shows the trait a clause names, the trait's
+ * references include the clause's use, and renaming the trait renames it there.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -48,6 +49,25 @@ describe('an implements clause in the editor', () => {
       main: main.replaceAll('Shows', 'Displays'),
     });
     expect(renamed(program, named('main', 'Priced', 1), 'Costed')).toEqual({
+      main: main.replaceAll('Priced', 'Costed'),
+    });
+  });
+});
+
+describe('an extends clause in the editor', () => {
+  it('renames the traits and shapes it names with their declarations', () => {
+    const main = [
+      'trait Shows { fn show(self: Self) -> String }',
+      'trait Ranked extends Shows { fn rank(self: Self) -> Int }',
+      'shape Priced { price: Int }',
+      'shape Item extends Priced { qty: Int }',
+      '',
+    ].join('\n');
+    const { program, named } = navigable({ main });
+    expect(renamed(program, named('main', 'Shows'), 'Displays')).toEqual({
+      main: main.replaceAll('Shows', 'Displays'),
+    });
+    expect(renamed(program, named('main', 'Priced'), 'Costed')).toEqual({
       main: main.replaceAll('Priced', 'Costed'),
     });
   });

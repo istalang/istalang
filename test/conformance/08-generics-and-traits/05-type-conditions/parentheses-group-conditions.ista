@@ -26,7 +26,7 @@ fn g2() -> Int: f("a")
 
 # refuses `in` inside a grouped `or`
 fn f3<T: extends Named and (in Status or within String)>(t: T) -> Int: 0
-#~^ 5833 `in Status`
+#~^ 5833 `in Status` #~^ 5834 `extends Named and (in Status or within String)`
 
 # reads parentheses around a type as the type’s
 fn f4<T: (Int | None)?>(t: T) -> Int: 0

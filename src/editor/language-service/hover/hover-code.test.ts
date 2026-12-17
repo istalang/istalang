@@ -58,6 +58,17 @@ describe('hover code', () => {
     ]);
   });
 
+  it("shows a head's clause on its header (§8.2, §8.6)", () => {
+    const trait = ['trait Ranked extends Stringable:', '  fn rank(self: Self) -> Int', ''];
+    expect(hover(...trait, 'fn f<T: Ran‸ked>(t: T) -> Int: t.rank()')?.code).toEqual([
+      ['trait Ranked extends Stringable:', '  fn rank(self: Self) -> Int'].join('\n'),
+    ]);
+    const struct = ['struct Version implements Stringable { major: Int }', ''];
+    expect(hover(...struct, 'fn f(v: Vers‸ion) -> Int: 1')?.code).toEqual([
+      'struct Version implements Stringable { major: Int }',
+    ]);
+  });
+
   it('says how many members a long declaration has past those it shows', () => {
     const fields = Array.from({ length: 23 }, (_, index) => `  f${index}: Int`);
     const [code] = hover('struct Wide:', ...fields, '', 'fn f(w: Wi‸de) -> Int: 1')?.code ?? [];

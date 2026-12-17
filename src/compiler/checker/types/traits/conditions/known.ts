@@ -315,12 +315,17 @@ function requirementsDeclaring(
 }
 
 /**
- * The trait bounds `of` meets, as its associated types are found: inside a trait, `Self` meets it.
+ * The trait bounds `of` meets, as its associated types are found: inside a trait, `Self` meets it
+ * and what it extends (§8.2), each in the trait's own parameters and `Self`.
  */
 function traitBoundsDeclaring(checker: CheckerContext, of: Type): readonly TraitBound[] {
-  return of.kind === 'parameter' && isTrait(of.declaration)
-    ? [selfBoundOf(of.declaration)]
-    : knownTraitsOf(checker, of);
+  if (of.kind !== 'parameter' || !isTrait(of.declaration)) {
+    return knownTraitsOf(checker, of);
+  }
+  const { declaration } = of;
+  return declaration.kind === 'TraitDeclaration'
+    ? [selfBoundOf(declaration), ...checker.extendedTraitsOf(declaration)]
+    : [selfBoundOf(declaration)];
 }
 
 /** The condition every requirement of `type` states, as `type` meets them all. */

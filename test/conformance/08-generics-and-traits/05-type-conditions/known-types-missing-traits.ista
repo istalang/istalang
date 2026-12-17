@@ -1,0 +1,31 @@
+# A condition fixing its subject to a known type, by `within` or `exactly`, beside a trait that type
+# surely doesn't meet asks for no type with values (§8.5): an error wherever it is written, as a
+# bound, a shape's entry or a type `match` case. A `Never` an instantiation reaches is no error.
+
+import Encodable from '/std/json'
+
+trait Named { fn name(self: Self) -> String }
+struct Point { x: Int, y: Int }
+struct Label { title: String }
+fn name(self: Label) -> String: self.title
+
+fn named<T: Label & Named>(t: T) -> String: t.name()
+
+fn pointed<T: Point & Named>(t: T) -> Int: 0
+#~^ 5834 `Point & Named`
+
+shape Held { qty: Slot<Int> & Encodable }
+#~^ 5834 `Slot<Int> & Encodable`
+
+type Encoded<T> = match T:
+  case Slot<Int> & Encodable: Int
+  #~^ 5834 `Slot<Int> & Encodable`
+  case _: String
+
+# A trait whose arguments name the subject is left to conformance at a use.
+fn compared<T: Point & Comparable>(t: T) -> Int: 0
+
+# Instantiating a generic bound at such a type reports the unmet bound, never emptiness.
+fn anyNamed<T: Named>(t: T) -> Int: 0
+fn usesPoint() -> Int: anyNamed(Point { x: 1, y: 2 })
+#~^ 5101 `anyNamed(Point { x: 1, y: 2 })`

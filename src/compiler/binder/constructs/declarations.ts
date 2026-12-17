@@ -251,6 +251,7 @@ const declarationHandlers: Handlers<LocalBinder, Declaration, [Scope], void> = {
   ShapeDeclaration: (binder, node, scope) => {
     const inner = typeParameterScope(binder, node, scope);
     inner.define(selfType, selfEntity(binder.module, node));
+    bindCondition(binder, node.extends, inner);
     binder.walk.type(binder, node.fields, inner);
   },
   EnumDeclaration: bindEnum,
@@ -282,6 +283,7 @@ function bindTrait(binder: LocalBinder, node: TraitDeclaration, scope: Scope): v
   defineTypeParameters(binder, node.typeParameters, inner);
   binder.annotations(node, inner);
   binder.enter(node, inner);
+  bindCondition(binder, node.extends, inner);
   checkRequiredFieldNames(binder, node.members);
   binder.checkMemberNames(
     node.members.flatMap((member) =>

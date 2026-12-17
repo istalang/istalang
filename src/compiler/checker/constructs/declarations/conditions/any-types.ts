@@ -4,8 +4,8 @@
  * a shape or a struct type's shape (reading.ts); the shapes, met into one, are taken as the traits
  * they convert to (proposal 22 Rule 1, shapes/shape-traits.ts). A value of an `any` type is
  * used through its traits with its own type known only when it runs, so every trait must be
- * object safe (types/traits/object-safety.ts), and no declared one may be named twice in one
- * `any(…)`. It is built as every `any` type is (types/algebra/index.ts `anyOf`): a set, a
+ * object safe (types/traits/object-safety.ts), the traits a trait extends too, and no declared one
+ * may be named twice in one `any(…)`, though one may name a trait another extends. It is built as every `any` type is (types/algebra/index.ts `anyOf`): a set, a
  * trait bound the others imply dropped (§8.3); so a meet of two (`any(Conv<Int>) &
  * any(Conv<String>)`) may hold one trait twice, which no `any(…)` writes.
  */
@@ -18,6 +18,7 @@ import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording
 import { anyOf } from '../../../types/algebra/index.ts';
 import { conditionOf, mostAlternatives } from '../../../types/conditions/condition/index.ts';
 import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
+import { writtenTraitBounds } from '../../../types/identity/trait-bound-sets.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
@@ -77,7 +78,10 @@ function admitted(
   },
 ): boolean {
   const name = traitNameOf(traitBound.trait);
-  if (declared.some((each) => each.trait === traitBound.trait)) {
+  if (
+    traitBound.through === undefined &&
+    writtenTraitBounds(declared).some((each) => each.trait === traitBound.trait)
+  ) {
     checker.report(module, checkerDiagnostics.repeatedTrait(node.span, name));
     return false;
   }

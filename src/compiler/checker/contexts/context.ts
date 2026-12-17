@@ -30,6 +30,7 @@ import type { DeclaredStruct } from '../../syntax/declarations/structs.ts';
 import type {
   EnumDeclaration,
   ShapeDeclaration,
+  TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
@@ -57,6 +58,7 @@ import type {
   FieldMember,
   NestedCondition,
   NominalDeclaration,
+  TraitBound,
   Type,
 } from '../types/type/index.ts';
 import type { Trait } from '../types/type/traits/trait.ts';
@@ -282,6 +284,13 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * themselves; a use substitutes its arguments. One naming itself is reported, standing for none.
    */
   readonly declaredShapeOf: (declaration: ShapeDeclaration) => Shape;
+  /**
+   * What the trait `declaration` extends (§8.2), transitively, each once, its type parameters and
+   * `Self` standing for themselves; a written bound naming it substitutes its arguments and the
+   * site's `Self` (`withExtendedTraits`). A member of a cycle is reported, extending none of the
+   * others.
+   */
+  readonly extendedTraitsOf: (declaration: TraitDeclaration) => readonly TraitBound[];
   /**
    * What a condition written at a nested position asks of the type there (proposal 22, Rule 7;
    * types/written/names/nested-conditions.ts), whole or to its bounds' stage, each trait's `Self`

@@ -1,0 +1,7 @@
+# What a trait or a shape extends is read in the module declaring it, whoever names it: here the
+# declarations, and in `mid` the ones extending them.
+trait Shown:
+  fn shown(self: Self) -> String
+trait Hidden:
+  fn hidden(self: Self) -> String
+shape Priced { price: Float }

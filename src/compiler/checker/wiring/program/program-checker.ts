@@ -34,7 +34,6 @@ import type {
   ContextConstantDeclaration,
   Declaration,
 } from '../../../syntax/declarations/index.ts';
-import type { ShapeDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -87,8 +86,7 @@ import { programKinds } from '../../types/properties/kind-entries.ts';
 import { boundKindsOf } from '../../types/traits/derived/data-kind.ts';
 import { programSendability } from '../../types/traits/derived/sendability-entries.ts';
 import { traitRecordsOf } from '../../types/traits/trait-record.ts';
-import type { Condition, ConditionStage, Shape } from '../../types/type/conditions/conditions.ts';
-import type { NestedCondition, NominalType, Type } from '../../types/type/index.ts';
+import type { NominalType, Type } from '../../types/type/index.ts';
 import type { TypeRules } from '../../types/type/type-rules.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/keys/literal-key.ts';
@@ -360,21 +358,14 @@ export class ProgramChecker implements CheckerContext {
   readonly fitValue = (producer: TypedProducer, expected: Type): Fit | undefined =>
     matchConversion(producer, expected, this.fitting);
 
-  conditionOf(
-    binder: TypeBinder,
-    stage?: ConditionStage,
-    resolve?: (node: TypeNode) => Type,
-  ): Condition {
-    return this.#conditions.conditionOf(binder, stage, resolve);
-  }
-
-  declaredShapeOf(declaration: ShapeDeclaration): Shape {
-    return this.#conditions.declaredShapeOf(declaration);
-  }
-
-  nestedConditionOf(key: NestedCondition, stage?: ConditionStage): Condition {
-    return this.#conditions.nestedConditionOf(key, stage);
-  }
+  readonly conditionOf: CheckerContext['conditionOf'] = (binder, stage, resolve) =>
+    this.#conditions.conditionOf(binder, stage, resolve);
+  readonly declaredShapeOf: CheckerContext['declaredShapeOf'] = (declaration) =>
+    this.#conditions.declaredShapeOf(declaration);
+  readonly extendedTraitsOf: CheckerContext['extendedTraitsOf'] = (declaration) =>
+    this.#conditions.extendedTraitsOf(declaration);
+  readonly nestedConditionOf: CheckerContext['nestedConditionOf'] = (key, stage) =>
+    this.#conditions.nestedConditionOf(key, stage);
 
   noteCheck(module: ModuleId, check: NotedCheck): void {
     this.#notedChecks.noteCheck(module, check);
