@@ -28,7 +28,7 @@ there as decided. Each phase deletes the tracker rows and spec questions it clos
   the lead, who routes it to its owner phase.
 - **p1g Codegen, definition and keys:** B400, B263, B142 (stable keys tie across segments).
 - **p1h Spec statements** (D3): every line of `spec-decisions.md` § Close without change — Qp3a-1,
-  Qp3d-1, Qp4d-2, Qp3f-1, Qp3i-1, 2, 3, 4, 5, 6, 8, 10, 12, 14 (trim, format), 16, 17 (D3), 18, 19
+  Qp3d-1, Qp3f-1, Qp3i-1, 2, 3, 4, 5, 6, 8, 10, 12, 14 (trim, format), 16, 17 (D3), 18, 19
   (with its json message), 20, 21 (+ prelude-vs-spec test), 22, Qp2-1.
 - **p1i Parser:** B217 (speculative type-argument parse).
 
