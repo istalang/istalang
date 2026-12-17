@@ -50,17 +50,17 @@ Acceptance:
 
 Scope (design.md § Inference): I1 a placeholder's bound gives way to typed sources at matching
 (5100 on `struct{…}`); I2 the same at settling, **[spec]** §8.1 rule 3; I3 an overload named as a
-value is chosen by parameters and result through the existing chooser; I4 a bare name's value
-candidates exclude self-first functions, **[spec]** §6.4; I5 5507/5100 wording when the expected
-parameter types are still open.
+value is chosen by parameters and result through the existing chooser; I5 5507/5100 wording when
+the expected parameter types are still open, and 5507 naming every candidate that fits (a prelude
+method included) when a named value stays ambiguous.
 
 Acceptance:
 1. D1 calls report 5014/5013 naming `name`/`nmae`, and the String/Int misfit for `name: 3`.
 2. `same(Params{…}, struct{nmae: 'x'})` and `box([Params{…}], struct{nmae: 'x'})` report the field
    misfit, not 5100.
 3. Two user overloads `conv` differing only in result: `mk(conv)` picks the one whose result fits.
-4. `Form{run: take}` with user `fn take(p: Params) -> Int` checks (the prelude method `take` is not a
-   candidate); std and examples still check.
+4. `Form{run: take}` with user `fn take(p: Params) -> Int` reports 5507 naming both `take`s (the
+   user's and the prelude method) and suggesting a rename or a lambda.
 5. `id(struct{a: 1}).a`, `same(struct{a: 1}, struct{a: 2}).a`, `ap(struct{a: 1}, fn(s): s.a)` still
    check (a placeholder alone still settles its parameter).
 6. Every existing 5100/5507 conformance case keeps its code.

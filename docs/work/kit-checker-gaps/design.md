@@ -74,12 +74,12 @@ raises a cause that doesn't fit the rule below to the lead.
   gives. It reuses the existing chooser (`loneFunction` / `chosenFor`) over candidates narrowed by arity
   and the known result; `takesCount` stays the arity step, with no second filter beside it. [D §side
   observation]
-- **I4 + [spec] §6.4.** "A method is called, never named as a value" extends to bare names: a bare
-  name's value candidates exclude functions whose first parameter is `self`. §6.4 gains: "nor is a
-  function whose first parameter is `self` named as a value by its bare name." [D §side observation;
-  a spec decision]
+- **I4 (dropped, human 2026-12-17).** Bare self-first functions stay nameable as values
+  (`ps.map(double)` works today; Rust, Kotlin and Swift allow it). The `take` clash is I5's.
 - **I5.** 5507 and 5100 say the expected parameter types are still open when they are, rather than
-  printing a type that isn't known yet (`reportUnchosen`, `closures.ts`). No side attribution in
+  printing a type that isn't known yet (`reportUnchosen`, `closures.ts`). A named value that stays
+  ambiguous lists every candidate that fits, a prelude method included, and suggests a rename or a
+  lambda. No side attribution in
   `between`: which side refuses depends on bounding order. [D quality notes; attribution rejected in D]
 
 ## Any types (P1d, `checker/types`, `noted-checks`)
