@@ -1,0 +1,24 @@
+# An `any` type of an unsafe trait is reported once, where it is written (§8.3), however the trait
+# is reached: written in its own requirement, held by an alias many functions use, or named by a
+# safe trait whose requirement gives it. Only a requirement taking `Self` after its receiver makes
+# a trait unsafe, and the safe trait naming it back stays safe.
+
+trait Bad:
+  fn same(self: Self, other: Self) -> Bool
+  fn grow(self: Self) -> any Bad
+  #~^ 5150 `Bad`
+
+type Plain = any(Comparable)
+#~^ 5150 `Comparable`
+
+fn firstUser(a: Plain) -> Int: 0
+fn secondUser(a: Plain) -> Int: 0
+
+trait Gives: fn bad(self: Self) -> any Unsafe
+#~^ 5150 `Unsafe`
+
+trait Unsafe: fn pair(self: Self, other: Self) -> Bool
+
+trait Names: fn gives(self: Self) -> any Gives
+
+fn viaSafe(n: any Names, g: any Gives) -> Int: 0

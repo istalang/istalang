@@ -166,7 +166,7 @@ function traitCallKind(
  * the prelude's, two of one name through `*` imports both, and those a namespace it imports
  * exports; an imported module's other traits aren't.
  */
-export function visibleTraits(
+function visibleTraits(
   checker: CheckerContext,
   module: ModuleId,
 ): readonly TraitDeclaration[] {

@@ -1,0 +1,11 @@
+# Coherence is the program's, not a module's (§8.2): functions declared beside their types witness
+# a trait their module never names, so two of them covering one member overlap wherever the trait
+# is declared. The error is theirs (unseen-trait-colors.ista); here `Red` has no one witness.
+
+import Red from './unseen-trait-colors'
+import Describe from './imported-trait-lib'
+
+fn shown(d: any(Describe)) -> Int: 0
+
+fn red() -> Int: shown(Red{n: 1})
+#~^ 5001 `Red{n: 1}`

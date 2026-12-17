@@ -68,3 +68,12 @@ fn f11() -> any(Each<Int? | String>): Both{k: 0}
 # keeps a union’s `any` member from taking a member meeting it only through variance
 fn f12(c: Counter) -> Counter | any(Source<Int?>): c
 fn g(c: Counter) -> any(Source<Int?>): c
+
+# finds it through a witness taking its arguments as a pack, directly as through another `any` type
+trait Reads<T>:
+  fn read(self: Self, a: Int, b: String) -> T
+struct Packed { n: Int }
+fn read<...P>(self: Packed, ...args: P) -> Int: 0
+fn narrow(s: Packed) -> any(Reads<Int>): s
+fn viaNarrow(s: Packed) -> any(Reads<Int?>): narrow(s)
+fn direct(s: Packed) -> any(Reads<Int?>): s

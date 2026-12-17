@@ -4,8 +4,9 @@
  * arguments given for type parameters' conditions (§8.1), the type `match`es an instantiation
  * reaches, which must all reduce (reduction-requirements.ts), and the entries into `any` types it
  * reaches, which must all still fit (any-entries.ts), both noted as one `instantiates` check of
- * the instantiation, and the witnesses sought there (unowned-witnesses.ts). The conditions themselves are resolved in
- * constructs/declarations/conditions/.
+ * the instantiation, the traits written after `any`, which must be object safe
+ * (types/traits/object-safety.ts), and the witnesses sought there (unowned-witnesses.ts). The
+ * conditions themselves are resolved in constructs/declarations/conditions/.
  *
  * A check is noted in the entry that resolved the arguments, so the module's check finds each
  * one among what it read, whatever was asked before. Each runs once per site and what it checks;
@@ -33,11 +34,15 @@ import {
   argumentWitnesses,
   parameterBounds,
 } from '../../../resolution/conformance/parameter-bounds.ts';
+import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
+import { parameterType } from '../../../types/type/index.ts';
+import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 import { AnyEntries } from './any-entries.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
@@ -149,15 +154,23 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
       );
     }
   },
+  objectSafe: ({ checker, site }, { traitBound }) => {
+    const unsafety = objectUnsafety(checker, traitBound);
+    if (unsafety !== undefined) {
+      site.report((at) =>
+        checkerDiagnostics.notObjectSafe(at, traitNameOf(traitBound.trait), unsafetyText(unsafety)),
+      );
+    }
+  },
   witness: ({ module, site, unownedWitnesses }, check) =>
     unownedWitnesses.check(site, module, check),
 };
 
 /**
- * What a check checks at its site: a parameter's constraints, a declaration's reductions, or a
- * requirement's witnesses.
+ * What a check checks at its site: a parameter's constraints, a declaration's reductions, a trait's
+ * object safety, or a requirement's witnesses.
  */
-type Checked = TypeBinder | Instantiable | FunctionDeclaration;
+type Checked = TypeBinder | Instantiable | Trait | FunctionDeclaration;
 
 /** What each kind of check checks, and the types it checks it with. */
 const checkedBy: Handlers<
@@ -168,6 +181,10 @@ const checkedBy: Handlers<
 > = {
   meets: (_, { parameter, typeArguments }) => ({ checked: parameter, typeArguments }),
   instantiates: (_, { declaration, typeArguments }) => ({ checked: declaration, typeArguments }),
+  objectSafe: (_, { traitBound }) => ({
+    checked: traitBound.trait,
+    typeArguments: traitBoundSubstitution(traitBound, parameterType(traitBound.trait)),
+  }),
   witness: (_, { required, traitBound, type }) => ({
     checked: required,
     typeArguments: traitBoundSubstitution(traitBound, type),

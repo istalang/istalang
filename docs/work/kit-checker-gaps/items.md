@@ -23,7 +23,7 @@ there as decided. Each phase deletes the tracker rows and spec questions it clos
   B650. (B100, B101 moved to p2d: one field read without the rest, research/b100-b101-field-reads.md.)
 - **p1c Overloads and misfits:** I1, I2 (§8.1 rule 3 decided), I3, I5 (kit D1, 5507); B227, B239.
 - **p1d Any types and traits** (waits for the implements-clause task, human 2026-12-17: no trait-
-  conformance work before it finishes): A1 (kit D2); B232; B156; B261; B189, B262 (fixed: regression
+  conformance work before it finishes): A1 (kit D2); B232; B156 (built as the lead's option A, 2026-12-17: closing an instance or an `any` value looks its witnesses up at `lookupSite`, which judges nothing, a codec trait met there by its codec alone; no fail-then-retry; `UseSite.toHost` renamed `codecsAlone`, the goal key keeping it); B261; B189, B262 (fixed: regression
   cases); Qp4d-2 (a trait's getter requirement written twice: proposal 29's clash rule); B145 (D27,
   design.md § Any types K1: proposal 29's §8.5 implication edge, moved from wave 2).
 - **p1e Select and disposal** (D1, D2): Qp3e-1 + B651, Qp4a-1 + B900, B550, B800.
