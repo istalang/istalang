@@ -128,6 +128,30 @@ it('highlights `shape` before a declared name, and the same word elsewhere as a 
   }
 });
 
+it("highlights `implements` on a struct's or an enum's head, and the same word elsewhere as a name", () => {
+  const declares = grammar.repository.declaration.patterns.map(
+    ({ match }) => new RegExp(match, 'u'),
+  );
+  /** The fourth group, a clause's word, the grammar highlights in `text`. */
+  const asserting = (text: string) => declares.map((pattern) => pattern.exec(text)?.[4]);
+  for (const head of [
+    'struct Version implements Comparable & Stringable:',
+    'enum Level implements Stringable { Low, High }',
+    'shared struct Box<T: Sendable> implements Sendable:',
+    'struct Pair<T: Box<Int>, U> implements Inert:',
+    'extern sendable struct Queue<T> implements Sendable',
+  ]) {
+    expect(asserting(head)).toContain('implements');
+  }
+  for (const text of [
+    'fn implements(implements: Int) -> Int',
+    'const implements = 1',
+    'struct Point:',
+  ]) {
+    expect(asserting(text)).not.toContain('implements');
+  }
+});
+
 it.each([
   ['maybe ?? /#/', '/#/'],
   ['8 / /#/.pattern.length()', '/#/'],

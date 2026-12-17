@@ -21,7 +21,6 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   isFieldsFunction,
   takesArgumentsInOrder,
@@ -57,7 +56,7 @@ import {
   type Passing,
   plainValue,
 } from '../../../types/type/functions/passing.ts';
-import { nominalType, parameterType, type Type } from '../../../types/type/index.ts';
+import { ownInstanceOf, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { nominalEntityOf } from '../../../types/written/names/named-types.ts';
@@ -375,8 +374,7 @@ export function declaredResultOf(
   }
   const { fieldsOwner } = declaration;
   const owner = 'struct' in fieldsOwner ? fieldsOwner.struct : fieldsOwner.enumeration;
-  const parameters = typeParametersOf(owner.typeParameters).map(parameterType);
-  return nominalType(nominalEntityOf(checker, owner), parameters);
+  return ownInstanceOf(nominalEntityOf(checker, owner));
 }
 
 /**

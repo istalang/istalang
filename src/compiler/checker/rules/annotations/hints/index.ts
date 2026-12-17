@@ -12,7 +12,7 @@
  *   stay; the compiler's own message, and the hint's note, become related locations at the hinted
  *   declaration's name. A hint with no text words nothing.
  * - A use of a function marked `@Warn` is a warning only with the annotation, so its use is noted,
- *   and the warning made here.
+ *   and the warning made here, saying whether `@BlocksRelease` makes a release build refuse it.
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -143,6 +143,7 @@ export class Hints {
             span,
             declaration.name.text,
             rendered(message, (name) => `{${name}}`),
+            annotations.carries(declaration, 'blocksRelease'),
           ),
         ];
   }

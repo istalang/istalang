@@ -186,9 +186,12 @@
       "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
     },
     {
-      // A wildcard module declaration names the modules `ista build` writes, which no resolver
-      // finds until they are built.
-      "includes": ["examples/FormBuilder/form-builder/renderer/built-program.d.ts"],
+      // A wildcard module declaration names the modules `ista build` writes, and each form's app
+      // imports its own: no resolver finds them until they are built (gitignored build/).
+      "includes": [
+        "examples/FormBuilder/form-builder/renderer/built-program.d.ts",
+        "examples/FormBuilder/src/forms/*/*.app.ts"
+      ],
       "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
     }
   ]

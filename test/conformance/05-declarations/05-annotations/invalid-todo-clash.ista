@@ -1,0 +1,5 @@
+#@ spec: §13.1
+# A module's `fn todo()` taking nothing clashes with the prelude's (§13.1, 5105).
+
+fn todo() -> Never: panic("mine")
+#~^ 5105 `todo`

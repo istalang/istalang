@@ -39,13 +39,7 @@ import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
 import { kindType, simpleKind } from '../type/functions/code-kinds.ts';
-import {
-  type NominalEntity,
-  type NominalType,
-  nominalType,
-  parameterType,
-  type Type,
-} from '../type/index.ts';
+import { type NominalEntity, type NominalType, ownInstanceOf, type Type } from '../type/index.ts';
 import { isTethered, staysInProcess } from './handles.ts';
 import { handledView, heldPartsOf, typesHeld } from './value-walk.ts';
 
@@ -64,7 +58,7 @@ interface DeclaredKinds {
 /** What the values of `entity`'s declaration hold of kinds (`DeclaredKinds`). */
 export function declaredKindsOf(checker: CheckerContext, entity: NominalEntity): DeclaredKinds {
   const parameters = typeParametersOf(entity.declaration.typeParameters);
-  const own = nominalType(entity, parameters.map(parameterType));
+  const own = ownInstanceOf(entity);
   const parts = typesHeld(handledView(checker), own);
   const decided = decidedBy(parameters);
   return {

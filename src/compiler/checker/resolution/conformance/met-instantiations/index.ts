@@ -35,7 +35,6 @@
 
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { traitBoundFits } from '../../../types/fitting/fit/index.ts';
@@ -60,8 +59,8 @@ import { knownTraitsOf } from '../../../types/traits/conditions/known.ts';
 import { fieldOf } from '../../../types/traits/fields/field-reads.ts';
 import { requiredFunctionsOf, requirementsOf } from '../../../types/traits/trait-record.ts';
 import {
-  nominalType,
   type OpenKey,
+  ownInstanceOf,
   parameterType,
   type TraitBound,
   type Type,
@@ -168,7 +167,7 @@ export function proposedInstantiations(
     return kept(found);
   }
   const { typeParameters } = found.entity.declaration;
-  const own = nominalType(found.entity, typeParametersOf(typeParameters).map(parameterType));
+  const own = ownInstanceOf(found.entity);
   const given = substitutionFor(typeParameters, found.arguments);
   const rules = checker.typeRules;
   return kept(own).map((proposed) => substituteProposed(proposed, given, rules));

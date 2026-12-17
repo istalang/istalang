@@ -73,10 +73,12 @@ export const boundaryTemplates = {
       `The host's extern '${name}' is unmarked or 'live': only the runtime runs ista code or fills an ista future (proposal 8, Rule 9). Declare it 'extern live', and reach it from ista code through 'runtime.delegate'.`,
   },
 
+  /** `blocksRelease`: the function is also `@BlocksRelease`, so a release build refuses the use. */
   warnedFunction: {
     code: 5915,
     severity: 'warning',
-    message: (name: string, message: string) => message || `'${name}' is marked @Warn.`,
+    message: (name: string, message: string, blocksRelease: boolean) =>
+      `${message || `'${name}' is marked @Warn.`}${blocksRelease ? ' (@BlocksRelease: a release build refuses it)' : ''}`,
   },
 
   invalidFunctionAlias: {
@@ -93,13 +95,18 @@ export const boundaryTemplates = {
     message: (annotation: string, written: string, names: readonly string[]) =>
       `'${written}' in '@${annotation}' is no placeholder: a hint's placeholder is a closed '{P}' naming a type parameter of what it annotates${names.length === 0 ? ', which takes none' : `, ${names.map((each) => `{${each}}`).join(', ')}`}, and '{{' and '}}' write braces (§5.5).`,
   },
+  blocksReleaseWithoutWarn: {
+    code: 5958,
+    message: () =>
+      "'@BlocksRelease' stands beside '@Warn' on a function or a trait requirement: a release build refuses only the uses every other build warns of (§5.5).",
+  },
   annotationHoldsAny: {
     code: 5919,
     message: () =>
       "An annotation's value can't hold a value of an 'any' type, though a top-level const may (§5.1, §5.5): it is kept with what it annotates, which is laid out before every type an 'any' type holds is known.",
   },
 
-  // Tests, 5950–5999 (§18): suite functions, and the testing module's calls whose arguments
+  // Tests, 5950–5954 (§18): suite functions, and the testing module's calls whose arguments
   // its signatures can't constrain.
   suiteSignature: {
     code: 5950,

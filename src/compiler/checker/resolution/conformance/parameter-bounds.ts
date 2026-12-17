@@ -2,7 +2,8 @@
  * A type argument judged against every bound on its type parameter (§8.1), in one place for each
  * place one is given: a call's instantiation (conformance.ts), a written type's noted check
  * (constructs/declarations/noted-checks/index.ts), and probes of what an inference found
- * (choosing/found-bounds.ts).
+ * (choosing/found-bounds.ts). Its core, a type judged against a condition no parameter states
+ * (`conditionWitnesses`), is also an `implements` clause's check (§8.2).
  *
  * - A mark parameter's argument first: a mark holds one kind at most (proposal 23, Rule 3), so one
  *   holding both, written or inferred, is refused here, every instantiation judged as one. Then
@@ -62,9 +63,8 @@ export function parameterBounds(
 
 /**
  * The witnesses `argument`, given for the parameter `bounds` bound, has for each trait of the
- * alternative it meets, judged by `meets` through `goals`; else the failure it fails as, reported
- * at their site: a member union it lacks by its own message, a trait by the goals' search, any
- * other part by its words. A `notYet` is a no: a type argument must be known to meet its bound.
+ * alternative it meets (`conditionWitnesses`); a mark parameter's argument holding both kinds, or
+ * one lacking its member union, is reported by the parameter.
  */
 export function argumentWitnesses(
   argument: Type,
@@ -76,6 +76,27 @@ export function argumentWitnesses(
     site.report((at) => checkerDiagnostics.holdsBothKinds(at, typeText(argument)));
     return 'failed';
   }
+  return conditionWitnesses(argument, condition, goals, (union) =>
+    reportNotOneMember(site, parameter, argument, union),
+  );
+}
+
+/** Reports a judged type that isn't one member of the union its condition says, in its asker's words. */
+export type NotOneMemberReport = (union: Type) => void;
+
+/**
+ * The witnesses `argument` has for each trait of the alternative of `condition` it meets, judged by
+ * `meets` through `goals`; else the failure it fails as, reported at their site: a member union it
+ * lacks by `notOneMember`, a trait by the goals' search, any other part by its words. A `notYet` is
+ * a no: a bound judged here must be known to hold.
+ */
+export function conditionWitnesses(
+  argument: Type,
+  condition: Condition,
+  goals: ArgumentGoals,
+  notOneMember: NotOneMemberReport,
+): readonly (readonly Witness[])[] | Failure {
+  const { site } = goals;
   if (meetingEveryBoundAt(site, argument) !== undefined) {
     return everyBoundWitnesses(argument, condition, goals);
   }
@@ -93,7 +114,7 @@ export function argumentWitnesses(
   }
   switch (shortfall.kind) {
     case 'notOneMember':
-      reportNotOneMember(site, parameter, argument, shortfall.union);
+      notOneMember(shortfall.union);
       return 'failed';
     case 'unmetTrait': {
       // The goals' search, asked again, reports it by the trait's message. The judge searched a
