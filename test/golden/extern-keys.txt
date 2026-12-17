@@ -138,7 +138,6 @@
 /std/testing.reaches(/std/prelude.Instance<R>, String)
 /std/testing.spawnCrashingEveryAwait(ista fn() -> /std/prelude.Future<T, /std/prelude.Ista>)
 /std/testing.waitingAt(/std/prelude.Instance<R>)
-/std/time.DateTime._read(String)
 /std/time.Time.of(/std/time.DateTime, /std/time.Zone)
 /std/time.Zone._read(String)
 /std/time.addDays(/std/time.DateTime, Int)
