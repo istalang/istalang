@@ -93,7 +93,7 @@ async fn before(): await runtime.commit(); failure()
 - **Breaks:** nothing; codegen gains a caller link per live async call (F35), M–L. **Peers:** V8 `at async`, .NET, Python, Rust all show the chain.
 
 ### D5 · Qp6-1 · Taking the value out of a `Result`
-- **Open: borderline, with the human.**
+- **Decided (2026-12-17):** Recommended: `!` takes a `Result`'s value too; `assertOk` goes. (human: the lead's leans)
 ```ista
 const n = Int.parse("12")!    # today: warning 5406 "'!' does nothing", n is the Result
 ```
@@ -106,7 +106,7 @@ const n = Int.parse("12")!    # today: warning 5406 "'!' does nothing", n is the
 ### Std: time, strings, regex, json, NaN
 
 ### D6 · Qp3i-7 · `min`/`max`/`clamp` with NaN, and which equal argument wins
-- **Open: borderline, with the human.**
+- **Decided (2026-12-17):** Recommended: state today's generic rule. (human: the lead's leans)
 ```ista
 math.min(NaN, 1.0)   # NaN
 math.min(1.0, NaN)   # 1.0
@@ -139,7 +139,7 @@ DateTime.parse("2026-10-25")                  # Ok(…T00:00:00)
 - **Breaks:** `program-interface-schemas.test.ts` decodes a zoned text as a DateTime; JSON input with offsets now fails. **Peers:** Java `LocalDateTime.parse`, chrono `NaiveDateTime` refuse.
 
 ### D9 · Qp3i-11 · `t.format(z)` → `Time.parse` before standard time
-- **Open: borderline, with the human.**
+- **Decided (2026-12-17):** Recommended: write the seconds offset and parse it back; exact round trip. (human: the lead's leans)
 ```ista
 t.format(berlin)   # 1890 instant → "…T00:53:28.000+00:53"; parse gives back t + 28 s
 ```
@@ -304,7 +304,7 @@ keeper->running = stops(WeakRef(keeper))                # 5720 cycle today
 - **Breaks:** nothing. **Peers:** Swift `guard let self`, Rust `Weak::upgrade`, JS `deref()`.
 
 ### D24 · Qp3c-3 · `/std/testing`'s transient and a test program's futures
-- **Open: borderline, with the human.**
+- **Decided (2026-12-17):** Recommended: the general callee-reach rule; p2a first finds a program whose verdict it changes, and builds the checker change only with that repro (else the spec states the rule and the item records no observable change). (human: the lead's leans)
 ```ista
 # /std/testing: transient let met: Shared<Array<A>?>   (generic: may reach any future)
 ```
