@@ -78,13 +78,14 @@ import type { ValueSite } from '../../../surface/body/checked-fit.ts';
 import { entityInBody } from '../../../surface/body/chosen-names.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
 import { statementPlace } from '../../../surface/declared/checked-annotation.ts';
+import type { FieldRead, FieldReading } from '../../../surface/fields/checked-field.ts';
 import { type Admits, collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { FunctionType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { type BodyKind, ownScopeOf } from '../body-kinds.ts';
-import { bodyRecords } from '../body-records.ts';
+import { bodyRecords, type Keep } from '../body-records.ts';
 import { checkedAt } from '../facts/index.ts';
 import { unitsRecorded } from '../facts/recorded-body.ts';
 import { settlingBy } from '../facts/settling.ts';
@@ -143,7 +144,7 @@ export class BodyChecker implements BodyContext {
     ({ recordField: this.recordField, recordKey: this.recordKey } = writtenFieldNames(
       this,
       this.#records,
-      this.#recorded,
+      this.#keep,
     ));
     this.narrowing = bodyNarrowing(checker, module, this, turns);
     const here = () => hereOf(this);
@@ -281,21 +282,34 @@ export class BodyChecker implements BodyContext {
    */
   #record(node: Expression, value: Type): Type {
     const type = this.chains.linked(this, node, value);
-    this.#keep(this.#records.types, node, type);
+    this.#keepType(this.#records.types, node, type);
     return type;
   }
 
   /** Records that `expected` is what `site` is expected to be, solved once its scope is. */
   expectAt(site: ValueSite, expected: Type): void {
-    this.#keep(this.#records.expected, site, expected);
+    this.#keepType(this.#records.expected, site, expected);
   }
 
-  /** Keeps `type` for `key`, solved once its scope is, as the function checked handles it. */
-  #keep<K>(table: Pick<PassTable<K, Type>, 'set'>, key: K, type: Type): void {
-    const frame = this.functions.current;
-    const kept = (each: Type) => table.set(key, handledBy(this.checker, frame, each));
+  /**
+   * Keeps in `table` what `record` makes of `type` for `key`, made again once its scope solves
+   * `type`: the one way a record holding what a scope settles later is written, so no table or unit
+   * holds the scope's handler, which reaches the checker a later revision must let go of.
+   */
+  readonly #keep: Keep = (table, key, type, record) => {
+    const kept = (each: Type) => table.set(key, record(each));
     kept(type);
     this.scopes.recorded(type, kept);
+  };
+
+  /** Keeps `type` for `key` (`#keep`), as the function checked handles it. */
+  #keepType<K>(table: Pick<PassTable<K, Type>, 'set'>, key: K, type: Type): void {
+    const frame = this.functions.current;
+    this.#keep(table, key, type, (each) => handledBy(this.checker, frame, each));
+  }
+
+  recordFieldRead(reading: FieldReading, read: FieldRead): void {
+    this.#keep(this.fieldReads, reading, read.on, (on) => ({ ...read, on }));
   }
 
   typeOf(node: Expression): Type {
@@ -308,11 +322,11 @@ export class BodyChecker implements BodyContext {
   }
 
   recordType(node: Expression, type: Type): void {
-    this.#keep(this.#records.types, node, type);
+    this.#keepType(this.#records.types, node, type);
   }
 
   recordLookedUpOn(access: MemberAccess, type: Type): void {
-    this.#keep(this.#records.lookedUpOn, access, type);
+    this.#keepType(this.#records.lookedUpOn, access, type);
   }
 
   expect(node: Expression, expected: Type | undefined): Type {

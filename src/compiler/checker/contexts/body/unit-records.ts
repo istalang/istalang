@@ -102,7 +102,7 @@ export interface IterationRecord {
  * (resolution/calls/places.ts).
  */
 export interface FieldReadRecord {
-  readonly record: (reading: FieldReading, read: FieldRead) => void;
+  readonly set: (reading: FieldReading, read: FieldRead) => void;
   readonly of: (reading: FieldReading) => FieldRead | undefined;
 }
 

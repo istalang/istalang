@@ -27,6 +27,7 @@ import type { NestedParameter } from '../../check.ts';
 import type { ChainLink, FieldGiver, FieldSource } from '../../surface/body/checked-body.ts';
 import type { AssignedPart, RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import type { CoreExpression, Sugar } from '../../surface/body/sugars.ts';
+import type { FieldRead, FieldReading } from '../../surface/fields/checked-field.ts';
 import type { KeySource } from '../../surface/fields/checked-keys.ts';
 import type { TargetBinding, TargetOwner } from '../../surface/patterns/checked-pattern.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
@@ -224,7 +225,12 @@ export interface BodyContext extends CheckedModule {
   readonly iterations: IterationRecord;
   readonly patterns: PatternRecord;
   readonly chains: Chains;
-  readonly fieldReads: FieldReadRecord;
+  readonly fieldReads: Pick<FieldReadRecord, 'of'>;
+  /**
+   * Records how `reading` reads a field, written again once its scope solves the type it reads on:
+   * a target joining its scope is read as it stands (`Chains.target`).
+   */
+  readonly recordFieldRead: (reading: FieldReading, read: FieldRead) => void;
   /** The loop each exit names, recorded as it is checked. */
   readonly labels: LabelRecord;
 }

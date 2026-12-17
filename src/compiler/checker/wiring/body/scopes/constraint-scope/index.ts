@@ -221,7 +221,7 @@ export class ConstraintScope {
    * body gives joins it; then solves, and completes each member with no scope current.
    */
   settle(through: ScopeSettling, opening?: LocalOpening): void {
-    this.#placeholders.judgeAll();
+    this.#placeholders.judge();
     this.#solve(opening);
     const solve = (type: Type) => this.solved(type);
     through.suspended(() => {
@@ -278,7 +278,7 @@ export class ConstraintScope {
     if (lender === undefined) {
       return type;
     }
-    this.#placeholders.judgeAll(type);
+    this.#placeholders.judge(type);
     return settledNow(type, site, {
       ...lender,
       standing: this.#locals?.held() ?? new Set(),
@@ -302,7 +302,7 @@ export class ConstraintScope {
     }
     for (const part of computed) {
       const waited = formDecidedBy(part);
-      this.#placeholders.judgeGiving(waited);
+      this.#placeholders.judge(waited, true);
       const gifts = this.#placeholders.gifts();
       if (root.isBoundedIn(waited) && !waitsOn(waited, gifts, root.reading)) {
         root.fixIn(waited, this.#settlingOf());

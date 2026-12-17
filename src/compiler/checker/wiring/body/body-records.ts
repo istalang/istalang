@@ -21,6 +21,17 @@ interface CheckedPass extends FieldPassType {
   readonly pass: Pass;
 }
 
+/**
+ * Keeps in `table` what `record` makes of `type` for `key`, and makes it again once the scope
+ * holding `type` solves it (body-checker/index.ts `#keep`).
+ */
+export type Keep = <K, V>(
+  table: { readonly set: (key: K, value: V) => void },
+  key: K,
+  type: Type,
+  record: (solved: Type) => V,
+) => void;
+
 /** The records a body keeps of its nodes itself, beside those its units keep, each per pass. */
 export function bodyRecords(passes: Passes) {
   return {
