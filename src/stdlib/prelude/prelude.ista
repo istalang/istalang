@@ -844,6 +844,11 @@ extern fn includes(self: Range, value: Int) -> Bool
 
 extern fn panic(message: String) -> Never
 
+# Stands for code not written yet, in a body of any signature: each use warns, and blocks a release
+# build (§5.5, §17.3).
+@Warn{"not implemented yet"} @BlocksRelease
+fn todo() -> Never: panic("not implemented")
+
 # Collections (§19.2, §10.2, §8.4). Indexing panics outside the bounds, while `at` and `get` return an
 # optional. Every sequence position counts a negative index from the end. A string
 # counts code points. Methods taking a function are code, below, since only code calls one.
@@ -1172,6 +1177,9 @@ trait Parsable { fn Self.parse(text: String) -> Result<Self> }
 
 # Reports its message at every use of the annotated function (§5.5).
 struct Warn { message: String }
+
+# Beside `@Warn` on a function: a release build refuses each use the warning reports (§17.3).
+struct BlocksRelease
 
 # Hints (§5.5): words a diagnostic about the annotated declaration, `{P}` naming what its type
 # parameter `P` stands for there. On a type alias, a value meeting a `Never` a use of it gave.

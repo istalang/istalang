@@ -25,11 +25,16 @@ export type Placed =
   | Exclude<AnnotationPlace, { readonly kind: 'field' }>
   | { readonly kind: 'field'; readonly field: FieldMember };
 
-/** What a placement reads beyond the place: whether a type has a default, and where it stands. */
+/**
+ * What a placement reads beyond the place: whether a type has a default, where the item stands, and
+ * which of the toolchain's annotations it carries beside.
+ */
 export interface PlaceFacts {
   readonly maySkip: (field: FieldMember) => boolean;
   /** Whether the item is the std's. */
   readonly isStd: boolean;
+  /** Whether the item carries `name` too, where it means something. */
+  readonly carries: (name: Known) => boolean;
 }
 
 /**
@@ -70,6 +75,10 @@ export const placements: Record<
   },
   suite: functionOnly,
   warn: functionOnly,
+  blocksRelease: (place, { carries }) =>
+    place.kind === 'function' && carries('warn')
+      ? undefined
+      : (at) => checkerDiagnostics.blocksReleaseWithoutWarn(at),
   onEmpty: (place) => (place.kind === 'alias' ? undefined : 'elsewhere'),
   onUnmet: (place) => (place.kind === 'trait' ? undefined : 'elsewhere'),
   mustUse: (place) =>

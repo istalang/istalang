@@ -545,6 +545,10 @@
       "src/compiler/lowering/flow=12"
     ],
     "max-exports-for": [
+      // The compiler's one facade for apps: each result an app asks of a program (diagnostics, a
+      // release build's among them, a build's request, formatting, compiled starts and tests,
+      // constants, `main`).
+      "src/compiler/compile.ts=12",
       // What a type's values reach at a grain, the relations two reaches allow, whether a type's
       // values are a node at all or only their parts (`isOnlyItsParts`), and what a node is at each
       // grain (`nodesAreValues`): one fold, read every way.

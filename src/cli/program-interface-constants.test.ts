@@ -299,8 +299,9 @@ describe("an exported constant's walk", () => {
     await fc.assert(
       fc.asyncProperty(richSource, async (value) => {
         const program = stdProgramOf({ main: rich(value) });
-        const compilation = compileProgram(program, idOf('main'), ['echoValue'], {
-          constants: ['value'],
+        const compilation = compileProgram(program, idOf('main'), {
+          starts: ['echoValue'],
+          describe: { constants: ['value'] },
         });
         if (compilation.kind !== 'compiled' || compilation.described === undefined) {
           throw new Error(`main doesn't compile: ${compilation.kind}`);
