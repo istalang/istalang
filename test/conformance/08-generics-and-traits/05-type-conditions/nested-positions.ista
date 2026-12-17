@@ -269,8 +269,10 @@ fn g211(a: Box<Label>) -> Int: f4(a)
 fn f30<T: Box<within Int? and Comparable>>(t: T) -> Int: 0
 fn g57(a: Box<Int>) -> Int: f30(a)
 
-# Box<within Int and Named> against Box<Int> gives false
+# Box<within Int and Named>: no type with values meets the nested condition (§8.5), and Box<Int>
+# doesn't fit it
 fn f31<T: Box<within Int and Named>>(t: T) -> Int: 0
+#~^ 5834 `within Int and Named`
 fn g58(a: Box<Int>) -> Int: f31(a)
 #~^ 5101 `f31(a)`
 

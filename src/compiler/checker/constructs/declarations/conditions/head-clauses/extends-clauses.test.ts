@@ -35,8 +35,8 @@ describe('a trait extending another', () => {
 
   it.each([
     ['fn f(item: any(Ranked & Shows)) -> Int: item', 'Expected Int, found any(Ranked).'],
-    ['fn f<T: Ranked & Shows>(item: T) -> Int: item', 'Expected Int, found T.'],
-  ])('prints %s as written', (text, message) => {
+    ['fn f(item: any(Shows & Ranked)) -> Int: item', 'Expected Int, found any(Ranked).'],
+  ])('prints %s as the trait extending the other, in either order', (text, message) => {
     expect(messagesOf([...declarations, text])).toEqual([message]);
   });
 });

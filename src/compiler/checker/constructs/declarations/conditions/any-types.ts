@@ -18,6 +18,7 @@ import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording
 import { anyOf } from '../../../types/algebra/index.ts';
 import { conditionOf, mostAlternatives } from '../../../types/conditions/condition/index.ts';
 import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
+import { writtenTraitBounds } from '../../../types/identity/trait-bound-sets.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
@@ -79,7 +80,7 @@ function admitted(
   const name = traitNameOf(traitBound.trait);
   if (
     traitBound.through === undefined &&
-    declared.some((each) => each.trait === traitBound.trait && each.through === undefined)
+    writtenTraitBounds(declared).some((each) => each.trait === traitBound.trait)
   ) {
     checker.report(module, checkerDiagnostics.repeatedTrait(node.span, name));
     return false;

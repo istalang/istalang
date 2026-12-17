@@ -285,9 +285,10 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    */
   readonly declaredShapeOf: (declaration: ShapeDeclaration) => Shape;
   /**
-   * What the trait `declaration` extends (§8.2), transitively, each once, its type parameters
-   * standing for themselves; a bound naming it substitutes its arguments (`TypeRules.extendedTraits`).
-   * A member of a cycle is reported, extending none of the others.
+   * What the trait `declaration` extends (§8.2), transitively, each once, its type parameters and
+   * `Self` standing for themselves; a written bound naming it substitutes its arguments and the
+   * site's `Self` (`withExtendedTraits`). A member of a cycle is reported, extending none of the
+   * others.
    */
   readonly extendedTraitsOf: (declaration: TraitDeclaration) => readonly TraitBound[];
   /**

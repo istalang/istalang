@@ -12,10 +12,9 @@
  *   is the tables' (5959, at each member's clause), each member seeing the others extend nothing; a
  *   shape's, the declared shapes' table's (5839).
  * - A shape's parts meet into the shape it declares, entry by entry, each `[_]` asking the fields the
- *   others' entries don't name. A field they ask for what no struct stores is reported at the clause,
- *   as a condition no type meets is (5834), where its own entry alone doesn't: beside the emptiness
- *   every condition is judged by, a known type surely missing what an extended `[_]` asks of it
- *   (`missesTraits`).
+ *   others' entries don't name. A field they ask for what no type with values meets, as `[_]:
+ *   Encodable` of an own `qty: Slot<Int>`, is reported at the clause, as any condition no type meets
+ *   is (5834), where its own entry alone doesn't ask for that.
  */
 
 import { distinctItems } from '../../../../../../foundation/structures/equality.ts';
@@ -29,33 +28,21 @@ import type { TypeNode } from '../../../../../syntax/types/index.ts';
 import { unparenthesizedType } from '../../../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
-import { anyOf } from '../../../../types/algebra/index.ts';
 import { conditionOf, shapeOf } from '../../../../types/conditions/condition/index.ts';
-import {
-  distributedConjunction,
-  distributedOf,
-} from '../../../../types/conditions/reading/distributed.ts';
+import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
 import { shapeEntryOf } from '../../../../types/conditions/reading/guarantees.ts';
 import { sameTraitBound } from '../../../../types/identity/identity.ts';
-import { isKnown } from '../../../../types/parts/knowing.ts';
 import { resolveTraitBound } from '../../../../types/traits/trait-bounds/index.ts';
-import { mayHold } from '../../../../types/type/answers.ts';
-import type {
-  Condition,
-  Conjunction,
-  Shape,
-  ShapeEntry,
-} from '../../../../types/type/conditions/conditions.ts';
+import type { Shape, ShapeEntry } from '../../../../types/type/conditions/conditions.ts';
 import { parameterType, type TraitBound } from '../../../../types/type/index.ts';
-import type { TypeRules } from '../../../../types/type/type-rules.ts';
-import { operandOf } from '../../../../types/written/names/operand-kinds.ts';
+import { type Operand, operandOf } from '../../../../types/written/names/operand-kinds.ts';
 import { writtenInOf } from '../../../../types/written/names/written-in.ts';
 import { isUninhabited } from '../checks/emptiness.ts';
 import { resolveShape } from '../reading.ts';
 import { namedShape } from '../shapes/named-shapes.ts';
 import { type Reading, readingIn } from '../site-reading.ts';
 import { withExtendedTraits } from './extended-traits.ts';
-import { type ClauseOperand, joinsAlternatives, operandsOf } from './operands.ts';
+import { joinsAlternatives, operandsOf } from './operands.ts';
 
 /** The operands joining alternatives, `A | B` and `A?`, which an `extends` doesn't take. */
 const alternativeKinds: ReadonlySet<TypeNode['kind']> = new Set(['UnionType', 'OptionalType']);
@@ -64,13 +51,17 @@ const alternativeKinds: ReadonlySet<TypeNode['kind']> = new Set(['UnionType', 'O
 type ExtendingDeclaration = TraitDeclaration | ShapeDeclaration;
 
 /**
- * What `declaration` extends, each part met as it is written: a trait's trait bounds, a shape's
- * shapes on its own `Self`. Reports the clause's own errors.
+ * What a clause's operand adds, as `take` reads it: a trait bound on a trait, a shape on a shape;
+ * undefined for an operand of another kind, which the clause doesn't take.
  */
-function extendedParts(
+type PartTaking<Part> = (reading: Reading, operand: Operand) => readonly Part[] | undefined;
+
+/** What `declaration` extends, each part as `take` reads it. Reports the clause's own errors. */
+function extendedParts<Part>(
   checker: CheckerContext,
   declaration: ExtendingDeclaration,
-): readonly (TraitBound | Shape)[] {
+  take: PartTaking<Part>,
+): readonly Part[] {
   const clause = declaration.extends;
   if (clause === undefined) {
     return [];
@@ -83,41 +74,51 @@ function extendedParts(
   const reading = clauseReading(checker, module, declaration);
   const declared = declaration.kind === 'TraitDeclaration' ? 'trait' : 'shape';
   return partsOf(clause).flatMap((part) =>
-    operandsOf(part).flatMap((operand) => extendedPart(reading, declared, operand)),
+    operandsOf(part).flatMap(({ operand: node, at }) => {
+      if (alternativeKinds.has(unparenthesizedType(node).kind)) {
+        checker.report(module, checkerDiagnostics.clauseAlternatives(at, 'extends'));
+        return [];
+      }
+      const operand = operandOf(writtenInOf(checker, module), node);
+      if (operand === undefined) {
+        // A name naming nothing was reported where it is written.
+        return [];
+      }
+      const taken = take(reading, operand);
+      if (taken === undefined) {
+        checker.report(module, checkerDiagnostics.extendsOtherKind(at, declared, kindOf(operand)));
+        return [];
+      }
+      return taken;
+    }),
   );
 }
 
-/** What one operand of a trait's (`declared`) or a shape's clause adds; reported where it adds none. */
-function extendedPart(
-  reading: Reading,
-  declared: 'trait' | 'shape',
-  { operand: node, at }: ClauseOperand,
-): readonly (TraitBound | Shape)[] {
-  const { checker, module } = reading;
-  if (alternativeKinds.has(unparenthesizedType(node).kind)) {
-    checker.report(module, checkerDiagnostics.clauseAlternatives(at, 'extends'));
-    return [];
+/** How a report names an operand of a kind a clause doesn't take. */
+function kindOf(operand: Operand): 'a trait' | 'a shape' | 'a type' | 'braces' {
+  if (operand.kind === 'shape') {
+    return 'declaration' in operand.written ? 'a shape' : 'braces';
   }
-  const operand = operandOf(writtenInOf(checker, module), node);
-  if (operand === undefined) {
-    // A name naming nothing was reported where it is written.
-    return [];
-  }
-  if (declared === 'trait' && operand.kind === 'trait') {
-    const bound = resolveTraitBound(checker, module, operand, {
-      selfOf: reading.selfOf,
-      argumentType: reading.resolve,
-    });
-    return bound === undefined ? [] : [bound];
-  }
-  const named = operand.kind === 'shape' && 'declaration' in operand.written;
-  if (declared === 'shape' && named) {
-    return [namedShape(reading, operand.written)];
-  }
-  const found = operand.kind === 'shape' && !named ? 'braces' : (`a ${operand.kind}` as const);
-  checker.report(module, checkerDiagnostics.extendsOtherKind(at, declared, found));
-  return [];
+  return `a ${operand.kind}`;
 }
+
+/** A trait's part: a declared trait, as a bare bound (the banner); none after a report. */
+const traitPart: PartTaking<TraitBound> = (reading, operand) => {
+  if (operand.kind !== 'trait') {
+    return;
+  }
+  const bound = resolveTraitBound(reading.checker, reading.module, operand, {
+    selfOf: reading.selfOf,
+    argumentType: reading.resolve,
+  });
+  return bound === undefined ? [] : [bound];
+};
+
+/** A shape's part: a declared shape, on the extending shape's `Self`. */
+const shapePart: PartTaking<Shape> = (reading, operand) =>
+  operand.kind === 'shape' && 'declaration' in operand.written
+    ? [namedShape(reading, operand.written)]
+    : undefined;
 
 /** Reading `declaration`'s clause: every `Self` in it `declaration`'s, the subject its parts share. */
 function clauseReading(
@@ -138,9 +139,9 @@ export function resolveExtendedTraits(
 ): readonly TraitBound[] {
   const self = parameterType(declaration);
   return distinctItems(
-    extendedParts(checker, declaration)
-      .filter((part): part is TraitBound => 'trait' in part)
-      .flatMap((bound) => withExtendedTraits(checker, bound, () => self)),
+    extendedParts(checker, declaration, traitPart).flatMap((bound) =>
+      withExtendedTraits(checker, bound, () => self),
+    ),
     sameTraitBound,
   ).filter((bound) => bound.trait !== declaration);
 }
@@ -156,9 +157,7 @@ export function resolveDeclaredShape(
 ): Shape {
   const module = checker.moduleOf(declaration);
   const own = resolveShape(readingIn(checker, module), declaration.fields);
-  const extended = extendedParts(checker, declaration).filter(
-    (part): part is Shape => 'entries' in part,
-  );
+  const extended = extendedParts(checker, declaration, shapePart);
   if (extended.length === 0) {
     return own;
   }
@@ -169,7 +168,7 @@ export function resolveDeclaredShape(
   );
   const shape = distributedOf(met)[0]?.shape ?? shapeOf([], undefined, rules);
   const storesNone = (entry: ShapeEntry | undefined) =>
-    entry !== undefined && asksForNone(entry.condition, rules);
+    entry !== undefined && isUninhabited(entry.condition, rules);
   if (
     declaration.extends !== undefined &&
     shape.entries.some((entry) => storesNone(entry) && !storesNone(shapeEntryOf(own, entry.field)))
@@ -177,37 +176,4 @@ export function resolveDeclaredShape(
     checker.report(module, checkerDiagnostics.uninhabitedCondition(declaration.extends.span));
   }
   return shape;
-}
-
-/**
- * Whether no struct stores a field whose type `condition` asks for: none meets it
- * (`isUninhabited`), or every alternative fixes it to a known type surely missing its traits.
- */
-function asksForNone(condition: Condition, rules: TypeRules): boolean {
-  return (
-    isUninhabited(condition, rules) ||
-    condition.alternatives.every((alternative) =>
-      distributedConjunction(alternative).every((conjunction) => missesTraits(conjunction, rules)),
-    )
-  );
-}
-
-/**
- * Whether the one known type `conjunction` fixes its subject to surely misses what its traits ask:
- * a nominal or a primitive type, by `exactly`, or by `within`, which no other type with values is
- * but its literals, and they meet what it meets. A trait whose arguments name a type not known yet
- * is left out. No part of the emptiness every condition is judged by (checks/emptiness.ts): a bound
- * writing `Point & Named` says nothing, as conformance tests state; only a shape's `extends` asks it,
- * where `[_]: Encodable` reaches an own `qty: Slot<Int>` (§8.6).
- */
-function missesTraits({ within, exactly, traits }: Conjunction, rules: TypeRules): boolean {
-  const type = exactly ?? within;
-  const asked = traits.filter((bound) => bound.arguments.every(isKnown));
-  return (
-    type !== undefined &&
-    asked.length > 0 &&
-    (type.kind === 'nominal' || type.kind === 'primitive') &&
-    isKnown(type) &&
-    !mayHold(rules.meets(type, anyOf(asked, rules)), 'holds')
-  );
 }

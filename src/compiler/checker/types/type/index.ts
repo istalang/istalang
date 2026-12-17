@@ -109,7 +109,8 @@ export interface TraitBound extends TraitBoundOf<Type> {
   readonly declared?: FieldSource | undefined;
   /**
    * A trait a written one extends (§8.2): that written trait, which names it in print and in a
-   * report, so `Ordered` prints as written; never part of what the bound means or its key.
+   * report, so `Ordered` prints as written; never part of what the bound means or its key, and kept
+   * over a copy without it wherever a set keeps one of two (identity/trait-bound-sets.ts).
    */
   readonly through?: TraitDeclaration | undefined;
 }

@@ -50,3 +50,8 @@ trait Costed extends Priced
 #~^ 5960 `Priced`
 trait Either extends Comparable | Stringable
 #~^ 5955 `Comparable | Stringable`
+
+# Inside a trait, `Self` meets what it extends: a part's associated type names through it.
+trait Source { type Item, fn next(self: Self) -> Self.Item }
+trait Peekable extends Source { fn peek(self: Self) -> Self.Item }
+fn peeked<T: Peekable>(source: T) -> T.Item: source.peek()

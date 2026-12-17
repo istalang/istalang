@@ -24,6 +24,7 @@ import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import { modifiersText } from '../../../syntax/tokens/words/modifiers.ts';
 import type { Site } from '../../../syntax/types/conditions.ts';
 import { folded } from '../identity/folding.ts';
+import { writtenTraitBounds } from '../identity/trait-bound-sets.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
 import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
 import { modifiersOf } from '../type/functions/function-qualifiers.ts';
@@ -133,7 +134,7 @@ export function writtenAndNamedText(type: Type): string {
  * neither holding the other (proposal 21, Rule 6), can be written only as that meet.
  */
 function anyText(printing: Printing, type: AnyType): string {
-  const written = type.traitBounds.filter((each) => each.through === undefined);
+  const written = writtenTraitBounds(type.traitBounds);
   return printsAsMeet(type)
     ? written.map((each) => `any(${traitBoundTextIn(printing, each)})`).join(' & ')
     : `any(${traitBoundsText(printing, written)})`;
