@@ -60,7 +60,7 @@ import { openKeyType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { neverType } from '../../../types/type/primitives.ts';
 import { apartOnlyPastBudget, conflictingUses } from './conflicting-uses.ts';
-import { type SettlingNow, settledNow } from './settle-now.ts';
+import { type Lender, type SettlingNow, settledNow } from './settle-now.ts';
 import { reportUndecided, type VariableReporting, variableReportingOf } from './undecided.ts';
 
 export class OpenLocals {
@@ -158,7 +158,7 @@ export class OpenLocals {
   settleNow(type: Type, site: NodeOf<string>, probing: SettlingNow['probing']): Type {
     return settledNow(type, site, {
       system: this.owner(),
-      settlingOf: (variable) => this.settlingOf(variable) ?? settlesFreely,
+      policy: (variable) => this.policy(variable),
       standing: new Set(),
       locals: this,
       reporting: this.#reporting,
@@ -169,6 +169,16 @@ export class OpenLocals {
   /** How `variable` settles where a local's uses decide it; undefined for any other. */
   settlingOf(variable: OpenKey): Settling | undefined {
     return this.#settlings.get(variable);
+  }
+
+  /** How `variable` settles here: by a local's uses where they decide it, else freely. */
+  policy(variable: OpenKey): Settling {
+    return this.settlingOf(variable) ?? settlesFreely;
+  }
+
+  /** The locals as a scope borrows from them: their root, each variable by its `policy`. */
+  get asLender(): Lender {
+    return { system: this.#root, policy: (variable) => this.policy(variable) };
   }
 
   /** Bounds in `system` what a choice made now reads a variable of `type` as, where told. */
@@ -205,7 +215,7 @@ export class OpenLocals {
     const escaping = new Set(this.#escaping.flatMap((type) => openKeysIn(type)));
     const root = this.#root;
     root.solveJointly((variable) => {
-      const own = this.#settlings.get(variable) ?? settlesFreely;
+      const own = this.policy(variable);
       return {
         admits: own.admits,
         defaultOf: (parameter, found) =>
@@ -240,7 +250,7 @@ export class OpenLocals {
    * a question past its budget makes them disagree; else nothing decides it where it flows out.
    */
   #reportUnsettled(variable: OpenKey, uses: readonly BoundUse[]): void {
-    const settling = this.#settlings.get(variable) ?? settlesFreely;
+    const settling = this.policy(variable);
     const pair = conflictingUses({ variable, settling, fitting: this.#fitting }, uses);
     const at = pair?.later.bound.site;
     const earlier = pair?.earlier.bound.site;

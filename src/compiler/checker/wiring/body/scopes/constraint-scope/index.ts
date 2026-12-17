@@ -49,18 +49,9 @@ import { computedTypesIn, openKeysIn } from '../../../../types/parts/type-parts.
 import { formDecidedBy } from '../../../../types/type/computed-types.ts';
 import type { OpenKey, Type } from '../../../../types/type/index.ts';
 import type { OpenLocals } from '../open-locals.ts';
-import { type SettlingNow, settledNow } from '../settle-now.ts';
+import { type Lender, type SettlingNow, settledNow } from '../settle-now.ts';
 import type { VariableReporting } from '../undecided.ts';
 import { ScopePlaceholders } from './placeholders.ts';
-
-/**
- * What a scope borrows from (the banner): the system owning the body's open variables when it
- * opens, the innermost open scope's or the open locals', and how each variable it holds settles.
- */
-export interface Lender {
-  readonly system: Inference;
-  readonly policy: SettlingOf;
-}
 
 /** What settling a scope does through the body context. */
 export interface ScopeSettling {
@@ -283,14 +274,13 @@ export class ConstraintScope {
     site: NodeOf<string>,
     { among, probing }: Pick<SettlingNow, 'among' | 'probing'>,
   ): Type {
-    const system = this.lending;
-    if (system === undefined) {
+    const lender = this.asLender;
+    if (lender === undefined) {
       return type;
     }
     this.#placeholders.judgeAll(type);
     return settledNow(type, site, {
-      system,
-      settlingOf: (each) => this.#policy(each),
+      ...lender,
       standing: this.#locals?.held() ?? new Set(),
       locals: this.#locals,
       reporting: this.#reporting,
