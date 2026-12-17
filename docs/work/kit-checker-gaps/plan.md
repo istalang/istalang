@@ -46,6 +46,8 @@ change inside it to the lead.
   reads them.
 - Lifetimes summaries (`rules/lifetimes/summaries/`): p2a; p2f's F1 adds `mut`-parameter openings
   through the existing `Opening` item.
+- Lifetimes' transients (`rules/lifetimes/lifetimes.ts`): p2a; p2k's E2 reads them through the
+  callee closure and states its hook there.
 - Traces (`run/compiled/traces.ts`): p2h; p2j's U3 needs the unwrap function's frame left out.
 - Snapshot body (`definition/formats/format.ts`): p2g (R2, R3) and p2h (H2, H4) may change it.
   Each phase that changes it bumps the format's version on its rebase; p2h states before building

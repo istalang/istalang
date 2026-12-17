@@ -380,10 +380,13 @@ Each decision is stated in §19.2 with a std test; code changes stay in `.ista` 
   D31 and U5 read it. `isTestModulePath` keeps only its path readers (`project/file-loader.ts`, the
   program test-kit). `architecture.md`'s checker-inputs seam lists it.
 - **U1 · D5, D32 (`!` is one prelude function).** `a!` desugars to one call of a prelude `.ista`
-  function overloaded on `T?` and on `Result<T, E: Stringable>`, as `?`'s carriers are read once:
-  the optional overload gives the value or panics "Force-unwrapped none."; the `Result` overload
-  gives the `Ok` value or panics with the error's `toString` (D32; an `Error` gives its message). An
-  `E` that isn't `Stringable` fits no overload: the sugar's misfit wording names `match`. A value
+  function per carrier, one for `T?` and one for `Result<T, E: Stringable>`. The sugar's `checked`
+  reads the operand's carrier once, as `?` does (optional first, then `Result`), and calls that
+  carrier's function: overload resolution never chooses between them, so a `Result` never reaches
+  the `T?` function by implicit wrap, and no `mostSpecific` tie decides it. The optional function
+  gives the value or panics "Force-unwrapped none."; the `Result` one gives the `Ok` value or panics
+  with the error's `toString` (D32; an `Error` gives its message). A `Result` whose `E` isn't
+  `Stringable` misfits its function: the sugar's wording names `match`; a case pins it. A value
   that is neither optional nor `Result` takes the `T?` overload and is warned of once as redundant
   (5406), as today. Order: on `Result<T, E>?` only the `T?` overload fits, so `!` takes the
   optional's value; the phase first checks `?`'s outcome there (`checkPropagate` reads
