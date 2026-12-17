@@ -412,20 +412,38 @@ function fitsAsKnown(producer: TypedProducer, expected: Type, reading: SystemRea
 }
 
 /**
- * The variables `type` mentions that nothing bounds, gives, relates or noted in the system
- * `reading` reads, a call's conditions included but for a variable's own bound alone: what a
- * local's initializer leaves to the local's uses (proposal 21, Rule 3), as `[]`'s item type or
- * `holder()`'s mark.
+ * The variables `type` carries that nothing bounds, gives, relates or noted in the system `reading`
+ * reads, a call's conditions included but for a variable's own bound alone: what a local's
+ * initializer leaves to the local's uses (proposal 21, Rule 3), as `[]`'s item type or `holder()`'s
+ * mark. A variable bounded carries what its bounds tell so far (`tentativeOf`), so `id(Bag{…})`
+ * leaves `Bag`'s `T` open as `Bag{…}` does.
  */
 export function unboundVariablesIn(type: Type, reading: SystemReading): ReadonlySet<OpenKey> {
-  return new Set(
-    openKeysIn(type).filter(
-      (variable) =>
-        reading.isVariable(variable) &&
-        reading.givenOf(variable) === undefined &&
-        reading.fallbackOf(variable) === undefined &&
-        !hasBounds(discounted(settlingBoundsOf(variable, reading))) &&
-        relativesOf(reading.relatedOf(variable)).length === 0,
-    ),
+  const unbound = new Set<OpenKey>();
+  const seen = new Set<OpenKey>();
+  const carried = (each: Type): void => {
+    const unseen = openKeysIn(each).filter((key) => reading.isVariable(key) && !seen.has(key));
+    for (const variable of unseen) {
+      seen.add(variable);
+      const bounds = discounted(settlingBoundsOf(variable, reading));
+      const told =
+        reading.givenOf(variable) ??
+        (hasBounds(bounds) ? tentativeOf(variable, reading, bounds) : undefined);
+      if (told !== undefined) {
+        carried(told);
+      } else if (!hasBounds(bounds) && isUnrelated(variable, reading)) {
+        unbound.add(variable);
+      }
+    }
+  };
+  carried(type);
+  return unbound;
+}
+
+/** Whether nothing relates `variable` or noted a fallback for it. */
+function isUnrelated(variable: OpenKey, reading: SystemReading): boolean {
+  return (
+    reading.fallbackOf(variable) === undefined &&
+    relativesOf(reading.relatedOf(variable)).length === 0
   );
 }

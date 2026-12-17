@@ -1,0 +1,36 @@
+# A local's type arguments its declaration didn't fix are decided by its uses (proposal 21, Rule 3)
+# also where a generic call passes its initializer through: `id(Bag{label: "x"})` leaves `Bag`'s
+# `T` to the local's uses, as `Bag{label: "x"}` alone does.
+
+fn id<T>(x: T) -> T: x
+
+struct Bag<T> { label: String, items: Array<T> = [] }
+
+fn put<T>(self: Bag<T>, xs: Array<T>) -> Bag<T>: self
+
+fn literal() -> Bag<Int>:
+  const b = Bag{label: "x"}
+  b.put([1])
+
+fn methodCall() -> Bag<Int>:
+  const b = id(Bag{label: "x"})
+  b.put([1])
+
+fn plainCall() -> Bag<Int>:
+  const b = id(Bag{label: "x"})
+  put(b, [1])
+
+fn returned() -> Bag<Int>:
+  const b = id(Bag{label: "x"})
+  b
+
+fn throughTwo() -> Bag<Int>:
+  const b = id(id(Bag{label: "x"}))
+  b.put([1])
+
+fn usesDisagree() -> Int:
+  const b = id(Bag{label: "x"})
+  _ = b.put([1])
+  _ = put(b, ["a"])
+  #~^ 5310 `["a"]`
+  1
