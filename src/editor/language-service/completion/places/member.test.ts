@@ -228,6 +228,17 @@ describe('member completion offers only what resolves there', () => {
     expect(offered.find(({ name }) => name === 'old')?.detail).toBe('Int');
   });
 
+  it("offers a call's result the members its read found, though the call fails once settled", () => {
+    const { program, module, offset } = programAt(
+      'struct Phantom<T> { tag: Int }',
+      'struct Plain { x: Int }',
+      'fn kept<P: Default>() -> P: P.default()',
+      'fn f() -> Int: kept<Phantom<Plain>>().ta‸g',
+    );
+    const offered = completionsAt(program, module, offset).items.map(({ name }) => name);
+    expect(offered).toContain('tag');
+  });
+
   it("offers a static function through a type indexed by a key, a field's own type", () => {
     const { program, module, offset } = programAt(
       'trait Node { fn Self.make(seed: Int) -> Self }',
