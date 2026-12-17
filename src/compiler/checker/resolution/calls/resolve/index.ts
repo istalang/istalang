@@ -231,7 +231,8 @@ function applicationOf(
  * A failure no error its arguments met explains (`abandonUnmade`) is the call's own to report
  * (`unexplained`, the choice made as it failed). Its arguments settled to the error type by this
  * abandoning leave the choice made now saying nothing, so the one made as the call failed reports,
- * its arguments read as they stood open then.
+ * its arguments read as they stood open then. One an error explains says nothing more, chosen once
+ * they settle or not, as a function value's refusal (constructs/expressions/calls/value-calls.ts).
  */
 function reportUnmade(
   context: BodyContext,
@@ -248,7 +249,9 @@ function reportUnmade(
     const applying = applicationOf(context, settled, undefined);
     const choice = chooseCall(context, applying);
     if (choice.kind === 'chosen') {
-      context.report(checkerDiagnostics.undecidedCall(request.site.span, request.name));
+      if (unexplained !== undefined) {
+        context.report(checkerDiagnostics.undecidedCall(request.site.span, request.name));
+      }
       return;
     }
     const abandonedHere =
