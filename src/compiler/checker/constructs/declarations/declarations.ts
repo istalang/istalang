@@ -14,6 +14,7 @@
  *   (rules/boundary/host-boundary.ts), and so does `main`, whose outcome its host reads (§17.3).
  * - A `dispose` a program declares makes its type disposable, on its rules
  *   (rules/disposal/disposal.ts).
+ * - A struct's or an enum's `implements` clause is judged (conditions/implements-clauses.ts).
  * - Every item's annotations are checked where it stands (rules/annotations/): a function's, a
  *   field's and, of the rest, each declaration's, which none may carry. A function marked
  *   `@Suite` is held to what a suite function may be (rules/testing/index.ts).
@@ -59,6 +60,7 @@ import {
 import { requirementsOf } from '../../types/traits/trait-record.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';
+import { checkImplementsClause } from './conditions/implements-clauses.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
@@ -173,6 +175,7 @@ function checkStruct(checker: CheckerContext, node: DeclaredStruct, module: Modu
   checker.annotations.of(module, node, declarationPlace(node));
   checkTypeParameters(checker, node);
   checkAssociatedTypes(checker, node, module);
+  checkImplementsClause(checker, module, node);
   checker.annotations.checkFields(checker.declaredFieldsOf(node));
   checkFieldDefaults(checker, fieldsFunctionOf(node));
   checkDeclaredKinds(checker, module, node);
@@ -221,6 +224,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     checkAssociatedTypes(checker, node, module);
+    checkImplementsClause(checker, module, node);
   },
   TraitDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, declarationPlace(node));
@@ -264,6 +268,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
     checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);
     checkAssociatedTypes(checker, node, module);
+    checkImplementsClause(checker, module, node);
     for (const variant of node.variants) {
       if (variant.kind === 'Variant') {
         annotatedNowhere('an enum variant')(checker, variant, module);

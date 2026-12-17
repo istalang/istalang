@@ -12,8 +12,7 @@ import { headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import type { Parser } from '../../parser.ts';
 import { documentedBy } from '../layout/docstrings.ts';
 import { parseHead } from '../parts/heads.ts';
-import { parseExternStructMembers } from './type-declarations.ts';
-import { parseTypeParameters } from './type-parameters.ts';
+import { parseExternStructMembers, parseNominalName } from './type-declarations.ts';
 
 /** `extern name: Type`, at `extern`. */
 export function parseExternConstant(parser: Parser): ExternConstantDeclaration {
@@ -27,16 +26,14 @@ export function parseExternConstant(parser: Parser): ExternConstantDeclaration {
 export function parseExternStruct(parser: Parser): ExternStructDeclaration {
   const { start } = parser.cursor.token.span;
   const { handle } = parseHead(parser, headForms.externStruct);
-  const name = parser.identifier('a type name');
-  const typeParameters = parseTypeParameters(parser);
+  const head = parseNominalName(parser);
   const { value: members, doc } = parseExternStructMembers(parser, start);
   const span = parser.spanFrom(start);
   return {
     kind: 'ExternStructDeclaration',
     span,
     handle,
-    name,
-    typeParameters,
+    ...head,
     ...members,
     ...documentedBy(doc),
   };

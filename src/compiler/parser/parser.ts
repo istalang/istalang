@@ -100,12 +100,13 @@ export class Parser {
   #speculationDepth = 0;
   readonly #nesting: { depth: number };
   /** Where the parse stands among segments, and where each starts in the text. */
-  readonly segments = new SegmentPlaces();
+  readonly segments: SegmentPlaces;
   /** The body of each function parsed. */
   readonly bodies = new FunctionBodies();
 
   constructor(source: SourceText, cursor: Cursor, grammar: Grammar, nesting = { depth: 0 }) {
     this.#source = source;
+    this.segments = new SegmentPlaces(source.path);
     this.#cursor = cursor;
     this.#nesting = nesting;
     this.#grammar = grammar;

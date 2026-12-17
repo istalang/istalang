@@ -2,16 +2,20 @@
  * Emitting calls: the ones checking resolved at a site, and the ones the language makes for a
  * construct with no call written (`ImplicitRole`, resolution/applying/implicit.ts), where the
  * construct makes them, with the arguments it passes them. One checking resolved no function for runs its arguments, a place passed
- * by `&` read where it stands (`valueAt`), and gives what is unknown.
+ * by `&` read where it stands (`valueAt`), and gives what is unknown. Whether calling a function
+ * value may run an async function lives here too, shared by a written call and a `for` loop's cursor.
  */
 
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { ImplicitRole } from '../../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
 import type { Argument, Place, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
+import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { wellKnownArguments } from '../../../types/type/well-known.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
 
 /** Where a call is made, what it passes, and the value its result goes into, if not a new one. */
@@ -79,4 +83,17 @@ export function valueAt(builder: FlowBuilder, place: Place): ValueId {
     value = read;
   }
   return value;
+}
+
+/**
+ * Whether calling `callee`, a function value, may run an async function: its type gives a future
+ * (flow-ir.ts `callValue`'s `async`).
+ */
+export function callsAsyncValue(builder: FlowBuilder, callee: ValueId): boolean {
+  const { type } = builder.valueOf(callee);
+  const own = type === undefined ? undefined : unfolded(type);
+  return (
+    own?.kind === 'function' &&
+    wellKnownArguments(builder.inputs.checker, wellKnown.future, own.result) !== undefined
+  );
 }

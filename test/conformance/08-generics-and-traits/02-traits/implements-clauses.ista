@@ -1,0 +1,92 @@
+# An `implements` clause (§8.2) asserts what its type meets: the type at its own type parameters is
+# judged as a type argument is against its bound, a type falling short reported by that bound's own
+# diagnostic at the clause's part it fails. It makes nothing: the witnesses are the same with or
+# without it.
+
+struct Version implements Comparable & Stringable:
+  major: Int
+  minor: Int
+
+fn op_compare(left: Version, right: Version) -> Int:
+  if left.major != right.major:
+    return left.major - right.major
+  left.minor - right.minor
+
+fn toString(self: Version) -> String: "${self.major}.${self.minor}"
+
+enum Level implements Stringable:
+  Low
+  High
+
+fn toString(self: Level) -> String:
+  match self:
+    case Level.Low: "low"
+    case Level.High: "high"
+
+# `and` joins as `&` does, groups and parentheses included.
+struct Joined implements Sendable and (Inert & Stringable) { label: String }
+
+fn toString(self: Joined) -> String: self.label
+
+# A missing witness is reported at the part it fails, the other parts met.
+struct Unshown implements Sendable & Stringable { cents: Int }
+#~^ 5101 `Stringable`
+
+# Each part falling short is reported, each at its own span.
+struct Bare implements Comparable & Stringable { n: Int }
+#~^ 5101 `Comparable` #~^ 5101 `Stringable`
+
+# A derived trait, as any bound judges it.
+struct Handler implements Sendable { run: fn() -> Int }
+#~^ 5101 `Sendable`
+
+# A shape, the struct's fields judged; an unmet entry as a bound's shape is.
+shape Priced { price: Float }
+struct Item implements Priced { price: Float, name: String }
+struct Free implements Priced { name: String }
+#~^ 5134 `Priced`
+struct Inline implements { qty: Int } & Stringable { qty: Int }
+fn toString(self: Inline) -> String: "${self.qty}"
+
+# A generic type is judged at its own type parameters, each standing for any type its declared
+# conditions allow.
+struct Box<T> implements Sendable { v: T }
+#~^ 5101 `Sendable`
+struct SentBox<T: Sendable> implements Sendable { v: T }
+struct Shown<T: Stringable> implements Stringable { v: T }
+fn toString<T: Stringable>(self: Shown<T>) -> String: self.v.toString()
+
+# A shared or an extern struct takes a clause too: a shared struct is a handle, never sendable, and an
+# extern `sendable` handle sendable when its type arguments are (§7.4).
+shared struct Inbox implements Stringable { items: Array<Int> }
+fn toString(self: Inbox) -> String: "inbox"
+shared struct Unsent implements Sendable { items: Array<Int> }
+#~^ 5101 `Sendable`
+extern sendable struct Queue implements Sendable
+extern sendable struct Carrier<T> implements Sendable
+#~^ 5101 `Sendable`
+
+# The clause's own errors: an alternative, a relation other than `extends`, a type, and a shape on a
+# type whose fields `.` doesn't read.
+struct Either implements Sendable | Stringable { n: Int }
+#~^ 5955 `Sendable | Stringable`
+struct Or implements Sendable or Stringable { n: Int }
+#~^ 5955 `Sendable or Stringable`
+struct Within implements within Int { n: Int }
+#~^ 5956 `within Int`
+struct Typed implements Int { n: Int }
+#~^ 5956 `Int`
+struct Types implements Int | String { n: Int }
+#~^ 5956 `Int | String`
+enum Kind { A, B }
+struct Member implements in Kind { n: Int }
+#~^ 5956 `in Kind`
+struct Grouped implements Sendable and (Inert or Stringable) { n: Int }
+#~^ 5955 `Sendable and (Inert or Stringable)`
+enum Mode implements Priced { On, Off }
+#~^ 5957 `Priced`
+shared struct Cell implements Priced { price: Float }
+#~^ 5957 `Priced`
+
+# `implements` is an ordinary name elsewhere.
+fn implements(implements: Int) -> Int: implements

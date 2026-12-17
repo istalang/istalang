@@ -21,6 +21,8 @@ export interface BodyLine {
 export interface LinePrinter {
   readonly line: (instruction: Instruction, at: number, edges: Edges) => string;
   readonly resumed: (park: InstructionOf<'park'>, edges: Edges) => string;
+  /** The line every park leaves through: it saves the frame's registers and returns. */
+  readonly parking: () => string;
 }
 
 /** The edges of one instruction's line. */
@@ -29,6 +31,8 @@ export interface Edges {
   readonly to: (target: number) => string;
   /** Goes on at `target`, with more of the line after it, so never by finishing the line. */
   readonly away: (target: number) => string;
+  /** Leaves the entry parked, through its parking line; only an entry on its frame record parks. */
+  readonly parked: () => string;
   /** Goes on at `whenTrue` where `condition` holds, else at `whenFalse`; `condition` is a primary expression (a register), negated with `!`. */
   readonly branch: (condition: string, whenTrue: number, whenFalse: number) => string;
   /**

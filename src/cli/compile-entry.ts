@@ -10,7 +10,13 @@
  */
 
 import { dirname, relative, resolve } from 'node:path';
-import { compileProgram, type DescribedBuild, diagnose } from '../compiler/compile.ts';
+import {
+  type BuildRequest,
+  compileProgram,
+  type DescribedBuild,
+  diagnose,
+  diagnoseForRelease,
+} from '../compiler/compile.ts';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
 import type { Definition } from '../definition/tables/index.ts';
@@ -41,30 +47,32 @@ interface Stopped {
 }
 
 /**
- * The Definition of the program `entry` names (the default program when it names none), of only
- * the starts `starts` names when given, its interface described when `describe` asks; or the exit
- * code for why there is none.
+ * The Definition of the program `entry` names (the default program when it names none), built as
+ * `build` asks; or the exit code for why there is none.
  */
 export function compiledEntry(
   environment: CliEnvironment,
   entry: string | undefined,
-  starts?: readonly string[],
-  describe?: { readonly constants: readonly string[] },
+  build: BuildRequest = {},
 ): { readonly definition: Definition; readonly described?: DescribedBuild } | Stopped {
-  const loaded = loadedEntry(environment, entry);
+  const loaded = loadedEntry(environment, entry, build.release === true);
   if ('exit' in loaded) {
     return loaded;
   }
-  const compilation = compileProgram(loaded.program, loaded.root, starts, describe);
+  const compilation = compileProgram(loaded.program, loaded.root, build);
   return compilation.kind === 'compiled'
     ? compilation
     : stoppedBy(environment, loaded.path, compilation);
 }
 
-/** The program rooted at the module `entry` names, its diagnostics reported; or why it has none. */
+/**
+ * The program rooted at the module `entry` names, its diagnostics reported, as a release build
+ * counts them when `release` says; or why it has none.
+ */
 function loadedEntry(
   environment: CliEnvironment,
   entry: string | undefined,
+  release: boolean,
 ): { readonly program: Program; readonly root: ModuleId; readonly path: string } | Stopped {
   const located = entryFileOf(environment, entry);
   if ('exit' in located) {
@@ -78,7 +86,8 @@ function loadedEntry(
     reportUnloadable(unloadable, environment.writeError);
     return { exit: exitCodes.couldNotRun };
   }
-  reportDiagnostics(diagnose(program), environment.writeError);
+  const diagnosed = release ? diagnoseForRelease(program) : diagnose(program);
+  reportDiagnostics(diagnosed, environment.writeError);
   return { program, root, path: located.path };
 }
 

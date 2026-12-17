@@ -25,6 +25,7 @@ import type { Span } from '../foundation/text/span.ts';
 import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import { type Checker, checkProgram } from './checker/check.ts';
+import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { dataOf } from './checker/surface/declared/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
@@ -61,8 +62,9 @@ const diagnosedModules = new WeakMap<Program, Map<ModuleId, ModuleDiagnostics>>(
 
 /**
  * Every module's diagnostics from every phase, in load order. A module the toolchain ships is
- * checked once, by its own tests (stdlib/std-modules.test.ts), rather than by every compile: what
- * a program uses of it is still checked, lazily, when lowering reads it.
+ * checked whole once, by its own tests (stdlib/std-modules.test.ts), rather than by every compile:
+ * a compile reports in it what checking the program's own modules reached, the bodies they use,
+ * unless the program names it as a root, as `ista check` on a std source does (project/).
  */
 export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnostics> {
   return memo(
@@ -72,11 +74,30 @@ export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnost
   );
 }
 
+/**
+ * Every module's diagnostics as a release build reports them (§17.3): the warning at each use of a
+ * function marked `@BlocksRelease` an error, so nothing is built; the checker's own stay the same in
+ * every mode.
+ */
+export function diagnoseForRelease(program: Program): ReadonlyMap<ModuleId, ModuleDiagnostics> {
+  return new Map(
+    [...diagnose(program)].map(([id, { source, diagnostics }]) => [
+      id,
+      { source, diagnostics: diagnostics.map(refusedInRelease) },
+    ]),
+  );
+}
+
+function refusedInRelease(diagnostic: Diagnostic<Span, ModuleId>): Diagnostic<Span, ModuleId> {
+  const [, , blocksRelease] = checkerDiagnostics.warnedFunction.argumentsOf(diagnostic) ?? [];
+  return blocksRelease === true ? { ...diagnostic, severity: 'error' } : diagnostic;
+}
+
 /** One module's diagnostics from every phase, in their order (`compareDiagnostics`); an editor asks per document. */
 export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostics {
   const modules = memo(diagnosedModules, program, () => new Map<ModuleId, ModuleDiagnostics>());
   return memo(modules, id, () => {
-    const { tree, diagnostics, isStd } = programModule(program, id);
+    const { tree, diagnostics } = programModule(program, id);
     return {
       source: tree.source,
       diagnostics: [
@@ -84,13 +105,31 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
         ...literalDiagnostics(tree, program.stdLiterals),
         ...diagnostics,
         ...bindProgram(program).diagnosticsOf(id),
-        ...(isStd ? [] : checkProgram(program).diagnosticsOf(id)),
+        ...checkedDiagnosticsOf(program, id),
         ...program.constantChecks.flatMap((check) =>
           check.module === id ? check.check(constantReadingOf(program, id, check.constant)) : [],
         ),
       ].sort(compareDiagnostics),
     };
   });
+}
+
+/**
+ * The checker's diagnostics of module `id`: all of them for one checked whole, else what checking
+ * the modules checked whole reached in it.
+ */
+function checkedDiagnosticsOf(program: Program, id: ModuleId) {
+  const checker = checkProgram(program);
+  if (checkedWhole(program, id)) {
+    return checker.diagnosticsOf(id);
+  }
+  const whole = [...program.modules.keys()].filter((module) => checkedWhole(program, module));
+  return checker.diagnosticsReachedIn(id, whole);
+}
+
+/** Whether a compile checks module `id` whole: any but a std module the program names no root (`diagnose`). */
+function checkedWhole(program: Program, id: ModuleId): boolean {
+  return !programModule(program, id).isStd || program.roots.includes(id);
 }
 
 /**
@@ -144,33 +183,39 @@ export interface DescribedBuild {
   readonly interfaceOf: (written: string | undefined) => ReturnType<DescribedModule['interfaceOf']>;
 }
 
+/** What a build asks of a compilation beyond a whole program's `main` (`compileProgram`). */
+export interface BuildRequest {
+  /** Only the starts these name (`startsNamed`, `ista build --start`), `main` only if named. */
+  readonly starts?: readonly string[] | undefined;
+  /** Its interface described, these top-level constants exported (`ista build --interface`). */
+  readonly describe?: { readonly constants: readonly string[] } | undefined;
+  /** Built for release: a use of a function marked `@BlocksRelease` refuses it (§17.3). */
+  readonly release?: boolean | undefined;
+}
+
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
 
 /**
- * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1); with
- * `starts`, of only the starts those name (`startsNamed`, `ista build --start`), `main` among them
- * only if named, so a program a host only starts by name needs none; with `describe`, its interface
- * described too, the top-level constants it names exported, each function they hold kept as a start.
+ * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1), as a release
+ * build counts them when `build` says (`diagnoseForRelease`); with `starts`, of only the starts
+ * those name, so a program a host only starts by name needs no `main`; with `describe`, its
+ * interface described too, each function its exported constants hold kept as a start.
  */
 export function compileProgram(
   program: Program,
   entry: ModuleId,
-  starts?: readonly string[],
-  describe?: { readonly constants: readonly string[] },
+  build: BuildRequest = {},
 ): Compilation {
+  const { starts, describe, release = false } = build;
   const byRoots = memo(compiled, program, () => new Map<string, Compilation>());
-  return memo(byRoots, JSON.stringify([entry, starts ?? null, describe ?? null]), () =>
-    compile(program, entry, starts, describe),
+  return memo(byRoots, JSON.stringify([entry, starts ?? null, describe ?? null, release]), () =>
+    compile(program, entry, build),
   );
 }
 
-function compile(
-  program: Program,
-  entry: ModuleId,
-  starts: readonly string[] | undefined,
-  describe: { readonly constants: readonly string[] } | undefined,
-): Compilation {
-  if (hasErrors(program)) {
+function compile(program: Program, entry: ModuleId, build: BuildRequest): Compilation {
+  const { starts, describe, release = false } = build;
+  if (hasErrors(release ? diagnoseForRelease(program) : diagnose(program))) {
     return { kind: 'failed' };
   }
   const main = mainOf(program, entry);
@@ -236,7 +281,7 @@ const compiledTests = new WeakMap<Program, TestCompilation>();
 /** The Definition that runs every `@Suite` function of `program`'s own modules (§18). */
 export function compileTests(program: Program): TestCompilation {
   return memo(compiledTests, program, () => {
-    if (hasErrors(program)) {
+    if (hasErrors(diagnose(program))) {
       return { kind: 'failed' };
     }
     const checker = checkProgram(program);
@@ -294,9 +339,9 @@ export function constantReadingOf(
   return { value: { kind: 'computed', data: dataOf(form, checker), spanOf }, imports, start };
 }
 
-/** Whether any module of `program` has an error. */
-function hasErrors(program: Program): boolean {
-  return [...diagnose(program).values()].some(({ diagnostics }) => diagnostics.some(isError));
+/** Whether any of `modules` has an error. */
+function hasErrors(modules: ReadonlyMap<ModuleId, ModuleDiagnostics>): boolean {
+  return [...modules.values()].some(({ diagnostics }) => diagnostics.some(isError));
 }
 
 /** The `live async fn main()` that `entry` declares (§17.1). */

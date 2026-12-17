@@ -6,7 +6,6 @@
  */
 
 import { boundTypeEntity, type VariantEntity } from '../../../binder/entities/types.ts';
-import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { constructedVariant } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { calledName } from '../../../syntax/expressions/calls/readings.ts';
@@ -14,7 +13,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Checker } from '../../check.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { outerLayoutOf } from '../../types/type/computed-types.ts';
-import { type FieldMember, nominalType, parameterType, type Type } from '../../types/type/index.ts';
+import { type FieldMember, ownInstanceOf, type Type } from '../../types/type/index.ts';
 import { entityInBody, type NameScope } from '../body/chosen-names.ts';
 import type { VariantMember } from '../declared/checked-layout.ts';
 
@@ -135,11 +134,6 @@ export function constructorField(
   if (built === undefined) {
     return undefined;
   }
-  const owner =
-    instance ??
-    nominalType(
-      boundTypeEntity(built.enumeration),
-      typeParametersOf(built.enumeration.typeParameters).map(parameterType),
-    );
+  const owner = instance ?? ownInstanceOf(boundTypeEntity(built.enumeration));
   return variantFieldAt(checker, owner, { variant: built.variant.name.text, label: name })?.member;
 }

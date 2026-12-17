@@ -9,13 +9,17 @@ import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { AssociatedType } from './associated-types.ts';
 import type { TypeParameters } from './binders.ts';
 import type { DeclaredField } from './fields.ts';
-import type { Declaration, DeclarationPart, Documented } from './index.ts';
+import type { Declaration, DeclarationPart, Documented, Implementing } from './index.ts';
 
 /**
- * What a struct's declaration holds, shared or not: its name, type parameters, fields (§5.2) and
- * associated types.
+ * What a struct's declaration holds, shared or not: its name, type parameters, fields (§5.2),
+ * associated types and what its head asserts it meets.
  */
-interface StructOf<Kind extends string> extends NodeOf<Kind>, Annotatable, Documented {
+interface StructOf<Kind extends string>
+  extends NodeOf<Kind>,
+    Annotatable,
+    Documented,
+    Implementing {
   readonly name: Identifier;
   readonly typeParameters: TypeParameters;
   readonly fields: readonly (DeclaredField | Invalid)[];
@@ -49,7 +53,8 @@ export function isDeclaredStruct(
 export interface ExternStructDeclaration
   extends NodeOf<'ExternStructDeclaration'>,
     Annotatable,
-    Documented {
+    Documented,
+    Implementing {
   readonly handle: ModifierWord<'handle'> | undefined;
   readonly name: Identifier;
   readonly typeParameters: TypeParameters;

@@ -76,6 +76,9 @@ or a file (`readDefinition`), and as an assertion in the compile test kit, so a 
 refused at load, never midway through an instance. It refuses:
 
 - an index outside its table, in code and in the tables alike (`references.ts`);
+- an entry instances share named with no dictionary (a call's or closure's instance, a table's
+  instance reference, a constant closure carrying none): its code would read a real argument as
+  its closure's dictionary (`references.ts`);
 - a part code steps into that its type lacks: a field, a variant, a tuple's element, a `struct` or
   `variant` built of the wrong number of fields or in a register whose type is no struct or enum
   (the instruction builds the entry its `dst` register's type names), a `switch` whose targets miss a variant with no

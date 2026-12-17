@@ -31,9 +31,8 @@ import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import {
   type NominalType,
-  nominalType,
   type OpenKey,
-  parameterType,
+  ownInstanceOf,
   type Type,
 } from '../../types/type/index.ts';
 import { agreedType, type Produced } from './agreement.ts';
@@ -118,7 +117,7 @@ export class SharedInstance {
       site: { kind: 'agreeing', node: this.#node },
     });
     scopes.commit(inference);
-    const type = inference.open(nominalType(entity, parameters.map(parameterType)));
+    const type = inference.open(ownInstanceOf(entity));
     const instance = { inference, type: optionalOf(type, checker.typeRules) };
     for (const each of this.#noted) {
       inference.matchArgument(instance.type, each);

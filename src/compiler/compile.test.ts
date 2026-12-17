@@ -14,7 +14,9 @@ import {
 } from '../../test/conformance/harness/tree.ts';
 import type { Prepare } from '../../test/golden/pipeline/index.ts';
 import { codesIn, reportedIn } from '../foundation/diagnostics/diagnostic.test-kit.ts';
-import { stdlibLoader, stdRoles } from '../stdlib/stdlib-loader.ts';
+import { isError } from '../foundation/diagnostics/diagnostic.ts';
+import { stdModuleSources } from '../stdlib/std-sources.ts';
+import { stdEnvironment, stdlibLoader, stdModuleOf, stdRoles } from '../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { binderDiagnostics } from './binder/diagnostics.ts';
 import { diagnosedMain } from './checker/check.test-kit.ts';
@@ -22,8 +24,9 @@ import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { diagnosedAt } from './compile.test-kit.ts';
 import { compileProgram, diagnose, diagnoseModule, type ModuleDiagnostics } from './compile.ts';
 import { programDiagnostics } from './program/diagnostics.ts';
+import { stdModuleId } from './program/module-ids.ts';
 import { idOf, programOf } from './program/program.test-kit.ts';
-import type { Program } from './program/program.ts';
+import { buildProgram, type Program } from './program/program.ts';
 import { scannerDiagnostics } from './scanner/diagnostics.ts';
 
 describe('diagnose', () => {
@@ -63,6 +66,68 @@ describe('diagnose', () => {
   it('derives once per program', () => {
     const program = programOf({ 'main.ista': '' });
     expect(diagnose(program)).toBe(diagnose(program));
+  });
+});
+
+describe('a mistake in a std body', () => {
+  /** A program calling `badLen`, which the std's `strings` declares as `declared`. */
+  function usingBadLen(declared: string): Program {
+    const sources = { ...stdModuleSources, strings: `${stdModuleSources.strings}\n${declared}\n` };
+    return programOf(
+      {
+        'main.ista': `import badLen from '/std/strings'\nlive async fn main() -> Int: "ab".badLen()`,
+      },
+      stdEnvironment([], sources),
+    );
+  }
+
+  it.each([
+    ['a name', 'fn badLen(self: String) -> Int: nope(self)', 'nope(self)'],
+    ['a type', 'fn badLen(self: String) -> Int: "x"', '"x"'],
+    [
+      'a function the one called calls',
+      'fn badLen(self: String) -> Int: inner(self)\nfn inner(s: String) -> Int: nope(s)',
+      'nope(s)',
+    ],
+  ])(
+    'the program uses, %s, is reported in the std module and fails the compile',
+    (_, declared, spanText) => {
+      const program = usingBadLen(declared);
+      const strings = diagnose(program).get(stdModuleId('strings'));
+      expect(
+        strings?.diagnostics
+          .filter(isError)
+          .map(({ span }) => strings.source.text.slice(span.start, span.end)),
+      ).toEqual([spanText]);
+      expect(compileProgram(program, idOf('main.ista')).kind).toBe('failed');
+    },
+  );
+
+  it('a std module named as a root uses is reported, as a root is checked whole', () => {
+    const sources = {
+      ...stdModuleSources,
+      strings: `${stdModuleSources.strings}\nfn badLen(self: String) -> Int: nope(self)\n`,
+      math: `${stdModuleSources.math}\nimport badLen from '/std/strings'\nfn usesBadLen() -> Int: "ab".badLen()\n`,
+    };
+    const program = buildProgram({
+      ...stdEnvironment([], sources),
+      roots: [stdModuleOf('math', sources)],
+    });
+    expect(codesIn(diagnose(program).get(stdModuleId('strings'))?.diagnostics ?? [])).toEqual([
+      checkerDiagnostics.noFunctionNamed.code,
+    ]);
+  });
+
+  it('the program never uses is not reported: a compile checks no std module whole', () => {
+    const sources = {
+      ...stdModuleSources,
+      strings: `${stdModuleSources.strings}\nfn unused() -> Int: nope()\n`,
+    };
+    const program = programOf(
+      { 'main.ista': "import * as strings from '/std/strings'" },
+      stdEnvironment([], sources),
+    );
+    expect(diagnose(program).get(stdModuleId('strings'))?.diagnostics).toEqual([]);
   });
 });
 
@@ -157,7 +222,7 @@ describe('compileProgram', () => {
   const noMain = stdProgramOf({ main: 'fn add(a: Int, b: Int) -> Int: a + b' });
 
   it('builds named starts of a program with no main, which needs none', () => {
-    expect(compileProgram(noMain, idOf('main'), ['add'])).toMatchObject({
+    expect(compileProgram(noMain, idOf('main'), { starts: ['add'] })).toMatchObject({
       kind: 'compiled',
       definition: {
         starts: [expect.objectContaining({ key: '/pkg/main.add(Int, Int)' })],
@@ -168,7 +233,7 @@ describe('compileProgram', () => {
 
   it('starts a constant lambda taken as its declared function type, as any constant lambda', () => {
     const typed = stdProgramOf({ main: 'const handle: live async fn(Int) -> Int = fn(n): n' });
-    expect(compileProgram(typed, idOf('main'), ['handle'])).toMatchObject({
+    expect(compileProgram(typed, idOf('main'), { starts: ['handle'] })).toMatchObject({
       kind: 'compiled',
       definition: { starts: [expect.objectContaining({ key: '/pkg/main.handle(Int)' })] },
     });
@@ -186,7 +251,9 @@ describe('compileProgram', () => {
         'fn add(a: Int, b: Int) -> Int: a + b',
       ].join('\n'),
     });
-    const built = compileProgram(marks, idOf('main'), ['deliver', 'next', 'later', 'fetch', 'add']);
+    const built = compileProgram(marks, idOf('main'), {
+      starts: ['deliver', 'next', 'later', 'fetch', 'add'],
+    });
     const runs =
       built.kind === 'compiled' ? built.definition.starts.map((s) => [s.key, s.runs]) : [];
     expect(runs).toEqual([

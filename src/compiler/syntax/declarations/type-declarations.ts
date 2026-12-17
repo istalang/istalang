@@ -14,9 +14,13 @@ import type { AssociatedType, RequiredAssociatedType } from './associated-types.
 import type { TypeParameters } from './binders.ts';
 import type { DeclaredField } from './fields.ts';
 import type { FunctionDeclaration } from './functions.ts';
-import type { Documented } from './index.ts';
+import type { Documented, Implementing } from './index.ts';
 
-export interface EnumDeclaration extends NodeOf<'EnumDeclaration'>, Annotatable, Documented {
+export interface EnumDeclaration
+  extends NodeOf<'EnumDeclaration'>,
+    Annotatable,
+    Documented,
+    Implementing {
   readonly name: Identifier;
   readonly typeParameters: TypeParameters;
   readonly variants: readonly (Variant | Invalid)[];

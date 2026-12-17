@@ -84,6 +84,16 @@
     "declaration": {
       "patterns": [
         {
+          "comment": "`implements` is a word only on a struct's or an enum's head, after its name and type parameters (spec §8.2): `fn implements(…)` keeps it a name.",
+          "match": "\\b(struct|enum)\\s+([A-Za-z_][A-Za-z0-9_]*)(\\s*<[^<>]*(?:<[^<>]*>[^<>]*)*>)?\\s+(implements)\\b",
+          "captures": {
+            "1": { "name": "storage.type.ista" },
+            "2": { "name": "entity.name.type.ista" },
+            "3": { "patterns": [{ "include": "$self" }] },
+            "4": { "name": "keyword.other.implements.ista" }
+          }
+        },
+        {
           "match": "\\b(struct|enum|trait)\\s+([A-Za-z_][A-Za-z0-9_]*)",
           "captures": {
             "1": { "name": "storage.type.ista" },

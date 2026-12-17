@@ -199,7 +199,7 @@ export interface GivenValue {
  * it, by its type's parameters (`undefined` where no parameter says): what the unseen code standing
  * for it may keep (calls/unseen-given.ts), a claim callers trust (§6.1, §6.4).
  */
-export interface InvokedArgument extends GivenValue {
+interface InvokedArgument extends GivenValue {
   readonly passing: Passing | undefined;
 }
 

@@ -140,3 +140,49 @@ describe("validation of the tables' references", () => {
     expect(validationIssues(definition).join('\n')).toContain(issue);
   });
 });
+
+describe('an entry named with no dictionary', () => {
+  /** An entry calling function 1 as `callee`. */
+  const calling = (callee: { kind: 'entry'; function: 1 } | { kind: 'instance'; dictionary: 0 }) =>
+    codeEntry(
+      [{ type: unit, borrowed: false }],
+      [
+        { kind: 'call', dst: 0, callee, arguments: [] },
+        { kind: 'return', value: 0, releasing: [] },
+      ],
+    );
+  /** `caller` beside `entry` as function 1, which dictionary 0 shares. */
+  const sharing = (caller: ReturnType<typeof codeEntry>): Definition => ({
+    ...programOf([caller, entry]),
+    dictionaries: [{ function: 1, items: [] }],
+  });
+
+  it('passes a call naming a shared entry by its dictionary', () => {
+    expect(validationIssues(sharing(calling({ kind: 'instance', dictionary: 0 })))).toEqual([]);
+  });
+
+  it.each<[string, Definition, string]>([
+    [
+      'a call',
+      sharing(calling({ kind: 'entry', function: 1 })),
+      'function 0 (main.f) at 0 (call): function 1 is shared by instances, named without a dictionary.',
+    ],
+    [
+      "a dictionary's instance item",
+      {
+        ...sharing(entry),
+        dictionaries: [
+          { function: 1, items: [{ kind: 'instance', instance: { kind: 'entry', function: 1 } }] },
+        ],
+      },
+      'dictionary 0 slot 0: function 1 is shared by instances, named without a dictionary.',
+    ],
+    [
+      'a constant closure carrying none',
+      { ...sharing(entry), constants: [{ kind: 'closure', function: 1, captures: [] }] },
+      'constant 0: function 1 is shared by instances, named without a dictionary.',
+    ],
+  ])('refuses %s', (_, definition, issue) => {
+    expect(validationIssues(definition)).toContain(issue);
+  });
+});

@@ -234,10 +234,8 @@ const emitters: Handlers<EntryScope, Instruction, [at: number, edges: Edges], st
     return `if (!started) { const answer = rebound(${scope.index}, [${passed}]); if (answer !== NOT_REBOUND) { ${scope.nameOf(i.dst)} = answer; ${edges.to(i.landing)} } }`;
   },
   // A stop goes on past the line, so it never falls through.
-  park: (scope, i, at, edges) => {
-    const saved = scope.entry.registers.map((_, index) => scope.nameOf(index)).join(', ');
-    return `if (frame.stopping) { ${edges.away(i.stop)} } frame.parkedAt = ${at}; frame.registers = [${saved}]; return PARKED;`;
-  },
+  park: (_, i, at, edges) =>
+    `if (frame.stopping) { ${edges.away(i.stop)} } frame.parkedAt = ${at}; ${edges.parked()}`,
   stopped: () => 'return STOPPED;',
   letGo: (scope, i, at) => letGoOf(scope, i.registers, at),
 };
@@ -250,6 +248,12 @@ export function emitInstruction(
   edges: Edges,
 ): string {
   return handlerOf(emitters, instruction)(scope, instruction, at, edges);
+}
+
+/** The line every park of `scope`'s entry leaves through: it saves the registers and returns. */
+export function parking(scope: EntryScope): string {
+  const saved = scope.entry.registers.map((_, index) => scope.nameOf(index)).join(', ');
+  return `frame.registers = [${saved}]; return PARKED;`;
 }
 
 /**

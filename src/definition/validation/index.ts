@@ -4,7 +4,8 @@
  *
  * - Every index lands in its table: the tables' own references to each other (./references.ts),
  *   a code entry's operands (registers, labels, functions, constants, dictionaries) and the
- *   purpose's. Every dictionary holds an item of the kind each slot its entry's code reads expects,
+ *   purpose's; an entry named with no dictionary, in code or a table, is one no instances share
+ *   (./references.ts). Every dictionary holds an item of the kind each slot its entry's code reads expects,
  *   or a type where a shared extern's signature reads one; one a pass reads holds that item for each
  *   pass, as many as every other its pass counter reads. Every
  *   part code steps into lands among its type's parts, and a struct or variant is built in a
@@ -37,12 +38,13 @@ import { lendIssues } from './lends.ts';
 import { ownershipIssues } from './ownership.ts';
 import { partIssues } from './parts/index.ts';
 import type { PartScope } from './parts/scope.ts';
-import { outsideIssue, referenceIssues } from './references.ts';
+import { outsideIssue, referenceIssues, sharedEntriesOf, sharedEntryIssue } from './references.ts';
 
 /** Every way `definition` breaks the rules above, each a message naming where. */
 export function validationIssues(definition: Definition): readonly string[] {
+  const shared = sharedEntriesOf(definition);
   const issues: string[] = [
-    ...referenceIssues(definition),
+    ...referenceIssues(definition, shared),
     ...startIssues(definition),
     ...keyIssues(definition),
     ...dictionaryIssues(definition),
@@ -64,7 +66,7 @@ export function validationIssues(definition: Definition): readonly string[] {
       const dictionaries = (dictionariesOf.get(index) ?? []).map(({ items }) => items);
       const where = `function ${String(index)} (${entry.name})`;
       issues.push(
-        ...codeIssues({ entry, types: definition.types, dictionaries }, where, definition),
+        ...codeIssues({ entry, types: definition.types, dictionaries }, where, definition, shared),
       );
       issues.push(
         ...ownershipIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
@@ -76,7 +78,12 @@ export function validationIssues(definition: Definition): readonly string[] {
   return issues;
 }
 
-function codeIssues(scope: PartScope, where: string, definition: Definition): readonly string[] {
+function codeIssues(
+  scope: PartScope,
+  where: string,
+  definition: Definition,
+  shared: ReadonlySet<number>,
+): readonly string[] {
   const { entry } = scope;
   const issues: string[] = [];
   const { instructions, registers } = entry;
@@ -92,9 +99,15 @@ function codeIssues(scope: PartScope, where: string, definition: Definition): re
     };
     within('register', [...operands.read, ...operands.written], registers.length, 'frame');
     within('label', operands.labels, instructions.length, 'code');
-    within('function', operands.functions, definition.functions.length);
+    within('function', operands.entries, definition.functions.length);
     within('constant', operands.constants, definition.constants.length);
     within('dictionary', operands.dictionaries, definition.dictionaries.length);
+    for (const named of operands.entries) {
+      const issue = sharedEntryIssue(named, shared);
+      if (issue !== undefined) {
+        issues.push(`${atInstruction(where, pc, each)}: ${issue}`);
+      }
+    }
   });
   issues.push(...partIssues(scope, (pc, instruction) => atInstruction(where, pc, instruction)));
   const last = instructions.at(-1);

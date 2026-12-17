@@ -284,3 +284,26 @@ describe('context constants (proposal 9)', () => {
     expect(dumpClean('module', text)).toContain(tree);
   });
 });
+
+describe('an implements clause', () => {
+  it.each([
+    [
+      'struct Version implements Comparable & Stringable { major: Int }',
+      '(StructDeclaration Version [] (Condition [[(ConditionPart _ (MeetType [(NamedType [Comparable] []) (NamedType [Stringable] [])]))]]) [(DeclaredField major (NamedType [Int] []) _)] [])',
+    ],
+    [
+      'enum Level<T> implements Stringable and Inert { Low, High }',
+      '(EnumDeclaration Level [(TypeBinder _ T _ _)] (Condition [[(ConditionPart _ (NamedType [Stringable] [])) (ConditionPart _ (NamedType [Inert] []))]]) [(Variant Low []) (Variant High [])] [])',
+    ],
+    [
+      'extern sendable struct Queue<T> implements Sendable',
+      '(ExternStructDeclaration sendable Queue [(TypeBinder _ T _ _)] (Condition [[(ConditionPart _ (NamedType [Sendable] []))]]) [] [])',
+    ],
+  ])('parses %s on its head', (text, tree) => {
+    expect(dumpClean('module', text)).toBe(moduleOf(tree));
+  });
+
+  it('reads `implements` on the next line as a name of its own', () => {
+    expect(dumpClean('module', 'struct Tag\nfn implements() -> Int: 1')).not.toContain('Condition');
+  });
+});

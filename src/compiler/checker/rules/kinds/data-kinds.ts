@@ -64,7 +64,8 @@ import { typeText } from '../../types/text/type-text.ts';
 import { mayBeOfKind } from '../../types/traits/derived/data-kind.ts';
 import { isComputed } from '../../types/type/computed-types.ts';
 import { isSimpleKind, kindType, simpleKind } from '../../types/type/functions/code-kinds.ts';
-import { isNominalEntity, nominalType, parameterType, type Type } from '../../types/type/index.ts';
+import { ownInstanceOf, type Type } from '../../types/type/index.ts';
+import { boundNominalEntityOf } from '../../types/written/names/named-types.ts';
 import { type Holding, heldKindRefusal, signatureRefusal } from './signature-kinds.ts';
 
 /**
@@ -203,13 +204,11 @@ export function checkDeclaredKinds(
   module: ModuleId,
   declaration: DeclaredStruct | EnumDeclaration,
 ): void {
-  const entity = checker.bindings.entityOf(module, declaration.name);
-  // A declaration the parser found no name for binds no type.
-  if (entity?.kind !== 'type' || !isNominalEntity(entity)) {
+  const entity = boundNominalEntityOf(checker, declaration);
+  if (entity === undefined) {
     return;
   }
-  const parameters = typeParametersOf(declaration.typeParameters);
-  const own = nominalType(entity, parameters.map(parameterType));
+  const own = ownInstanceOf(entity);
   if (holdsBothKinds(checker.valueKindsOf(own))) {
     checker.report(module, checkerDiagnostics.holdsBothKinds(declaration.name.span, typeText(own)));
   }

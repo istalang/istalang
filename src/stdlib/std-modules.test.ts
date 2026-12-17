@@ -1,6 +1,6 @@
 /**
- * The modules the toolchain ships check clean: a compile doesn't check them again
- * (compiler/compile.ts `diagnose`), so this is where a mistake in one would show.
+ * The modules the toolchain ships check clean: a compile checks them only as far as a program uses
+ * them (compiler/compile.ts `diagnose`), so this is where a mistake in one nothing uses would show.
  */
 
 import { describe, expect, it } from 'vitest';

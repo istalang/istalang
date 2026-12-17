@@ -35,7 +35,10 @@ export async function startedGives(
   args: readonly unknown[],
 ): Promise<unknown> {
   const describe = constants === undefined ? undefined : { constants };
-  const compiled = compileProgram(stdProgramOf({ main }), idOf('main'), names, describe);
+  const compiled = compileProgram(stdProgramOf({ main }), idOf('main'), {
+    starts: names,
+    describe,
+  });
   if (compiled.kind !== 'compiled') {
     throw new Error(`not compiled: ${compiled.kind}`);
   }

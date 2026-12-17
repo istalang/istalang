@@ -10,7 +10,8 @@
  *   which names its overloads; `main` is one only if named. Lowering then reaches only what they
  *   reach.
  * - `--release` builds for release (codegen/build/built-module.ts): no names, source locations or
- *   function keys, minified; its traces are empty (§12).
+ *   function keys, minified; its traces are empty (§12). A use of a function marked
+ *   `@BlocksRelease` (`todo()`), packages included, is reported as an error and builds nothing.
  * - `--interface` also writes the program's interface (program-interface.ts), of the module written
  *   beside it, from the same compilation; `--const`, repeatable, exports a top-level constant's
  *   value in it, by its qualified name or its name, every function it holds kept as a start; with
@@ -87,7 +88,11 @@ async function build(
     return exitCodes.problems;
   }
   const describe = options.interface === undefined ? undefined : { constants: options.const };
-  const compiled = compiledEntry(environment, entry, starts, describe);
+  const compiled = compiledEntry(environment, entry, {
+    starts,
+    describe,
+    release: options.release === true,
+  });
   if ('exit' in compiled) {
     return compiled.exit;
   }
