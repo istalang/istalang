@@ -1,6 +1,6 @@
 phases:
   - id: p1
-    title: One walk over a type's parts
+    title: The codec walk over the value walk
     worktree: own
   - id: p2
     title: The implements clause

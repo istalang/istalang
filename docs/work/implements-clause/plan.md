@@ -28,7 +28,7 @@ Each phase writes the spec sections and docs it changes (the proposal's "Spec ch
 parallel phases can't clash: P2 5955–5957, P3 5958, P4 5959–5960. Heavy test runs go through
 `herd queue`.
 
-## P1 · One walk over a type's parts
+## P1 · The codec walk over the value walk
 
 Scope: the codec walk (`rules/boundary/codec-parts.ts` `partsOf`, `json-forms.ts` `#formsByKind`)
 reads the value walk's own listing of a type's parts (`partsByKind`) instead of listing struct,
