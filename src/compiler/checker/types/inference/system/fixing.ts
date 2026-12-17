@@ -144,7 +144,7 @@ export function fixJointlyIn(
 }
 
 /** What a joint solve gave: each type as solved, and the variables it couldn't settle. */
-export interface JointSolution {
+interface JointSolution {
   readonly solved: (type: Type) => Type;
   readonly unsettled: ReadonlySet<OpenKey>;
 }
