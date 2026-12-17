@@ -55,7 +55,7 @@ import { folded } from './folding/index.ts';
 import type { UnfoldedFunction } from './folding/unfolded.ts';
 import { FunctionTable, firstPending, type PendingOrder } from './function-table.ts';
 import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
-import type { NestedInstance } from './instances/index.ts';
+import { type NestedInstance, ownerInstance } from './instances/index.ts';
 import { instanceNameParts, nestedNameParts, nestedPlace } from './instances/instance-keys.ts';
 import { ownEntryOf } from './instances/own-entries.ts';
 import { orderedByKeys } from './keys/key-order.ts';
@@ -219,9 +219,8 @@ export class DefinitionTables {
   /** The header of a nested function's entry: named after its owner, where its node is. */
   nestedHeader(nested: NestedInstance): EntryHeader {
     const { module, span } = nestedPlace(this.#checker, nested);
-    const { owner } = nested;
     return {
-      ...this.#tracing(module, owner.kind === 'function' ? owner.instance.declaration : undefined),
+      ...this.#tracing(module, ownerInstance(nested.owner)?.declaration),
       name: nestedNameParts(this.#checker, nested).join(''),
       module: this.moduleIndex(module),
       span,
