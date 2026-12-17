@@ -18,19 +18,29 @@ import { fileURLToPath } from 'node:url';
 import { sourceExtension } from '../foundation/language/names/source-files.ts';
 import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
 
-const toolchainRoot = realpathSync.native(fileURLToPath(new URL('../../', import.meta.url)));
+const toolchainRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 /** The path of the toolchain's file at `path`, relative to its root. */
 export function toolchainFile(path: string): string {
   return join(toolchainRoot, path);
 }
 
-const stdModulesBySource: ReadonlyMap<string, StdModuleName> = new Map(
-  (Object.keys(stdModuleSources) as StdModuleName[]).map((name) => [
-    toolchainFile(join('src', 'stdlib', name, `${name}${sourceExtension}`)),
-    name,
-  ]),
-);
+let stdModulesBySource: ReadonlyMap<string, StdModuleName> | undefined;
+
+/** Each std module by its source's resolved path, resolved on first use: importing reads no disk. */
+function stdModulesBySourceOnDisk(): ReadonlyMap<string, StdModuleName> {
+  stdModulesBySource ??= stdModulesUnder(realpathSync.native(toolchainRoot));
+  return stdModulesBySource;
+}
+
+function stdModulesUnder(root: string): ReadonlyMap<string, StdModuleName> {
+  return new Map(
+    (Object.keys(stdModuleSources) as StdModuleName[]).map((name) => [
+      join(root, 'src', 'stdlib', name, `${name}${sourceExtension}`),
+      name,
+    ]),
+  );
+}
 
 /**
  * The std module whose source is the file at the absolute path `file`; none for any other file,
@@ -38,7 +48,7 @@ const stdModulesBySource: ReadonlyMap<string, StdModuleName> = new Map(
  */
 export function stdModuleSourcedAt(file: string): StdModuleName | undefined {
   const resolved = resolvedOnDisk(file);
-  return resolved === undefined ? undefined : stdModulesBySource.get(resolved);
+  return resolved === undefined ? undefined : stdModulesBySourceOnDisk().get(resolved);
 }
 
 function resolvedOnDisk(file: string): string | undefined {
