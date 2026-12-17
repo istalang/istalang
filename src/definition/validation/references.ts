@@ -5,6 +5,9 @@
  *
  * - What each place holds is listed apart from how it is checked: a table's entries name their
  *   places (`Held`), and one check reads them all.
+ * - An entry named with no dictionary (an instance reference's `entry`, a closure carrying none) is
+ *   one no instances share: a shared entry reads its dictionary from the closure it runs as, so one
+ *   called without it would take a real argument for it (a shared extern's native, last).
  * - Bytes are read without their zod schema (../definition.ts), so an index may be negative too.
  * - Values are walked on a stack of their own: a constant nests as deep as a value may.
  */
@@ -29,6 +32,7 @@ interface Index {
 /** What one place in the tables holds: an index into a table, a type, or a value. */
 type Held =
   | ({ readonly kind: 'index' } & Index)
+  | { readonly kind: 'entry'; readonly function: number }
   | { readonly kind: 'type'; readonly type: TypeReference }
   | { readonly kind: 'value'; readonly value: Value };
 
@@ -50,8 +54,21 @@ export function outsideIssue(
     : undefined;
 }
 
+/** The entries instances share: those a dictionary is of (definition.md, "Dictionaries"). */
+export function sharedEntriesOf({ dictionaries }: Definition): ReadonlySet<number> {
+  return new Set(dictionaries.map((each) => each.function));
+}
+
+/** The issue of naming entry `index` with no dictionary, where instances share it. */
+export function sharedEntryIssue(index: number, shared: ReadonlySet<number>): string | undefined {
+  return shared.has(index)
+    ? `function ${String(index)} is shared by instances, named without a dictionary.`
+    : undefined;
+}
+
 /** Every way `definition`'s tables break the rules above, each naming where. */
 export function referenceIssues(definition: Definition): readonly string[] {
+  const shared = sharedEntriesOf(definition);
   const sizes: Record<Table, number> = {
     type: definition.types.length,
     function: definition.functions.length,
@@ -64,10 +81,19 @@ export function referenceIssues(definition: Definition): readonly string[] {
     switch (held.kind) {
       case 'index':
         return [outside(held)];
+      case 'entry':
+        return [
+          outside({ table: 'function', index: held.function }),
+          sharedEntryIssue(held.function, shared),
+        ];
       case 'type':
         return typesIn(held.type).map((index) => outside({ table: 'type', index }));
       case 'value':
-        return valueIssues(held.value, { outside, dictionaries: definition.dictionaries });
+        return valueIssues(held.value, {
+          outside,
+          dictionaries: definition.dictionaries,
+          shared,
+        });
       default: {
         const unhandled: never = held;
         return unhandled;
@@ -218,7 +244,7 @@ function instanceAt(where: string, instance: InstanceReference | undefined): rea
     case undefined:
       return [];
     case 'entry':
-      return [indexAt(where, 'function', instance.function)];
+      return [{ where, held: { kind: 'entry', function: instance.function } }];
     case 'instance':
       return [indexAt(`${where} dictionary`, 'dictionary', instance.dictionary)];
     default: {
@@ -228,10 +254,14 @@ function instanceAt(where: string, instance: InstanceReference | undefined): rea
   }
 }
 
-/** What checking a value reads: `outside` for its indices, and the dictionaries its closures carry. */
+/**
+ * What checking a value reads: `outside` for its indices, the dictionaries its closures carry, and
+ * the entries a closure carrying none may not run.
+ */
 interface ValueScope {
   readonly outside: (index: Index) => string | undefined;
   readonly dictionaries: readonly Dictionary[];
+  readonly shared: ReadonlySet<number>;
 }
 
 /** What `value` holds at any depth that breaks the rules above. */
@@ -250,11 +280,11 @@ function valueIssues(value: Value, scope: ValueScope): readonly (string | undefi
 /**
  * What `part` itself holds that breaks the rules above, its parts apart: a closure's entry, which
  * it keeps beside its dictionary to be called directly (definition.md, "Dictionaries"), is the
- * dictionary's own.
+ * dictionary's own, and one carrying no dictionary runs an entry no instances share.
  */
 function ownIssues(
   part: CompositeValue,
-  { outside, dictionaries }: ValueScope,
+  { outside, dictionaries, shared }: ValueScope,
 ): readonly (string | undefined)[] {
   switch (part.kind) {
     case 'struct':
@@ -264,7 +294,7 @@ function ownIssues(
     case 'closure': {
       const { function: entry, dictionary } = part;
       if (dictionary === undefined) {
-        return [outside({ table: 'function', index: entry })];
+        return [outside({ table: 'function', index: entry }), sharedEntryIssue(entry, shared)];
       }
       const runs = dictionaries[dictionary]?.function;
       return [
