@@ -11,6 +11,7 @@ import {
   asLower,
   type Bound,
   handedAcross,
+  isAnonymousStruct,
   type Related,
   type VariableBounds,
 } from '../variable-bounds.ts';
@@ -61,25 +62,47 @@ export function closedBounds(
  * call's parameter type passed where a joined call's is (design.md §4), settles from it: a related
  * parameter below gives a lower bound, one above an upper bound, made by its own call, so one of
  * another call's is what consumes it; one a condition relates gives it as `related`, as the bound
- * store hands bounds across that relation.
+ * store hands bounds across that relation. One below holding struct literals alone hands what it
+ * settled to on as their anonymous struct (`isAnonymousStruct`), a type of no declaration's own
+ * (§5.2).
  */
 export function withRelatives(
   bounds: VariableBounds,
   related: Related,
-  { settled, callOf }: Pick<BoundsReading, 'callOf'> & { readonly settled: Substitution },
+  {
+    settled,
+    callOf,
+    boundsOf,
+  }: Pick<BoundsReading, 'callOf' | 'boundsOf'> & { readonly settled: Substitution },
 ): VariableBounds {
   const { below, above } = related;
   // One that couldn't be settled hands nothing on: the error type would silence what disagrees.
   const settledOf = (relations: Related['below']) =>
-    [...relations].flatMap(([key, made]): readonly Bound[] => {
+    [...relations].flatMap(([key, made]): readonly (readonly [OpenKey, Bound])[] => {
       const type = settled.get(key);
       return type === undefined || type.kind === 'error'
         ? []
-        : [handedAcross({ type, source: 'match', by: callOf(key) }, made)];
+        : [[key, handedAcross({ type, source: 'match', by: callOf(key) }, made)]];
     });
   return {
     ...bounds,
-    lower: [...bounds.lower, ...settledOf(below).map(asLower)],
-    upper: [...bounds.upper, ...settledOf(above)],
+    lower: [
+      ...bounds.lower,
+      ...settledOf(below).map(([key, bound]) => ({
+        ...asLower(bound),
+        isAnonymousStruct: holdsLiteralsAlone(boundsOf(key)),
+      })),
+    ],
+    upper: [...bounds.upper, ...settledOf(above).map(([, bound]) => bound)],
   };
+}
+
+/**
+ * Whether `bounds` hold nothing but struct literals' anonymous structs, so what their variable
+ * settles to is one too, a type of no declaration's own (§5.2).
+ */
+function holdsLiteralsAlone({ equal, lower, upper }: VariableBounds): boolean {
+  return (
+    equal === undefined && upper.length === 0 && lower.length > 0 && lower.every(isAnonymousStruct)
+  );
 }

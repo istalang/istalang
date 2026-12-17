@@ -29,6 +29,7 @@ import type { Application } from '../../../../resolution/choosing/choice.ts';
 import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
 import { expectedFunction, writtenNominal } from '../../../../types/fitting/expected.ts';
+import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { type FunctionType, isNominalEntity, type Type } from '../../../../types/type/index.ts';
 import { errorType, expectsError } from '../../../../types/type/primitives.ts';
@@ -40,6 +41,7 @@ import {
   instantiatedValue,
   type MadeValue,
   ownChoice,
+  takingCount,
 } from './named-functions.ts';
 import { type NamedFunctions, namedFunctions } from './naming.ts';
 
@@ -142,7 +144,9 @@ export function namedFunctionsAccepted(
 
 /**
  * Reports why `named` gives no value where `shape` is expected: the type arguments written for its
- * one function, which it can't take; else that it needs a function type, or fits none of `shape`.
+ * one function, which it can't take; else that it needs a function type; that several of its
+ * functions may be a `shape` whose parameters a call is still finding, each named where declared,
+ * a prelude one too (§6.4); or that it fits none of `shape`.
  */
 function reportUnchosen(
   context: BodyContext,
@@ -158,9 +162,24 @@ function reportUnchosen(
     explain(context, { site, name, arguments: [], typeArguments: written }, reason);
     return;
   }
-  context.report(
-    shape === undefined
-      ? checkerDiagnostics.functionValueUnchosen(site.span, name)
-      : checkerDiagnostics.functionValueMisfit(site.span, name, typeText(shape)),
-  );
+  if (shape === undefined) {
+    context.report(checkerDiagnostics.functionValueUnchosen(site.span, name));
+    return;
+  }
+  const expected = typeText(shape);
+  const isFinding = shape.parameters.some(({ type }) => openKeysIn(type).length > 0);
+  const taking = takingCount(context, named, shape);
+  if (!isFinding || taking.length < 2) {
+    context.report(checkerDiagnostics.functionValueMisfit(site.span, name, expected, isFinding));
+    return;
+  }
+  const { checker, module } = context;
+  checker.report(module, {
+    ...checkerDiagnostics.functionValueUnchosen(site.span, name, expected),
+    related: taking.map(({ declaration }) => ({
+      message: `'${name}' may be this one`,
+      module: checker.moduleOf(declaration),
+      span: declaration.name.span,
+    })),
+  });
 }

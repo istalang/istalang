@@ -1,0 +1,8 @@
+# An overloaded function named as a value is chosen, where the call is still finding its
+# parameters, by what its result gives (§6.4): `mk(conv)` is the `conv` giving an `Int`.
+
+struct Params { name: String }
+fn conv(p: Params) -> Int: 1
+fn conv(n: Int) -> String: "x"
+fn mk<P>(run: fn(P) -> Int) -> Int: 1
+fn chosen() -> Int: mk(conv)

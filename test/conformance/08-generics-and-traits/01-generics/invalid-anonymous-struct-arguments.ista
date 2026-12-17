@@ -1,0 +1,23 @@
+# A `struct{…}` gives no type of its own (§5.2), so it never disagrees with a typed argument
+# (§8.1): one the parameter's other bounds don't take is the error at the literal, as where that
+# type is expected outright, never 5100.
+
+struct Params { name: String }
+struct Form<P> { run: fn(P) -> Int }
+fn consume(p: Params) -> Int: 1
+const form = Form<Params>{run: consume}
+fn ask<P>(form: Form<P>, params: P) -> Int: 1
+fn same<T>(a: T, b: T) -> Int: 1
+fn box<T>(a: Array<T>, b: T) -> Int: 1
+
+fn misspelled() -> Int: ask(form, struct{nmae: "x"})
+#~^ 5014 `struct{nmae: "x"}`
+#~^^ 5013 `nmae`
+fn mistyped() -> Int: ask(form, struct{name: 3})
+#~^ 5001 `3`
+fn beside() -> Int: same(Params{name: "x"}, struct{nmae: "x"})
+#~^ 5014 `struct{nmae: "x"}`
+#~^^ 5013 `nmae`
+fn item() -> Int: box([Params{name: "x"}], struct{nmae: "x"})
+#~^ 5014 `struct{nmae: "x"}`
+#~^^ 5013 `nmae`

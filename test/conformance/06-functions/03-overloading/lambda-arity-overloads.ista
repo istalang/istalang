@@ -1,0 +1,7 @@
+# A lambda's parameter count chooses among overloads taking function types (§6.3, §6.4), generic
+# ones too, whose parameter types are still being found: a function type's count is known then.
+
+fn v<T>(f: fn(T) -> Int, t: T) -> Int: f(t)
+fn v<U>(f: fn(U, U) -> Int, u: U) -> Int: f(u, u)
+fn one() -> Int: v(fn x: x, 1)
+fn two() -> Int: v(fn(x, y): x + y, 1)

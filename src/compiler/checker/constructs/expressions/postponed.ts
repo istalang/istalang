@@ -40,7 +40,12 @@ import { unfolded } from '../../types/type/computed-types.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { placeholderOf } from '../agreement/placeholders.ts';
-import { checkLambda, lambdaAccepts, writtenInputs } from '../closures/lambdas.ts';
+import {
+  checkLambda,
+  lambdaAccepts,
+  lambdaCountAdmits,
+  writtenInputs,
+} from '../closures/lambdas.ts';
 import { namedFunctionsAccepted, recordedValue } from './access/function-values/function-values.ts';
 import { madeValue, openedValue } from './access/function-values/named-functions.ts';
 import { namedFunctions } from './access/function-values/naming.ts';
@@ -103,7 +108,9 @@ export function postponedAdmits(context: BodyContext, node: Expression): Admits 
     return undefined;
   }
   const taking = takingUnfolded(admits);
-  return (expected, isOpen) => isOpen(expected) || taking(expected, isOpen);
+  const counted = node.kind === 'Lambda' ? lambdaCountAdmits(node) : undefined;
+  return (expected, isOpen) =>
+    (counted?.(expected, isOpen) ?? true) && (isOpen(expected) || taking(expected, isOpen));
 }
 
 /**
