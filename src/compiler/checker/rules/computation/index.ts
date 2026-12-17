@@ -29,6 +29,7 @@ import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { isSugar } from '../../surface/body/sugars.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import {
+  type Closing,
   closedFunctionCall,
   closingIn,
   substitutionOf,
@@ -55,6 +56,12 @@ class Computation {
   constructor(scope: ComputationScope, computing: Map<FunctionDeclaration, Set<number>>) {
     this.scope = scope;
     this.#computing = computing;
+  }
+
+  /** How calls named here close: inside the instance whose defaults are computing, else none. */
+  get #closing(): Closing {
+    const { owner } = this.scope;
+    return closingIn(owner.kind === 'defaults' ? owner.instance : undefined);
   }
 
   of(node: Expression): Outcome {
@@ -166,9 +173,7 @@ class Computation {
     if (named.kind !== 'function') {
       return refused(node);
     }
-    const { owner, checker } = this.scope;
-    const enclosing = owner.kind === 'defaults' ? owner.instance : undefined;
-    const { typeArguments, witnesses } = closedFunctionCall(named, closingIn(enclosing), checker);
+    const { typeArguments, witnesses } = closedFunctionCall(named, this.#closing, this.scope.checker);
     return computed({
       kind: 'function',
       code: { kind: 'named', call: { ...named, typeArguments, witnesses } },
@@ -214,9 +219,7 @@ class Computation {
     const declaration = call.function;
     const parameters = checker.parametersOf(declaration);
     const module = checker.moduleOf(declaration);
-    const { owner } = this.scope;
-    const enclosing = owner.kind === 'defaults' ? owner.instance : undefined;
-    const defaultsOwner = closedFunctionCall(call, closingIn(enclosing), checker);
+    const defaultsOwner = closedFunctionCall(call, this.#closing, checker);
     const substitution = substitutionOf(defaultsOwner);
     // The fields earlier read as the instance computing reads its facts: laid out (design 8).
     const instance = checked.instantiated(substitution, checker);
