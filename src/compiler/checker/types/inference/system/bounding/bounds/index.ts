@@ -41,6 +41,7 @@ import { sameNumberSource } from '../../../../../../syntax/expressions/literals/
 import type { Admits } from '../../../../fitting/expected.ts';
 import { mentions } from '../../../../parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../../type/index.ts';
+import { isAnonymousStruct } from '../../../shapes.ts';
 import {
   asLower,
   atLeast,
@@ -49,7 +50,6 @@ import {
   givenFromBelow,
   handedAcross,
   isAdvice,
-  isAnonymousStruct,
   joining,
   type LowerBound,
   noBounds,
@@ -314,10 +314,8 @@ export class BoundStore {
   }
 
   /**
-   * A lower bound must fit the equality and upper bounds, an upper must take the converse. An
-   * equality fixing the variable takes a struct literal's anonymous struct whatever it is: that
-   * gives no type of its own (§5.2), so the literal is built as what is fixed and reports there what
-   * that type doesn't take (§8.1 rule 3).
+   * A lower bound must fit the equality and upper bounds, an upper must take the converse; an
+   * equality takes a shape whatever it is (../../../shapes.ts `isAnonymousStruct`).
    */
   #compatible(parameter: OpenKey, { role, bound }: BoundUse, checked: VariableBounds): boolean {
     const takes = (lower: Bound) =>

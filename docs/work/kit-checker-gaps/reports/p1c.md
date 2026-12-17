@@ -47,3 +47,14 @@ REVIEW (nefi, r13), recheck of d6ff48c20: approve
 RISK:
 - The bound store and the scope expectation changed for struct literals across all inference. Conformance and checker tests pass (4199); the three `combinations` test files can't run here because `covertable` is missing from the shared `node_modules` (pre-existing).
 - `herd recheck` sent examiners every commit back to fa7f6bbdf, not just the phase's new ones.
+
+## Reopen · wave-1 merge review finding 1
+
+Finding holds: a struct literal's shape giving way was coded at four sites with differing policies.
+- Strength model tried and rejected: a `shape` strength below advice fits settling and sibling expectations, but the bound store must still check a shape against upper bounds, both to refuse it (a lambda's `Never` result: `(fn(): struct{a: 3})()` broke with 5506) and to bound what its fields hold. Recorded in the new module's banner.
+- Fix: the rule has one home, `types/inference/shapes.ts` (`isAnonymousStruct`, `typedBounds`, `givingLower`), registered as a `tsm.json` contract. Settling calls `givingLower` (`settlingLower` gone). `typedSiblingType` is gone: `siblingType` reads bounds through a `SiblingsTelling` table (`all`, `typedBounds`, none), with `tentativeOf` taking the bounds it reads; the open-bound drop is gone. The store's equality and applicability's misfit name the home. `variable-bounds.ts` export cap 26 → 25; architecture.md names the home.
+- Checks: tsc clean; `test/conformance` + `src/compiler/checker`: 207 files, 13741 passed; cohesion clean but for the pre-existing `node.ts` contract entry.
+- Behaviour note (nefi nit 1): the typed sibling reading now keeps lower bounds that mention open variables and goes through `tentativeOf`/aggregate guides like the `all` reading; no test changed.
+- REVIEW (nefi, r13), recheck of b2666ace5: approve. Nits fixed after: banners rewrapped, `isStructLiteral` reads `hasShape` (shapes.ts).
+- REVIEW (nefi, r13), recheck of d01718b45: approve. "All three nits are fixed: hasShape lives in shapes.ts, the banners are rewrapped, and the behaviour note is recorded in the report."
+- QA (rifu, r14), recheck of b2666ace5 and d01718b45: approve.
