@@ -141,7 +141,7 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
         (type) => scope !== undefined && numericLeaves(type, scope.reading).known,
       );
     if (openArguments.length > 0 && !knownTie) {
-      reportUnmade(context, request, { choice, open: openArguments });
+      reportUnmade(context, request, choice);
     } else {
       choice.report();
       context.scopes.abandon(request.arguments.map(({ type }) => type));
@@ -228,25 +228,21 @@ function applicationOf(
  * own types read. One a candidate takes then is reported all the same: what the scope settled read
  * it as no call, its value the error type, so it can't be made as it settled (5380).
  *
- * A failure no error its `open` arguments met explains (`abandonUnmade`) is the call's own to
- * report (`unexplained`, the choice made as it failed). Its arguments settled to the error type by this
+ * A failure no error its arguments met explains (`abandonUnmade`) is the call's own to report
+ * (`unexplained`, the choice made as it failed). Its arguments settled to the error type by this
  * abandoning leave the choice made now saying nothing, so the one made as the call failed reports,
  * its arguments read as they stood open then.
  */
 function reportUnmade(
   context: BodyContext,
   request: CallRequest,
-  failed: {
-    readonly choice: Exclude<CallChoice, { kind: 'chosen' }>;
-    readonly open: readonly Type[];
-  },
+  failed: Exclude<CallChoice, { kind: 'chosen' }>,
 ): void {
   const explained = abandonUnmade(
     context,
     request.arguments.map(({ type }) => type),
-    failed.open,
   );
-  const unexplained = explained ? undefined : failed.choice;
+  const unexplained = explained ? undefined : failed;
   context.scopes.whenSolved((solved) => {
     const settled = { ...request, arguments: withSolvedTypes(request.arguments, solved) };
     const applying = applicationOf(context, settled, undefined);
@@ -264,17 +260,15 @@ function reportUnmade(
 
 /**
  * Gives the error type where `types`, the arguments of a call that can't be made, go while still
- * open (`scopes.abandon`): whether an error those `read` met explains its failure. That is read
- * first: an error met is another failure's, reported by its owner, while the call's own abandoning,
- * read as one, would leave the failure it must report unreported (system-reading.ts `reachesError`).
+ * open (`scopes.abandon`): whether an error they met explains its failure. That is read first: an
+ * error met is another failure's, reported by its owner, while the call's own abandoning, read as
+ * one, would leave the failure it must report unreported (system-reading.ts `reachesError`).
  */
-export function abandonUnmade(
-  context: BodyContext,
-  types: readonly (Type | undefined)[],
-  read: readonly Type[],
-): boolean {
+export function abandonUnmade(context: BodyContext, types: readonly (Type | undefined)[]): boolean {
   const reading = context.scopes.root?.reading;
-  const explained = reading !== undefined && read.some((type) => reachesError(type, reading));
+  const explained =
+    reading !== undefined &&
+    types.some((type) => type !== undefined && reachesError(type, reading));
   context.scopes.abandon(types);
   return explained;
 }
