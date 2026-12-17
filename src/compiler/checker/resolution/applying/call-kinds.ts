@@ -157,18 +157,41 @@ export function judgedCall(
   },
 ): ResolvedCall {
   const call = callMade(made.application, made.instantiation);
-  const { typeArguments } = made.instantiation;
-  // A type argument a local's uses still decide, as `holder()`'s mark: judged once they have, by
-  // the call rule and, where they changed it, by its parameter's condition (§9.2).
+  // A type argument a local's uses still decide, as `holder()`'s mark: judged by the call rule
+  // once they have.
+  judgedOnceSettled(
+    context,
+    useSite(context.checker, context.module, made.at),
+    { signature: made.application.signature, typeArguments: made.instantiation.typeArguments },
+    (typeArguments) => judgeCall(context, made, { ...made.instantiation, typeArguments }),
+  );
+  return call;
+}
+
+/**
+ * Runs `judge` with `instance`'s type arguments as a body's locals' uses settle them, at once where
+ * none holds one, the conditions on its type parameters judged again at `site` where they changed
+ * (§9.2: a mark no use bounds settles as the calling code's kind, so `const timer =
+ * time.delay(1s)` in simple code is 5613): the one deferral every instantiation a body records goes
+ * through, a call's (`judgedCall`) and a function named as a value's (`recordedValue`).
+ */
+export function judgedOnceSettled(
+  context: Pick<BodyContext, 'locals'>,
+  site: UseSite,
+  instance: {
+    readonly signature: Pick<Application['signature'], 'typeParameters'>;
+    readonly typeArguments: readonly Type[];
+  },
+  judge: (typeArguments: readonly Type[]) => void = () => undefined,
+): void {
+  const { signature, typeArguments } = instance;
   context.locals.settledFor(typeArguments, (solved) => {
     const settled = typeArguments.map(solved);
     if (settled.some((type, index) => type !== typeArguments[index])) {
-      const site = useSite(context.checker, context.module, made.at);
-      judgeSettledConditions(site, made.application.signature, settled);
+      judgeSettledConditions(site, signature, settled);
     }
-    judgeCall(context, made, { ...made.instantiation, typeArguments: settled });
+    judge(settled);
   });
-  return call;
 }
 
 /** Judges each call `made` makes, as `instantiation` settles it, by the call rule. */
