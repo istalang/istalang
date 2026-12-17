@@ -62,6 +62,18 @@ describe('entry keys of declarations', () => {
     expect(new Set(starts.map((start) => start.function)).size).toBe(2);
   });
 
+  it('tell a static apart from a function sharing its qualified name in another module', () => {
+    const program = stdProgramOf({
+      main: "import * as other from '/pkg/main.Approval'\nstruct Approval { n: Int }\nfn Approval.render() -> Int: 1",
+      'main.Approval': 'fn render() -> Int: 2',
+    });
+    const keys = entryKeysOf(checkProgram(program));
+    const [[own] = [], [elsewhere] = []] = ['main', 'main.Approval'].map((key) =>
+      declaredFunctions(programModule(program, idOf(key)).tree.root),
+    );
+    expect(own && keys.declaration(own)).not.toBe(elsewhere && keys.declaration(elsewhere));
+  });
+
   it('refuse a declaration outside its own overload set', () => {
     const { checker, functions } = checkedMain(overloadedStatics);
     const [declaration] = functions;
