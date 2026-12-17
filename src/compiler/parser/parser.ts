@@ -18,11 +18,12 @@
  *
  * Speculation settles ambiguities such as `name<…>(` against a comparison (§8.1), and `a, b = …`
  * against a comma that belongs to an enclosing call. A failed attempt is undone completely, cursor
- * (cursor/index.ts), diagnostics and breaks together, and while speculating, recovery gives up
- * instead of skipping tokens. A failed guess therefore costs only the tokens a well-formed one would
- * have read. Most attempts fail on anything they report (`speculate`); one told by its shape fails
- * only when it broke (`speculateShape`), so a part cut short while code is typed keeps its reading
- * and its own diagnostic: `echo<String.>("hi")` stays a call, not a chain of comparisons.
+ * (cursor/index.ts) and diagnostics together, and while speculating, recovery gives up instead of
+ * skipping tokens. A failed guess therefore costs only the tokens a well-formed one would have read.
+ * Attempts fail on anything they report (`speculate`), but type arguments also tolerate a name found
+ * missing (`speculateCutShort`): a name cut short while code is typed keeps their reading and its own
+ * diagnostic, so `echo<String.>("hi")` stays a call, not a chain of comparisons. Any other error,
+ * however whole the shape around it, brings back what the base reading parses cleanly.
  */
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -105,8 +106,8 @@ export class Parser {
   readonly #grammar: Grammar;
   readonly #diagnostics: Diagnostic[] = [];
   #speculationDepth = 0;
-  /** How often what was parsed failed to hold together (`noteBroken`). */
-  #breaks = 0;
+  /** How many required names were found missing (`identifier`), each reported once. */
+  #missingNames = 0;
   readonly #nesting: { depth: number };
   /** Where the parse stands among segments, and where each starts in the text. */
   readonly segments = new SegmentPlaces();
@@ -210,41 +211,36 @@ export class Parser {
     return result;
   }
 
-  /**
-   * Notes that what is being parsed failed to hold together: a bracket it opened stayed unclosed,
-   * or recovery found tokens to skip (grammar/layout/recovery.ts).
-   */
-  noteBroken(): void {
-    this.#breaks += 1;
-  }
-
   /** Runs `attempt`; if it returns undefined or reports anything, undoes all it did. */
   speculate<Result>(attempt: () => Result | undefined): Result | undefined {
     return this.#attempt(attempt, ({ reported }) => this.#diagnostics.length > reported);
   }
 
   /**
-   * Runs `attempt`; if it returns undefined or broke (`noteBroken`), undoes all it did. What its
-   * parts reported stays when it is kept: a construct told by its shape, whose parts may be cut
-   * short.
+   * Runs `attempt`; if it returns undefined or reports anything but a name found missing, undoes
+   * all it did. A kept attempt keeps those reports: a name cut short while code is typed.
    */
-  speculateShape<Result>(attempt: () => Result | undefined): Result | undefined {
-    return this.#attempt(attempt, ({ breaks }) => this.#breaks > breaks);
+  speculateCutShort<Result>(attempt: () => Result | undefined): Result | undefined {
+    return this.#attempt(
+      attempt,
+      ({ reported, missingNames }) =>
+        this.#diagnostics.length - reported > this.#missingNames - missingNames,
+    );
   }
 
   #attempt<Result>(
     attempt: () => Result | undefined,
-    fails: (before: { readonly reported: number; readonly breaks: number }) => boolean,
+    fails: (before: { readonly reported: number; readonly missingNames: number }) => boolean,
   ): Result | undefined {
     const mark = this.cursor.mark();
-    const before = { reported: this.#diagnostics.length, breaks: this.#breaks };
+    const before = { reported: this.#diagnostics.length, missingNames: this.#missingNames };
     this.#speculationDepth += 1;
     const result = attempt();
     this.#speculationDepth -= 1;
     if (result === undefined || fails(before)) {
       this.cursor.reset(mark);
       this.#diagnostics.length = before.reported;
-      this.#breaks = before.breaks;
+      this.#missingNames = before.missingNames;
       return undefined;
     }
     return result;
@@ -385,6 +381,7 @@ export class Parser {
       return { kind: 'Identifier', span: this.anchor(token.span), text: this.textOf(token) };
     }
     this.reportExpected(what);
+    this.#missingNames += 1;
     return { kind: 'Identifier', span: this.#emptySpan(), text: '' };
   }
 

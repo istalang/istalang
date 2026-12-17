@@ -12,10 +12,11 @@
  * §8.1): so `f(a < b, c > d)` and `f(a < B, C > d)` compare, `xs.map(Result.Ok<Int, String>)`
  * passes a value, `f<T>(x)` calls it, and `x is P < y` compares. Literal types are types, so
  * `a < 1 > (b)` is a call; a comparison that looks like type arguments needs parentheses,
- * `(a < B) > c`. Only the type arguments are parsed speculatively, and by their shape: a name cut
- * short inside them, `echo<String.>("hi")` while it is typed, keeps the reading and reports itself,
- * judged by what is written of it. The call or literal after them is parsed for real, so errors
- * there are reported rather than turning the whole thing back into a comparison.
+ * `(a < B) > c`. Only the type arguments are parsed speculatively, failing on any error but a name
+ * cut short (`speculateCutShort`): `echo<String.>("hi")`, while it is typed, keeps the reading and
+ * reports itself, judged by what is written of it, while `a<[B]>(d)`, no type, compares. The call
+ * or literal after them is parsed for real, so errors there are reported rather than turning the
+ * whole thing back into a comparison.
  *
  * Type arguments attach only to a name or a qualified name (§3.1), and so does a struct literal's
  * `{` after them, where the name is cased as a type's. Nothing else can stand before them, so the
@@ -68,7 +69,7 @@ export function parseNameTypeArguments(
   parser: Parser,
   canFollowRegex: (parser: Parser) => boolean,
 ): readonly TypeNode[] | undefined {
-  return parser.speculateShape(() => {
+  return parser.speculateCutShort(() => {
     const parsed = parser.typeArguments();
     return namesTypesOnly(parsed) && endsTypeArguments(parser, canFollowRegex) ? parsed : undefined;
   });

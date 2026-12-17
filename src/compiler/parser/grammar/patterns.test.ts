@@ -142,6 +142,12 @@ describe('patterns naming a generic type with its type arguments (§11.3)', () =
     );
     expect(parsed.diagnostics.map(({ code }) => code)).toEqual([2001]);
   });
+
+  it('end at the `in` of a loop, a token no expression starts with', () => {
+    expect(dumpClean('statement', 'for P<A> | Q<B> in xs: 1')).toContain(
+      `[(OrPattern [(NamePattern [P] [${named('A')}]) (NamePattern [Q] [${named('B')}])])] xs `,
+    );
+  });
 });
 
 describe('or, array and range patterns', () => {

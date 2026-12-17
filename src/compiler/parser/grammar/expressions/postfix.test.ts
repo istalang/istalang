@@ -274,6 +274,17 @@ describe('type arguments (§8.1)', () => {
       '(ChainedComparison [a (MemberAccess b <missing name>) (Parenthesized c)] [< >])',
     );
   });
+
+  it('reads what is no type at all, as an array literal is, as comparisons, never errors', () => {
+    // Only a name cut short keeps the reading (§8.1); `[B]` parses as no type, so it compares.
+    expect(dumpOf(parseAs('expression', 'a<[B]>(d)'))).toBe(
+      '(ChainedComparison [a (ArrayLiteral [B]) (Parenthesized d)] [< >])',
+    );
+    expect(parseAs('expression', 'a<[B]>(d)').diagnostics).toEqual([]);
+    expect(dumpOf(parseAs('expression', 'f(a<[B], C>(d))'))).toBe(
+      '(Call f [(Binary a < (ArrayLiteral [B])) (Binary C > (Parenthesized d))])',
+    );
+  });
 });
 
 describe('indexing, members and postfix operators', () => {

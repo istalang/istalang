@@ -82,29 +82,26 @@ export function skipUnexpected(
 
 /**
  * Skips tokens, a bracket group at a time, up to one of `stops` or the end of the region; returns
- * them as an Invalid node. While speculating, nothing is skipped: the attempt breaks.
+ * them as an Invalid node. While speculating, nothing is skipped: the attempt will be undone.
  */
 export function skipUntil(parser: Parser, stops: readonly CursorKind[]): Invalid[] {
   return skipTo(parser, () => stops.includes(parser.cursor.kind));
 }
 
-/** `skipUntil`, up to where `isStop` holds; tokens to skip break what is being parsed. */
+/** `skipUntil`, up to where `isStop` holds. */
 function skipTo(parser: Parser, isStop: () => boolean): Invalid[] {
-  if (isStop() || atRegionEnd(parser)) {
-    return [];
-  }
-  parser.noteBroken();
   if (parser.isSpeculating) {
     return [];
   }
   const { cursor } = parser;
   const { start } = cursor.token.span;
-  do {
+  const before = cursor.index;
+  while (!(isStop() || atRegionEnd(parser))) {
     if (isBracketOpener(cursor.kind)) {
       cursor.skipGroup();
     } else {
       cursor.advance();
     }
-  } while (!(isStop() || atRegionEnd(parser)));
-  return [{ kind: 'Invalid', span: parser.spanFrom(start) }];
+  }
+  return cursor.index === before ? [] : [{ kind: 'Invalid', span: parser.spanFrom(start) }];
 }
