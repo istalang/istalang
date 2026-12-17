@@ -7,8 +7,10 @@
  * is, so both are computed: the named one as the call its closure makes, closed where it is named,
  * as a field default's is. A requirement named on a type parameter of the instance computing it
  * closes to the witness the instance was given (`P.load` in a field default at `P` a `Home` is
- * `Home.load`); one left open, on an `any` value, a union or another function's type parameter,
- * dispatches on a value only the runtime has, so it is refused.
+ * `Home.load`); a plain witness of an async requirement closes to a dispatch on that known type,
+ * whose one witness is computed converted to the requirement's type, as `const f: live async
+ * fn(Int) -> Home = Home.load` is. One left open, on an `any` value, a union or another function's
+ * type parameter, dispatches on a value only the runtime has, so it is refused.
  *
  * Struct and enum constructors share field defaults. A default runs in its declaration's module
  * with the constructor's type arguments and its earlier fields. One building a value that needs
@@ -28,17 +30,23 @@ import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/litera
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../check.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
+import { signatureOf } from '../../resolution/choosing/choice.ts';
+import { functionValueType } from '../../resolution/choosing/function-values.ts';
 import { isSugar } from '../../surface/body/sugars.ts';
-import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
+import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import {
   type Closing,
   closedFunctionCall,
   closedInside,
   closingIn,
+  dispatchedWitnesses,
+  instanceOf,
   substitutionOf,
 } from '../../surface/calls/witness-closing/index.ts';
 import { type ConstantForm, formSemantics } from '../../surface/declared/constant-form.ts';
 import { literalForm, literalTypeForm, unitForm } from '../../surface/declared/literal-forms.ts';
+import { substitute } from '../../types/parts/substitution.ts';
+import type { FunctionType, Type } from '../../types/type/index.ts';
 import { fieldlessForm, structForm, variantCall } from './constructors.ts';
 import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
 import type { ComputationScope } from './scope.ts';
@@ -174,9 +182,48 @@ class Computation {
       return undefined;
     }
     const closed = closedInside(named, this.#closing, this.scope.checker);
-    return closed.kind === 'function'
-      ? computed({ kind: 'function', code: { kind: 'named', call: closed } })
-      : refused(node);
+    if (closed.kind === 'function') {
+      return computed({ kind: 'function', code: { kind: 'named', call: closed } });
+    }
+    const to = this.scope.body.typeOf(node);
+    const witness = this.#soleWitness(closed);
+    return witness === undefined || to?.kind !== 'function'
+      ? refused(node)
+      : computed({
+          kind: 'function',
+          code: {
+            kind: 'converted',
+            from: this.#valueTypeOf(witness),
+            to,
+            value: { kind: 'function', code: { kind: 'named', call: witness } },
+          },
+        });
+  }
+
+  /**
+   * The one function a dispatch closing left on a type the instance made known runs, as lowering
+   * runs it (`dispatchedWitnesses`): a plain witness of an async requirement, whose value the
+   * requirement's type converts; undefined for a dispatch on a value only the runtime has.
+   */
+  #soleWitness(closed: ResolvedCall): FunctionCall | undefined {
+    if (closed.kind !== 'requirement') {
+      return undefined;
+    }
+    const [witness, ...others] = dispatchedWitnesses(closed, this.scope.checker);
+    return witness?.kind === 'function' && others.length === 0 ? witness : undefined;
+  }
+
+  /** The type of `call`'s function as a value, as a body naming it types it (§6.4). */
+  #valueTypeOf(call: FunctionCall): FunctionType {
+    const { checker } = this.scope;
+    const signature = signatureOf(checker, call.function);
+    const substitution = substitutionOf(instanceOf(call));
+    const placed = (declared: Type) => substitute(declared, substitution, checker.typeRules);
+    return functionValueType(
+      { signature, binding: call.binding },
+      placed,
+      placed(signature.kind()),
+    );
   }
 
   /** A refused field default is reported at the construction that omitted it. */
