@@ -14,28 +14,22 @@ What the toolchain looks like once proposal 29 lands. Language behaviour is the 
 file is the shape of the code that carries it. Paths are folders or entry modules, never private
 names, except where the research names today's code being replaced.
 
-## 1. One parts view (P1)
+## 1. The codec walk over the value walk (P1)
 
-- **Today:** three walks list a type's parts. Sendability and inertness use `heldView`
-  (`types/traits/derived/`), data kinds use `handledView` (`types/properties/value-kinds.ts`), and
-  JSON uses `partsOf` and `#formsByKind` (`rules/boundary/`). They disagree on extern parts: kinds
-  ignore `@Holds`. The "tethered" rule is assembled in four places, and `sendabilityAt` is a second,
-  uncached path.
-- **After:** one function gives a type's parts for one question, memoized on the type. Each part is
-  tagged with its role (field, variant field, element, member, held argument, meet side), so a
-  reader skips the roles it doesn't count. Where `@Holds` stands it is read the same way by every
-  property; kinds read written field types through the same view.
-- **Its readers** fold the parts:
-  - sendability and inertness take the union of `Send` levels;
-  - relevance takes the maximum;
-  - kinds take the union of kinds;
-  - JSON judges each part through conformance and adds its own fixed rules (unions, functions,
-    handles, tags).
-- **"Tethered"** (a `shared struct`, `extern shared` or `extern live`) is one predicate in one home,
-  which the four readers call.
-- **Drifts** between the per-kind tables over the same question are settled once. Each settled case
-  is listed in P1's report. The seven per-kind tables otherwise stay as they are: each answers its
-  own question.
+- **Today:** the value walk (`types/traits/derived/`, `value-walk.ts`) is one walk with two views:
+  held (sendability, inertness, relevance; reads `@Holds`) and handled (data kinds; written field
+  types and every extern type argument, ignoring `@Holds`, since a native may hand back a value its
+  handle only watches: `WeakRef<T>`'s `deref`, proposal 8 Rule 2). Those differences are deliberate
+  and stay. The codec walk (`rules/boundary/codec-parts.ts`, `json-forms.ts`) lists struct, enum,
+  tuple and anonymous fields a second time; four readers compose "tethered" each; `sendabilityAt`
+  answers a site-dependent question outside the cache.
+- **After:** the codec walk reads the value walk's per-kind listing of parts (`partsByKind`) and
+  keeps only its own judging of each part through conformance and its fixed rules (unions,
+  functions, handles, tags). One `tethered` predicate, called by every reader. `sendabilityAt` is
+  replaced by substituting a stand-in that holds nothing for a parameter meeting every bound, then
+  asking the cached path.
+- Differences between readers are settled only where a spec sentence decides them, one behavioural
+  commit each after the structural one; others go to the human.
 
 ## 2. The clause (P2)
 
@@ -49,9 +43,10 @@ names, except where the research names today's code being replaced.
   seven sites that build `nominalType(entity, params.map(parameterType))`.
 - **The check** is a checker rule under `constructs/declarations/`, in its own file. It runs once
   per clause and judges the own instance against the clause's condition through
-  `argumentWitnesses` (`resolution/conformance/parameter-bounds.ts`), with its `parameter` made
-  optional because a clause bounds no parameter. It reports what that path reports, at the failing
-  part's span.
+  `conditionWitnesses(argument, condition, goals)`, the core split out of `argumentWitnesses`
+  (`resolution/conformance/parameter-bounds.ts`); `argumentWitnesses` keeps what only a parameter
+  has (the mark check, `notOneMember`'s wording) and calls the core. It reports what that path
+  reports, at the failing part's span.
 - **Shape refusals** sit beside the check, on a small table keyed by declaration kind: enum, shared
   or extern struct.
 - **Clause-only errors** 5955–5957 are in the checker's declarations catalog.
@@ -62,15 +57,18 @@ names, except where the research names today's code being replaced.
 
 - **Syntax.** Trait and shape heads gain an optional `extends` node: a condition limited to named
   traits (a trait) or named shapes (a shape).
-- **Expansion.** `partsOfCondition(declaration)` (name indicative) gives a named trait's or shape's
-  condition as `A & B & own`, transitively. It is memoized on the declaration, and a cycle is
-  reported once, at the `extends` (5959).
-- **Its readers.** Every condition reader goes through it rather than reading a trait as one atom:
-  the trait record (`types/traits/trait-record.ts`), implication (`trait-implication.ts`, whose
-  banner "Traits declare no supertraits" is rewritten), `any` normalization and object safety,
-  witness search, `@OnUnmet` subject resolution, and P5's query.
-- **What is kept.** A bound keeps its written name for printing and hover. The expansion feeds only
-  meeting and implication.
+- **Expansion at construction.** Conditions have one constructor, `conditionOf(parts, rules)`
+  (`types/conditions/condition/`). A named trait or shape with an `extends` is expanded there into
+  `A & B & own`, transitively, through a `TypeRules` entry giving a declaration's parts, memoized per
+  declaration and substituted for its type arguments (`extends Convertible<String>`). Every reader
+  of a condition (implication, `any` normalization, object safety, witness search, `@OnUnmet`, P5's
+  query) sees the parts without knowing of `extends`, so implication needs no new edge. The written
+  name stays on the bound as display, for printing and hover. A cycle is reported once, at the
+  `extends` (5959), and expands to the parts before it. If construction-time expansion proves
+  impossible (resolution order), P4 stops and reports why before reading-side expansion is
+  considered.
+- **Docs.** `architecture.md`'s description of conditions says named traits and shapes are expanded
+  at construction; `trait-implication.ts`'s banner no longer says traits declare no supertraits.
 - **Shape check.** A shape's expansion merges entries and `[_]`. An unmeetable combination is judged
   by §8.5's emptiness check, run on the declaration and reported at the `extends` (5960).
 
@@ -80,10 +78,11 @@ names, except where the research names today's code being replaced.
   in `.ista`.
 - **Placement.** A row in the annotation placement table (`rules/annotations/placements.ts`): on a
   function or trait requirement only, and only beside `@Warn` (5958).
-- **The warning.** The 5915 diagnostic carries `blocksRelease: true` in its data, resolved through
-  function aliases as its message already is.
-- **The release gate.** `ista build --release` (`cli/commands/build.ts`) fails if any diagnostic of
-  the compiled program, packages included, carries the flag, listing each use. The checker itself is
+- **The warning.** `warnedFunction` (5915) takes `blocksRelease` as a third argument, resolved
+  through function aliases as its message already is; no new `Diagnostic` field.
+- **The release gate.** `ista build --release` (`cli/commands/build.ts`) fails if any 5915 of the
+  compiled program, packages included, has it, read through the catalog's `argumentsOf`, listing
+  each use. The checker itself is
   mode-free.
 
 ## 5. Missing members (P5)
@@ -97,11 +96,15 @@ names, except where the research names today's code being replaced.
 
   Mismatched or ambiguous witnesses and missing associated types are not items.
 - **Fix.** A provider under `editor/language-service/quick-fixes/` turns the items into edits:
-  - stubs after the declaration, printed through hover's signature path
-    (`hover/hover-code.ts`: `signatureOf` and `formatTextWithin`), each with a `todo()` body;
+  - stubs after the declaration, each with a `todo()` body, printed by `signatureOf`
+    (`editor/language-service/signatures/`), which today prints a declaration's own syntax and
+    gains a substitution (`Self`, the trait's arguments) and extra leading type parameters with
+    their conditions, so hover and stubs share one printer, spelling names as the target module
+    sees them;
   - fields at the end of the struct body;
-  - imports for the types the stubs name, through the existing import-edit unit, or one made
-    reusable if none is.
+  - imports for the types the stubs name, through a new unit, `editor/language-service/imports/`
+    (`importEditsFor(module, names)`: the edits adding each name not yet visible), which completion
+    can reuse; `editor/` has none today.
 
 ## Unchanged
 
