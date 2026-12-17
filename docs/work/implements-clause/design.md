@@ -85,8 +85,8 @@ names, except where the research names today's code being replaced.
 
 ## 5. Missing members (P5)
 
-- **Query.** `missingMembers(program, declaration)` (name indicative) is in the checker's public
-  surface beside the clause check, sharing its judgment. It returns every requirement the clause's
+- **Query.** `Checker.lookup.missingMembersOf(module, declaration)` (`lookup/missing-members.ts`) is
+  an entry per declaration, reading the clause through the check's own reader. It returns every requirement the clause's
   type lacks, after expansion. Each item is either:
   - **a function**: the requirement with `Self` and the trait's arguments substituted, and its
     owning trait;
@@ -100,9 +100,9 @@ names, except where the research names today's code being replaced.
     their conditions, so hover and stubs share one printer, spelling names as the target module
     sees them;
   - fields at the end of the struct body;
-  - imports for the types the stubs name, through a new unit, `editor/language-service/imports/`
-    (`importEditsFor(module, names)`: the edits adding each name not yet visible), which completion
-    can reuse; `editor/` has none today.
+  - imports for the types the stubs name, from what the printer reports naming, through
+    `quick-fixes/import-edits.ts` (`importsFor`), moved beside completion when it gains a second
+    caller.
 
 ## Unchanged
 
