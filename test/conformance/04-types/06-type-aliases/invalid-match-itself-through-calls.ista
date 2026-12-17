@@ -1,0 +1,70 @@
+# A generic function's instantiation reduces every type `match` use its code reaches, through the
+# generic functions it calls and the generic types it names, so a use naming no type once the
+# arguments are known is reported where the instantiation is written, whether the function writes
+# the use itself, reaches it by calling itself, through functions calling each other, or through a
+# callee's use reducing to a generic type that holds one (spec §4.6, §8.1).
+
+type Me<T> = match T:
+  case Int: Me<T>
+  case _: T
+
+fn direct<T>(x: T) -> Int:
+  const y: Array<Me<T>> = []
+  0
+
+fn rec<T>(x: T, n: Int) -> Int:
+  if n == 0:
+    const y: Array<Me<T>> = []
+    return 0
+  rec(x, n - 1)
+
+fn g<T>(x: T, n: Int) -> Int:
+  if n == 0:
+    const y: Array<Me<T>> = []
+    return 0
+  h(x, n - 1)
+
+fn h<T>(x: T, n: Int) -> Int: g(x, n)
+
+fn viaRec<T>(x: T) -> Int: rec(x, 1)
+
+fn useDirect() -> Int: direct(1)
+#~^ 5106 `direct(1)`
+
+fn useRec() -> Int: rec(1, 0)
+#~^ 5106 `rec(1, 0)`
+
+fn useG() -> Int: g(1, 0)
+#~^ 5106 `g(1, 0)`
+
+fn useH() -> Int: h(1, 0)
+#~^ 5106 `h(1, 0)`
+
+fn useViaRec() -> Int: viaRec(1)
+#~^ 5106 `viaRec(1)`
+
+struct Holds<T> { items: Array<Me<T>> }
+
+fn named<T>(x: T) -> Int:
+  const held: Holds<T>? = none
+  0
+
+fn useNamed() -> Int: named(1)
+#~^ 5106 `named(1)`
+
+struct Wrap<T> { v: T }
+
+type Pick<T> = match T:
+  case Wrap<infer U>: Holds<U>
+  case _: Int
+
+fn picks<T>(x: T) -> Int:
+  const p: Array<Pick<T>> = []
+  0
+
+fn wrapped<U>(x: U) -> Int: picks(Wrap{v: x})
+
+fn useWrapped() -> Int: wrapped(1)
+#~^ 5106 `wrapped(1)`
+
+fn fine() -> Int: rec("s", 0) + g(true, 0) + named(2.0) + wrapped("s")

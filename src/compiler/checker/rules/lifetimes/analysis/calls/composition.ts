@@ -4,6 +4,7 @@
  * requirement it meets. Joining and mapping a whole summary are its fields' (summaries/summary.ts).
  */
 
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import type { Binding } from '../../../../surface/calls/call-bindings.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Type } from '../../../../types/type/index.ts';
@@ -23,6 +24,18 @@ export type Instantiation =
   | { readonly kind: 'call'; readonly call: FunctionCall }
   | { readonly kind: 'members'; readonly calls: readonly FunctionCall[] }
   | { readonly kind: 'body' };
+
+/** The functions an instantiation calls: none for a body's own. */
+export function calleesOf(instance: Instantiation): readonly FunctionDeclaration[] {
+  switch (instance.kind) {
+    case 'call':
+      return [instance.call.function];
+    case 'members':
+      return instance.calls.map(({ function: callee }) => callee);
+    default:
+      return [];
+  }
+}
 
 /** How a call of `call`'s function is made: instantiated by `call`, async where its function is. */
 export function calledAs(call: FunctionCall): {
