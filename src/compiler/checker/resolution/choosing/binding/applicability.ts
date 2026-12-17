@@ -17,9 +17,9 @@
  * - An argument whose type the chosen function decides (`none`, a bare variant, a literal holding
  *   one) takes part with no type: it fits a parameter of a type it can take (an optional, an enum
  *   with that variant), any part of which may be a type parameter still to be inferred.
- * - A placeholder (a `struct{…}` built once its scope knows what it is expected to be) gives no type
- *   of its own (§5.2), so a bound its match refuses is that argument's misfit, checked against the
- *   type it didn't take, never a type parameter's conflict (5100), which typed arguments alone make.
+ * - A `struct{…}` built once its scope knows what it is expected to be gives no type of its own
+ *   (§5.2), so a bound its match refuses is that argument's misfit, checked against the type it
+ *   didn't take, never a type parameter's conflict (5100), which typed arguments alone make.
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
@@ -30,6 +30,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
 import { Inference } from '../../../types/inference/infer.ts';
+import { isAnonymousStruct } from '../../../types/inference/variable-bounds.ts';
 import { isPlaceholder } from '../../../types/inference/variables.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
 import { fillsPack } from '../../../types/type/functions/function-types.ts';
@@ -308,7 +309,7 @@ function judgedArgument(
   const { waits } = inference;
   const fits = matchArgumentType(slot, argument, matching);
   const conflict = addedBy(inference.conflicts, conflicts);
-  if (conflict?.kind === 'TypeBinder' && !isPlaceholder(argument.type)) {
+  if (conflict?.kind === 'TypeBinder' && !isStructLiteral(argument.type, inference)) {
     return { kind: 'conflict', parameter: conflict };
   }
   const several = addedBy(inference.severalMembers, severalMembers);
@@ -323,6 +324,17 @@ function judgedArgument(
     };
   }
   return inference.waits > waits ? 'waits' : 'fits';
+}
+
+/**
+ * Whether `type` is a `struct{…}`'s placeholder, bounded by the literal's anonymous struct: the one
+ * argument giving no type of its own that bounds a type parameter by its own shape (§5.2).
+ */
+function isStructLiteral(type: Type | undefined, inference: Inference): boolean {
+  return (
+    isPlaceholder(type) &&
+    inference.reading.boundsOf(type.variable).lower.some((bound) => isAnonymousStruct(bound))
+  );
 }
 
 /**
