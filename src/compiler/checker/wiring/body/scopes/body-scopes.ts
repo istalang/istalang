@@ -31,6 +31,7 @@ import type { Inference } from '../../../types/inference/infer.ts';
 import { settlesFreely } from '../../../types/inference/settling/settle.ts';
 import { fixedIn } from '../../../types/inference/system-reading.ts';
 import { mentionsAnyVariable } from '../../../types/inference/variables.ts';
+import { computedTypesIn } from '../../../types/parts/type-parts.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import type { BodyLocals } from './body-locals.ts';
 import { ConstraintScope, type Lender, type ScopeSettling } from './constraint-scope/index.ts';
@@ -323,8 +324,11 @@ export class BodyScopes implements Scopes {
     }
   }
 
-  choosing(type: Type, site: NodeOf<string>): Type {
-    return type.kind === 'variable' ? this.settledNow(type, site) : type;
+  choosing(type: Type, site: NodeOf<string>, answers?: (open: Type) => boolean): Type {
+    const answered =
+      type.kind !== 'variable' &&
+      (!this.holds(type) || (computedTypesIn(type).length === 0 && (answers?.(type) ?? true)));
+    return answered ? type : this.settledNow(type, site);
   }
 
   /** Gives the error type where each of `types` still open in the current scope goes. */

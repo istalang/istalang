@@ -14,7 +14,8 @@
  * - What is fixed stays fixed, at the choice's node, so a later use disagreeing is reported naming
  *   the choice; one nothing decides yet is reported as undecided (undecided.ts), or for a local as
  *   its uses disagree (open-locals.ts), and read as the error type from then on; one bounded but
- *   left open by such another is settled with it, unreported.
+ *   left open by such another is settled with it, unreported, and one that met the error type falls
+ *   back to it unreported, the mistake reported where it arose.
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
@@ -68,15 +69,20 @@ export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): 
   const unbounded = [...settledWith(type, reading, among)].filter(
     (variable) => !hasBounds(reading.boundsOf(variable)),
   );
-  for (const variable of unbounded.length > 0 ? unbounded : open) {
+  const undecided = new Set([...open, ...unbounded]);
+  // One that met the error type, or `Never` alone, falls back to it unreported, as settling's
+  // rule 6 does: `id(missingFn())[0]` reports the missing function, never `id`'s type as well.
+  const fell = [...undecided].some((variable) => reading.fallbackOf(variable) !== undefined);
+  const asked = unbounded.filter((variable) => reading.fallbackOf(variable) === undefined);
+  for (const variable of asked.length > 0 || fell ? asked : open) {
     if (locals !== undefined && locals.settlingOf(variable) !== undefined) {
       locals.reportUnsettled(variable, system);
     } else {
       reportUndecided(now.reporting, variable);
     }
   }
-  for (const variable of new Set([...open, ...unbounded])) {
-    system.settleAs(openKeyType(variable), errorType);
+  for (const variable of undecided) {
+    system.settleAs(openKeyType(variable), reading.fallbackOf(variable) ?? errorType);
   }
   return fixedIn(type, reading);
 }

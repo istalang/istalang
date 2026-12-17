@@ -23,3 +23,11 @@ fn readUnknown() -> String: bag().label
 #~^ 5100 `bag()`
 fn heldOpenOnce() -> Int: id(empty())[0]
 #~^ 5100 `empty()`
+
+# a target that is already an error is reported where it arose, never again as left open
+fn missingReceived() -> Int: id(missingFn()).size()
+#~^ 5103 `missingFn()`
+fn missingIndexed() -> Int: id(missingFn())[0]
+#~^ 5103 `missingFn()`
+fn missingRead() -> Int: id(missingFn()).label
+#~^ 5103 `missingFn()`
