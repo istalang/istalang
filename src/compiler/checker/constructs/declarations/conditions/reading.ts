@@ -155,26 +155,45 @@ function resolveTerm(
 }
 
 function resolvePart(reading: Reading, part: ConditionPartNode): readonly ConditionPart[] {
+  return operandParts(reading, part, part.operand);
+}
+
+/**
+ * `operand`, `part`'s or one of its `&` operands, read as `part`'s relation reads it (Rule 3), apart
+ * from the condition holding it: what an `implements` clause judges part by part (§8.2).
+ */
+export function operandCondition(
+  reading: Reading,
+  part: ConditionPartNode,
+  operand: TypeNode,
+): Condition {
+  return conditionOf(operandParts(reading, part, operand), reading.checker.typeRules);
+}
+
+/** `operand` read as `part`'s relation reads it: the one reader of every relation's operand. */
+function operandParts(
+  reading: Reading,
+  part: ConditionPartNode,
+  operand: TypeNode,
+): readonly ConditionPart[] {
   const { resolve } = reading;
   switch (part.relation) {
     case 'in':
-      return [{ memberOf: reading.memberUnion(part.operand) }];
+      return [{ memberOf: reading.memberUnion(operand) }];
     case 'within':
     case 'exactly':
-      if (!takesType(reading, part.relation, part.operand)) {
+      if (!takesType(reading, part.relation, operand)) {
         return mistaken;
       }
       return [
-        part.relation === 'within'
-          ? { within: resolve(part.operand) }
-          : { exactly: resolve(part.operand) },
+        part.relation === 'within' ? { within: resolve(operand) } : { exactly: resolve(operand) },
       ];
     case 'extends':
-      return [extendsCondition(reading, part.operand, written)];
+      return [extendsCondition(reading, operand, written)];
     default:
       return bareReadingOf(reading.checker.inputs.treeOf(reading.module), part) === 'type'
-        ? [{ exactly: resolve(part.operand) }]
-        : [bareCondition(reading, part.operand)];
+        ? [{ exactly: resolve(operand) }]
+        : [bareCondition(reading, operand)];
   }
 }
 
@@ -203,20 +222,6 @@ export function bareCondition(reading: Reading, node: TypeNode): Condition {
     part: (part) => bareCondition(reading, part),
     other: (other) => extendsCondition(reading, other, written),
   });
-}
-
-/**
- * A part's operand, after `extends` or bare where a condition stands (Rule 3), read apart from the
- * condition holding it: what an `implements` clause judges part by part (§8.2).
- */
-export function operandCondition(
-  reading: Reading,
-  relation: 'extends' | undefined,
-  operand: TypeNode,
-): Condition {
-  return relation === 'extends'
-    ? extendsCondition(reading, operand, written)
-    : bareCondition(reading, operand);
 }
 
 /**

@@ -5,11 +5,15 @@
  * fails. It runs once per clause, and nothing else reads the clause, so a type meets its traits
  * with or without one.
  *
- * - The clause names traits and shapes joined by `&` or `and`, read part by part, through groups
- *   and `&` operands alike. An `or` or a `|` (5955), another relation or a type (5956), and a shape
- *   on a type whose fields `.` doesn't read (5957) are the clause's own errors, and judge nothing.
- * - Each trait is judged apart, at its own span; the shapes together, as one bound's shapes meet
- *   into one, at the one shape's span, or the clause's for several.
+ * - The syntax only cuts the clause into operands with spans: its parts (`partsOf`), and a bare or
+ *   `extends` part's `&` operands, so each trait reports at its own name. What an operand may be is
+ *   judged once, on its meaning (`refusalOf`): several alternatives (5955), a relation to a type
+ *   (5956) or a shape on a type whose fields `.` doesn't read (5957) are the clause's own errors,
+ *   and judge nothing. An `or` between parts, which no single operand holds, is the clause's (5955).
+ * - Reading the clause returns what to report and what to judge (`clauseParts`); only
+ *   `checkImplementsClause` reports.
+ * - Each trait is judged apart; the shapes together, as one bound's shapes meet into one, at the one
+ *   shape's span, or the clause's for several.
  * - A part whose resolution reported a mistake reads as within the error type, and judges nothing.
  */
 
@@ -17,7 +21,11 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { AssociatingDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import type { ConditionNode, ConditionPartNode } from '../../../../syntax/types/conditions.ts';
+import {
+  type ConditionNode,
+  type ConditionPartNode,
+  partsOf,
+} from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { unparenthesizedType } from '../../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -30,7 +38,7 @@ import { conditionOf } from '../../../types/conditions/condition/index.ts';
 import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Condition, Conjunction } from '../../../types/type/conditions/conditions.ts';
-import { ownInstanceOf, type Type } from '../../../types/type/index.ts';
+import { ownInstanceOf } from '../../../types/type/index.ts';
 import { boundNominalEntityOf } from '../../../types/written/names/named-types.ts';
 import { operandCondition } from './reading.ts';
 import { type Reading, readingIn } from './site-reading.ts';
@@ -48,59 +56,96 @@ export function checkImplementsClause(
   }
   const own = ownInstanceOf(entity);
   const reading = readingIn(checker, module, { selfOf: () => own });
-  const check: ClauseCheck = { checker, module, declaration, own, reading };
-  const judged = partsAsserted(checker, module, clause).flatMap((part) => judgedPart(check, part));
-  for (const trait of judged.filter((part) => part.kind === 'traits')) {
-    judge(check, trait.condition, trait.at);
+  const parts = clauseParts(reading, declaration, clause);
+  const judge = (condition: Condition, at: AnchoredSpan) =>
+    conditionWitnesses(own, condition, rootGoalsAt(useSite(checker, module, at)), () =>
+      unreachable('A clause asks no member union: `in` is refused before judging.'),
+    );
+  for (const part of parts) {
+    if (part.kind === 'refused') {
+      checker.report(module, part.diagnostic);
+    } else if (part.kind === 'traits') {
+      judge(part.condition, part.at);
+    }
   }
-  const shapes = judged.filter((part) => part.kind === 'shape');
+  const shapes = parts.filter((part): part is JudgedPart => part.kind === 'shape');
   const [only, ...others] = shapes;
   if (only !== undefined) {
     const met = conditionOf(
       shapes.map((shape) => shape.condition),
       checker.typeRules,
     );
-    judge(check, met, others.length === 0 ? only.at : clause.span);
+    judge(met, others.length === 0 ? only.at : clause.span);
   }
 }
 
 /**
- * What checking one clause reads: its declaration, the type it declares at its own parameters, and
- * the clause's reading, that type its traits' `Self`.
+ * A part of a clause as read: traits to judge alone, a shape the clause's shapes meet into, or the
+ * clause's own error it makes.
  */
-interface ClauseCheck {
-  readonly checker: CheckerContext;
-  readonly module: ModuleId;
-  readonly declaration: AssociatingDeclaration;
-  readonly own: Type;
-  readonly reading: Reading;
-}
+type ClausePart = JudgedPart | { readonly kind: 'refused'; readonly diagnostic: CheckerDiagnostic };
 
-/** A part of the clause to judge: traits alone, or a shape, which the clause's shapes meet into. */
+/** A part of a clause to judge: traits alone, or a shape the clause's shapes meet into. */
 interface JudgedPart {
   readonly kind: 'traits' | 'shape';
   readonly condition: Condition;
   readonly at: AnchoredSpan;
 }
 
-/** What `part` asks, to judge; none where it reports its own error, or read as a mistake. */
-function judgedPart(
-  { checker, module, declaration, reading }: ClauseCheck,
-  { relation, operand }: AssertedPart,
-): readonly JudgedPart[] {
-  const condition = operandCondition(reading, relation, operand);
-  const [conjunction, ...others] = distributedOf(condition);
-  if (conjunction === undefined || conjunction.within?.kind === 'error') {
-    return [];
+/** What `clause`, `declaration`'s, asks, operand by operand (the banner). */
+function clauseParts(
+  reading: Reading,
+  declaration: AssociatingDeclaration,
+  clause: ConditionNode,
+): readonly ClausePart[] {
+  if (joinsAlternatives(clause)) {
+    return [
+      { kind: 'refused', diagnostic: checkerDiagnostics.implementsAlternatives(clause.span) },
+    ];
   }
-  const refusal = refusalOf(declaration, conjunction, others.length > 0, operand.span);
-  if (refusal !== undefined) {
-    checker.report(module, refusal);
-    return [];
+  return partsOf(clause).flatMap((part) =>
+    operandsOf(part).flatMap(({ operand, at }): readonly ClausePart[] => {
+      const condition = operandCondition(reading, part, operand);
+      const [conjunction, ...others] = distributedOf(condition);
+      if (conjunction === undefined || conjunction.within?.kind === 'error') {
+        return [];
+      }
+      const refusal = refusalOf(declaration, conjunction, others.length > 0, at);
+      if (refusal !== undefined) {
+        return [{ kind: 'refused', diagnostic: refusal }];
+      }
+      return [{ kind: conjunction.shape === undefined ? 'traits' : 'shape', condition, at }];
+    }),
+  );
+}
+
+/** Whether `condition`, or a group in it, joins alternatives with `or`. */
+function joinsAlternatives(condition: ConditionNode): boolean {
+  return (
+    condition.alternatives.length > 1 ||
+    condition.alternatives
+      .flat()
+      .some((term) => term.kind === 'ConditionGroup' && joinsAlternatives(term.condition))
+  );
+}
+
+/**
+ * The operands `part` asks of, each where it is written: a bare or `extends` part's `&` operands,
+ * parentheses dropped, each a trait or a shape of its own; another relation's whole part.
+ */
+function operandsOf(
+  part: ConditionPartNode,
+): readonly { readonly operand: TypeNode; readonly at: AnchoredSpan }[] {
+  if (part.relation !== undefined && part.relation !== 'extends') {
+    return [{ operand: part.operand, at: part.span }];
   }
-  return [
-    { kind: conjunction.shape === undefined ? 'traits' : 'shape', condition, at: operand.span },
-  ];
+  return meetOperandsOf(part.operand).map((operand) => ({ operand, at: operand.span }));
+}
+
+/** `node`'s operands through its `&`, parentheses dropped. */
+function meetOperandsOf(node: TypeNode): readonly TypeNode[] {
+  const inner = unparenthesizedType(node);
+  return inner.kind === 'MeetType' ? inner.parts.flatMap(meetOperandsOf) : [inner];
 }
 
 /** The clause's own error a part's one alternative, or several, makes; none where it may be judged. */
@@ -133,74 +178,3 @@ const unstoredKinds: Partial<
   ExternStructDeclaration: 'an extern struct',
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
-
-/** The clause's type judged against `condition` as a bound is, what it lacks reported at `at`. */
-function judge(
-  { checker, module, own }: ClauseCheck,
-  condition: Condition,
-  at: AnchoredSpan,
-): void {
-  conditionWitnesses(own, condition, rootGoalsAt(useSite(checker, module, at)), () =>
-    unreachable('A clause asks no member union: `in` is refused before judging.'),
-  );
-}
-
-/** A part of a clause as the check reads it: one operand, after `extends` or bare. */
-interface AssertedPart {
-  readonly relation: 'extends' | undefined;
-  readonly operand: TypeNode;
-}
-
-/**
- * The parts `condition` asserts, through groups and `&` operands; an `or` or `|` reported, and a
- * relation besides `extends`, each leaving out what it holds.
- */
-function partsAsserted(
-  checker: CheckerContext,
-  module: ModuleId,
-  condition: ConditionNode,
-): readonly AssertedPart[] {
-  const [terms, ...others] = condition.alternatives;
-  if (terms === undefined || others.length > 0) {
-    checker.report(module, checkerDiagnostics.implementsAlternatives(condition.span));
-    return [];
-  }
-  return terms.flatMap((term) =>
-    term.kind === 'ConditionGroup'
-      ? partsAsserted(checker, module, term.condition)
-      : partOperands(checker, module, term),
-  );
-}
-
-function partOperands(
-  checker: CheckerContext,
-  module: ModuleId,
-  part: ConditionPartNode,
-): readonly AssertedPart[] {
-  const { relation } = part;
-  if (relation !== undefined && relation !== 'extends') {
-    const written = `${relation} ${typeText(checker.resolveType(module, part.operand))}`;
-    checker.report(module, checkerDiagnostics.implementsNoCondition(part.span, written));
-    return [];
-  }
-  return operandsJoined(checker, module, part.operand).map((operand) => ({ relation, operand }));
-}
-
-/** `node`'s operands through its `&`, parentheses dropped; a `|` or `?` reported, giving none. */
-function operandsJoined(
-  checker: CheckerContext,
-  module: ModuleId,
-  node: TypeNode,
-): readonly TypeNode[] {
-  const inner = unparenthesizedType(node);
-  switch (inner.kind) {
-    case 'MeetType':
-      return inner.parts.flatMap((part) => operandsJoined(checker, module, part));
-    case 'UnionType':
-    case 'OptionalType':
-      checker.report(module, checkerDiagnostics.implementsAlternatives(inner.span));
-      return [];
-    default:
-      return [inner];
-  }
-}

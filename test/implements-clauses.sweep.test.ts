@@ -2,14 +2,18 @@
  * An `implements` clause changes nothing but its own check (§8.2): over a sample of the conformance
  * tree's runnable files, a clause given to each top-level struct and enum, and the same text with
  * each clause blanked to spaces (so every other position stays put), report the same diagnostics
- * outside the clauses; where no clause reports, they build the same Definition.
+ * outside the clauses; where neither has errors, they build the same Definition.
  */
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { compileProgram, diagnoseModule } from '../src/compiler/compile.ts';
+import { programModule } from '../src/compiler/program/modules.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
+import type { AssociatingDeclaration } from '../src/compiler/syntax/declarations/associated-types.ts';
+import { spanIn } from '../src/compiler/syntax/tree/positions.ts';
+import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { sampledByChapter } from './conformance/harness/sample.ts';
 import { conformanceFiles } from './conformance/harness/tree.ts';
 import { testDefinitionOf } from './main-runs.test-kit.ts';
@@ -26,31 +30,28 @@ const clauses = [
   '{ id: Int }',
 ];
 
-/** A head a clause may follow: a struct's or an enum's, at a line's start, its name and `<…>`. */
-const headPattern = /^(?:export )?(?:shared |extern (?:\w+ )?)?(?:struct|enum) \w+/gmu;
-
-/** Where a clause goes after each head of `text`: past its name and its type parameters. */
+/** Where a clause goes on each top-level struct's and enum's head: past its name and type parameters. */
 function clauseOffsets(text: string): readonly number[] {
-  return [...text.matchAll(headPattern)].map((match) =>
-    pastTypeParameters(text, match.index + match[0].length),
-  );
+  const { tree } = programModule(stdProgramOf({ 'main.ista': text }), idOf('main.ista'));
+  return tree.root.items.flatMap((item) => {
+    if (!isNominalDeclaration(item)) {
+      return [];
+    }
+    const last = item.typeParameters.at(-1);
+    return last === undefined
+      ? [spanIn(tree, item.name.span).end]
+      : [text.indexOf('>', spanIn(tree, last.span).end) + 1];
+  });
 }
 
-const bracketDepths: Readonly<Record<string, number>> = { '<': 1, '>': -1 };
-
-/** `offset`, or past the balanced `<…>` starting there. */
-function pastTypeParameters(text: string, offset: number): number {
-  if (text[offset] !== '<') {
-    return offset;
-  }
-  let depth = 0;
-  for (const [at, character] of [...text.slice(offset)].entries()) {
-    depth += bracketDepths[character] ?? 0;
-    if (depth === 0) {
-      return offset + at + 1;
-    }
-  }
-  return offset;
+/** Whether `item` is a struct's or an enum's declaration, which a clause may follow. */
+function isNominalDeclaration(item: { readonly kind: string }): item is AssociatingDeclaration {
+  return (
+    item.kind === 'StructDeclaration' ||
+    item.kind === 'SharedStructDeclaration' ||
+    item.kind === 'ExternStructDeclaration' ||
+    item.kind === 'EnumDeclaration'
+  );
 }
 
 /** `text` with `written(clause)` after each head, and where each written clause stands. */
@@ -73,7 +74,7 @@ function withClauses(
   return { text: result + text.slice(from), ranges };
 }
 
-const relativeImport = /from "\.\.?\//u;
+const relativeImport = /from ["']\.\.?\//u;
 
 /** The runnable files of the sample whose top-level structs or enums a clause may follow, alone. */
 const subjects = sampledByChapter(conformanceFiles).filter(
@@ -109,8 +110,8 @@ describe('an implements clause', () => {
             const inClause = ({ span }: { readonly span: { readonly start: number } }) =>
               clause.ranges.some(([start, end]) => span.start >= start && span.start < end);
             const others = asserted.diagnostics.filter((diagnostic) => !inClause(diagnostic));
-            // A clause that reports fails the build it would otherwise make alike.
-            const builds = others.length === asserted.diagnostics.length;
+            // A program with errors, a clause's among them, builds nothing to compare.
+            const builds = !asserted.diagnostics.some(isError);
             expect({ diagnostics: others, built: builds ? asserted.built() : 'refused' }).toEqual({
               diagnostics: plain.diagnostics,
               built: builds ? plain.built() : 'refused',

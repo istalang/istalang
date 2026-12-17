@@ -76,6 +76,13 @@ struct Within implements within Int { n: Int }
 #~^ 5956 `within Int`
 struct Typed implements Int { n: Int }
 #~^ 5956 `Int`
+struct Types implements Int | String { n: Int }
+#~^ 5956 `Int | String`
+enum Kind { A, B }
+struct Member implements in Kind { n: Int }
+#~^ 5956 `in Kind`
+struct Grouped implements Sendable and (Inert or Stringable) { n: Int }
+#~^ 5955 `Sendable and (Inert or Stringable)`
 enum Mode implements Priced { On, Off }
 #~^ 5957 `Priced`
 shared struct Cell implements Priced { price: Float }

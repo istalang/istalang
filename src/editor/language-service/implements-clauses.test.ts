@@ -1,13 +1,13 @@
 /**
  * An `implements` clause's names are read by the editor as any condition's (§8.2): a hover shows
- * the trait a clause names, and the trait's references include the clause's use.
+ * the trait a clause names, and the trait's references include the clause's use, and renaming the trait renames it there.
  */
 
 import { describe, expect, it } from 'vitest';
 import { hoverAt } from './hover/index.ts';
 import { programAt } from './language-service.test-kit.ts';
 import { spanOfUse } from './navigation/declarations.ts';
-import { navigable, placeOf } from './navigation/navigation.test-kit.ts';
+import { navigable, placeOf, renamed } from './navigation/navigation.test-kit.ts';
 import { referencesAt } from './navigation/references.ts';
 
 describe('an implements clause in the editor', () => {
@@ -33,5 +33,22 @@ describe('an implements clause in the editor', () => {
     expect(new Set(places)).toEqual(
       new Set([0, 1, 2].map((nth) => placeOf(program, named('main', 'Shows', nth)))),
     );
+  });
+
+  it('renames the traits and shapes it names with their declarations', () => {
+    const main = [
+      'trait Shows { fn show(self: Self) -> String }',
+      'shape Priced { price: Int }',
+      'struct Plain implements Shows & Priced { price: Int }',
+      'fn show(self: Plain) -> String: "plain"',
+      '',
+    ].join('\n');
+    const { program, named } = navigable({ main });
+    expect(renamed(program, named('main', 'Shows'), 'Displays')).toEqual({
+      main: main.replaceAll('Shows', 'Displays'),
+    });
+    expect(renamed(program, named('main', 'Priced', 1), 'Costed')).toEqual({
+      main: main.replaceAll('Priced', 'Costed'),
+    });
   });
 });
