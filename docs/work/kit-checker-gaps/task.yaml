@@ -1,3 +1,13 @@
 phases:
-  - id: p1
-    title: Four checker fixes
+  - id: p1a
+    title: Escape words
+    worktree: own
+  - id: p1b
+    title: Compile-time constants
+    worktree: own
+  - id: p1c
+    title: Inference and named overloads
+    worktree: own
+  - id: p1d
+    title: Any types and signature cycles
+    worktree: own
