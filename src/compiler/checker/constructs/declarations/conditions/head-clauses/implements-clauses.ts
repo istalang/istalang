@@ -5,11 +5,11 @@
  * fails. It runs once per clause, and nothing else reads the clause, so a type meets its traits
  * with or without one.
  *
- * - The syntax only cuts the clause into operands with spans: its parts (`partsOf`), and a bare or
- *   `extends` part's `&` operands, so each trait reports at its own name. What an operand may be is
- *   judged once, on its meaning (`refusalOf`): several alternatives (5955), a relation to a type
- *   (5956) or a shape on a type whose fields `.` doesn't read (5957) are the clause's own errors,
- *   and judge nothing. An `or` between parts, which no single operand holds, is the clause's (5955).
+ * - The syntax only cuts the clause into operands with spans (operands.ts), so each
+ *   trait reports at its own name. What an operand may be is judged once, on its meaning
+ *   (`refusalOf`): several alternatives (5955), a relation to a type (5956) or a shape on a type
+ *   whose fields `.` doesn't read (5957) are the clause's own errors, and judge nothing. An `or`
+ *   between parts, which no single operand holds, is the clause's (5955).
  * - Reading the clause returns what to report and what to judge (`clauseParts`); only
  *   `checkImplementsClause` reports.
  * - Each trait is judged apart; the shapes together, as one bound's shapes meet into one, at the one
@@ -17,31 +17,26 @@
  * - A part whose resolution reported a mistake reads as within the error type, and judges nothing.
  */
 
-import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { AssociatingDeclaration } from '../../../../syntax/declarations/associated-types.ts';
-import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-import {
-  type ConditionNode,
-  type ConditionPartNode,
-  partsOf,
-} from '../../../../syntax/types/conditions.ts';
-import type { TypeNode } from '../../../../syntax/types/index.ts';
-import { unparenthesizedType } from '../../../../syntax/types/readings.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
-import type { CheckerDiagnostic } from '../../../contexts/diagnostic-about.ts';
-import { useSite } from '../../../contexts/use-site.ts';
-import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { conditionWitnesses } from '../../../resolution/conformance/parameter-bounds.ts';
-import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
-import { conditionOf } from '../../../types/conditions/condition/index.ts';
-import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
-import { typeText } from '../../../types/text/type-text.ts';
-import type { Condition, Conjunction } from '../../../types/type/conditions/conditions.ts';
-import { ownInstanceOf } from '../../../types/type/index.ts';
-import { boundNominalEntityOf } from '../../../types/written/names/named-types.ts';
-import { operandCondition } from './reading.ts';
-import { type Reading, readingIn } from './site-reading.ts';
+import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
+import type { ModuleId } from '../../../../../program/module-ids.ts';
+import type { AssociatingDeclaration } from '../../../../../syntax/declarations/associated-types.ts';
+import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
+import { type ConditionNode, partsOf } from '../../../../../syntax/types/conditions.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
+import type { CheckerDiagnostic } from '../../../../contexts/diagnostic-about.ts';
+import { useSite } from '../../../../contexts/use-site.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { conditionWitnesses } from '../../../../resolution/conformance/parameter-bounds.ts';
+import { rootGoalsAt } from '../../../../resolution/conformance/witnesses/root-goals.ts';
+import { conditionOf } from '../../../../types/conditions/condition/index.ts';
+import { distributedOf } from '../../../../types/conditions/reading/distributed.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
+import type { Condition, Conjunction } from '../../../../types/type/conditions/conditions.ts';
+import { ownInstanceOf } from '../../../../types/type/index.ts';
+import { boundNominalEntityOf } from '../../../../types/written/names/named-types.ts';
+import { operandCondition } from '../reading.ts';
+import { type Reading, readingIn } from '../site-reading.ts';
+import { joinsAlternatives, operandsOf } from './operands.ts';
 
 /** Checks `declaration`'s `implements` clause, if it has one (the banner). */
 export function checkImplementsClause(
@@ -100,7 +95,10 @@ function clauseParts(
 ): readonly ClausePart[] {
   if (joinsAlternatives(clause)) {
     return [
-      { kind: 'refused', diagnostic: checkerDiagnostics.implementsAlternatives(clause.span) },
+      {
+        kind: 'refused',
+        diagnostic: checkerDiagnostics.clauseAlternatives(clause.span, 'implements'),
+      },
     ];
   }
   return partsOf(clause).flatMap((part) =>
@@ -119,35 +117,6 @@ function clauseParts(
   );
 }
 
-/** Whether `condition`, or a group in it, joins alternatives with `or`. */
-function joinsAlternatives(condition: ConditionNode): boolean {
-  return (
-    condition.alternatives.length > 1 ||
-    condition.alternatives
-      .flat()
-      .some((term) => term.kind === 'ConditionGroup' && joinsAlternatives(term.condition))
-  );
-}
-
-/**
- * The operands `part` asks of, each where it is written: a bare or `extends` part's `&` operands,
- * parentheses dropped, each a trait or a shape of its own; another relation's whole part.
- */
-function operandsOf(
-  part: ConditionPartNode,
-): readonly { readonly operand: TypeNode; readonly at: AnchoredSpan }[] {
-  if (part.relation !== undefined && part.relation !== 'extends') {
-    return [{ operand: part.operand, at: part.span }];
-  }
-  return meetOperandsOf(part.operand).map((operand) => ({ operand, at: operand.span }));
-}
-
-/** `node`'s operands through its `&`, parentheses dropped. */
-function meetOperandsOf(node: TypeNode): readonly TypeNode[] {
-  const inner = unparenthesizedType(node);
-  return inner.kind === 'MeetType' ? inner.parts.flatMap(meetOperandsOf) : [inner];
-}
-
 /** The clause's own error a part's one alternative, or several, makes; none where it may be judged. */
 function refusalOf(
   declaration: AssociatingDeclaration,
@@ -156,7 +125,7 @@ function refusalOf(
   at: AnchoredSpan,
 ): CheckerDiagnostic | undefined {
   if (several) {
-    return checkerDiagnostics.implementsAlternatives(at);
+    return checkerDiagnostics.clauseAlternatives(at, 'implements');
   }
   const asked = conjunction.within ?? conjunction.exactly ?? conjunction.memberOf;
   if (asked !== undefined) {

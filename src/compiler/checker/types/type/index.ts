@@ -57,6 +57,7 @@ import type {
   AliasDeclaration,
   EnumDeclaration,
   ShapeDeclaration,
+  TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
 import type { FieldHeader } from '../../../syntax/expressions/collections.ts';
@@ -106,6 +107,11 @@ export interface TraitBoundOf<Argument> {
 export interface TraitBound extends TraitBoundOf<Type> {
   /** A converted trait's: where the field it reads was declared, for tools only (`FieldSource`). */
   readonly declared?: FieldSource | undefined;
+  /**
+   * A trait a written one extends (§8.2): that written trait, which names it in print and in a
+   * report, so `Ordered` prints as written; never part of what the bound means or its key.
+   */
+  readonly through?: TraitDeclaration | undefined;
 }
 
 /** `any(A & B)`: a value of any type meeting every trait bound, a set (§8.3). */

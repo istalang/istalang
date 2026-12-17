@@ -59,6 +59,7 @@ import {
 import { writtenInOf } from '../../../types/written/names/written-in.ts';
 import { type ResolvedParts, refuseDividedOneTypes } from './checks/divided-parts.ts';
 import { isUninhabited } from './checks/emptiness.ts';
+import { withExtendedTraits } from './head-clauses/extended-traits.ts';
 import { nestedConditionsIn } from './nested-ownership.ts';
 import { namedShape } from './shapes/named-shapes.ts';
 import { structShapeOf } from './shapes/struct-shapes.ts';
@@ -354,7 +355,9 @@ function traitBound(
     selfOf: reading.selfOf,
     argumentType: resolve,
   });
-  return bound === undefined ? mistaken : [{ traits: [bound] }];
+  return bound === undefined
+    ? mistaken
+    : [{ traits: withExtendedTraits(checker, bound, reading.selfOf) }];
 }
 
 /** The shape `source` names: braces' own, or a shape declaration's (`namedShape`). */

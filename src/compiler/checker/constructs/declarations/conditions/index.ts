@@ -1,9 +1,10 @@
 /**
- * The program's conditions (proposal 22), one store for every site that writes one: a binder's
- * (a type parameter's, an associated type's, an `infer` variable's), a `shape` declaration's and a
- * nested position's, each resolved from syntax once (resolve.ts), as `Condition`s in normal form.
- * A case pattern's (bodies/) and an `any(…)` operand's (any-types.ts) resolve through the same
- * readers, held where their sites are.
+ * The program's conditions (proposal 22), one store for every site that writes one: a binder's (a
+ * type parameter's, an associated type's, an `infer` variable's), a `shape` declaration's and a
+ * nested position's, each resolved from syntax once (resolve.ts), as `Condition`s in normal form;
+ * and what each trait extends (head-clauses/extends-clauses.ts), which every condition naming it
+ * joins in. A case pattern's (bodies/) and an `any(…)` operand's (any-types.ts) resolve through the
+ * same readers, held where their sites are.
  *
  * A binder's condition is kept as written to each stage (`#written`: what its spelling says, and
  * its bounds, what set questions read before a whole condition can be built), and whole with the
@@ -14,10 +15,14 @@
  * reader of an open bound would follow without end.
  */
 
+import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
-import type { ShapeDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type {
+  ShapeDeclaration,
+  TraitDeclaration,
+} from '../../../../syntax/declarations/type-declarations.ts';
 import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
@@ -31,18 +36,18 @@ import {
 import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
 import { relationBoundOf } from '../../../types/conditions/reading/guarantees.ts';
 import { openTypeBoundOf } from '../../../types/conditions/reading/open-bounds.ts';
+import { sameTraitBound } from '../../../types/identity/identity.ts';
 import { type KindBounding, withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
 import type {
   Condition,
   ConditionStage,
   Shape,
 } from '../../../types/type/conditions/conditions.ts';
-import type { NestedCondition, Type } from '../../../types/type/index.ts';
+import type { NestedCondition, TraitBound, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
-import { resolveShape } from './reading.ts';
+import { resolveDeclaredShape, resolveExtendedTraits } from './head-clauses/extends-clauses.ts';
 import { resolveBinderCondition, resolveNestedCondition } from './resolve.ts';
-import { readingIn } from './site-reading.ts';
 
 export class Conditions {
   readonly #checker: CheckerContext;
@@ -58,6 +63,8 @@ export class Conditions {
   readonly #conditions: EntryTable<CheckerNote, TypeBinder, Condition>;
   /** Each shape declaration's, by `resolveDeclaredShape`. */
   readonly #shapes: EntryTable<CheckerNote, ShapeDeclaration, Shape>;
+  /** What each trait declaration extends, by `resolveExtendedTraits`. */
+  readonly #extendedTraits: EntryTable<CheckerNote, TraitDeclaration, readonly TraitBound[]>;
   /** Each condition written at a nested position, whole and to its bounds' stage. */
   readonly #nested: Readonly<
     Record<ConditionStage, EntryTable<CheckerNote, NestedCondition, Condition>>
@@ -101,8 +108,7 @@ export class Conditions {
     });
     this.#shapes = checker.entries.table({
       name: 'declared shapes',
-      compute: (declaration: ShapeDeclaration) =>
-        resolveShape(readingIn(checker, checker.moduleOf(declaration)), declaration.fields),
+      compute: (declaration: ShapeDeclaration) => resolveDeclaredShape(checker, declaration),
       equal: (first, second) => shapeKey(first, spelledSorted) === shapeKey(second, spelledSorted),
       cyclic: {
         standIn: () => shapeOf([], undefined, checker.typeRules),
@@ -115,6 +121,7 @@ export class Conditions {
         },
       },
     });
+    this.#extendedTraits = extendedTraitsTable(checker);
     const nestedTable = (stage: ConditionStage) =>
       checker.entries.table({
         name: `nested conditions to ${stage}`,
@@ -142,6 +149,10 @@ export class Conditions {
 
   declaredShapeOf(declaration: ShapeDeclaration): Shape {
     return this.#shapes.get(declaration);
+  }
+
+  extendedTraitsOf(declaration: TraitDeclaration): readonly TraitBound[] {
+    return this.#extendedTraits.get(declaration);
   }
 
   nestedConditionOf(key: NestedCondition, stage: ConditionStage = 'whole'): Condition {
@@ -226,4 +237,28 @@ function dependOnOpenBounds(condition: Condition, rules: TypeRules): void {
       read(bound);
     }
   }
+}
+
+/**
+ * What each trait declaration extends (`resolveExtendedTraits`); a member of a cycle reported at
+ * its clause, extending none of the others.
+ */
+function extendedTraitsTable(
+  checker: CheckerContext,
+): EntryTable<CheckerNote, TraitDeclaration, readonly TraitBound[]> {
+  return checker.entries.table({
+    name: 'extended traits',
+    compute: (declaration: TraitDeclaration) => resolveExtendedTraits(checker, declaration),
+    equal: sameItems(sameTraitBound),
+    cyclic: {
+      standIn: () => [],
+      reportMember: (declaration) => {
+        const { extends: clause, name } = declaration;
+        checker.report(
+          checker.moduleOf(declaration),
+          checkerDiagnostics.extendsCycle((clause ?? name).span, name.text),
+        );
+      },
+    },
+  });
 }

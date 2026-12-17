@@ -183,13 +183,22 @@ function parseAssociatedHead(parser: Parser) {
  */
 export function parseTrait(parser: Parser): TraitDeclaration {
   const { start, name, typeParameters } = parseTypeHead(parser);
+  const extended = parseHeadClause(parser, 'extends');
   const rules = { ...traitMemberRules, headsSegments: parser.segments.isHeaderItem(start) };
   const { value: members, doc, segmentsStart } = parseMembers(parser, rules, start);
   const span =
     segmentsStart === undefined
       ? parser.spanFrom(start)
       : parser.anchor({ start, end: segmentsStart });
-  return { kind: 'TraitDeclaration', span, name, typeParameters, members, ...documentedBy(doc) };
+  return {
+    kind: 'TraitDeclaration',
+    span,
+    name,
+    typeParameters,
+    extends: extended,
+    members,
+    ...documentedBy(doc),
+  };
 }
 
 /**
@@ -198,6 +207,7 @@ export function parseTrait(parser: Parser): TraitDeclaration {
  */
 export function parseShape(parser: Parser): ShapeDeclaration {
   const { start, name, typeParameters } = parseTypeHead(parser);
+  const extended = parseHeadClause(parser, 'extends');
   const fieldsStart = parser.cursor.token.span.start;
   const { value: entries, doc } = parseMembers(parser, fieldRules, start);
   const fields: FieldsNode = {
@@ -207,7 +217,15 @@ export function parseShape(parser: Parser): ShapeDeclaration {
     entries,
   };
   const span = parser.spanFrom(start);
-  return { kind: 'ShapeDeclaration', span, name, typeParameters, fields, ...documentedBy(doc) };
+  return {
+    kind: 'ShapeDeclaration',
+    span,
+    name,
+    typeParameters,
+    extends: extended,
+    fields,
+    ...documentedBy(doc),
+  };
 }
 
 /** `type Name<T> = Type` or `= match …`, starting at `type`, which is a keyword only here (§2.2). */
@@ -237,15 +255,21 @@ function parseTypeName(parser: Parser) {
  * condition is, so a `{` after `implements`, `&` or `and` opens an inline shape, never the body.
  */
 export function parseNominalName(parser: Parser): NominalName {
-  return { ...parseTypeName(parser), implements: parseImplements(parser) };
+  return { ...parseTypeName(parser), implements: parseHeadClause(parser, 'implements') };
 }
 
 /** What a struct's or an enum's head declares before its members. */
 type NominalName = Pick<EnumDeclaration, 'name' | 'typeParameters' | 'implements'>;
 
-/** `implements C` where it continues the head; undefined where it doesn't follow. */
-function parseImplements(parser: Parser): ConditionNode | undefined {
-  if (!(parser.atWord('implements') && continues(parser))) {
+/**
+ * A head's clause, `implements C` on a struct's or an enum's, `extends C` on a trait's or a shape's,
+ * where it continues the head; undefined where it doesn't follow.
+ */
+function parseHeadClause(
+  parser: Parser,
+  word: 'implements' | 'extends',
+): ConditionNode | undefined {
+  if (!(parser.atWord(word) && continues(parser))) {
     return undefined;
   }
   parser.cursor.advance();

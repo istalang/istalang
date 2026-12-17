@@ -1,0 +1,52 @@
+# A trait's `extends` (§8.2) adds what the traits it names require to its own, as `&` joins them:
+# `T: Ordered` is `T: Ordered & Comparable & Stringable`, so it implies each part, and a type meets
+# `Ordered` where it meets every part and `Ordered`'s own requirements.
+
+trait Ordered extends Comparable & Stringable:
+  fn rank(self: Self) -> Int
+
+fn least<U: Comparable>(items: Array<U>) -> U: items[0]
+
+fn top<T: Ordered>(items: Array<T>) -> T: least(items)
+
+fn shown<T: Ordered>(item: T) -> String: item.toString()
+
+struct Version implements Ordered:
+  major: Int
+
+fn op_compare(left: Version, right: Version) -> Int: left.major - right.major
+fn toString(self: Version) -> String: "${self.major}"
+fn rank(self: Version) -> Int: self.major
+
+fn first() -> Version: top([Version { major: 2 }])
+
+# A type missing a part's requirement is reported in that part's own wording.
+struct Unshown implements Ordered { n: Int }
+#~^ 5101 `Ordered`
+fn op_compare(left: Unshown, right: Unshown) -> Int: left.n - right.n
+fn rank(self: Unshown) -> Int: self.n
+
+# Type arguments name the trait's own parameters.
+trait Into<T>:
+  fn into(self: Self) -> T
+
+trait Named<T> extends Into<T>:
+  fn name(self: Self) -> String
+
+fn converted<T: Named<String>>(item: T) -> String: item.into()
+
+# A cycle, directly or through other traits.
+trait Loop extends Loop
+#~^ 5959 `Loop`
+
+trait Ping extends Pong
+#~^ 5959 `Pong`
+trait Pong extends Ping
+#~^ 5959 `Ping`
+
+# Only traits, joined by `&`.
+shape Priced { price: Float }
+trait Costed extends Priced
+#~^ 5960 `Priced`
+trait Either extends Comparable | Stringable
+#~^ 5955 `Comparable | Stringable`

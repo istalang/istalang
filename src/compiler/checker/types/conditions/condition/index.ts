@@ -155,7 +155,7 @@ export function conditionTypesMapped(
       within: type(conjunction.within),
       exactly: type(conjunction.exactly),
       traits: conjunction.traits.map((bound) => ({
-        trait: bound.trait,
+        ...bound,
         arguments: bound.arguments.map(map),
       })),
       shape:

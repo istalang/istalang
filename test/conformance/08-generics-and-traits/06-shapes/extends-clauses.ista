@@ -1,0 +1,38 @@
+# A shape's `extends` (§8.6) adds the entries of the shapes it names to its own, as `&` joins them:
+# a struct meets it where it stores every field each asks, and an extended shape's `[_]` asks every
+# field none of the entries names, the extending shape's own included.
+
+import Encodable from '/std/json'
+
+shape Priced { price: Float, [_]: Encodable }
+shape Named { name: String }
+shape LineItem extends Priced & Named { qty: Int }
+
+struct Item { price: Float, name: String, qty: Int }
+struct Unnamed { price: Float, qty: Int }
+
+fn doubled<T: LineItem>(item: T) -> Float: item.price * 2.0
+fn label<T: LineItem>(item: T) -> String: item.name
+fn priced<T: Priced>(item: T) -> Float: item.price
+fn passed<T: LineItem>(item: T) -> Float: priced(item)
+
+fn met() -> Float: doubled(Item { price: 1.0, name: "pen", qty: 2 })
+
+fn unmet() -> Float: doubled(Unnamed { price: 1.0, qty: 2 })
+#~^ 5134 `doubled(Unnamed { price: 1.0, qty: 2 })`
+
+# An entry no struct can store beside an extended `[_]`, reported at the `extends`.
+shape Held extends Priced { qty: Slot<Int> }
+#~^ 5834 `Priced`
+
+# A cycle, directly or through other shapes.
+shape Itself extends Itself
+#~^ 5839 `Itself`
+
+# Only declared shapes, joined by `&`.
+shape OfTrait extends Stringable
+#~^ 5960 `Stringable`
+shape Braced extends { x: Int }
+#~^ 5960 `{ x: Int }`
+shape EitherOne extends Priced | Named { qty: Int }
+#~^ 5955 `Priced | Named`

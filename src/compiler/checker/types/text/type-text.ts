@@ -128,13 +128,15 @@ export function writtenAndNamedText(type: Type): string {
 }
 
 /**
- * An `any` type as written (§8.3). One naming a trait twice, the meet of two of its instantiations
+ * An `any` type as written (§8.3), the traits its traits extend left to them (`through`). One
+ * naming a trait twice, the meet of two of its instantiations
  * neither holding the other (proposal 21, Rule 6), can be written only as that meet.
  */
 function anyText(printing: Printing, type: AnyType): string {
+  const written = type.traitBounds.filter((each) => each.through === undefined);
   return printsAsMeet(type)
-    ? type.traitBounds.map((each) => `any(${traitBoundTextIn(printing, each)})`).join(' & ')
-    : `any(${traitBoundsText(printing, type.traitBounds)})`;
+    ? written.map((each) => `any(${traitBoundTextIn(printing, each)})`).join(' & ')
+    : `any(${traitBoundsText(printing, written)})`;
 }
 
 /**

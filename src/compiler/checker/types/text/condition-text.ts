@@ -84,7 +84,7 @@ function conjunctionParts(conjunction: Conjunction, spelling: ConditionSpelling)
   const { memberOf, within, exactly, traits, shape } = conjunction;
   const asked = [
     ...traits
-      .filter((trait) => !spelling.hidden(trait))
+      .filter((trait) => trait.through === undefined && !spelling.hidden(trait))
       .map((trait) => traitBoundText({ ...trait, arguments: spelling.writtenArguments(trait) })),
     ...(shape === undefined ? [] : [shapeText(shape, spelling)]),
   ];

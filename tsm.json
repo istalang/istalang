@@ -108,7 +108,7 @@
       "src/compiler/syntax/expressions/operators/precedence.ts",
       // Struct declaration nodes.
       "src/compiler/syntax/declarations/structs.ts",
-      // Enum, trait and alias declaration nodes.
+      // Enum, trait and alias declaration nodes, and the head clauses of type declarations.
       "src/compiler/syntax/declarations/type-declarations.ts",
       // Condition and fields nodes, with the peeks a phase reads of a binder's condition without
       // resolving it: a binder's own resolution asks them, so reading the resolved condition there
@@ -608,6 +608,9 @@
       // One rule (§5.2, §5.3): fields read as one function's parameters, beside the written rows
       // they come from, all of them, a struct's one or a variant's by name.
       "src/compiler/syntax/declarations/field-defaults.ts=11",
+      // The declaration nodes beside a struct's, and the head clause each kind holds its own way,
+      // which one reader reads with the word starting it.
+      "src/compiler/syntax/declarations/type-declarations.ts=12",
       // The named primitives: a constant per name, its constructor and predicate.
       "src/compiler/checker/types/type/primitives.ts=11",
       // One interned Kleene vocabulary: values and combinators change together.

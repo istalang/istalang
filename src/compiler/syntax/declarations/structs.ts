@@ -9,7 +9,8 @@ import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { AssociatedType } from './associated-types.ts';
 import type { TypeParameters } from './binders.ts';
 import type { DeclaredField } from './fields.ts';
-import type { Declaration, DeclarationPart, Documented, Implementing } from './index.ts';
+import type { Declaration, DeclarationPart, Documented } from './index.ts';
+import type { Implementing } from './type-declarations.ts';
 
 /**
  * What a struct's declaration holds, shared or not: its name, type parameters, fields (§5.2),

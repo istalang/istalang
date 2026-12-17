@@ -89,6 +89,7 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
   | --- | --- | --- |
   | a type parameter, an associated type, a shape entry | a requirement: an argument not meeting it is a compile error | on a type parameter (§8.1) |
   | a type's `implements` clause | an assertion: the type, at its own type parameters, not meeting it is a compile error (§8.2) | no |
+  | a trait's or a shape's `extends` clause | its parts: the declaration asks what they ask beside its own, as `&` joins them (§8.2, §8.6) | no |
   | `infer`, a pattern position | a test: the case doesn't match | no |
   | a mapped-type key, a type field loop's key | no condition beyond its `in` | no |
   | a pack (`...A`) | not allowed | no |

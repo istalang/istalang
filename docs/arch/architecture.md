@@ -286,7 +286,9 @@ src/
         declarations/                                            the handler table and a module's check at its root, then constants/ (constants and context
                                                                  constants), conditions/ (the one resolver and store of every written condition: a binder's, a
                                                                  case pattern's, a shape declaration's, a nested position's and an `any` operand's (any-types.ts), with what a
-                                                                 match's `infer` variable carries; checks/ what is refused or warned of a condition as written,
+                                                                 match's `infer` variable carries; a head's clause, a type's `implements` and a trait's or a shape's
+                                                                 `extends`, whose parts a written trait or a declared shape joins in where it is resolved, so
+                                                                 every reader of a condition sees them; checks/ what is refused or warned of a condition as written,
                                                                  shapes/ a struct type read as a shape and a shape's traits), type-parameters/ (stated type
                                                                  parameters, defaults, traits for `any`, variance markers), noted-checks/ (what a use notes for its module, run per site once it is checked: the arguments
                                                                  given for conditions, a reduction's requirements and the witnesses a module passes over), functions/ (signatures, parameters, statics, overload clashes,

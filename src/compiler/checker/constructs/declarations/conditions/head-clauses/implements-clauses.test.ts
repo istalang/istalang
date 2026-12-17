@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codesOf, diagnosedMain } from '../../../check.test-kit.ts';
+import { codesOf, diagnosedMain } from '../../../../check.test-kit.ts';
 
 /** The code and message of each diagnostic `main` reports. */
 function reportsOf(main: readonly string[]): readonly (readonly [number, string])[] {
