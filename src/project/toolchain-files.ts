@@ -1,14 +1,35 @@
 /**
  * The toolchain's own files, under its root: two levels up from this module, in `src` and in
- * `dist` alike. There stands its npm manifest (toolchain-version.ts).
+ * `dist` alike. There stand its npm manifest (toolchain-version.ts) and, in a checkout of the
+ * toolchain, the sources of its std modules (`src/stdlib/<name>/<name>.ista`, as
+ * stdlib/std-sources.ts imports them), which a project naming one loads as that std module rather
+ * than as a file of its own (project.ts): its externs are natives, and the prelude it may be is
+ * no second prelude.
+ *
+ * A std source is told by its place in the running toolchain's checkout, never by its text, which
+ * a std developer edits: another checkout's `src/stdlib` is not this toolchain's std.
  */
 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { sourceExtension } from '../foundation/language/names/source-files.ts';
+import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
 
 const toolchainRoot = fileURLToPath(new URL('../../', import.meta.url));
 
 /** The path of the toolchain's file at `path`, relative to its root. */
 export function toolchainFile(path: string): string {
   return join(toolchainRoot, path);
+}
+
+const stdModulesBySource: ReadonlyMap<string, StdModuleName> = new Map(
+  (Object.keys(stdModuleSources) as StdModuleName[]).map((name) => [
+    toolchainFile(join('src', 'stdlib', name, `${name}${sourceExtension}`)),
+    name,
+  ]),
+);
+
+/** The std module whose source is the file at the absolute path `file`; none for any other file. */
+export function stdModuleSourcedAt(file: string): StdModuleName | undefined {
+  return stdModulesBySource.get(file);
 }

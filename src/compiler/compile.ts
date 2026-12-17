@@ -61,8 +61,9 @@ const diagnosedModules = new WeakMap<Program, Map<ModuleId, ModuleDiagnostics>>(
 
 /**
  * Every module's diagnostics from every phase, in load order. A module the toolchain ships is
- * checked once, by its own tests (stdlib/std-modules.test.ts), rather than by every compile: what
- * a program uses of it is still checked, lazily, when lowering reads it.
+ * checked whole once, by its own tests (stdlib/std-modules.test.ts), rather than by every compile:
+ * a compile reports in it what checking the program's own modules reached, the bodies they use,
+ * unless the program names it as a root, as `ista check` on a std source does (project/).
  */
 export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnostics> {
   return memo(
@@ -84,13 +85,21 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
         ...literalDiagnostics(tree, program.stdLiterals),
         ...diagnostics,
         ...bindProgram(program).diagnosticsOf(id),
-        ...(isStd ? [] : checkProgram(program).diagnosticsOf(id)),
+        ...checkedDiagnosticsOf(program, id, isStd),
         ...program.constantChecks.flatMap((check) =>
           check.module === id ? check.check(constantReadingOf(program, id, check.constant)) : [],
         ),
       ].sort(compareDiagnostics),
     };
   });
+}
+
+/** The checker's diagnostics of module `id`: a std module not named as a root, as far as reached. */
+function checkedDiagnosticsOf(program: Program, id: ModuleId, isStd: boolean) {
+  const checker = checkProgram(program);
+  return isStd && !program.roots.includes(id)
+    ? checker.diagnosticsReachedIn(id)
+    : checker.diagnosticsOf(id);
 }
 
 /**

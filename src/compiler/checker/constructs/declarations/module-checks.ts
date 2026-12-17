@@ -14,6 +14,10 @@
  * transitively, so they never depend on what was asked before; ties at one position are sorted by
  * code and message for the same reason. They leave the checker through an entry of their own,
  * which reads the hints worded for them (rules/annotations/hints/) once the check is done.
+ *
+ * That entry keeps, beside the module's own, the diagnostics its check reached in std modules: a
+ * compile checks no std module whole (compiler/compile.ts `diagnose`), so a mistake in a std body
+ * shows where a program's own check reads it, which a lowering of that body would otherwise meet.
  */
 
 import {
@@ -22,7 +26,9 @@ import {
 } from '../../../../foundation/diagnostics/diagnostic.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
+import { isStdModuleId, type ModuleId } from '../../../program/module-ids.ts';
+import { programModule } from '../../../program/modules.ts';
+import type { Program } from '../../../program/program.ts';
 import type { Declaration } from '../../../syntax/declarations/index.ts';
 import {
   type AnchoredSpan,
@@ -53,7 +59,11 @@ export interface ModuleRules {
   readonly copies: Pick<Copies, 'check'>;
 }
 
+/** The diagnostics a module's check accounts for, by the module they stand in (the banner). */
+type ReachedDiagnostics = ReadonlyMap<ModuleId, readonly Diagnostic<AnchoredSpan, ModuleId>[]>;
+
 export class ModuleChecks {
+  readonly #program: Program;
   readonly #modules: EntryTable<CheckerNote, ModuleId, void>;
   readonly #items: EntryTable<CheckerNote, Declaration, void, ModuleId>;
   readonly #clashes: EntryTable<CheckerNote, ModuleId, void>;
@@ -64,13 +74,10 @@ export class ModuleChecks {
   readonly #words: EntryTable<CheckerNote, ModuleId, void>;
   readonly #mockFits: EntryTable<CheckerNote, ModuleId, void>;
   readonly #copies: EntryTable<CheckerNote, ModuleId, void>;
-  readonly #diagnostics: EntryTable<
-    CheckerNote,
-    ModuleId,
-    readonly Diagnostic<AnchoredSpan, ModuleId>[]
-  >;
+  readonly #diagnostics: EntryTable<CheckerNote, ModuleId, ReachedDiagnostics>;
 
-  constructor(checker: CheckerContext, rules: ModuleRules) {
+  constructor(checker: CheckerContext & { readonly program: Program }, rules: ModuleRules) {
+    this.#program = checker.program;
     this.#modules = checker.entries.table({
       name: 'module checks',
       compute: (module) => {
@@ -131,27 +138,61 @@ export class ModuleChecks {
       name: 'module diagnostics',
       compute: (module) => {
         this.#modules.get(module);
-        return hints.diagnosticsIn(module, checker.entries.notesReached());
+        return accountedDiagnostics(module, checker, hints);
       },
     });
   }
 
   /**
-   * Every diagnostic of `module`, once it is checked whole, at text positions in the trees
-   * `treeOf` gives, its own and those of the modules its related locations stand in: entries keep
-   * anchored spans (syntax/tree/positions.ts), and they leave the checker here.
+   * Every diagnostic of `module`, once it is checked whole, at text positions in its tree and in
+   * those of the modules its related locations stand in: entries keep anchored spans
+   * (syntax/tree/positions.ts), and they leave the checker here.
    */
-  diagnosticsOf(
+  diagnosticsOf(module: ModuleId): readonly Diagnostic<Span, ModuleId>[] {
+    return this.#atTextPositions(module, this.#diagnostics.get(module).get(module) ?? []);
+  }
+
+  /**
+   * The diagnostics in the std module `std` that checking the program's own modules whole reached,
+   * at text positions as `diagnosticsOf` gives them.
+   */
+  diagnosticsReachedIn(std: ModuleId): readonly Diagnostic<Span, ModuleId>[] {
+    const own = [...this.#program.modules.values()].filter(({ isStd }) => !isStd);
+    return this.#atTextPositions(
+      std,
+      own.flatMap(({ id }) => this.#diagnostics.get(id).get(std) ?? []),
+    );
+  }
+
+  #atTextPositions(
     module: ModuleId,
-    treeOf: (module: ModuleId) => SegmentBases,
+    diagnostics: readonly Diagnostic<AnchoredSpan, ModuleId>[],
   ): readonly Diagnostic<Span, ModuleId>[] {
-    return diagnosticsIn(module, treeOf, this.#diagnostics.get(module));
+    return diagnosticsIn(module, (id) => programModule(this.#program, id).tree, diagnostics);
   }
 
   /** Checks the top-level item `item` of `module` whole, once. */
   checkItem(module: ModuleId, item: Declaration): void {
     this.#items.get(item, module);
   }
+}
+
+/**
+ * The diagnostics `module`'s check accounts for, among the notes it reached (the banner): its own,
+ * and those in std modules.
+ */
+function accountedDiagnostics(
+  module: ModuleId,
+  checker: CheckerContext,
+  hints: Hints,
+): ReachedDiagnostics {
+  const accounted = Map.groupBy(
+    checker.entries
+      .notesReached()
+      .filter((note) => note.module === module || isStdModuleId(note.module)),
+    (note) => note.module,
+  );
+  return new Map([...accounted].map(([at, notes]) => [at, hints.diagnosticsIn(at, notes)]));
 }
 
 /**

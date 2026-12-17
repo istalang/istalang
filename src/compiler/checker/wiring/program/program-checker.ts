@@ -27,7 +27,6 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { bindProgram } from '../../../binder/bind.ts';
 import type { Bindings } from '../../../binder/bindings.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import { programModule } from '../../../program/modules.ts';
 import type { Program } from '../../../program/program.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -247,6 +246,8 @@ export class ProgramChecker implements CheckerContext {
   }
 
   readonly reachesDisposable = (type: Type): boolean => this.lifetimes.reachesDisposable(type);
+  readonly diagnosticsOf = (module: ModuleId) => this.#moduleChecks.diagnosticsOf(module);
+  readonly diagnosticsReachedIn = (std: ModuleId) => this.#moduleChecks.diagnosticsReachedIn(std);
 
   /** Checks a function's body, which must produce `declaredResult` if given. */
   #checkBody(
@@ -416,10 +417,6 @@ export class ProgramChecker implements CheckerContext {
 
   overloadsOf(declaration: FunctionDeclaration): readonly FunctionDeclaration[] {
     return this.#overloads.overloadsOf(this.moduleOf(declaration), declaration);
-  }
-
-  diagnosticsOf(module: ModuleId) {
-    return this.#moduleChecks.diagnosticsOf(module, (id) => programModule(this.program, id).tree);
   }
 
   checkItem(module: ModuleId, item: Declaration): void {

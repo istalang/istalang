@@ -100,6 +100,11 @@ export interface Checker {
   readonly typeKeys: TypeKeys;
   /** Every diagnostic of checking `module`, which checks all of its declarations. */
   readonly diagnosticsOf: (module: ModuleId) => readonly Diagnostic<Span, ModuleId>[];
+  /**
+   * The diagnostics in the std module `module` that checking the program's own modules reached: a
+   * std body the program uses, checked no further than that use.
+   */
+  readonly diagnosticsReachedIn: (module: ModuleId) => readonly Diagnostic<Span, ModuleId>[];
   /** The module declaring `declaration`: whose item it is, or whose tree holds a local one. */
   readonly moduleOf: (declaration: Declaration | VariableDeclaration | TypeBinder) => ModuleId;
   /** Whether the toolchain ships `module` (§19.2); false for none. */
