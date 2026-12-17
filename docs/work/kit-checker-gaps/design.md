@@ -76,11 +76,11 @@ raises a cause that doesn't fit the rule below to the lead.
   and the known result; `takesCount` stays the arity step, with no second filter beside it. [D §side
   observation]
 - **I4 (dropped, human 2026-12-17).** Bare self-first functions stay nameable as values
-  (`ps.map(double)` works today; Rust, Kotlin and Swift allow it). The `take` clash is I5's.
+  (`ps.map(double)` works today; Rust, Kotlin and Swift allow it). The `take` clash resolves by I3: the prelude `take` gives a future.
 - **I5.** 5507 and 5100 say the expected parameter types are still open when they are, rather than
-  printing a type that isn't known yet (`reportUnchosen`, `closures.ts`). A named value that stays
-  ambiguous lists every candidate that fits, a prelude method included, and suggests a rename or a
-  lambda. No side attribution in
+  printing a type that isn't known yet (`reportUnchosen`, `closures.ts`); 5507 means no candidate
+  fits. A named value that stays ambiguous after I3 reports 5503 naming every candidate that fits
+  where it is declared, a prelude method included. No side attribution in
   `between`: which side refuses depends on bounding order. [D quality notes; attribution rejected in D]
 
 ## Any types (P1d, `checker/types`, `noted-checks`)
