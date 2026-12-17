@@ -47,8 +47,12 @@ tags: [debts, kit-checker-gaps]
   `settle-now.ts` re-applies because the system's `fixedOf` (`fixedByBounds`) won't read a fix
   mentioning a variable still open, as `headsOnly` makes. One fact, two holders: let the system's
   own reading answer a heads-only fix, and drop the returned copy.
-- [ ] (p2b review) The error type means both "a mistake reported here" and "abandoned by a failed
+- [x] (paid by p2b) (p2b review) The error type means both "a mistake reported here" and "abandoned by a failed
   call, nothing reported", so `reportUnmade` reconstructs which by scanning the system
   (`resolve/index.ts` `reachesError`, `erred`/`abandonedHere`). Give the two meanings their own
   representation (AGENTS.md "no punning") and delete the scan; until then `reachesError` belongs
   beside `reachedFrom`/`abandonedFrom` in `system-reading.ts`, not in call resolution.
+  Paid by the fallback: `reachesError` is a reading in `system-reading.ts`, and `reportUnmade` reads
+  it once, before it abandons its arguments, and dispatches on the choice it gets (`unexplained`).
+  Not split: an unmade call's error leaving an argument unbounded explains a later failure there as
+  a reported mistake does (cascade), and a call's own abandoning can't reach it, as it reads first.

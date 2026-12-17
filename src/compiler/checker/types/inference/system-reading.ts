@@ -10,7 +10,7 @@ import type { Fitting } from '../fitting/fit/index.ts';
 import { fitOf, matchConversion } from '../fitting/fit/index.ts';
 import type { TypedProducer } from '../fitting/producer.ts';
 import { substitute } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { mentionsError, openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { anonymousStructExpected, takesAnonymousStruct } from './anonymous-struct-expectations.ts';
@@ -29,6 +29,7 @@ import {
   noBounds,
   type Related,
   relativesOf,
+  usesIn,
   type VariableBounds,
 } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
@@ -98,6 +99,24 @@ export function* reachedFrom(
       }
     }
   }
+}
+
+/**
+ * Whether a value of `type` met the error type in the system `reading` reads: it mentions it, or a
+ * variable it reaches (`reachedFrom`) met it (`fallbackOf`), or is fixed as or bounded by a type
+ * mentioning it. Each is a failure its owner reports: a mistake where it arose, or a call that can't
+ * be made, which gave its arguments the error type (`CallSystem.abandon`) and reports once solved.
+ */
+export function reachesError(type: Type, reading: SystemReading): boolean {
+  const met = (variable: OpenKey) => {
+    const fixed = reading.fixedOf(variable);
+    return (
+      reading.fallbackOf(variable)?.kind === 'error' ||
+      (fixed !== undefined && mentionsError(fixed)) ||
+      usesIn(reading.boundsOf(variable)).some(({ bound }) => mentionsError(bound.type))
+    );
+  };
+  return mentionsError(type) || [...reachedFrom([type], reading)].some(met);
 }
 
 /**
