@@ -12,18 +12,22 @@
  * member's own settles it, as does the narrower of two unions, one holding the other (§6.3), and
  * two unions tie only where conformance would tie. A tie is reported at each union function of the
  * module tied, after the other: the later one, or the one beside a tied function of another module,
- * naming the other's union. The traits tried are every trait of the program, not those the module
- * sees: a function declared beside its types witnesses a trait its module never names, and
- * coherence asks one witness per type wherever the trait is met.
+ * naming the other's union. The traits tried are every trait of the program requiring a function
+ * of the declaration's name, not those the module sees: a function declared beside its types
+ * witnesses a trait its module never names, and coherence asks one witness per type wherever the
+ * trait is met. They are kept per name program-wide (`traitsRequiring`), so an edit elsewhere that
+ * leaves them alike checks no module's overlaps again.
  */
 
+import { sameItems } from '../../../../../foundation/structures/equality.ts';
+import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
   declaredFunctions,
   type FunctionDeclaration,
 } from '../../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import type { CheckerContext } from '../../../contexts/context.ts';
+import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
@@ -45,9 +49,32 @@ interface Overlap {
   readonly union: UnionType;
 }
 
+/** The overlapping union witnesses of each module, its traits by requirement name kept apart. */
+export class WitnessOverlaps {
+  readonly #checker: CheckerContext;
+  readonly #traitsRequiring: EntryTable<CheckerNote, string, readonly TraitDeclaration[]>;
+
+  constructor(checker: CheckerContext) {
+    this.#checker = checker;
+    this.#traitsRequiring = checker.entries.table({
+      name: 'traits requiring',
+      compute: (name: string) => traitsRequiring(checker, name),
+      equal: sameItems(),
+    });
+  }
+
+  /** Reports every function of `module` declared for a union whose witness overlaps another's. */
+  check(module: ModuleId): void {
+    checkWitnessOverlaps(this.#checker, module, (name) => this.#traitsRequiring.get(name));
+  }
+}
+
 /** Reports every function of `module` declared for a union whose witness overlaps another's. */
-export function checkWitnessOverlaps(checker: CheckerContext, module: ModuleId): void {
-  const traits = programTraits(checker);
+function checkWitnessOverlaps(
+  checker: CheckerContext,
+  module: ModuleId,
+  traitsNamed: (name: string) => readonly TraitDeclaration[],
+): void {
   const functions = declaredFunctions({ items: checker.inputs.itemsOf(module) });
   // Another module's function counts as before, so the tie is reported in this one.
   const before = (other: FunctionDeclaration, declaration: FunctionDeclaration) =>
@@ -57,7 +84,7 @@ export function checkWitnessOverlaps(checker: CheckerContext, module: ModuleId):
     const overlap =
       union === undefined
         ? undefined
-        : traits
+        : traitsNamed(declaration.name.text)
             .flatMap((trait) => union.members.map((member) => ({ trait, member })))
             .map(({ trait, member }) =>
               overlapBefore(checker, { declaration, before }, trait, member),
@@ -76,12 +103,17 @@ export function checkWitnessOverlaps(checker: CheckerContext, module: ModuleId):
   }
 }
 
-/** Every trait the program declares, in its modules' order. */
-function programTraits(checker: CheckerContext): readonly TraitDeclaration[] {
+/** Every trait the program declares requiring a function `name`, in its modules' order. */
+function traitsRequiring(checker: CheckerContext, name: string): readonly TraitDeclaration[] {
   const { inputs } = checker;
   return inputs
     .modules()
-    .flatMap((module) => inputs.itemsOf(module).filter((item) => item.kind === 'TraitDeclaration'));
+    .flatMap((module) => inputs.itemsOf(module))
+    .filter(
+      (item): item is TraitDeclaration =>
+        item.kind === 'TraitDeclaration' &&
+        requiredFunctionsOf(checker, item).some((required) => required.name.text === name),
+    );
 }
 
 /**
