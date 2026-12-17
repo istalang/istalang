@@ -5,4 +5,4 @@
 fn asAType(x: int): x
 #~^ 4020 `int`
 fn asAStaticOwner() -> Int: int.parse("1")!
-#~^ 4020 `int` #~^ 5411 `int.parse("1")!`
+#~^ 4020 `int`

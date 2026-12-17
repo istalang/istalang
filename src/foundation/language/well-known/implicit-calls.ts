@@ -60,8 +60,8 @@ export const partConversionFunctions = {
 /** The static function a conversion `T(x)` calls (§8.4). */
 export const conversionFunction = 'from';
 
-/** What `x!` calls on none (§10.4), and what a program calls to panic (§12). */
-export const panicFunction = 'panic';
+/** What `x!` calls (§10.4): an optional's value or a `Result`'s `Ok`, else a panic. */
+export const unwrapFunction = '_unwrap';
 
 /** The function `Disposable` requires (§8.4, §16). */
 export const disposeFunction = 'dispose';

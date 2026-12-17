@@ -4,12 +4,12 @@
 import * as decimal, Decimal from '/std/decimal'
 import * as json from '/std/json'
 import * as math, Rounding from '/std/math'
-import assert, assertEq, assertOk, expectPanic, group, Suite, Test, test from '/std/testing'
+import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
 
 struct Invoice { total: Decimal }
 
 # The number `text` writes; a test's own text is always one.
-fn d(text: String) -> Decimal: assertOk(Decimal.parse(text))
+fn d(text: String) -> Decimal: Decimal.parse(text)!
 
 fn parsed<T: Parsable>(text: String) -> Result<T>: T.parse(text)
 
@@ -291,7 +291,7 @@ fn suite() -> Array<Test>: [
         json.stringify(Invoice{total: d("19.90")})
         "{\"total\":\"19.9\"}"
       )
-      assert(assertOk(json.parse<Invoice>("{\"total\":\"0.10\"}")).total == d("0.1"))
+      assert(json.parse<Invoice>("{\"total\":\"0.10\"}")!.total == d("0.1"))
       assert(json.parse<Invoice>("{\"total\":0.1}") is Err(...))
       assert(json.parse<Invoice>("{\"total\":\"1e3\"}") is Err(...))
     })

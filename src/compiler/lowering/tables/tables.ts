@@ -20,6 +20,7 @@ import type { FunctionDefinition } from '../../../definition/tables/functions.ts
 import type { Definition, Purpose, Start } from '../../../definition/tables/index.ts';
 import { value } from '../../../definition/values/on-disk.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -67,7 +68,8 @@ import { TypeTable } from './type-table/index.ts';
  * What every function-table entry starts with: its name, and where it is declared, which lowering
  * always writes (a release build drops them later, codegen/build/release.ts).
  */
-export interface EntryHeader extends Pick<FunctionDefinition, 'module' | 'annotations'> {
+export interface EntryHeader
+  extends Pick<FunctionDefinition, 'module' | 'annotations' | 'untraced'> {
   readonly name: string;
   readonly span: NonNullable<FunctionDefinition['span']>;
 }
@@ -198,7 +200,13 @@ export class DefinitionTables {
       module: this.moduleIndex(module),
       span: spanIn(programModule(this.#checker.program, module).tree, declaration.name.span),
       annotations: this.#functionAnnotations(module, declaration),
+      ...(this.#isMachinery(module, declaration) ? { untraced: true } : {}),
     };
+  }
+
+  /** Whether `declaration`, of `module`, is private to the prelude: the language's own machinery. */
+  #isMachinery(module: ModuleId, declaration: FunctionDeclaration): boolean {
+    return module === this.#checker.program.roles.prelude && isPrivate(declaration.name.text);
   }
 
   /** The header of a nested function's entry: named after its owner, where its node is. */

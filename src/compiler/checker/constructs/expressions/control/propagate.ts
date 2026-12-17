@@ -10,11 +10,11 @@ import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { PropagationExit } from '../../../surface/body/propagation.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { membersOf, type Type } from '../../../types/type/index.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { resultPartsOf } from '../../../types/type/well-known.ts';
 import { optionalOperand } from '../access/optionals.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
+import { carrierOf } from './carriers.ts';
 
 export function checkPropagate(context: BodyContext, node: Propagate): Type {
   const type = context.settled(node.operand);
@@ -23,19 +23,18 @@ export function checkPropagate(context: BodyContext, node: Propagate): Type {
   if (stopped !== undefined) {
     return stopped;
   }
-  const { checker } = context;
-  const result = resultPartsOf(checker, type);
-  if (result !== undefined) {
-    return propagated(context, node, result.ok, { kind: 'err', error: result.err });
+  const carrier = carrierOf(context.checker, type);
+  if (carrier.kind === 'result') {
+    return propagated(context, node, carrier.ok, { kind: 'err', error: carrier.err });
+  }
+  if (carrier.kind === 'ambiguous') {
+    context.report(checkerDiagnostics.ambiguousPropagation(node.operand.span, '?', typeText(type)));
+    return errorType;
   }
   const value = optionalOperand(context, operand, '?');
   if (value === undefined) {
     context.decisions.recordPropagation(node, { kind: 'present' });
     return type;
-  }
-  if (membersOf(value).some((member) => resultPartsOf(checker, member) !== undefined)) {
-    context.report(checkerDiagnostics.ambiguousPropagation(node.operand.span, typeText(type)));
-    return errorType;
   }
   return propagated(context, node, value, { kind: 'none' });
 }

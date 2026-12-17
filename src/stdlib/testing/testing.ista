@@ -249,12 +249,6 @@ fn assertEq<T: Encodable>(actual: T, expected: T):
   if actual != expected:
     panic("expected " + json.stringify(expected) + ", found " + json.stringify(actual))
 
-# The value inside `result`; panics with its error's message when it is an `Err` (§18).
-fn assertOk<T>(result: Result<T>) -> T:
-  match result:
-    case Ok(value): value
-    case Err(error): panic(error.message)
-
 # Spawns `f` as an instance of its own, since a panic freezes the instance it happens in (§14), and
 # waits for its end: the message it panics with. Panics if `f` returns instead (§18).
 ista async fn expectPanic<R: Sendable>(f: sendable ista async fn() -> R) -> String:

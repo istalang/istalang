@@ -156,7 +156,9 @@ exact then (tracker B267).
 
 The code's **debug information** (`program-debug.ts`, `ProgramDebug`) is what only traces,
 `waitingAt()` and messages read: which frame each emitted line shows (entry, instruction, whether
-it stands at a call; none for a wrapping entry or a `rebound`), each function's name, the offsets
+it stands at a call; none for a wrapping entry, an `untraced` one (the prelude's private machinery a
+construct calls, so a panic in it stands where the construct does) or a `rebound`), each function's
+name, the offsets
 its entry and instructions stand at, where its body begins, and each module's line starts. The run
 turns a JavaScript stack into the program's trace through it (`run/compiled/traces.ts`), so a panic
 names the program's frames, not the module's.

@@ -21,8 +21,8 @@ export const patternTemplates = {
   },
   ambiguousPropagation: {
     code: 5436,
-    message: (found: string) =>
-      `'?' could propagate none or an Err from ${found}; use 'match' to handle them.`,
+    message: (operator: string, found: string) =>
+      `'${operator}' can't tell whether to take none or an Err from ${found}; use 'match' to handle them.`,
   },
   propagateOutsideOptional: {
     code: 5437,
@@ -56,8 +56,15 @@ export const patternTemplates = {
   forceUnwrap: {
     code: 5411,
     severity: 'warning',
-    message: () =>
-      "'!' panics when the optional is none; handle none with '??', 'is' or 'match' instead (§10.4).",
+    message: (carrier: 'optional' | 'result') =>
+      carrier === 'optional'
+        ? "'!' panics when the optional is none; handle none with '??', 'is' or 'match' instead (§10.4)."
+        : "'!' panics when the Result is an Err; handle the Err with '?' or 'match' instead (§10.4).",
+  },
+  unwrapUnwritableError: {
+    code: 5438,
+    message: (error: string) =>
+      `'!' panics with an Err's text, but ${error} isn't Stringable; handle the Err with 'match' (§10.4).`,
   },
   differentAlternatives: {
     code: 5412,

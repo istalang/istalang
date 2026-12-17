@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-11-30
+last_updated: 2026-12-17
 tags: [language, spec]
 ---
 
@@ -14,7 +14,7 @@ tags: [language, spec]
 
 - `a?.b` reads the field `b`, or the element `a?.0` of a tuple, or calls a method as in `a?.m()`, or a field of a function type as in `a?.f(x)` (§6.4), when `a` isn't `none`, and yields `none` otherwise. The result is optional. `a?->b` does the same for a field behind an optional shared struct (§10.2), `f?.(x)` calls the function inside an optional `f`, as in `hooks.onDone?.(event)`, and `xs?.[i]` indexes an optional container, evaluating the arguments or the index only when there is one. `?.` never scans before a `.`, so `f()?..5` is a range from `f()?` (§3.1).
 - `a ?? b` yields the value inside `a`, or `b` when `a` is `none`; `b` is evaluated only then. Where `b` has type `T`, so does the result, and where it has `T?`, the result is a `T?`, so `a ?? b ?? c` reads left to right. Otherwise the result is the join of `T` and `b`'s type (§4.2), the value inside `a` converting into it too: `x ?? "b"` is a `String` for `x: "a"?`, and an error where they have none.
-- `a!` yields the value inside `a`, and panics with "Force-unwrapped none." when `a` is `none` (§12). It is postfix, beside `?`, and unwraps a whole optional chain before it: `a?.b!` is `(a?.b)!`. Every use is warned about, since `??`, `is` or `match` handles the `none` it would panic on. `x!=y` scans as `x != y`, so an unwrapped operand of `==` needs a space or parentheses: `x! == y`.
+- `a!` yields the value inside `a`, and panics with "Force-unwrapped none." when `a` is `none` (§12). On a `Result` it yields the `Ok`'s value, and panics on an `Err` with its error written as text, an `Error`'s message (§12): `Int.parse("12")!` is `12`. The error must be `Stringable`; otherwise `!` is refused, and `match` handles the `Err`. On an optional holding a `Result`, `!` can't tell which of the two to take and is refused, as `?` is (§12). It is postfix, beside `?`, and unwraps a whole optional chain before it: `a?.b!` is `(a?.b)!`. Every use is warned about, since `??`, `?`, `is` or `match` handles the `none` or `Err` it would panic on, except in a test module (§18) and a standard module, where `!` is how code takes a value it expects. A panic of `!` is reported where the `!` stands. `x!=y` scans as `x != y`, so an unwrapped operand of `==` needs a space or parentheses: `x! == y`.
 
 A difference over a boxed type keeps its presence test when its exclusions leave `None` in the type. For example, `any(Sendable) - Int` still admits `none`. Reading a present value also preserves the exclusion of `Int`. A type parameter whose instantiations can exclude `None` requires an explicit optional such as `T?`.
 

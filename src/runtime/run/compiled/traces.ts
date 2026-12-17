@@ -10,8 +10,10 @@
  * - A frame on a frame record shows only from where it last resumed: the stack holds nothing of
  *   what awaited it.
  * - A frame standing at its `rebound` handed its call over to the function bound to its slot
- *   (§18), whose frames stand for it, and a `wrapping` entry only converts a widened function
- *   value's arguments and result (§8.1): neither shows (codegen/program-debug.ts `lineFrameOf`).
+ *   (§18), whose frames stand for it, a `wrapping` entry only converts a widened function value's
+ *   arguments and result (§8.1), and an `untraced` one is the language's own machinery, a panic in
+ *   which stands where the construct calling it does (§12): none shows (codegen/program-debug.ts
+ *   `lineFrameOf`).
  * - A panic is a thrown `Panic`, or a host limit `panicOf` names (a stack overflow is the recursion
  *   panic); anything else thrown is a bug.
  * - The recursion panic's trace starts at the call that nested too deep, the innermost frame

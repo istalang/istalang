@@ -344,6 +344,4 @@ fn _isDigit(character: String) -> Bool:
 
 # The int the digits of `chars` from `start` to `end` write, which a sign may begin.
 fn _number(chars: Array<String>, start: Int, end: Int) -> Int:
-  match Int.parse(chars[start..end].join("")):
-    case Ok(value): value
-    case Err(error): panic(error.message)
+  Int.parse(chars[start..end].join(""))!

@@ -35,9 +35,7 @@ fn Int.from(value: Decimal) -> Int:
 
 # The nearest float, which reading its text gives.
 fn Float.from(value: Decimal) -> Float:
-  match Float.parse(value.toString()):
-    case Ok(nearest): nearest
-    case Err(error): panic(error.message)
+  Float.parse(value.toString())!
 
 # The text of a value has no exponent, no zeros ending its fraction and no `-0`: `-12.5`. `parse`
 # reads an optional `-`, digits and an optional fraction, so a text's length bounds its value's.
@@ -300,6 +298,4 @@ fn _isDecimalText(text: String) -> Bool:
 
 # The int `text` writes, which `_isDecimalText` read as digits.
 fn _int(text: String) -> Int:
-  match Int.parse(text):
-    case Ok(value): value
-    case Err(error): panic(error.message)
+  Int.parse(text)!

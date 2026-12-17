@@ -139,9 +139,7 @@ fn _padding(text: String, length: Int, fill: String) -> String:
   fill.repeat(div(missing, fillLength)) + fill[0..(missing % fillLength)]
 
 fn _placeholder(digits: String) -> Int:
-  match Int.parse(digits):
-    case Ok(position): position
-    case Err(error): panic(error.message)
+  Int.parse(digits)!
 
 fn _strayBrace(template: String, brace: String) -> Never:
   panic(
