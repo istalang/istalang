@@ -26,7 +26,7 @@ DEVIATED: W3's home is not `unseenGiven` (design.md's unconfirmed suspect). Caus
   items.md's p1a line ("one rule, `unseenGiven`") is the lead's to update.
 PLAN IMPACT: p2a reads design.md § Escape words as updated: an `esc` claim of a function input is
   read through `Invocation` arguments, not an effect; callers still substitute invocations.
-  `Invocation.arguments` are `InvokedArgument`s (a `passing` each).
+  `Invocation.arguments` are `InvokedArgument`s (a `taking` each, read | unsaid | kept).
 DEFERRED: none
 DEBT FILED: none
 QA (rusa, after recheck): "VERDICT: pass — Both new 5180 errors in the examples are fixed.
@@ -44,3 +44,28 @@ REVIEW (danu, after rechecks): "APPROVE. This is the 'Breaks' consequence D22 pr
 RISK: the passings fix makes unknown substituted calls read plain arguments as read-only — fewer
   leaks, so fewer copies/5180s; watch wave-2 lifetimes phases for a missed keep there. Env: main's
   node_modules lacks `covertable` (combinations suites); `task.yaml` fails `biome ci` formatting.
+
+## Reopen · wave-1 merge review, finding 2
+
+FIXED:        `InvokedArgument.passing` was a stored copy: the join kept the last call's, summary
+  equality ignored it. Now each argument (`InvokedArgument`, `GivenArgument`) carries `taking`
+  (`argumentTaking`, `types/type/functions/argument-taking.ts`); takings of several calls join to the
+  strongest (read < unsaid < kept, `joinedArgument`, both joins), and `same` compares them; one
+  `invokedArgumentField` replaces three spreads. Pinned by `handsThenReads` (red before the fix) and
+  `readsThenHands`.
+DEBT PAID:    wave-1 `argumentTaking` home: moved beside `Passing`; flow-graph,
+  declaration-summaries x2 and externs read through it. `givenArguments` moved to unseen-given.ts
+  (operations.ts over 400 lines). tsm.json: summary-items exports 20 → 21 (`InvokedArgument`).
+TESTS:        affected checker rules, surface/flow, stdlib, conformance 06/07/08/15/16: 1807 pass.
+REVIEW (danu, recheck of 7a5007463): "APPROVE. The debt is paid. `argumentTaking` now sits beside
+  `Passing`, and every direct `passing.esc` reading goes through it (flow-graph,
+  declaration-summaries x2, externs). `GivenArgument` and `InvokedArgument` share one
+  `taking: ArgumentTaking`. `invokedArgumentField` gives the argument one home for canonical, same,
+  joined and mapped, which replaces three hand-spread `passing` copies. Takings now join to the
+  strongest (read < unsaid < kept) and `same` compares them, which fixes the order-dependent
+  last-wins join and the fixpoint blindness. handsThenReads and readsThenHands pin both orders.
+  Nits, not blocking: design.md and the research note have lines over 100 columns; `requiredRead`
+  passes `unsaid as const` for a read, which matches its old `undefined` but reads oddly."
+QA (rusa, recheck): "rusa (r12) recorded approve on p1a."
+RISK:         none new. Remaining cohesion hit (`--contract src/compiler/syntax/tree/node.ts`
+  decides nothing) is not p1a's.
