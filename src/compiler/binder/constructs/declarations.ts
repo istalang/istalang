@@ -58,6 +58,7 @@ import {
   bindAliasBody,
   bindBinderAhead,
   bindBinderBehind,
+  bindCondition,
   bindFields,
   bindFieldType,
   bindTypeBinder,
@@ -186,10 +187,20 @@ function bindDefaults(
 }
 
 function bindStruct(binder: LocalBinder, node: DeclaredStruct, scope: Scope): void {
-  const inner = typeParameterScope(binder, node, scope);
-  bindAssociatedTypes(binder, node, inner);
+  const inner = nominalScope(binder, node, scope);
   bindFields(binder, node.fields, inner);
   bindFieldDefaults(binder, node, fieldsFunctionOf(node), inner);
+}
+
+/**
+ * The scope of a struct's or an enum's type parameters, its `implements` clause bound there as their
+ * own conditions are, before its associated types, which neither sees (§8.2).
+ */
+function nominalScope(binder: LocalBinder, node: AssociatingDeclaration, scope: Scope): Scope {
+  const inner = typeParameterScope(binder, node, scope);
+  bindCondition(binder, node.implements, inner);
+  bindAssociatedTypes(binder, node, inner);
+  return inner;
 }
 
 /**
@@ -233,11 +244,8 @@ const declarationHandlers: Handlers<LocalBinder, Declaration, [Scope], void> = {
   ContextConstantDeclaration: bindVariableValue,
   StructDeclaration: bindStruct,
   SharedStructDeclaration: bindStruct,
-  ExternStructDeclaration: (binder, node, scope) => {
-    const inner = typeParameterScope(binder, node, scope);
-    bindAssociatedTypes(binder, node, inner);
-    bindFields(binder, node.fields, inner);
-  },
+  ExternStructDeclaration: (binder, node, scope) =>
+    bindFields(binder, node.fields, nominalScope(binder, node, scope)),
   TypeAliasDeclaration: (binder, node, scope) =>
     bindAliasBody(binder, node.type, typeParameterScope(binder, node, scope)),
   ShapeDeclaration: (binder, node, scope) => {
@@ -261,8 +269,7 @@ export function bindDeclaration(binder: LocalBinder, node: Declaration, scope: S
 }
 
 function bindEnum(binder: LocalBinder, node: EnumDeclaration, scope: Scope): void {
-  const inner = typeParameterScope(binder, node, scope);
-  bindAssociatedTypes(binder, node, inner);
+  const inner = nominalScope(binder, node, scope);
   binder.eachItem(node.variants, inner, (variant) => {
     bindFields(binder, variant.fields, inner);
     bindFieldDefaults(binder, variant, fieldsFunctionOf(node, variant), inner);

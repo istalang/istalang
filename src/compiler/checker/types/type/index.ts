@@ -48,7 +48,7 @@ import type { PrimitiveName } from '../../../../foundation/language/primitives.t
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
+import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type {
   DeclaredStruct,
   ExternStructDeclaration,
@@ -150,10 +150,23 @@ export function isNominalEntity(entity: TypeEntity): entity is NominalEntity {
  * type declaration, so this checks once what a caller narrowed by the declaration's kind.
  */
 export function nominalType(entity: TypeEntity, typeArguments: readonly Type[]): NominalType {
+  return { kind: 'nominal', entity: nominalEntity(entity), arguments: typeArguments };
+}
+
+/** The nominal type `entity` declares at its own type parameters, as its declaration sees itself. */
+export function ownInstanceOf(entity: TypeEntity): NominalType {
+  const nominal = nominalEntity(entity);
+  return nominalType(
+    nominal,
+    typeParametersOf(nominal.declaration.typeParameters).map(parameterType),
+  );
+}
+
+function nominalEntity(entity: TypeEntity): NominalEntity {
   if (!isNominalEntity(entity)) {
     unreachable(`A ${entity.declaration.kind} declares no nominal type.`);
   }
-  return { kind: 'nominal', entity, arguments: typeArguments };
+  return entity;
 }
 
 export interface TupleType extends WrittenThrough {

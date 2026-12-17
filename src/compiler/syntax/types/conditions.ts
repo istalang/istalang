@@ -194,7 +194,8 @@ function partSiteOf(
 /**
  * How a bare type standing in `node` reads at its site (Rule 3), the one home of that rule for the
  * checker and for canonical spelling alike: `within`, where a condition stands whole (after a
- * binder or an `infer` variable, as a case's pattern, as a shape's entry), the subject within it
+ * binder or an `infer` variable, in a type's `implements` clause, as a case's pattern, as a shape's
+ * entry), the subject within it
  * and a trait or a shape read as `extends`; `byVariance` at a nested position (a keyword type, a
  * struct type's entry inside a condition), the type there compared by its position's variance;
  * `type` anywhere else, a struct type's entry's, the type itself.
@@ -207,6 +208,10 @@ export function bareReadingOf(
   switch (site?.kind) {
     case 'TypeBinder':
     case 'TypeCase':
+    case 'StructDeclaration':
+    case 'SharedStructDeclaration':
+    case 'ExternStructDeclaration':
+    case 'EnumDeclaration':
       return 'within';
     case 'ConditionType':
       return 'byVariance';

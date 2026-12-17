@@ -534,7 +534,7 @@
       // the openings it notes for the copy demands, beside one folder per concern they share.
       "src/compiler/checker/rules/lifetimes/analysis=12",
       // One catalog split by code block; every part's one user is index.ts.
-      "src/compiler/checker/diagnostics=19",
+      "src/compiler/checker/diagnostics=20",
       // One folder per semantic rule shared by constructs (architecture.md), beside the tests' rules.
       "src/compiler/checker/rules=13",
       // How each written construct resolves to a type: per-family folders and files beside the
@@ -604,7 +604,7 @@
       // The Type union, its variants and their constructors: normalized at construction, in one place;
       // a type parameter read as itself and as what a variable stands for are two questions, two readers;
       // a trait bound's shape over any argument, so a proposed one (`every`) shares its helpers.
-      "src/compiler/checker/types/type/index.ts=49",
+      "src/compiler/checker/types/type/index.ts=50",
       // One rule (§5.2, §5.3): fields read as one function's parameters, beside the written rows
       // they come from, all of them, a struct's one or a variant's by name.
       "src/compiler/syntax/declarations/field-defaults.ts=11",

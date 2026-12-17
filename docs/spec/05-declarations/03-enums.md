@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-02
+last_updated: 2026-12-17
 tags: [language, spec]
 ---
 
@@ -33,5 +33,6 @@ const text: String = match decision:
 - **Only by its call.** A variant is built by calling it and taken apart by a call pattern (§11.3): braces after its name, `Rejected{by: "legal"}` or `Ok{42}`, and a block below it (§3.2) are compile errors naming the call, and so is a pattern's `case Rejected{by}`. A variant without fields is written bare: `Expired`. Like a struct, an enum may be declared on one line: `enum Color { Red, Green, Blue }`.
 - **Qualified names.** Where an enum type is expected (in a `match`, an annotated variable, an argument, a field or a `return`), bare variant names are enough, and so are those of a union's enum members where the union is; a name that variants of two members share, or a variant and a type share, is qualified there: `case Decision.Approved`. Where no enum expected has it, a bare variant is the one of the only enum having it that the module names by its own name, declared or imported unrenamed (§13), so `const x = Ok(1)` is a `Result<Int>` and `fn f(s: String): Ok(parse(s)? + 1)` a `Result<Int, String>` (§12). Where the module names several, as `Result` and its own `enum Health { Ok, Degraded }`, it is qualified: `Health.Ok`, so adding or importing such an enum qualifies bare uses that compiled before.
 - **Generics and defaults.** Enums and structs take type parameters like functions, and may give them defaults (§8.1): `enum Result<T, E = Error>`.
+- **Implements.** An enum's head may assert the traits its type meets, as a struct's may, `enum Level implements Stringable:`, but no shape, since an enum stores no fields (§8.2).
 - **Exhaustive `match`.** A `match` on an enum must cover every variant or end with `case _:`.
 - **Optionals** are no enum: `T?` is `T | None` (§4.2), taken apart as any union is (§11.3), with `case None:` and then `case v:`, which binds the `T`, or with a pattern on the `T` itself, as `case Int as v` or `case Verdict{ok == false}`. `?.`, `??` and `!` (§10.4) are sugar over `match`.

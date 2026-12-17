@@ -26,6 +26,7 @@ import type { Expression } from '../expressions/index.ts';
 import type { Annotatable } from '../items.ts';
 import type { VariableDeclaration } from '../statements/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
+import type { ConditionNode } from '../types/conditions.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { AssociatedType, RequiredAssociatedType } from './associated-types.ts';
 import type { TypeBinder } from './binders.ts';
@@ -53,6 +54,14 @@ export interface Docstring extends NodeOf<'Docstring'> {
 /** What a docstring may describe; the field is absent without one. */
 export interface Documented {
   readonly doc?: Docstring;
+}
+
+/**
+ * A type declaration whose head may assert what it meets, `struct Version implements Comparable`
+ * (§8.2): a condition only the clause's check reads, so the type meets it with or without it.
+ */
+export interface Implementing {
+  readonly implements: ConditionNode | undefined;
 }
 
 /** `extern approvalDeadline: Duration`: a value the host provides. */
