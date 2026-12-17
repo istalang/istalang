@@ -92,6 +92,12 @@ raises a cause that doesn't fit the rule below to the lead.
   `any X` resolves to its `any` type plus 5150, not the error type. Verified with the check skipped:
   `Shape` clean, the 8 conformance files with 5150/5151 unchanged. `docs/reuse/types-and-fitting.md`
   updates its `objectUnsafety` and NotedCheck lines. [D §D2 fix]
+- **K1 · B145 (D27; moved from wave 2, rests on proposal 29).** A type parameter meets a
+  `DataKind` only where its own bounds imply it (§8.5's implication edge, extended by proposal 29): `lackedKind`'s reading of
+  an unbounded parameter as simple aligns with `mayBeOfKind` (`types/traits/derived/data-kind.ts`,
+  `rules/kinds/data-kinds.ts`). `h<U: Tag>(w: W<U>) -> Int: f(w)` is 5134, fixed by
+  `U: Tag & DataKind<Never>` or a mark. **[spec] §9.2** says so. Breaks: generic code forwarding
+  unbounded parameters into simple-kinded ones.
 
 ## Wave 2 · shared roots
 
@@ -107,10 +113,14 @@ the scope expectation (`SiblingsTelling`) and settling (P1c).
 
 - **One "may give back" fact** (B202, B87; P2a): what a function value may give back is one fact,
   read wherever the value is called unseen.
-- **One "settle now"** (B905, B906, B908; P2b): a local's and a scope's settling share one path,
-  `settle-now.ts`, and nothing handed between systems is dropped.
+- **One "settle now"** (B905, B906, B908, B196; P2b): a local's and a scope's settling share one
+  path, `settle-now.ts`, and nothing handed between systems is dropped. P2b owns
+  `types/inference/settling/` and `wiring/body/scopes/`; other phases state the hook they need
+  (plan.md § Seams).
 - **One lambda-mark rule** (B907 and B200, both P2b): a lambda's mark comes from what its body
   calls, then fits the expected mark. One rule, built once (see P2b · S5).
+- **One callee closure** (B259, Qp3c-3; P2k): every set closed over callees (reach, expansion,
+  any-entries, reduction requirements, a future's transients) is one generalized closure.
 - **One producer link** (B235, B236, B238; P2c): every value taking one type links as a producer
   before any settles its default.
 - **One emptiness reading of meets** (B170/D15, B176; P2d): an empty meet is reported where it is
@@ -140,12 +150,6 @@ the scope expectation (`SiblingsTelling`) and settling (P1c).
   local crossing an `await` still holds. **[spec] §16** gains the sentence; §16.15's conformance case
   ("a call that releases the last holder of its own future runs on") becomes writable and is
   added.
-- **L3 · Qp3c-3 (D24).** First a repro: a program whose verdict changes because a future holds a
-  transient its call can't reach (importing `/std/testing`, or two modules sharing a batch). With
-  one, a future holds the transients its call may reach through its callees (the `#callees` table;
-  `lifetimes.ts`'s `transients` reads every module's today), replacing the program-wide constant.
-  Without one, the spec states the general rule (§16), the item records "no observable change",
-  and the code stays.
 - **L4 · B258.** Root-cause first: the lift (`analysis/callers/inputs.ts` `liftedPairs`) keeps
   only naming holders when any holder names the write, dropping a share holder on another branch.
   The phase first finds a caller whose verdict depends on it (today the caller's coarser state
@@ -186,6 +190,10 @@ the scope expectation (`SiblingsTelling`) and settling (P1c).
   a settled `M`: `mkD(fn(): nothing())` inside an `ista` function gives a simple lambda, so
   `g: fn() -> D<Never>` fits; the `dispose` candidate's mark is read after `M` settles.
 
+- **S6 · B196 (D28).** A variable no use bounds settles as the calling code's kind, so
+  `const timer = time.delay(1s)` in simple code is 5613 like `_ =` and the bare call. **[spec] §9.2
+  Settling** gains the clause.
+
 ## Agreeing values and literals (P2c, `checker/constructs/agreement`, `types/fitting`, `types/parts`)
 - **A0 (refactor).** The join (`types/fitting/join.ts`) joins compound types part by part in one
   place: tuple elements (B701, `agreeing-tuples-with-none`: `[(1, 20), (none, none)]` agrees on
@@ -196,14 +204,18 @@ the scope expectation (`SiblingsTelling`) and settling (P1c).
   literal's items, nested in branches too, are producers (B236). Two closed instantiations of one
   covariant type join pointwise (`Result<Int, Never>` and `Result<Never, String>` give
   `Result<Int, String>`, D18), and lowering emits the conversion that fit needs (B238, reachable
-  once B236 checks). **[spec] §4.3** names items and the pointwise join.
+  once B236 checks). **[spec] §4.3** names items and the pointwise join. Hook: A1 changes only where
+  producers are registered (`agreement/open-agreement.ts`) and relies on settling rule 5
+  (`settle.ts`) calling `defaultOf` after every producer of its scope is registered, the order P2b
+  keeps; a change A1 needs inside settling goes to the lead for P2b.
 - **A2 · B450 (D19).** §4.3 is reworded: a freshly built literal stays open and may widen its
   invariant parts in a join (no alias sees it narrower). The code (`widening.ts` origin `'built'`)
   stays; `invalid-invariant-widening.ista`'s known-bug expectation goes, the file renamed to state
   the rule.
 - **A3 · B243.** Widening a nominal type's argument stops at its parameter's bound
-  (`widenedChildren`): `[bD(), bD()]` is `Array<Box<"draft">>`. The bound comes from one `TypeRules`
-  read of a declared parameter's condition, substituted against the other arguments.
+  (`widenedChildren`): `[bD(), bD()]` is `Array<Box<"draft">>`. The bound comes from the existing
+  `TypeRules` reader of a declared parameter's bounds (`knownBoundsOf`, or `openBoundOf` as P2d · T1
+  extends it), substituted against the other arguments; no new member beside them.
 - **A4 · B185.** A literal waiting on a conversion is refitted once its target is fixed, and an
   element built through its guide is advised as the whole (`fitting/fit/literal-advice.ts`,
   `resolution/applying/argument-fit.ts`): all four `b185` forms check.
@@ -213,11 +225,14 @@ the scope expectation (`SiblingsTelling`) and settling (P1c).
   intended break.
 
 ## Type match and conditions (P2d, `checker/types/algebra`, `resolution/type-matches`, patterns)
-- **T0 (refactor).** `calleeClosure` (`rules/reach/callee-closure.ts`) is generalized over keys and
-  edges; reduction requirements (`noted-checks/reduction-requirements.ts`) build on it, dropping
-  their own `cyclic: { standIn: () => [] }`. Its other users (reach, expansion, any-entries) move
-  onto the generalized form unchanged in behaviour. Closes B259: `rec(1, 0)`, `g(1, 0)`, `h(1, 0)`
-  give 5106 as `direct(1)` does.
+- **T7 · B100 + B101 (`research/b100-b101-field-reads.md`).** One field of a layout typed without the
+  rest: names and positions from the declaration (`namedFieldsOf`), a field's type from its
+  per-field entry (as `fieldNamed` reads it). `x->f` reads `f` behind the handle through it, the
+  dereference's whole type computed only where `*x` is read whole (its recorded type keeps its
+  meaning for lowering, lifetimes and narrowing wherever it is recorded); a struct pattern types
+  only the fields it names, and exhaustiveness asks a field's type only where it splits on it.
+  Built first as the seam (refactor), then the two fixes; it lands, and is released, before the
+  phase's other bullets. `b100`, `b101` check.
 - **T1 · B139 (D14).** An unreduced type `match` is known by the union of its cases' types, each
   `infer` at its bound, for fitting and member/template lookup: `openBoundOf`'s `knownCasesOf`
   (`wiring/program/program-type-rules.ts`) gains the `match` case, its case types read without
@@ -245,30 +260,6 @@ the scope expectation (`SiblingsTelling`) and settling (P1c).
 - **T6 · B600.** A spread in a struct literal reads a shape-constrained parameter's fields through
   its shape (`S["x"]`, §8.6), the write rule then deciding (5840 under `x: Int`): `update-copy`
   checks where the shape allows it.
-- **T7 · B100 + B101 (`research/b100-b101-field-reads.md`).** One field of a layout typed without the
-  rest: names and positions from the declaration (`namedFieldsOf`), a field's type from its
-  per-field entry (as `fieldNamed` reads it). `x->f` reads `f` behind the handle through it, the
-  dereference's whole type computed only where `*x` is read whole (its recorded type keeps its
-  meaning for lowering, lifetimes and narrowing wherever it is recorded); a struct pattern types
-  only the fields it names, and exhaustiveness asks a field's type only where it splits on it.
-  Built first as the seam (refactor), then the two fixes. `b100`, `b101` check.
-
-## Marks and kinds (P2e, `checker/rules/kinds`, marks, `rules/testing`)
-- **K1 · B145 (D27; after implements-clause).** A type parameter meets a `DataKind` only where its
-  own bounds imply it (§8.5's implication edge, extended by proposal 29): `lackedKind`'s reading of
-  an unbounded parameter as simple aligns with `mayBeOfKind` (`types/traits/derived/data-kind.ts`,
-  `rules/kinds/data-kinds.ts`). `h<U: Tag>(w: W<U>) -> Int: f(w)` is 5134, fixed by
-  `U: Tag & DataKind<Never>` or a mark. **[spec] §9.2** says so. Breaks: generic code forwarding
-  unbounded parameters into simple-kinded ones. P2e forks once P1d has merged.
-- **K2 · B196 (D28).** A variable no use bounds settles as the calling code's kind, so
-  `const timer = time.delay(1s)` in simple code is 5613 like `_ =` and the bare call. **[spec] §9.2
-  Settling** gains the clause.
-
-- **K4 · B804.** `isTestHandle` (`rules/testing/mock-fits.ts`) tells a test module by its `isTest`
-  (`compiler/program/modules.ts` `isTestModule`, through the checker's inputs seam), not its id's
-  `.test.ista` ending, which project ids drop: `b804`'s `a.test.ista` checks in a project.
-  `isTestModulePath` keeps only the callers that read a path.
-
 ## Visible copies (P2f, `checker/rules/copies`, lifetimes summaries, `runtime/run/holders`)
 One rule for the copy demands (§7.2, proposal 25B rule 2): every copy a write makes traces to a
 `clone` written in the source, whatever the function's mark and whoever makes the part copied.
@@ -300,16 +291,10 @@ One rule for the copy demands (§7.2, proposal 25B rule 2): every copy a write m
   `clone(tail)` stops being 5233. Runtime: the copy-cause record (`holders/lifetimes/copy-causes.ts`)
   follows a part a native returns to the clone its sharer came from. Cases: `rest-clones.test.ista`
   (marker and `failing` go); `native-parts.test.ts` runs without its `audits`-only carve-out.
-- **F4 · B268 (root-cause first).** A host stack exhausted inside a runtime helper is a panic only
-  where the Definition says one may happen (`definition/instructions/effects.ts` `mayPanic`). The
-  phase lists which helpers can exhaust the stack (recursion over a value's depth, or calling
-  compiled code) and picks one of: (a) those instructions say `mayPanic: true`; (b) one depth guard
-  at compiled calls keeps the headroom helpers need, so the recursion panic is raised at a `call`
-  (what `run/compiled/traces.ts` already assumes). (b) is preferred if the helpers' recursion is
-  bounded; a deep value built in a test shows the chosen form.
 - **F5 · Qk-1 (D30).** A conversion is transparent to `==` (§6.4): two conversions of one function
   between the same types are equal, as the function is to itself (`app.load == built().load`).
-  **[spec] §6.4 Equality** gains the clause; a conformance case pins it.
+  **[spec] §6.4 Equality** gains the clause; a conformance case pins it. Its code is the built-in
+  `==` over function values (`foundation/language/`), not `rules/copies`.
 
 ## Crash-mode re-runs (P2g, `runtime/run`, `runtime/host/instances`, `runtime/testing`)
 One contract (§14, §18): a segment run again from its snapshot takes what arrived as its first run
@@ -334,21 +319,30 @@ phase states for each which state was lost and which side of the contract now ca
   `context-after-panic.ista`), so the sweep's crash mode runs it.
 
 ## Async traces (P2h, `runtime/run/compiled/traces.ts`, `codegen/program-debug.ts`, §12)
-- **T1 · Qp3g-1 + F35 (D4).** A trace after a wait lists the whole await chain: the frames since
+- **H1 · Qp3g-1 + F35 (D4).** A trace after a wait lists the whole await chain: the frames since
   the segment resumed, then each frame awaiting the one before, through the frame awaiting the
   outermost, panics included. A future nobody awaits (a `start`ed call, a `select` case) ends the
   chain at its own frame. §12 states it.
-- **T2 · where the chain comes from (root-cause first).** Not a caller link written on every live
+- **H2 · where the chain comes from (root-cause first).** Not a caller link written on every live
   async call (F35's hot-path cost): the awaiter is known where a frame parks on a future, off the
   hot path. The phase first checks whether the run already holds it (a future's `waiting`, the
   execution parked on it, its park label → line through the debug information); else the park
   records the awaiting execution beside its label. Either way the chain is read at trace time only,
-  and a re-run segment rebuilds it from restored frames, so traces match under `crashEveryAwait`.
-- **T3.** A release build has no debug information, so its traces stay empty (§12); the chain is
+  and a re-run segment rebuilds it from restored frames, so traces match under `crashEveryAwait`
+  (checked against P2g's contract: nothing the run needs after a wait lives outside the snapshot).
+  Before building, the phase states whether its choice changes the snapshot body (plan.md § Seams).
+- **H3.** A release build has no debug information, so its traces stay empty (§12); the chain is
   never walked there.
-- **T4 · p1e debt (`handedTo`).** The dropped-resolver panic names its `onAwait` through the same
+- **H4 · p1e debt (`handedTo`).** The dropped-resolver panic names its `onAwait` through the same
   debug information (a per-wait-site entry lowering writes), not a string constant in runtime
   state and every snapshot. Paid here, since this phase owns how a trace names a wait site.
+- **H5 · B268 (root-cause first).** A host stack exhausted inside a runtime helper is a panic only
+  where the Definition says one may happen (`definition/instructions/effects.ts` `mayPanic`). The
+  phase lists which helpers can exhaust the stack (recursion over a value's depth, or calling
+  compiled code) and picks one of: (a) those instructions say `mayPanic: true`; (b) one depth guard
+  at compiled calls keeps the headroom helpers need, so the recursion panic is raised at a `call`
+  (what `run/compiled/traces.ts` already assumes). (b) is preferred if the helpers' recursion is
+  bounded; a deep value built in a test shows the chosen form.
 - Cases: `traces.test.ista`'s async case expects `asyncCalling` and the test runner's frames; a
   panic after a wait shows its awaiters; an un-awaited `start` ends at its own frame.
 
@@ -380,22 +374,49 @@ Each decision is stated in §19.2 with a std test; code changes stay in `.ista` 
   its digits and exponent (BigInt), not through `Number(text)` (`codec.ts` `decodeNumber`). Both
   `failing` marks in `json.test.ista` go.
 
-## Taking a Result's value (P2j, `checker/constructs`, §10.4, §12, §18)
-- **U1 · D5.** `r!` on a `Result<T, E>` gives the `Ok` value and panics on `Err` with its error's
-  message; on `T?` it is as today. `!` reads its carrier the way `?` does
-  (`control/propagate.ts`: `resultPartsOf`, then `optionalOperand`), from one shared reading, not a
-  second: a `T?` whose members include a `Result` is refused as ambiguous, as `?` refuses it; a
-  value that is neither is warned of once (5406). `!` on a Result is warned of as on an optional
-  (5411), with wording naming `Err`.
-- **U2 · Q141 (refactor first).** The redundancy of `!` is decided once: the sugar's `checked`
-  reads what its core decided (the carrier reading above) instead of re-deriving it from the type
-  before `locals.choosing` (`unwrap.ts` `besidePossibleNone`). Landed before U1, so U1 extends one
-  decision.
-- **U3.** The `!` core for a `Result` panics at the `!` site, so its trace starts there, as an
-  optional's does.
+## Taking a Result's value (P2j, `checker/constructs`, prelude, checker inputs, §10.4, §12, §18)
+- **U0 (refactor) · the `isTestModule` input.** The checker gains one input `isTestModule: (module)
+  => boolean` over `compiler/program/modules.ts` `isTestModule` (`wiring/program/program-inputs.ts`);
+  D31 and U5 read it. `isTestModulePath` keeps only its path readers (`project/file-loader.ts`, the
+  program test-kit). `architecture.md`'s checker-inputs seam lists it.
+- **U1 · D5, D32 (`!` is one prelude function).** `a!` desugars to one call of a prelude `.ista`
+  function overloaded on `T?` and on `Result<T, E: Stringable>`, as `?`'s carriers are read once:
+  the optional overload gives the value or panics "Force-unwrapped none."; the `Result` overload
+  gives the `Ok` value or panics with the error's `toString` (D32; an `Error` gives its message). An
+  `E` that isn't `Stringable` fits no overload: the sugar's misfit wording names `match`. A value
+  that is neither optional nor `Result` takes the `T?` overload and is warned of once as redundant
+  (5406), as today. Order: on `Result<T, E>?` only the `T?` overload fits, so `!` takes the
+  optional's value; the phase first checks `?`'s outcome there (`checkPropagate` reads
+  `optionalOperand` before refusing) and pins both carriers alike with one case, going to the lead
+  if they can't agree. `!` on a `Result` is warned of as on an optional (5411), with wording naming
+  `Err`, except in test modules (D31, through U0).
+- **U2 · Q141 (refactor first).** The redundancy of `!` is decided once: the sugar's `checked` reads
+  the overload its core chose and the operand's type, instead of re-deriving it before
+  `locals.choosing` (`unwrap.ts` `besidePossibleNone`). Landed before U1's `Result` overload, so U1
+  extends one decision.
+- **U3.** A panic in either overload is reported at the `!` site: the prelude function's own frame
+  is left out of the trace, through the rule traces already have for frames they omit; if there is
+  none, the need goes to the lead (P2h owns traces, plan.md § Seams).
 - **U4 · std cleanup.** The hand-rolled "value or panic" copies (`strings.ista`, `decimal.ista`,
   `time.ista`), `/std/testing`'s `assertOk` and the ch17 programs' `unwrap` move to `!`;
   `assertOk` is removed from §18 and the std.
-- **D31:** 5411 is not reported in test modules (both carriers), stated in §10.4.
-- **D32:** for an `E` that isn't an `Error`, the panic uses its `toString` where it is `Stringable`,
-  and `!` is refused (naming `match`) where it isn't.
+- **U5 · B804.** `isTestHandle` (`rules/testing/mock-fits.ts`) tells a test module by its `isTest`
+  (`compiler/program/modules.ts` `isTestModule`, through the checker input U0 adds), not its id's
+  `.test.ista` ending, which project ids drop: `b804`'s `a.test.ista` checks in a project.
+  `isTestModulePath` keeps only the callers that read a path.
+
+## Callee closure (P2k, `checker/rules/reach`, `noted-checks`, `rules/lifetimes`)
+- **E0 (refactor).** `calleeClosure` (`rules/reach/callee-closure.ts`) is generalized over keys and
+  edges; reduction requirements (`noted-checks/reduction-requirements.ts`) build on it, dropping
+  their own `cyclic: { standIn: () => [] }`. Its other users (reach, expansion, any-entries) move
+  onto the generalized form unchanged in behaviour. If it leaves `rules/reach/`, it gets a
+  neutral home and a `docs/reuse/structures-and-invariants.md` line.
+- **E1 · B259.** Reduction requirements on E0's closure: `rec(1, 0)`, `g(1, 0)`, `h(1, 0)`
+  give 5106 as `direct(1)` does.
+- **E2 · Qp3c-3 (D24), after E0.** First a repro: a program whose verdict changes because a
+  future holds a transient its call can't reach (importing `/std/testing`, or two modules sharing a batch). With
+  one, a future holds the transients its call may reach through its callees: E0's closure with
+  lifetimes' `#callees` table as its edges (`lifetimes.ts`'s `transients` reads every module's
+  today), replacing the program-wide constant; no third closure algorithm.
+  Without one, the spec states the general rule (§16), the item records "no observable change",
+  and the code stays.
