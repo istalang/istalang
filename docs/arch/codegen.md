@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-14
-last_updated: 2026-12-15
+last_updated: 2026-12-17
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -47,8 +47,10 @@ type; and the instantiated code states each plain entry's arity beside its entri
   their defaults (`given`).
 - **Async entries** are resumable functions over a frame record, `fN(frame)`: registers come back
   from `frame.registers`, and the body is a `switch (pc)` over the instructions. A `park` stops
-  where the call is stopping (to its stop landing), else saves the registers and its own label
-  (`frame.parkedAt`, an IR label, which a snapshot keeps), and returns `PARKED`; the function maps
+  where the call is stopping (to its stop landing), else saves its own label (`frame.parkedAt`, an
+  IR label, which a snapshot keeps) and jumps to the one case every park leaves through, which saves
+  the registers and returns `PARKED`, so code grows with parks plus registers, never their product
+  (a save per park overran V8's arm64 branch range at ~500 awaits); the function maps
   that label to its resume case, `instructions.length + label`, a numbering no one else reads, and
   starts at 0 for a frame that hasn't parked yet. The run resumes the frame with
   the position its wait was decided for (`frame.decision`). Frames are data, the snapshot's own

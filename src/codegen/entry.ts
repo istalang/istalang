@@ -3,7 +3,9 @@
  *
  * - **On a frame record** (calling-convention.ts `runsOnFrames`), an entry is `f<i>(frame)`: it
  *   loads its registers from the record, runs from the start or from the `park` it stands at
- *   (`frame.parkedAt`, an IR label), and at a `park` saves every register and its label and returns, so a suspended frame is data the run keeps, spills and restores. Any other
+ *   (`frame.parkedAt`, an IR label), and at a `park` saves its label, then every register in the
+ *   one line all parks leave through, and returns, so a suspended frame is data the run keeps,
+ *   spills and restores. Any other
  *   entry is a plain function, `f<i>(...parameters, closure)`, its registers locals.
  * - **Control** is blocks and loops (control/structured/) where the entry's control flow is
  *   reducible and it runs on no frame record; else it jumps through `pc` (control/jumping.ts), as a
@@ -28,7 +30,7 @@ import { jumpingBody } from './control/jumping.ts';
 import { structuredBody } from './control/structured/index.ts';
 import { dictionaryPrologue } from './dictionaries.ts';
 import type { EntryScope } from './instructions/entry-scope.ts';
-import { emitInstruction, resumed } from './instructions/index.ts';
+import { emitInstruction, parking, resumed } from './instructions/index.ts';
 import { type RegisterNaming, registerNamesOf } from './registers/names.ts';
 import { unwindingOf } from './registers/unwinding.ts';
 
@@ -58,6 +60,7 @@ export function emitEntry({ naming, ...scope }: EntrySource): EmittedEntry {
       return revisited.has(at) ? `${spendingFuel} ${text}` : text;
     },
     resumed: (park, edges) => resumed(full, park, edges),
+    parking: () => parking(full),
   };
   const lines: string[] = [];
   const instructions: number[] = [];
