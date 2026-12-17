@@ -417,10 +417,9 @@ Each decision is stated in §19.2 with a std test; code changes stay in `.ista` 
   neutral home and a `docs/reuse/structures-and-invariants.md` line.
 - **E1 · B259.** Reduction requirements on E0's closure: `rec(1, 0)`, `g(1, 0)`, `h(1, 0)`
   give 5106 as `direct(1)` does.
-- **E2 · Qp3c-3 (D24), after E0.** First a repro: a program whose verdict changes because a
-  future holds a transient its call can't reach (importing `/std/testing`, or two modules sharing a batch). With
-  one, a future holds the transients its call may reach through its callees: E0's closure with
-  lifetimes' `#callees` table as its edges (`lifetimes.ts`'s `transients` reads every module's
-  today), replacing the program-wide constant; no third closure algorithm.
-  Without one, the spec states the general rule (§16), the item records "no observable change",
-  and the code stays.
+- **E2 · Qp3c-3 (D24), after E0.** A future holds the transients of every call its execution may
+  be nested in (§7.1 keeps the cells of every active enclosing call) and of every call it may make,
+  read off one reach per function over the call graph (`call-graph.ts`, its one home, which also
+  says where the graph is incomplete); code whose callees aren't all seen (a function value, a
+  requirement with no witness yet, a nested function, a constant) holds every transient. §16 states
+  the rule. Built because a repro changed verdict (`research/repros/qp3c3`).
