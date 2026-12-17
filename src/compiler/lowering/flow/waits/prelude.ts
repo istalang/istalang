@@ -27,6 +27,7 @@ import { awaitFunction, waitFunctions } from '../../../../foundation/language/we
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type WaitFunction, waitArguments } from '../../../checker/surface/calls/wait-calls.ts';
 import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
+import { typeText } from '../../../checker/types/text/type-text.ts';
 import { kindType } from '../../../checker/types/type/functions/code-kinds.ts';
 import type { NominalType, Type } from '../../../checker/types/type/index.ts';
 import { intType, stringType } from '../../../checker/types/type/primitives.ts';
@@ -64,13 +65,13 @@ export function openWait(context: CodeContext, mode: Persistence, span: Anchored
 
 /**
  * A case of a wait: what its awaitable gives once it settles, the case's position, and the
- * qualified name of the `onAwait` its resolver is handed to, which a resolver dropped unresolved
- * names (§15.2).
+ * `onAwait` its resolver is handed to, by its qualified name and its awaitable's type, which a
+ * resolver dropped unresolved names (§15.2): `/pkg/main.onAwait(Forgets)`.
  */
 interface WaitCase {
   readonly type: Type;
   readonly position: number;
-  readonly handedTo: string;
+  readonly handedTo: { readonly name: string; readonly awaitable: Type };
 }
 
 /**
@@ -90,7 +91,8 @@ export function caseResolver(
   code.pin(shared);
   open.cases[position] = { shared, type };
   const at = emitConstant(context, BigInt(position), intType, span);
-  const name = emitConstant(context, handedTo, stringType, span);
+  const spelled = `${handedTo.name}(${typeText(handedTo.awaitable)})`;
+  const name = emitConstant(context, spelled, stringType, span);
   return callPrelude(
     context,
     {
@@ -180,7 +182,10 @@ export function awaitFuture(
     return unreachable(`Synthesized code awaits a ${type.kind} type.`);
   }
   const open = openWait(context, mode, span);
-  const handedTo = wellKnownName({ role: 'prelude', name: awaitFunction });
+  const handedTo = {
+    name: wellKnownName({ role: 'prelude', name: awaitFunction }),
+    awaitable: type,
+  };
   const done = caseResolver(context, open, { type: valueType, position: 0, handedTo }, span);
   const result = callPrelude(
     context,

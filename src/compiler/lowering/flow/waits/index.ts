@@ -26,13 +26,12 @@ import type {
   ValueId,
 } from '../../../checker/surface/flow/flow-ir.ts';
 import { qualifiedNameOf } from '../../../checker/surface/qualified-names.ts';
-import { typeText } from '../../../checker/types/text/type-text.ts';
 import { persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import { selectCasesOf } from '../../../syntax/expressions/control/select.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { type ClosedCall, calledParameters } from '../../calls/closed-calls.ts';
+import { type ClosedCall, calledDeclaration, calledParameters } from '../../calls/closed-calls.ts';
 import type { FlowWriter } from '../writer.ts';
 import {
   caseResolver,
@@ -144,22 +143,13 @@ export function caseResolverOf(
   const { context } = writer;
   const [type, mode] = resolverArguments(writer, closed);
   const { open, position } = writer.waits.caseOf(future, () => openWait(context, mode, span));
-  return caseResolver(
-    context,
-    open,
-    { type, position, handedTo: onAwaitName(writer, closed) },
-    span,
-  );
-}
-
-/** The `onAwait` `closed` calls, as a resolver it dropped names it: `/pkg/main.onAwait(Forgets)`. */
-function onAwaitName(writer: FlowWriter, closed: ClosedCall): string {
-  const { context } = writer;
-  const declaration =
-    closed.kind === 'function' ? closed.instance.declaration : closed.dispatch.required;
-  const awaitable = calledParameters(context, closed)[0]?.type;
-  const name = qualifiedNameOf(context.checker, declaration);
-  return awaitable === undefined ? name : `${name}(${typeText(awaitable)})`;
+  const handedTo = {
+    name: qualifiedNameOf(context.checker, calledDeclaration(closed)),
+    awaitable:
+      calledParameters(context, closed)[0]?.type ??
+      unreachable(`An onAwait takes no awaitable at ${span.from}.`),
+  };
+  return caseResolver(context, open, { type, position, handedTo }, span);
 }
 
 /**

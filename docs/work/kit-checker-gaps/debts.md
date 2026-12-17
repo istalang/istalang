@@ -1,13 +1,23 @@
 ---
 description: debts kit-checker-gaps made or found, each paid before the task is done — read before closing a phase or the task
+owner: tech-lead
 status: active
+applies_to: istalang
+last_verified: 2026-12-17
 last_updated: 2026-12-17
+tags: [debts, kit-checker-gaps]
 ---
 # Debts
 
 - [ ] (p1e) A take a mock's replacement gives back (a mocked `receive` returning an inbox's future,
-  `testing.FakeQueue`) is served as `remote-calls.ts` follows it, not as the caller's code awaits the
-  follower, so such a receive losing a `select` still consumes its message, as every take did before
-  B651's fix. The fix: run the answer's `awaited` hooks when the caller's follower future is awaited
-  (a hook on the follower, which the prelude's `_awaitedBy` reaches through a native), not at follow
-  time.
+  `testing.FakeQueue`) counts as taken (`_taken`, through `_followed`) from the moment
+  `remote-calls.ts` follows it, not from when the caller's code awaits the follower, so such a
+  receive losing a `select` still consumes its message. The fix makes the follower a taker only
+  while the caller's own waiter on it may decide: the answer's standing must read the caller's
+  follower, across instances (an arrival), which the cross-instance follower protocol doesn't carry
+  yet.
+- [ ] (p1e review) B550's `handedTo` is a diagnostic string carried in runtime state: a string
+  constant emitted at every await site and persisted in every pending case resolution
+  (`_Decides.Case`), only to name an `onAwait` in a panic that rarely fires. Question for the lead:
+  keep it, or name the site through what the Definition already knows (a per-wait-site table
+  lowering writes), so snapshots and emitted code carry no message text.

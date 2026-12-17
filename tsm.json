@@ -586,6 +586,10 @@
       "src/compiler/checker/types/type/type-children.ts=11",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=11",
+      // What a call closed inside an instance is and runs, lowering's one home of it: closing it
+      // (by call, function value, witness or dispatch), and the readers of what it runs (its
+      // declaration, parameters and result), which a call, a wait and a function value each ask.
+      "src/compiler/lowering/calls/closed-calls.ts=11",
       // Closing a call inside an instance, as lowering runs it: the witness each requirement
       // resolves to, as an instance gives it (which the lifetimes analysis substitutes at a generic
       // call too), a union member's through its dispatch among them.

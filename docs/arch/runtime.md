@@ -94,8 +94,10 @@ Everything above them is Istalang in the prelude:
   a waiting put's value sits in an `_Offer` its future alone holds, the queue reaching it weakly,
   so the value goes as the put settles or is let go of, a `select`'s loser included (spec §16, §15.4);
   one given up on (every case awaiting it lost) is passed over, and served where it stands once
-  awaited again (`_whenAwaited`). A take waits, even on a full slot, until it is awaited, so a
-  `select` whose earlier case decides it passes over a later case's take, consuming nothing (§15.4).
+  awaited again (`_whenAwaited`). A take is served only while something waiting on it may still
+  take its value (`_taken`: a resolver that may decide, or the run following it, `_followed`), so a
+  take nothing waits on keeps its place, and one only a losing case waited on consumes nothing
+  (§15.4), whichever operation serves the slot meanwhile.
   Reads at the head are one event and a take after them the next, so a `select` the reads decide
   has cancelled a losing take before it is reached. `put`, `take` and `read` carry `@Keeps` (below).
 - **Instance ends** cross as a plain `(Array<R>, String, String)` ending; `Instance.result()` and

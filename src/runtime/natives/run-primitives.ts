@@ -14,6 +14,8 @@ export interface RunPrimitives {
   readonly valueOf: (future: Value) => Value;
   /** The prelude's record of what waits on `future`, once something came to; none before. */
   readonly waitersOf: (future: Value) => Value | undefined;
+  /** Whether something of the run itself follows `future`: a call another instance answers. */
+  readonly followed: (future: Value) => boolean;
   readonly wait: (future: Value, waiting: Waiting) => void;
   /** Settles each of `futures` with `value`, together. */
   readonly settleAll: (futures: readonly Value[], value: Value) => void;

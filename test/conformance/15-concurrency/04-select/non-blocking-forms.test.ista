@@ -1,9 +1,10 @@
 #@ from: go test/chan/nonblock.go
 #@ spec: §15.1
 # A `select` without `await` (§15.4) never waits: it runs the first case it finds resolved, else its
-# `else`. Each slot operation (§15.1) resolves at once exactly when it can complete when called: a
-# `put` on an empty slot, a `take` or `read` on a full one; so the forms on a slot of each state
-# choose alike in plain and async code, and the one taken changes the slot as awaiting it would.
+# `else`. Each slot operation (§15.1) resolves at once exactly when it can complete: a `put` on an
+# empty slot or a `read` on a full one as it is called, a `take` on a full one as its case waits on it;
+# so the forms on a slot of each state choose alike in plain and async code, and the one taken changes
+# the slot as awaiting it would.
 
 import assertEq, Suite, Test, test from '/std/testing'
 

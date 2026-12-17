@@ -34,6 +34,7 @@ const futureNatives = (keys: NativeKeys): RunNatives => {
   return {
     [keys.of('_settled', future)]: fixed(([settled], { run }) => run.settled(given(settled))),
     [keys.of('_valueOf', future)]: fixed(([settled], { run }) => run.valueOf(given(settled))),
+    [keys.of('_followed', future)]: fixed(([followed], { run }) => run.followed(given(followed))),
     [keys.of('_waitersOf', future)]: fixed(([waited], { run }) => {
       const waiters = run.waitersOf(given(waited));
       return arrayOf(waiters === undefined ? [] : [waiters]);

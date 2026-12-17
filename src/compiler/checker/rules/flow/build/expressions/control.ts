@@ -1,30 +1,6 @@
-/**
- * Control (§11.1, §15.4):
- *
- * - `if`: each condition runs where the ones before failed, then its body or the next condition; a
- *   condition checking decided, or its instantiation does (`FlowBuilder.decided`), runs alone,
- *   ruling its body out when false and every later branch when true. A branch is a scope its
- *   condition binds into, ended on both of its paths. `match` tests each case's pattern and guard
- *   in turn, a failing guard ending the case's scope.
- * - `and`, `or` and `??` run their right side only sometimes. Postfix `?` on an optional uses
- *   the same presence branch as `??` and returns none on absence. On a Result it reads the Ok
- *   payload or returns an Err of the enclosing result type, converting its payload (§12).
- * - A comparison its operands' types decide is that constant, its operands still run; any other is
- *   the built-in `==`, or what the `op_compare` or `includes` checking made gives, related or negated.
- * - `await` hands what it waits on to its `onAwait`, suspends, and gives what it settled with. A
- *   `select` evaluates every case's awaitable, each holding the temporaries it computed, which a
- *   case losing releases and the scope around the `select` releases otherwise, and hands each to
- *   its `onAwait`; an awaiting one suspends on them all, one that doesn't await never suspends
- *   (§15.4). Then one case's body runs, what its own future gave bound, or the `else`.
- *
- * A construct giving a value gives it through a temporary each path copies its value into.
- */
-
-import type { Await, If } from '../../../../../syntax/expressions/control/index.ts';
+import type { If } from '../../../../../syntax/expressions/control/index.ts';
 import type { Is, Match } from '../../../../../syntax/expressions/control/match.ts';
 import { casesOf } from '../../../../../syntax/expressions/control/match.ts';
-import type { Select, SelectCase } from '../../../../../syntax/expressions/control/select.ts';
-import { selectCasesOf } from '../../../../../syntax/expressions/control/select.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import {
   type Comparison,
@@ -42,7 +18,7 @@ import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { boolType } from '../../../../types/type/primitives.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { implicitCall, resolvedCall } from '../implicit-calls.ts';
-import { bindTargets, matchPattern } from '../parts.ts';
+import { matchPattern } from '../parts.ts';
 import { presentOr } from './chains.ts';
 
 export function ifFlow(builder: FlowBuilder, node: If): ValueId {
@@ -280,84 +256,20 @@ function nullishFlow(builder: FlowBuilder, node: Binary): ValueId {
   return result;
 }
 
-export function awaitFlow(builder: FlowBuilder, node: Await): ValueId {
-  const future = builder.expression(node.operand);
-  awaitedAt(builder, node, future);
-  builder.emit({ op: 'suspend', site: node, awaited: [future] });
-  return givenBy(builder, node, future);
-}
-
-/**
- * What `future` gave, once it has settled, read at `site`: of the type checking recorded there, an
- * await's own or the target a case binds, whatever awaitable it waited through.
- */
-function givenBy(builder: FlowBuilder, site: Await | SelectCase, future: ValueId): ValueId {
-  const given =
-    site.kind === 'Await'
-      ? builder.temporaryOf(site)
-      : builder.temporary(site, builder.body.targetsOf(site)[0]?.type);
-  builder.emit({ op: 'read', site, into: given, from: future, part: { kind: 'given' } });
-  return given;
-}
-
-export function selectFlow(builder: FlowBuilder, node: Select): ValueId {
-  const cases = selectCasesOf(node);
-  const evaluated = cases.map((each) => builder.madeIn(() => builder.expression(each.future)));
-  const futures = evaluated.map(({ result }) => result);
-  const holds = evaluated.map(({ made }) => made.temporaries);
-  // A case holds what its expression creates but what it gives an async call, which is the call's
-  // (§15.4): its frame holds it until the call ends, so its statement releases it, as an awaited
-  // call's; the rest the scope around the `select` releases where the case wins.
-  for (const held of holds.flat().filter((value) => !builder.givenToAsyncCall(value))) {
-    builder.scopes.declare(held);
-  }
-  for (const [index, each] of cases.entries()) {
-    awaitedAt(builder, each, futures[index] as ValueId);
-  }
-  if (node.awaits) {
-    builder.emit({ op: 'suspend', site: node, awaited: futures });
-  }
-  const given = { result: builder.temporaryOf(node), end: builder.newBlock() };
-  const otherwise = node.elseClause?.body;
-  const count = cases.length + (otherwise === undefined ? 0 : 1);
-  const starts = builder.branch({ kind: 'select', node, futures, holds }, count);
-  for (const [index, each] of cases.entries()) {
-    builder.resumeIn(starts[index] as BlockId);
-    builder.scopes.inScope(each, () => {
-      if (each.binding !== undefined) {
-        bindTargets(builder, each, givenBy(builder, each, futures[index] as ValueId));
-      }
-      valueInto(builder, given.result, each.body);
-    });
-    builder.end({ kind: 'goto', to: given.end });
-  }
-  if (otherwise !== undefined) {
-    builder.resumeIn(starts[cases.length] as BlockId);
-    giveInto(builder, given, otherwise);
-  }
-  builder.resumeIn(given.end);
-  return given.result;
-}
-
-/** `node` handing `future` to its `onAwait`, with the wait's resolver, which is no value. */
-function awaitedAt(builder: FlowBuilder, node: Await | SelectCase, future: ValueId) {
-  implicitCall(builder, 'onAwait', { site: node, passed: [future] });
-}
-
 /** Where a construct's paths give their value: its result, and the block they meet at. */
-interface Given {
+export interface Given {
   readonly result: ValueId;
   readonly end: BlockId;
 }
 
 /** `body`'s value copied into `result`. */
-function valueInto(builder: FlowBuilder, result: ValueId, body: Block): void {
+export function valueInto(builder: FlowBuilder, result: ValueId, body: Block): void {
   const value = builder.block(body);
   builder.emit({ op: 'copy', site: body, into: result, from: value, fit: undefined });
 }
 
 /** `body`'s value given as the construct's, then on to where its paths meet. */
-function giveInto(builder: FlowBuilder, given: Given, body: Block): void {
+export function giveInto(builder: FlowBuilder, given: Given, body: Block): void {
   valueInto(builder, given.result, body);
   builder.end({ kind: 'goto', to: given.end });
 }
