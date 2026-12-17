@@ -245,12 +245,12 @@ function valueMembers(
   // One source per access: the type its member was looked up on where it recorded one, which a
   // target joining its scope may have settled to an error since; its target's type otherwise.
   const lookedUpOn = body.lookupTypesOf(access);
-  const receivers =
-    base === undefined
-      ? lookedUpOn.length > 0
-        ? lookedUpOn
-        : body.typesOf(access.target)
-      : [base];
+  let receivers = body.typesOf(access.target);
+  if (base !== undefined) {
+    receivers = [base];
+  } else if (lookedUpOn.length > 0) {
+    receivers = lookedUpOn;
+  }
   // A value its tests left some variants of its enum has the fields they share (proposal 19).
   const variants = body.variantsOf(access.target);
   return offeredByEvery(
