@@ -1,0 +1,4 @@
+fn double(x: Int) -> Int: x * 2
+struct Page { open: fn(Int) -> Int }
+const page = Page{open: fn(x: Int) -> Int: double(x)}
+live async fn main(): ()

@@ -26,4 +26,5 @@ every wave-2 phase builds on.
 - `design/p2h-async-traces.md`: Async traces (P2h, `runtime/run/compiled/traces.ts`, `codegen/program-debug.ts`, §12)
 - `design/p2i-std-modules.md`: Std modules (P2i, `src/stdlib`, `definition/formats/codec.ts`, §19.2–19.3)
 - `design/p2j-result-value.md`: Taking a Result's value (P2j, `checker/constructs`, prelude, checker inputs, §10.4, §12, §18)
+- `design/p2l-ista-apps.md`: Ista-apps reports (P2l, `checker/rules/reach`, `/std/runtime` job serving, codegen start keys)
 - `design/p2k-callee-closure.md`: Callee closure (P2k, `checker/rules/reach`, `noted-checks`, `rules/lifetimes`)

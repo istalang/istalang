@@ -70,6 +70,8 @@ its case first. Debts are `debts.md` lines, paid by the phase named.
   + Q141 [case], B804 [b804].
 - **p2k Callee closure** (D24): B259 [b259, b259b], Qp3c-3 [case, D24: only with a program whose
   verdict changes].
+- **p2l Ista-apps reports** (muki, 2026-12-18): I1 [i1], I2 [i2], I3 [i5]. Starts first when a slot
+  frees.
 
 **Gate:** merge review over the merged wave-2 base before p3.
 

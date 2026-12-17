@@ -1,0 +1,13 @@
+trait Loads:
+  live async fn Self.load(who: String) -> Self
+
+struct Home { name: String }
+live async fn Home.load(who: String) -> Home: Home{name: who}
+
+# Calls nothing live: only bound by a trait that has a live requirement.
+ista fn open<P: Loads>(p: P) -> Int: 1
+
+struct Page { open: ista fn(Home) -> Int }
+const page = Page{open: open<Home>}
+
+live async fn main(): ()

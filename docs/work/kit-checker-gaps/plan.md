@@ -233,6 +233,12 @@ expansion, any-entries, reduction requirements) with unchanged behaviour; `rec(1
 `h(1, 0)` give 5106 (B259); Qp3c-3 per D24: a repro whose verdict changes and the narrower
 transients, or the §16 rule stated and "no observable change" recorded.
 
+## P2l · Ista-apps reports
+
+Acceptance: design/p2l-ista-apps.md I1–I3: `i1` and its `runtime.delegate` variant check clean, a
+direct `P.load` keeps 5607; `i2.run.mjs job` answers with no crash; `i5` builds with `--const page`
+and its lambda keyed.
+
 ## P3 · Kind slot rename and docs
 
 Scope: `items.md` p3.
