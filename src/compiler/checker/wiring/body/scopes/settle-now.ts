@@ -13,18 +13,14 @@
  *   unless the type needs it.
  * - What is fixed stays fixed, at the choice's node, so a later use disagreeing is reported naming
  *   the choice; one nothing decides yet is reported as undecided (undecided.ts), or for a local as
- *   its uses disagree (open-locals.ts), and read as the error type from then on; one bounded but
- *   left open by such another is settled with it, unreported, and one that met the error type falls
- *   back to it unreported, the mistake reported where it arose.
+ *   its uses disagree (open-locals.ts), and read as the error type from then on: only what settling
+ *   gives no type at all, one solved to the error type or to a type holding another left unreported.
  */
 
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import type { Settling, SettlingOf } from '../../../types/inference/settling/settle.ts';
-import { settledWith } from '../../../types/inference/system/fixing.ts';
-import { fixedIn, openIn, type SystemReading } from '../../../types/inference/system-reading.ts';
-import { hasBounds, relativesOf } from '../../../types/inference/variable-bounds.ts';
-import { mentionsError, openKeysIn } from '../../../types/parts/type-parts.ts';
+import { fixedIn } from '../../../types/inference/system-reading.ts';
 import { type OpenKey, openKeyType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { reportUndecided, type VariableReporting } from './undecided.ts';
@@ -62,50 +58,19 @@ export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): 
   const { system, locals } = now;
   locals?.readByChoices(type, system, site);
   const { among = () => true } = now;
-  system.fixJointly(type, now.settlingOf, { site, among }, now);
-  const { reading } = system;
-  const open = openIn(fixedIn(type, reading), reading).filter(among);
-  // One left open only for waiting on another nothing bounds is settled with it, unreported, as
-  // settling the system would: `id(empty())[0]` asks for `empty`'s type, never `id`'s as well.
-  const unbounded = [...settledWith(type, reading, among)].filter(
-    (variable) => !hasBounds(reading.boundsOf(variable)),
-  );
-  const undecided = new Set([...open, ...unbounded]);
-  // One that met the error type, or `Never` alone, falls back to it unreported, as settling's
-  // rule 6 does: `id(missingFn())[0]` reports the missing function, never `id`'s type as well.
-  const fell = [...undecided].some((variable) => metError(variable, reading));
-  const asked = unbounded.filter((variable) => !metError(variable, reading));
-  for (const variable of asked.length > 0 || fell ? asked : open) {
+  const { left, undecided } = system.fixJointly(type, now.settlingOf, { site, among }, now);
+  // Only what solving couldn't settle is reported, as settling the system would: one solved to the
+  // error type met a mistake reported where it arose (`id(id(missingFn()))[0]`), and one solved to
+  // a type holding another waits on that one (`id(empty())[0]` asks for `empty`'s type alone).
+  for (const variable of undecided) {
     if (locals !== undefined && locals.settlingOf(variable) !== undefined) {
       locals.reportUnsettled(variable, system);
     } else {
       reportUndecided(now.reporting, variable);
     }
   }
-  for (const variable of undecided) {
-    system.settleAs(openKeyType(variable), reading.fallbackOf(variable) ?? errorType);
+  for (const variable of left) {
+    system.settleAs(openKeyType(variable), system.reading.fallbackOf(variable) ?? errorType);
   }
-  return fixedIn(type, reading);
-}
-
-/**
- * Whether `variable` is undecided for a mistake reported already: it met the error type, or
- * `Never` alone (`fallbackOf`), or what bounds it holds the error type or a variable that did, or
- * a variable it is related to did, as `id(id(missingFn()))`'s outer `T`, related only to the inner.
- */
-function metError(variable: OpenKey, reading: SystemReading, seen = new Set<OpenKey>()): boolean {
-  if (seen.has(variable)) {
-    return false;
-  }
-  seen.add(variable);
-  if (reading.fallbackOf(variable) !== undefined) {
-    return true;
-  }
-  const { equal, lower, upper } = reading.boundsOf(variable);
-  const bounds = [...(equal === undefined ? [] : [equal]), ...lower, ...upper];
-  const reached = (key: OpenKey) => reading.isVariable(key) && metError(key, reading, seen);
-  return (
-    bounds.some(({ type }) => mentionsError(type) || openKeysIn(type).some(reached)) ||
-    relativesOf(reading.relatedOf(variable)).some(reached)
-  );
+  return fixedIn(type, system.reading);
 }

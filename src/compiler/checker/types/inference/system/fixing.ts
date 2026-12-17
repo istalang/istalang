@@ -98,7 +98,7 @@ export function fixVariable(
  * The variables `type`, open, mentions, those `among` says if given, and what each waits on before
  * it settles (`settledBefore`), none fixed yet: what settling `type` now settles.
  */
-export function settledWith(
+function settledWith(
   type: Type,
   reading: SystemReading,
   among: (variable: OpenKey) => boolean = () => true,
@@ -120,22 +120,42 @@ export function settledWith(
  * every variable together gives it (`solving`), at `site` if given: as settling would, so a default
  * is never committed before what a later relation brings (a lambda's open agreement) reaches the
  * variable. `solving` is given what `type` settles with, to solve holding open what else another
- * system settles; one whose solution mentions a variable or that none was found for stays open.
+ * system settles; one whose solution mentions a variable or the error type, or that none was found
+ * for, stays open, and is returned (`left`), those of them solving couldn't settle (`undecided`).
  */
 export function fixJointlyIn(
   { reading, fixAs }: Fixing,
   type: Type,
-  solving: (settled: ReadonlySet<OpenKey>) => (type: Type) => Type,
+  solving: (settled: ReadonlySet<OpenKey>) => JointSolution,
   { site, among }: FixingAt = {},
-): void {
+): JointlyLeft {
   const settled = settledWith(type, reading, among);
-  const solved = solving(settled);
+  const { solved, unsettled } = solving(settled);
+  const left: OpenKey[] = [];
   for (const variable of settled) {
     const found = solved(openKeyType(variable));
-    if (!(mentionsError(found) || openKeysIn(found).some(reading.isVariable))) {
+    if (mentionsError(found) || openKeysIn(found).some(reading.isVariable)) {
+      left.push(variable);
+    } else {
       fixAs(variable, found, site);
     }
   }
+  return { left, undecided: left.filter((variable) => unsettled.has(variable)) };
+}
+
+/** What a joint solve gave: each type as solved, and the variables it couldn't settle. */
+export interface JointSolution {
+  readonly solved: (type: Type) => Type;
+  readonly unsettled: ReadonlySet<OpenKey>;
+}
+
+/**
+ * What fixing jointly left open (`left`), and of those, what solving couldn't settle at all
+ * (`undecided`), as against one solved to the error type or to a type holding another.
+ */
+export interface JointlyLeft {
+  readonly left: readonly OpenKey[];
+  readonly undecided: readonly OpenKey[];
 }
 
 /**

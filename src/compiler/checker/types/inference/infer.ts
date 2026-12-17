@@ -57,6 +57,7 @@ import {
   fixVariable,
   guidedThrough,
   type JointFixing,
+  type JointlyLeft,
 } from './system/fixing.ts';
 import { ConstraintSystem } from './system/index.ts';
 import { openIn, type SystemReading, tentativeOf } from './system-reading.ts';
@@ -384,21 +385,22 @@ export class Inference {
    * Fixes what `type`, open, needs settled to what solving every variable together gives it, as
    * `settlingOf` says (system/fixing.ts `fixJointlyIn`), at `site` if given; what `standing` holds
    * and `type` doesn't need stays open, another system's to settle. The trial solve, a probe,
-   * runs through `probing`, so what it asks commits nothing.
+   * runs through `probing`, so what it asks commits nothing. What it leaves open is returned, and
+   * which of it solving couldn't settle.
    */
   fixJointly(
     type: Type,
     settlingOf: SettlingOf,
     at: FixingAt,
     { standing, probing }: JointFixing,
-  ): void {
+  ): JointlyLeft {
     const solving = (settled: ReadonlySet<OpenKey>) => {
       const trial = new Inference([], this.#fitting, undefined, { copying: this });
       const open = new Set([...standing].filter((each) => !settled.has(each)));
       probing(() => trial.solveJointly(settlingOf, open));
-      return (each: Type) => trial.solved(each);
+      return { solved: (each: Type) => trial.solved(each), unsettled: new Set(trial.unsettled()) };
     };
-    fixJointlyIn(this.#system.fixing, type, solving, at);
+    return fixJointlyIn(this.#system.fixing, type, solving, at);
   }
 
   /**
