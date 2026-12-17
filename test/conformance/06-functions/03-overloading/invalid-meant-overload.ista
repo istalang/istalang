@@ -1,0 +1,12 @@
+# Where no overload takes a call, the one whose parameters take its arguments' count and names is
+# the one meant (§6.3), so its own misfit is reported; a lambda's parameter count rules out a
+# function type of another (§6.4).
+
+struct P { n: Int }
+fn take(p: P, k: Int) -> Int: 1
+fn take(s: String, b: Bool, c: Bool) -> Int: 2
+fn meant() -> Int: take(P{n: 1}, "x")
+#~^ 5001 `"x"`
+fn w<U>(f: fn(U, U) -> Int) -> Int: 2
+fn arity() -> Int: w(fn x: 1)
+#~^ 5001 `fn x: 1`

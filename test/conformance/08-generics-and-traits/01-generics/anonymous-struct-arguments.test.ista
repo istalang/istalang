@@ -1,0 +1,25 @@
+# A `struct{…}` given for a type parameter gives no type of its own (§5.2, §8.1 rule 3): beside a
+# typed argument it is built as the type that argument gives; alone, it settles the parameter.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Params { name: String }
+fn same<T>(a: T, b: T) -> T: b
+fn id<T>(x: T) -> T: x
+fn ap<T>(x: T, f: fn(T) -> Int) -> Int: f(x)
+fn named(p: Params) -> String: p.name
+
+@Suite{"anonymous struct arguments"}
+fn suite() -> Array<Test>: [
+  test(
+    "are built as the type a typed argument gives"
+    fn(): {
+      const v = same(Params{name: "a"}, struct{name: "b"})
+      assertEq(named(v), "b")
+    }
+  )
+  test(
+    "settle a parameter nothing else gives"
+    fn(): assertEq(id(struct{a: 1}).a + same(struct{a: 2}, struct{a: 3}).a + ap(struct{a: 4}, fn(s): s.a), 8)
+  )
+]

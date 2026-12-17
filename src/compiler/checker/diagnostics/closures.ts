@@ -24,8 +24,10 @@ export const closureTemplates = {
   },
   functionValueUnchosen: {
     code: 5503,
-    message: (name: string) =>
-      `'${name}' names several functions, or a generic one: use it where a function type is expected.`,
+    message: (name: string, expected?: string) =>
+      expected === undefined
+        ? `'${name}' names several functions, or a generic one: use it where a function type is expected.`
+        : `'${name}' names several functions that may be a ${expected}: give its parameter types, rename one, or pass a lambda.`,
   },
   methodValue: {
     code: 5504,
@@ -43,8 +45,10 @@ export const closureTemplates = {
   },
   functionValueMisfit: {
     code: 5507,
-    message: (name: string, expected: string) =>
-      `'${name}' fits no ${expected}: none of the functions it names takes those parameters as they are.`,
+    message: (name: string, expected: string, isFinding = false) =>
+      isFinding
+        ? `'${name}' fits no ${expected}: none of the functions it names takes that many parameters and gives what is expected.`
+        : `'${name}' fits no ${expected}: none of the functions it names takes those parameters as they are.`,
   },
   typeArgumentsOnValue: {
     code: 5508,

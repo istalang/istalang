@@ -23,47 +23,46 @@
  * - A function's type as a value gives what its call gives, an async one's the future (§6.4).
  */
 
-import type { TypeBinder } from '../../../../../syntax/declarations/binders.ts';
 import { declaredFunctionName } from '../../../../../syntax/declarations/field-defaults.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { searchSite, type UseSite } from '../../../../contexts/use-site.ts';
 import { markMaking } from '../../../../resolution/applying/call-kinds.ts';
-import {
-  typeArgumentsInapplicability,
-  writtenFor,
-} from '../../../../resolution/choosing/binding/applicability.ts';
-import type {
-  CallArgument,
-  SignatureSlot,
-} from '../../../../resolution/choosing/binding/call-arguments.ts';
+import type { CallArgument } from '../../../../resolution/choosing/binding/call-arguments.ts';
 import { callMade } from '../../../../resolution/choosing/calls-made.ts';
 import type { Candidate } from '../../../../resolution/choosing/candidates.ts';
-import {
-  type Application,
-  type Choice,
-  chooseAsValue,
-  signatureOf,
-} from '../../../../resolution/choosing/choice.ts';
+import { type Application, chooseAsValue } from '../../../../resolution/choosing/choice.ts';
 import type { ChosenInstantiation } from '../../../../resolution/chosen-instantiation.ts';
 import { instantiate } from '../../../../resolution/conformance/conformance.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
 import { expectedFunction } from '../../../../types/fitting/expected.ts';
-import { type Substitution, substitute } from '../../../../types/parts/substitution.ts';
+import { substitute } from '../../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { namedFunctionType } from '../../../../types/type/functions/function-types.ts';
 import { resolvedInto } from '../../../../types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../../types/type/index.ts';
 import { openKeyType } from '../../../../types/type/index.ts';
-import { tupleElements } from '../../../../types/type/tuples.ts';
-import type { TypeRules } from '../../../../types/type/type-rules.ts';
 import type { NamedFunctions } from './naming.ts';
+import { ownChoice } from './own-choice.ts';
 
 /** Which parts of an expected type a call is still finding, as choosing asks them (§8.1). */
 type OpenParts = (part: Type) => boolean;
 
+/** Every part mentioning a variable, as one read outside a call's choosing sees them. */
+const anyOpen: OpenParts = () => true;
+
 /** Whether `type` mentions a part `isOpen` says a call is still finding. */
-function mentionsOpen(type: Type, isOpen: OpenParts): boolean {
+function mentionsOpen(type: Type, isOpen: OpenParts = anyOpen): boolean {
   return openKeysIn(type).some((parameter) => isOpen(openKeyType(parameter)));
+}
+
+/**
+ * Whether a call is still finding `shape`'s parameters, which then choose nothing: one of them is
+ * open, or it ends in a pack, whose count is known only once a function is chosen (§8.1).
+ */
+export function findsParameters(shape: FunctionType, isOpen: OpenParts = anyOpen): boolean {
+  return (
+    shape.pack !== undefined || shape.parameters.some(({ type }) => mentionsOpen(type, isOpen))
+  );
 }
 
 /**
@@ -83,7 +82,7 @@ export function openedValue(
   const application =
     shape.pack === undefined
       ? chosenFor(context, named, shape)
-      : loneFunction(context, named, shape);
+      : loneFunction(context, named, named.candidates(shape));
   if (application === undefined) {
     return undefined;
   }
@@ -97,8 +96,8 @@ export function openedValue(
 }
 
 /**
- * The function `named` means taking `shape`'s parameters, else its lone function (`loneFunction`),
- * whatever its parameters are.
+ * The function `named` means taking `shape`'s parameters, else the lone one of those it may mean
+ * (`meantFunctions`), whatever its parameters are.
  */
 export function chosenValue(
   context: BodyContext,
@@ -106,7 +105,45 @@ export function chosenValue(
   shape: FunctionType | undefined,
 ): Application | undefined {
   const chosen = shape === undefined ? undefined : chosenFor(context, named, shape);
-  return chosen ?? loneFunction(context, named, shape);
+  return chosen ?? loneFunction(context, named, meantFunctions(context, named, shape));
+}
+
+/**
+ * The functions `named` may mean where `shape` is expected: of several, those taking its count of
+ * parameters (`takingCount`) whose value, instantiated, gives what a known result expects (§6.4,
+ * chosen "by what they give of its result"), so `mk(conv)` for `fn mk<P>(run: fn(P) -> Int)` is
+ * the `conv` giving an `Int`; a lone one, it whatever it fits, so the type expected reports it.
+ */
+export function meantFunctions(
+  context: BodyContext,
+  named: NamedFunctions,
+  shape: FunctionType | undefined,
+): readonly Candidate[] {
+  const candidates = named.candidates(shape);
+  if (shape === undefined || candidates.length < 2) {
+    return candidates;
+  }
+  const counted = takingCount(context, named, shape);
+  if (mentionsOpen(shape.result)) {
+    return counted;
+  }
+  const { checker } = context;
+  const arguments_ = argumentsOf(shape, false);
+  return counted.filter((candidate) => {
+    const choice = chooseAsValue(checker, [candidate], arguments_, named);
+    const value =
+      choice.kind === 'chosen' ? valueGiving(context, choice.application, shape) : undefined;
+    return value !== undefined && checker.fitOf(value.result, shape.result) !== undefined;
+  });
+}
+
+/** `application`'s value where `shape` is expected, its result expected as `shape`'s; probed only. */
+function valueGiving(
+  context: BodyContext,
+  application: Application,
+  shape: FunctionType,
+): FunctionType | undefined {
+  return instantiatedValue(context, application, searchSite(context.checker), shape.result)?.type;
 }
 
 /** A function named as a value, instantiated, and its type as one. */
@@ -189,7 +226,7 @@ function valueTypeOf(
  * nothing gives the parameters of is its whole function (constructs/expressions/postponed.ts).
  */
 export function functionsAccepted(context: BodyContext, named: NamedFunctions): Admits | undefined {
-  const lone = loneFunction(context, named, undefined);
+  const lone = loneFunction(context, named, named.candidates(undefined));
   if (lone !== undefined && hasOwnType(lone)) {
     return undefined;
   }
@@ -198,10 +235,8 @@ export function functionsAccepted(context: BodyContext, named: NamedFunctions): 
     if (shape === undefined) {
       return false;
     }
-    const isFinding =
-      shape.pack !== undefined || shape.parameters.some(({ type }) => mentionsOpen(type, isOpen));
-    return isFinding
-      ? takesCount(context, named, shape)
+    return findsParameters(shape, isOpen)
+      ? takingCount(context, named, shape).length > 0
       : takesValue(context, named, shape, isOpen);
   };
 }
@@ -220,9 +255,8 @@ function takesValue(
   if (application === undefined || mentionsOpen(shape.result, isOpen)) {
     return application !== undefined;
   }
-  const { checker } = context;
-  const value = instantiatedValue(context, application, searchSite(checker), shape.result)?.type;
-  return value !== undefined && checker.fitOf(value, shape) !== undefined;
+  const value = valueGiving(context, application, shape);
+  return value !== undefined && context.checker.fitOf(value, shape) !== undefined;
 }
 
 /**
@@ -238,34 +272,35 @@ function hasOwnType({ signature, inference }: Application): boolean {
   );
 }
 
-/** Whether one of the functions `named` means takes as many parameters as `shape`, or a pack. */
-function takesCount(context: BodyContext, named: NamedFunctions, shape: FunctionType): boolean {
+/**
+ * The functions `named` means that take as many parameters as `shape`, each as a call would take
+ * them; every one for a shape ending in a pack.
+ */
+function takingCount(
+  context: BodyContext,
+  named: NamedFunctions,
+  shape: FunctionType,
+): readonly Candidate[] {
   const candidates = named.candidates(shape);
   if (shape.pack !== undefined) {
-    return candidates.length > 0;
+    return candidates;
   }
-  const arguments_ = shape.parameters.map((slot) => ({
-    type: undefined,
-    passing: slot.passing.kind,
-  }));
-  const given = {
-    written: named.written,
-    site: named.site,
-  };
-  return chooseAsValue(context.checker, candidates, arguments_, given).kind !== 'none';
+  const arguments_ = argumentsOf(shape, false);
+  return candidates.filter(
+    (candidate) => chooseAsValue(context.checker, [candidate], arguments_, named).kind !== 'none',
+  );
 }
 
 /**
- * The application of the one function `named` means where `shape` is expected, whatever its
- * parameters are: its one candidate, when that isn't generic; or, given type arguments, the one
- * candidate they suit, as they would a call's (§8.1).
+ * The application of the one function of `candidates`, whatever its parameters are: its one
+ * candidate, when that isn't generic; or, given type arguments, the one candidate they suit, as
+ * they would a call's (§8.1).
  */
 function loneFunction(
   context: BodyContext,
   named: NamedFunctions,
-  shape: FunctionType | undefined,
+  candidates: readonly Candidate[],
 ): Application | undefined {
-  const candidates = named.candidates(shape);
   if (named.written === undefined && candidates.length > 1) {
     return undefined;
   }
@@ -274,67 +309,6 @@ function loneFunction(
     return choice.kind === 'chosen' ? [choice.application] : [];
   });
   return others.length === 0 ? only : undefined;
-}
-
-/**
- * How `candidate` takes its own parameters given the type arguments written after `named`
- * (`ownArguments`): type arguments it can't take are refused as a call's are (§8.1); else it takes
- * them only when they and the defaults give every type parameter, a pack's included, since only
- * an expected type instantiates a generic function further; with none written, only a non-generic
- * one takes them.
- */
-export function ownChoice(
-  context: BodyContext,
-  candidate: Candidate,
-  { written }: NamedFunctions,
-): Choice {
-  const { checker } = context;
-  const { declaration, requirement } = candidate;
-  const signature = signatureOf(checker, declaration, requirement?.substitution);
-  const counted = typeArgumentsInapplicability(signature, written);
-  if (counted !== undefined) {
-    return { kind: 'none', reasons: [counted] };
-  }
-  const given = writtenFor(signature, written);
-  const isOpen = (parameter: TypeBinder) =>
-    given === undefined || (!given.has(parameter) && parameter.defaultType === undefined);
-  if (signature.typeParameters.some(isOpen)) {
-    return { kind: 'none', reasons: [] };
-  }
-  const arguments_ = signature.parameters.flatMap((slot) =>
-    ownArguments(slot, given, checker.typeRules),
-  );
-  return chooseAsValue(checker, [candidate], arguments_, { written });
-}
-
-/**
- * The arguments that pass `slot` its own type: as declared, with no type arguments `written`; with
- * them, an argument whose type the instantiation decides, which fits any type, as counting
- * parameters takes them (`takesCount`), but for a pack's rest, which they write: a tuple's items,
- * one by one, or another pack's value, spread (§8.1); none for its `__caller`, which only a name
- * gives, so a function named as a value never takes it.
- */
-function ownArguments(
-  slot: SignatureSlot,
-  written: Substitution | undefined,
-  rules: TypeRules,
-): readonly CallArgument[] {
-  const passing = slot.passing.kind;
-  if (slot.namedOnly) {
-    // A value's call gives arguments by position, which never reach it (§6.1): its default runs.
-    return [];
-  }
-  if (written === undefined) {
-    return [{ type: slot.type, passing }];
-  }
-  if (slot.rest?.kind !== 'pack') {
-    return [{ type: undefined, passing }];
-  }
-  const pack = substitute(slot.type, written, rules);
-  const items = tupleElements(pack);
-  return items === undefined
-    ? [{ type: pack, passing, isSpread: true }]
-    : items.map((item) => ({ type: item, passing }));
 }
 
 /**
@@ -353,14 +327,18 @@ function chosenFor(
   if (shape.pack !== undefined) {
     return undefined;
   }
-  const arguments_ = shape.parameters.map((slot) => ({
-    type: slot.type,
+  const candidates = named.candidates(shape);
+  const choice = chooseAsValue(context.checker, candidates, argumentsOf(shape, true), named);
+  return choice.kind === 'chosen' ? choice.application : undefined;
+}
+
+/**
+ * `shape`'s parameters as the arguments a call would pass them: with their types where they are
+ * `typed`, else as arguments whose types the instantiation decides, counting them alone.
+ */
+function argumentsOf(shape: FunctionType, typed: boolean): readonly CallArgument[] {
+  return shape.parameters.map((slot) => ({
+    type: typed ? slot.type : undefined,
     passing: slot.passing.kind,
   }));
-  const candidates = named.candidates(shape);
-  const choice = chooseAsValue(context.checker, candidates, arguments_, {
-    written: named.written,
-    site: named.site,
-  });
-  return choice.kind === 'chosen' ? choice.application : undefined;
 }
