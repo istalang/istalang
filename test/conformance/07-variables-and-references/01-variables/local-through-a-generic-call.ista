@@ -34,3 +34,11 @@ fn usesDisagree() -> Int:
   _ = put(b, ["a"])
   #~^ 5310 `["a"]`
   1
+
+fn first<T>(xs: Array<T>) -> T: xs[0]
+
+fn take(x: Int) -> Int: x
+
+fn emptyThroughACall() -> Int:
+  const y = first([])
+  take(y)
