@@ -151,13 +151,17 @@ fn Zone.fromJson(value: json.Json, path: String) -> Result<Zone>:
 # there is one. `DateTime.parse` reads that shape alone: a date alone, an offset or a zone is refused.
 extern fn toString(self: DateTime) -> String
 
+# Reads the text alone, through the reader `Time.parse` uses up to its offset, within the instants a
+# JavaScript Date holds, which the zone natives' Temporal holds too, so no later reading panics.
 fn DateTime.parse(text: String) -> Result<DateTime>:
-  const read = DateTime._read(text)
-  if read.length() == 1: Ok(read[0])
-  else: Err(Error.unparsed(text, "an ISO 8601 date and time"))
+  const chars = [for character in text: character]
+  match _wallClock(chars):
+    case (dateTime, end) if end == chars.length() and _withinDates(dateTime): Ok(dateTime)
+    case _: Err(Error.unparsed(text, "an ISO 8601 date and time"))
 
-# The date and time `text` writes, if it writes one.
-extern fn DateTime._read(text: String) -> Array<DateTime>
+fn _withinDates(dateTime: DateTime) -> Bool:
+  const local = _localMilliseconds(dateTime)
+  local >= -_maximumTime and local <= _maximumTime
 
 fn toJson(self: DateTime) -> json.Json: json.encodeText(self)
 
@@ -250,10 +254,24 @@ fn _notIso(text: String, what: String) -> Error:
     code: "parse"
   }
 
-# The time `chars` name, in milliseconds since the epoch: a date and a time of day to the second,
-# maybe a fraction of up to three digits, then `Z` or an offset from UTC; none for text that isn't
-# one, or names no instant a JavaScript Date holds.
+# The time `chars` name, in milliseconds since the epoch: a wall-clock reading, then `Z` or an
+# offset from UTC; none for text that isn't one, or names no instant a JavaScript Date holds.
 fn _timeMilliseconds(chars: Array<String>) -> Int?:
+  match _wallClock(chars):
+    case (dateTime, end):
+      match _zoneOffset(chars, end):
+        case Int as offset:
+          const instant = _localMilliseconds(dateTime) - offset
+          if instant < -_maximumTime or instant > _maximumTime: none
+          else: instant
+        case None: none
+    case None: none
+
+# The wall-clock reading `chars` write from their start, and where it stops: a date and a time of
+# day to the second, maybe a fraction of up to three digits; none when they start with none. One
+# reader for both texts: `Time.parse` reads an offset where it stops, `DateTime.parse` requires the
+# text to end there.
+fn _wallClock(chars: Array<String>) -> (DateTime, Int)?:
   const signed = chars.length() > 0 and (chars[0] == "+" or chars[0] == "-")
   const shape = if signed: "#000000-00-00T00:00:00"
   else: "0000-00-00T00:00:00"
@@ -271,20 +289,27 @@ fn _timeMilliseconds(chars: Array<String>) -> Int?:
     return none
   if hour >= 24 or minute >= 60 or second >= 60: return none
   let at = shape.length()
-  let milliseconds = 0
+  let millisecond = 0
   if at < chars.length() and chars[at] == ".":
     const digits = _digitRun(chars, at + 1)
     if digits == 0 or digits > 3: return none
-    milliseconds = _number(chars, at + 1, at + 1 + digits) * 10 ** (3 - digits)
+    millisecond = _number(chars, at + 1, at + 1 + digits) * 10 ** (3 - digits)
     at += 1 + digits
-  const clock = hour * _millisecondsPerHour + minute * _millisecondsPerMinute + second * 1000
-  const local = _civilDays(year, month, day) * _millisecondsPerDay + clock + milliseconds
-  match _zoneOffset(chars, at):
-    case Int as offset:
-      const instant = local - offset
-      if instant < -_maximumTime or instant > _maximumTime: none
-      else: instant
-    case None: none
+  const dateTime = DateTime:
+    year: year
+    month: month
+    day: day
+    hour: hour
+    minute: minute
+    second: second
+    millisecond: millisecond
+  (dateTime, at)
+
+# The milliseconds from the epoch to `dateTime` read as a UTC wall clock.
+fn _localMilliseconds(dateTime: DateTime) -> Int:
+  const clock = dateTime.hour * _millisecondsPerHour + dateTime.minute * _millisecondsPerMinute
+  const days = _civilDays(dateTime.year, dateTime.month, dateTime.day)
+  days * _millisecondsPerDay + clock + dateTime.second * _millisecondsPerSecond + dateTime.millisecond
 
 # How far ahead of UTC the zone ending `chars` at `at` is, in milliseconds: `Z`, or a sign and an
 # offset below 24:00, to the minute or to the second (`+00:53:28`, as `format` writes a local mean
@@ -299,7 +324,8 @@ fn _zoneOffset(chars: Array<String>, at: Int) -> Int?:
   const seconds = if toSecond: _number(chars, at + 7, at + 9)
   else: 0
   if hours >= 24 or minutes >= 60 or seconds >= 60: return none
-  const offset = hours * _millisecondsPerHour + minutes * _millisecondsPerMinute + seconds * 1000
+  const whole = hours * _millisecondsPerHour + minutes * _millisecondsPerMinute
+  const offset = whole + seconds * _millisecondsPerSecond
   if chars[at] == "-": -offset else: offset
 
 # The milliseconds `chars` name as a duration: an optional sign, `P`, days, then after `T` hours,

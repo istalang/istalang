@@ -1,10 +1,10 @@
 /**
  * What std natives return of a declared type (`NativeContext.resultType`): a struct, or a value of
- * an extern type, or either as the items of the array an extern declares, one that may be missing
- * giving none. Natives speak primitives (ir-first design, decision 8): an optional, a `Result` or
- * any other enum is built by the Istalang wrapping the native. Each is built through the declared
- * type's entry (definition/values/declared-values.ts), so the layout a Definition gives a type
- * decides where each field sits, never the native.
+ * an extern type, the latter also as the items of the array an extern declares, one that may be
+ * missing giving none. Natives speak primitives (ir-first design, decision 8): an optional, a
+ * `Result` or any other enum is built by the Istalang wrapping the native. Each is built through the
+ * declared type's entry (definition/values/declared-values.ts), so the layout a Definition gives a
+ * type decides where each field sits, never the native.
  */
 
 import type { TypeId } from '../../definition/table-ids.ts';
@@ -31,11 +31,6 @@ export function resultStruct(context: NativeContext, fields: NamedFields): Value
 /** A value of the extern type the extern declares as its result, holding `payload`. */
 export function resultExtern(context: NativeContext, payload: unknown): Value {
   return externValue(declaredResult(context), payload);
-}
-
-/** A struct of the item type of the array the extern declares as its result. */
-export function itemStruct(context: NativeContext, fields: NamedFields): Value {
-  return structOf(context.types, resultTypeArgument(context, 0), fields);
 }
 
 /** A value of the item type, an extern one, of the array the extern declares as its result. */

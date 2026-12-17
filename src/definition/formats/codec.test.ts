@@ -8,6 +8,8 @@ import { Unreachable } from '../../foundation/structures/unreachable.ts';
 import { exactJson, looseText, reverseKeys } from './codec.test-kit.ts';
 import { decodeJson, encodeJson } from './codec.ts';
 
+const duplicateKey = /Duplicate key/u;
+
 describe('codec', () => {
   it('round-trips integers of any size, floats and strings exactly', () => {
     fc.assert(
@@ -73,6 +75,13 @@ describe('codec', () => {
     );
   });
 
+  it('reads plain digits exactly at any size, a fraction or an exponent within a double alone', () => {
+    expect(decodeJson('1'.padEnd(401, '0'))).toBe(10n ** 400n);
+    expect(decodeJson('1e400')).toBe(Number.POSITIVE_INFINITY);
+    expect(decodeJson(`${'1'.padEnd(401, '0')}.0`)).toBe(Number.POSITIVE_INFINITY);
+    expect(decodeJson('-25e399')).toBe(Number.NEGATIVE_INFINITY);
+  });
+
   it('keeps a number with a fraction beyond the safe range a double', () => {
     expect(decodeJson('12345678901234567890.5')).toBe(Number('12345678901234567890.5'));
   });
@@ -86,6 +95,12 @@ describe('codec', () => {
     ]) {
       expect(() => decodeJson(text)).toThrow(SyntaxError);
     }
+  });
+
+  it("refuses text that isn't JSON as such before any repeated key", () => {
+    const cutShort = '{"a":1,"a":1';
+    expect(() => decodeJson(cutShort)).toThrow(SyntaxError);
+    expect(() => decodeJson(cutShort)).not.toThrow(duplicateKey);
   });
 
   it('reads one key in sibling objects, and a key spelled inside a string, as no repeat', () => {

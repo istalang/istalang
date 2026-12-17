@@ -4,8 +4,8 @@
  * data.
  *
  * - A DateTime holds what Temporal's PlainDateTime does, to the millisecond, under the same field
- *   names, read and built by name. Text with a finer fraction is refused rather than rounded, as
- *   `Time.parse` refuses it (time.ista).
+ *   names, read and built by name. Its text is read by time.ista, by the reader `Time.parse` uses,
+ *   never by Temporal, whose reader would also take a date alone and drop an offset or a zone.
  * - A Zone holds its canonical id, which only `Zone.parse` and `utc` make, so every zone a native
  *   is given exists, unless a snapshot moved to a host whose zone data lacks it, which panics.
  *   `DateTime.parse` refuses a date that doesn't exist, so one reaches the other natives only in a
@@ -14,9 +14,6 @@
  * - An offset is written to the minute, as ISO 8601 writes one, and to the second where it isn't
  *   whole minutes, as a zone's local mean time before its standard offsets often is (`+00:53:28`),
  *   which Temporal's own text would round: `Time.parse` reads it, so the round trip is exact.
- * - `DateTime.parse` reads a date and a time of day to the second, with an optional fraction, and
- *   nothing else: Temporal's reader would also take a date alone and drop an offset or a zone
- *   silently, so the text's shape is checked before Temporal reads it (spec §19.2).
  */
 
 import { Temporal } from 'temporal-polyfill';
@@ -28,7 +25,7 @@ import { costs, fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
 import { arrayOf, int, text, textPayloadOf } from '../values/arguments.ts';
-import { itemExtern, itemStruct, resultExtern, resultStruct } from '../values/results.ts';
+import { itemExtern, resultExtern, resultStruct } from '../values/results.ts';
 import { millisecondsOf, resultMilliseconds } from './fields.ts';
 
 const timeType = knownTypeKey(wellKnown.time);
@@ -61,9 +58,6 @@ const fieldDigits = {
 /** How Temporal writes the id of a zone that is a fixed UTC offset: `+01:00`. */
 const utcOffset = /^[+-]\d{2}:\d{2}$/u;
 
-/** The one shape of a DateTime's text: a date, `T`, a time to the second, an optional fraction. */
-const dateTimeShape = /^(?:[+-]\d{6}|\d{4})-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?$/u;
-
 /** The canonical id of Coordinated Universal Time, as Temporal writes it. */
 const utcId = 'UTC';
 
@@ -80,10 +74,6 @@ export const zoneNatives = (keys: NativeKeys): Natives<NativeContext> => {
     [keys.of('toString', dateTimeType)]: fixed(([dateTime], context) =>
       plainOf(context, dateTime).toString(),
     ),
-    [keys.ofStatic('DateTime', '_read', 'String')]: costs({ walks: [0] }, ([source], context) => {
-      const read = readPlain(text(source));
-      return arrayOf(read === undefined ? [] : [itemStruct(context, fieldsOf(read))]);
-    }),
     [keys.of('weekday', dateTimeType)]: fixed(([dateTime], context) =>
       BigInt(plainOf(context, dateTime).dayOfWeek),
     ),
@@ -128,18 +118,6 @@ function canonicalZone(id: string): string | undefined {
     () => Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(id).timeZoneId,
   );
   return canonical === undefined || utcOffset.test(canonical) ? undefined : canonical;
-}
-
-/**
- * A DateTime's text read as Temporal reads one; undefined when it has another shape, doesn't exist
- * or is finer than a millisecond.
- */
-function readPlain(source: string): Temporal.PlainDateTime | undefined {
-  if (!dateTimeShape.test(source)) {
-    return undefined;
-  }
-  const read = unlessRefused(() => Temporal.PlainDateTime.from(source, { overflow: 'reject' }));
-  return read?.microsecond === 0 && read.nanosecond === 0 ? read : undefined;
 }
 
 /** The zone a `Zone` argument names; a panic when this host's zone data has none by its id. */

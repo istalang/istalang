@@ -107,6 +107,11 @@ fn suite() -> Array<Test>: [
       assertEq(Regex{"b"}.replace("abc", "[$`|$']"), "a[a|c]c")
       assertEq(Regex{"(a)"}.replace("ab", "$12"), "a2b")
     })
+    test("a two-digit group reference reads two digits when the group exists, else one", fn(): {
+      const tenGroups = Regex{"(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)"}
+      assertEq(tenGroups.replace("abcdefghij", "[$10|$11|$01|$00]"), "[j|a1|a|$00]")
+      assertEq(Regex{"(a)"}.replace("a", "[$2|$<x>|$]"), "[$2|$<x>|$]")
+    })
     test("split never includes a group's captures", fn(): {
       assertEq(Regex{"(,)"}.split("a,b"), ["a", "b"])
     })

@@ -4,9 +4,12 @@
  *
  * - Integers are exact at any size. lossless-json writes a bigint as plain digits and gives the
  *   decoder each number's source text, so a whole number outside the safe range decodes to a bigint
- *   instead of being rounded, however it is written (`1e20`, `12345678901234567890.0`): its value
- *   comes from its digits and exponent, never through a double. A safe integer decodes to a number,
- *   which keeps indexes plain.
+ *   instead of being rounded, whether it is written as plain digits, as long as its text, or with a
+ *   fraction or an exponent within a double's range (`1e20`, `12345678901234567890.0`): its value
+ *   comes from its digits and exponent, never through a double. Past a double's range a fraction or
+ *   an exponent decodes to an infinity, which a reader refuses (spec §19.2, `1e400`), so a short
+ *   text never spells a number of unbounded size. A safe integer decodes to a number, which keeps
+ *   indexes plain.
  * - The text is canonical: object keys sorted by UTF-16 code unit (the order RFC 8785 uses), no
  *   whitespace. Equal values therefore have one text, whatever order their keys were
  *   built or received in. It is written from the sorted entries themselves, since a JavaScript
@@ -16,7 +19,8 @@
  * - An object naming one key twice is refused, whatever the two values (spec §19.2): a reader
  *   keeping exact integers has no last-wins to fall back on. lossless-json refuses only differing
  *   values (its `onDuplicateKey` is never asked about equal ones), so the same scan that measures
- *   depth collects each object's keys.
+ *   depth collects each object's keys; a repeat is reported once the parser has read the text, so
+ *   text that isn't JSON is refused as such first.
  * - JSON has no float that differs from an integer. Schemas that need the distinction tag their
  *   floats (values/on-disk.ts); this layer stays type-agnostic. JSON that keeps none, such as an
  *   extern payload, takes one form instead, every whole number a bigint (`exactIntegers`), which
@@ -81,10 +85,11 @@ export function decodeJson(text: string, deepest = Number.POSITIVE_INFINITY): un
   if (depth > deepest) {
     throw new NestingError(`JSON text nests deeper than ${deepest} levels.`);
   }
+  const json = parse(text, null, decodeNumber);
   if (repeatedKey !== undefined) {
     throw new SyntaxError(`Duplicate key '${repeatedKey}': an object names it twice.`);
   }
-  return parse(text, null, decodeNumber);
+  return json;
 }
 
 /** A JSON string token, escapes included, matched where the scan stands. */
@@ -115,18 +120,21 @@ function scanned(text: string): { depth: number; repeatedKey: string | undefined
       if (token === undefined) {
         break;
       }
-      repeatedKey ??= repeatedBy(open.at(-1), token);
+      repeatedKey ??= noteKey(open.at(-1), token);
       at += token.length;
     } else {
-      depth = Math.max(depth, opened(open, text[at]));
+      depth = Math.max(depth, stepOver(open, text[at]));
       at += 1;
     }
   }
   return { depth, repeatedKey };
 }
 
-/** How many frames stand open once `char`, outside any string, opened, closed or divided one. */
-function opened(open: ScannedFrame[], char: string | undefined): number {
+/**
+ * Steps the open frames over `char`, outside any string: a bracket opens or closes one, a comma
+ * makes an object's next string a key. Gives how many stand open after.
+ */
+function stepOver(open: ScannedFrame[], char: string | undefined): number {
   const top = open.at(-1);
   if (char === '{') {
     open.push({ keys: new Set(), keyNext: true });
@@ -140,8 +148,11 @@ function opened(open: ScannedFrame[], char: string | undefined): number {
   return open.length;
 }
 
-/** The key `token` repeats, when it is the next key of the object `top`, which notes it. */
-function repeatedBy(top: ScannedFrame | undefined, token: string): string | undefined {
+/**
+ * Notes `token` as a key of the object `top` when one comes next there, and gives it back when that
+ * object named it before.
+ */
+function noteKey(top: ScannedFrame | undefined, token: string): string | undefined {
   if (top === undefined || top === 'array' || !top.keyNext) {
     return undefined;
   }
