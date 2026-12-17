@@ -1,8 +1,15 @@
 /**
  * A trait bound being met by a type at a use site (../conformance.ts), and what a search found for
- * one of its requirements comes to: the call meeting it, or the failure reported. Each judgment
- * here is pure; finding a witness is the caller's (../conformance.ts), handed in where a judgment
- * needs one, so these sit beside conformance without a cycle.
+ * one of its requirements comes to (`Met`): the witness meeting it, what the type lacks for it, or
+ * a failure reported. Each judgment here is pure; finding a witness is the caller's
+ * (../conformance.ts), handed in where a judgment needs one, so these sit beside conformance
+ * without a cycle.
+ *
+ * - What a type lacks for a requirement is returned, never reported, so every reader derives from
+ *   the one answer: the judgment reports the first a type lacks (`requirementWitnesses`), and the
+ *   editor lists every one missing (lookup/missing-members.ts).
+ * - `missing` is a requirement nothing is declared to meet, which declaring one would; `unfit` one
+ *   whose declared witness or field fails it, which the author mends where it stands.
  *
  * A getter requirement is met by a field of its name the type has (`fieldOf`, which inference
  * proposing instantiations asks alike, met-instantiations/), of its type, or else by a getter giving
@@ -30,7 +37,10 @@ import type { Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
 import { traitNameOf, traitOriginOf } from '../../../types/type/traits/trait.ts';
-import type { GetterRequirement } from '../../../types/type/traits/trait-record.ts';
+import type {
+  FunctionRequirement,
+  GetterRequirement,
+} from '../../../types/type/traits/trait-record.ts';
 import { shortfallText, shortfallWording } from '../shortfalls/wording.ts';
 import { endlessAt, endlessIn, type Search, type WitnessOutcome } from './witness-outcomes.ts';
 
@@ -91,31 +101,37 @@ export function lacks(meeting: Meeting, search: Search, missing: Shortfall): Fai
   return 'failed';
 }
 
-/** How a meeting's type meets a requirement of each kind a witness meets (`requirementWitnesses`). */
-export interface RequirementMeetings {
-  readonly function: (declaration: FunctionDeclaration) => Witness | Failure;
-  readonly getter: (getter: GetterRequirement) => Witness | Failure;
-}
+/** What a meeting's type lacks for one requirement, `missing` or `unfit` (the banner). */
+type Lacking =
+  | { readonly kind: 'missing'; readonly shortfall: Shortfall }
+  | { readonly kind: 'unfit'; readonly shortfall: Shortfall };
+
+/** What a meeting's type has for one requirement (the banner). */
+export type Met = Witness | Lacking | Failure;
+
+/** How a meeting's type meets one requirement a witness meets, a function or a getter. */
+export type RequirementMeeting = (requirement: FunctionRequirement | GetterRequirement) => Met;
 
 /**
  * The witness of each requirement of `meeting`'s trait, at its position in the trait's record, as
- * `meet` finds it; the failure reported for the first it lacks.
+ * `meet` finds it; for the first it lacks, the failure reported, `search`'s.
  */
 export function requirementWitnesses(
   meeting: Meeting,
-  meet: RequirementMeetings,
+  search: Search,
+  meet: RequirementMeeting,
 ): readonly Witness[] | Failure {
   const record = meeting.site.checker.traitRecordOf(meeting.traitBound.trait);
   const witnesses: Witness[] = [];
   for (const requirement of witnessedRequirements(record)) {
-    const witness =
-      requirement.kind === 'function'
-        ? meet.function(requirement.declaration)
-        : meet.getter(requirement);
-    if (isFailure(witness)) {
-      return witness;
+    const met = meet(requirement);
+    if (isFailure(met)) {
+      return met;
     }
-    witnesses.push(witness);
+    if (met.kind === 'missing' || met.kind === 'unfit') {
+      return lacks(meeting, search, met.shortfall);
+    }
+    witnesses.push(met);
   }
   return witnesses;
 }
@@ -130,7 +146,7 @@ export function getterRequirementWitness(
   search: Search,
   getter: GetterRequirement,
   getterOf: (required: RequiredField) => WitnessOutcome,
-): Witness | Failure {
+): Met {
   const { site, type, traitBound } = meeting;
   const { checker } = site;
   const { name } = getter;
@@ -138,16 +154,17 @@ export function getterRequirementWitness(
     return { kind: 'field', field: name };
   }
   const result = getterResultFor(checker, traitBound, getter, type);
-  const lacking = () => lacks(meeting, search, { kind: 'noGetter', name, type: result });
+  const shortfall: Shortfall = { kind: 'noGetter', name, type: result };
   const held = fieldOf(checker, type, name, traitBound);
   if (held !== undefined) {
     return resultFitBetween(checker, held.member.type, result) === undefined
-      ? lacking()
+      ? { kind: 'unfit', shortfall }
       : { kind: 'field', field: name };
   }
-  return callWitness(
-    metBy(meeting, search, getterOf({ traitBound, getter }), { name, unmet: lacking }),
-  );
+  return metBy(meeting, search, getterOf({ traitBound, getter }), {
+    name,
+    unmet: () => ({ kind: 'missing', shortfall }),
+  });
 }
 
 /** The witness making `call`; a failure as it is. */
@@ -157,36 +174,28 @@ export function callWitness(call: ResolvedCall | Failure): Witness | Failure {
 
 /**
  * What `witness`, found for the requirement `name` of `meeting`'s trait, meets it with: its call,
- * or, where no function is declared for it, `unmet`'s; else the failure reported.
+ * or, where no function is declared for it, `unmet`'s; else what the type lacks, or the failure
+ * reported.
  */
 export function metBy(
   meeting: Meeting,
   search: Search,
   witness: WitnessOutcome,
-  { name, unmet }: { readonly name: string; readonly unmet: () => ResolvedCall | Failure },
-): ResolvedCall | Failure {
+  { name, unmet }: { readonly name: string; readonly unmet: () => Met },
+): Met {
   const { site, type, traitBound } = meeting;
+  const unfit = (shortfall: Shortfall): Lacking => ({ kind: 'unfit', shortfall });
   switch (witness.kind) {
     case 'call':
-      return witness.call;
+      return { kind: 'call', call: witness.call };
     case 'none':
       return unmet();
     case 'ambiguous':
-      return lacks(meeting, search, { kind: 'manyFunctions', name, bound: traitBound });
+      return unfit({ kind: 'manyFunctions', name, bound: traitBound });
     case 'unconfined':
-      return lacks(meeting, search, {
-        kind: 'unconfined',
-        name,
-        bound: traitBound,
-        witness: witness.witness,
-      });
+      return unfit({ kind: 'unconfined', name, bound: traitBound, witness: witness.witness });
     case 'wrongResult':
-      return lacks(meeting, search, {
-        kind: 'wrongResult',
-        name,
-        wanted: witness.required,
-        given: witness.given,
-      });
+      return unfit({ kind: 'wrongResult', name, wanted: witness.required, given: witness.given });
     case 'endless':
       return endlessAt(site, search, type, traitBound);
     case 'failed':

@@ -72,7 +72,7 @@ import { callMade } from '../choosing/calls-made.ts';
 import { type Candidate, requirementCandidate } from '../choosing/candidates.ts';
 import type { Application, Choice, Signature } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
-import { type Derivation, derivationOf } from './derived/derived-traits.ts';
+import { derivationOf } from './derived/derived-traits.ts';
 import { neverRuns } from './derived/never-traits.ts';
 import { computedRequirement, traitBoundRequirements } from './known-requirements.ts';
 import { admitting } from './settling/admits.ts';
@@ -88,7 +88,7 @@ import {
   requiredSignatureOf,
   type WantedWitness,
 } from './witnesses/declared-witness.ts';
-import type { Meeting, RequiredFunction } from './witnesses/meetings.ts';
+import type { Meeting, Met, RequiredFunction, RequirementMeeting } from './witnesses/meetings.ts';
 import {
   callWitness,
   getterRequirementWitness,
@@ -222,14 +222,18 @@ function conform(meeting: Meeting, search: Search): readonly Witness[] | Failure
   if (missing !== undefined) {
     return lacks(meeting, search, missing);
   }
-  const undeclared = undeclaredWitness(meeting, derivation, search);
-  return requirementWitnesses(meeting, {
-    function: (declaration) => functionWitness(meeting, search, declaration, undeclared),
-    getter: (getter) =>
-      getterRequirementWitness(meeting, search, getter, (required) =>
-        getterWitness(site, type, required, search),
-      ),
-  });
+  return requirementWitnesses(meeting, search, requirementMeeting(meeting, search));
+}
+
+/** How `meeting`'s type meets each requirement of its trait in `search`, each on its own. */
+export function requirementMeeting(meeting: Meeting, search: Search): RequirementMeeting {
+  const undeclared = undeclaredWitness(meeting, search);
+  return (requirement) =>
+    requirement.kind === 'function'
+      ? functionWitness(meeting, search, requirement.declaration, undeclared)
+      : getterRequirementWitness(meeting, search, requirement, (required) =>
+          getterWitness(meeting.site, meeting.type, required, search),
+        );
 }
 
 /**
@@ -264,13 +268,13 @@ function askingWithin(quiet: UseSite, search: Search, within: Search): Asking {
  */
 function undeclaredWitness(
   meeting: Meeting,
-  derivation: Derivation | undefined,
   search: Search,
-): (declaration: FunctionDeclaration) => ResolvedCall | Failure {
+): (declaration: FunctionDeclaration) => Met {
   const { site, type, traitBound } = meeting;
+  const derivation = derivationOf(site.checker, traitBound.trait);
   return (declaration) => {
     if (isPrimitive(type, 'Never')) {
-      return lacks(meeting, search, { kind: 'neverRunsIt', name: declaration.name.text });
+      return { kind: 'unfit', shortfall: { kind: 'neverRunsIt', name: declaration.name.text } };
     }
     if (type.kind === 'union' && derivation?.derive === undefined) {
       const through = traitAsAny(traitBound, type);
@@ -284,36 +288,32 @@ function undeclaredWitness(
       // An instantiation may reduce the type to one meeting the trait otherwise (`T - None` at
       // `T = Int`), so the witness is chosen then.
       const required = requiredOf(meeting, declaration);
-      return awaitsInstantiation(type)
+      const call = awaitsInstantiation(type)
         ? calledThrough(meeting, computedRequirement(traitBound, type, required), search)
         : derived.call;
+      return callWitness(call);
     }
-    return lacks(
-      meeting,
-      search,
-      derived?.missing ?? { kind: 'noFunction', name: declaration.name.text, bound: traitBound },
-    );
+    const name = declaration.name.text;
+    return derived?.missing === undefined
+      ? { kind: 'missing', shortfall: { kind: 'noFunction', name, bound: traitBound } }
+      : { kind: 'unfit', shortfall: derived.missing };
   };
 }
 
 /**
  * The witness of a required function a union meets through its members (`enter` is coinductive).
  */
-function throughMembers(
-  meeting: Meeting,
-  members: MembersMeeting,
-  search: Search,
-): ResolvedCall | Failure {
+function throughMembers(meeting: Meeting, members: MembersMeeting, search: Search): Met {
   const { site, traitBound } = meeting;
   const memberMeets = silentAsking(site, search);
   const shortfall = memberMeets.enter(members.union, traitBound, () =>
     membersShortfall(site.checker, members, memberMeets.trait),
   );
   if (shortfall !== undefined) {
-    return lacks(meeting, search, shortfall);
+    return { kind: 'unfit', shortfall };
   }
   const requirement = membersRequirementFor(site.checker, meeting, members.declaration);
-  return calledThrough(meeting, requirement, search);
+  return callWitness(calledThrough(meeting, requirement, search));
 }
 
 /**
@@ -357,27 +357,24 @@ function functionWitness(
   meeting: Meeting,
   search: Search,
   declaration: FunctionDeclaration,
-  unmet: (declaration: FunctionDeclaration) => ResolvedCall | Failure,
-): Witness | Failure {
+  unmet: (declaration: FunctionDeclaration) => Met,
+): Met {
   const { site, type, traitBound } = meeting;
   const required = { declaration, substitution: traitBoundSubstitution(traitBound, type) };
-  const searched = () => {
-    site.seeksWitness({ type, traitBound, required: declaration });
-    return metBy(meeting, search, witnessOf(site, type, required, search), {
-      name: declaration.name.text,
-      unmet: () => unmet(declaration),
-    });
-  };
-  const members = () =>
-    calledThrough(meeting, membersRequirementFor(site.checker, meeting, declaration), search);
   // `Never` meets one it can't run whatever is declared (derived/never-traits.ts).
-  return callWitness(
-    isPrimitive(type, 'Never') && !neverRuns(site.checker, required) ? members() : searched(),
-  );
+  if (isPrimitive(type, 'Never') && !neverRuns(site.checker, required)) {
+    const members = membersRequirementFor(site.checker, meeting, declaration);
+    return callWitness(calledThrough(meeting, members, search));
+  }
+  site.seeksWitness({ type, traitBound, required: declaration });
+  return metBy(meeting, search, witnessOf(site, type, required, search), {
+    name: declaration.name.text,
+    unmet: () => unmet(declaration),
+  });
 }
 
 /** The getter meeting `required`'s field for `type`, which stores none of its name (§8.2). */
-export function getterWitness(
+function getterWitness(
   site: UseSite,
   type: Type,
   required: RequiredField,
@@ -392,7 +389,7 @@ export function getterWitness(
 }
 
 /** The function declared to meet `required` for `type`, as a search chooses and instantiates it. */
-export function witnessOf(
+function witnessOf(
   site: UseSite,
   type: Type,
   required: RequiredFunction,

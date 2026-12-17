@@ -8,15 +8,15 @@
  * - Kept as an entry per declaration, as every query reading a clause or searching witnesses is:
  *   what the reading reports, and what a search notes, belong to it, and the answer is computed
  *   once per revision.
- * - A function or getter is one the type has nothing declared to meet: no function declared for
- *   it, nor, for a getter, a field stored. A search reports those missing (`noFunction`,
- *   `noGetter`), never a witness giving the wrong result, an ambiguous one or an unconfined one,
- *   which the author mends where it stands. Each is found as a witness search finds it
- *   (../resolution/conformance/), at a site reporting nothing, within a search of its own: a
- *   probe. Each is listed once where two traits of the clause require it, and a getter not at all
- *   where the clause's shape asks a field of its name, which meets it (§8.2).
- * - A trait the compiler derives (derived-traits.ts) lacks what its rule says, which no declared
- *   function need mend, so it lacks nothing here.
+ * - A function or getter is one conformance's own meeting of it calls `missing`
+ *   (`requirementMeeting`, ../resolution/conformance/witnesses/meetings.ts): no function declared
+ *   for it, nor, for a getter, a field stored; never one it calls `unfit` (a witness giving the
+ *   wrong result, an ambiguous or unconfined one, a field of another type), which the author mends
+ *   where it stands. Every requirement is asked, at a site reporting nothing, within a search of
+ *   its own: a probe. Each is listed once where two traits of the clause require it, and a getter
+ *   not at all where the clause's shape asks a field of its name, which meets it (§8.2).
+ * - A trait the compiler derives (derived-traits.ts) is met by its rule, so what that can't derive
+ *   is `unfit`, never missing.
  * - A field is one the struct doesn't store, of an entry naming one type (`x: Int`,
  *   `x: exactly Int?`, `x: struct { … }`): an entry naming a condition (`x: Stringable`, `x: _`,
  *   `x: in Status`) names no type to declare.
@@ -29,11 +29,10 @@ import type { NominalDeclaration } from '../../syntax/declarations/associated-ty
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { implementsClauseOf } from '../constructs/declarations/conditions/head-clauses/implements-clauses.ts';
 import type { CheckerContext } from '../contexts/context.ts';
+import { isFailure } from '../contexts/goals.ts';
 import { silent, type UseSite, useSite } from '../contexts/use-site.ts';
 import { signatureOf } from '../resolution/choosing/choice.ts';
-import { getterWitness, witnessOf } from '../resolution/conformance/conformance.ts';
-import { derivationOf } from '../resolution/conformance/derived/derived-traits.ts';
-import { getterRequirementWitness } from '../resolution/conformance/witnesses/meetings.ts';
+import { requirementMeeting } from '../resolution/conformance/conformance.ts';
 import { startSearch } from '../resolution/conformance/witnesses/witness-outcomes.ts';
 import type { LookupQueries, MissingMembers } from '../surface/denotation.ts';
 import { distributedOf } from '../types/conditions/reading/distributed.ts';
@@ -43,8 +42,7 @@ import { mentionsError } from '../types/parts/type-parts.ts';
 import { traitBoundSubstitution } from '../types/traits/trait-bounds/index.ts';
 import { getterResultFor, witnessedRequirements } from '../types/traits/trait-record.ts';
 import type { Condition } from '../types/type/conditions/conditions.ts';
-import type { TraitBound, Type } from '../types/type/index.ts';
-import type { GetterRequirement } from '../types/type/traits/trait-record.ts';
+import type { NominalType, TraitBound, Type } from '../types/type/index.ts';
 
 /** A requirement an `implements` clause's type lacks. */
 type MissingMember = MissingMembers['members'][number];
@@ -101,53 +99,34 @@ function missingMembersOf(
   };
 }
 
-/** The functions and getters `traitBound` requires that `type` has nothing declared to meet. */
+/**
+ * The functions and getters `traitBound` requires that `type` has nothing declared to meet, each
+ * met as conformance meets it (`requirementMeeting`), none stopping the rest.
+ */
 function undeclaredRequirements(
   site: UseSite,
-  type: Type,
+  type: NominalType,
   traitBound: TraitBound,
 ): readonly MissingMember[] {
   const { checker } = site;
-  if (derivationOf(checker, traitBound.trait) !== undefined) {
-    return [];
-  }
-  const search = startSearch();
   const substitution = traitBoundSubstitution(traitBound, type);
+  const meet = requirementMeeting({ site, type, traitBound }, startSearch());
   return witnessedRequirements(checker.traitRecordOf(traitBound.trait)).flatMap(
     (requirement): readonly MissingMember[] => {
-      if (requirement.kind === 'function') {
-        const { declaration } = requirement;
-        const found = witnessOf(site, type, { declaration, substitution }, search);
-        return found.kind === 'none' && !namesWhatTypeLacks(checker, declaration, substitution)
-          ? [{ kind: 'function', declaration, substitution }]
-          : [];
+      const met = meet(requirement);
+      if (isFailure(met) || met.kind !== 'missing') {
+        return [];
       }
-      const result = getterResultFor(checker, traitBound, requirement, type);
-      return hasNoGetter(site, type, traitBound, requirement)
-        ? [{ kind: 'getter', name: requirement.name, result }]
-        : [];
+      if (requirement.kind === 'getter') {
+        const result = getterResultFor(checker, traitBound, requirement, type);
+        return [{ kind: 'getter', name: requirement.name, result }];
+      }
+      const { declaration } = requirement;
+      return namesWhatTypeLacks(checker, declaration, substitution)
+        ? []
+        : [{ kind: 'function', declaration, substitution }];
     },
   );
-}
-
-/**
- * Whether `type` has nothing to meet `getter`: no field of its name, which would decide it fitting
- * or not, and no getter. Asked through the witness search's own rule, which reaches for a getter
- * only where no field decides it.
- */
-function hasNoGetter(
-  site: UseSite,
-  type: Type,
-  traitBound: TraitBound,
-  getter: GetterRequirement,
-): boolean {
-  const search = startSearch();
-  let sought: ReturnType<typeof getterWitness> | undefined;
-  getterRequirementWitness({ site, type, traitBound }, search, getter, (required) => {
-    sought = getterWitness(site, type, required, search);
-    return sought;
-  });
-  return sought?.kind === 'none';
 }
 
 /**
