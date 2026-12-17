@@ -64,7 +64,7 @@ names, except where the research names today's code being replaced.
   display, for printing and hover. A cycle is reported once, at the `extends` (5959), and expands to
   the parts before it.
 - **Docs.** `architecture.md`'s description of conditions says named traits and shapes are expanded
-  at construction; `trait-implication.ts`'s banner no longer says traits declare no supertraits.
+  where a bound is resolved; `trait-implication.ts`'s banner no longer says traits declare no supertraits.
 - **Shape check.** A shape's expansion merges entries and `[_]`. The merged condition is judged by
   §8.5's one emptiness check (5834), which counts a known type surely missing a trait wherever a
   condition is written (bounds, shapes, `extends`, type `match` cases); a `Never` an instantiation
