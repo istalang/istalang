@@ -1,0 +1,19 @@
+# Membership with an open start extends without bound against the range's step (§19.3): up from its
+# end for a step of -1, down for a step of 1.
+
+import assert, Suite, Test, test from '/std/testing'
+
+@Suite{"an open start extends against its step"}
+fn suite() -> Array<Test>: [
+  test("a step of -1 extends upward", fn(): {
+    assert(6 in ..5 by -1)
+    assert(1000 in ..5 by -1)
+    assert(not (4 in ..5 by -1))
+    assert(not (5 in ..5 by -1))
+  })
+  test("a step of 1 extends downward", fn(): {
+    assert(4 in ..5)
+    assert(-1000 in ..5)
+    assert(not (6 in ..5))
+  })
+]

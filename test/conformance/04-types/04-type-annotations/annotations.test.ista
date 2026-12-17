@@ -1,4 +1,5 @@
-# A parameter's default gives its type, and a function's result type is inferred from its body
+# A parameter's default gives its type, and a function's result type is inferred from its body; a
+# recursive lambda calls itself by its own name, taking its result from the type it is expected as
 # (spec §4.4).
 
 import assertEq, Suite, Test, test from '/std/testing'
@@ -7,8 +8,13 @@ fn retry(times = 3) -> Int: times * 2
 
 fn inferred(): 4
 
+fn factorial(n: Int) -> Int:
+  const go: fn(Int) -> Int = fn product(k): if k <= 1: 1 else: k * product(k - 1)
+  go(n)
+
 @Suite{"annotations"}
 fn suite() -> Array<Test>: [
   test("a default gives a parameter's type", fn(): assertEq(retry() + retry(times: 1), 8))
   test("a result type is inferred from the body", fn(): assertEq(inferred() + 1, 5))
+  test("a named lambda calls itself", fn(): assertEq(factorial(5), 120))
 ]
