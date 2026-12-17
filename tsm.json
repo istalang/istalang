@@ -641,7 +641,7 @@
       // The witness search's state and outcome unions.
       "src/compiler/checker/resolution/conformance/witnesses/witness-outcomes.ts=13",
       // The items a summary lists, each beside its identity.
-      "src/compiler/checker/rules/lifetimes/summaries/summary-items.ts=20",
+      "src/compiler/checker/rules/lifetimes/summaries/summary-items.ts=21",
       // Fitting's API.
       "src/compiler/checker/types/fitting/fit/index.ts=13",
       // The flow IR's node vocabulary: its ids, values, operations, blocks and function.

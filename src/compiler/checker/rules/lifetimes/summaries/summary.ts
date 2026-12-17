@@ -37,7 +37,13 @@ import {
   rootInput,
   sameInput,
 } from '../input.ts';
-import { canonicalValue, joinedValue, mappedValue, sameValue } from './given-value.ts';
+import {
+  canonicalValue,
+  joinedArgument,
+  joinedValue,
+  mappedValue,
+  sameValue,
+} from './given-value.ts';
 import {
   type Conversion,
   conversionKey,
@@ -46,6 +52,7 @@ import {
   effectKey,
   type GivenValue,
   type Invocation,
+  type InvokedArgument,
   type LentToCall,
   lentToCallKey,
   mappedCycle,
@@ -158,6 +165,18 @@ const valueField: SummaryField<GivenValue> = {
   mapped: (value, mapping) => mappedValue(value, mapping.input),
 };
 
+/** A field of an argument of a function input's calls: a value it gives, and how the input takes it. */
+const invokedArgumentField: SummaryField<InvokedArgument> = {
+  empty: { ...unrelatedValue, taking: 'read' },
+  canonical: (argument) => ({ ...valueField.canonical(argument), taking: argument.taking }),
+  same: (first, second) => first.taking === second.taking && valueField.same(first, second),
+  joined: joinedArgument,
+  mapped: (argument, mapping) => ({
+    ...valueField.mapped(argument, mapping),
+    taking: argument.taking,
+  }),
+};
+
 /** A field of openings or writes: each its input and a type. */
 const nodeItemsField = <Item extends Opening | Write>() =>
   listField<Item>(nodeItemKey, (item, mapping) => {
@@ -174,25 +193,19 @@ const invocationsField: SummaryField<readonly Invocation[]> = {
   canonical: (invocations) =>
     canonical(joinedInvocations(invocations), ({ of }) => invokedKey(of)).map((invocation) => ({
       ...invocation,
-      arguments: invocation.arguments.map((argument) => ({
-        ...valueField.canonical(argument),
-        passing: argument.passing,
-      })),
+      arguments: invocation.arguments.map(invokedArgumentField.canonical),
     })),
   same: sameItems<Invocation>(
     (first, second) =>
       invokedKey(first.of) === invokedKey(second.of) &&
       typeKeys.spelledKey(first.result) === typeKeys.spelledKey(second.result) &&
-      sameItems(sameValue)(first.arguments, second.arguments),
+      sameItems(invokedArgumentField.same)(first.arguments, second.arguments),
   ),
   joined: (lists) => lists.flat(),
   mapped: (invocations, mapping) =>
     invocations.flatMap(({ of, arguments: given, result }) => {
       const mapped = mappedInvoked(of, mapping);
-      const mappedArguments = given.map((each) => ({
-        ...valueField.mapped(each, mapping),
-        passing: each.passing,
-      }));
+      const mappedArguments = given.map((each) => invokedArgumentField.mapped(each, mapping));
       return mapped === undefined
         ? []
         : [{ of: mapped, arguments: mappedArguments, result: mapping.type(result) }];
@@ -214,10 +227,9 @@ function joinedInvocations(invocations: readonly Invocation[]): readonly Invocat
   for (const invocation of invocations) {
     const key = invokedKey(invocation.of);
     const known = byInput.get(key);
-    const given = invocation.arguments.map((value, index) => ({
-      ...valueField.joined([known?.arguments[index] ?? unrelatedValue, value]),
-      passing: value.passing,
-    }));
+    const given = invocation.arguments.map((value, index) =>
+      invokedArgumentField.joined([known?.arguments[index] ?? invokedArgumentField.empty, value]),
+    );
     byInput.set(key, { ...invocation, arguments: given });
   }
   return [...byInput.values()];

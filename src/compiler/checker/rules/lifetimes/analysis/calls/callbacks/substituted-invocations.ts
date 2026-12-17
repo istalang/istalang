@@ -79,7 +79,7 @@ interface Substituted {
   readonly made: Made;
   readonly result: NodeId;
   readonly type: Type;
-  /** The arguments, each as the invoked input takes it (`InvokedArgument.passing`). */
+  /** The arguments, each as the invoked input takes it (`InvokedArgument.taking`). */
   readonly args: readonly GivenArgument[];
 }
 
@@ -114,7 +114,7 @@ function invokedAt(
       ),
       reachesItself: value.reachesItself,
     });
-    return { nodes: [node], passing: value.passing };
+    return { nodes: [node], taking: value.taking };
   });
   const substituted = { made, result, type: invocation.result, args };
   const { of } = invocation;

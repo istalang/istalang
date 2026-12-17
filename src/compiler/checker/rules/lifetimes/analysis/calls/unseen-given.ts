@@ -12,15 +12,21 @@
  *   word never stops a value's handles being kept.
  */
 
+import type { OperationOf } from '../../../../surface/flow/flow-ir.ts';
+import {
+  type ArgumentTaking,
+  argumentTaking,
+} from '../../../../types/type/functions/argument-taking.ts';
 import type { Passing } from '../../../../types/type/functions/passing.ts';
+import { argumentPassing } from '../../../flow/passed-places.ts';
 import { nodesAreValues } from '../../type-facts/reach.ts';
-import type { At } from '../state/bindings.ts';
+import { type At, nodesGiven } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 
-/** One argument unseen code is given: the nodes filling it, and how it takes them, where known. */
+/** One argument unseen code is given: the nodes filling it, and how it takes them. */
 export interface GivenArgument {
   readonly nodes: readonly NodeId[];
-  readonly passing: Passing | undefined;
+  readonly taking: ArgumentTaking;
 }
 
 /** What unseen code is given (the banner). */
@@ -48,14 +54,26 @@ export function unseenGiven(
   if (!nodesAreValues(at.analysis.context.facts.grain)) {
     return { given, readOnly: [] };
   }
-  const readOnly = args
-    .filter(({ passing }) => argumentTaking(passing) === 'read')
-    .flatMap(({ nodes }) => nodes);
+  const readOnly = args.filter(({ taking }) => taking === 'read').flatMap(({ nodes }) => nodes);
   if (called === undefined) {
     return { given, readOnly };
   }
   const kept = values.filter((node) => !readOnly.includes(node));
   return { given, readOnly: [called, ...readOnly], kept: { by: called, values: kept } };
+}
+
+/** What `operation` gives code nobody sees: each argument, as the parameter it fills takes it. */
+export function givenArguments(
+  at: At,
+  operation: OperationOf<'call'> | OperationOf<'callValue'>,
+): readonly GivenArgument[] {
+  const { flow } = at.analysis.nodes;
+  return operation.arguments.map((argument, position) => ({
+    nodes: nodesGiven(at, [argument]),
+    taking: argumentTaking(
+      argumentPassing(flow, operation, position, at.analysis.context.parametersOf),
+    ),
+  }));
 }
 
 /** The positions of `passings` that unseen code may only read what fills (the banner). */
@@ -93,17 +111,4 @@ export function runGiven(at: At, unseen: UnseenGiven, isUnseen: boolean): void {
     confined,
     substituted,
   });
-}
-
-/**
- * How code taking an argument by `passing` may treat it (§6.1, §6.4), the one reading of a
- * passing's words: only read it (by value, no `esc`), keep it (by value, `esc`), or as no word says
- * (by `&`, which lends a place, or where no parameter is known). Lifetimes reads what no word says as
- * kept, a leak being the safe side; the words rule reads it as no claim, an error needing one.
- */
-export function argumentTaking(passing: Passing | undefined): 'read' | 'kept' | 'unsaid' {
-  if (passing?.kind !== 'value') {
-    return 'unsaid';
-  }
-  return passing.esc ? 'kept' : 'read';
 }

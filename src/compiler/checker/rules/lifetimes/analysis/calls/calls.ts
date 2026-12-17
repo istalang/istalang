@@ -16,7 +16,10 @@ import type { FunctionDeclaration } from '../../../../../syntax/declarations/fun
 import type { NodeOf } from '../../../../../syntax/tree/node.ts';
 import { allWitnessCalls, type FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
-import { plainValue } from '../../../../types/type/functions/passing.ts';
+import {
+  type ArgumentTaking,
+  argumentTaking,
+} from '../../../../types/type/functions/argument-taking.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import type { Violated } from '../../findings/finding.ts';
 import { type Input, inputKey } from '../../input.ts';
@@ -40,7 +43,7 @@ import { type Runner, substitutedInvocations } from './callbacks/substituted-inv
 import type { Instantiation } from './composition.ts';
 import { applyEffects, plainParametersOf } from './effects.ts';
 import { giveResult } from './given.ts';
-import { argumentTaking, runGiven, type UnseenGiven, unseenGiven } from './unseen-given.ts';
+import { runGiven, type UnseenGiven, unseenGiven } from './unseen-given.ts';
 import { checkEscapingCalls, putIntoAny } from './witness-checks.ts';
 
 /** How a call is made: where, giving what, instantiated by what, and whether it gives its future. */
@@ -131,13 +134,13 @@ function calledBack(at: At, node: NodeId, given: readonly NodeId[], seen: Set<No
   }
   // Called with what it was given in no known order: each is read only where every item is.
   const type = analysis.nodes.typeOf(node);
-  const passing =
+  const taking: ArgumentTaking =
     type?.kind === 'function' &&
     type.pack === undefined &&
     type.parameters.every((parameter) => argumentTaking(parameter.passing) === 'read')
-      ? plainValue
-      : undefined;
-  const args = given.map((each) => ({ nodes: [each], passing }));
+      ? 'read'
+      : 'unsaid';
+  const args = given.map((each) => ({ nodes: [each], taking }));
   runGiven(at, unseenGiven(at, node, args), analysis.calledInput(state, node) === undefined);
 }
 

@@ -25,6 +25,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedAnnotation } from '../../../surface/declared/checked-annotation.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
+import { argumentTaking } from '../../../types/type/functions/argument-taking.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { tupleElements } from '../../../types/type/tuples.ts';
 
@@ -104,7 +105,7 @@ export function keepsOf(checker: Reader, declaration: FunctionDeclaration): read
   if (keeps === undefined) {
     const parameters = checker.parametersOf(declaration);
     const keepable = ({ passing }: (typeof parameters)[number]) =>
-      passing.kind === 'reference' || passing.esc;
+      argumentTaking(passing) !== 'read';
     const others = (position: number) =>
       parameters.flatMap((each, other) => (other === position || !keepable(each) ? [] : [other]));
     return parameters.flatMap(({ passing }, holder) =>

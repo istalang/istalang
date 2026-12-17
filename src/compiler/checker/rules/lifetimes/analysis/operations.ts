@@ -26,7 +26,6 @@ import { lettingGoOf } from '../../../surface/flow/releases.ts';
 import { traitAsAny } from '../../../types/parts/substitution.ts';
 import { isComputed } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { argumentPassing } from '../../flow/passed-places.ts';
 import { copiedTypes } from '../summaries/dispatch.ts';
 import type { BodyAnalysis } from './body.ts';
 import { endLends, openLentAtWait } from './calls/call-items.ts';
@@ -36,7 +35,7 @@ import { calledAs } from './calls/composition.ts';
 import { dispatchedCall } from './calls/dispatched.ts';
 import { giveValue, readGivenPart, withDefaults } from './calls/given.ts';
 import { type LendingCallee, noteLends } from './calls/lends.ts';
-import { type GivenArgument, unseenGiven } from './calls/unseen-given.ts';
+import { givenArguments, unseenGiven } from './calls/unseen-given.ts';
 import { checkEscapingCalls, putIntoAny, requiredEscaping } from './calls/witness-checks.ts';
 import { captureClosure, writeCell } from './captures.ts';
 import { noteDisposalOpening, noteReplacedOpening } from './copy-openings/state-openings.ts';
@@ -334,7 +333,10 @@ function requiredRead(
   { into, from, site }: OperationOf<'read'>,
   { on, required }: Extract<Part, { readonly kind: 'required' }>,
 ): void {
-  const read = { nodes: nodesGiven(at, [{ kind: 'value', value: from }]), passing: undefined };
+  const read = {
+    nodes: nodesGiven(at, [{ kind: 'value', value: from }]),
+    taking: 'unsaid' as const,
+  };
   unknownCall(at, into, unseenGiven(at, undefined, [read]));
   if (at.analysis.recording && isComputed(on)) {
     putIntoAny(at, { to: traitAsAny(required.traitBound, on), member: on }, site);
@@ -401,18 +403,6 @@ function partsMade(
       ? []
       : [[{ kind: 'step', step: { kind: 'field', of: type, name } }, part]];
   });
-}
-
-/** What `operation` gives code nobody sees: each argument, as the parameter it fills takes it. */
-function givenArguments(
-  at: At,
-  operation: OperationOf<'call'> | OperationOf<'callValue'>,
-): readonly GivenArgument[] {
-  const { flow } = at.analysis.nodes;
-  return operation.arguments.map((argument, position) => ({
-    nodes: nodesGiven(at, [argument]),
-    passing: argumentPassing(flow, operation, position, at.analysis.context.parametersOf),
-  }));
 }
 
 /** A call of a function value nobody sees the code of, given the value and its arguments. */

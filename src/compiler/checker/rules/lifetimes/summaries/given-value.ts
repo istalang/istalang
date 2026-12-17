@@ -2,12 +2,20 @@
  * A value a call gives (`GivenValue`): its one form, equality, what any of several alternatives
  * gives, and the value over renamed inputs. Its parts known apart (proposal 25B, S1) join as one
  * rule: kept only where every alternative gives the same parts apart. Its items join by union: the
- * whole's relations still hold for an alternative saying none, so what any says only adds.
+ * whole's relations still hold for an alternative saying none, so what any says only adds. An
+ * argument of a function input's calls is taken as the strongest of its calls take it, read < unsaid
+ * < kept: an input may keep it wherever any one call does, whatever their order.
  */
 
 import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
+import type { ArgumentTaking } from '../../../types/type/functions/argument-taking.ts';
 import type { Input } from '../input.ts';
-import { type GivenValue, relationKey, unrelatedValue } from './summary-items.ts';
+import {
+  type GivenValue,
+  type InvokedArgument,
+  relationKey,
+  unrelatedValue,
+} from './summary-items.ts';
 import { canonical, sameBy } from './summary-lists.ts';
 
 const sameRelations = sameBy(relationKey);
@@ -69,6 +77,21 @@ export function joinedValue(values: readonly GivenValue[]): GivenValue {
     ...(apart === undefined ? {} : { parts: apart }),
     ...(items.length === 0 ? {} : { items: joinedValue(items) }),
   };
+}
+
+/** What any of `args` gives a function input's calls, taken as the strongest of their takings. */
+export function joinedArgument(args: readonly InvokedArgument[]): InvokedArgument {
+  return { ...joinedValue(args), taking: strongestTaking(args.map(({ taking }) => taking)) };
+}
+
+const takingStrength: Readonly<Record<ArgumentTaking, number>> = { read: 0, unsaid: 1, kept: 2 };
+
+/** The strongest of `takings` (the banner), `read` where there are none. */
+function strongestTaking(takings: readonly ArgumentTaking[]): ArgumentTaking {
+  return takings.reduce<ArgumentTaking>(
+    (strongest, each) => (takingStrength[each] > takingStrength[strongest] ? each : strongest),
+    'read',
+  );
 }
 
 /** `value` over inputs renamed by `input` (none where it gives none). */
