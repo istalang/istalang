@@ -379,20 +379,20 @@ Each decision is stated in §19.2 with a std test; code changes stay in `.ista` 
   => boolean` over `compiler/program/modules.ts` `isTestModule` (`wiring/program/program-inputs.ts`);
   D31 and U5 read it. `isTestModulePath` keeps only its path readers (`project/file-loader.ts`, the
   program test-kit). `architecture.md`'s checker-inputs seam lists it.
-- **U1 · D5, D32 (`!` is one prelude function).** `a!` desugars to one call of a prelude `.ista`
-  function per carrier, one for `T?` and one for `Result<T, E: Stringable>`. The sugar's `checked`
-  reads the operand's carrier once, as `?` does (optional first, then `Result`), and calls that
-  carrier's function: overload resolution never chooses between them, so a `Result` never reaches
-  the `T?` function by implicit wrap, and no `mostSpecific` tie decides it. The optional function
-  gives the value or panics "Force-unwrapped none."; the `Result` one gives the `Ok` value or panics
-  with the error's `toString` (D32; an `Error` gives its message). A `Result` whose `E` isn't
-  `Stringable` misfits its function: the sugar's wording names `match`; a case pins it. A value
-  that is neither optional nor `Result` takes the `T?` overload and is warned of once as redundant
-  (5406), as today. Order: on `Result<T, E>?` only the `T?` overload fits, so `!` takes the
-  optional's value; the phase first checks `?`'s outcome there (`checkPropagate` reads
-  `optionalOperand` before refusing) and pins both carriers alike with one case, going to the lead
-  if they can't agree. `!` on a `Result` is warned of as on an optional (5411), with wording naming
-  `Err`, except in test modules (D31, through U0).
+- **U1 · D5, D32 (`!` is one prelude function).** `a!` desugars, type-blind, to one call of a
+  prelude `.ista` function overloaded on `T?` and on `Result<T, E: Stringable>`. The optional
+  overload gives the value or panics "Force-unwrapped none."; the `Result` one gives the `Ok` value
+  or panics with the error's `toString` (D32; an `Error` gives its message). The sugar's `checked`
+  (`desugaring/index.ts`) reads once both the operand's carrier (as `?` does: optional first, then
+  `Result`) and the overload the core chose, and refuses a `Result` operand that got the optional
+  overload, which is what an `E` that isn't `Stringable` gets by implicit wrap: the wording names
+  `match` (D32). A `Result` with a `Stringable` `E` takes the `Result` overload as the more specific
+  one; a case pins it. A value that is neither optional nor `Result` takes the optional overload and
+  is warned of once as redundant (5406), as today. Order: on `Result<T, E>?` the carrier read is the
+  optional one, so `!` takes the optional's value; the phase first checks `?`'s outcome there
+  (`checkPropagate` reads `optionalOperand` before refusing) and pins both carriers alike with one
+  case, going to the lead if they can't agree. `!` on a `Result` is warned of as on an optional
+  (5411), with wording naming `Err`, except in test modules (D31, through U0).
 - **U2 · Q141 (refactor first).** The redundancy of `!` is decided once: the sugar's `checked` reads
   the overload its core chose and the operand's type, instead of re-deriving it before
   `locals.choosing` (`unwrap.ts` `besidePossibleNone`). Landed before U1's `Result` overload, so U1
