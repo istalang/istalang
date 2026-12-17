@@ -43,7 +43,7 @@ function told(tree: SyntaxTree) {
     places: nodesUnder(tree, tree.root).map((node) => {
       const own = spanIn(tree, node.span);
       const extent = extentIn(tree, node);
-      return `${node.kind} ${node.span.segment.spelling()} ${own.start}-${own.end} ${extent.start}-${extent.end}`;
+      return `${node.kind} ${node.span.segment.spelling} ${own.start}-${own.end} ${extent.start}-${extent.end}`;
     }),
     comments: tree.comments,
     diagnostics: tree.diagnostics,

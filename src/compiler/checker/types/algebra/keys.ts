@@ -67,7 +67,7 @@ function convertedName(key: ConvertedTrait | ConvertedParameter): string {
  * changes (syntax/tree/positions.ts).
  */
 function placed(name: string, node: NodeOf<string>): string {
-  return `${name}@${node.span.segment.spelling()}:${node.span.from}`;
+  return `${name}@${node.span.segment.spelling}:${node.span.from}`;
 }
 
 /**
