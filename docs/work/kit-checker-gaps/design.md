@@ -51,15 +51,13 @@ raises a cause that doesn't fit the rule below to the lead.
   lowering's closing — and `data-kinds.ts`); if the fix must change what it counts rather than route
   variants, the phase stops and raises it. A default that calls a witness (`= P.make()`) still counts
   as a call. [5026, quality 1; consumers from plan review]
-- **C3.** `closedGiven` today returns a `members` dispatch when the witness is sync and the requirement
-  async. `closedInside`'s result gains a variant for that case: the closed witness call plus the
-  requirement it meets (`met`), so a consumer converts it to the requirement's type (§6.4 conversion,
-  as `const f: live async fn(Int) -> Home = Home.load` already is) with no second `resolvesFuture`.
-  Consumers updated: the constant walk (emits the converted function value), lowering
-  (`closed-calls.ts`, two sites) and expansion (`expansion/functions.ts`, two sites). [5026, quality 2;
-  consumer list from plan review]
-
-## Inference (P1c, `checker/calls`, `bounds`, settling, `named-functions`)
+- **C3.** A sync witness of an async requirement, closed at a known instance, is the value
+  `const f: live async fn(Int) -> Home = Home.load` already makes: `{converted, from, to, value: named
+  witness}`. The constant walk resolves the `members` dispatch `closedGiven` returns on a known type with
+  `memberWitness` (what lowering uses), and types the witness through the one rule `valueTypeOf`
+  (`named-functions.ts`) states, refactored so both call it. `closedInside` and its consumers are
+  unchanged: a `ResolvedCall` variant would touch every switch on that union for one case only the walk
+  needs. [p1b, approved deviation 2026-12-17]
 - **I1.** A placeholder (`struct{…}`, `isPlaceholder`) has no type of its own: its bound gives way to
   bounds from typed sources and never conflicts with them; with no other source it still settles the
   parameter. At matching this is `judgedArgument` (`applicability.ts`): a `TypeBinder` conflict the
