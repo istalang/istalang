@@ -1,0 +1,21 @@
+# A test program's starts are a whole build's (§18, §17.3), so runtime.keyOf (§19.2) gives code under
+# test the keys a host's build gives: of a generic instance a top-level constant holds, and of a
+# function keyOf names through a type parameter; none for a function value only a run knows.
+
+import * as runtime from '/std/runtime'
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn same<T>(t: T) -> T: t
+fn sameKey<T>() -> String?: runtime.keyOf(same<T>)
+fn keyOfGiven(f: fn(Bool) -> Bool) -> String?: runtime.keyOf(f)
+fn other<T>(t: T) -> T: t
+
+struct Page { open: fn(Float) -> Float }
+const page = Page{open: other<Float>}
+
+@Suite{"keyOf in a test program"}
+fn suite() -> Array<Test>: [
+  test("a generic instance a constant holds has a key", fn(): assertEq(runtime.keyOf(page.open) != none, true))
+  test("an instance keyOf names through a type parameter has a key", fn(): assertEq(sameKey<Int>() != none, true))
+  test("a function value passed in has none", fn(): assertEq(keyOfGiven(other<Bool>), none))
+]

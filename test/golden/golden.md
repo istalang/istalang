@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: test/golden
 last_verified: 2026-11-17
-last_updated: 2026-12-15
+last_updated: 2026-12-16
 tags: [goldens, testing, scenarios, ir-first]
 ---
 
@@ -18,6 +18,10 @@ its other checks; `npx vitest run test/sweep -u` (test/updating.ts) records inst
 `extern-keys.txt` holds the std's extern keys, which stores and hosts keep across deploys: before
 1.0 its test (`extern-keys.test.ts`) writes them as the std spells them, so a diff shows a change;
 from 1.0 on it fails on any difference.
+
+`emitted/` holds programs beside the JavaScript each emits (`<name>.txt`), which
+`emitted.test.ts` holds them to: a change to lowering or codegen meant to leave such code alone
+shows as a diff; `-u` records it.
 
 ## One home per result
 

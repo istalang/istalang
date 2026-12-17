@@ -65,28 +65,28 @@ function commaItems(printer: Printer, items: readonly SyntaxNode[]): builders.Do
  * What a comma list stands between, the comments printed right after `open`, and what follows its
  * last item.
  */
-interface ListEnds {
+export interface ListEnds {
   readonly open: builders.Doc;
   readonly close: builders.Doc;
   readonly inside: builders.Doc;
   readonly trailingComma: string;
+  /** Broken even when the items fit on one line. */
+  readonly perLine?: boolean;
 }
 
-function commaList(
+/** `items` comma-separated between `ends`: on one line when they fit, else one per line. */
+export function commaList(
   printer: Printer,
   items: readonly SyntaxNode[],
-  { open, close, inside, trailingComma }: ListEnds,
+  { open, close, inside, trailingComma, perLine = false }: ListEnds,
 ): builders.Doc {
   if (items.length === 0) {
     return inside === '' ? [open, close] : group([open, indent(inside), softline, close]);
   }
-  return group([
-    open,
-    indent([inside, softline, commaItems(printer, items)]),
-    trailingComma,
-    softline,
-    close,
-  ]);
+  return group(
+    [open, indent([inside, softline, commaItems(printer, items)]), trailingComma, softline, close],
+    { shouldBreak: perLine },
+  );
 }
 
 /**

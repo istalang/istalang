@@ -14,6 +14,7 @@ import {
   isModuleDirective,
   type ModuleDirective,
 } from '../compiler/syntax/declarations/module-directives.ts';
+import { isBlockLambda } from '../compiler/syntax/expressions/closures/lambdas.ts';
 import { bodyOf, type SyntaxNode, type SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
@@ -21,6 +22,7 @@ import { fieldsKindOf } from '../compiler/syntax/types/conditions.ts';
 import { namedTypeText } from '../compiler/syntax/types/readings.ts';
 import type { FieldDeclaration } from '../compiler/syntax/types/structs.ts';
 import { simplifiedImportOf } from '../foundation/language/names/import-paths.ts';
+import { memo } from '../foundation/structures/memo/index.ts';
 import { lineMapOf, splitLines } from '../foundation/text/line-map.ts';
 import { textOf } from '../foundation/text/span.ts';
 import { asksNothing } from './declarations.ts';
@@ -78,8 +80,9 @@ export function roundTripOf(text: string) {
  * braces by the kind their site makes them, since `struct` is written only where it changes that,
  * an `any` that takes all its names and a `keyof` as called, their canonical form (types.ts), and a
  * binder's bare `_` as no condition, which the formatter leaves out (declarations.ts);
- * and an expression with or without parentheses, which the formatter adds where they clarify
- * (expressions/clarifying-parentheses.ts) and the tree's shape already says.
+ * an expression with or without parentheses, which the formatter adds where they clarify
+ * (expressions/clarifying-parentheses.ts) and the tree's shape already says; and a body holding
+ * one braced block as that block's items, since a broken one drops its braces (layout/bodies.ts).
  */
 function dumpAsFormatted(tree: SyntaxTree): string {
   const { items } = tree.root;
@@ -109,12 +112,16 @@ function dumpAsFormatted(tree: SyntaxTree): string {
 /**
  * A struct value as the literal in braces it builds, an expression without parentheses, braces as
  * their kind, an `any` taking all its names and a `keyof` as called, a binder's bare `_` as no
- * condition, which the formatter leaves out, and a trait's field and the getter the formatter writes
- * for it as one shape.
+ * condition, which the formatter leaves out, a trait's field and the getter the formatter writes
+ * for it as one shape, and a block holding one braced block alone as the inner block.
  */
 function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
   if (node.kind === 'Parenthesized') {
     return asFormatted(tree, node.expression);
+  }
+  const inner = bracedAlone(tree, node);
+  if (inner !== undefined) {
+    return asFormatted(tree, inner);
   }
   if (node.kind === 'Fields') {
     return { ...node, isStruct: fieldsKindOf(tree, node) === 'structType' };
@@ -139,6 +146,33 @@ function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
   return node.isNew && type !== undefined
     ? { kind: 'NewStructLiteral', span, type, items }
     : { kind: 'StructLiteral', span, type, items };
+}
+
+const bracedBlocks = new WeakMap<SyntaxTree, ReadonlySet<SyntaxNode>>();
+
+/** The blocks braces hold, of block values and block lambdas, which keep them broken or not. */
+function bracedBlocksOf(tree: SyntaxTree): ReadonlySet<SyntaxNode> {
+  return memo(bracedBlocks, tree, () => {
+    const held = nodesUnder(tree, tree.root).flatMap((node) => {
+      if (node.kind === 'BlockExpression') {
+        return [node.block];
+      }
+      return node.kind === 'Lambda' && isBlockLambda(node) ? [node.body] : [];
+    });
+    return new Set(held);
+  });
+}
+
+/** The block `node`, a body, holds alone in braces, unannotated. */
+function bracedAlone(tree: SyntaxTree, node: SyntaxNode): SyntaxNode | undefined {
+  const [only, ...rest] =
+    node.kind === 'Block' && !bracedBlocksOf(tree).has(node) ? node.statements : [];
+  return rest.length === 0 &&
+    only?.kind === 'ExpressionStatement' &&
+    only.expression.kind === 'BlockExpression' &&
+    (only.annotations?.length ?? 0) === 0
+    ? only.expression.block
+    : undefined;
 }
 
 /**

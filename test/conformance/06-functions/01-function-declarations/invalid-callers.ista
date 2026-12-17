@@ -1,0 +1,60 @@
+# `__caller` is the compiler's (§6.1): no declaration takes the name (4028), reading it outside a
+# module's function is an error (4029), and no position gives it (5004), so two functions apart
+# only in it clash (5105). A function so named is
+# invalid-caller-functions.ista, apart, since every read here would name it.
+fn parameter(__caller: Int) -> Int: 1
+#~^ 4028 `__caller`
+
+struct Field { __caller: Int }
+#~^ 4028 `__caller`
+
+fn local() -> Int:
+  const __caller = 1
+  #~^ 4028 `__caller`
+  1
+
+const reading = __caller
+#~^ 4029 `__caller`
+
+struct Defaulted { by: Caller? = __caller }
+#~^ 4029 `__caller`
+
+fn who() -> Caller?: __caller
+
+fn positional() -> Caller?: who(none)
+#~^ 5004 `who(none)`
+
+fn twin() -> Int: 1
+fn twin() -> Int: if __caller == none: 0 else: 1
+#~^ 5105 `twin`
+
+fn written() -> Caller: Caller{text: "0123456789abcdef"}
+#~^ 5012 `Caller`
+
+fn takes(key: Caller) -> Int: 1
+
+fn fromText() -> Int: takes("0123456789abcdef")
+#~^ 5001 `"0123456789abcdef"`
+
+fn convertedFromText() -> Caller?: "0123456789abcdef"
+#~^ 5001 `"0123456789abcdef"`
+
+fn plain() -> Int: 1
+
+fn namedToPlain() -> Int: plain(__caller: __caller)
+#~^ 5118 `__caller`
+
+fn lambdaParameter() -> Int:
+  const f = fn(__caller: Int): 1
+  #~^ 4028 `__caller`
+  f(1)
+
+fn loopVariable() -> Int:
+  for __caller in [1]: 1
+  #~^ 4028 `__caller`
+  1
+
+fn patternVariable(x: Int) -> Int:
+  match x:
+    case __caller: 1
+    #~^ 4028 `__caller`

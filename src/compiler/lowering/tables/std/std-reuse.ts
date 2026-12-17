@@ -10,6 +10,9 @@
  *   std's, a conversion's included, which stands in the prelude whoever met it. One reading an
  *   `any` type's variants is never kept, as it asks for the `any` type, whose variants its
  *   program's conversions make (`namesOnlyStd`).
+ * - A kept entry lists no start: lowering one lists the starts its `runtime.keyOf` calls name
+ *   (flow/key-of-starts.ts), which a program numbering it unlowered would miss, so std code takes no
+ *   key of a function known at the call, which that module throws on.
  */
 
 import type { FunctionId } from '../../../../definition/table-ids.ts';

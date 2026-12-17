@@ -194,6 +194,12 @@ export const callTemplates = {
     }) =>
       `This '${name}' and the one declared for ${other} both meet ${trait} for ${member}, which has no '${name}' of its own, so which runs on its values is unclear; declare one for ${member} (§8.2).`,
   },
+  keylessCaller: {
+    code: 5190,
+    severity: 'warning',
+    message: (name: string) =>
+      `'${name}' takes '__caller', which this call can't give: a lambda as alike as another in the same function, in type and body, has no key, nor has one inside it (§6.1); tell them apart, or pass '__caller:' yourself.`,
+  },
   unownedWitness: {
     code: 5145,
     severity: 'warning',

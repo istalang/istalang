@@ -1,4 +1,4 @@
-#@ outcome: "8 6 7 120 15 0 1 9 3 100 5 0 20 7 hi x 9"
+#@ outcome: "8 6 7 120 15 0 1 9 3 100 5 0 20 7 hi x 9 s"
 # Functions are values (§6.4): a lambda takes its parameter types from the function type it is
 # passed as, and a generic function infers its type arguments from the lambda's result (§8.1), or
 # from that of a generic or overloaded function named as a value, chosen by the other arguments,
@@ -62,4 +62,4 @@ ista async fn _main():
   const scaled = apply(2, Op.scale)
   const same = apply(7, id)
   const piped = pipe(2, fn x: x + 1, pick)
-  String(a) + " " + String(b) + " " + String(c) + " " + String(fact(5)) + " " + String(sumTo(5)) + " " + String((op.run)(0)) + " " + String(op.run(1)) + " " + String(thrice(3)) + " " + String(d) + " " + String(e) + " " + String(viaChain(op)) + " " + String(viaChain(none)) + " " + String(scaled) + " " + String(same) + " " + run(greet) + " " + String(piped)
+  String(a) + " " + String(b) + " " + String(c) + " " + String(fact(5)) + " " + String(sumTo(5)) + " " + String((op.run)(0)) + " " + String(op.run(1)) + " " + String(thrice(3)) + " " + String(d) + " " + String(e) + " " + String(viaChain(op)) + " " + String(viaChain(none)) + " " + String(scaled) + " " + String(same) + " " + run(greet) + " " + String(piped) + " " + Op.scale("s")

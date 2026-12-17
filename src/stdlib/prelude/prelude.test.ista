@@ -1,7 +1,8 @@
-# The prelude's text of optionals, its limits, powers and bitwise operators, and the wait on a
-# spawned instance's end (spec §19.1, §10.2, §17.1). Arrays, maps and ranges have suites of their
+# The prelude's text of optionals, its limits, powers and bitwise operators, the wait on a
+# spawned instance's end, and callers' keys (spec §19.1, §10.2, §17.1, §6.1). Arrays, maps and ranges have suites of their
 # own beside this one.
 
+import * as json from '/std/json'
 import div from '/std/math'
 import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
 
@@ -216,5 +217,40 @@ fn declarations() -> Array<Test>: [
     op_setIndex(&xs, 0, 9)
     op_setIndex(&m, "b", 2)
     assertEq((xs, m), ([9, 2, 3], ["a": 1, "b": 2]))
+  })
+]
+
+fn keyed() -> Caller?: __caller
+
+fn caller() -> Caller:
+  match keyed():
+    case Caller as key: key
+    case _: panic("a direct call passes its caller")
+
+@Suite{"prelude › callers"}
+fn callers() -> Array<Test>: [
+  test("a key's text is 16 lowercase hex digits, read back as the caller it is", fn(): {
+    const text = caller().toString()
+    assertEq(text.length(), 16)
+    assertEq(Caller.parse(text), Ok(caller()))
+  })
+  test("only a key's text parses", fn(): {
+    assert(Caller.parse("0123456789ABCDEF") is Err(...))
+    assert(Caller.parse("0123456789abcde") is Err(...))
+    assert(Caller.parse("a caller") is Err(...))
+  })
+  test("crosses as JSON as its text, and decodes back", fn(): {
+    assertEq(json.encode(caller()), caller().toString())
+    assertEq(json.parse<Caller>(json.stringify(caller())), Ok(caller()))
+    assert(json.parse<Caller>("42") is Err(...))
+    assert(json.parse<Caller>("\"0123456789ABCDEF\"") is Err(...))
+    assert(json.parse<Caller>("\"0123456789abcde\"") is Err(...))
+  })
+  test("keys a map, as equal callers are one key", fn(): {
+    let counts: Map<Caller, Int> = [:]
+    counts[caller()] = 1
+    counts[caller()] = 2
+    assertEq(counts.size(), 1)
+    assertEq(json.stringify(counts), `{"${caller()}":2}`)
   })
 ]

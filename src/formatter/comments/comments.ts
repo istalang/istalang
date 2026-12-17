@@ -121,7 +121,7 @@ export function trailingDocs(
     if (comment.ownLine) {
       return ownLineAfterDoc(comment);
     }
-    lineTaken ??= suffixWaitsAfter(doc, false);
+    lineTaken ??= suffixWaitsAfter(doc, { waiting: false, breaking: false });
     if (lineTaken) {
       return ownLineAfterDoc(comment);
     }
@@ -130,18 +130,32 @@ export function trailingDocs(
   });
 }
 
+/** Where `suffixWaitsAfter` stands in a doc. */
+interface SuffixWalk {
+  /** Whether a line suffix waits before the part walked. */
+  readonly waiting: boolean;
+  /** Whether the group the part stands in is sure to break, so each of its lines does. */
+  readonly breaking: boolean;
+}
+
 /**
  * Whether a line suffix waits for the line to end after `doc` is printed, given whether one waited
  * before it: one printed after the last line break `doc` is sure to print, which flushes those
- * before it. Of the parts printed one way or another (`ifBreak`, a conditional group's states),
- * any holding a suffix counts, and no line break in them is sure.
+ * before it. A hard line is sure, and so is a soft one in a group sure to break (`breaksSurely`), as
+ * a braced block holding an own-line comment is before its `}`. Of the parts
+ * printed one way or another (`ifBreak`, a conditional group's states), any holding a suffix
+ * counts, and no line break in them is sure.
  */
-function suffixWaitsAfter(doc: builders.Doc, waiting: boolean): boolean {
+function suffixWaitsAfter(doc: builders.Doc, walk: SuffixWalk): boolean {
+  const { waiting, breaking } = walk;
   if (typeof doc === 'string') {
     return waiting;
   }
   if (Array.isArray(doc)) {
-    return doc.reduce<boolean>((before, part) => suffixWaitsAfter(part, before), waiting);
+    return doc.reduce<boolean>(
+      (before, part) => suffixWaitsAfter(part, { waiting: before, breaking }),
+      waiting,
+    );
   }
   switch (doc.type) {
     case 'line-suffix':
@@ -149,26 +163,49 @@ function suffixWaitsAfter(doc: builders.Doc, waiting: boolean): boolean {
     case 'line-suffix-boundary':
       return false;
     case 'line':
-      return doc.hard === true ? false : waiting;
+      return doc.hard === true || breaking ? false : waiting;
     case 'group': {
       // prettier types `expandedStates` as always present, but `group()` leaves it unset.
       const states: builders.Doc[] | undefined = doc.expandedStates;
       return states === undefined || states.length === 0
-        ? suffixWaitsAfter(doc.contents, waiting)
+        ? suffixWaitsAfter(doc.contents, { waiting, breaking: breaksSurely(doc) })
         : waiting || holdsLineSuffix(doc);
     }
     case 'fill':
-      return suffixWaitsAfter(doc.parts, waiting);
+      return suffixWaitsAfter(doc.parts, { waiting, breaking: false });
     case 'align':
     case 'indent':
     case 'label':
-      return suffixWaitsAfter(doc.contents, waiting);
+      return suffixWaitsAfter(doc.contents, walk);
     case 'if-break':
     case 'indent-if-break':
       return waiting || holdsLineSuffix(doc);
     default:
       return waiting;
   }
+}
+
+/**
+ * Whether `group` breaks however it fits, as Prettier propagates breaks: marked to, or holding a
+ * break, directly or through plain groups. Prettier's `willBreak` counts more: hard lines that break
+ * no group, and breaks inside a conditional group, which keeps them from the groups around it.
+ */
+function breaksSurely(group: builders.Group): boolean {
+  let sure = group.break !== false;
+  utils.traverseDoc(group.contents, (part) => {
+    if (sure || typeof part !== 'object' || Array.isArray(part)) {
+      return !sure;
+    }
+    if (part.type === 'break-parent') {
+      sure = true;
+    } else if (part.type === 'group') {
+      sure = part.break !== false;
+      const conditional: builders.Doc[] | undefined = part.expandedStates;
+      return !sure && (conditional === undefined || conditional.length === 0);
+    }
+    return !sure;
+  });
+  return sure;
 }
 
 function holdsLineSuffix(doc: builders.Doc): boolean {

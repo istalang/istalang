@@ -61,9 +61,9 @@ import type {
 import type { Trait } from '../types/type/traits/trait.ts';
 import type { TraitRecord } from '../types/type/traits/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
-import type { StaticOwner } from '../types/written/names/static-owners.ts';
 import type { CheckerDiagnostic } from './diagnostic-about.ts';
 import type { RootGoals, SoughtWitness } from './goals.ts';
+import type { DeclaredOverloadSets } from './overload-sets.ts';
 
 /** A declaration an instantiation gives type arguments: a function, a nominal type or an alias. */
 export type Instantiable = FunctionDeclaration | NominalDeclaration | TypeAliasDeclaration;
@@ -299,11 +299,8 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * disposable (types/traits/derived/sendability.ts), read once per type however many rules ask.
    */
   readonly sendabilityOf: (type: Type) => ValueSendability;
-  /** The static functions declared on `owner` in `module` (§6.2). */
-  readonly staticFunctionsIn: (
-    module: ModuleId,
-    owner: StaticOwner,
-  ) => readonly FunctionDeclaration[];
+  /** The overload sets `module` itself declares (§6.2, §6.3). */
+  readonly overloadSetsIn: (module: ModuleId) => DeclaredOverloadSets;
   /** Annotations, as later phases read them and as declarations check them (§5.5). */
   readonly annotations: AnnotationChecks;
   /**

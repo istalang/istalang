@@ -29,10 +29,11 @@ import { lastCodeText } from '../layout/printed-text.ts';
 import { oneLine } from '../layout/widths.ts';
 import type { Printer, Printers } from '../printer.ts';
 import { isClarified } from './clarifying-parentheses.ts';
+import { isBracketedValue } from './collections.ts';
 import { opened } from './indented-values.ts';
 import { blockLambdaDoc, leavesOutParentheses, trailingDoc } from './trailing-lambdas.ts';
 
-const { group, indent, join, line, softline } = builders;
+const { group, indent, line } = builders;
 
 /**
  * A lambda's parameters: one bare untyped name as `fn x:`, the form the parser reads as that
@@ -93,7 +94,11 @@ type ExpressionKind = Exclude<
       | 'Match'
       | 'MatchCase'
       | 'Select'
-      | 'SelectCase';
+      | 'SelectCase'
+      | 'ArrayLiteral'
+      | 'MapLiteral'
+      | 'Comprehension'
+      | 'FieldComprehension';
   }
 >;
 
@@ -197,21 +202,14 @@ function operatorRun(
 }
 
 /**
- * Kinds of a last argument that keep their opening bracket on the call's line: collections and
- * lambdas, which grow long; a struct literal's few fields read better broken out with the call.
+ * Whether a last argument keeps its opening bracket on the call's line: a bracketed value or a
+ * lambda, which grow long; a struct literal's few fields read better broken out with the call.
  */
-const huggedArguments: ReadonlySet<SyntaxNode['kind']> = new Set([
-  'ArrayLiteral',
-  'MapLiteral',
-  'Comprehension',
-  'FieldComprehension',
-]);
-
 function huggable(printer: Printer, argument: CallArgument): boolean {
   const opensBrackets =
-    huggedArguments.has(argument.kind) ||
+    isBracketedValue(argument) ||
     (argument.kind === 'Lambda' &&
-      (argument.body.kind === 'BlockExpression' || huggedArguments.has(argument.body.kind)));
+      (argument.body.kind === 'BlockExpression' || isBracketedValue(argument.body)));
   return opensBrackets && !hasComments(printer, argument);
 }
 
@@ -239,11 +237,6 @@ function callArguments(printer: Printer, node: Call): builders.Doc {
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 export const expressionPrinters: Printers<ExpressionKind> = {
-  ArrayLiteral: (printer, node) => bracketed(printer, node, ['[', ']'], node.elements),
-  MapLiteral: (printer, node) =>
-    node.entries.length === 0
-      ? group(['[', indent(printer.dangling(node)), softline, ':]'])
-      : bracketed(printer, node, ['[', ']'], node.entries),
   MapEntry: (printer, node) => [printer.print(node.key), ': ', printer.print(node.value)],
   Spread: (printer, node) => ['...', printer.print(node.expression)],
   FieldHeader: (printer, node) => [
@@ -253,40 +246,6 @@ export const expressionPrinters: Printers<ExpressionKind> = {
     ' in ...',
     printer.print(node.subject),
   ],
-  Comprehension: (printer, node) =>
-    group([
-      '[',
-      indent([
-        printer.dangling(node),
-        softline,
-        'for ',
-        join(
-          ', ',
-          node.targets.map((target) => printer.print(target)),
-        ),
-        ' in ',
-        printer.print(node.iterable),
-        node.condition === undefined ? '' : [' if ', printer.print(node.condition)],
-        ': ',
-        printer.print(node.body),
-      ]),
-      softline,
-      ']',
-    ]),
-  FieldComprehension: (printer, node) =>
-    group([
-      '[',
-      indent([
-        printer.dangling(node),
-        softline,
-        'for ',
-        printer.print(node.header),
-        ': ',
-        printer.print(node.body),
-      ]),
-      softline,
-      ']',
-    ]),
   StructComprehension: (printer, node) => [
     'for ',
     printer.print(node.header),

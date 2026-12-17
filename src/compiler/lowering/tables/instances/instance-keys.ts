@@ -4,13 +4,14 @@ import { lineMapOf } from '../../../../foundation/text/line-map.ts';
 import { positionText } from '../../../../foundation/text/locations.ts';
 import type { Span } from '../../../../foundation/text/span.ts';
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
+import { qualifiedNameOf } from '../../../checker/surface/qualified-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { programModule } from '../../../program/modules.ts';
 import type { SyntaxTree } from '../../../syntax/tree/index.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { nestedSpanOf } from '../../functions/bodies.ts';
-import { qualifiedNameOf, tableKey } from '../keys/names.ts';
+import { tableKey } from '../keys/names.ts';
 import type { EntryKeys } from './entry-keys.ts';
 import {
   type BodyOwner,

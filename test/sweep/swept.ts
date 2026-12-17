@@ -22,7 +22,7 @@ import { type Checker, checkProgram } from '../../src/compiler/checker/check.ts'
 import { compileTests, mainOf } from '../../src/compiler/compile.ts';
 import type { Program } from '../../src/compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';
-import { reachedFromStarts } from '../../src/definition/analysis/reach/reached.test-kit.ts';
+import { reachedFromStarts } from '../../src/definition/analysis/reached.test-kit.ts';
 import type { EncodedDefinition } from '../../src/definition/definition.ts';
 import type { Definition } from '../../src/definition/tables/index.ts';
 import type { Handlers } from '../../src/foundation/structures/kind-table.ts';
@@ -233,13 +233,9 @@ export function heldNamingItsFile(
  * batch's Definition, from every start of one compiled for it alone.
  */
 export function reachedOf(subject: ProgramSubject): ReadonlySet<number> {
-  return reachedFromStarts(compiledOf(subject).definition, startKeysOf(subject)).functions;
-}
-
-/** The keys of the starts `subject`'s run starts from: its own in a batch's Definition, else all. */
-export function startKeysOf(subject: ProgramSubject): readonly string[] {
   const { definition, start } = compiledOf(subject);
-  return start.key === undefined ? definition.starts.map(({ key }) => key) : [start.key];
+  const keys = start.key === undefined ? definition.starts.map(({ key }) => key) : [start.key];
+  return reachedFromStarts(definition, keys).functions;
 }
 
 /** `subject`'s Definition encoded, as a host deploys it. */
@@ -332,23 +328,9 @@ export function suiteCompiledOf(subject: SuiteSubject): SuiteCompiled {
 
 const observations = new WeakMap<ProgramSubject, Promise<Observation>>();
 
-const externsCalled = new WeakMap<ProgramSubject, Set<string>>();
-
 /** What `subject` showed run as the goldens run it. */
 export function observedOf(subject: ProgramSubject): Promise<Observation> {
-  return memo(observations, subject, () =>
-    observedWith(subject, { observing: { externsCalled: externsCalledIn(subject) } }),
-  );
-}
-
-/** The keys of the externs `subject`'s run as the goldens run it called. */
-export async function externsCalledOf(subject: ProgramSubject): Promise<ReadonlySet<string>> {
-  await observedOf(subject);
-  return externsCalledIn(subject);
-}
-
-function externsCalledIn(subject: ProgramSubject): Set<string> {
-  return memo(externsCalled, subject, () => new Set<string>());
+  return memo(observations, subject, () => observedWith(subject));
 }
 
 /** How a check runs a program beside the goldens' run: started and observed `way`, lowered again by `relowering`. */

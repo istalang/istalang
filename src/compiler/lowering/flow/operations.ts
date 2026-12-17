@@ -12,14 +12,11 @@
  *   last use (checker surface/flow/held-reads.ts); a copy into the field a key of several names names converts as
  *   the place is written (places/index.ts); any other is a move or copy into its own, or the
  *   conversion checking fitted.
- * - A call's `&` arguments are entered as places; a function value's pack spread passes its
- *   tuple's elements (§8.1). An `onAwait` gets the resolver of its case, and an `await` parks on
- *   its wait (waits/index.ts).
+ * - Calls are written by call-operations.ts, and an `await` parks on its wait (waits/index.ts).
  * - `keep` copies a held variable's value into its scope's array of its type, then lets go of it
  *   (§16); a scope ending lets go of those arrays instead.
  */
 
-import type { Argument as DefinitionArgument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { HandlersBy } from '../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -27,33 +24,24 @@ import { isKeyedFit } from '../../checker/surface/body/checked-fit.ts';
 import { equalityFit } from '../../checker/surface/body/equality-fit.ts';
 import type { ConstantForm } from '../../checker/surface/declared/constant-form.ts';
 import { literalTypeForm } from '../../checker/surface/declared/literal-forms.ts';
-import { handsOver } from '../../checker/surface/declared/owned-parameters.ts';
-import type {
-  Argument,
-  Operation,
-  OperationOf,
-  ValueId,
-} from '../../checker/surface/flow/flow-ir.ts';
+import type { Operation, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { mayBeNone } from '../../checker/types/algebra/index.ts';
 import { mayHold } from '../../checker/types/type/answers.ts';
-import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
+import type { Type } from '../../checker/types/type/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
-import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
-import { packElementsOf } from '../calls/packs.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
-import { handedArgument } from '../functions/owned-parameters.ts';
 import { constantValue } from '../tables/constants.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
 import { noneOf } from '../values/optionals.ts';
 import { structValue, tupleOf } from '../values/struct-values.ts';
 import { variantAt } from '../values/variant-values.ts';
+import { called, calledValue } from './call-operations.ts';
 import { storeFields } from './field-loops/comprehensions.ts';
-import { passedArguments, rootKindOf, writePlace } from './places/index.ts';
+import { rootKindOf, writePlace } from './places/index.ts';
 import { globalRead, partRead } from './places/parts.ts';
-import { awaited, caseResolverOf } from './waits/index.ts';
+import { awaited } from './waits/index.ts';
 import type { FlowWriter } from './writer.ts';
 
 export const operationWriters: HandlersBy<'op', FlowWriter, Operation, [], void> = {
@@ -317,14 +305,6 @@ function copied(writer: FlowWriter, operation: OperationOf<'copy'>): void {
 }
 
 /**
- * The parameters a function value of `type` takes, whose words say which arguments its call hands
- * over (functions/owned-parameters.ts); none but a function type's.
- */
-function calleeParameters(type: Type): readonly ParameterSlot[] {
-  return type.kind === 'function' ? type.parameters : [];
-}
-
-/**
  * Compare in one representation. Fits on written expressions already ran in the flow. A fit on
  * an implicit pattern part or determined only by instantiation uses its register here (§10.2).
  */
@@ -355,69 +335,4 @@ function compareOperands(
     context.code.letGo([fitted], site.span);
   }
   return result;
-}
-
-function called(writer: FlowWriter, operation: OperationOf<'call'>): void {
-  const { into, call, role, arguments: given, site } = operation;
-  const { context } = writer;
-  const { span } = site;
-  const closed = context.closed(call);
-  const passed = passedArguments(writer, given);
-  // A case hands its resolver to what it waits on, which keeps it if it is to decide the wait.
-  const done =
-    role === 'onAwait'
-      ? caseResolverOf(writer, { future: awaitedIn(given, span), closed }, span)
-      : undefined;
-  const arguments_ = done === undefined ? passed.arguments : [...passed.arguments, done];
-  const toEmit = { span, call: closed, arguments: arguments_ };
-  const result = writer.typeOf(into);
-  // A call's value has the type the checker gave it, a literal perhaps, laid out as what the callee
-  // gives; a requirement's witness takes and gives as a function value fitting its type does
-  // (proposal 22, Rule 1), converted.
-  const passedAs = given.map((argument) =>
-    argument.kind === 'value' ? writer.typeOf(argument.value) : undefined,
-  );
-  const dst =
-    call.kind === 'requirement'
-      ? emitWitnessCallInto(context, toEmit, { passedAs, wanted: result })
-      : emitFunctionCall(context, toEmit, result);
-  passed.leave();
-  writer.define(into, dst, span, operation);
-  if (done !== undefined) {
-    writer.context.code.letGo([done], span);
-  }
-}
-
-/** What an `onAwait` call, given `given`, waits on: the future it is handed first. */
-function awaitedIn(given: readonly Argument[], span: AnchoredSpan): ValueId {
-  const [future] = given;
-  return future?.kind === 'value'
-    ? future.value
-    : unreachable(`What an await at ${span.from} waits on is no value.`);
-}
-
-function calledValue(writer: FlowWriter, operation: OperationOf<'callValue'>): void {
-  const { into, callee, arguments: given, spreads, site } = operation;
-  const { context } = writer;
-  const { span } = site;
-  const passed = passedArguments(writer, given);
-  const parameters = calleeParameters(writer.typeOf(callee));
-  const arguments_ = passed.arguments.flatMap((argument, index): DefinitionArgument[] => {
-    const value = given[index];
-    if (spreads.includes(index) && argument.kind === 'value' && value?.kind === 'value') {
-      return packElementsOf(context, argument.register, {
-        type: writer.typeOf(value.value),
-        span,
-      }).map((register) => ({ kind: 'value', register }));
-    }
-    const passing = parameters[index]?.passing;
-    return argument.kind === 'value' && passing !== undefined && handsOver(passing)
-      ? [handedArgument(context.code, argument.register, span)]
-      : [argument];
-  });
-  const target = { kind: 'value', register: writer.registerOf(callee) } as const;
-  const result = context.tables.types.reference(writer.typeOf(into));
-  const dst = emitCall(context, { span, callee: target, arguments: arguments_ }, result);
-  passed.leave();
-  writer.define(into, dst, span, operation);
 }

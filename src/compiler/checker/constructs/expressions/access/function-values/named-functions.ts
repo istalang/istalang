@@ -227,12 +227,14 @@ function takesValue(
 
 /**
  * Whether `application`, of a lone function, is one function type of its own: none of its
- * parameters may be left out, nor any of its type parameters still be open.
+ * parameters may be left out but its `__caller`, which a value never takes, nor any of its type
+ * parameters still be open.
  */
 function hasOwnType({ signature, inference }: Application): boolean {
   return (
-    signature.parameters.every((slot) => !slot.hasDefault && slot.rest === undefined) &&
-    signature.typeParameters.every((parameter) => inference.boundOf(parameter) !== undefined)
+    signature.parameters.every(
+      (slot) => slot.namedOnly === true || (!slot.hasDefault && slot.rest === undefined),
+    ) && signature.typeParameters.every((parameter) => inference.boundOf(parameter) !== undefined)
   );
 }
 
@@ -309,7 +311,8 @@ export function ownChoice(
  * The arguments that pass `slot` its own type: as declared, with no type arguments `written`; with
  * them, an argument whose type the instantiation decides, which fits any type, as counting
  * parameters takes them (`takesCount`), but for a pack's rest, which they write: a tuple's items,
- * one by one, or another pack's value, spread (§8.1).
+ * one by one, or another pack's value, spread (§8.1); none for its `__caller`, which only a name
+ * gives, so a function named as a value never takes it.
  */
 function ownArguments(
   slot: SignatureSlot,
@@ -317,6 +320,10 @@ function ownArguments(
   rules: TypeRules,
 ): readonly CallArgument[] {
   const passing = slot.passing.kind;
+  if (slot.namedOnly) {
+    // A value's call gives arguments by position, which never reach it (§6.1): its default runs.
+    return [];
+  }
   if (written === undefined) {
     return [{ type: slot.type, passing }];
   }
