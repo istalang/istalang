@@ -186,3 +186,71 @@ Accurate for the plan, with two updates due when the code lands:
   with the alternative as history.
 - **Debts live outside the owner map,** so "single owner map" is true for items and false for
   debts (finding 7).
+
+---
+
+# Recheck · dbe508f27
+
+REVIEW: plan (wave 2, recheck of dbe508f27)
+VERDICT: approve for p2a, p2b, p2c, p2d, p2f, p2g, p2h, p2i, p2k; changes required for p2j (one
+design edit to U1, below). p1d's added K1 is approved.
+
+As before, this is a second witness: check the finding against the chooser yourself.
+
+## Findings 1–12: resolved
+
+- 1, 8: U0 adds the `isTestModule` input to P2j, which owns both its readers (D31, U5 · B804).
+  P2e is dissolved: K1 → P1d (acceptance 5), K2 → P2b S6. Nothing in wave 2 waits on P1d, and p3
+  needs P1d.
+- 2, 11: P2k owns the generalized closure (E0), B259 (E1) and Qp3c-3 (E2, built on E0 with
+  `#callees` as edges, "no third closure algorithm"). P2d loses T0, and its T7 lands and is
+  released first.
+- 3: P2b owns settling and scopes. A1 states its hook (rule 5 calls `defaultOf` after every
+  producer is registered).
+- 4: `!` is one prelude `.ista` function (U1). U3 routes the frame omission to P2h. `lineFrameOf`
+  already has the precedent for this: `rebound` and `wrapping` frames don't show.
+- 5: D4, D15, D21, D26 now state the rule, the rejected alternatives and the real breaks. D24 names
+  P2k.
+- 6: wave-2 acceptance cites design bullets with concrete outcomes, and `items.md` maps each item
+  to its repro dir or "case".
+- 7: every debt has an owner phase or the tracker.
+- 9: B268 → P2h H5. F5's code home is stated.
+- 10: plan.md § Seams carries the snapshot rule (bump the version on rebase; H2 states its snapshot
+  effect up front).
+- 12: A3 names `knownBoundsOf`/`openBoundOf`, with no new member.
+
+## Must fix (p2j)
+
+1. **Correctness / Step back — U1's `T?` overload takes every `Result` through the implicit wrap.**
+   A `Result<T, E>` argument fits `fn …<T>(a: T?)` with `T = Result<T, E>`, by §4.2's wrap.
+   - With a `Stringable` `E`, both overloads apply. The `Result` one wins only through
+     `mostSpecific` (`resolution/choosing/ranking/specificity.ts`: its parameter fits `T?`, not the
+     reverse). U1 should say so, and a case should pin it.
+   - With an `E` that isn't `Stringable`, the `Result` overload drops out and the `T?` overload is
+     chosen. `!` then gives the `Result` itself with a 5406 "does nothing" warning, which is today's
+     behaviour, the one D5 fixes. D32's refusal naming `match` never happens. U1's "fits no
+     overload" is false.
+
+   Fix, keeping U2's "decided once": the sugar's `checked` reads the operand's carrier once (as
+   `?` reads it). A `Result` operand whose chosen overload isn't the `Result` one is refused there,
+   naming `match`. Or the `Result` overload carries no `Stringable` bound, and `checked` refuses a
+   non-`Stringable` `E`. Either way, one case per carrier pins the choice.
+
+## Should fix (non-blocking)
+
+2. **Phase sizing / cohesion — P2b grew to 10 items, 5 debts and S0–S6.** One debt is not settling:
+   witnesses judged as called (`callsMadeWith`, `callsChosenBy`'s `isFieldsFunction` exemption).
+   It is the kinds call rule (`rules/kinds/data-kinds.ts`, which P1d's K1 also edits) and needs
+   per-callee "calls vs names" data. Either name the hook P2b uses in that file, or route that
+   debt to P1d, which already edits `data-kinds.ts`. Its other debts are in its subsystem.
+3. **Nit — § Seams doesn't list `rules/lifetimes/lifetimes.ts`.** P2k E2 replaces its
+   `transients` there while P2a works in `rules/lifetimes/`. Name P2a as owner and E2's hook (the
+   `transients` dependency in `deps`), so a conflict is a one-line rebase.
+
+## Root causes
+
+The first review's root causes are addressed: a seams table exists, decision records are rewritten
+as rules, and debts are in the owner map. The U1 gap is a residue of designing the function's
+signatures without running them through the chooser's rules (implicit wrap plus specificity): an
+overload set meant to partition operands by carrier must be checked against every operand, not only
+the intended one.
