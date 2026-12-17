@@ -89,7 +89,7 @@ Scope: proposal §4: the head grammar; a named trait or shape expanded into its 
 the site where a written trait bound is resolved (design §3), substituted for its type arguments, the written name kept as the bound's display,
 so every reader (implication, `any` normalization, object safety, witness search, `@OnUnmet`) sees the
 parts unchanged; cycles, an extended shape's `[_]` over the extending
-shape's fields with unmeetable parts reported at the `extends`, formatter and editor names.
+shape's fields, formatter and editor names.
 
 Acceptance:
 - `top<T: Ordered>` passing `T` to `least<U: Comparable>` checks; `any(Ordered)` converts to
@@ -97,10 +97,8 @@ Acceptance:
   refused when a part isn't object-safe.
 - A type missing an extended trait's member reports that trait's unmet requirement in its own
   wording.
-- A cycle (5959). §8.5's emptiness counts a known type surely missing a trait, everywhere:
-  `shape LineItem extends Priced { qty: Slot<Int> }` (with `Priced`'s `[_]: Encodable`),
-  `shape S { qty: Slot<Int> & Encodable }` and `T: Point & Named` are each reported by the one
-  emptiness check (5834); the tests that asserted silence are flipped.
+- A cycle (5959). An extending shape is judged by the same emptiness as any condition: a known type
+  missing a trait just makes that field's meet `Never`, with no error at the `extends`.
 - An `implements Ordered` clause (P2) checks the extended parts.
 - `npm run verify` green.
 
