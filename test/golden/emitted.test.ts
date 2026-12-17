@@ -48,12 +48,12 @@ function ownCode(definition: Definition): string {
     .join('\n\n');
 }
 
-/** The number a match's `index` group holds. */
 /** A replacer's named groups, the last of its arguments. */
 function groupsOf(match: readonly unknown[]): { readonly index?: string; readonly call?: string } {
   return match.at(-1) as { readonly index?: string; readonly call?: string };
 }
 
+/** The number a match's `index` group holds. */
 function indexOf(match: readonly unknown[]): number {
   return Number(groupsOf(match).index);
 }
