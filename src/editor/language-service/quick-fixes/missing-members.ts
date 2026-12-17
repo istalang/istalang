@@ -16,8 +16,8 @@ import { checkProgram } from '../../../compiler/checker/check.ts';
 import type { NamedDeclaration } from '../../../compiler/checker/types/text/naming.ts';
 import { typeTextAt } from '../../../compiler/checker/types/text/type-text.ts';
 import {
-  type AssociatingDeclaration,
-  isAssociatingDeclaration,
+  isNominalDeclaration,
+  type NominalDeclaration,
 } from '../../../compiler/syntax/declarations/associated-types.ts';
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
@@ -89,10 +89,10 @@ export const declareMissingMembers: Fix<readonly unknown[]> = (_, { span }, site
 };
 
 /** The type declaration whose `implements` clause holds `span`. */
-function claimingAt(tree: SyntaxTree, span: Span): AssociatingDeclaration | undefined {
+function claimingAt(tree: SyntaxTree, span: Span): NominalDeclaration | undefined {
   return nodesAt(tree, span.start).find(
-    (node): node is AssociatingDeclaration =>
-      isAssociatingDeclaration(node) &&
+    (node): node is NominalDeclaration =>
+      isNominalDeclaration(node) &&
       node.implements !== undefined &&
       encloses(spanIn(tree, node.implements.span), span),
   );
@@ -104,7 +104,7 @@ function claimingAt(tree: SyntaxTree, span: Span): AssociatingDeclaration | unde
  */
 function fieldEdits(
   { tree }: FixSite,
-  declaration: AssociatingDeclaration,
+  declaration: NominalDeclaration,
   fields: readonly string[],
 ): readonly Edit[] {
   const { text } = tree.source;

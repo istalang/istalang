@@ -26,6 +26,7 @@
 import { distinctItems } from '../../../../../foundation/structures/equality.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
 import { boundTypeEntity } from '../../../../binder/entities/types.ts';
+import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import {
   declaresCondition,
   type TypeAliasDeclaration,
@@ -36,12 +37,7 @@ import { laidOutElementsOf } from '../../algebra/layout.ts';
 import { coverJudged } from '../../algebra/patterns/coverage.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { outerLayoutOf, unfoldRecursive } from '../../type/computed-types.ts';
-import {
-  membersOf,
-  type NominalDeclaration,
-  type Type,
-  typeParameterOf,
-} from '../../type/index.ts';
+import { membersOf, type Type, typeParameterOf } from '../../type/index.ts';
 import { isPrimitive } from '../../type/primitives.ts';
 import { arrayElement } from '../../type/well-known.ts';
 import { type Aliases, entityType } from '../names/named-types.ts';

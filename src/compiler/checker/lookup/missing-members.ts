@@ -25,7 +25,7 @@
  */
 
 import type { ModuleId } from '../../program/module-ids.ts';
-import type { AssociatingDeclaration } from '../../syntax/declarations/associated-types.ts';
+import type { NominalDeclaration } from '../../syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import { implementsClauseOf } from '../constructs/declarations/conditions/head-clauses/implements-clauses.ts';
 import type { CheckerContext } from '../contexts/context.ts';
@@ -53,7 +53,7 @@ type MissingMember = MissingMembers['members'][number];
 export function missingMembers(checker: CheckerContext): LookupQueries['missingMembersOf'] {
   const table = checker.entries.table({
     name: 'missing members',
-    compute: (declaration: AssociatingDeclaration, module: ModuleId) =>
+    compute: (declaration: NominalDeclaration, module: ModuleId) =>
       missingMembersOf(checker, module, declaration),
   });
   return (module, declaration) => table.get(declaration, module);
@@ -63,7 +63,7 @@ export function missingMembers(checker: CheckerContext): LookupQueries['missingM
 function missingMembersOf(
   checker: CheckerContext,
   module: ModuleId,
-  declaration: AssociatingDeclaration,
+  declaration: NominalDeclaration,
 ): MissingMembers | undefined {
   const clause = implementsClauseOf(checker, module, declaration);
   if (clause === undefined) {

@@ -23,7 +23,7 @@ import type { VariableEntity } from '../../binder/entities/variables.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type {
   AssociatedType,
-  AssociatingDeclaration,
+  NominalDeclaration,
   RequiredAssociatedType,
 } from '../../syntax/declarations/associated-types.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -146,7 +146,7 @@ export interface LookupQueries {
    */
   readonly missingMembersOf: (
     module: ModuleId,
-    declaration: AssociatingDeclaration,
+    declaration: NominalDeclaration,
   ) => MissingMembers | undefined;
   /** The default positions used by ordinary overload resolution, including those an alias inherits. */
   readonly parameterDefaultsOf: (declaration: FunctionDeclaration) => readonly boolean[];

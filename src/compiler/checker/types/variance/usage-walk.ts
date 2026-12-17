@@ -6,6 +6,7 @@
  * making it invariant. variance.ts runs it to a fixpoint.
  */
 
+import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import {
   type RecursiveGraph,
   type RecursiveType,
@@ -13,7 +14,7 @@ import {
 } from '../type/computed-types.ts';
 import { type FormVariance, formPositions, type StructuralForm } from '../type/form-variance.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
-import type { NominalDeclaration, ParameterKey, Type, TypeParameterType } from '../type/index.ts';
+import type { ParameterKey, Type, TypeParameterType } from '../type/index.ts';
 import type { Trait } from '../type/traits/trait.ts';
 import { typeChildren } from '../type/type-children.ts';
 import type { Variance } from '../type/variance-lattice.ts';

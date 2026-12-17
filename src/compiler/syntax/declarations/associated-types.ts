@@ -31,22 +31,22 @@ export interface RequiredAssociatedType extends NodeOf<'RequiredAssociatedType'>
 }
 
 /**
- * A declaration whose body may declare associated types (§5.2, §17.2), and whose head an
- * `implements` clause (§8.2).
+ * A declaration a nominal type comes from (a struct, shared or extern, or an enum): its body may
+ * declare associated types (§5.2, §17.2), and its head an `implements` clause (§8.2).
  */
-export type AssociatingDeclaration = DeclaredStruct | EnumDeclaration | ExternStructDeclaration;
+export type NominalDeclaration = DeclaredStruct | EnumDeclaration | ExternStructDeclaration;
 
-/** The kinds of `AssociatingDeclaration`. */
-const associatingKinds: ReadonlySet<string> = new Set<AssociatingDeclaration['kind']>([
+/** The kinds of `NominalDeclaration`. */
+const nominalKinds: ReadonlySet<string> = new Set<NominalDeclaration['kind']>([
   'StructDeclaration',
   'SharedStructDeclaration',
   'EnumDeclaration',
   'ExternStructDeclaration',
 ]);
 
-/** Whether `node` is an `AssociatingDeclaration`. */
-export function isAssociatingDeclaration(node: NodeOf<string>): node is AssociatingDeclaration {
-  return associatingKinds.has(node.kind);
+/** Whether `node` is a `NominalDeclaration`. */
+export function isNominalDeclaration(node: NodeOf<string>): node is NominalDeclaration {
+  return nominalKinds.has(node.kind);
 }
 
 /**
@@ -54,7 +54,7 @@ export function isAssociatingDeclaration(node: NodeOf<string>): node is Associat
  * in source order, which only reading the text back (formatting, outlines) needs.
  */
 export function membersAsWritten(
-  declaration: AssociatingDeclaration,
+  declaration: NominalDeclaration,
 ): readonly (DeclaredField | Variant | AssociatedType | Invalid)[] {
   return [...listedMembers(declaration), ...declaration.associatedTypes].toSorted(
     (first, second) => first.span.from - second.span.from,
@@ -63,7 +63,7 @@ export function membersAsWritten(
 
 /** A declaration's fields or variants, as listed. */
 function listedMembers(
-  declaration: AssociatingDeclaration,
+  declaration: NominalDeclaration,
 ): readonly (DeclaredField | Variant | Invalid)[] {
   switch (declaration.kind) {
     case 'EnumDeclaration':

@@ -19,7 +19,7 @@
 
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../../program/module-ids.ts';
-import type { AssociatingDeclaration } from '../../../../../syntax/declarations/associated-types.ts';
+import type { NominalDeclaration } from '../../../../../syntax/declarations/associated-types.ts';
 import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import { type ConditionNode, partsOf } from '../../../../../syntax/types/conditions.ts';
 import type { CheckerContext } from '../../../../contexts/context.ts';
@@ -42,7 +42,7 @@ import { joinsAlternatives, operandsOf } from './operands.ts';
 export function checkImplementsClause(
   checker: CheckerContext,
   module: ModuleId,
-  declaration: AssociatingDeclaration,
+  declaration: NominalDeclaration,
 ): void {
   const reading = implementsClauseOf(checker, module, declaration);
   if (reading === undefined) {
@@ -84,7 +84,7 @@ interface JudgedPart {
 export function implementsClauseOf(
   checker: CheckerContext,
   module: ModuleId,
-  declaration: AssociatingDeclaration,
+  declaration: NominalDeclaration,
 ): ImplementsClause | undefined {
   const clause = declaration.implements;
   const entity = boundNominalEntityOf(checker, declaration);
@@ -122,7 +122,7 @@ type ClausePart = JudgedPart | { readonly kind: 'refused'; readonly diagnostic: 
 /** What `clause`, `declaration`'s, asks, operand by operand (the banner). */
 function clauseParts(
   reading: Reading,
-  declaration: AssociatingDeclaration,
+  declaration: NominalDeclaration,
   clause: ConditionNode,
 ): readonly ClausePart[] {
   if (joinsAlternatives(clause)) {
@@ -151,7 +151,7 @@ function clauseParts(
 
 /** The clause's own error a part's one alternative, or several, makes; none where it may be judged. */
 function refusalOf(
-  declaration: AssociatingDeclaration,
+  declaration: NominalDeclaration,
   conjunction: Conjunction,
   several: boolean,
   at: AnchoredSpan,
@@ -172,7 +172,7 @@ function refusalOf(
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
 /** The declarations whose fields `.` doesn't read, which meet no shape (§8.6), as a message names each. */
 const unstoredKinds: Partial<
-  Record<AssociatingDeclaration['kind'], 'an enum' | 'a shared struct' | 'an extern struct'>
+  Record<NominalDeclaration['kind'], 'an enum' | 'a shared struct' | 'an extern struct'>
 > = {
   EnumDeclaration: 'an enum',
   SharedStructDeclaration: 'a shared struct',
