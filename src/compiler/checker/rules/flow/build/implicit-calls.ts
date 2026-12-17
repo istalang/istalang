@@ -90,7 +90,7 @@ export function valueAt(builder: FlowBuilder, place: Place): ValueId {
  * (flow-ir.ts `callValue`'s `async`).
  */
 export function callsAsyncValue(builder: FlowBuilder, callee: ValueId): boolean {
-  const type = builder.valueOf(callee).type;
+  const { type } = builder.valueOf(callee);
   const own = type === undefined ? undefined : unfolded(type);
   return (
     own?.kind === 'function' &&
