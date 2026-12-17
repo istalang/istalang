@@ -94,15 +94,13 @@ export class VariableTable {
     }
   }
 
+  /** Whether `variable` was borrowed: the table's system was lent the one it belongs to. */
   isBorrowed(variable: OpenKey): boolean {
     return this.#borrowed.has(variable);
   }
 
-  /**
-   * Whether another system settles `variable`, so this one holds it open, standing for itself: a
-   * body's local's, or one borrowed.
-   */
-  standsForItself(variable: OpenKey): boolean {
+  /** Whether another system settles `variable`, so this one holds it open: a local's, or borrowed. */
+  settledElsewhere(variable: OpenKey): boolean {
     return this.#heldOpen.has(variable) || this.#borrowed.has(variable);
   }
 

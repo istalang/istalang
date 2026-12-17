@@ -295,7 +295,7 @@ export class Inference {
 
   /**
    * Settles every variable of this inference's system at once, each as the call of `calls` it
-   * stands for settles it (design.md §4), but those of `open`, standing for themselves
+   * stands for settles it (design.md §4), but those of `open`, each read as itself
    * (`ConstraintSystem.solve`); each call then settles to what this chose (`settle`).
    */
   solveJointly(settlingOf: SettlingOf, open?: ReadonlySet<OpenKey>): void {

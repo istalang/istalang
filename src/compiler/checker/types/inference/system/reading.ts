@@ -33,6 +33,18 @@ export function abandonedFrom(type: Type, reading: SystemReading): readonly Open
 }
 
 /**
+ * What fixing here takes `variable` as known: what it is fixed as, else itself where another
+ * system settles it (`SystemReading.settledElsewhere`), left to that system; undefined while fixing
+ * here may still fix it.
+ */
+export function knownAs(variable: OpenKey, reading: SystemReading): Type | undefined {
+  return (
+    reading.fixedOf(variable) ??
+    (reading.settledElsewhere(variable) ? openKeyType(variable) : undefined)
+  );
+}
+
+/**
  * What `variable` is taken as found as: given, as a judged placeholder is, or fixed by an equality
  * from the arguments, every variable that mentions fixed too (`SystemReading.fixedOf`); undefined
  * while one isn't.
@@ -46,8 +58,7 @@ export function fixedByBounds(variable: OpenKey, reading: SystemReading): Type |
   }
   const inside = new Map<OpenKey, Type>();
   for (const other of openKeysIn(found).filter(reading.isVariable)) {
-    const fixed =
-      reading.fixedOf(other) ?? (reading.standsForItself(other) ? openKeyType(other) : undefined);
+    const fixed = knownAs(other, reading);
     if (fixed === undefined) {
       return undefined;
     }
@@ -89,13 +100,13 @@ export function defaultsIn(
   reading: SystemReading,
   settlingOf: (variable: OpenKey) => Settling,
 ): ReadonlyMap<OpenKey, Type> {
-  const fixed = fixedSubstitution(reading, reading.variables());
+  const fixed = knownSubstitution(reading, reading.variables());
   const defaults = new Map<OpenKey, Type>();
   for (const variable of reachedFrom([type], reading)) {
     const isFree =
       !hasBounds(reading.boundsOf(variable)) &&
       relativesOf(reading.relatedOf(variable)).length === 0 &&
-      reading.fixedOf(variable) === undefined;
+      knownAs(variable, reading) === undefined;
     const fallback = isFree ? settlingOf(variable).defaultOf(variable, fixed) : undefined;
     if (fallback !== undefined) {
       defaults.set(variable, fallback);
@@ -131,14 +142,14 @@ export function settledBefore(variable: OpenKey, reading: SystemReading): readon
   );
 }
 
-/** What is taken as found of `variables` so far, given or fixed (`fixedOf`), as a substitution. */
-export function fixedSubstitution(
+/** What fixing here takes `variables` as known so far (`knownAs`), as a substitution. */
+export function knownSubstitution(
   reading: SystemReading,
   variables: Iterable<OpenKey>,
 ): Substitution {
   const found = new Map<OpenKey, Type>();
   for (const variable of variables) {
-    const type = reading.fixedOf(variable);
+    const type = knownAs(variable, reading);
     if (type !== undefined) {
       found.set(variable, type);
     }

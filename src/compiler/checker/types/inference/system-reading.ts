@@ -61,10 +61,14 @@ export interface SystemReading {
   /** The system's variables. */
   readonly variables: () => Iterable<OpenKey>;
   /**
-   * Whether another system settles `variable`, a body's local's or one borrowed, so this one holds
-   * it open: it is never fixed here, and reads as standing for itself.
+   * Whether another system's solve settles `variable`, a body's local's or one borrowed, so this
+   * one's solve holds it open: solving and routine fixing here read it as itself
+   * (system/reading.ts `knownAs`). A choice made now may still fix it here, by its owner's policy
+   * (system/fixing.ts `fixJointlyIn`); a lent system hands that fix back.
    */
-  readonly standsForItself: (variable: OpenKey) => boolean;
+  readonly settledElsewhere: (variable: OpenKey) => boolean;
+  /** Whether `variable` was borrowed from a lender, whose policy settles it. */
+  readonly isBorrowed: (variable: OpenKey) => boolean;
 }
 
 /**
