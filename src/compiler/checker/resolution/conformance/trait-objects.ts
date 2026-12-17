@@ -44,10 +44,10 @@ import {
   yesAnswer,
 } from '../../types/type/answers.ts';
 import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
-import { soleTraitBound } from '../../types/type/index.ts';
+import { membersOf, soleTraitBound } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { traitNameOf } from '../../types/type/traits/trait.ts';
-import { memberTraitBound } from './met-instantiations/index.ts';
+import { instantiationsOf, memberTraitBound } from './met-instantiations/index.ts';
 import { traitMetBy } from './union-traits.ts';
 import { witnessesFor } from './witnesses/root-goals.ts';
 
@@ -113,7 +113,7 @@ function holds(checker: CheckerContext, type: Type, target: AnyType): boolean {
  * Whether every value of `type` is a value of `target` (`TypeRules.meets`, proposal 21, Rule 1):
  * as `canHold` decides it, but not yet while either holds a variable not found yet, nor a "no"
  * while `target`'s traits hold a type not known yet, which an instantiation may make `type` meet
- * (`any(Takes<T>)` of an `Int`, §11.3).
+ * (`any(Takes<T>)` of an `Int`, §11.3), unless `type` meets none of them whatever it is.
  */
 export function membership(checker: CheckerContext, type: Type, target: AnyType): Answer {
   if (mentionsAnyVariable(type) || mentionsAnyVariable(target)) {
@@ -122,7 +122,20 @@ export function membership(checker: CheckerContext, type: Type, target: AnyType)
   if (canHold(checker, type, target)) {
     return yesAnswer;
   }
-  return isKnown(target) ? noAnswer : pendingAnswer;
+  return isKnown(target) || neverHeld(checker, type, target) ? noAnswer : pendingAnswer;
+}
+
+/**
+ * Whether no instantiation of `target`'s types not known yet lets it hold a value of `type`: a
+ * member of it, a known type, meets no instantiation of one of its traits (`instantiationsOf`), as
+ * `Bool`, with no `take`, meets no `Takes<…>`; a literal's base alike.
+ */
+function neverHeld(checker: CheckerContext, type: Type, target: AnyType): boolean {
+  const meetsNone = (member: Type) =>
+    isKnown(member) &&
+    target.traitBounds.some(({ trait }) => instantiationsOf(checker, member, trait).length === 0);
+  const neverHolds = (found: Type) => membersOf(found).some(meetsNone);
+  return type.kind !== 'any' && neverHolds(type) && neverHolds(baseOf(type));
 }
 
 /**

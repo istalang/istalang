@@ -178,6 +178,18 @@ fn headsAnyPatternWhoseTraitsName<T>(x: Int) -> Int:
   #~^ 5400 `x`
     case any(Takes<T>): 1
 
+# rules out an any(X) pattern whose traits name it where the subject meets no instantiation of them
+fn rulesOutAnyNoInstantiationMeets<T>(x: Bool) -> Int:
+  match x:
+    case any(Takes<T>): 1
+    #~^ 5422 `any(Takes<T>)`
+    case _: 2
+
+fn rulesOutAnyNoMemberInstantiationMeets<T>(x: Int | Bool) -> Int:
+  match x:
+    case any(Takes<T>) as v: 1
+    case _: 2
+
 fn kind<T>(x: Int | Bool, t: T) -> String:
   match x:
     case any(Takes<T>) as v: `${v.take(t)}`
