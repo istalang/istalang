@@ -70,6 +70,8 @@ export interface GrainDeps {
   readonly calleesOf: (caller: FunctionDeclaration) => readonly FunctionDeclaration[];
   /** The program's transients (§7.1), each the global its cell is. */
   readonly transients: () => readonly Input[];
+  /** The transients (§7.1) a call of `callee` may reach: its own and its callees', at any depth. */
+  readonly transientsReachedBy: (callee: FunctionDeclaration) => readonly Input[];
 }
 
 export class GrainRun {
@@ -134,6 +136,7 @@ export class GrainRun {
       conversionsOf: (copied) => conversionsOf(checker, copied),
       witnessesPutIn: (conversion) => witnessesPutIn(checker, conversion),
       transients: this.#deps.transients,
+      transientsReachedBy: this.#deps.transientsReachedBy,
       givesFuture: (type) => givesFuture(checker, type),
     };
   }

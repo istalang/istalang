@@ -47,10 +47,9 @@ import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { diagnosticOf, reportedViolations } from './findings/reports.ts';
 import { analyzedForCallers, GrainRun } from './grain-run.ts';
 import { type Call, groupOf, hasCode } from './groups.ts';
-import { type Input, sameInput } from './input.ts';
 import { witnessesConvertedIn, witnessesOf } from './summaries/dispatch.ts';
 import { mappedSummary, type Summary } from './summaries/summary.ts';
-import { transientsIn } from './type-facts/transients.ts';
+import { transientReach } from './type-facts/transients.ts';
 
 export class Lifetimes {
   readonly #checker: CheckerContext;
@@ -62,16 +61,9 @@ export class Lifetimes {
   readonly #nodes: GrainRun;
   readonly #declared: Declared;
   readonly #reports: EntryTable<CheckerNote, FindingDeclaration, void, ModuleId>;
-  readonly #transients: EntryTable<CheckerNote, ModuleId, readonly Input[]>;
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.#transients = checker.entries.table({
-      name: 'lifetime transients',
-      compute: (module: ModuleId) =>
-        transientsIn(checker, module, (type) => this.reachesDisposable(type)),
-      equal: sameItems(sameInput),
-    });
     this.#callees = checker.entries.table({
       name: 'lifetime callees',
       compute: (caller: FunctionDeclaration) => this.#calleesOf(caller),
@@ -82,11 +74,16 @@ export class Lifetimes {
       compute: (declaration: FunctionDeclaration) => this.#groupFrom(declaration),
       equal: sameItems(),
     });
+    const transients = transientReach(checker, {
+      reachesDisposable: (type) => this.reachesDisposable(type),
+      calleesOf: (caller) => this.#callees.get(caller),
+    });
     const deps = {
       checker,
       groupOf: (declaration: FunctionDeclaration) => this.#groups.get(declaration),
       calleesOf: (caller: FunctionDeclaration) => this.#callees.get(caller),
-      transients: () => checker.inputs.modules().flatMap((module) => this.#transients.get(module)),
+      transients: transients.every,
+      transientsReachedBy: transients.reachedBy,
     };
     this.#handles = new GrainRun('handles', deps);
     this.#nodes = new GrainRun('nodes', deps);

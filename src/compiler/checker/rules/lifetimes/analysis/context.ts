@@ -61,6 +61,8 @@ export interface AnalysisContext {
   readonly defaultResult: (declaration: FunctionDeclaration, index: number) => GivenValue;
   /** The program's transients (§7.1), each the global its cell is. */
   readonly transients: () => readonly Input[];
+  /** The transients (§7.1) a call of `callee` may reach: its own and its callees', at any depth. */
+  readonly transientsReachedBy: (callee: FunctionDeclaration) => readonly Input[];
   /** Whether a call giving a value of `type` gives a future (surface/flow/flow-graph.ts). */
   readonly givesFuture: (type: Type | undefined) => boolean;
 }
