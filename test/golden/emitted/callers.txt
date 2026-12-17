@@ -134,7 +134,7 @@ function «/pkg/main.main»(frame) {
     r38 = «/std/prelude.onAwait<Int, #/std/prelude.Live<>>»(r31, r37);
     r37 = letGo(r37);
     r39 = «/std/prelude._parking<#/std/prelude.Live<>>»(r33);
-    if (frame.stopping) { pc = 48; continue; } frame.parkedAt = 43; frame.registers = [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40, r41, r42]; return PARKED;
+    if (frame.stopping) { pc = 48; continue; } frame.parkedAt = 43; pc = 100; continue;
   case 93:
     r40 = frame.decision; frame.decision = undefined; if (r40 === STOP) { pc = 48; continue; }
     r41 = «/std/prelude._caseTaken<Int>»(r34);
@@ -144,6 +144,8 @@ function «/pkg/main.main»(frame) {
   case 48:
     letGo(r10, r15, r19, r28, r31, r33);
     return STOPPED;
+  case 100:
+    frame.registers = [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9, r10, r11, r12, r13, r14, r15, r16, r17, r18, r19, r20, r21, r22, r23, r24, r25, r26, r27, r28, r29, r30, r31, r32, r33, r34, r35, r36, r37, r38, r39, r40, r41, r42]; return PARKED;
   }
   } catch (error) { unwound(error, r0, r1, r8, r9, r10, r14, r15, r19, r28, r31, r33, r37); throw error; }
 }

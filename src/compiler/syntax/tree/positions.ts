@@ -28,7 +28,7 @@ export interface Segment {
   /** What it holds: the module's own text, an item's or a member's header, or a body. */
   readonly kind: 'module' | 'header' | 'body';
   /** How a key names it, the same in every run and in a reuse; throws before its parse ended. */
-  readonly spelling: () => string;
+  readonly spelling: string;
 }
 
 /** A half-open range [from, to) of UTF-16 offsets from the start of `segment`. */

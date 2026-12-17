@@ -33,7 +33,7 @@ export class SegmentPlaces implements SegmentBases {
 
   /** Starts in the module's own segment, spelled `path`. */
   constructor(path: string) {
-    const segment: Segment = { kind: 'module', spelling: () => path };
+    const segment: Segment = { kind: 'module', spelling: path };
     this.#bases.set(segment, 0);
     this.#place = { segment, base: 0, itemStart: undefined };
   }
@@ -54,10 +54,14 @@ export class SegmentPlaces implements SegmentBases {
   /** Parses on in a new segment of `kind`, starting at `base`. */
   enter(kind: 'header' | 'body', base: number): void {
     const spelled: Spelled = {};
+    // A property, not a method: two parses of one text give segments equal as data.
     const segment: Segment = {
       kind,
-      spelling: () =>
-        spelled.spelling ?? unreachable("A segment's spelling was read before its parse ended."),
+      get spelling() {
+        return (
+          spelled.spelling ?? unreachable("A segment's spelling was read before its parse ended.")
+        );
+      },
     };
     this.#awaiting.set(segment, spelled);
     this.#bases.set(segment, base);
