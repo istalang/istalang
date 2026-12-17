@@ -5,7 +5,9 @@
  * they convert to (proposal 22 Rule 1, shapes/shape-traits.ts). A value of an `any` type is
  * used through its traits with its own type known only when it runs, so every trait must be
  * object safe (types/traits/object-safety.ts), and no declared one may be named twice in one
- * `any(…)`. It is built as every `any` type is (types/algebra/index.ts `anyOf`): a set, a
+ * `any(…)`. Object safety reads the trait's signatures, which may be the one resolving this type
+ * (`fn grow(self: Self) -> any Shape`), so it is a noted check, run once the module's signatures
+ * settle (types/written/resolve-type.ts); an unsafe trait still makes its `any` type, reported. It is built as every `any` type is (types/algebra/index.ts `anyOf`): a set, a
  * trait bound the others imply dropped (§8.3); so a meet of two (`any(Conv<Int>) &
  * any(Conv<String>)`) may hold one trait twice, which no `any(…)` writes.
  */
@@ -14,11 +16,9 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { anyOf } from '../../../types/algebra/index.ts';
 import { conditionOf, mostAlternatives } from '../../../types/conditions/condition/index.ts';
 import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
-import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { TraitBound, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -62,7 +62,10 @@ export function resolveAnyType(
     : anyOf([...declared, ...converted], checker.typeRules);
 }
 
-/** Whether `traitBound`, written at `node`, may join `declared`; reported where it may not. */
+/**
+ * Whether `traitBound`, written at `node`, may join `declared`; reported where it may not. Its
+ * object safety is noted, to check once signatures settle.
+ */
 function admitted(
   checker: CheckerContext,
   module: ModuleId,
@@ -81,14 +84,7 @@ function admitted(
     checker.report(module, checkerDiagnostics.repeatedTrait(node.span, name));
     return false;
   }
-  const unsafety = objectUnsafety(checker, traitBound);
-  if (unsafety !== undefined) {
-    checker.report(
-      module,
-      checkerDiagnostics.notObjectSafe(node.span, name, unsafetyText(unsafety)),
-    );
-    return false;
-  }
+  checker.noteCheck(module, { kind: 'objectSafe', at: node.span, traitBound });
   return true;
 }
 

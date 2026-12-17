@@ -56,6 +56,7 @@ import type {
   FieldMember,
   NestedCondition,
   NominalDeclaration,
+  TraitBound,
   Type,
 } from '../types/type/index.ts';
 import type { Trait } from '../types/type/traits/trait.ts';
@@ -72,8 +73,8 @@ export type Instantiable = FunctionDeclaration | NominalDeclaration | TypeAliasD
  * What a use at `at` must pass once its module is checked: an instantiation's `typeArguments`
  * giving `parameter` an argument meeting its bounds (§8.1), or giving `declaration` arguments every
  * type `match` it reaches reduces for (§4.6) and every entry into an `any` type it reaches still
- * fits (§8.3); or a witness sought there passing over no function
- * of the module that would meet it (§8.2).
+ * fits (§8.3); a trait bound written after `any` being object safe (§8.3); or a witness sought there
+ * passing over no function of the module that would meet it (§8.2).
  */
 export type NotedCheck =
   | ({ readonly kind: 'witness'; readonly at: AnchoredSpan } & SoughtWitness)
@@ -88,7 +89,8 @@ export type NotedCheck =
       readonly at: AnchoredSpan;
       readonly declaration: Instantiable;
       readonly typeArguments: Substitution;
-    };
+    }
+  | { readonly kind: 'objectSafe'; readonly at: AnchoredSpan; readonly traitBound: TraitBound };
 
 /**
  * What an entry notes while it computes (foundation/structures/memo/entries/): a diagnostic
