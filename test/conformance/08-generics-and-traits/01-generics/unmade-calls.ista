@@ -71,6 +71,11 @@ fn pickArr5(xs: Array<String>) -> Int: 2
 fn g() -> Int: pickArr5(empty())
 #~^ 5003 `pickArr5(empty())`
 
+fn pickArr6(xs: Array<Int>) -> Int: 1
+fn pickArr6(xs: Array<String>) -> Int: 2
+fn g6() -> Int: pickArr6(id([]))
+#~^ 5003 `pickArr6(id([]))`
+
 # opens one, so its fields infer together
 struct Item<T> { value: T }
 struct Mix<T> { item: Item<T>, other: T }

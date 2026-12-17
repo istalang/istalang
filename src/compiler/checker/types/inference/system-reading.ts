@@ -8,6 +8,7 @@
 
 import type { Fitting } from '../fitting/fit/index.ts';
 import { fitOf, matchConversion } from '../fitting/fit/index.ts';
+import type { TypedProducer } from '../fitting/producer.ts';
 import { substitute } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
@@ -20,6 +21,7 @@ import { typedBounds } from './shapes.ts';
 import {
   type Bound,
   type BoundUse,
+  givenFromBelow,
   hasBounds,
   isAdvice,
   type LowerBound,
@@ -370,13 +372,40 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
     boundsOf: (parameter) => settlingBoundsOf(parameter, reading),
     isAtTop: (parameter) => atTop.has(parameter),
     callOf: reading.callOf,
-    fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
+    fits: (producer, expected) => fitsAsKnown(producer, expected, reading),
     takesAnonymousStruct: (target, anonymousStruct) =>
       takesAnonymousStruct(target, anonymousStruct, fitting),
     join: reading.join,
     fallbackOf: reading.fallbackOf,
     relatedOf: reading.relatedOf,
   };
+}
+
+/**
+ * Whether a value of `producer` fits `expected` as the system knows them, where either is a
+ * variable another system settles, which settling here reads as itself (`settledElsewhere`): such a
+ * variable is above each type it is given from below and below each of its upper bounds, so `"b"`
+ * fits a local's item type a use already gave a `"b"`, as that local's own settling checks once.
+ */
+function fitsAsKnown(producer: TypedProducer, expected: Type, reading: SystemReading): boolean {
+  const fits = (from: TypedProducer, into: Type) =>
+    matchConversion(from, into, reading.fitting) !== undefined;
+  if (fits(producer, expected)) {
+    return true;
+  }
+  const standing = (type: Type) =>
+    type.kind === 'variable' && reading.settledElsewhere(type.variable)
+      ? reading.boundsOf(type.variable)
+      : undefined;
+  const below = standing(expected);
+  const above = standing(producer.type);
+  return (
+    (below !== undefined && givenFromBelow(below).some(({ type }) => fits(producer, type))) ||
+    (above !== undefined &&
+      [...above.upper, ...(above.equal === undefined ? [] : [above.equal])].some(({ type }) =>
+        fits({ type }, expected),
+      ))
+  );
 }
 
 /**

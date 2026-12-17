@@ -198,12 +198,11 @@ function ownAdmits(context: BodyContext, node: Expression): Admits | undefined {
       return node.type === undefined && comprehensionOf(node) !== undefined
         ? admittingOpen((expected) => builtFrom(expected) !== undefined)
         : undefined;
+    // An empty literal's admits read openness themselves: only the head decides what it builds.
     case 'ArrayLiteral':
-      return node.elements.length === 0
-        ? admittingOpen(emptyArrayAdmits(context, node))
-        : undefined;
+      return node.elements.length === 0 ? emptyArrayAdmits(context, node) : undefined;
     case 'MapLiteral':
-      return node.entries.length === 0 ? admittingOpen(emptyMapAdmits(context, node)) : undefined;
+      return node.entries.length === 0 ? emptyMapAdmits(context, node) : undefined;
     default:
       return undefined;
   }

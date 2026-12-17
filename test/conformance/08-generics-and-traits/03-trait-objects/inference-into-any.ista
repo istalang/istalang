@@ -96,3 +96,13 @@ fn h<Q: Node>(esc key: fn(Q.Seen) -> String?) -> Envelope<Q>:
   Envelope{key}
 fn g<Q>(esc key: fn(Q) -> String?) -> Gen<Q>:
   Gen.G(key)
+
+# An `any` type's traits are a set (§8.3): each written trait pairs with the one given it could
+# equal, so the order either side writes them in tells nothing.
+trait Convert<T> { fn convert(self: Self) -> T }
+fn pickFirst<X>(v: Shared<any(Convert<(X, Bool)>) & any(Convert<(Int, Int)>)>) -> Int: 1
+fn pickLast<X>(v: Shared<any(Convert<(Int, Int)>) & any(Convert<(X, Bool)>)>) -> Int: 1
+fn ordersAlike(v: Shared<any(Convert<(Int, Int)>) & any(Convert<(String, Bool)>)>) -> Int:
+  pickFirst(v) + pickLast(v)
+fn ordersAlikeSwapped(v: Shared<any(Convert<(String, Bool)>) & any(Convert<(Int, Int)>)>) -> Int:
+  pickFirst(v) + pickLast(v)

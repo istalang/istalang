@@ -38,6 +38,11 @@ export interface FixingAt {
   readonly site?: NodeOf<string> | undefined;
   /** Of a type's variables, those to settle, the rest left as they stand; every one if not given. */
   readonly among?: ((variable: OpenKey) => boolean) | undefined;
+  /**
+   * Whether only the type's own variables settle, as far as their heads: what they wait on is held
+   * open, so each solves to a type that may mention it (`id(Bag{label: "x"})`'s `Bag<T>`).
+   */
+  readonly headsOnly?: boolean | undefined;
 }
 
 /**
@@ -118,31 +123,37 @@ function settledWith(
 
 /**
  * Fixes each variable `type`, open, mentions, those `among` says if given, and what it waits on
- * (`settledWith`), to what solving
- * every variable together gives it (`solving`), at `site` if given: as settling would, so a default
- * is never committed before what a later relation brings (a lambda's open agreement) reaches the
- * variable. `solving` is given what `type` settles with, to solve holding open what else another
- * system settles; one whose solution mentions a variable or the error type, or that none was found
- * for, stays open, and is returned (`left`), those of them solving couldn't settle (`undecided`).
+ * (`settledWith`), to what solving every variable together gives it (`solving`), at `site` if
+ * given: as settling would, so a default is never committed before what a later relation brings (a
+ * lambda's open agreement) reaches the variable. `solving` is given what `type` settles with, to
+ * solve holding open what else another system settles; one whose solution mentions a variable or
+ * the error type, or that none was found for, stays open, and is returned (`left`), those of them
+ * solving couldn't settle (`undecided`). Settling `headsOnly`, what the type's own variables wait
+ * on is `held` open in the solve instead, and a solution may mention it.
  */
 export function fixJointlyIn(
   { reading, fixAs }: Fixing,
   type: Type,
-  solving: (settled: ReadonlySet<OpenKey>) => JointSolution,
-  { site, among }: FixingAt = {},
+  solving: (settled: ReadonlySet<OpenKey>, held: ReadonlySet<OpenKey>) => JointSolution,
+  { site, among = () => true, headsOnly = false }: FixingAt = {},
 ): JointlyLeft {
-  const settled = settledWith(type, reading, among);
-  const { solved, unsettled } = solving(settled);
+  const needed = settledWith(type, reading, among);
+  const settled = new Set(headsOnly ? openIn(type, reading).filter(among) : needed);
+  const held = new Set([...needed].filter((variable) => !settled.has(variable)));
+  const { solved, unsettled } = solving(settled, held);
+  const isOpen = (key: OpenKey) => reading.isVariable(key) && !held.has(key);
   const left: OpenKey[] = [];
+  const fixed = new Map<OpenKey, Type>();
   for (const variable of settled) {
     const found = solved(openKeyType(variable));
-    if (mentionsError(found) || openKeysIn(found).some(reading.isVariable)) {
+    if (mentionsError(found) || openKeysIn(found).some(isOpen)) {
       left.push(variable);
     } else {
       fixAs(variable, found, site);
+      fixed.set(variable, found);
     }
   }
-  return { left, undecided: left.filter((variable) => unsettled.has(variable)) };
+  return { left, undecided: left.filter((variable) => unsettled.has(variable)), fixed };
 }
 
 /** What a joint solve gave: each type as solved, and the variables it couldn't settle. */
@@ -158,6 +169,8 @@ interface JointSolution {
 export interface JointlyLeft {
   readonly left: readonly OpenKey[];
   readonly undecided: readonly OpenKey[];
+  /** What each variable fixed was fixed to, which may mention one held open (`headsOnly`). */
+  readonly fixed: Substitution;
 }
 
 /**

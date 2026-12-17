@@ -10,7 +10,9 @@
  * - Uses have one type where the system takes their bounds together and settles the local on
  *   them (types/inference/system/uses.ts): one definition, the one settling the local uses.
  * - A use written inside another, an argument of the call that is itself the use, is that use, so
- *   only the outermost is named.
+ *   only the outermost is named; but a choice made now inside an argument (`xs[0] + 1` in
+ *   `h(xs[0] + 1, &xs, none)`) is a use of its own, decided before the call around it is: uses are
+ *   ordered by where they end, which is code order for uses side by side.
  */
 
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
@@ -78,7 +80,10 @@ function settles(
   return new Inference([variable], fitting).settlesOn(variable, uses, settling);
 }
 
-/** The uses of `uses` written in the code, one inside another dropped, in code order. */
+/**
+ * The uses of `uses` written in the code, one inside another dropped unless it is a choice made now,
+ * in the order they are decided (the banner).
+ */
 function outermostInOrder(uses: readonly BoundUse[]): readonly BoundUse[] {
   const written = uses.filter(({ bound }) => bound.site !== undefined);
   const inside = ({ bound }: BoundUse, { bound: other }: BoundUse) =>
@@ -86,7 +91,8 @@ function outermostInOrder(uses: readonly BoundUse[]): readonly BoundUse[] {
     bound.site?.span.segment === other.site?.span.segment &&
     (other.site?.span.from ?? 0) <= (bound.site?.span.from ?? 0) &&
     (bound.site?.span.to ?? 0) <= (other.site?.span.to ?? 0);
+  const isChoice = ({ role, bound }: BoundUse) => role === 'equal' && bound.chosen === true;
   return written
-    .filter((use) => !written.some((other) => inside(use, other)))
-    .sort((one, other) => (one.bound.site?.span.from ?? 0) - (other.bound.site?.span.from ?? 0));
+    .filter((use) => isChoice(use) || !written.some((other) => inside(use, other)))
+    .sort((one, other) => (one.bound.site?.span.to ?? 0) - (other.bound.site?.span.to ?? 0));
 }

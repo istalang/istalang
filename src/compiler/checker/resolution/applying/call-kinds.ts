@@ -13,10 +13,8 @@
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
-import {
-  declaredFunctionName,
-  isFieldsFunction,
-} from '../../../syntax/declarations/field-defaults.ts';
+import { declaredFunctionName } from '../../../syntax/declarations/field-defaults.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import { requiringTrait } from '../../../syntax/declarations/type-declarations.ts';
 import { isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
@@ -28,7 +26,7 @@ import { originOf } from '../../contexts/synthesized.ts';
 import type { UseSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
-import { callsMadeWith, instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
+import { instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
 import { unionOf } from '../../types/algebra/index.ts';
@@ -39,8 +37,15 @@ import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { kindText } from '../../types/text/kind-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
-import type { OpenKey, Type } from '../../types/type/index.ts';
+import { type MetRequirement, metRequirements } from '../../types/traits/met-requirements.ts';
+import { traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
+import {
+  isConcreteKind,
+  isSimpleKind,
+  persistenceOf,
+  simpleKind,
+} from '../../types/type/functions/code-kinds.ts';
+import { type OpenKey, parameterType, type Type } from '../../types/type/index.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import type { Application } from '../choosing/choice.ts';
 
@@ -64,8 +69,9 @@ interface ChosenCall {
 
 /**
  * The calls code making `call` makes whose functions `call` chooses, each with its kind: itself,
- * and the functions among its witnesses (`callsMadeWith`). A requirement among them is a witness of
- * the caller's own constraints, judged as the function its caller's caller chooses for it.
+ * and the witnesses its callee may run in that code's kind (`judgedWitnesses`). A requirement among
+ * them is a witness of the caller's own constraints, judged as the function its caller's caller
+ * chooses for it.
  *
  * A witness of a generic required function is instantiated at the required function's own type
  * parameters, which each call through the requirement inside the callee decides. Its mark is one
@@ -75,21 +81,10 @@ interface ChosenCall {
  * Persistence>` called from ista code chooses a `fetch` generic over its mark, which runs in
  * `total`'s kind. Its other type parameters the inner call decides freely, bounded by nothing of
  * the callee's, so none of them is replaced.
- *
- * A fields function (a variant's constructor) chooses itself alone: its witnesses serve only its
- * defaults, which run in its own simple code, where its declaration judges every call they make;
- * a default naming a witness as a value (`= P.load`) calls nothing. So `E.A()` and the struct
- * literal leaving the same default, which records no call to judge, follow one rule.
  */
 function callsChosenBy(checker: CheckerContext, call: ResolvedCall): readonly ChosenCall[] {
   const calleeKind = kindOfCall(checker, call);
-  if (isFieldsFunction(call.function)) {
-    return [{ call, kind: calleeKind }];
-  }
-  return callsMadeWith(call).flatMap((each) => {
-    if (each === call) {
-      return [{ call, kind: calleeKind }];
-    }
+  const witnesses = judgedWitnesses(checker, call).flatMap((each) => {
     if (each.kind !== 'function') {
       return [];
     }
@@ -101,6 +96,34 @@ function callsChosenBy(checker: CheckerContext, call: ResolvedCall): readonly Ch
     );
     return [{ call: each, kind: substitute(kind, decidedInside, checker.typeRules) }];
   });
+  return [{ call, kind: calleeKind }, ...witnesses];
+}
+
+/**
+ * The witnesses `call` carries, at any depth, that its callee may run in its caller's kind (§9.3):
+ * every one but a witness of a requirement of a kind, `live` or `ista` as its trait bound reads it.
+ * Generic code calling such a requirement is of its kind itself, so the call rule judges that call
+ * in the callee's own body, and the callee's kind where it is called; code only naming the
+ * witness as a value calls nothing (`fn loaderOf<P: Loads>() -> live async fn(Int) -> P: P.load`
+ * called from unmarked code). What the witness calls through its own conditions runs inside it,
+ * judged as it meets the requirement (conformance). A requirement of no kind is met by a function
+ * of the implementing type's kind too, which unmarked generic code calls freely, so its witness is
+ * judged here, named or called: the body records no difference.
+ */
+function judgedWitnesses(checker: CheckerContext, call: ResolvedCall): readonly ResolvedCall[] {
+  return metRequirements(checker, call.witnesses).flatMap((met) =>
+    hasKind(checker, met) ? [] : [met.witness, ...judgedWitnesses(checker, met.witness)],
+  );
+}
+
+/** Whether `met`'s required function is `live` or `ista` as its trait bound instantiates it. */
+function hasKind(checker: CheckerContext, met: MetRequirement): boolean {
+  const kind = substitute(
+    kindOfFunction(checker, met.required),
+    traitBoundSubstitution(met.traitBound, parameterType(met.parameter)),
+    checker.typeRules,
+  );
+  return persistenceOf(kind) !== undefined;
 }
 
 /** Whether `key` is the mark parameter of a trait's required function, its own, not its trait's. */
@@ -220,17 +243,39 @@ export function leastMarkMaking(checker: CheckerContext, call: ResolvedCall): Ty
 /**
  * Notes that `frame` handles a value of `type`, which it gives back: a nested function given no mark
  * infers it from what its body handles (proposal 8, Rule 2), the data rule's sites
- * (rules/kinds/data-kinds.ts). A body's own function infers nothing, so its kinds aren't asked.
+ * (rules/kinds/data-kinds.ts). A body's own function infers nothing, so its kinds aren't asked. Kinds
+ * a scope still infers decide nothing yet: the record handing it on is written again once they
+ * settle (body-checker/index.ts `#keep`), so `mkD(fn(): nothing())` relies on no kind once its `M`
+ * settles as `Never`.
  */
 export function handledBy(checker: CheckerContext, frame: FunctionFrame, type: Type): Type {
-  if (
-    frame.reach !== undefined &&
-    !frame.reliesOnKind &&
-    !isSimpleKind(checker.valueKindsOf(type))
-  ) {
+  if (frame.reach === undefined || frame.reliesOnKind) {
+    return type;
+  }
+  const kinds = checker.valueKindsOf(type);
+  if (!isSimpleKind(kinds) && openKeysIn(kinds).length === 0) {
     frame.relyOnKind();
   }
   return type;
+}
+
+/**
+ * Notes, as `declaration` is chosen for a call `frame`'s code makes, that the code relies on its
+ * kind where no instantiation changes it, a `live` or `ista` head: a nested function given no mark
+ * takes its mark from the calls its body makes (§6.4, §9.2) before the scope around it settles
+ * what its position expects, so an open expected mark never decides it
+ * (`live fn a() -> Int: run(box { l() }, 1)`). A kind an instantiation decides is noted once the
+ * call is judged (`judgeCallKind`).
+ */
+export function noteChosenKind(
+  checker: CheckerContext,
+  frame: FunctionFrame,
+  declaration: FunctionDeclaration,
+): void {
+  const kind = kindOfFunction(checker, declaration);
+  if (isConcreteKind(kind) && !isSimpleKind(kind)) {
+    frame.relyOnKind();
+  }
 }
 
 /** A call to judge: where it is, the function whose code makes it, what it calls and its kind. */

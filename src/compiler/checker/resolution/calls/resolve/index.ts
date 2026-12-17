@@ -36,8 +36,11 @@ import { isCalling } from '../../../surface/calls/call-sites.ts';
 import { callCandidate } from '../../../surface/calls/resolved-call.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
+import { reachedFrom, type SystemReading } from '../../../types/inference/system-reading.ts';
+import { usesIn } from '../../../types/inference/variable-bounds.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
-import type { Type } from '../../../types/type/index.ts';
+import { mentionsError } from '../../../types/parts/type-parts.ts';
+import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { checkKeyArguments } from '../../../types/written/keys/key-types.ts';
 import {
@@ -48,7 +51,7 @@ import {
   completeCall,
 } from '../../applying/applied-call.ts';
 import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
-import { judgedCall } from '../../applying/call-kinds.ts';
+import { judgedCall, noteChosenKind } from '../../applying/call-kinds.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
@@ -140,7 +143,10 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
         (type) => scope !== undefined && numericLeaves(type, scope.reading).known,
       );
     if (openArguments.length > 0 && !knownTie) {
-      reportUnmade(context, request);
+      const erred = openArguments.some(
+        (type) => scope !== undefined && reachesError(type, scope.reading),
+      );
+      reportUnmade(context, request, { choice, erred });
     } else {
       choice.report();
       context.scopes.abandon(request.arguments.map(({ type }) => type));
@@ -149,6 +155,7 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
     return errorType;
   }
   const { application: chosen } = choice;
+  noteChosenKind(context.checker, context.functions.current, chosen.signature.declaration);
   const settling = settlingAt(bodySite(context, site), chosen.signature);
   const viewed = viewedBy(context, { request, applying }, chosen);
   return context.scopes.join({
@@ -225,8 +232,17 @@ function applicationOf(
  * again among its candidates with their types solved, which reports why none takes them as their
  * own types read. One a candidate takes then is reported all the same: what the scope settled read
  * it as no call, its value the error type, so it can't be made as it settled (5380).
+ *
+ * An argument that settled to the error type only through this abandoning, none having reached it
+ * when the call failed (`erred`), was reported by nothing, so the choice made as the call failed
+ * reports, its arguments read as they stood open then; one that had reached it was reported where
+ * it was met, so the call says no more.
  */
-function reportUnmade(context: BodyContext, request: CallRequest): void {
+function reportUnmade(
+  context: BodyContext,
+  request: CallRequest,
+  failed: { readonly choice: Exclude<CallChoice, { kind: 'chosen' }>; readonly erred: boolean },
+): void {
   context.scopes.abandon(request.arguments.map(({ type }) => type));
   context.scopes.whenSolved((solved) => {
     const settled = { ...request, arguments: withSolvedTypes(request.arguments, solved) };
@@ -234,11 +250,29 @@ function reportUnmade(context: BodyContext, request: CallRequest): void {
     const choice = chooseCall(context, applying);
     if (choice.kind === 'chosen') {
       context.report(checkerDiagnostics.undecidedCall(request.site.span, request.name));
-    } else {
-      choice.report();
-      expectWrittenArguments(context, applying);
+      return;
     }
+    const abandonedHere =
+      !failed.erred && settled.arguments.some(({ type }) => type?.kind === 'error');
+    (abandonedHere ? failed.choice : choice).report();
+    expectWrittenArguments(context, applying);
   });
+}
+
+/**
+ * Whether a value of `type` has met the error type in the system `reading` reads: it mentions it,
+ * or a variable it reaches (`reachedFrom`) is fixed as, bounded by or met one.
+ */
+function reachesError(type: Type, reading: SystemReading): boolean {
+  const met = (variable: OpenKey) => {
+    const fixed = reading.fixedOf(variable);
+    return (
+      reading.fallbackOf(variable)?.kind === 'error' ||
+      (fixed !== undefined && mentionsError(fixed)) ||
+      usesIn(reading.boundsOf(variable)).some(({ bound }) => mentionsError(bound.type))
+    );
+  };
+  return mentionsError(type) || [...reachedFrom([type], reading)].some(met);
 }
 
 /** Completes the call `request` makes, once its system is settled, recording it; its type. */

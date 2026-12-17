@@ -11,6 +11,9 @@
  *   One variable at a time did that: `try { Ok(parsed("")? + 1) }` fixed `Ok`'s error to `Error`.
  * - What the system owning it doesn't settle, a local's or another scope's held open, stays open,
  *   unless the type needs it.
+ * - A member looked up on a receiver reads only its head (§6.2, `headsOnly`): the receiver's own
+ *   variables settle with what they wait on held open, so `id(Bag{label: "x"}).put([1])` finds
+ *   `put` on a `Bag<T>` whose `T` the call still infers, as `put(id(Bag{label: "x"}), [1])` does.
  * - What is fixed stays fixed, at the choice's node, so a later use disagreeing is reported naming
  *   the choice; one nothing decides yet is reported as undecided (undecided.ts), or for a local as
  *   its uses disagree (open-locals.ts), and read as the error type from then on: only what settling
@@ -21,6 +24,7 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import type { Settling, SettlingOf } from '../../../types/inference/settling/settle.ts';
 import { fixedIn } from '../../../types/inference/system-reading.ts';
+import { substitute } from '../../../types/parts/substitution.ts';
 import { type OpenKey, openKeyType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { reportUndecided, type VariableReporting } from './undecided.ts';
@@ -59,14 +63,21 @@ export interface SettlingNow extends Lender {
   readonly reporting: VariableReporting;
   /** Of the type's variables, those the choice settles, the rest left open; every one if not given. */
   readonly among?: ((variable: OpenKey) => boolean) | undefined;
+  /** Whether the choice reads only the type's head, what its variables wait on left open. */
+  readonly headsOnly?: boolean | undefined;
 }
 
 /** `type`, read by a choice made now at `site`, with what it holds settled and fixed (the banner). */
 export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): Type {
   const { system, locals } = now;
   locals?.readByChoices(type, system, site);
-  const { among = () => true } = now;
-  const { left, undecided } = system.fixJointly(type, now.policy, { site, among }, now);
+  const { among = () => true, headsOnly } = now;
+  const { left, undecided, fixed } = system.fixJointly(
+    type,
+    now.policy,
+    { site, among, headsOnly },
+    now,
+  );
   // Only what solving couldn't settle is reported, as settling the system would: one solved to the
   // error type met a mistake reported where it arose (`id(id(missingFn()))[0]`), and one solved to
   // a type holding another waits on that one (`id(empty())[0]` asks for `empty`'s type alone).
@@ -80,5 +91,7 @@ export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): 
   for (const variable of left) {
     system.settleAs(openKeyType(variable), system.reading.fallbackOf(variable) ?? errorType);
   }
-  return fixedIn(type, system.reading);
+  // What was fixed is read as fixed even where it holds a variable left open (`headsOnly`), which
+  // the system's own reading of what is fixed waits on.
+  return fixedIn(substitute(type, fixed, system.reading.fitting), system.reading);
 }

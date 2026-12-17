@@ -17,18 +17,22 @@ import { producesValue } from '../variables.ts';
 /**
  * The variables a value of `type` given the error type leaves nothing to bound
  * (`CallSystem.abandon`): of those it mentions and every one they reach through their bounds and
- * relations, those bounded by nothing, and every expression's placeholder `type` itself mentions.
- * A placeholder's own bounds, a lambda's written parameters, say what it gives, never what is
- * expected of it, and whatever abandons an argument (a call no function takes, a literal's item, a
- * spread) is what would have said that, so it is expected of the error type and judged so
- * (constructs/closures/lambdas.ts), its cause reported. The error type is a fallback only: one
- * bounded on its own still settles by its bounds, reporting what disagrees there.
+ * relations, those bounded by nothing, and every expression's placeholder `type` itself mentions
+ * that nothing expects anything of yet. A placeholder's own bounds, a lambda's written parameters,
+ * say what it gives, never what is expected of it, and whatever abandons an argument (a call no
+ * function takes, a literal's item, a spread) is what would have said that, so it is expected of
+ * the error type and judged so (constructs/closures/lambdas.ts), its cause reported. One a made call
+ * already expects something of (an upper or equal bound) keeps that, though the call gives the
+ * error type: `each(fn(m): bump(&m))` where `each`'s inferred result is in error still judges the
+ * lambda as an `fn(&Int) -> Unit`. The error type is a fallback only: one bounded on its own still
+ * settles by its bounds, reporting what disagrees there.
  */
 export function abandonedFrom(type: Type, reading: SystemReading): readonly OpenKey[] {
   const given = new Set(openKeysIn(type).filter(producesValue));
   return [...reachedFrom([type], reading)].filter((variable) => {
     const { equal, lower, upper } = reading.boundsOf(variable);
-    return given.has(variable) || (equal === undefined && lower.length === 0 && upper.length === 0);
+    const expected = equal !== undefined || upper.length > 0;
+    return !expected && (given.has(variable) || lower.length === 0);
   });
 }
 

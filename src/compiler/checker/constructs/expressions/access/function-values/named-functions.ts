@@ -105,7 +105,7 @@ export function chosenValue(
   shape: FunctionType | undefined,
 ): Application | undefined {
   const chosen = shape === undefined ? undefined : chosenFor(context, named, shape);
-  return chosen ?? loneFunction(context, named, meantFunctions(context, named, shape));
+  return chosen ?? loneFunction(context, named, meantFunctions(context, named, shape), shape);
 }
 
 /**
@@ -273,20 +273,29 @@ function takingCount(
 }
 
 /**
- * The application of the one function of `candidates`, whatever its parameters are: its one
- * candidate, when that isn't generic; or, given type arguments, the one candidate they suit, as
- * they would a call's (§8.1).
+ * The application of the one function of `candidates`: its one candidate, when that isn't generic;
+ * or, given type arguments, the one candidate they suit, as they would a call's (§8.1). Where
+ * `shape`, ending in no pack, says how many parameters it is passed, it takes that many, its defaults
+ * left out (§6.4), so `conv(p: Params, extra: Int = 0)` passed for an `fn(P)` takes one; else, or
+ * where it can't, its parameters whole, so the type expected reports it.
  */
 function loneFunction(
   context: BodyContext,
   named: NamedFunctions,
   candidates: readonly Candidate[],
+  shape?: FunctionType,
 ): Application | undefined {
   if (named.written === undefined && candidates.length > 1) {
     return undefined;
   }
+  const counted =
+    shape === undefined || shape.pack !== undefined ? undefined : argumentsOf(shape, false);
   const [only, ...others] = candidates.flatMap((candidate) => {
-    const choice = ownChoice(context, candidate, named);
+    const byCount =
+      counted === undefined
+        ? undefined
+        : chooseAsValue(context.checker, [candidate], counted, named);
+    const choice = byCount?.kind === 'chosen' ? byCount : ownChoice(context, candidate, named);
     return choice.kind === 'chosen' ? [choice.application] : [];
   });
   return others.length === 0 ? only : undefined;

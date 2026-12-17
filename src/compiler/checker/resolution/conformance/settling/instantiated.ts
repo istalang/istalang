@@ -42,7 +42,12 @@ export function instantiated(
   return isFailure(witnesses) ? witnesses : { typeArguments, substitution, witnesses };
 }
 
-/** The witnesses of every trait bound on `parameters`, given their arguments, asked of `goals`. */
+/**
+ * The witnesses of every trait bound on `parameters`, given their arguments, asked of `goals`. An
+ * argument a body's locals' uses still decide is judged again once they have (`UseSite.settledFor`),
+ * so one no use bounds is judged as the calling code's kind settles it (§9.2):
+ * `const timer = time.delay(1s)` in simple code is 5613, as `_ = time.delay(1s)` is.
+ */
 function witnessesOf(
   goals: ArgumentGoals,
   parameters: readonly TypeBinder[],
@@ -56,6 +61,12 @@ function witnessesOf(
     if (isFailure(met)) {
       return met;
     }
+    goals.site.settledFor?.([argument], (solved) => {
+      const settled = solved(argument);
+      if (settled !== argument) {
+        argumentWitnesses(settled, bounds, goals);
+      }
+    });
     witnesses.set(parameter, met);
   }
   return witnesses;

@@ -272,7 +272,7 @@ export class ConstraintScope {
   settledNow(
     type: Type,
     site: NodeOf<string>,
-    { among, probing }: Pick<SettlingNow, 'among' | 'probing'>,
+    { among, headsOnly, probing }: Pick<SettlingNow, 'among' | 'headsOnly' | 'probing'>,
   ): Type {
     const lender = this.asLender;
     if (lender === undefined) {
@@ -285,6 +285,7 @@ export class ConstraintScope {
       locals: this.#locals,
       reporting: this.#reporting,
       among,
+      headsOnly,
       probing,
     });
   }

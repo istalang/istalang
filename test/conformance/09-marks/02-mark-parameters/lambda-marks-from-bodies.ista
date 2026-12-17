@@ -1,0 +1,22 @@
+#@ spec: §6.4
+# A lambda given no mark takes it from what its body calls and handles (§6.4, §9.2), then fits it to
+# the mark its position expects: an open expected mark never decides it, and a kind a call still
+# infers decides nothing until it settles.
+
+struct Box<T, M: Persistence> { f: Fn<(), T, M> }
+M fn box<T, M: Persistence>(esc f: Fn<(), T, M>) -> Box<T, M>: Box{f}
+live fn reading() -> Int: 1
+K fn run<T, K in Persistence>(b: Box<T, K>, x: Int) -> Int: x
+K fn op_call<T, K in Persistence>(self: Box<T, K>, x: Int) -> Int: x
+
+live fn passedOn() -> Int: run(box { reading() }, 1)
+live fn calledAtOnce() -> Int: box { reading() }(1)
+live fn markedLambda() -> Int: run(box(live fn(): reading()), 1)
+
+shared struct Disposer<M: Persistence = Never> { f: Fn<(), Unit, M> }
+M fn dispose<M: Persistence = Never>(self: Disposer<M>): self->f()
+M fn disposer<M: Persistence = Never>(esc f: Fn<(), Unit, M>) -> Disposer<M>: new Disposer<M>{f}
+fn nothing(): ()
+ista fn simpleInIstaCode():
+  const f = fn(): disposer(fn(): nothing())
+  const g: fn() -> Disposer<Never> = f
