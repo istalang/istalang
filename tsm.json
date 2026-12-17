@@ -507,7 +507,10 @@
       "src/compiler/checker/constructs/expressions/collections/collections.ts",
       // The one resolver of written conditions: every site's reading together, though a type
       // match's case is resolved for bodies/ alone.
-      "src/compiler/checker/constructs/declarations/conditions/resolve.ts"
+      "src/compiler/checker/constructs/declarations/conditions/resolve.ts",
+      // Which words a type takes (§6.1, rule 4), kept whole: a value that may be a function needs
+      // `esc` by the same reading of its members as `wordsTakenBy`, though only rules/words asks.
+      "src/compiler/checker/types/type/functions/words-taken.ts"
     ],
     "max-entries-for": [
       // The Definition's tables: one module per table, and one folder per pass over them (instance
@@ -545,6 +548,10 @@
       "src/compiler/lowering/flow=12"
     ],
     "max-exports-for": [
+      // The compiler's one facade for apps: each result an app asks of a program (diagnostics, a
+      // release build's among them, a build's request, formatting, compiled starts and tests,
+      // constants, `main`).
+      "src/compiler/compile.ts=12",
       // What a type's values reach at a grain, the relations two reaches allow, whether a type's
       // values are a node at all or only their parts (`isOnlyItsParts`), and what a node is at each
       // grain (`nodesAreValues`): one fold, read every way.

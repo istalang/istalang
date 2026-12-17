@@ -157,7 +157,7 @@ describe('compileProgram', () => {
   const noMain = stdProgramOf({ main: 'fn add(a: Int, b: Int) -> Int: a + b' });
 
   it('builds named starts of a program with no main, which needs none', () => {
-    expect(compileProgram(noMain, idOf('main'), ['add'])).toMatchObject({
+    expect(compileProgram(noMain, idOf('main'), { starts: ['add'] })).toMatchObject({
       kind: 'compiled',
       definition: {
         starts: [expect.objectContaining({ key: '/pkg/main.add(Int, Int)' })],
@@ -168,7 +168,7 @@ describe('compileProgram', () => {
 
   it('starts a constant lambda taken as its declared function type, as any constant lambda', () => {
     const typed = stdProgramOf({ main: 'const handle: live async fn(Int) -> Int = fn(n): n' });
-    expect(compileProgram(typed, idOf('main'), ['handle'])).toMatchObject({
+    expect(compileProgram(typed, idOf('main'), { starts: ['handle'] })).toMatchObject({
       kind: 'compiled',
       definition: { starts: [expect.objectContaining({ key: '/pkg/main.handle(Int)' })] },
     });
@@ -186,7 +186,9 @@ describe('compileProgram', () => {
         'fn add(a: Int, b: Int) -> Int: a + b',
       ].join('\n'),
     });
-    const built = compileProgram(marks, idOf('main'), ['deliver', 'next', 'later', 'fetch', 'add']);
+    const built = compileProgram(marks, idOf('main'), {
+      starts: ['deliver', 'next', 'later', 'fetch', 'add'],
+    });
     const runs =
       built.kind === 'compiled' ? built.definition.starts.map((s) => [s.key, s.runs]) : [];
     expect(runs).toEqual([

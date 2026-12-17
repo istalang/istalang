@@ -149,6 +149,7 @@ export const known = {
   waypoint: wellKnown.waypoint,
   suite: wellKnown.suite,
   warn: wellKnown.warn,
+  blocksRelease: wellKnown.blocksRelease,
   onEmpty: wellKnown.onEmpty,
   onUnmet: wellKnown.onUnmet,
   mustUse: wellKnown.mustUse,

@@ -28,25 +28,23 @@ Each phase writes the spec sections and docs it changes (the proposal's "Spec ch
 parallel phases can't clash: P2 5955–5957, P3 5958, P4 5959–5960. Heavy test runs go through
 `herd queue`.
 
-## P1 · The codec walk over the value walk
+## P1 · One tethered predicate and §7.4's forms
 
-Scope: the codec walk (`rules/boundary/codec-parts.ts` `partsOf`, `json-forms.ts` `#formsByKind`)
-reads the value walk's own listing of a type's parts (`partsByKind`) instead of listing struct,
-enum, tuple and anonymous fields a second time, keeping only its judging of each part through
-conformance and its fixed rules. The value walk keeps its two views (held, handled): they answer
-different questions on purpose (`@Holds` is ignored by kinds because a native may hand back a value
-its handle only watches, proposal 8 Rule 2: `WeakRef<T>`'s `deref`). The `tethered` predicate gets
-one home its four readers call. `sendabilityAt`, the site-dependent answer where a parameter meeting
-every bound holds nothing, is replaced by substituting a holds-nothing stand-in and asking the cached
-path. A difference between readers is settled only where a spec sentence decides it; any other is
-raised to the tech-lead, as a user decision. §7.4 states each form the code handles (anonymous
-structs, mapped types, meets, `any(…)`) and how `@Holds` reads on extern structs.
+Scope: the `tethered` predicate gets one home its readers call. The codec walk
+(`rules/boundary/codec-parts.ts`, `json-forms.ts`) keeps its own listing of parts, since it is the
+JSON form (each field's name and annotations); the value walk keeps its two views (held, handled),
+which answer different questions on purpose (`@Holds` is ignored by kinds because a native may hand
+back a value its handle only watches, proposal 8 Rule 2: `WeakRef<T>`'s `deref`). `sendabilityAt`
+stays: a substituted stand-in also rewrites projections (`T.Key`), which the clash trial judges by
+their bounds. A difference between readers is settled only where a spec sentence decides it; any
+other is raised to the tech-lead, as a user decision. §7.4 states each form the code handles
+(anonymous structs, mapped types, meets, `any(…)`) and how `@Holds` reads on extern structs.
 
 Acceptance:
 - One structural commit whose output is unchanged over the conformance corpus and examples, then
   one behavioural commit per settled difference, each with its spec sentence and a test.
-- The codec walk lists no part kind the value walk lists; one `tethered` predicate.
-- No `sendabilityAt`; its callers' answers unchanged (tests at each call site's case).
+- One `tethered` predicate.
+- Clash-trial tests characterizing today's answers, projections (`T.Key`) included.
 - §7.4 states each form the code accepts; a conformance test per newly stated form.
 - `npm run verify` green.
 

@@ -119,6 +119,7 @@ export const wellKnown = {
   clone: { role: 'prelude', name: 'clone' },
   aliasFor: { role: 'prelude', name: 'AliasFor' },
   warn: { role: 'prelude', name: 'Warn' },
+  blocksRelease: { role: 'prelude', name: 'BlocksRelease' },
   /** Hints (§5.5): what a declaration says about the diagnostics it causes. */
   onEmpty: { role: 'prelude', name: 'OnEmpty' },
   onUnmet: { role: 'prelude', name: 'OnUnmet' },
