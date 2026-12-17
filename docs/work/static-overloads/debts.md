@@ -17,12 +17,12 @@ tags: [debt, static-overloads]
   when an overload is inserted (durability). Key every overload by its signature, one
   discriminator; its own plan (Definition keys, snapshots). Decided out of scope in decisions.md
   ("Overloads stay keyed by position") but not yet in `docs/work/tracker.md`.
-- [ ] **→ human** Caller keys (`checker/rules/callers/caller-keys.ts`, call-site) spell a named
+- [x] **→ human as a todo proposal (decisions.md, "Declaration identity spelling")** Caller keys (`checker/rules/callers/caller-keys.ts`, call-site) spell a named
   caller by its qualified name, which a static `Approval.render` of `/pkg/main` shares with a
   function `render` of `/pkg/main.Approval`: the two callers read one `Caller`. Entry keys keep
   module and name apart since static-overloads; caller keys would need the same, a change to
   durable caller keys.
-- [ ] **→ human** (p1 recheck review) Root of the caller-key debt above: `qualifiedName`
+- [x] **→ human as a todo proposal (decisions.md, "Declaration identity spelling")** (p1 recheck review) Root of the caller-key debt above: `qualifiedName`
   (`checker/surface/qualified-names.ts`) joins module and name with `.`, which module ids hold
   too, so `/pkg/main` + `Approval.render` and `/pkg/main.Approval` + `render` spell one name.
   Entry keys now spell `[module, name]` instead: a second spelling of a declaration's identity
