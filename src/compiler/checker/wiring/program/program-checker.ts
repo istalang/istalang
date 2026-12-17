@@ -36,6 +36,7 @@ import type {
   Declaration,
 } from '../../../syntax/declarations/index.ts';
 import type { ShapeDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -341,6 +342,10 @@ export class ProgramChecker implements CheckerContext {
   }
 
   readonly typingDefaults = (): boolean => this.#parameters.typingDefaults();
+
+  defaultedTypeOf(declaration: FunctionDeclaration, parameter: Parameter): Type {
+    return this.#parameters.defaultedTypeOf(declaration, parameter);
+  }
 
   defaultsOf(declaration: FunctionDeclaration): CheckedBody | undefined {
     return this.#parameters.defaultsOf(declaration);

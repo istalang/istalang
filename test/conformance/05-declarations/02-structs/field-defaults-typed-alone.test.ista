@@ -1,0 +1,17 @@
+# A field typed by its default is typed alone (§5.2): its default checked after the fields before
+# it, so a later default reading it through its own struct needs no other field typed, its own
+# among them.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Read:
+  x = 1
+  f = fn(a: Read) -> Int: a.x + 1
+
+@Suite{"field defaults typed alone"}
+fn suite() -> Array<Test>: [
+  test("a default reads an earlier field its default types", fn(): {
+    const r = Read{}
+    assertEq(r.f(r), 2)
+  })
+]

@@ -16,8 +16,8 @@ interface Cyclic<Key, Value, Context> {
    * was asked in (which the key decides).
    */
   readonly standIn: (key: Key, context: Context) => Value;
-  /** Reports one member of a cycle, once, inside the member's own entry. */
-  readonly reportMember?: (key: Key) => void;
+  /** Reports one member of a cycle, once, inside the member's own entry, asked in `context`. */
+  readonly reportMember?: (key: Key, context: Context) => void;
 }
 
 /** One kind of result: how it is named, computed and compared, and how it answers in a cycle. */

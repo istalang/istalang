@@ -3,14 +3,17 @@
  * of their defaults.
  *
  * - A parameter's type is its annotation. Only a parameter with a default and no annotation takes
- *   its type from its default, so only then do the types need the defaults checked; otherwise the
- *   defaults are checked apart, when their diagnostics or lowering ask. Choosing a call therefore
- *   never checks the defaults of a function it doesn't choose.
- * - A default reaching its own function through calls, while that function's types wait on it, is a
- *   cycle, reported at the function, whose parameters then stand as written, a type taken from a
- *   default read as the error type (foundation/structures/memo/entries/); its defaults keep their
- *   checking. Read meanwhile, by a constant a default builds, they are none yet (`defaultsOf`): a
- *   stand-in would answer for every member of such a cycle, whose defaults must stay checked.
+ *   its type from its default, typed alone: its default checked after the parameters before it,
+ *   each typed alone too, so a default reading an earlier field (`f = fn(a: A) -> Int: a.x`)
+ *   reaches that field's type only, never the later ones waiting on it. The defaults are checked
+ *   together apart, against those types, when their diagnostics or lowering ask: checking a
+ *   default again to type its parameter reports nothing new, a diagnostic made twice at one place
+ *   being one. Choosing a call therefore never checks the defaults of a function it doesn't choose.
+ * - A default reaching its own parameter's type through calls or its own struct is a cycle,
+ *   reported at the function, whose parameters then stand as written, a type taken from a default
+ *   read as the error type (foundation/structures/memo/entries/); its defaults keep their checking.
+ *   Read meanwhile, by a constant a default builds, they are none yet (`defaultsOf`): a stand-in
+ *   would answer for every member of such a cycle, whose defaults must stay checked.
  * - A default building its own declaration with a parameter left to its default (decision 9), as
  *   `retries = Order{id: "x"}.retries` or `fn f(x: Int = f())`, would compute that default again
  *   before it ends: the defaults ending table follows each call a default makes while it computes
@@ -23,7 +26,10 @@
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { defaultValuesOf, writesType } from '../../../../syntax/expressions/closures/parameters.ts';
+import {
+  defaultValuesOf,
+  type Parameter,
+} from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
@@ -36,12 +42,14 @@ import { childrenRunning } from '../../../surface/body/sugars.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { errorType } from '../../../types/type/primitives.ts';
 import {
   type DefaultValues,
   declaredParameters,
   takenParametersOf,
   writtenParameters,
   writtenPassing,
+  writtenTypeOf,
 } from './signatures.ts';
 
 /** A body in which a function's defaults are checked, and what checking `values` found. */
@@ -89,11 +97,6 @@ interface ParameterUnit {
   ) => Result;
 }
 
-interface Checked {
-  readonly parameters: readonly SignatureParameter[];
-  readonly defaults: CheckedBody | undefined;
-}
-
 /** Whether two lists of parameters are the same nodes, each typed and passed alike. */
 const sameParameters = sameItems<SignatureParameter>(
   (first, second) =>
@@ -114,10 +117,10 @@ export class Parameters {
   readonly #unit: ParameterUnit;
   /** Each function's parameters; a function's whose defaults reach them stand as written. */
   readonly #types: EntryTable<CheckerNote, FunctionDeclaration, readonly SignatureParameter[]>;
-  /** The defaults of a function whose parameters all declare their types; none in a cycle. */
+  /** The type each parameter writing none takes from its default, in its function (the banner). */
+  readonly #defaulted: EntryTable<CheckerNote, Parameter, Type, FunctionDeclaration>;
+  /** Each function's defaults, checked against its parameters' types; none in a cycle. */
   readonly #defaults: EntryTable<CheckerNote, FunctionDeclaration, CheckedBody | undefined>;
-  /** Types and defaults together, for a function whose types wait on a default. */
-  readonly #together: EntryTable<CheckerNote, FunctionDeclaration, Checked>;
   /** Whether each function's defaults end: no only for a member of a cycle of them (the banner). */
   readonly #ends: EntryTable<CheckerNote, FunctionDeclaration, boolean>;
 
@@ -132,9 +135,9 @@ export class Parameters {
     this.#types = checker.entries.table({
       name: 'parameters',
       compute: (declaration) =>
-        typesWaitOnDefaults(declaration)
-          ? this.#together.get(declaration).parameters
-          : declaredParameters(checker, checker.moduleOf(declaration), declaration, undefined),
+        declaredParameters(checker, checker.moduleOf(declaration), declaration, (node) =>
+          this.#defaulted.get(node, declaration),
+        ),
       equal: sameParameters,
       cyclic: {
         standIn: (declaration) =>
@@ -149,17 +152,12 @@ export class Parameters {
       compute: (declaration): CheckedBody | undefined => this.#checkDefaults(declaration),
       cyclic: { standIn: () => undefined, reportMember },
     });
-    this.#together = checker.entries.table({
-      name: 'parameters with defaults',
-      compute: (declaration): Checked => {
-        const module = checker.moduleOf(declaration);
-        return this.#unit.withDefaults(declaration, (body) => {
-          const parameters = declaredParameters(checker, module, declaration, body);
-          return {
-            parameters,
-            defaults: body.checked(defaultValuesOf(takenParametersOf(declaration))),
-          };
-        });
+    this.#defaulted = checker.entries.table({
+      name: 'defaulted parameter',
+      compute: (parameter, declaration) => this.#defaultedType(declaration, parameter),
+      cyclic: {
+        standIn: () => errorType,
+        reportMember: (_parameter, declaration) => reportMember(declaration),
       },
     });
     this.#ends = checker.entries.table({
@@ -173,16 +171,20 @@ export class Parameters {
     return this.#types.get(declaration);
   }
 
+  /** The type `parameter`, writing none, takes from its default (the banner). */
+  defaultedTypeOf(declaration: FunctionDeclaration, parameter: Parameter): Type {
+    return this.#defaulted.get(parameter, declaration);
+  }
+
   /** Whether a function's defaults are being checked to type its parameters. */
   typingDefaults(): boolean {
-    return this.#together.anyRunning();
+    return this.#defaulted.anyRunning();
   }
 
   /**
    * The checked defaults of `declaration`; none, without an entry, where it writes none, or where
-   * they never end, reaching themselves (5112). Those its types wait on are checked with its types, and are none
-   * yet while those are being checked: what reads them then (a constant its default builds) reads
-   * no defaults, as the types read through their own stand-in.
+   * they never end, reaching themselves (5112). While they are being checked, what reads them (a
+   * constant its default builds) reads none, as the types read through their own stand-in.
    */
   defaultsOf(declaration: FunctionDeclaration): CheckedBody | undefined {
     const checked = this.#checkedDefaults(declaration);
@@ -190,16 +192,9 @@ export class Parameters {
   }
 
   #checkedDefaults(declaration: FunctionDeclaration): CheckedBody | undefined {
-    if (defaultValuesOf(takenParametersOf(declaration)).length === 0) {
-      return undefined;
-    }
-    if (typesWaitOnDefaults(declaration)) {
-      this.parametersOf(declaration);
-      return this.#together.running(declaration)
-        ? undefined
-        : this.#together.get(declaration).defaults;
-    }
-    return this.#defaults.get(declaration);
+    return defaultValuesOf(takenParametersOf(declaration)).length === 0
+      ? undefined
+      : this.#defaults.get(declaration);
   }
 
   /**
@@ -233,31 +228,61 @@ export class Parameters {
     return true;
   }
 
-  /** The defaults of a function whose parameters all declare their types, checked against them. */
+  /**
+   * The defaults of a function, each checked against its parameter's written type, or as it typed
+   * its parameter where it writes none.
+   */
   #checkDefaults(declaration: FunctionDeclaration): CheckedBody {
     const values = defaultValuesOf(takenParametersOf(declaration));
     const parameters = this.parametersOf(declaration);
     return this.#unit.withDefaults(declaration, (body) => {
       for (const parameter of parameters) {
-        const { defaultValue } = parameter.node;
-        if (defaultValue !== undefined) {
-          body.check(defaultValue, parameter.type);
+        const { node } = parameter;
+        if (node.defaultValue !== undefined) {
+          const written = this.#writtenType(declaration, node);
+          body.check(node.defaultValue, written === undefined ? undefined : parameter.type);
         }
-        body.declare(parameter.node, parameter.type);
+        body.declare(node, parameter.type);
       }
       return body.checked(values);
     });
   }
-}
 
-/** Whether a parameter takes its type from its default, writing none (`writesType`). */
-function typesWaitOnDefaults(declaration: FunctionDeclaration): boolean {
-  return declaration.parameters.some(
-    (parameter) =>
-      parameter.kind === 'Parameter' &&
-      parameter.defaultValue !== undefined &&
-      !writesType(parameter),
-  );
+  /**
+   * The type `parameter`'s default gives it: the default checked after the parameters before it,
+   * each typed alone (`#typeAlone`).
+   */
+  #defaultedType(declaration: FunctionDeclaration, parameter: Parameter): Type {
+    const { defaultValue } = parameter;
+    if (defaultValue === undefined) {
+      return errorType;
+    }
+    const taken = takenParametersOf(declaration).filter(
+      (node): node is Parameter => node.kind === 'Parameter',
+    );
+    const before = taken.slice(0, taken.indexOf(parameter));
+    return this.#unit.withDefaults(declaration, (body) => {
+      for (const node of before) {
+        body.declare(node, this.#typeAlone(declaration, node));
+      }
+      return body.check(defaultValue, undefined);
+    });
+  }
+
+  /** `node`'s type as written, else as its default alone gives it, else the error type. */
+  #typeAlone(declaration: FunctionDeclaration, node: Parameter): Type {
+    return (
+      this.#writtenType(declaration, node) ??
+      (node.defaultValue === undefined ? errorType : this.#defaulted.get(node, declaration))
+    );
+  }
+
+  /** The type `node` writes, or its pattern or role gives; undefined where its default gives it. */
+  #writtenType(declaration: FunctionDeclaration, node: Parameter): Type | undefined {
+    const { checker } = this.#unit;
+    const module = checker.moduleOf(declaration);
+    return writtenTypeOf(checker, module, node, (written) => checker.resolveType(module, written));
+  }
 }
 
 /** `node` and what under it runs where it stands, as `checked` (`childrenRunning`). */
