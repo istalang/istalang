@@ -10,9 +10,10 @@
  *   alias's body, and a function's written types, signature and body alike, and its result, with
  *   the type arguments its calls give and their callees' requirements, read through those
  *   arguments, and the structs without fields its code names with type arguments, `Tag<D>` (§5.2);
- *   a struct's or variant's field defaults bring what their calls reach and make alike. A function
- *   reached again while its requirements are found adds none: the cycle's own uses are among the
- *   others'.
+ *   a struct's or variant's field defaults bring what their calls reach and make alike. A generic
+ *   type a declaration names with arguments not known yet brings its requirements read through
+ *   them. These sets are closed over callees and named types together (graphs/closed-sets.ts), so
+ *   a recursive function, or functions calling each other, keep every use of the cycle.
  * - An instantiation substitutes them, and any use whose arguments are then all known reduces:
  *   one naming no type (running past its budget, being itself, or recursive with values that
  *   would hold themselves, types/properties/finiteness.ts; an associated type on a cycle of
@@ -28,8 +29,7 @@
  *   or the type reduces, whatever its arity: `Bad.Data` on a `struct Bad` reduces where it is used.
  */
 
-import { sameItems } from '../../../../../foundation/structures/equality.ts';
-import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import type { AssociatingDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
@@ -47,6 +47,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
+import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
@@ -92,17 +93,39 @@ export function failureDiagnostic(
   }
 }
 
+/** What a declaration holds before it is closed over those it reaches: its types and its calls. */
+interface Held {
+  readonly types: readonly Type[];
+  /** The calls of generic functions its code makes. */
+  readonly calls: readonly FunctionCall[];
+}
+
+/** A generic declaration a declaration's requirements reach: a callee, or a type it names. */
+interface Reaching {
+  readonly declaration: Instantiable;
+  readonly typeArguments: readonly Type[];
+}
+
 export class ReductionRequirements {
   readonly #checker: CheckerContext;
-  readonly #requirements: EntryTable<CheckerNote, Instantiable, readonly Type[]>;
+  readonly #requirements: (declaration: Instantiable) => readonly Type[];
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.#requirements = checker.entries.table({
+    const held = checker.entries.table({
+      name: 'reduction requirements: held',
+      compute: (declaration: Instantiable) => this.#held(declaration),
+    });
+    this.#requirements = closedSets<CheckerNote, Instantiable, Reaching, Type>(checker.entries, {
       name: 'reduction requirements',
-      compute: (declaration) => this.#found(declaration),
-      equal: sameItems(sameNormalFormSpelled),
-      cyclic: { standIn: () => [] },
+      identityOf: checker.typeKeys.identityOf,
+      own: (declaration) => this.#own(declaration, held.get(declaration)),
+      edgesOf: (declaration) => reachedFrom(held.get(declaration)),
+      targetOf: ({ declaration }) => declaration,
+      through: (_declaration, reaching, required) =>
+        this.#instantiated(reaching, required).filter(standsIn),
+      keyOf: (type) => typeKeys.typeKey(type),
+      equal: sameNormalFormSpelled,
     });
   }
 
@@ -115,8 +138,11 @@ export class ReductionRequirements {
       // Its types are all known where they are written, which reduces them.
       return undefined;
     }
+    const rules = this.#checker.typeRules;
     const seen = new Set<string>();
-    const pending = this.#instantiated(declaration, typeArguments);
+    const pending = this.#requirements(declaration).map((required) =>
+      substitute(required, typeArguments, rules),
+    );
     for (let type = pending.pop(); type !== undefined; type = pending.pop()) {
       if (type.kind === 'error' && type.unreduced !== undefined) {
         return type.unreduced;
@@ -139,34 +165,31 @@ export class ReductionRequirements {
       return [unfoldRecursive(type), ...parts];
     }
     return type.kind === 'nominal' && type.arguments.length > 0
-      ? [...this.#through(type.entity.declaration, type.arguments), ...parts]
+      ? [
+          ...this.#instantiated(
+            { declaration: type.entity.declaration, typeArguments: type.arguments },
+            this.#requirements(type.entity.declaration),
+          ),
+          ...parts,
+        ]
       : parts;
   }
 
-  /** `declaration`'s requirements, read through `typeArguments`, given for its parameters. */
-  #through(declaration: Instantiable, typeArguments: readonly Type[]): Type[] {
-    return this.#instantiated(
-      declaration,
-      substitutionFor(declaration.typeParameters, typeArguments),
-    );
+  /** `required`, `declaration`'s requirements, read through the type arguments `reaching` gives. */
+  #instantiated({ declaration, typeArguments }: Reaching, required: readonly Type[]): Type[] {
+    const substitution = substitutionFor(declaration.typeParameters, typeArguments);
+    return required.map((type) => substitute(type, substitution, this.#checker.typeRules));
   }
 
-  /** `declaration`'s requirements, with `substitution` applied. */
-  #instantiated(declaration: Instantiable, substitution: Substitution): Type[] {
-    const rules = this.#checker.typeRules;
-    return this.#requirements
-      .get(declaration)
-      .map((required) => substitute(required, substitution, rules));
-  }
-
-  #found(declaration: Instantiable): readonly Type[] {
+  /** The requirements `declaration` holds itself (the banner). */
+  #own(declaration: Instantiable, held: Held): readonly Type[] {
     if (declaration.kind === 'TypeAliasDeclaration') {
       return [this.#instance(declaration)];
     }
-    const held = this.#held(declaration).filter((type) => !isKnown(type) && this.#standsIn(type));
+    const standing = held.types.filter(standsIn);
     return declaration.kind === 'FunctionDeclaration'
-      ? held
-      : [...held, ...associated(this.#checker, declaration)];
+      ? standing
+      : [...standing, ...associated(this.#checker, declaration)];
   }
 
   /** The type `alias` stands for, its own parameters open: a type `match` use left unreduced. */
@@ -175,42 +198,49 @@ export class ReductionRequirements {
     return aliasInstance(alias, checker.aliasedType(alias), new Map(), checker.typeRules);
   }
 
-  /** The types `declaration` holds (the banner). */
-  #held(declaration: Exclude<Instantiable, TypeAliasDeclaration>): readonly Type[] {
+  /** The types `declaration` holds and the generic calls its code makes (the banner). */
+  #held(declaration: Instantiable): Held {
     const checker = this.#checker;
     if (declaration.kind === 'FunctionDeclaration') {
-      return this.#functionTypes(declaration);
+      return this.#functionHeld(declaration);
     }
-    if (declaration.kind === 'ExternStructDeclaration') {
-      return [];
+    if (
+      declaration.kind === 'ExternStructDeclaration' ||
+      declaration.kind === 'TypeAliasDeclaration'
+    ) {
+      return { types: [], calls: [] };
     }
-    return [
-      ...declaredMembers(checker, declaration).map((field) => field.type),
-      ...fieldsFunctionsOf(declaration).flatMap((defaults) => this.#defaultsReach(defaults)),
-    ];
+    const defaults = fieldsFunctionsOf(declaration).map((fields) => this.#defaultsHeld(fields));
+    return {
+      types: [
+        ...declaredMembers(checker, declaration).map((field) => field.type),
+        ...defaults.flatMap(({ types }) => types),
+      ],
+      calls: defaults.flatMap(({ calls }) => calls),
+    };
   }
 
   /**
-   * What the defaults of a struct's or variant's fields reach through their calls and the structs
-   * without fields they make (§5.2).
+   * What the defaults of a struct's or variant's fields hold: their calls and the structs without
+   * fields they make (§5.2).
    */
-  #defaultsReach(fields: FieldsFunction): readonly Type[] {
+  #defaultsHeld(fields: FieldsFunction): Held {
     const checker = this.#checker;
     const defaults = checker.defaultsOf(fields);
     const bodies = defaults === undefined ? [] : [defaults];
     const nodes = nodesUnder(checker.inputs.treeOf(checker.moduleOf(fields)), fields);
-    return [...this.#calledThrough(bodies), ...madeBare(nodes, bodies)];
+    const calls = genericCallsOf(bodies);
+    return { types: [...argumentsOf(calls), ...madeBare(nodes, bodies)], calls };
   }
 
   /**
-   * A function's types: those written in it, once its signature and code are checked, its result,
-   * which a variant's constructor never writes (§5.3), and those the calls its code makes reach,
-   * read through each call's type arguments.
+   * A function's: the types written in it, once its signature and code are checked, its result,
+   * which a variant's constructor never writes (§5.3), and the type arguments its calls give.
    */
-  #functionTypes(declaration: FunctionDeclaration): readonly Type[] {
+  #functionHeld(declaration: FunctionDeclaration): Held {
     const checker = this.#checker;
     if (checker.isStd(checker.moduleOf(declaration))) {
-      return [];
+      return { types: [], calls: [] };
     }
     const bodies = codeBodiesOf(checker, declaration);
     checker.parametersOf(declaration);
@@ -221,37 +251,59 @@ export class ReductionRequirements {
         isWrittenType(node) && node.kind !== 'RestType' ? checker.resolvedTypeOf(node) : undefined;
       return type === undefined ? [] : [type];
     });
-    return [...written, result, ...this.#calledThrough(bodies), ...madeBare(nodes, bodies)];
+    const calls = genericCallsOf(bodies);
+    return {
+      types: [...written, result, ...argumentsOf(calls), ...madeBare(nodes, bodies)],
+      calls,
+    };
   }
+}
 
-  /**
-   * The type arguments the calls `bodies` make give, and their callees' requirements through them.
-   */
-  #calledThrough(bodies: readonly CheckedBody[]): readonly Type[] {
-    return bodies
-      .flatMap((body) => body.madeCalls())
-      .flatMap(({ call }) => functionCallsWithin(call))
-      .flatMap((call) =>
-        call.function.typeParameters.length === 0
-          ? []
-          : [...call.typeArguments, ...this.#through(call.function, call.typeArguments)],
-      );
-  }
+/** The calls of generic functions `bodies` make, at any depth of witnesses. */
+function genericCallsOf(bodies: readonly CheckedBody[]): readonly FunctionCall[] {
+  return bodies
+    .flatMap((body) => body.madeCalls())
+    .flatMap(({ call }) => functionCallsWithin(call))
+    .filter((call) => call.function.typeParameters.length > 0);
+}
 
-  /**
-   * Whether a use that may name no type once its arguments are known stands in `type`: a type
-   * `match` use, an associated type read through a type not known yet, or a nominal type whose
-   * declaration has some.
-   */
-  #standsIn(type: Type): boolean {
-    if (type.kind === 'match' || type.kind === 'associated') {
-      return true;
-    }
-    if (type.kind === 'nominal' && this.#requirements.get(type.entity.declaration).length > 0) {
-      return true;
-    }
-    return typeChildren(type).some((child) => this.#standsIn(child));
-  }
+/** The type arguments `calls` give. */
+function argumentsOf(calls: readonly FunctionCall[]): readonly Type[] {
+  return calls.flatMap((call) => call.typeArguments);
+}
+
+/**
+ * What `held` reaches: each generic callee at its call's type arguments, and each generic type its
+ * types name with arguments not known yet, whose requirements its own read through them.
+ */
+function reachedFrom({ types, calls }: Held): readonly Reaching[] {
+  const named = (type: Type): readonly Reaching[] => [
+    ...(type.kind === 'nominal' && type.arguments.length > 0 && !isKnown(type)
+      ? [{ declaration: type.entity.declaration, typeArguments: type.arguments }]
+      : []),
+    ...typeChildren(type).flatMap(named),
+  ];
+  return [
+    ...calls.map((call) => ({ declaration: call.function, typeArguments: call.typeArguments })),
+    ...types.flatMap(named),
+  ];
+}
+
+/**
+ * Whether a use that may name no type once its arguments are known stands in `type`, its own
+ * parameters among them: a type `match` use or an associated type read through a type not known
+ * yet. A generic type naming some brings them by an edge (`reachedFrom`), not as itself.
+ */
+function standsIn(type: Type): boolean {
+  return !isKnown(type) && mentionsReduction(type);
+}
+
+function mentionsReduction(type: Type): boolean {
+  return (
+    type.kind === 'match' ||
+    type.kind === 'associated' ||
+    typeChildren(type).some(mentionsReduction)
+  );
 }
 
 /** The types a type's own associated types stand for, its parameters open (§5.2). */
