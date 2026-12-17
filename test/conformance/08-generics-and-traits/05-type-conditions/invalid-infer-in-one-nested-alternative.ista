@@ -1,0 +1,16 @@
+# an `infer` name standing in one alternative only of a nested `or` (Rule 7, decision 33)
+
+struct Box<T> { v: T }
+type P<C> = match C:
+  case Box<Box<infer B> or infer V>: V
+  #~^ 5871 `B` #~^ 5871 `V`
+  case _: Bool
+
+# the name the matched side doesn't infer is the error type, reported once
+const a: P<Box<Box<Int>>> = 1
+const b: P<Box<Box<Int>>> = "s"
+
+# the name the matched side infers is bound
+const c: P<Box<Int>> = 1
+const d: P<Box<Int>> = "s"
+#~^ 5001 `"s"`
