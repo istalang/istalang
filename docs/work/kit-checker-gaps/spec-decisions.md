@@ -12,6 +12,8 @@ original questions in `docs/work/done/language-coverage/spec-questions.md`. "Tod
 
 ## Close without change
 
+**Decided (2026-12-17):** every line below, as written (lead, on the human's delegation, after `research/decisions-review.md`); Qp3i-5, 10, 19 take the review's wording notes.
+
 Main already does this; the spec only needs to say it (or already does).
 
 - **Qp3a-1** (a lambda calling itself): already in §6.4, named lambdas: `const f: fn(Int) -> Int = fn go(k): if k <= 1: 1 else: k * go(k - 1)`. §4.4 gets a pointer to it.
@@ -41,6 +43,7 @@ Main already does this; the spec only needs to say it (or already does).
 ### Select and concurrency
 
 ### D1 · Qp3e-1 · A losing `select` receive that found a value ready
+- **Decided (2026-12-17):** Recommended: not consumed. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 const won = await select:
   case full.read() as v: v          # wins
@@ -53,6 +56,7 @@ const won = await select:
 - **Peers:** Go `select`, Concurrent ML, kotlinx `onReceive`, tokio's cancel-safe `recv`: all leave it.
 
 ### D2 · Qp4a-1 · A winning `select` case's call argument
+- **Decided (2026-12-17):** Recommended: released when the call ends. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista statements
 const won = await select:
   case holds(new Tracked{log}) as v: v
@@ -65,6 +69,7 @@ const won = await select:
 - **Breaks:** later disposal order in programs relying on B900. **Peers:** Rust `select!` drops a future's arguments when its body ends.
 
 ### D3 · Qp3i-17 · `rpc`: what the caller gets when the handler panics
+- **Decided (2026-12-17):** Recommended: the handler's panic is the instance's panic. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 fn handler(n: Int) -> Int: panic("boom")
 const r = await method.call(1)    # same instance as the handler
@@ -77,6 +82,7 @@ const r = await method.call(1)    # same instance as the handler
 ### Errors and traces
 
 ### D4 · Qp3g-1 · An error's trace after an `await`
+- **Decided (2026-12-17):** Recommended: the full await chain. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 async fn caller(): await before()
 async fn before(): await runtime.commit(); failure()
@@ -87,6 +93,7 @@ async fn before(): await runtime.commit(); failure()
 - **Breaks:** nothing; codegen gains a caller link per live async call (F35), M–L. **Peers:** V8 `at async`, .NET, Python, Rust all show the chain.
 
 ### D5 · Qp6-1 · Taking the value out of a `Result`
+- **Open: borderline, with the human.**
 ```ista
 const n = Int.parse("12")!    # today: warning 5406 "'!' does nothing", n is the Result
 ```
@@ -99,6 +106,7 @@ const n = Int.parse("12")!    # today: warning 5406 "'!' does nothing", n is the
 ### Std: time, strings, regex, json, NaN
 
 ### D6 · Qp3i-7 · `min`/`max`/`clamp` with NaN, and which equal argument wins
+- **Open: borderline, with the human.**
 ```ista
 math.min(NaN, 1.0)   # NaN
 math.min(1.0, NaN)   # 1.0
@@ -110,6 +118,7 @@ math.min(1.0, NaN)   # 1.0
 - **Breaks:** nothing. **Peers:** Python `min`, Swift generic `min` match main.
 
 ### D7 · Float `-0.0` prints as `0.0` (side finding)
+- **Decided (2026-12-17):** Recommended: prints `-0.0`. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 (-0.0).toString()   # "0.0", yet 1.0 / -0.0 is -Infinity
 ```
@@ -119,6 +128,7 @@ math.min(1.0, NaN)   # 1.0
 - **Breaks:** text of programs printing `-0.0`. **Peers:** Python, Java, Kotlin, Swift print `-0.0`; Rust/Go `-0`; only JS drops it.
 
 ### D8 · Qp3i-9 · Which texts `DateTime.parse` reads
+- **Decided (2026-12-17):** Recommended: strict. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 DateTime.parse("2026-10-25T12:00:00+01:00")   # Ok(2026-10-25T12:00:00), offset dropped
 DateTime.parse("2026-10-25")                  # Ok(…T00:00:00)
@@ -129,6 +139,7 @@ DateTime.parse("2026-10-25")                  # Ok(…T00:00:00)
 - **Breaks:** `program-interface-schemas.test.ts` decodes a zoned text as a DateTime; JSON input with offsets now fails. **Peers:** Java `LocalDateTime.parse`, chrono `NaiveDateTime` refuse.
 
 ### D9 · Qp3i-11 · `t.format(z)` → `Time.parse` before standard time
+- **Open: borderline, with the human.**
 ```ista
 t.format(berlin)   # 1890 instant → "…T00:53:28.000+00:53"; parse gives back t + 28 s
 ```
@@ -138,6 +149,7 @@ t.format(berlin)   # 1890 instant → "…T00:53:28.000+00:53"; parse gives back
 - **Breaks:** pre-1900 zoned text gains seconds. **Peers:** Java `OffsetDateTime` writes seconds; Temporal rounds as main does.
 
 ### D10 · Qp3i-15 · `n * d`
+- **Decided (2026-12-17):** Recommended: both orders. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 fn nd(n: Int, d: Duration) -> Duration: n * d   # 5016 today; d * n works
 ```
@@ -146,6 +158,7 @@ fn nd(n: Int, d: Duration) -> Duration: n * d   # 5016 today; d * n works
 - **Breaks:** nothing. **Peers:** Kotlin, Swift, Rust, Go accept both.
 
 ### D11 · `time` has no subtraction (side finding)
+- **Decided (2026-12-17):** Recommended; the spec states `d / n` truncates and panics on 0 (Int `/` gives a Float). (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 const elapsed = end - start   # Time - Time: no operator today
 const earlier = t - 1h        # Time - Duration: none
@@ -157,6 +170,7 @@ const left = budget - spent   # Duration - Duration: none; also no -d, no d / n
 - **Breaks:** nothing. **Peers:** Kotlin, Swift, Rust (`Instant - Instant`), Go `Sub`/`Add(-d)` all have them.
 
 ### D12 · Qp3i-13 · Regex replacement forms, and `split` with groups
+- **Decided (2026-12-17):** Recommended: JavaScript's full replacement set; `split` drops groups. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 Regex{"b"}.replace("abc", "[$`|$']")   # a[a|c]c
 Regex{"(,)"}.split("a,b")              # a|b
@@ -167,6 +181,7 @@ Regex{"(,)"}.split("a,b")              # a|b
 - **Breaks:** nothing. **Peers (split):** Go, Rust, Java exclude groups; JS/Python include them (with `undefined`, which `Array<String>` can't hold).
 
 ### D13 · Qp3i-14 + side finding · Search-start parameters
+- **Decided (2026-12-17):** Recommended; a negative `from` counts from the end, the language's index rule (strings clamp it to 0 today). (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 s.indexOf("a", 2)       # ok
 s.lastIndexOf("a", 2)   # 5004: takes 2 arguments
@@ -180,6 +195,7 @@ xs.indexOf(3, 2)        # 5004: Array.indexOf has no `from`
 ### Types and inference
 
 ### D14 · B139 · An unreduced type `match` and its cases
+- **Decided (2026-12-17):** Recommended: fits the union of its cases. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 type Num<T> = match T: case String: Int; case _: Int
 fn d<T>(x: Num<T>) -> Int: x    # 5001 today
@@ -190,6 +206,7 @@ fn d<T>(x: Num<T>) -> Int: x    # 5001 today
 - **Breaks:** nothing (only accepts more). **Peers:** TypeScript's conditional-type constraint is its branches' union.
 
 ### D15 · B170 · `U & { y: String }` where `U` has field `x`
+- **Decided (2026-12-17):** Alternative (review): every written meet empty for every instantiation is reported, `Int & String` included, one rule rather than this case alone. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 fn a<U: { x: Int }>(u: U & { y: String }) -> Int: take(u)   # take<T>(v: { x: T, y: String })
 ```
@@ -199,6 +216,7 @@ fn a<U: { x: Int }>(u: U & { y: String }) -> Int: take(u)   # take<T>(v: { x: T,
 - **Breaks:** such parameters become errors. **Peers:** TS intersections are open, so no direct twin.
 
 ### D16 · B208 · A literal assigned to a `let` of a literal union
+- **Decided (2026-12-17):** Recommended: narrows to the literal; `== E.C` decides as `is` does. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 type S = "a" | "b" | "c"
 let x: S = "a"
@@ -210,6 +228,7 @@ if x == "c": …    # never decided today; TS knows x is "a"
 - **Breaks:** new 5421/unreachable warnings in such code. **Peers:** TypeScript narrows exactly so.
 
 ### D17 · B236a · Collection-literal items as agreeing producers
+- **Decided (2026-12-17):** Recommended. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 const z = if k: [Result.Ok(1)] else: [e()]   # e() -> Result<Never, String>; 5005 today
 ```
@@ -219,6 +238,7 @@ const z = if k: [Result.Ok(1)] else: [e()]   # e() -> Result<Never, String>; 500
 - **Breaks:** nothing. **Peers:** TS/Kotlin infer the element type across literals.
 
 ### D18 · B236b · Joining two closed instantiations of one covariant type
+- **Decided (2026-12-17):** Recommended: pointwise join. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 const r = if k: o() else: e()   # Result<Int, Never> vs Result<Never, String>; 5005 today
 ```
@@ -227,6 +247,7 @@ const r = if k: o() else: e()   # Result<Int, Never> vs Result<Never, String>; 5
 - **Breaks:** nothing. **Peers:** Kotlin and Scala take the lub pointwise.
 
 ### D19 · B450 · A fresh collection literal widening an invariant part
+- **Decided (2026-12-17):** Recommended, worded as §4.3's "a literal stays open". (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 fn keys(c: Bool, k1: "a", k2: "b"):
   const m = if c: [k1: 1] else: [k2: 2]   # Map<String, Int> today; §4.3 says 5005
@@ -237,6 +258,7 @@ fn keys(c: Bool, k1: "a", k2: "b"):
 - **Breaks:** nothing. **Peers:** TS widens array/object literals the same way.
 
 ### D20 · B242 · A mapped entry over a member parameter
+- **Decided (2026-12-17):** Recommended: 5135. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 struct F<K in "a" | "b"> { m: { [P in K]: Int } }
 fn f(x: F<"a">) -> Bool: x.m    # checks today: the field is the error type, misfit swallowed
@@ -246,6 +268,7 @@ fn f(x: F<"a">) -> Bool: x.m    # checks today: the field is the error type, mis
 - **Breaks:** such declarations become errors (none known in use). **Peers:** TS accepts.
 
 ### D21 · Qp4d-1 · A top-level union case holding `infer` beside fixed members
+- **Decided (2026-12-17):** Alternative (review): an error, by extending 5892 (which refuses `exactly U` for the same distribution reason, with its `match (T,)` hint); no new warning. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 type Opt<T> = match T:
   case infer V | None: V    # never matches: the subject arrives one member at a time
@@ -259,6 +282,7 @@ type Opt<T> = match T:
 ### Lifetimes
 
 ### D22 · Qp3c-1 · A requirement's (or function type's) `esc` is a claim
+- **Decided (2026-12-17):** Recommended: a claim callers trust. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 trait SelfLinker: fn linkSelf(esc self: Self)
 fn run<T: SelfLinker>(esc x: T): x.linkSelf()   # 5183 "never kept, drop esc" today
@@ -269,6 +293,7 @@ fn plain<T: SelfLinker>(x: T): x.linkSelf()     # accepted today
 - **Breaks:** generic code passing plain params to `esc` requirements now errors. **Peers:** Rust `'static`, Swift `@escaping` in trait/protocol signatures.
 
 ### D23 · Qp3c-2 · A value read through `WeakRef.deref()`
+- **Decided (2026-12-17):** Recommended: a temporary local isn't a hold. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 ista async fn stops(keeper: WeakRef<Keeper>):
   if keeper.deref() is Keeper as k: k->running = none   # releases its own future
@@ -279,6 +304,7 @@ keeper->running = stops(WeakRef(keeper))                # 5720 cycle today
 - **Breaks:** nothing. **Peers:** Swift `guard let self`, Rust `Weak::upgrade`, JS `deref()`.
 
 ### D24 · Qp3c-3 · `/std/testing`'s transient and a test program's futures
+- **Open: borderline, with the human.**
 ```ista
 # /std/testing: transient let met: Shared<Array<A>?>   (generic: may reach any future)
 ```
@@ -288,6 +314,7 @@ keeper->running = stops(WeakRef(keeper))                # 5720 cycle today
 - **Breaks:** nothing; fewer false 5720s.
 
 ### D25 · B87 · Unseen code giving back a global
+- **Decided (2026-12-17):** Recommended: B202's "may give back" fact, extended with "a global". (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 ista fn settleAny(t: any(Homed), n: Node): t.homeOf()->next = n   # homeOf() returns `ista const homes`
 const f = if flag: ista fn(): homes else: ista fn(): homes
@@ -299,6 +326,7 @@ settleCb(f, n)                                                     # both pass t
 - **Breaks:** writes into what such code returns may now report 5721; workaround: write where the global is named.
 
 ### D26 · B901 · 5230 depends on the function's mark
+- **Decided (2026-12-17):** Alternative (review): `clone` is required in every mark, as §7.2 counts unseen calls as possible writers; the `ista async` silence is the bug. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 fn reads() -> String:
   const held: any(Named) = Tag
@@ -313,6 +341,7 @@ fn reads() -> String:
 ### Marks and kinds
 
 ### D27 · B145 · An unbounded type parameter and the implicit `DataKind<Never>`
+- **Decided (2026-12-17):** Recommended. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 fn f<S: { k: Tag }>(s: S) -> Int: …          # S is implicitly DataKind<Never> (simple)
 fn h<U: Tag>(w: W<U>) -> Int: f(w)           # passes today
@@ -323,6 +352,7 @@ live fn caller(w: W<Socket>) -> Int: h(w)    # so live Socket reaches f unjudged
 - **Breaks:** generic code forwarding unbounded params into simple-kinded ones. **Peers:** Rust: `T: Send` never follows from nothing.
 
 ### D28 · B196 · An unused `const` holding a timer in simple code
+- **Decided (2026-12-17):** Recommended: 5613. (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 fn a(): const timer = time.delay(1s); ()   # clean today
 fn b(): _ = time.delay(1s)                 # 5613
@@ -332,6 +362,7 @@ fn b(): _ = time.delay(1s)                 # 5613
 - **Breaks:** simple code with unused timer consts. **Peers:** none comparable.
 
 ### D29 · B245 · `Fn`'s slot named `Kind` holds a mark
+- **Decided (2026-12-17):** Recommended, `DataKind`'s argument renamed alike (no punning, one rule for both). (lead, on the human's delegation, after `research/decisions-review.md`)
 ```ista
 Fn<…, gives Kind: Persistence = Never, …>   # §19.1 prelude; it holds a mark, not a kind
 ```
