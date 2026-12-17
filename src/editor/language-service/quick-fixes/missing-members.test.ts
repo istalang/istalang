@@ -9,6 +9,7 @@ import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
 import { diagnoseModule } from '../../../compiler/compile.ts';
 import { idOf } from '../../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../../compiler/program/program.ts';
+import { codesIn as codesInDiagnostics } from '../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { applyEdits } from '../../../foundation/text/edits.ts';
 import { quickFixesAt } from './quick-fixes.ts';
 
@@ -19,7 +20,7 @@ function programOf(main: string, others: Readonly<Record<string, string>> = {}):
 
 /** The codes `main`'s module reports, beside `others`. */
 function codesIn(main: string, others: Readonly<Record<string, string>> = {}): readonly number[] {
-  return diagnoseModule(programOf(main, others), idOf('main')).diagnostics.map(({ code }) => code);
+  return codesInDiagnostics(diagnoseModule(programOf(main, others), idOf('main')).diagnostics);
 }
 
 /** `main` with the fix the whole text is offered applied; undefined where none is. */
