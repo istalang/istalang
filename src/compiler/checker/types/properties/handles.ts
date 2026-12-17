@@ -10,11 +10,12 @@
  * struct`), and a `process` one stays in the process that made it (`extern live struct`).
  */
 
+import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unionOfEach } from '../algebra/index.ts';
 import { outerLayoutOf } from '../type/computed-types.ts';
 import { identityOf, isHandleDeclaration } from '../type/handle-declarations.ts';
-import type { NominalDeclaration, NominalType, Type } from '../type/index.ts';
+import type { NominalType, Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { closedOf } from './closed-types.ts';
 

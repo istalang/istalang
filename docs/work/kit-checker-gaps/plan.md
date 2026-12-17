@@ -48,7 +48,7 @@ change inside it to the lead.
   through the existing `Opening` item.
 - Lifetimes' transients (`rules/lifetimes/lifetimes.ts`): p2a; p2k's E2 reads them through the
   callee closure and states its hook there.
-- Traces (`run/compiled/traces.ts`): p2h; p2j's U3 needs the unwrap function's frame left out.
+- Traces (`run/compiled/traces.ts`): p2h; p2j's U3 adds the hidden-frame reason (a prelude-private function shows no frame), which p2h builds on.
 - Snapshot body (`definition/formats/format.ts`): p2g (R2, R3) and p2h (H2, H4) may change it.
   Each phase that changes it bumps the format's version on its rebase; p2h states before building
   whether H2 changes it, and checks H2's re-run claim against p2g's contract.

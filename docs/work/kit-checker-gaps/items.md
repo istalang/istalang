@@ -23,7 +23,7 @@ there as decided. Each phase deletes the tracker rows and spec questions it clos
   B650. (B100, B101 moved to p2d: one field read without the rest, research/b100-b101-field-reads.md.)
 - **p1c Overloads and misfits:** I1, I2 (§8.1 rule 3 decided), I3, I5 (kit D1, 5507); B227, B239.
 - **p1d Any types and traits** (waits for the implements-clause task, human 2026-12-17: no trait-
-  conformance work before it finishes): A1 (kit D2); B232; B156; B261; B189, B262 (fixed: regression
+  conformance work before it finishes): A1 (kit D2); B232; B156 (built as the lead's option A, 2026-12-17: closing an instance or an `any` value looks its witnesses up at `lookupSite`, which judges nothing, a codec trait met there by its codec alone; no fail-then-retry; `UseSite.toHost` renamed `codecsAlone`, the goal key keeping it); B261; B189, B262 (fixed: regression
   cases); Qp4d-2 (a trait's getter requirement written twice: proposal 29's clash rule); B145 (D27,
   design.md § Any types K1: proposal 29's §8.5 implication edge, moved from wave 2).
 - **p1e Select and disposal** (D1, D2): Qp3e-1 + B651, Qp4a-1 + B900, B550, B800.
@@ -77,7 +77,7 @@ its case first. Debts are `debts.md` lines, paid by the phase named.
 
 - **p3 Kind slot rename and docs** (D29): B245 (the `Fn` slot and its code names, a sweep run alone
   after every behaviour phase merged), B14 (spec and guide fences check clean), `architecture.md` and
-  `docs/reuse` reconciled, `done/language-coverage/spec-questions.md` emptied. Debt:
+  `docs/reuse` reconciled, `done/language-coverage/spec-questions.md` emptied, §8.2 says overlapping functions that are orphans (unowned trait, unowned types) witness nothing and so never overlap (p1d QA, `research/repros/b232`). Debt:
   `stdModuleSourcedAt`'s `realpathSync` past the `ProjectFiles` seam.
 
 ## Not language — left in the tracker
@@ -87,4 +87,4 @@ B71, B264. Proposed to the human as a separate task.
 
 ## Released to main
 
-- p1a (19daef939), p1c (5d5dd117c), p1b (ee05e0330), p1e (9b2ccdf16); p1f, p1g, p1h, p1i and p1b's revisions fix (d2669bae6).
+- p1a (19daef939), p1c (5d5dd117c), p1b (ee05e0330), p1e (9b2ccdf16); p1f, p1g, p1h, p1i and p1b's revisions fix (d2669bae6); wave-1 review fixes (p1a, p1c, p1g) with implements-clause merged (0e3e0c4f8).

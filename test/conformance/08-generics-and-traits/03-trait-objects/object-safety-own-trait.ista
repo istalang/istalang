@@ -1,0 +1,42 @@
+# A trait's required functions may take or give an `any` of the trait itself, or of a trait that
+# names it back: an `any` type binds its own `Self`, so `any Shape` in `Shape` mentions no `Self`
+# and the trait stays object safe (§8.3). A trait argument that is `Self` still does.
+
+trait Shape:
+  fn area(self: Self) -> Int
+  fn grow(self: Self) -> any Shape
+  fn combine(self: Self, other: any Shape) -> Int
+  fn parts(self: Self) -> Array<any Shape>
+  fn maybe(self: Self) -> any(Shape)?
+
+trait Ping { fn pong(self: Self) -> any Pong }
+
+trait Pong { fn ping(self: Self) -> any Ping }
+
+trait Wrapper<T> { fn get(self: Self) -> T }
+
+trait Wraps { fn wrap(self: Self) -> any Wrapper<Self> }
+
+struct Square: side: Int
+
+fn area(self: Square) -> Int: self.side * self.side
+
+fn grow(self: Square) -> any Shape: Square{side: self.side + 1}
+
+fn combine(self: Square, other: any Shape) -> Int: self.area() + other.area()
+
+fn parts(self: Square) -> Array<any Shape>: [self]
+
+fn maybe(self: Square) -> any(Shape)?: none
+
+fn total(s: any Shape) -> Int: s.grow().area() + s.combine(s) + s.parts().length()
+
+fn bounce(p: any Ping) -> any Ping: p.pong().ping()
+
+fn wrapped(w: any Wraps) -> Int: 0
+#~^ 5150 `Wraps`
+
+# An unsafe trait is reported once per `any` it is written in, and nothing more where it is used.
+fn compares(a: any(Comparable), b: any(Comparable)) -> Bool: a < b
+#~^ 5150 `Comparable`
+#~^^ 5150 `Comparable`

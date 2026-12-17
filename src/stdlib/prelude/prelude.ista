@@ -880,11 +880,22 @@ confined extern fn op_setIndex<T>(self: &Array<T>, key: Range, esc value: Array<
 
 extern fn Array.default<T>() -> Array<T>
 
-fn indexOf<T>(self: Array<T>, item: T) -> Int:
-  self.findIndex(fn each: each == item)
+# The first position of `item` at or after `from`, the last at or before it, as JavaScript's search
+# starts; a negative `from` counts from the end, as an index does (§19.3), which the prefix
+# `self[0..from]` applies, clamped to the array's ends, as strings' searches do; a last search from
+# before the start finds nothing.
+fn indexOf<T>(self: Array<T>, item: T, from: Int = 0) -> Int:
+  for position in self[0..from].length()..self.length():
+    if self[position] == item: return position
+  -1
 
-fn lastIndexOf<T>(self: Array<T>, item: T) -> Int:
-  self.findLastIndex(fn each: each == item)
+fn lastIndexOf<T>(self: Array<T>, item: T, from: Int? = none) -> Int:
+  const end = from ?? self.length()
+  if end < -self.length(): return -1
+  let position = self[0..end].length()
+  if position == self.length(): position -= 1
+  while position >= 0 and self[position] != item: position -= 1
+  position
 
 fn unique<T>(self: Array<T>) -> Array<T>:
   let seen: Map<T, Unit> = [:]

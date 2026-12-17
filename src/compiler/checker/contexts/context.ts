@@ -22,6 +22,7 @@ import type { VariantEntity, VariantsEntity } from '../../binder/entities/types.
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { PackageIdentity } from '../../program/program.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
+import type { NominalDeclaration } from '../../syntax/declarations/associated-types.ts';
 import type { GenericDeclaration, TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { DeclaringField } from '../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -54,13 +55,7 @@ import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Condition, ConditionStage, Shape } from '../types/type/conditions/conditions.ts';
-import type {
-  FieldMember,
-  NestedCondition,
-  NominalDeclaration,
-  TraitBound,
-  Type,
-} from '../types/type/index.ts';
+import type { FieldMember, NestedCondition, TraitBound, Type } from '../types/type/index.ts';
 import type { Trait } from '../types/type/traits/trait.ts';
 import type { TraitRecord } from '../types/type/traits/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';
@@ -75,8 +70,8 @@ export type Instantiable = FunctionDeclaration | NominalDeclaration | TypeAliasD
  * What a use at `at` must pass once its module is checked: an instantiation's `typeArguments`
  * giving `parameter` an argument meeting its bounds (§8.1), or giving `declaration` arguments every
  * type `match` it reaches reduces for (§4.6) and every entry into an `any` type it reaches still
- * fits (§8.3); or a witness sought there passing over no function
- * of the module that would meet it (§8.2).
+ * fits (§8.3); a trait bound written after `any` being object safe (§8.3); or a witness sought there
+ * passing over no function of the module that would meet it (§8.2).
  */
 export type NotedCheck =
   | ({ readonly kind: 'witness'; readonly at: AnchoredSpan } & SoughtWitness)
@@ -91,7 +86,8 @@ export type NotedCheck =
       readonly at: AnchoredSpan;
       readonly declaration: Instantiable;
       readonly typeArguments: Substitution;
-    };
+    }
+  | { readonly kind: 'objectSafe'; readonly at: AnchoredSpan; readonly traitBound: TraitBound };
 
 /**
  * What an entry notes while it computes (foundation/structures/memo/entries/): a diagnostic

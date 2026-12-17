@@ -24,6 +24,7 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
@@ -34,7 +35,6 @@ import { unfolded } from '../type/computed-types.ts';
 import type { Futures } from '../type/functions/futures.ts';
 import {
   type FunctionType,
-  type NominalDeclaration,
   type NominalEntity,
   type NominalType,
   nominalType,

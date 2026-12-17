@@ -1,0 +1,24 @@
+# A type parameter meets a `DataKind` only where its own bounds say its kind (§9.2), since its
+# argument may be of any: so a type holding one, in any position, doesn't meet one either, and a
+# bound that says nothing of kind, `Tag`, `Comparable`, doesn't help. A bound saying it does.
+
+trait Tag {}
+
+fn needsSimple<T: DataKind<Never>>(x: T) -> Int: 1
+
+fn array<V>(x: Array<V>) -> Int: needsSimple(x)
+#~^ 5101 `needsSimple(x)`
+fn optional<V>(x: V?) -> Int: needsSimple(x)
+#~^ 5101 `needsSimple(x)`
+fn tuple<V>(x: (V, Int)) -> Int: needsSimple(x)
+#~^ 5101 `needsSimple(x)`
+fn tagged<V: Tag>(x: V) -> Int: needsSimple(x)
+#~^ 5101 `needsSimple(x)`
+fn compared<V: Comparable>(x: V) -> Int: needsSimple(x)
+#~^ 5101 `needsSimple(x)`
+
+fn arraySimple<V: DataKind<Never>>(x: Array<V>) -> Int: needsSimple(x)
+fn optionalSimple<V: DataKind<Never>>(x: V?) -> Int: needsSimple(x)
+fn tupleSimple<V: DataKind<Never>>(x: (V, Int)) -> Int: needsSimple(x)
+fn taggedSimple<V: Tag & DataKind<Never>>(x: V) -> Int: needsSimple(x)
+fn comparedSendable<V: Comparable & Sendable>(x: V) -> Int: needsSimple(x)

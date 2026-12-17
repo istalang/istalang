@@ -5,11 +5,12 @@
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
+import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { unfolded } from '../../type/computed-types.ts';
-import { membersOf, type NominalDeclaration, type Type } from '../../type/index.ts';
+import { membersOf, type Type } from '../../type/index.ts';
 import { typeOfEntity } from '../names/entity-types.ts';
 import {
   instanceOf,

@@ -127,7 +127,7 @@ function reportUnmet(site: UseSite, found: Type, target: AnyType): boolean {
           checkerDiagnostics.severalInstantiations(
             at,
             typeText(found),
-            met.fitting.map(traitBoundText),
+            met.fitting.map((bound) => traitBoundText(bound)),
             traitBoundText(own),
           ),
         );

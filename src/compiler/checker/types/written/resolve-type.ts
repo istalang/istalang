@@ -35,6 +35,7 @@
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { Entity } from '../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -57,7 +58,7 @@ import { isSimpleKind } from '../type/functions/code-kinds.ts';
 import { kindSlotOf, sendSlotOf } from '../type/functions/function-qualifiers.ts';
 import { functionType, headResult, isPack } from '../type/functions/function-types.ts';
 import { byReference, byValueWith, type Passing, plainValue } from '../type/functions/passing.ts';
-import { type NominalDeclaration, type PackType, parameterType, type Type } from '../type/index.ts';
+import { type PackType, parameterType, type Type } from '../type/index.ts';
 import { errorType, noneType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { differenceTypeOf, meetTypeOf, unionTypeOf, writtenAny } from './algebra-written.ts';
