@@ -6,7 +6,9 @@
  * `op_index` can be indexed, and slicing is indexing with a `Range`. Writing an element is the rule
  * of places (resolution/calls/places.ts): `x[k] = v` calls `op_setIndex` alone, so its target is
  * typed as that call takes the value (`writtenWhole`, `checkWrittenElement`), with no `op_index`
- * needed or judged. An index can be a link of an optional chain
+ * needed or judged. The handler tells it from the tree: passing it down from the assignment
+ * (`placeType`) was tried and rejected, since checking the element outside `BodyContext.expression`
+ * skips what that does around a node, and a local its uses still decide (`let m = [:]`) broke. An index can be a link of an optional chain
  * (constructs/expressions/access/optionals.ts), as in `a?.items[0]`.
  *
  * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof(S)` reads the
