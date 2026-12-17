@@ -190,7 +190,8 @@ else: e()` and `[o(), e()]` agree (B236); `Result<Int, Never>` and `Result<Never
 
 ## P2d · Type match and conditions
 
-Acceptance: design.md § Type match T7 (landed first), T1–T6: `b100`, `b101`, `b139`–`b139d` check;
+Acceptance: design.md § Type match T7 (landed first), T1–T6: `b100` checks, `b101` is 5112 at `f`
+naming it (D33), `b139`–`b139d` check;
 `U & { y: String }` under `U: { x: Int }` and `Int & String` are reported where written (D15);
 B176's misfit spells `Int & (Int,)`; `[P in K]` over a member parameter is 5135; B257 warns 5401;
 B700 reports 5416; `inf` is 5892 (D21); `update-copy` is 5840 under `x: Int`.

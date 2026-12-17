@@ -49,3 +49,13 @@ fn alternativesCovered(value: Color) -> String:
     case Green: "g"
     case Red | Green: "again"
     #~^ 5401 `Red | Green`
+
+# On a part known only per instantiation, the literals of a base of finitely many cover it, as on a
+# union holding it: `case Bool` after `case true` and `case false` is reached by no value.
+fn openBool<T>(x: T) -> Int:
+  match x:
+    case true: 1
+    case false: 2
+    case Bool: 3
+    #~^ 5401 `Bool`
+    case _: 4

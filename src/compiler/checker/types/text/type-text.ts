@@ -224,6 +224,13 @@ function textIn(printing: Printing, given: Type): string {
   if (alias !== undefined) {
     return spellingTextIn(printing, alias);
   }
+  // A written meet no value is of, `T & (Int,)` at `T = Int`, reads as written, never as `Never`.
+  if (type.kind === 'primitive' && type.name === 'Never' && type.alias?.kind === 'operator') {
+    const { operator, operands } = type.alias;
+    if (operator === '&') {
+      return operands.map((part) => operandText(printing, part, 'meet')).join(' & ');
+    }
+  }
   return handlerOf(textsOf, type)(printing, type);
 }
 

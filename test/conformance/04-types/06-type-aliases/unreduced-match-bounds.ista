@@ -1,0 +1,22 @@
+# An unreduced type `match` is known within the union of its cases' types, each `infer` at its
+# bound (§4.6): it fits that union, and has the functions the union has.
+
+type Num<T> = match T:
+  case String: Int
+  case _: Int
+
+fn asInt<T>(x: Num<T>) -> Int: x
+
+type Lit<T> = match T:
+  case String: "a"
+  case _: "b"
+
+fn asText<T>(x: Lit<T>) -> String: x
+
+fn letters<T>(x: Lit<T>) -> Int: x.length()
+
+type Bounded<T> = match T:
+  case Array<infer E within Int | String>: E
+  case _: Int
+
+fn asIntOrText<T>(x: Bounded<T>) -> Int | String: x

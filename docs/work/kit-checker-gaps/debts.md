@@ -40,3 +40,4 @@ tags: [debts, kit-checker-gaps]
 - [ ] → p2f (wave-1 review) `callValue.async` (flow-ir.ts) stores what the callee's type says while `isAsyncCall` reads a `call`'s declaration: one question, two answers; note why, or pass the reading in.
 - [ ] → p3 (wave-1 review) `stdModuleSourcedAt` resolves a project path with `realpathSync`, past the `ProjectFiles` seam.
 - [ ] → p2b (wave-1 review) The p1b debt on witnesses judged as called should, when paid, delete `callsChosenBy`'s `isFieldsFunction` exemption, its special case.
+- [ ] (p2d, pre-existing) A field default whose `is`/`match` on its own struct is a cycle (5112, D33) also draws a cascade from the cycle's stand-ins: `t is Tested{x == 1}` warns 5421 (always true), `case _` after `case Tested{x == 1}` warns 5401. The cycle's report should be its only diagnostic there.

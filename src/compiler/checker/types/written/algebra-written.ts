@@ -1,3 +1,4 @@
+import { parentOf } from '../../../syntax/tree/traversal.ts';
 /**
  * The type algebra as written (§4.2, §8.3): unions, meets, `any` types and differences, each part
  * resolved by the caller's resolution (resolve-type.ts), normalized by the algebra and spelled as
@@ -30,7 +31,15 @@ export function unionTypeOf(written: Written, node: UnionType, resolve: Resolve)
 
 /** The meet `node` writes (§4.2): the values of every part, reduced by the algebra. */
 export function meetTypeOf(written: Written, node: MeetType, resolve: Resolve): Type {
-  return writtenMeet(written, node.parts.map(resolve));
+  const { checker, module } = written;
+  const parts = node.parts.map(resolve);
+  const meet = writtenMeet(written, parts);
+  // Whether some instantiation fills it is asked once the module is checked, its parts' conditions
+  // known by then (noted-checks/); one written as a condition is that condition's to judge (5834).
+  if (parentOf(checker.inputs.treeOf(module), node)?.kind !== 'ConditionPart') {
+    checker.noteCheck(module, { kind: 'inhabited', at: node.span, meet, parts });
+  }
+  return meet;
 }
 
 function writtenMeet(written: Written, parts: readonly Type[]): Type {

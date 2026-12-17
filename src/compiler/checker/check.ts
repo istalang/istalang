@@ -157,11 +157,7 @@ export interface Checker {
    * undefined for another type.
    */
   readonly fieldNamesOf: (type: Type) => readonly string[] | undefined;
-  /**
-   * The field `name` of the value behind the shared struct `handle`, `(*x).name`, and its position,
-   * only that field typed; undefined for another type, or one with no such field.
-   */
-  readonly fieldBehind: (handle: Type, name: string) => LaidOutField | undefined;
+
   /**
    * The variants of an enum type, substituted for its type arguments; undefined for another type.
    */
@@ -171,6 +167,11 @@ export interface Checker {
    * for another type.
    */
   readonly sharedValueOf: (type: Type) => AnonymousStructType | undefined;
+  /**
+   * The value behind a shared struct as an `x->` link reads it: `sharedValueOf`'s, a field whose
+   * type is being computed now standing as the error type (constructs/declarations/layout/).
+   */
+  readonly linkedValueOf: (type: Type) => AnonymousStructType | undefined;
   /** Who disposes a value of `type` (rules/disposal/disposal.ts). */
   readonly disposalOf: (type: NominalType) => Disposal;
   /** The kinds of the `dispose` functions that may take `type` (rules/disposal/disposal.ts). */

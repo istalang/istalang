@@ -12,7 +12,11 @@
  */
 
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
-import type { TypeBinder, TypeParameters } from '../../../../syntax/declarations/binders.ts';
+import {
+  type TypeBinder,
+  type TypeParameters,
+  typeParametersOf,
+} from '../../../../syntax/declarations/binders.ts';
 import type {
   AliasDeclaration,
   TypeAliasDeclaration,
@@ -66,6 +70,12 @@ export interface TypeMatchQueries {
   readonly typeMatchOf: (alias: AliasDeclaration) => TypeMatchForm | undefined;
   /** The type the case `node` of `alias`'s type `match` gives, its variables open. */
   readonly caseTypeOf: (alias: AliasDeclaration, node: TypeCase) => Type;
+  /**
+   * Whether some type `match` is being resolved now, its subject and patterns or a case's type:
+   * what an unreduced use is known by then can't read its cases, which may reach it again, through
+   * other aliases too.
+   */
+  readonly resolving: () => boolean;
   /**
    * Whether `alias`'s reductions never end (§8.1), reaching itself with a type built from its own
    * parameters: reported once, at the alias.
@@ -152,4 +162,23 @@ export function caseHolding(
     child = parent;
   }
   return undefined;
+}
+
+/**
+ * The type each case of `use`'s `match` gives, as `use`'s arguments instantiate it (§4.6), its
+ * `infer` variables open; none for a `match` whose reductions never end.
+ */
+export function caseTypesOf(
+  checker: Pick<CheckerContext, 'typeMatches' | 'typeRules'>,
+  use: MatchType,
+): readonly Type[] {
+  const queries = checker.typeMatches;
+  const form = queries.typeMatchOf(use.declaration);
+  if (form === undefined || queries.isEndless(use.declaration)) {
+    return [];
+  }
+  const substitution = substitutionFor(typeParametersOf(form.parameters), use.arguments);
+  return form.cases.map(({ node }) =>
+    substitute(queries.caseTypeOf(use.declaration, node), substitution, checker.typeRules),
+  );
 }

@@ -33,6 +33,8 @@ import {
 } from '../../../types/inference/anonymous-struct-expectations.ts';
 import { anonymousStructFields } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { knownShapeOf } from '../../../types/traits/conditions/known.ts';
+import { isOpaque } from '../../../types/type/computed-types.ts';
 import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import {
   anonymousStructType,
@@ -43,6 +45,7 @@ import {
   type Type,
   type UnionType,
 } from '../../../types/type/index.ts';
+import { literalType } from '../../../types/type/literals.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { knownKeys } from '../../../types/type/type-rules.ts';
 import { placeholderOf } from '../../agreement/placeholders.ts';
@@ -177,7 +180,7 @@ function checkAnonymousLiteral(
     return builtOnceExpected(context, node, freshAnonymous(context, node, expected), expected);
   }
   const type = context.expression(spread.node.expression);
-  const fromSpread = shapeOf(context, type);
+  const fromSpread = shapeOf(context, type) ?? openShapeOf(context, type);
   if (fromSpread === undefined) {
     if (type.kind !== 'error') {
       context.report(checkerDiagnostics.notStructValue(spread.node.span, typeText(type)));
@@ -208,6 +211,24 @@ function shapeOf(context: BodyContext, type: Type): LiteralShape | undefined {
     return declaredShape(context, type.entity, type.arguments);
   }
   return undefined;
+}
+
+/**
+ * How an update copy builds a value of `type`, a struct type not known yet, from a spread of one
+ * (§8.6): the fields its shape names, each the field's type by key, `S["x"]`, so an item writing
+ * one is judged as a write is, taken as it is only under `exactly`; else undefined.
+ */
+function openShapeOf(context: BodyContext, type: Type): LiteralShape | undefined {
+  const shape = isOpaque(type) ? knownShapeOf(context.checker, type) : undefined;
+  if (shape === undefined) {
+    return undefined;
+  }
+  const rules = context.checker.typeRules;
+  const fields = shape.entries.flatMap(({ field }) => {
+    const fieldType = rules.fieldType(type, literalType(field));
+    return fieldType === undefined ? [] : [{ name: field, type: fieldType }];
+  });
+  return { owner: undefined, known: undefined, fields, typeOf: () => type };
 }
 
 /**

@@ -158,8 +158,8 @@ export class ProgramChecker implements CheckerContext {
   readonly fieldNamesOf: CheckerContext['fieldNamesOf'] = (type) =>
     this.#layouts.fieldNamesOf(type);
 
-  readonly fieldBehind: CheckerContext['fieldBehind'] = (handle, name) =>
-    this.#layouts.fieldBehind(handle, name);
+  readonly linkedValueOf: CheckerContext['linkedValueOf'] = (type) =>
+    this.#layouts.linkedValueOf(type);
 
   readonly sharedValueOf: CheckerContext['sharedValueOf'] = (type) =>
     this.#layouts.sharedValueOf(type);
@@ -346,6 +346,9 @@ export class ProgramChecker implements CheckerContext {
     this.#parameters.parametersOf(declaration);
 
   readonly typingDefaults = (): boolean => this.#parameters.typingDefaults();
+
+  readonly typingDefaultOf: CheckerContext['typingDefaultOf'] = (parameter) =>
+    this.#parameters.typingDefaultOf(parameter);
 
   readonly defaultedTypeOf: CheckerContext['defaultedTypeOf'] = (declaration, parameter) =>
     this.#parameters.defaultedTypeOf(declaration, parameter);

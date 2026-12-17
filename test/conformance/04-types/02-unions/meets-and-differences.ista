@@ -35,6 +35,7 @@ fn written6<T>(x: Bool - true, t: T): ()
 fn written7<T>(x: Int - 0 - 1, t: T): ()
 
 fn written8<T>(x: Int & Point, t: T): ()
+#~^ 5147 `Int & Point`
 
 fn written9<T>(x: any Shows & T, t: T): ()
 

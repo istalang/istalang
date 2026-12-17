@@ -226,41 +226,48 @@ the scope expectation (`SiblingsTelling`) and settling (P1c).
   intended break.
 
 ## Type match and conditions (P2d, `checker/types/algebra`, `resolution/type-matches`, patterns)
-- **T7 · B100 + B101 (`research/b100-b101-field-reads.md`).** One field of a layout typed without the
-  rest: names and positions from the declaration (`namedFieldsOf`), a field's type from its
-  per-field entry (as `fieldNamed` reads it). `x->f` reads `f` behind the handle through it, the
-  dereference's whole type computed only where `*x` is read whole (its recorded type keeps its
-  meaning for lowering, lifetimes and narrowing wherever it is recorded); a struct pattern types
-  only the fields it names, and exhaustiveness asks a field's type only where it splits on it.
-  Built first as the seam (refactor), then the two fixes; it lands, and is released, before the
-  phase's other bullets. `b100`, `b101` check.
+- **T7 · B100, B101 (D33; `research/b100-b101-field-reads.md`).** A read of one field never needs the
+  others; `is`/`match` judge the whole struct. B99's rule is completed: a default is checked with
+  only the earlier parameters it names declared (`parametersRead`), so it never types a parameter
+  it doesn't read. `x->f` reads behind the handle through the link's value as a link reads it
+  (`linkedValueOf`): a field its default is typing now stands for itself, and a read of that field
+  goes through its own entry (`Layouts.fieldNamed`), the cycle a default reading itself is. B101
+  stays a cycle: 5112 is reported at the field (from the defaulted-parameter entry), naming it and
+  suggesting its type. `b100` checks; `b101` is 5112 at `f`. Seam first: `fieldNamesOf` (a struct's
+  names without typing its fields), as struct-ness tests read it.
 - **T1 · B139 (D14).** An unreduced type `match` is known by the union of its cases' types, each
   `infer` at its bound, for fitting and member/template lookup: `openBoundOf`'s `knownCasesOf`
-  (`wiring/program/program-type-rules.ts`) gains the `match` case, its case types read without
-  on-demand resolution, a recursive case bounded as unbounded (deterministic). **[spec] §4.6**
-  replaces "opaque and equal only to the same alias" with the bound. Repros `b139`–`b139d` check.
+  (`wiring/program/program-type-rules.ts`) gains the `match` case: unknown where a case's type
+  names its own alias (read off the written case) or holds an unbounded `infer`, or while any type
+  `match` resolves (`TypeMatchQueries.resolving`), so a recursive alias still reaches
+  itself (5106). **[spec] §4.6** replaces "opaque and equal only to the same alias" with the
+  bound. Repros `b139`–`b139c` check; `b139d` (a template over the bound) stays 5060, as over
+  `T: Int | String`.
 - **T2 · B902, Qp4d-1 (D21) (`resolution/type-matches`).** Root-cause first for B902: an `and` case
   matches when each part matches, bindings unioned (`infer-beside-fixed-and`). Qp4d-1: a top-level
   union case holding `infer` beside fixed members is an error by extending 5892 (which refuses
   `exactly U` for the same distribution reason), with its `match (T,)` hint; no new code. **[spec]
   §4.6** says so.
 - **T3 · B170 (D15), B176 (one emptiness reading).** A written meet empty for every instantiation is
-  reported at the type, `Int & String` included (D15: `U & { y: String }` under `U: { x: Int }` is
-  empty, struct types being exact, §8.5), through the emptiness algebra
-  (`types/algebra/emptiness`), suggesting the meet that holds (`U & { x: Int, y: String }`). A meet
-  that instantiation empties keeps its written spelling (`aliasedAs {kind: 'operator'}`), so B176
-  reports `Expected Int & (Int,), found Int`, never `Never`. Breaks: such parameters become errors.
-- **T4 · B242 (D20).** A mapped entry over a member parameter is 5135 at `[P in K]`
-  (`types/written/keys/key-types.ts` `isKey`'s member-parameter branch reports instead of yielding
-  the error type).
-- **T5 · B257, B700 (patterns).** Open-part coverage folds a complete literal set of a finite base
-  (`Bool`, a literal union) into the base (B257: `case true`/`case false` then `case Bool` warns
-  5401 as over `Int | Bool`). A pattern's named type is resolved, and 5416 reported, in one place
-  before selection by member (B700: `taking/parts.ts`'s `genericAliasPattern` runs before
-  `walk/selecting/downcasts.ts` rules the case out).
-- **T6 · B600.** A spread in a struct literal reads a shape-constrained parameter's fields through
-  its shape (`S["x"]`, §8.6), the write rule then deciding (5840 under `x: Int`): `update-copy`
-  checks where the shape allows it.
+  reported at the type as 5147, spelled as its parts are written (D15: `U & { y: String }` under
+  `U: { x: Int }` is empty, struct types being exact, §8.5): an `inhabited` `NotedCheck` noted by
+  `meetTypeOf` asks the emptiness algebra, then whether an anonymous struct part lacks a field an
+  open part's shape stores (`noted-checks/` `lacksStoredField`). A meet written as a condition is
+  the condition's (5834). A meet an instantiation empties keeps its written spelling (the operator
+  spelling `typeText` reads off a `Never`), so B176 reports `Expected Int & (Int,), found Int`.
+  Breaks: such parameters become errors.
+- **T4 · B242 (D20).** A mapped entry over a member parameter is 5135 at its `K`, where condition
+  resolution (`conditions/resolve.ts` `memberUnionWritten`) refuses any member union naming one
+  type; a member-bounded associated type (`[F in K.Key]`) still keys one, as §5.2 has it.
+- **T5 · B257, B700 (patterns).** On an open part, a base made of finitely many literals (`Bool`)
+  is taken as its literals under the base's key, as a literal there is (`constructors-of.ts`
+  `openMemberTaken`), so `case true`/`case false` then
+  `case Bool` warns 5401 as over `Int | Bool`. A bare generic alias is refused (5416) in
+  `selectionOf` before any member is selected (an `any` part's downcast keeps 5154); irrefutable
+  destructuring still reports it through `otherTypeNamed`.
+- **T6 · B600.** A spread in a struct literal of an opaque type reads the fields its shape names,
+  each `S["x"]` (`structs.ts` `openShapeOf`, §8.6), so an item writing one is judged as a write is
+  (5840 under `x: Int`); `update-copy` checks under `x: exactly Int`.
 ## Visible copies (P2f, `checker/rules/copies`, lifetimes summaries, `runtime/run/holders`)
 One rule for the copy demands (§7.2, proposal 25B rule 2): every copy a write makes traces to a
 `clone` written in the source, whatever the function's mark and whoever makes the part copied.

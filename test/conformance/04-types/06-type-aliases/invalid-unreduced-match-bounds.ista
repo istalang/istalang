@@ -1,0 +1,9 @@
+# An unreduced type `match` whose case names an `infer` nothing bounds is bounded by nothing
+# (§4.6), so it fits no narrower type.
+
+type Elem<T> = match T:
+  case Array<infer E>: E
+  case _: Int
+
+fn asInt<T>(x: Elem<T>) -> Int: x
+#~^ 5001 `x`

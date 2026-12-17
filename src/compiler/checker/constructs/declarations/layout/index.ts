@@ -29,7 +29,6 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import {
   type FieldedDeclaration,
-  writtenFieldGroupOf,
   writtenFieldGroups,
 } from '../../../../syntax/declarations/field-defaults.ts';
 import type { DeclaredField, DeclaringField } from '../../../../syntax/declarations/fields.ts';
@@ -47,7 +46,6 @@ import {
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
-import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import { mapRowFields, withFieldType } from '../../../types/type/fields/field-projections.ts';
 import {
   type AnonymousStructType,
@@ -58,8 +56,9 @@ import {
   type Type,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { declaredField } from '../../../types/written/keys/declared-fields.ts';
+import { declaredField, defaultParameterOf } from '../../../types/written/keys/declared-fields.ts';
 import { TypeExpansion } from '../expansion/types.ts';
+import { fieldNamesOfDeclaration, namedFieldsOf, positioned } from './named-fields.ts';
 
 /** Whether two fields are named, typed and declared alike. */
 function sameField(first: FieldMember, second: FieldMember): boolean {
@@ -77,38 +76,6 @@ function sameField(first: FieldMember, second: FieldMember): boolean {
 
 /** Whether two lists of fields name, type and declare their fields alike, in order. */
 const sameFields = sameItems<FieldMember>(sameField);
-
-/** A struct's field as written, and its position in declaration order. */
-interface NamedField {
-  readonly name: string;
-  readonly field: DeclaredField;
-  readonly declared: number;
-}
-
-const namedFields = new WeakMap<DeclaredStruct, readonly NamedField[]>();
-
-/**
- * A struct's fields in name order, the one order its layout follows, fixed by syntax even while a
- * field default is being checked.
- */
-function namedFieldsOf(declaration: DeclaredStruct): readonly NamedField[] {
-  return memo(namedFields, declaration, () =>
-    inFieldOrder(
-      writtenFieldGroupOf(declaration).fields.map((field, declared) => ({
-        name: field.name.text,
-        field,
-        declared,
-      })),
-    ),
-  );
-}
-
-const fieldNames = new WeakMap<DeclaredStruct, readonly string[]>();
-
-/** A struct's field names in name order (`namedFieldsOf`). */
-function fieldNamesOfDeclaration(declaration: DeclaredStruct): readonly string[] {
-  return memo(fieldNames, declaration, () => namedFieldsOf(declaration).map(({ name }) => name));
-}
 
 export class Layouts {
   readonly #checker: CheckerContext;
@@ -192,7 +159,7 @@ export class Layouts {
       return this.fieldNamed(unfolded(type), name);
     }
     if (type.kind === 'anonymous') {
-      return positioned(type.fields, name, (field) => field);
+      return positioned(type.fields, name, (field) => this.#readBehind(type, field));
     }
     if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'StructDeclaration') {
       return undefined;
@@ -221,23 +188,6 @@ export class Layouts {
   }
 
   /**
-   * The field `name` of the value behind the shared struct `handle`, `(*x).name`, as `sharedValueOf`
-   * lays it out, and its position. Only that field is typed, as `fieldNamed` reads a struct's, so
-   * `x->f` in a default of `x`'s struct reaches no field but `f`.
-   */
-  fieldBehind(handle: Type, name: string): LaidOutField | undefined {
-    if (handle.kind !== 'nominal' || handle.entity.declaration.kind !== 'SharedStructDeclaration') {
-      return undefined;
-    }
-    const { declaration } = handle.entity;
-    return positioned(namedFieldsOf(declaration), name, ({ field }) =>
-      structuralField(
-        this.#member(declaration, this.#typed.get(field, declaration), substitutionOf(handle)),
-      ),
-    );
-  }
-
-  /**
    * The value behind a shared struct, `*x`, substituted for its type arguments; undefined for
    * another type.
    */
@@ -255,6 +205,35 @@ export class Layouts {
       substitutionOf(type),
     );
     return anonymousStructType(declaration, fields);
+  }
+
+  /**
+   * The value behind the shared struct `handle` as an `x->` link reads it: `sharedValueOf`'s, but a
+   * field its default is typing now stands for itself as the error type, since a link reads one
+   * field at a time: only a default typing its own field, as `x->x` in `f = fn(x: A) -> Int: x->x`,
+   * holds the value so, and a read of the standing field reaches its own entry, a cycle
+   * (`#readBehind`). The defaults checked again for lowering, every field typed by then, read
+   * `sharedValueOf`'s.
+   */
+  linkedValueOf(handle: Type): AnonymousStructType | undefined {
+    if (handle.kind !== 'nominal' || handle.entity.declaration.kind !== 'SharedStructDeclaration') {
+      return undefined;
+    }
+    const { declaration } = handle.entity;
+    const fields = validFields(declaration.fields);
+    const typing = (field: DeclaredField) => this.#typingByDefault(declaration, field);
+    if (!fields.some(typing)) {
+      return this.sharedValueOf(handle);
+    }
+    const standing = fields.map((field) =>
+      typing(field)
+        ? this.#typedAlone(declaration, field, 'standing')
+        : this.#typed.get(field, declaration),
+    );
+    return anonymousStructType(
+      declaration,
+      this.#instantiated(declaration, standing, substitutionOf(handle)),
+    );
   }
 
   /**
@@ -363,15 +342,38 @@ export class Layouts {
    * field its default types reads as an error.
    */
   #typedAlone(declaration: FieldedDeclaration, field: DeclaredField, typing: Typing): FieldMember {
-    const row =
-      writtenFieldGroups(declaration).find((each) => each.fields.includes(field)) ??
-      unreachable('A declared field belongs to a written field group.');
+    const { row, index } = groupOf(declaration, field);
     return declaredField(
       this.#checker,
       this.#checker.moduleOf(declaration),
-      { field, index: row.fields.indexOf(field) },
+      { field, index },
       { defaults: typing === 'typed' ? row.defaults() : undefined },
     );
+  }
+
+  /**
+   * `member` of `value`, an anonymous struct, as a read of it gives it: a field of the value behind a
+   * shared struct that its default is typing now (`linkedValueOf`) read through its own entry, the
+   * cycle a default reading its own field is, and its stand-in.
+   */
+  #readBehind(value: AnonymousStructType, member: FieldMember): FieldMember {
+    const { origin } = value;
+    const field = member.declared?.node;
+    return origin.kind === 'SharedStructDeclaration' &&
+      field?.kind === 'DeclaredField' &&
+      this.#typingByDefault(origin, field)
+      ? structuralField(this.#typed.get(field, origin))
+      : member;
+  }
+
+  /** Whether `field` of `declaration` is being typed now by its default, its type written nowhere. */
+  #typingByDefault(declaration: FieldedDeclaration, field: DeclaredField): boolean {
+    if (field.type !== undefined) {
+      return false;
+    }
+    const { row, index } = groupOf(declaration, field);
+    const parameter = defaultParameterOf(row.defaults(), index);
+    return parameter !== undefined && this.#checker.typingDefaultOf(parameter);
   }
 }
 
@@ -381,15 +383,12 @@ export class Layouts {
  */
 type Typing = 'typed' | 'standing';
 
-/** The member `name` names among `named`, in field order, made by `member`, and its position. */
-function positioned<Named extends { readonly name: string }>(
-  named: readonly Named[],
-  name: string,
-  member: (found: Named) => FieldMember,
-): LaidOutField | undefined {
-  const index = named.findIndex((each) => each.name === name);
-  const found = named[index];
-  return found === undefined ? undefined : { member: member(found), index };
+/** The written field group of `declaration` holding `field`, and `field`'s index in it. */
+function groupOf(declaration: FieldedDeclaration, field: DeclaredField) {
+  const row =
+    writtenFieldGroups(declaration).find((each) => each.fields.includes(field)) ??
+    unreachable('A declared field belongs to a written field group.');
+  return { row, index: row.fields.indexOf(field) };
 }
 
 /** The type arguments of `type`, by the type parameters of its declaration. */

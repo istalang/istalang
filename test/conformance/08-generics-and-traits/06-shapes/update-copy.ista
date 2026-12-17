@@ -1,10 +1,7 @@
-#@ known-bug: B600
 # An update copy of a value under a shape takes the entry as it is (§8.6): `struct{...s, x: 5}`
 # writes `x`, so it needs `x: exactly Int`, as `s.x = 5` does, and is refused under `x: Int`.
 
 fn updatedExact<S: { x: exactly Int }>(s: S) -> S: struct{...s, x: 5}
-#~^ 5212 `...s`
 
 fn updatedBare<S: { x: Int }>(s: S) -> S: struct{...s, x: 5}
-#~^ 5212 `...s`
-#~?^ 5840 `5`
+#~^ 5840 `5`

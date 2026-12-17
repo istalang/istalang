@@ -34,10 +34,15 @@ import {
   parameterBounds,
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
+import { isEmpty } from '../../../types/algebra/questions.ts';
+import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
-import type { Substitution } from '../../../types/parts/substitution.ts';
+import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
+import { budgetReadingOf, mustHold } from '../../../types/type/answers.ts';
+import { isOpaque } from '../../../types/type/computed-types.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { AnyEntries } from './any-entries.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
@@ -151,13 +156,24 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
   },
   witness: ({ module, site, unownedWitnesses }, check) =>
     unownedWitnesses.check(site, module, check),
+  // A written meet no instantiation fills is a mistake where it is written (§8.5).
+  inhabited: ({ checker, site }, { meet, parts }) => {
+    const rules = checker.typeRules;
+    if (
+      mustHold(isEmpty(meet, rules), budgetReadingOf(rules)) ||
+      lacksStoredField(checker, parts)
+    ) {
+      const text = parts.map((part) => typeText(part)).join(' & ');
+      site.report((at) => checkerDiagnostics.emptyMeet(at, text));
+    }
+  },
 };
 
 /**
  * What a check checks at its site: a parameter's constraints, a declaration's reductions, or a
  * requirement's witnesses.
  */
-type Checked = TypeBinder | Instantiable | FunctionDeclaration;
+type Checked = TypeBinder | Instantiable | FunctionDeclaration | Type;
 
 /** What each kind of check checks, and the types it checks it with. */
 const checkedBy: Handlers<
@@ -172,6 +188,7 @@ const checkedBy: Handlers<
     checked: required,
     typeArguments: traitBoundSubstitution(traitBound, type),
   }),
+  inhabited: (_, { meet }) => ({ checked: meet, typeArguments: noSubstitution }),
 };
 
 /** Each note's `checkKey`: a note taken over keeps its key in every later revision. */
@@ -199,4 +216,20 @@ function checkKey(note: CheckNote): string {
       ]),
     ]);
   });
+}
+
+/**
+ * Whether an anonymous struct among `parts` lacks a field an open part is known to store (its
+ * shape's entries): a struct type is exact (§8.5), so no value is of both, whatever the open part
+ * becomes. `U & { y: String }` under `U: { x: Int }` holds none.
+ */
+function lacksStoredField(checker: CheckerContext, parts: readonly Type[]): boolean {
+  const stored = parts
+    .filter(isOpaque)
+    .flatMap((part) => guaranteedBy(checker.typeRules.knownOf(part)).shape?.entries ?? []);
+  return parts.some(
+    (part) =>
+      part.kind === 'anonymous' &&
+      stored.some(({ field }) => !part.fields.some(({ name }) => name === field)),
+  );
 }

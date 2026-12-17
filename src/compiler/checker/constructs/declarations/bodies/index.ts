@@ -137,6 +137,10 @@ export class Bodies implements TypeMatchQueries {
     return this.#caseTypes.get(node, this.#moduleOf(alias));
   }
 
+  resolving(): boolean {
+    return this.#matches.anyRunning() || this.#caseTypes.anyRunning();
+  }
+
   #aliasedType(alias: AliasDeclaration): Type {
     const body: AliasBody = alias.type;
     if (body.kind === 'TypeMatch') {

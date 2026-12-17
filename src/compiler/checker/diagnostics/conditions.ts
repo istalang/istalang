@@ -137,8 +137,10 @@ export const conditionTemplates = {
   },
   exactlyUnionCase: {
     code: 5892,
-    message: (union: string) =>
-      `A union subject is matched member by member, so no member is exactly ${union}: match a one-element tuple, 'match (T,)' with 'case (exactly ${union},):', for the union whole (§4.6).`,
+    message: (union: string, form: 'exactly' | 'infer' = 'exactly') =>
+      form === 'exactly'
+        ? `A union subject is matched member by member, so no member is exactly ${union}: match a one-element tuple, 'match (T,)' with 'case (exactly ${union},):', for the union whole (§4.6).`
+        : `A union subject is matched member by member, so no member meets ${union}, whose 'infer' stands beside fixed members: match a one-element tuple, 'match (T,)', with the case written inside one, '(…,)', for the union whole (§4.6).`,
   },
   unreachableTypeCase: {
     code: 5893,

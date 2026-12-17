@@ -1,9 +1,10 @@
 # A field's default must fit its field (§5.2), sees only the fields before it, and can't reach its
-# own field when that field takes its type from it, nor build its own struct leaving a field to a
-# default, which would never end (§6.1). A constant runs a default only when compile time computes
-# it, which arithmetic it doesn't. Only a function returns, so a default has no `return`, as
-# a parameter's hasn't. A field with a default is never missing, even where its default can't be
-# called, which is reported once, for itself.
+# own field when that field takes its type from it, nor test or match a value of its own struct,
+# which judges every field, its own among them (a cycle reported at the field, naming it), nor
+# build its own struct leaving a field to a default, which would never end (§6.1). A constant runs
+# a default only when compile time computes it, which arithmetic it doesn't. Only a function
+# returns, so a default has no `return`, as a parameter's hasn't. A field with a default is never
+# missing, even where its default can't be called, which is reported once, for itself.
 # A default stands only on a declared struct's field or a variant's, never on an anonymous struct
 # type's field or a trait's (2024).
 
@@ -19,6 +20,7 @@ struct Ordered:
 struct Looping:
 #~^ 5112 `Looping`
   x = Looping{}.x
+  #~^ 5112 `x`
 
 struct Doubled:
   base: Int = 2
@@ -78,3 +80,14 @@ struct S { data: { n: Int = 1 } }
 #~^ 2024 `1`
 trait T { n: Int = 1 }
 #~^ 2024 `1`
+
+struct Tested:
+  x = 1
+  matches = fn(t: Tested) -> Int: match t:
+  #~^ 5112 `matches`
+    case Tested{x}: x
+
+shared struct SelfRead:
+  x = 1
+  again = fn(s: SelfRead) -> Int: s->again(s)
+  #~^ 5112 `again`

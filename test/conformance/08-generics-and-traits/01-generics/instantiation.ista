@@ -28,9 +28,8 @@ fn first(v: (Int?,) | String) -> Int:
 fn use() -> Int:
   (tupled<Int?>(3).0 ?? -1) + first(either<Int?>(40))
 
-# refuses a type match where only its cases' union is expected, its bound not known yet (B139)
+# an unreduced type match fits the union of its cases' types (§4.6)
 type Opt<T> = match T:
   case Int: Int?
   case _: String
 fn widened<T>(v: Opt<T>) -> Int? | String: v
-#~^ 5001 `v`

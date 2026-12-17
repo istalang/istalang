@@ -379,4 +379,15 @@ Fn<…, gives Kind: Persistence = Never, …>   # §19.1 prelude; it holds a mar
 ### D32 · Qp6-1 · `!` on a `Result` whose error isn't `Error`
 - **Decided (2026-12-17):** `!` panics with the error's `toString` when it is `Stringable`, and is refused otherwise, as Rust's `unwrap` needs `E: Debug`. (lead, as D30)
 
+### D33 · B100, B101 · a field default reading its own struct
+- **Decided (2026-12-17):** a read of one field (`.`, `->`) never needs the others, so it reads that field alone; `is` and `match` judge the whole struct (emptiness, exhaustiveness), so they need every field typed, its own among them: the default's field writes its type, else 5112 names the field and suggests writing it. (human, through the lead)
+```ista
+shared struct A:
+  x = 1
+  f = fn(a: A) -> Int: a->x          # checks: reads x alone
+  g = fn(a: A) -> Bool: a is A{x}    # 5112 at g: write `g: fn(A) -> Bool`
+```
+- Rejected: (b) every own-struct read through `->` or a pattern needs the type written: splits `.` from `->`. (c) the algebra counts a field being typed as inhabited: carves inhabitation out of emptiness and exhaustiveness.
+- **Breaks:** nothing; `->` reads that were 5112 check.
+
 Reply `defaults` to accept every Recommended.

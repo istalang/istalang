@@ -91,6 +91,13 @@ export type NotedCheck =
       readonly at: AnchoredSpan;
       readonly declaration: Instantiable;
       readonly typeArguments: Substitution;
+    }
+  | {
+      readonly kind: 'inhabited';
+      readonly at: AnchoredSpan;
+      readonly meet: Type;
+      /** The types written as its parts, which the report spells (the meet may be `Never`). */
+      readonly parts: readonly Type[];
     };
 
 /**
@@ -246,6 +253,8 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * default is (constructs/declarations/functions/parameters.ts).
    */
   readonly typingDefaults: () => boolean;
+  /** Whether `parameter`'s default is being checked now to type it. */
+  readonly typingDefaultOf: (parameter: Parameter) => boolean;
   /**
    * The type `parameter` of `declaration`, writing none, takes from its default, typed alone, so a
    * field reading another of its struct reaches that one only (functions/parameters.ts).
