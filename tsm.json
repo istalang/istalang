@@ -507,7 +507,10 @@
       "src/compiler/checker/constructs/expressions/collections/collections.ts",
       // The one resolver of written conditions: every site's reading together, though a type
       // match's case is resolved for bodies/ alone.
-      "src/compiler/checker/constructs/declarations/conditions/resolve.ts"
+      "src/compiler/checker/constructs/declarations/conditions/resolve.ts",
+      // Which words a type takes (§6.1, rule 4), kept whole: a value that may be a function needs
+      // `esc` by the same reading of its members as `wordsTakenBy`, though only rules/words asks.
+      "src/compiler/checker/types/type/functions/words-taken.ts"
     ],
     "max-entries-for": [
       // The Definition's tables: one module per table, and one folder per pass over them (instance
