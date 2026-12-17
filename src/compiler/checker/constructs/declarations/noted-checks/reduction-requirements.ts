@@ -10,10 +10,11 @@
  *   alias's body, and a function's written types, signature and body alike, and its result, with
  *   the type arguments its calls give and their callees' requirements, read through those
  *   arguments, and the structs without fields its code names with type arguments, `Tag<D>` (§5.2);
- *   a struct's or variant's field defaults bring what their calls reach and make alike. A generic
- *   type a declaration names with arguments not known yet brings its requirements read through
- *   them. These sets are closed over callees and named types together (graphs/closed-sets.ts), so
- *   a recursive function, or functions calling each other, keep every use of the cycle.
+ *   a struct's or variant's field defaults bring what their calls reach and make alike. These
+ *   sets are closed over callees (graphs/closed-sets.ts), so a recursive function, or functions
+ *   calling each other, keep every use of the cycle. A generic type a declaration names brings
+ *   its requirements by an edge too; one a callee's use reduces to is kept as itself, and the check
+ *   reads its requirements through its arguments.
  * - An instantiation substitutes them, and any use whose arguments are then all known reduces:
  *   one naming no type (running past its budget, being itself, or recursive with values that
  *   would hold themselves, types/properties/finiteness.ts; an associated type on a cycle of
@@ -122,8 +123,10 @@ export class ReductionRequirements {
       own: (declaration) => this.#own(declaration, held.get(declaration)),
       edgesOf: (declaration) => reachedFrom(held.get(declaration)),
       targetOf: ({ declaration }) => declaration,
-      through: (_declaration, reaching, required) =>
-        this.#instantiated(reaching, required).filter(standsIn),
+      through: (_declaration, { declaration, typeArguments }, required) =>
+        this.#instantiated(declaration, typeArguments, required).filter((type) =>
+          this.#readThrough(type),
+        ),
       keyOf: (type) => typeKeys.typeKey(type),
       equal: sameNormalFormSpelled,
     });
@@ -167,7 +170,8 @@ export class ReductionRequirements {
     return type.kind === 'nominal' && type.arguments.length > 0
       ? [
           ...this.#instantiated(
-            { declaration: type.entity.declaration, typeArguments: type.arguments },
+            type.entity.declaration,
+            type.arguments,
             this.#requirements(type.entity.declaration),
           ),
           ...parts,
@@ -175,8 +179,12 @@ export class ReductionRequirements {
       : parts;
   }
 
-  /** `required`, `declaration`'s requirements, read through the type arguments `reaching` gives. */
-  #instantiated({ declaration, typeArguments }: Reaching, required: readonly Type[]): Type[] {
+  /** `required`, `declaration`'s requirements, read through `typeArguments`, given its parameters. */
+  #instantiated(
+    declaration: Instantiable,
+    typeArguments: readonly Type[],
+    required: readonly Type[],
+  ): Type[] {
     const substitution = substitutionFor(declaration.typeParameters, typeArguments);
     return required.map((type) => substitute(type, substitution, this.#checker.typeRules));
   }
@@ -190,6 +198,22 @@ export class ReductionRequirements {
     return declaration.kind === 'FunctionDeclaration'
       ? standing
       : [...standing, ...associated(this.#checker, declaration)];
+  }
+
+  /**
+   * Whether `type`, a callee's or a named type's requirement read through its type arguments, is
+   * kept: one a use still stands in, or a generic type the program declares, which reducing such a
+   * use may give (`Pick<Wrap<U>>` giving `Holds<U>`) and the check reads through its arguments
+   * (`#reached`). A std type writes no type `match` use, so it brings none.
+   */
+  #readThrough(type: Type): boolean {
+    const checker = this.#checker;
+    const namesProgramGeneric = (each: Type): boolean =>
+      (each.kind === 'nominal' &&
+        each.arguments.length > 0 &&
+        !checker.isStd(checker.moduleOf(each.entity.declaration))) ||
+      typeChildren(each).some(namesProgramGeneric);
+    return standsIn(type) || (!isKnown(type) && namesProgramGeneric(type));
   }
 
   /** The type `alias` stands for, its own parameters open: a type `match` use left unreduced. */
@@ -292,7 +316,8 @@ function reachedFrom({ types, calls }: Held): readonly Reaching[] {
 /**
  * Whether a use that may name no type once its arguments are known stands in `type`, its own
  * parameters among them: a type `match` use or an associated type read through a type not known
- * yet. A generic type naming some brings them by an edge (`reachedFrom`), not as itself.
+ * yet. A generic type naming some brings them by an edge (`reachedFrom`), not as itself, so a type
+ * holding itself at growing arguments makes no item without end.
  */
 function standsIn(type: Type): boolean {
   return !isKnown(type) && mentionsReduction(type);
