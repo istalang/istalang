@@ -77,7 +77,7 @@ its case first. Debts are `debts.md` lines, paid by the phase named.
 
 - **p3 Kind slot rename and docs** (D29): B245 (the `Fn` slot and its code names, a sweep run alone
   after every behaviour phase merged), B14 (spec and guide fences check clean), `architecture.md` and
-  `docs/reuse` reconciled, `done/language-coverage/spec-questions.md` emptied. Debt:
+  `docs/reuse` reconciled, `done/language-coverage/spec-questions.md` emptied, §8.2 says overlapping functions that are orphans (unowned trait, unowned types) witness nothing and so never overlap (p1d QA, `research/repros/b232`). Debt:
   `stdModuleSourcedAt`'s `realpathSync` past the `ProjectFiles` seam.
 
 ## Not language — left in the tracker
