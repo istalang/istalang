@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-11-19
+last_updated: 2026-12-17
 tags: [language, spec]
 ---
 
@@ -20,7 +20,7 @@ tags: [language, spec]
 
 - **One queue.** A slot's waiting operations, of every kind, form one queue, longest waiter first. Competing takes are therefore atomic: exactly one gets each value, the one that has waited longest; waiting puts fill the slot in the same order.
 - **Serving the queue.** When a value arrives, the waiters are served in queue order: every `read` before the first `take` yields the value, and that `take` empties the slot. The next waiting `put` then fills it again, and the queue goes on.
-- **At once when it can.** An operation that can complete when it is called (a `put` on an empty slot, a `take` or `read` on a full one) completes then, inside the caller's segment, and its future is already resolved.
+- **At once when it can.** A `put` on an empty slot or a `read` on a full one completes when it is called, inside the caller's segment, and its future is already resolved. A `take` completes once it is awaited, at once then where the slot is full, so a take a losing `select` case evaluated consumes nothing (§15.4).
 - **Awaiting still commits.** Awaiting any of these futures commits, like every `await`, even one already resolved, and the execution then runs after every execution that became ready before it.
 
 When the runtime fills a slot, it wakes the waiters even if the whole instance is suspended and persisted, which only the runtime can do.

@@ -19,9 +19,12 @@ import type { Persistence } from '../../../foundation/language/well-known/marks.
 import type { Future } from '../objects/future.ts';
 import { ContextConstants } from './context-constants.ts';
 
-/** An instance's state: running, or ended with what it gave or the panic that ended it. */
+/**
+ * An instance's state: running, or ended with what it gave, and that outcome's JSON as a host reads
+ * it (`plainOfJson`) when a codec writes it, or the panic that ended it.
+ */
 export type InstanceEnd =
-  | { readonly kind: 'finished'; readonly outcome: Value; readonly encoded?: Value }
+  | { readonly kind: 'finished'; readonly outcome: Value; readonly encoded?: unknown }
   | { readonly kind: 'panicked'; readonly message: string; readonly trace: string };
 
 /**

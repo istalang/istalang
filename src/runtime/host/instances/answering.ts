@@ -10,9 +10,13 @@
  */
 
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
+import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import { tooDeepToPersist } from '../../../definition/values/depth.ts';
+import { JsonError, jsonTypeOf, plainOfJson } from '../../../definition/values/json-values.ts';
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import { Panic } from '../../natives/panic.ts';
 import type { InstanceEnd, InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
 import type { Run } from '../../run/run.ts';
@@ -69,14 +73,25 @@ function finished(
   encoder: InstanceReference | undefined,
 ): InstanceEnd {
   try {
-    const encoded =
-      encoder === undefined ? {} : { encoded: run.callInstance(encoder, [outcome]) as Value };
+    const encoded = encoder === undefined ? {} : { encoded: encodedOutcome(run, encoder, outcome) };
     const kept = keptOutcome(outcome);
     run.finish([holder]);
     return { kind: 'finished', outcome: kept, ...encoded };
   } catch (error) {
     return { kind: 'panicked', ...run.traces.panicOf(error) };
   }
+}
+
+/**
+ * `outcome` as `encoder` writes it, as a host reads it (`outcomeJson`). One too deep to persist
+ * panics as its commit would (§14), before its codec walks it into JSON twice as deep.
+ */
+function encodedOutcome(run: Run, encoder: InstanceReference, outcome: Value): unknown {
+  const refused = tooDeepToPersist(outcome);
+  if (refused !== undefined) {
+    throw new Panic(refused);
+  }
+  return outcomeJson(run.tables, run.callInstance(encoder, [outcome]) as Value);
 }
 
 /**
@@ -91,3 +106,19 @@ export function keptOutcome(outcome: Value): Value {
 
 /** The `hears` of an invocation whose caller never hears the instance's panic. */
 const hearsNothing = (): boolean => false;
+
+/**
+ * `encoded`, an outcome its codec wrote as `Json`, as a host reads it: plain JSON, nesting no deeper
+ * than a persisted value may in JSON's own levels (§14), which a `Json` value takes two of its own
+ * to hold. One JSON can't hold panics its instance.
+ */
+export function outcomeJson(tables: Pick<RunTables, 'types'>, encoded: Value): unknown {
+  try {
+    return plainOfJson(encoded, jsonTypeOf(tables.types));
+  } catch (error) {
+    if (error instanceof JsonError) {
+      throw new Panic(`JSON can't hold the outcome: ${error.message}`, { cause: error });
+    }
+    throw error;
+  }
+}

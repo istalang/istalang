@@ -191,12 +191,3 @@ function cellOf(row: Row<Dimension>, id: number): Omit<GeneratedRun, 'name'> {
     },
   };
 }
-
-/** A call winning a `select` keeps the disposable it was given until its caller returns (B900). */
-const keptByWinner = { bug: 'B900', observed: { outcome: '"held:0,0"' } };
-
-export const knownBugs = {
-  'schedules · generic · parameter · selectWinner · ista': keptByWinner,
-  'schedules · direct · parameter · selectWinner · live': keptByWinner,
-  'schedules · nested · parameter · selectWinner · ista': keptByWinner,
-};

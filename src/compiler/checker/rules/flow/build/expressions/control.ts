@@ -305,7 +305,10 @@ export function selectFlow(builder: FlowBuilder, node: Select): ValueId {
   const evaluated = cases.map((each) => builder.madeIn(() => builder.expression(each.future)));
   const futures = evaluated.map(({ result }) => result);
   const holds = evaluated.map(({ made }) => made.temporaries);
-  for (const held of holds.flat()) {
+  // A case holds what its expression creates but what it gives an async call, which is the call's
+  // (§15.4): its frame holds it until the call ends, so its statement releases it, as an awaited
+  // call's; the rest the scope around the `select` releases where the case wins.
+  for (const held of holds.flat().filter((value) => !builder.givenToAsyncCall(value))) {
     builder.scopes.declare(held);
   }
   for (const [index, each] of cases.entries()) {

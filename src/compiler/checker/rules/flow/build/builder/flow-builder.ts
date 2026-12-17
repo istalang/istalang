@@ -35,6 +35,7 @@ import type {
 import { holdsNoValue } from '../../../../types/algebra/questions.ts';
 import { isExact } from '../../../../types/fitting/fit/index.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import { isAsyncCall } from '../../given-values.ts';
 import type { Constructs, FlowInputs, OpenChain } from './flow-inputs.ts';
 import { type Made, Scopes } from './scopes.ts';
 
@@ -62,6 +63,8 @@ export class FlowBuilder {
   readonly #globals = new Map<VariableEntity, ValueId>();
   /** The temporaries that read a variable at a name: its value, which they compute nothing of. */
   readonly #reads = new Set<ValueId>();
+  /** The values given to an async call, whose frame holds them until the call ends (releases.ts). */
+  readonly #givenToAsyncCalls = new Set<ValueId>();
   readonly #constructs: Constructs;
   #self: ValueId | undefined;
   #body: CheckedBody;
@@ -358,6 +361,18 @@ export class FlowBuilder {
 
   emit(operation: Operation): void {
     this.#open(this.#live()).operations.push(operation);
+    if (isAsyncCall(operation)) {
+      for (const argument of operation.arguments) {
+        if (argument.kind === 'value') {
+          this.#givenToAsyncCalls.add(argument.value);
+        }
+      }
+    }
+  }
+
+  /** Whether `value` was given to an async call, whose frame holds it until the call ends. */
+  givenToAsyncCall(value: ValueId): boolean {
+    return this.#givenToAsyncCalls.has(value);
   }
 
   newBlock(): BlockId {

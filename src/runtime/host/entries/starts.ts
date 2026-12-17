@@ -59,9 +59,9 @@ export function jsonIn(program: Pick<RunTables, 'types'>, json: unknown): Value 
   return refusingUnfit('unfitJson', () => jsonOfPlain(json, jsonTypeOf(program.types)));
 }
 
-/** Refuses `outcome`, a start's encoded `Json`, when JSON can't hold it. */
-export function checkJsonOut(program: Pick<RunTables, 'types'>, outcome: Value): void {
-  refusingUnfit('noJsonForm', () => plainOfJson(outcome, jsonTypeOf(program.types)));
+/** `outcome`, a start's encoded `Json`, as its host reads it; refused when JSON can't hold it. */
+export function jsonOut(program: Pick<RunTables, 'types'>, outcome: Value): unknown {
+  return refusingUnfit('noJsonForm', () => plainOfJson(outcome, jsonTypeOf(program.types)));
 }
 
 /** What `convert` gives; refused as `reason` when JSON can't hold what it converts. */

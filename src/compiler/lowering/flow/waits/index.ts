@@ -25,6 +25,8 @@ import type {
   OperationOf,
   ValueId,
 } from '../../../checker/surface/flow/flow-ir.ts';
+import { qualifiedNameOf } from '../../../checker/surface/qualified-names.ts';
+import { typeText } from '../../../checker/types/text/type-text.ts';
 import { persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
@@ -142,7 +144,22 @@ export function caseResolverOf(
   const { context } = writer;
   const [type, mode] = resolverArguments(writer, closed);
   const { open, position } = writer.waits.caseOf(future, () => openWait(context, mode, span));
-  return caseResolver(context, open, { type, position }, span);
+  return caseResolver(
+    context,
+    open,
+    { type, position, handedTo: onAwaitName(writer, closed) },
+    span,
+  );
+}
+
+/** The `onAwait` `closed` calls, as a resolver it dropped names it: `/pkg/main.onAwait(Forgets)`. */
+function onAwaitName(writer: FlowWriter, closed: ClosedCall): string {
+  const { context } = writer;
+  const declaration =
+    closed.kind === 'function' ? closed.instance.declaration : closed.dispatch.required;
+  const awaitable = calledParameters(context, closed)[0]?.type;
+  const name = qualifiedNameOf(context.checker, declaration);
+  return awaitable === undefined ? name : `${name}(${typeText(awaitable)})`;
 }
 
 /**

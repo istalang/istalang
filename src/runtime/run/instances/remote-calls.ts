@@ -10,7 +10,8 @@
  *   copied, so neither shares a composite with the other (§17.1).
  * - **An async replacement's future** is followed by one of the caller's, settled as it settles
  *   within one instance, else in a turn of its own (`Arrivals.arrive`), in whichever run of the
- *   caller's instance it lands in. The holder lets go of its
+ *   caller's instance it lands in. Following it is waiting on it, so what runs as the holder's own
+ *   code comes to wait on it runs as it is followed (`_whenAwaited`). The holder lets go of its
  *   future once it settles, or once the caller lets go of its own first, as a host frees what a
  *   disposed future waited on: a receive losing a `select` takes nothing.
  */
@@ -99,6 +100,11 @@ function followed(
   } else {
     answer.listeners.push(settle);
     future.cancels.push(release);
+    // Following it is waiting on it: what runs as its own code comes to wait on it runs now, so a
+    // slot serves a take the replacement gave (§15.1), as it serves one its code awaits.
+    if (answer.waiting !== undefined) {
+      holder.lifetimes.letGo(holder.callValue(answer.waiting.awaited, []) as Value);
+    }
   }
   return future;
 }

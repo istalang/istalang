@@ -17,7 +17,9 @@
  *   nothing holds. Whether a cell's holders are counted is written beside it, since its type says
  *   so and a snapshot names no object's type; any other object's kind says it.
  * - **What ended an instance** is its status: its outcome, or its panic with the time its failed
- *   segment started, so a retry sees the same clock (§12), or its termination.
+ *   segment started, so a retry sees the same clock (§12), or its termination. An outcome its codec
+ *   writes keeps that JSON as a host reads it, plain JSON nesting in JSON's own levels, never as the
+ *   `Json` value it was written as, which takes two levels of its own for each (§14).
  */
 
 import { z } from 'zod';
@@ -39,7 +41,12 @@ const register = z.union([
 ]);
 
 /** What waits on a pending future, as the prelude keeps it (run/objects/future.ts `Waiting`). */
-const waiting = z.strictObject({ waiters: value, arrived: value, disposed: value });
+const waiting = z.strictObject({
+  waiters: value,
+  arrived: value,
+  disposed: value,
+  awaited: value,
+});
 
 /** What every object states: its id, and whether it was disposed, which nothing undoes (§16). */
 const identity = { id: objectId, disposed: z.literal(true).optional() };
@@ -126,7 +133,7 @@ const status = z.discriminatedUnion('kind', [
     segmentStartedAt: integer,
     replay: replay.optional(),
   }),
-  z.strictObject({ kind: z.literal('finished'), outcome: value, encoded: value.optional() }),
+  z.strictObject({ kind: z.literal('finished'), outcome: value, encoded: z.unknown().optional() }),
   z.strictObject({ kind: z.literal('terminated'), message: z.string(), trace: z.string() }),
 ]);
 
@@ -186,6 +193,6 @@ const body = z.strictObject({
 export type Snapshot = z.output<typeof body>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
-const version = 10;
+const version = 11;
 
 export const snapshotFormat = defineFormat('istalang-snapshot', version, body);

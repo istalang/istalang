@@ -1,0 +1,38 @@
+# A `select` takes at most one value, its winner's (§15.4): a take a losing case evaluated, even on a
+# full slot or an inbox holding a message, consumes nothing, so the value is still there for the next
+# take.
+
+import Inbox from '/std/inbox'
+import assertEq, Suite, Test, test from '/std/testing'
+
+ista async fn loserInbox() -> (Int, Int):
+  const full = Slot.create<Int>()
+  await full.put(1)
+  const box = Inbox.create<Int>()
+  box.send(5)
+  const won = await select:
+    case full.read() as v: v
+    case box.receive() as m: m * 10
+  (won, await box.receive())
+
+ista async fn loserSlot() -> (Int, Int):
+  const first = Slot.create<Int>()
+  await first.put(1)
+  const second = Slot.create<Int>()
+  await second.put(2)
+  const won = await select:
+    case first.take() as v: v
+    case second.take() as v: v * 10
+  (won, await second.take())
+
+@Suite{"losing take"}
+fn suite() -> Array<Test>: [
+  test(
+    "a losing receive leaves the message in its inbox"
+    async fn(): assertEq(await loserInbox(), (1, 5))
+  )
+  test(
+    "a losing take leaves the value in its full slot"
+    async fn(): assertEq(await loserSlot(), (1, 2))
+  )
+]

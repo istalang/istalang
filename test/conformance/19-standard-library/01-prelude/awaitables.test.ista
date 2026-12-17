@@ -288,7 +288,7 @@ struct LetGo { took: Took, type Mode = Ista }
 ista fn onAwait(self: LetGo, done: Resolver<Int, Ista>):
   _ = self.took
 
-const droppedResolver = "A resolver was let go of unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn."
+const droppedResolver = "/pkg/19-standard-library/01-prelude/awaitables.test.onAwait(LetGo) dropped its resolver unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn."
 
 @Suite{"awaitables"}
 fn suite() -> Array<Test>: [

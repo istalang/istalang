@@ -95,7 +95,10 @@ export async function startLive(
       return {
         end: {
           kind: 'finished',
-          outcome: plainOfJson(state.encoded ?? state.outcome, jsonTypeOf(tables.types)),
+          outcome:
+            state.encoded === undefined
+              ? plainOfJson(state.outcome, jsonTypeOf(tables.types))
+              : state.encoded,
           text: started.outcomeText(state),
         },
         logs,

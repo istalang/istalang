@@ -22,6 +22,14 @@ export function depthOf(candidate: Value): number {
   return isComposite(candidate) ? compositeDepthOf(candidate) : 0;
 }
 
+/** Why `value` can't persist, nesting deeper than `maximumDepth`; undefined where it can. */
+export function tooDeepToPersist(value: Value): string | undefined {
+  const depth = depthOf(value);
+  return depth > maximumDepth
+    ? `A value nests ${depth} levels deep, deeper than the ${maximumDepth} an instance can persist.`
+    : undefined;
+}
+
 /**
  * Each composite's depth, derived once and kept until the runtime changes the composite in place
  * (`forgetDepth`), so a value walked before is free: its parts are never listed again.

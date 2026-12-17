@@ -14,13 +14,12 @@
  *   panicked instance, by no one, its panic having answered it.
  */
 
-import { JsonError, jsonTypeOf, plainOfJson } from '../../../definition/values/json-values.ts';
 import { copied } from '../../../definition/values/replacing.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Answer } from '../../instance-state.ts';
 import type { InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
-import { invocationOf, unheardInvocation } from './answering.ts';
+import { invocationOf, outcomeJson, unheardInvocation } from './answering.ts';
 import type { Resident } from './resident.ts';
 import type { Snapshot } from './snapshot/format.ts';
 
@@ -76,28 +75,14 @@ function hostAnswer(
 /** The answer of `call`, whose outcome `encode` writes as `Json` in `resident`. */
 function answerOf(resident: Resident, call: string, encode: () => unknown): Answer {
   const { run, program } = resident;
-  let encoded: Value;
-  try {
-    encoded = copied(encode() as Value);
-  } catch (error) {
-    return { call, kind: 'panicked', ...run.traces.panicOf(error) };
-  }
   try {
     return {
       call,
       kind: 'returned',
-      value: plainOfJson(encoded, jsonTypeOf(program.tables.types)),
+      value: outcomeJson(program.tables, copied(encode() as Value)),
     };
   } catch (error) {
-    if (!(error instanceof JsonError)) {
-      throw error;
-    }
-    return {
-      call,
-      kind: 'panicked',
-      message: `JSON can't hold the outcome: ${error.message}`,
-      trace: '',
-    };
+    return { call, kind: 'panicked', ...run.traces.panicOf(error) };
   }
 }
 

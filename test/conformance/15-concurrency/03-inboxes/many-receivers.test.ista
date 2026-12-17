@@ -6,7 +6,7 @@
 # message, so the work spreads over all of them.
 
 import Inbox from '/std/inbox'
-import assertEq, failing, Suite, Test, test from '/std/testing'
+import assertEq, Suite, Test, test from '/std/testing'
 
 struct Got { receiver: Int, message: Int }
 
@@ -50,11 +50,8 @@ ista async fn spread(total: Int) -> (Array<Int>, Array<Int>):
 
 @Suite{"many receivers"}
 fn suite() -> Array<Test>: [
-  failing(
-    "B651: a receive found ready that loses a select discards its message, so receivers lose messages and wait forever"
-    test(
-      "each message goes to exactly one receiver, the longest waiting getting the next"
-      async fn(): assertEq(await spread(30), ([...0..30], [10, 10, 10]))
-    )
+  test(
+    "each message goes to exactly one receiver, the longest waiting getting the next"
+    async fn(): assertEq(await spread(30), ([...0..30], [10, 10, 10]))
   )
 ]

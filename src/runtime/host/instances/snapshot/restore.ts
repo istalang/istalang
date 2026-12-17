@@ -226,6 +226,7 @@ const fillers: Handlers<Filling, PersistedObject, [], void> = {
         waiters: restored(persisted.waiting.waiters),
         arrived: restored(persisted.waiting.arrived),
         disposed: restored(persisted.waiting.disposed),
+        awaited: restored(persisted.waiting.awaited),
       };
     }
   },

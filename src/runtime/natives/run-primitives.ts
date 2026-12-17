@@ -34,6 +34,8 @@ export interface Waiting {
   readonly waiters: Value;
   readonly arrived: Value;
   readonly disposed: Value;
+  /** What runs as something of the run comes to wait on the future (`_whenAwaited`). */
+  readonly awaited: Value;
 }
 
 export interface WithRun {
