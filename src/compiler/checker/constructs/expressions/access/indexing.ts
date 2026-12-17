@@ -7,15 +7,17 @@
  * of places (resolution/calls/places.ts): `x[k] = v` calls `op_setIndex` alone, so its target is
  * typed as that call takes the value (`writtenWhole`, `checkWrittenElement`), with no `op_index`
  * needed or judged. The handler tells it from the tree: passing it down from the assignment
- * (`placeType`) was tried and rejected, since checking the element outside `BodyContext.expression`
- * skips what that does around a node, and a local its uses still decide (`let m = [:]`) broke. An index can be a link of an optional chain
+ * (`placeType`) was tried and rejected, since checking the element outside
+ * `BodyContext.expression` skips what that does around a node, and a local its uses still decide
+ * (`let m = [:]`) broke. An index can be a link of an optional chain
  * (constructs/expressions/access/optionals.ts), as in `a?.items[0]`.
  *
- * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof(S)` reads the
- * field `k` names, typed `S[K]`, before any `op_index`. Where `S` declares no `op_index` of its own, the
- * brackets expect a key, so a literal there is one (`s["region"]`); where it does, a key is what
- * a key's type makes one, and anything else calls `op_index`: a literal key has its literal type
- * where `op_index` takes one, as `K in keyof(S)` does.
+ * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof(S)` reads
+ * the field `k` names, typed `S[K]`, before any `op_index`. Where `S` declares no accessor of its
+ * own (`op_index` to read, `op_setIndex` to write), the brackets expect a key, so a literal there
+ * is one (`s["region"]`); where it does, a key is what a key's type makes one, and anything else
+ * calls the accessor: a literal key has its literal type where it takes one, as `K in keyof(S)`
+ * does.
  */
 
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
@@ -152,7 +154,7 @@ function reachedBy(context: BodyContext, node: Index, accessor: string): Reached
   return { kind: 'element', container, key };
 }
 
-/** Whether a struct type declares an `accessor` taking its value, which a key gives way to (§10.2). */
+/** Whether a struct type declares an `accessor` taking its value, a key giving way to it (§10.2). */
 function declares(context: BodyContext, container: Type, accessor: string): boolean {
   const { checker, module } = context;
   return topLevelCandidates(checker, module, accessor, [container]).some((candidate) =>
