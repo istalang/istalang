@@ -55,8 +55,10 @@ import { witnessesFor } from './witnesses/root-goals.ts';
 export function traitObjectsOf(checker: CheckerContext): TraitObjects {
   // A lookup, judging nothing: the instance or value was judged where it was made, a disposable
   // host type given a codec trait where it crosses to its host among them (`lookupSite`). The
-  // instantiation is the one it meets in the trait bound's place, or, where a mistake put it in,
-  // the trait bound itself, which finds none.
+  // instantiation is the one it meets in the trait bound's place, as `meetsMember` judges; else the
+  // trait bound itself: where a mistake put it in, which finds none, and for a disposable host type's
+  // codec trait, which `meetsMember` judges with its Sendable and so refuses, a trait with no
+  // parameters, so the bound is the instantiation.
   const memberWitnesses: TraitObjects['memberWitnesses'] = (through, member) => {
     const asked = { through, member };
     const traitBound = meetsMember(checker, asked)
