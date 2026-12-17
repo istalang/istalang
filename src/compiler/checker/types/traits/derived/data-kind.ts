@@ -114,19 +114,15 @@ type HeldKinds =
  * the first parameter nothing says them of, where there is one.
  */
 function heldKinds(checker: CheckerContext, type: Type): HeldKinds {
-  const parameters = parametersHeld(checker, type).map((parameter) => ({
-    parameter,
-    said: saidKindsOf(checker, parameter),
-  }));
-  const unbounded = parameters.find(({ said }) => said === undefined);
-  if (unbounded !== undefined) {
-    return { kind: 'unbounded', parameter: unbounded.parameter };
+  const said: Type[] = [];
+  for (const parameter of parametersHeld(checker, type)) {
+    const kinds = saidKindsOf(checker, parameter);
+    if (kinds === undefined) {
+      return { kind: 'unbounded', parameter };
+    }
+    said.push(kinds);
   }
-  const marks = unionOf(
-    [checker.valueKindsOf(type), ...parameters.flatMap(({ said }) => (said ? [said] : []))],
-    checker.typeRules,
-  );
-  return { kind: 'said', marks };
+  return { kind: 'said', marks: unionOf([checker.valueKindsOf(type), ...said], checker.typeRules) };
 }
 
 /** The type parameters a value of `type` holds, at any depth, each once. */
