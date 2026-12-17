@@ -1,0 +1,15 @@
+import * as rpc from '/std/rpc'
+import * as runtime from '/std/runtime'
+
+ista async fn handler(n: Int) -> Int:
+  if n == 2: panic("boom")
+  n * 10
+
+live async fn main(): await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> (Result<Int>, Result<Int>):
+  const m = rpc.create<Int, Int>()
+  const server = m.onMessage(handler)
+  const a = await m.call(1)
+  const b = await m.call(2)
+  (a, b)

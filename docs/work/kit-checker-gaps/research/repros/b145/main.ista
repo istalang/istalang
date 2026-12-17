@@ -1,0 +1,10 @@
+extern live struct Socket
+trait Tag {}
+struct W<U> { k: U }
+fn f<S: { k: Tag }>(s: S) -> Int:
+  const held = s.k
+  1
+fn h<U: Tag>(w: W<U>) -> Int: f(w)
+live fn caller(w: W<Socket>) -> Int: h(w)
+fn direct(w: W<Socket>) -> Int: f(w)
+live fn direct2(w: W<Socket>) -> Int: f(w)

@@ -1,0 +1,4 @@
+trait Conv<T> { fn conv(self: Self) -> T }
+fn pick<X>(v: Shared<any(Conv<(X, Bool)>) & any(Conv<(Int, Int)>)>) -> Int: 1
+fn a(v: Shared<any(Conv<(String, Bool)>) & any(Conv<(Int, Int)>)>) -> Int: pick(v)
+fn c(v: Shared<any(Conv<(Int, Int)>) & any(Conv<(String, Bool)>)>) -> Int: pick<String>(v)

@@ -1,0 +1,11 @@
+fn e() -> Result<Never, String>: Err("x")
+fn o() -> Result<Int, Never>: Ok(1)
+fn a() -> Array<Result<Int, String>>:
+  const xs = [Result.Ok(1)]
+  const ys = [e()]
+  if true: xs else: ys
+fn b(k: Bool) -> Array<Result<Int, String>>:
+  if k: [e()] else: [o()]
+fn c(k: Bool):
+  const z = if k: [e()] else: [o()]
+  ()

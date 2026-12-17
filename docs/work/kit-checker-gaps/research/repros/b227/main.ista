@@ -1,0 +1,5 @@
+fn v<T>(f: fn(T) -> Int) -> Int: 1
+fn v<U>(f: fn(U, U) -> Int) -> Int: 2
+fn a() -> Int: v(fn x: 1)
+fn w<U>(f: fn(U, U) -> Int) -> Int: 2
+fn b() -> Int: w(fn x: 1)

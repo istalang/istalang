@@ -1,0 +1,5 @@
+fn parse(s: String) -> Result<Int, String>: Ok(1)
+fn f(s: String):
+  _ = parse(s)?
+  if s == "": Ok(1) else: Ok(2)
+fn g(s: String) -> Result<Int, String>: f(s)

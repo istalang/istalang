@@ -1,0 +1,13 @@
+trait SelfLinker:
+  fn linkSelf(esc self: Self)
+
+fn runSelfLink<T: SelfLinker>(esc x: T):
+  x.linkSelf()
+
+fn runPlain<T: SelfLinker>(x: T):
+  x.linkSelf()
+
+fn viaFn<A>(f: fn(esc A) -> Unit, esc a: A): f(a)
+fn viaFnPlain<A>(f: fn(esc A) -> Unit, a: A): f(a)
+
+live async fn main(): ()

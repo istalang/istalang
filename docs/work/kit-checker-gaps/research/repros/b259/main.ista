@@ -1,0 +1,28 @@
+type Me<T> = match T:
+  case Int: Me<T>
+  case _: T
+
+fn direct<T>(x: T) -> Int:
+  const y: Array<Me<T>> = []
+  0
+
+fn g<T>(x: T, n: Int) -> Int:
+  if n == 0:
+    const y: Array<Me<T>> = []
+    return 0
+  h(x, n - 1)
+
+fn h<T>(x: T, n: Int) -> Int: g(x, n)
+
+fn rec<T>(x: T, n: Int) -> Int:
+  if n == 0:
+    const y: Array<Me<T>> = []
+    return 0
+  rec(x, n - 1)
+
+fn useDirect() -> Int: direct(1)
+fn useH() -> Int: h(1, 2)
+fn useG() -> Int: g(1, 2)
+fn useRec() -> Int: rec(1, 2)
+fn viaRec<T>(x: T) -> Int: rec(x, 1)
+fn useViaRec() -> Int: viaRec(1)

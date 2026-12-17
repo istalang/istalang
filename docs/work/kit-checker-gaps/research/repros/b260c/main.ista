@@ -1,0 +1,7 @@
+fn bump(m: &Int): ()
+
+fn each(visit: fn(&Int) -> Unit):
+  pass
+
+fn main2():
+  each(fn(m): bump(&m))

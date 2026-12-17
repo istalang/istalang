@@ -1,0 +1,11 @@
+#@ known-bug: B701
+# Values that agree with no expected type take their join (§4.3, Agreeing values): `[1, none]` is
+# an `Array<Int?>`, and so is a pair of tuples whose parts differ by `None`, an `Array<(Int?, Int?)>`.
+# The spec expects no diagnostic on `pairs`; the checker reports 5301 there, which the marker below
+# holds the toolchain to until B701 is fixed, when it goes and this file becomes a run test.
+
+const items = [1, none]
+const typed: Array<(Int?, Int?)> = [(1, 20), (none, none)]
+
+const pairs = [(1, 20), (none, none)]
+#~^ 5301 `(none, none)`

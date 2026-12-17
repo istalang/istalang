@@ -1,0 +1,3 @@
+shared struct A:
+  x = 1
+  f = fn(a: A) -> Int: a->x

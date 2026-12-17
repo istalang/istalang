@@ -1,0 +1,31 @@
+shared struct Lease { n: Int }
+fn dispose(self: Lease): ()
+shared struct Node { lease: Lease, next: Node? = none }
+
+ista const homes = new Node{lease: new Lease{n: 1}}
+ista const other = new Node{lease: new Lease{n: 3}}
+
+trait Homed { ista fn homeOf(self: Self) -> Node }
+
+struct Door { n: Int }
+
+ista fn homeOf(self: Door) -> Node: homes
+
+ista fn settleAny(t: any(Homed), n: Node): t.homeOf()->next = n
+
+ista fn settleCb(f: ista fn() -> Node, n: Node): f()->next = n
+
+struct Keeper { f: ista fn() -> Node }
+
+ista fn callAny():
+  const n = new Node{lease: new Lease{n: 2}, next: homes}
+  settleAny(Door{n: 1}, n)
+
+ista fn callCbJoined(flag: Bool):
+  const n = new Node{lease: new Lease{n: 2}, next: homes}
+  const f = if flag: ista fn(): homes else: ista fn(): homes
+  settleCb(f, n)
+
+ista fn callCbField(h: Keeper):
+  const n = new Node{lease: new Lease{n: 2}, next: homes}
+  settleCb(h.f, n)

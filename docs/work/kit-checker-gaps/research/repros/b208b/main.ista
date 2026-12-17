@@ -1,0 +1,16 @@
+type S = "a" | "b" | "c"
+enum E { A, B, C }
+fn f(c: Bool) -> Int:
+  let x: S = "a"
+  if c: x = "b"
+  if x is "c": 1 else: 2
+fn g(c: Bool) -> Int:
+  let y: E = E.A
+  if c: y = E.B
+  if y is C: 1 else: 2
+fn h() -> Int:
+  let x: S = "a"
+  if x == "c": 1 else: 2
+fn k() -> Int:
+  let y: E = E.A
+  if y == E.C: 1 else: 2

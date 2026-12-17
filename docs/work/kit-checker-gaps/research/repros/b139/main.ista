@@ -1,0 +1,10 @@
+type Elem<T> = match T:
+  case Array<infer E>: E
+  case _: T
+
+fn show<T: Stringable>(x: Elem<Array<T>>) -> String: "${x}"
+fn show2<T>(x: Elem<T>) -> String: "${x}"
+type Nest<T> = match T:
+  case Array<infer E>: Nest<E>
+  case _: T
+fn deep(x: Nest<Array<Array<Int>>>) -> Int: x

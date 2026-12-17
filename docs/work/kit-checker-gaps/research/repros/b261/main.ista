@@ -1,0 +1,14 @@
+trait Takes<T>:
+  fn take(self: Self) -> T
+
+struct Plain { n: Int }
+
+fn f<T>(x: Plain | String) -> Int:
+  match x:
+    case any(Takes<T>): 1
+    case _: 2
+
+fn g(x: Plain | String) -> Int:
+  match x:
+    case any(Takes<Int>): 1
+    case _: 2

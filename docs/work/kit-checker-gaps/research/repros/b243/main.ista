@@ -1,0 +1,9 @@
+type Status = "draft" | "done"
+struct Box<T: Status> { s: T }
+fn bD() -> Box<"draft">: Box{s: "draft"}
+fn a():
+  const xs = [bD(), bD()]
+  const y: Array<Box<"draft">> = xs
+fn b():
+  let z = bD()
+  const w: Box<"draft"> = z

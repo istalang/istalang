@@ -49,7 +49,7 @@ export function unseenGiven(
     return { given, readOnly: [] };
   }
   const readOnly = args
-    .filter(({ passing }) => keepsNoArgument(passing))
+    .filter(({ passing }) => argumentTaking(passing) === 'read')
     .flatMap(({ nodes }) => nodes);
   if (called === undefined) {
     return { given, readOnly };
@@ -66,7 +66,9 @@ export function readOnlyPositions(
   if (!nodesAreValues(at.analysis.context.facts.grain)) {
     return new Set();
   }
-  return new Set(passings.flatMap((passing, index) => (keepsNoArgument(passing) ? [index] : [])));
+  return new Set(
+    passings.flatMap((passing, index) => (argumentTaking(passing) === 'read' ? [index] : [])),
+  );
 }
 
 /**
@@ -93,7 +95,15 @@ export function runGiven(at: At, unseen: UnseenGiven, isUnseen: boolean): void {
   });
 }
 
-/** Whether a parameter passing so leaves its argument as it was: by value with no `esc` (§6.1). */
-export function keepsNoArgument(passing: Passing | undefined): boolean {
-  return passing?.kind === 'value' && !passing.esc;
+/**
+ * How code taking an argument by `passing` may treat it (§6.1, §6.4), the one reading of a
+ * passing's words: only read it (by value, no `esc`), keep it (by value, `esc`), or as no word says
+ * (by `&`, which lends a place, or where no parameter is known). Lifetimes reads what no word says as
+ * kept, a leak being the safe side; the words rule reads it as no claim, an error needing one.
+ */
+export function argumentTaking(passing: Passing | undefined): 'read' | 'kept' | 'unsaid' {
+  if (passing?.kind !== 'value') {
+    return 'unsaid';
+  }
+  return passing.esc ? 'kept' : 'read';
 }

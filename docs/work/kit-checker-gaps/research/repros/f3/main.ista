@@ -1,0 +1,4 @@
+import * as futures from '/std/futures'
+live async fn main():
+  const e: Array<Future<Int, Live>> = []
+  await futures.race(e)

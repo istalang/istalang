@@ -1,0 +1,6 @@
+fn echo<T>(x: T) -> T: x
+fn a() -> String: echo<String.>("hi")
+fn b(v: Int) -> Int:
+  match v:
+    case Box<Int.>{value}: 1
+    case _: 2

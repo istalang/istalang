@@ -1,0 +1,3 @@
+trait Monoid { fn add(a: Self, b: Self) -> Self }
+fn twice<T: Monoid>(x: T) -> T: add(x, x)
+fn quad<T: Monoid>(x: T) -> T: add(twice(x), x)

@@ -1,0 +1,10 @@
+import * as time from '/std/time'
+fn a():
+  const timer = time.delay(1s)
+  ()
+fn b():
+  _ = time.delay(1s)
+  ()
+fn c():
+  time.delay(1s)
+  ()

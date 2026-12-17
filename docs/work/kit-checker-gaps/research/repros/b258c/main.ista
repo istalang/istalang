@@ -1,0 +1,23 @@
+shared struct Lease { n: Int }
+fn dispose(self: Lease): ()
+shared struct Node { lease: Lease, next: Node? = none }
+shared struct Cell { a: Node, b: Node }
+
+fn bOf(s: Cell) -> Node: s->b
+
+fn wBoth(s: Cell, c: Bool, x: Node):
+  const p = if c: s->a else: bOf(s)
+  p->next = x
+
+fn wUnnamed(s: Cell, x: Node):
+  const p = bOf(s)
+  p->next = x
+
+fn wNamed(s: Cell, x: Node):
+  const p = s->b
+  p->next = x
+
+ista fn callers(s: Cell):
+  wBoth(s, false, s->b)
+  wUnnamed(s, s->b)
+  wNamed(s, s->b)

@@ -8,6 +8,7 @@
  */
 
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
+import type { Passing } from '../../../types/type/functions/passing.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { exactInputKey, type Input, type InvokedInput } from '../input.ts';
 
@@ -75,7 +76,7 @@ export interface LentToCall {
  */
 export interface Invocation {
   readonly of: InvokedInput;
-  readonly arguments: readonly GivenValue[];
+  readonly arguments: readonly InvokedArgument[];
   /** What a call of it gives, as the function calls it: the type of its invocation input. */
   readonly result: Type;
 }
@@ -191,6 +192,15 @@ export interface GivenValue {
   readonly reachesItself: boolean;
   readonly parts?: ReadonlyMap<string, GivenValue>;
   readonly items?: GivenValue;
+}
+
+/**
+ * An argument of a function input's calls: how it relates to the inputs, and how the input takes
+ * it, by its type's parameters (`undefined` where no parameter says): what the unseen code standing
+ * for it may keep (calls/unseen-given.ts), a claim callers trust (§6.1, §6.4).
+ */
+export interface InvokedArgument extends GivenValue {
+  readonly passing: Passing | undefined;
 }
 
 /** A value related to no input: a call's fresh, or one that gives nothing a disposable. */

@@ -1,0 +1,6 @@
+fn id<T>(x: T) -> T: x
+struct Bag<T> { label: String, items: Array<T> = [] }
+fn put<T>(self: Bag<T>, xs: Array<T>) -> Bag<T>: self
+fn plain() -> Bag<Int>: put(id(Bag{label: "x"}), [1])
+fn direct() -> Bag<Int>: Bag{label: "x"}.put([1])
+fn viaId() -> Bag<Int>: id(Bag{label: "x"}).put([1])

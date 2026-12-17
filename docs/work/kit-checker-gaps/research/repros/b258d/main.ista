@@ -1,0 +1,26 @@
+shared struct Lease { n: Int }
+fn dispose(self: Lease): ()
+shared struct Node { lease: Lease, next: Node? = none }
+shared struct Cell { a: Node, b: Node }
+
+fn bOf(s: Cell) -> Node: s->b
+
+fn wBoth(s: Cell, c: Bool, x: Node):
+  const p = if c: s->a else: bOf(s)
+  p->next = x
+
+fn wUnnamed(s: Cell, x: Node):
+  const p = bOf(s)
+  p->next = x
+
+ista fn both():
+  const na = new Node{lease: new Lease{n: 0}}
+  const nb = new Node{lease: new Lease{n: 1}}
+  const s = new Cell{a: na, b: nb}
+  wBoth(s, false, nb)
+
+ista fn unnamed():
+  const na = new Node{lease: new Lease{n: 0}}
+  const nb = new Node{lease: new Lease{n: 1}}
+  const s = new Cell{a: na, b: nb}
+  wUnnamed(s, nb)

@@ -1,0 +1,9 @@
+import * as runtime from '/std/runtime'
+import * as testing from '/std/testing'
+shared struct Box:
+  f: Future<Unit, Ista>? = none
+ista fn dispose(self: Box): ()
+ista async fn work():
+  await runtime.commit()
+ista fn keep(b: Box):
+  b->f = work()

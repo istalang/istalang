@@ -1,0 +1,2 @@
+import badLen from "/std/strings"
+live async fn main() -> Int: "a".badLen()

@@ -1,0 +1,8 @@
+import * as json from '/std/json'
+fn s(r: Result<Float>) -> String:
+  match r:
+    case Ok(v): v.toString()
+    case Err(e): e.message
+live async fn main():
+  const lit = -0.0
+  struct{f: s(json.parse<Float>("-0.0")), g: s(json.parse<Float>("-0")), lit: lit.toString(), out: json.stringify(-0.0), tiny: s(json.parse<Float>("1e-400"))}

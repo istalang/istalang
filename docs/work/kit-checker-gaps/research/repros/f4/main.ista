@@ -1,0 +1,7 @@
+import * as futures from '/std/futures'
+import * as time from '/std/time'
+live async fn main():
+  const d = time.delay(10ms)
+  const tie = await futures.timeout(d, 10ms)
+  const neg = await futures.timeout(time.delay(0s), 0s)
+  struct{tie: tie != none, neg: neg != none}

@@ -1,0 +1,55 @@
+# A persisted value nests at most 256 levels (§14), held across a commit or as an instance's
+# outcome: a segment that would commit a deeper one panics instead, its instance ending with that
+# panic for whoever waits on it.
+
+import * as runtime from '/std/runtime'
+import assert, assertEq, failing, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+struct Tree { children: Array<Tree> }
+
+# A Tree wrapped `wraps` times nests 2 * wraps + 2 levels: each Tree and its children's array.
+fn treeOf(wraps: Int) -> Tree:
+  let tree = Tree{children: []}
+  for _ in 0..wraps: tree = Tree{children: [tree]}
+  tree
+
+ista async fn holds(wraps: Int) -> Int:
+  const tree = treeOf(wraps)
+  await runtime.commit()
+  tree.children.length()
+
+ista async fn endsWith(wraps: Int) -> Tree: treeOf(wraps)
+
+const tooDeep = "A value nests 258 levels deep, deeper than the 256 an instance can persist."
+
+ista async fn deepestHeld():
+  assertEq(await (spawn holds(127)).result(), Ok(1))
+
+ista async fn tooDeepHeld():
+  const ended = await (spawn holds(128)).result()
+  assert(ended is Err(error) and error.message == tooDeep and error.code == "panic")
+
+ista async fn tooDeepHeldThenWaits():
+  const ended = await (spawn holds(128)).result()
+  await time.delay(1ms)
+  assert(ended is Err(error) and error.message == tooDeep)
+
+ista async fn deepestOutcome():
+  assert((await (spawn endsWith(127)).result()) is Ok(_))
+
+ista async fn tooDeepOutcome():
+  const ended = await (spawn endsWith(128)).result()
+  assert(ended is Err(error) and error.message == tooDeep)
+
+@Suite{"persisted depth"}
+fn suite() -> Array<Test>: [
+  test("a value nesting 256 levels is held across a commit", deepestHeld)
+  test("a commit holding a value nesting deeper than 256 levels panics", tooDeepHeld)
+  test("a panic at a commit holding a too-deep value is heard by the instance awaiting it", tooDeepHeldThenWaits)
+  failing(
+    "B800: an outcome nesting 256 levels is counted as 512"
+    test("an instance may end with a value nesting 256 levels", deepestOutcome)
+  )
+  test("an instance ending with a value nesting deeper than 256 levels panics", tooDeepOutcome)
+]

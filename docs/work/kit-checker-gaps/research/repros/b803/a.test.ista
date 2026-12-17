@@ -1,0 +1,24 @@
+import * as runtime from '/std/runtime'
+import assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+
+ista async fn refund() -> Int:
+  panic("no refunds")
+
+ista async fn answer() -> Int: 42
+
+fn shown(call: Result<Int>) -> String:
+  match call:
+    case Ok(value): String(value)
+    case Err(error): error.message
+
+ista async fn calls() -> Array<String>:
+  const rt = await runtime.Runtime.open(runtime.hostStore())
+  const first = await rt.call("o1") refund()
+  const again = await rt.call("o1") answer()
+  [shown(first), shown(again)]
+
+@Suite{"b803"}
+fn suite() -> Array<Test>: [
+  test("plain", async fn(): assertEq(await calls(), ["no refunds", "no refunds"]))
+  test("crashing", async fn(): assertEq(await spawnCrashingEveryAwait(calls).result(), Ok(["no refunds", "no refunds"])))
+]

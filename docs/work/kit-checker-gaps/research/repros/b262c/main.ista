@@ -1,0 +1,8 @@
+fn mixed<S: { [_]: Int }, T: { [_]: String }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    const i: Int = v[K]
+  1
+fn mixed2<S: { [_]: Int }, T: { [_]: Int | String }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    const i: Int = v[K]
+  1

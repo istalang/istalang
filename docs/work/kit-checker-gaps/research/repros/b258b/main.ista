@@ -1,0 +1,18 @@
+shared struct Lease { n: Int }
+fn dispose(self: Lease): ()
+shared struct Node { lease: Lease, next: Node? = none }
+shared struct Cell { a: Node, b: Node }
+
+fn bOf(s: Cell) -> Node: s->b
+
+ista fn unnamedOnly(s: Cell):
+  const p = bOf(s)
+  p->next = s->b
+
+ista fn both(s: Cell, c: Bool):
+  const p = if c: s->a else: bOf(s)
+  p->next = s->b
+
+ista fn bothNamed(s: Cell, c: Bool):
+  const p = if c: s->a else: s->b
+  p->next = s->b

@@ -1,0 +1,13 @@
+type Opt<T> = match T:
+  case infer V | None: V
+  case _: Never
+type Item<T> = match (T,):
+  case (infer V | None,): V
+  case _: Never
+type Bx<T> = match T:
+  case Array<infer V> | Int: V
+  case _: Never
+const a: Opt<Int?> = 1
+const b: Item<Int?> = 1
+const c: Bx<Array<String> | Int> = "s"
+live async fn main(): ()

@@ -1,0 +1,11 @@
+fn id<T>(x: T) -> T: x
+
+struct Bag<T> { label: String, items: Array<T> = [] }
+
+fn put<T>(self: Bag<T>, xs: Array<T>) -> Bag<T>: self
+
+fn f() -> Bag<Int>: id(Bag{label: "x"}).put([1])
+
+fn g() -> Bag<Int>:
+  const b = id(Bag{label: "x"})
+  b.put([1])

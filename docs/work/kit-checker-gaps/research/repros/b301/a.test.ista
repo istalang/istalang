@@ -1,0 +1,24 @@
+import * as runtime from '/std/runtime'
+import assertEq, mock, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+
+ista fn greetingDefault() -> Int:
+  const call = greeting(2)
+  drop call
+  10
+
+ista async fn greeting(x: Int = greetingDefault()) -> Int: x + 1
+
+ista async fn hundredfold(x: Int) -> Int: x * 100
+
+ista async fn mockedGreeting() -> (Result<Int>, Result<Int>, Array<(Int,)>):
+  const greetings = mock(greeting, hundredfold)
+  (await spawn(greeting).result(), await runtime.isolate(greeting), clone(greetings.calls()))
+
+ista async fn crashing() -> Result<(Result<Int>, Result<Int>, Array<(Int,)>)>:
+  await spawnCrashingEveryAwait(mockedGreeting).result()
+
+@Suite{"b301"}
+fn suite() -> Array<Test>: [
+  test("plain", async fn(): assertEq(await mockedGreeting(), (Ok(11), Ok(11), [(2,), (2,)])))
+  test("crashing", async fn(): assertEq(await crashing(), Ok((Ok(11), Ok(11), [(2,), (2,)]))))
+]

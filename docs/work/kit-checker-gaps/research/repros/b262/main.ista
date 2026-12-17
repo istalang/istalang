@@ -1,0 +1,16 @@
+trait Shows:
+  fn show(self: Self) -> String
+
+fn show(self: Int) -> String: "i"
+
+fn shown<S: { [_]: Shows }, T: { [_]: Shows }>(v: S & T) -> Array<String>:
+  let out: Array<String> = []
+  for K in keyof(S & T):
+    out.push(v[K].show())
+  out
+
+fn shown1<S: { [_]: Shows }>(v: S) -> Array<String>:
+  let out: Array<String> = []
+  for K in keyof(S):
+    out.push(v[K].show())
+  out

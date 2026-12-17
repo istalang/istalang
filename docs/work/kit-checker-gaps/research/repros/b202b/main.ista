@@ -1,0 +1,16 @@
+shared struct Node { next: Node? = none }
+fn dispose(self: Node): ()
+struct Cb { make: fn() -> Node? }
+fn install(target: Node, make: fn() -> Node?):
+  const result = make()
+  target->next = result
+fn viaField(target: Node, c: Cb): install(target, c.make)
+ista fn field():
+  const target = new Node{}
+  const weak = WeakRef(target)
+  viaField(target, Cb{make: fn(): weak.deref()})
+ista fn joinedLocal(flag: Bool):
+  const target = new Node{}
+  const weak = WeakRef(target)
+  const f = if flag: fn(): weak.deref() else: fn(): none
+  install(target, f)

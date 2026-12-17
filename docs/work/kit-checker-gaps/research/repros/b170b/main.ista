@@ -1,0 +1,5 @@
+fn take<T>(v: { x: T, y: String }) -> T: v.x
+fn a<U: { x: Int }>(u: U & { y: String }) -> Int: take<Int>(u)
+fn r<U: { x: Int }>(u: U & { y: String }) -> String: u.y
+fn r2<U: { x: Int }>(u: U & { y: String }) -> Int: u.x
+fn a2<U>(u: U & { x: Int, y: String }) -> Int: take<Int>(u)

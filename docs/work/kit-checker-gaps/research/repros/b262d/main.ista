@@ -1,0 +1,12 @@
+fn a<S: { [_]: Int }, T: { [_]: Int }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    const i: Bool = v[K]
+  1
+fn b<S: { [_]: Int }>(v: S) -> Int:
+  for K in keyof(S):
+    const i: Bool = v[K]
+  1
+fn c<S: { x: Int }, T: { y: String }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    const i: Bool = v[K]
+  1

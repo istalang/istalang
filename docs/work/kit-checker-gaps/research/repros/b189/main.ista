@@ -1,0 +1,6 @@
+trait Source<T> { fn read(self: Self, a: Int, b: String) -> T }
+struct S {}
+fn read<...P>(self: S, ...args: P) -> Int: 0
+fn narrow(s: S) -> any(Source<Int>): s
+fn via(s: S) -> any(Source<Int?>): narrow(s)
+fn direct(s: S) -> any(Source<Int?>): s

@@ -1,0 +1,8 @@
+fn id<T>(x: T) -> T: x
+
+fn f(c: Bool) -> String:
+  id(if c: { let ys = []; ys.push("a"); ys[0] } else: "b")
+
+fn g(c: Bool) -> String:
+  const v = if c: { let ys = []; ys.push("a"); ys[0] } else: "b"
+  id(v)

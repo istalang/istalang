@@ -1,0 +1,4 @@
+fn factorial(n: Int) -> Int:
+  const f: fn(Int) -> Int = fn go(k): if k <= 1: 1 else: k * go(k - 1)
+  f(n)
+live async fn main(): factorial(5)

@@ -1,0 +1,15 @@
+import * as json from '/std/json'
+import Json from '/std/json'
+
+fn show<T>(r: Result<T>) -> String:
+  match r:
+    case Ok(_): "ok"
+    case Err(e): "err"
+
+fn num(r: Result<Int>) -> String:
+  match r:
+    case Ok(v): `${v}`
+    case Err(_): "err"
+
+live async fn main() -> String:
+  `${show(json.parse<Json>("{\"a\":1,\"a\":1}"))} ${num(json.parse<Int>("12345678901234567890.0"))} ${num(json.parse<Int>("12345678901234567890"))}`
