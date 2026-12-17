@@ -66,3 +66,7 @@ wave 2's `design.md` sections (below) and has them plan-reviewed in the same gap
 
 Editor/LSP: B19, B26, B904. Tooling/package: B7, B269, B300 (formatter). Test infra / perf: B30,
 B71, B264. Proposed to the human as a separate task.
+
+## Released to main
+
+- p1a (19daef939), p1c (5d5dd117c).
