@@ -21,3 +21,12 @@ fn beside() -> Int: same(Params{name: "x"}, struct{nmae: "x"})
 fn item() -> Int: box([Params{name: "x"}], struct{nmae: "x"})
 #~^ 5014 `struct{nmae: "x"}`
 #~^^ 5013 `nmae`
+
+# The literal's error is the call's only one: the parameter settled to the type the typed argument
+# gives (§8.1 rule 3), so what is read of the call's value is read of a `Params`.
+fn same_<T>(a: T, b: T) -> T: b
+fn cascade() -> String: same_(Params{name: "x"}, struct{nmae: "x"}).name
+#~^ 5014 `struct{nmae: "x"}`
+#~^^ 5013 `nmae`
+fn retyped() -> String: same_(Params{name: "x"}, struct{name: 3}).name
+#~^ 5001 `3`
