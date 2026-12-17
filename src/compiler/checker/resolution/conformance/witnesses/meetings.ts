@@ -187,7 +187,7 @@ export function metBy(
   const unfit = (shortfall: Shortfall): Lacking => ({ kind: 'unfit', shortfall });
   switch (witness.kind) {
     case 'call':
-      return { kind: 'call', call: witness.call };
+      return callWitness(witness.call);
     case 'none':
       return unmet();
     case 'ambiguous':

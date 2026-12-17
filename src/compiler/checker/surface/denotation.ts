@@ -38,7 +38,7 @@ import type { Identifier } from '../../syntax/tree/node.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import type { Variants } from '../contexts/narrowing-facts.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
-import type { Naming } from '../types/text/naming.ts';
+import type { Writing } from '../types/text/naming.ts';
 import type { FieldMember, NominalType, Type } from '../types/type/index.ts';
 import type { BodyFacts, WrittenType } from './body/checked-body.ts';
 import type { CheckedFunction } from './body/checked-function.ts';
@@ -115,7 +115,6 @@ export interface TypeMembers {
   readonly clashing: { readonly reads: ReadonlySet<string>; readonly calls: ReadonlySet<string> };
 }
 
-/** What tools ask of a checked program, by module and node. */
 /**
  * What an `implements` clause's type lacks (§8.2), as a tool reads it to declare it: the type, at
  * its own type parameters, and each requirement it lacks.
@@ -139,6 +138,7 @@ type MissingMember =
   | { readonly kind: 'getter'; readonly name: string; readonly result: Type }
   | { readonly kind: 'field'; readonly name: string; readonly type: Type };
 
+/** What tools ask of a checked program, by module and node. */
 export interface LookupQueries {
   /**
    * What `declaration`'s `implements` clause asks that it lacks, every requirement of it (§8.2);
@@ -190,14 +190,14 @@ export interface LookupQueries {
   ) => readonly FunctionDeclaration[] | undefined;
   /**
    * `type`, a named open type (a type parameter, an associated type, §8.2), as its binder writes it
-   * with the condition it is known by (`boundText`), `substitution` applied to it, `naming` told of
-   * the declarations it names: `T: Priced & Labeled`; undefined for any other type, which no
+   * with the condition it is known by (`boundText`), `substitution` applied to it, as `writing`
+   * serves source where it does: `T: Priced & Labeled`; undefined for any other type, which no
    * source binds, or one known by nothing.
    */
   readonly boundTextOf: (
     type: Type,
     substitution?: Substitution,
-    naming?: Naming,
+    writing?: Writing,
   ) => string | undefined;
   /**
    * The type every value of an open `type` is below, as what it is known by says (`S: S1 | S2` is

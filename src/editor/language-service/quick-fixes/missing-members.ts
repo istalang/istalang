@@ -7,7 +7,8 @@
  *   hover writes a signature (signatures.ts), in the order the clause lists its traits.
  * - What the text names is what its printer reports naming, so the imports follow the text.
  * - Each field a shape names one type for goes after the struct's last field, on its line in a
- *   one-line body and on a line of its own in an indented one; a struct with none gets braces.
+ *   one-line body and on a line of its own in an indented one; in a body of associated types
+ *   alone, before the first; a struct with no body gets braces.
  * - The types they name that the module doesn't see are imported (import-edits.ts); where one's
  *   name means something else in the module, the fix is refused, saying which.
  */
@@ -23,7 +24,7 @@ import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { extentIn, nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
 import { type Edit, insertion } from '../../../foundation/text/edits.ts';
-import { indentationAt, lineEndAt } from '../../../foundation/text/line-map.ts';
+import { indentationAt, lineEndAt, lineStartAt } from '../../../foundation/text/line-map.ts';
 import { encloses, type Span } from '../../../foundation/text/span.ts';
 import { getterSignatureFor, signatureOf } from '../signatures/signatures.ts';
 import { importsFor } from './import-edits.ts';
@@ -53,15 +54,15 @@ export const declareMissingMembers: Fix<readonly unknown[]> = (_, { span }, site
     switch (member.kind) {
       case 'function': {
         const { declaration: required, substitution } = member;
-        const { label } = signatureOf(checker, required, { self, substitution }, naming);
+        const { label } = signatureOf(checker, required, { self, substitution }, { naming });
         stubs.push(`${label}: todo()`);
         break;
       }
       case 'getter':
-        stubs.push(`${getterSignatureFor(checker, self, member, naming)}: todo()`);
+        stubs.push(`${getterSignatureFor(checker, self, member, { naming })}: todo()`);
         break;
       case 'field':
-        fields.push(`${member.name}: ${typeTextAt('type', member.type, naming)}`);
+        fields.push(`${member.name}: ${typeTextAt('type', member.type, { naming })}`);
         break;
       default: {
         const unhandled: never = member;
@@ -98,10 +99,7 @@ function claimingAt(tree: SyntaxTree, span: Span): NominalDeclaration | undefine
   );
 }
 
-/**
- * The edit adding `fields` to `declaration`'s struct body (the banner); none for a body holding
- * associated types but no field, where no place is the fields' own.
- */
+/** The edit adding `fields` to `declaration`'s struct body (the banner). */
 function fieldEdits(
   { tree }: FixSite,
   declaration: NominalDeclaration,
@@ -119,8 +117,16 @@ function fieldEdits(
     }
     return [insertion(end, fields.map((field) => `, ${field}`).join(''))];
   }
-  if (declaration.associatedTypes.length > 0) {
-    return [];
+  const [associated] = declaration.associatedTypes;
+  if (associated !== undefined) {
+    // A body of associated types alone: the fields go before them, as fields are listed first.
+    const { start } = spanIn(tree, associated.span);
+    const before = text.slice(lineStartAt(text, start), start);
+    return [
+      before.trim() === ''
+        ? insertion(start, fields.map((field) => `${field}\n${before}`).join(''))
+        : insertion(start, fields.map((field) => `${field}, `).join('')),
+    ];
   }
   const { end } = extentIn(tree, declaration);
   const listed = fields.join(', ');

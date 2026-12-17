@@ -47,6 +47,9 @@ import type { NominalType, TraitBound, Type } from '../types/type/index.ts';
 /** A requirement an `implements` clause's type lacks. */
 type MissingMember = MissingMembers['members'][number];
 
+/** A field a shape names one type for, which the struct lacks. */
+type MissingField = Extract<MissingMember, { readonly kind: 'field' }>;
+
 /** The checker's `missingMembersOf` (the banner). */
 export function missingMembers(checker: CheckerContext): LookupQueries['missingMembersOf'] {
   const table = checker.entries.table({
@@ -72,7 +75,7 @@ function missingMembersOf(
   const fields = (shape === undefined ? [] : distributedOf(shape.condition)).flatMap(
     (conjunction) =>
       (conjunction.shape?.entries ?? []).flatMap(
-        ({ field, condition }): readonly MissingMember[] => {
+        ({ field, condition }): readonly MissingField[] => {
           const type = oneTypeOf(condition);
           return stored.has(field) || type === undefined
             ? []
@@ -80,9 +83,7 @@ function missingMembersOf(
         },
       ),
   );
-  const fieldNames = new Set(
-    fields.flatMap((field) => (field.kind === 'field' ? [field.name] : [])),
-  );
+  const fieldNames = new Set(fields.map(({ name }) => name));
   const requirements = traits.flatMap(({ condition, at }) => {
     const site = silent(useSite(checker, module, at));
     return distributedOf(condition).flatMap((conjunction) =>

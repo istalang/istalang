@@ -37,16 +37,18 @@ export interface RequiredAssociatedType extends NodeOf<'RequiredAssociatedType'>
 export type NominalDeclaration = DeclaredStruct | EnumDeclaration | ExternStructDeclaration;
 
 /** The kinds of `NominalDeclaration`. */
-const nominalKinds: ReadonlySet<string> = new Set<NominalDeclaration['kind']>([
-  'StructDeclaration',
-  'SharedStructDeclaration',
-  'EnumDeclaration',
-  'ExternStructDeclaration',
-]);
+// biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.
+const nominalKinds = {
+  StructDeclaration: true,
+  SharedStructDeclaration: true,
+  EnumDeclaration: true,
+  ExternStructDeclaration: true,
+} satisfies Record<NominalDeclaration['kind'], true>;
+// biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
 
 /** Whether `node` is a `NominalDeclaration`. */
 export function isNominalDeclaration(node: NodeOf<string>): node is NominalDeclaration {
-  return nominalKinds.has(node.kind);
+  return Object.hasOwn(nominalKinds, node.kind);
 }
 
 /**

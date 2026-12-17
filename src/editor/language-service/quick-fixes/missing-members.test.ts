@@ -86,6 +86,11 @@ describe('declaring missing members', () => {
       declared: ['fn join(self: Bag, other: Bag) -> Bag: todo()'],
     },
     {
+      what: "a requirement's type parameter, renamed where the type has one of its name",
+      main: 'trait Maps { fn map<T>(self: Self, t: T) -> T }\nstruct Box<T> implements Maps { v: T }\n',
+      declared: ['fn map<T, T2>(self: Box<T>, t: T2) -> T2: todo()'],
+    },
+    {
       what: 'a getter a trait requires as a field, on an enum',
       main: 'trait Labeled { label: String }\nenum Level implements Labeled & Stringable:\n  Low\n  High\n',
       declared: [
@@ -193,6 +198,16 @@ describe('declaring missing members', () => {
       'shape Priced { price: Float }\nstruct Item implements Priced:\n  n: Int # count\n  price: Float\n',
     ],
     [
+      'before the associated types of an indented body holding no field, beside the stubs',
+      'struct Rec implements Stringable & { y: Int }:\n    type Key = Int\n',
+      'struct Rec implements Stringable & { y: Int }:\n    y: Int\n    type Key = Int\n\nfn toString(self: Rec) -> String: todo()\n',
+    ],
+    [
+      'before the associated types of a one-line body holding no field',
+      'struct Rec implements { y: Int } { type Key = Int }\n',
+      'struct Rec implements { y: Int } { y: Int, type Key = Int }\n',
+    ],
+    [
       'in braces where the struct has no fields',
       'shape Priced { price: Float }\nstruct Item implements Priced\n',
       'shape Priced { price: Float }\nstruct Item implements Priced { price: Float }\n',
@@ -201,7 +216,7 @@ describe('declaring missing members', () => {
     expect(codesIn(main)).toContain(5134);
     const text = fixed(main);
     expect(text).toBe(expected);
-    expect(codesIn(text ?? '')).toEqual([]);
+    expect(codesIn(text ?? '').filter((code) => code !== todoWarning)).toEqual([]);
   });
 });
 

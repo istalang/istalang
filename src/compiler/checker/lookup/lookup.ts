@@ -26,8 +26,8 @@ import { openUpperBoundOf } from '../types/conditions/reading/open-bounds.ts';
 import { noSubstitution, type Substitution } from '../types/parts/substitution.ts';
 import { heldTypes } from '../types/properties/value-walk.ts';
 import { boundText } from '../types/text/condition-text.ts';
-import type { Naming } from '../types/text/naming.ts';
-import { typeText } from '../types/text/type-text.ts';
+import type { Writing } from '../types/text/naming.ts';
+import { typeTextAt } from '../types/text/type-text.ts';
 import { knownOf } from '../types/traits/conditions/known.ts';
 import { conditionSpelling } from '../types/traits/trait-bounds/spelling.ts';
 import type { Type } from '../types/type/index.ts';
@@ -105,16 +105,16 @@ export class Lookup implements LookupQueries {
   boundTextOf(
     type: Type,
     substitution: Substitution = noSubstitution,
-    naming?: Naming,
+    writing?: Writing,
   ): string | undefined {
     if (type.kind !== 'parameter' && type.kind !== 'associated') {
       return undefined;
     }
     const checker = this.#checker;
     return boundText(
-      typeText(type),
+      typeTextAt('type', type, writing),
       substituteCondition(knownOf(checker, type), substitution, checker.typeRules),
-      { ...conditionSpelling(checker, type), naming },
+      { ...conditionSpelling(checker, type), writing },
     );
   }
 

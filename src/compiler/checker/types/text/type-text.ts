@@ -52,7 +52,7 @@ import {
 import { tuplePassings } from '../type/tuples.ts';
 import { holdsRecursion } from '../type/type-children.ts';
 import { ownFutureValue, spelledAsFn, writtenFnSlots } from './function-spellings.ts';
-import type { NamedDeclaration, Naming } from './naming.ts';
+import type { NamedDeclaration, Writing } from './naming.ts';
 import {
   groupedAsMember,
   groupedAsOperand,
@@ -62,7 +62,7 @@ import {
   printsAsMeet,
   soleMemberBesideNone,
 } from './precedence.ts';
-import { alone, type Printing, primesOf } from './printing.ts';
+import { alone, binderName, type Printing } from './printing.ts';
 import { type PackagesOf, sharedNameReadings } from './shared-names.ts';
 
 const noPackages: PackagesOf = () => undefined;
@@ -83,9 +83,9 @@ export function typeTextsTogether(
   return types.map((type) => textIn({ ...alone, spelling }, type));
 }
 
-/** `type` spelled where `site` assigns braces their kind, `naming` told of what it names. */
-export function typeTextAt(site: Site, type: Type, naming?: Naming): string {
-  return textIn({ ...alone, site, naming }, type);
+/** `type` spelled where `site` assigns braces their kind, as `writing` serves source. */
+export function typeTextAt(site: Site, type: Type, writing?: Writing): string {
+  return textIn({ ...alone, site, writing }, type);
 }
 
 /** A recursive type no alias wrote, read as its body, itself `…` inside it. */
@@ -284,8 +284,8 @@ function fnParts(printing: Printing, type: FunctionType): FunctionTextParts {
 }
 
 /** A parameter's type as written: `&T` for one passed by reference (§7.3), `mut T` with words. */
-export function slotText(slot: ParameterSlot, naming?: Naming): string {
-  return slotTextIn({ ...alone, naming }, slot);
+export function slotText(slot: ParameterSlot, writing?: Writing): string {
+  return slotTextIn({ ...alone, writing }, slot);
 }
 
 function slotTextIn(printing: Printing, { type, passing }: ParameterSlot): string {
@@ -297,8 +297,8 @@ function slotTextIn(printing: Printing, { type, passing }: ParameterSlot): strin
  * standing for each value's own type, is the default it came from, so trailing ones are left out
  * (`Iterable<Int>`).
  */
-export function traitBoundText(traitBound: TraitBound, naming?: Naming): string {
-  return traitBoundTextIn({ ...alone, naming }, traitBound);
+export function traitBoundText(traitBound: TraitBound, writing?: Writing): string {
+  return traitBoundTextIn({ ...alone, writing }, traitBound);
 }
 
 function traitBoundTextIn(
@@ -314,14 +314,14 @@ function traitBoundTextIn(
   while (written > 0 && isOwnSelf(typeArguments[written - 1])) {
     written -= 1;
   }
-  printing.naming?.(trait);
+  printing.writing?.naming?.(trait);
   const inCondition: Printing = { ...printing, site: 'condition' };
   return parameterizedText(inCondition, traitNameOf(trait), typeArguments.slice(0, written));
 }
 
 /** The name `declaration` gives, `printing`'s naming told of it. */
 function namedText(printing: Printing, declaration: NamedDeclaration): string {
-  printing.naming?.(declaration);
+  printing.writing?.naming?.(declaration);
   return declaration.name.text;
 }
 
@@ -425,7 +425,7 @@ function keyedText(
     case 'FieldHeader':
       return within === undefined ? 'keyof(…)' : textIn(printing, within);
     case 'TypeBinder':
-      return `${boundName(declaration)}${primesOf(printing, declaration.name.text, identity)}`;
+      return binderName(printing, declaration, identity);
     case 'DefaultBody':
       return boundName(declaration.parameter);
     case 'NestedCondition':
