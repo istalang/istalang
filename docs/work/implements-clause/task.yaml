@@ -1,6 +1,6 @@
 phases:
   - id: p1
-    title: The codec walk over the value walk
+    title: One tethered predicate and §7.4's forms
     worktree: own
   - id: p2
     title: The implements clause

@@ -1,5 +1,5 @@
 ---
-description: final state of the implements-clause task (proposal 29) — the codec walk over the value walk, the clause's syntax and check, trait and shape expansion, todo/@BlocksRelease and the release gate, the missing-members query and fix; read before building or examining an implements-clause phase
+description: final state of the implements-clause task (proposal 29) — one tethered predicate, the clause's syntax and check, trait and shape expansion, todo/@BlocksRelease and the release gate, the missing-members query and fix; read before building or examining an implements-clause phase
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -14,19 +14,18 @@ What the toolchain looks like once proposal 29 lands. Language behaviour is the 
 file is the shape of the code that carries it. Paths are folders or entry modules, never private
 names, except where the research names today's code being replaced.
 
-## 1. The codec walk over the value walk (P1)
+## 1. One tethered predicate (P1)
 
-- **Today:** the value walk (`types/traits/derived/`, `value-walk.ts`) is one walk with two views:
-  held (sendability, inertness, relevance; reads `@Holds`) and handled (data kinds; written field
-  types and every extern type argument, ignoring `@Holds`, since a native may hand back a value its
-  handle only watches: `WeakRef<T>`'s `deref`, proposal 8 Rule 2). Those differences are deliberate
-  and stay. The codec walk (`rules/boundary/codec-parts.ts`, `json-forms.ts`) lists struct, enum,
-  tuple and anonymous fields a second time; four readers compose "tethered" each; `sendabilityAt`
-  answers a site-dependent question outside the cache.
-- **After:** the codec walk keeps its own listing, which is the JSON form (each field's annotations
-  and name), sharing the checker's `fieldsOf`/`variantsOf` with the value walk. One `tethered` predicate, called by every reader. `sendabilityAt` is
-  replaced by substituting a stand-in that holds nothing for a parameter meeting every bound, then
-  asking the cached path.
+- The value walk (`types/traits/derived/`, `value-walk.ts`) keeps its two views: held (sendability,
+  inertness, relevance; reads `@Holds`) and handled (data kinds; written field types and every
+  extern type argument, ignoring `@Holds`: `WeakRef<T>`'s `deref`, proposal 8 Rule 2).
+- The codec walk (`rules/boundary/codec-parts.ts`, `json-forms.ts`) keeps its own listing: it is the
+  JSON form, needing each field's name and annotations; it shares the checker's
+  `fieldsOf`/`variantsOf` with the value walk.
+- One `tethered` predicate, called by every reader, each adding its own rule on top.
+- `sendabilityAt` stays the clash trial's site-dependent answer: a bare parameter meeting every bound
+  holds nothing, while a projection (`T.Key`) is judged by its bounds, as the declared-trait judges
+  do.
 - Differences between readers are settled only where a spec sentence decides them, one behavioural
   commit each after the structural one; others go to the human.
 
