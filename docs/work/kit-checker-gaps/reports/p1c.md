@@ -56,3 +56,5 @@ Finding holds: a struct literal's shape giving way was coded at four sites with 
 - Checks: tsc clean; `test/conformance` + `src/compiler/checker`: 207 files, 13741 passed; cohesion clean but for the pre-existing `node.ts` contract entry.
 - Behaviour note (nefi nit 1): the typed sibling reading now keeps lower bounds that mention open variables and goes through `tentativeOf`/aggregate guides like the `all` reading; no test changed.
 - REVIEW (nefi, r13), recheck of b2666ace5: approve. Nits fixed after: banners rewrapped, `isStructLiteral` reads `hasShape` (shapes.ts).
+- REVIEW (nefi, r13), recheck of d01718b45: approve. "All three nits are fixed: hasShape lives in shapes.ts, the banners are rewrapped, and the behaviour note is recorded in the report."
+- QA (rifu, r14), recheck of b2666ace5 and d01718b45: approve.
