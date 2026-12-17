@@ -73,7 +73,7 @@
     ]
   },
   "16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver.ista": {
-    "frame": "at /pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver._main (/pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver:16:31)"
+    "frame": "at /pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver._main (/pkg/16-lifetimes-and-disposal/00-lifetimes-and-disposal/dropped-resolver:14:31)"
   },
   "17-programs-and-the-host/01-program-structure/context-key-slash.ista": {
     "frame": "at /pkg/17-programs-and-the-host/01-program-structure/context-key-slash.main (/pkg/17-programs-and-the-host/01-program-structure/context-key-slash:11:15)"
