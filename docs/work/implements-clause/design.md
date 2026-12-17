@@ -55,16 +55,14 @@ names, except where the research names today's code being replaced.
 
 - **Syntax.** Trait and shape heads gain an optional `extends` node: a condition limited to named
   traits (a trait) or named shapes (a shape).
-- **Expansion at construction.** Conditions have one constructor, `conditionOf(parts, rules)`
-  (`types/conditions/condition/`). A named trait or shape with an `extends` is expanded there into
-  `A & B & own`, transitively, through a `TypeRules` entry giving a declaration's parts, memoized per
-  declaration and substituted for its type arguments (`extends Convertible<String>`). Every reader
-  of a condition (implication, `any` normalization, object safety, witness search, `@OnUnmet`, P5's
-  query) sees the parts without knowing of `extends`, so implication needs no new edge. The written
-  name stays on the bound as display, for printing and hover. A cycle is reported once, at the
-  `extends` (5959), and expands to the parts before it. If construction-time expansion proves
-  impossible (resolution order), P4 stops and reports why before reading-side expansion is
-  considered.
+- **Expansion where a bound is resolved.** A named trait or shape with an `extends` is expanded
+  into `A & B & own`, transitively, where a written trait bound is resolved (`reading.ts`), since a
+  part's `Self` (and a default like `Comparable<T = Self>`) means the site's subject, which
+  `conditionOf` never sees. The parts are stored in the condition, so every reader (implication,
+  `any` normalization, object safety, witness search, `@OnUnmet`, P5's query) sees them without
+  knowing of `extends`, and implication needs no new edge. The written name stays on the bound as
+  display, for printing and hover. A cycle is reported once, at the `extends` (5959), and expands to
+  the parts before it.
 - **Docs.** `architecture.md`'s description of conditions says named traits and shapes are expanded
   at construction; `trait-implication.ts`'s banner no longer says traits declare no supertraits.
 - **Shape check.** A shape's expansion merges entries and `[_]`. An unmeetable combination is judged

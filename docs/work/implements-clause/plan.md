@@ -86,8 +86,7 @@ Acceptance:
 ## P4 · `extends` on traits and shapes
 
 Scope: proposal §4: the head grammar; a named trait or shape expanded into its parts at
-construction, in `conditionOf` (`types/conditions/condition/`), through a `TypeRules` entry memoized
-per declaration and substituted for its type arguments, the written name kept as the bound's display,
+the site where a written trait bound is resolved (design §3), substituted for its type arguments, the written name kept as the bound's display,
 so every reader (implication, `any` normalization, object safety, witness search, `@OnUnmet`) sees the
 parts unchanged; cycles, an extended shape's `[_]` over the extending
 shape's fields with unmeetable parts reported at the `extends`, formatter and editor names.
