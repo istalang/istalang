@@ -18,7 +18,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import { bodySite } from '../../contexts/use-site.ts';
+import { bodySite, silent } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole } from '../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
@@ -85,7 +85,7 @@ export function writtenElementType(
   }
   const { signature, inference, slots } = choice.application;
   const value = slots.get(2);
-  const site = bodySite(context, write.node);
+  const site = silent(bodySite(context, write.node));
   const settling = settlingAt(site, signature);
   const completion = completeInference(
     context.checker,

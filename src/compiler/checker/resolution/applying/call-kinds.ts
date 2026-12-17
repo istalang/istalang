@@ -23,7 +23,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { FunctionFrame } from '../../contexts/body/function-frames.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { originOf } from '../../contexts/synthesized.ts';
-import type { UseSite } from '../../contexts/use-site.ts';
+import { type UseSite, useSite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import { instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
@@ -48,6 +48,7 @@ import {
 import { type OpenKey, parameterType, type Type } from '../../types/type/index.ts';
 import { callMade } from '../choosing/calls-made.ts';
 import type { Application } from '../choosing/choice.ts';
+import { judgeSettledConditions } from '../conformance/settling/instantiated.ts';
 
 /**
  * The kind of the function `call` calls, as the call instantiates it: a requirement's through its
@@ -147,7 +148,7 @@ function isRequiredFunctionMark(
  * for a construct (an operator's function, `iterate`, `toString`).
  */
 export function judgedCall(
-  context: Pick<BodyContext, 'report' | 'checker' | 'locals'>,
+  context: Pick<BodyContext, 'report' | 'checker' | 'locals' | 'module'>,
   made: {
     readonly at: AnchoredSpan;
     readonly frame: FunctionFrame;
@@ -157,10 +158,16 @@ export function judgedCall(
 ): ResolvedCall {
   const call = callMade(made.application, made.instantiation);
   const { typeArguments } = made.instantiation;
-  // A type argument a local's uses still decide, as `holder()`'s mark: judged once they have.
-  context.locals.settledFor(typeArguments, (solved) =>
-    judgeCall(context, made, { ...made.instantiation, typeArguments: typeArguments.map(solved) }),
-  );
+  // A type argument a local's uses still decide, as `holder()`'s mark: judged once they have, by
+  // the call rule and, where they changed it, by its parameter's condition (§9.2).
+  context.locals.settledFor(typeArguments, (solved) => {
+    const settled = typeArguments.map(solved);
+    if (settled.some((type, index) => type !== typeArguments[index])) {
+      const site = useSite(context.checker, context.module, made.at);
+      judgeSettledConditions(site, made.application.signature, settled);
+    }
+    judgeCall(context, made, { ...made.instantiation, typeArguments: settled });
+  });
   return call;
 }
 

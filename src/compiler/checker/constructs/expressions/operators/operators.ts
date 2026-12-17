@@ -174,5 +174,5 @@ function operandsOf(context: BodyContext, node: Binary): readonly Operand[] {
  * joins the scope around it (wiring/body/scopes/scope-protocol.ts).
  */
 function operandType(context: BodyContext, operand: Expression, operation: Expression): Type {
-  return context.scopes.choosing(context.placeType(operand), operation);
+  return context.settled(operand, undefined, operation);
 }

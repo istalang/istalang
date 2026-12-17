@@ -35,9 +35,7 @@
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { chainStepOf } from '../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { isComparison } from '../../../../syntax/expressions/operators/comparisons.ts';
-import { binaryOperators } from '../../../../syntax/expressions/operators/index.ts';
-import type { Binary } from '../../../../syntax/expressions/operators/nodes.ts';
+import { binaryOperators, unaryOperators } from '../../../../syntax/expressions/operators/index.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
 import type { Type } from '../../../types/type/index.ts';
 
@@ -68,9 +66,9 @@ interface ScopeHolding {
 
 const opens = (): Standing => 'opens';
 
-/** Whether `node` calls a function for its operator, an arithmetic one (§10.2). */
-function callsOperator(node: Binary): boolean {
-  return binaryOperators[node.operator].meaning.kind === 'call' && !isComparison(node);
+/** How an operator of `meaning` stands: as the call it makes, or a boundary for any other (§10.2). */
+function operatorStanding(meaning: { readonly kind: string }): Standing {
+  return meaning.kind === 'call' ? 'opens' : 'boundary';
 }
 const boundary = (): Standing => 'boundary';
 
@@ -111,8 +109,8 @@ const standings: Handlers<ScopeHolding, CoreExpression, [Type | undefined], Stan
   BooleanLiteral: boundary,
   DurationLiteral: boundary,
   NoneLiteral: boundary,
-  Binary: (_scopes, node) => (callsOperator(node) ? 'opens' : 'boundary'),
-  Unary: (_scopes, node) => (node.operator === 'not' ? 'boundary' : 'opens'),
+  Binary: (_scopes, node) => operatorStanding(binaryOperators[node.operator].meaning),
+  Unary: (_scopes, node) => operatorStanding(unaryOperators[node.operator].meaning),
   Is: boundary,
   Upcast: boundary,
   TupleElement: opens,

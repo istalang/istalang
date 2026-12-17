@@ -179,8 +179,9 @@ function admittingOpen(admits: Admits | undefined): Admits | undefined {
 
 /**
  * What `node` can be a value of by its kind, a type a part of which a scope is still finding being
- * anything (`admittingOpen`), but a lambda's or a block's, which reads what such a type already
- * says itself (closures/lambdas.ts, closures/blocks.ts).
+ * anything (`admittingOpen`), but a lambda's or a block's, and an empty `[]`'s or `[:]`'s, which
+ * read what such a type already says themselves (closures/lambdas.ts, closures/blocks.ts,
+ * collections/empty-collections.ts).
  */
 function ownAdmits(context: BodyContext, node: Expression): Admits | undefined {
   switch (node.kind) {

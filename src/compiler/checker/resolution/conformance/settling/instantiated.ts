@@ -13,11 +13,13 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { Witness, Witnesses } from '../../../surface/calls/resolved-call.ts';
 import { type Completion, completeInference } from '../../../types/inference/complete.ts';
 import type { Settling } from '../../../types/inference/settling/settle.ts';
+import { substitutionFor } from '../../../types/parts/substitution.ts';
+import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import type { Application } from '../../choosing/choice.ts';
+import type { Application, Signature } from '../../choosing/choice.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { argumentWitnesses, parameterBounds } from '../parameter-bounds.ts';
-import type { ArgumentGoals } from '../witnesses/root-goals.ts';
+import { type ArgumentGoals, rootGoalsAt } from '../witnesses/root-goals.ts';
 
 /**
  * `application` instantiated: its type parameters settled by `settling`, then their bounds met
@@ -42,12 +44,7 @@ export function instantiated(
   return isFailure(witnesses) ? witnesses : { typeArguments, substitution, witnesses };
 }
 
-/**
- * The witnesses of every trait bound on `parameters`, given their arguments, asked of `goals`. An
- * argument a body's locals' uses still decide is judged again once they have (`UseSite.settledFor`),
- * so one no use bounds is judged as the calling code's kind settles it (§9.2):
- * `const timer = time.delay(1s)` in simple code is 5613, as `_ = time.delay(1s)` is.
- */
+/** The witnesses of every trait bound on `parameters`, given their arguments, asked of `goals`. */
 function witnessesOf(
   goals: ArgumentGoals,
   parameters: readonly TypeBinder[],
@@ -61,13 +58,28 @@ function witnessesOf(
     if (isFailure(met)) {
       return met;
     }
-    goals.site.settledFor?.([argument], (solved) => {
-      const settled = solved(argument);
-      if (settled !== argument) {
-        argumentWitnesses(settled, bounds, goals);
-      }
-    });
     witnesses.set(parameter, met);
   }
   return witnesses;
+}
+
+/**
+ * Judges the conditions on `signature`'s type parameters again at `typeArguments`, which a body's
+ * locals' uses settled after the call was instantiated holding them open (proposal 21, Rule 3): a
+ * mark no use bounds settles as the calling code's kind (§9.2), so `const timer =
+ * time.delay(1s)` in simple code is 5613, as `_ = time.delay(1s)` is. It reports what fails at
+ * `site` and keeps nothing: a type argument the locals held is no trait's, which chooses its
+ * witnesses now (`Settling.chosenNow`), so the instantiation's witnesses stand.
+ */
+export function judgeSettledConditions(
+  site: UseSite,
+  signature: Pick<Signature, 'typeParameters'>,
+  typeArguments: readonly Type[],
+): void {
+  const { typeParameters } = signature;
+  witnessesOf(rootGoalsAt(site), typeParameters, {
+    kind: 'complete',
+    typeArguments,
+    substitution: substitutionFor(typeParameters, typeArguments),
+  });
 }

@@ -127,13 +127,11 @@ export function meantFunctions(
   if (mentionsOpen(shape.result)) {
     return counted;
   }
-  const { checker } = context;
-  const arguments_ = argumentsOf(shape, false);
   return counted.filter((candidate) => {
-    const choice = chooseAsValue(checker, [candidate], arguments_, named);
+    const choice = chosenByCount(context, named, candidate, shape);
     const value =
       choice.kind === 'chosen' ? valueGiving(context, choice.application, shape) : undefined;
-    return value !== undefined && checker.fitOf(value.result, shape.result) !== undefined;
+    return value !== undefined && context.checker.fitOf(value.result, shape.result) !== undefined;
   });
 }
 
@@ -266,10 +264,22 @@ function takingCount(
   if (shape.pack !== undefined) {
     return candidates;
   }
-  const arguments_ = argumentsOf(shape, false);
   return candidates.filter(
-    (candidate) => chooseAsValue(context.checker, [candidate], arguments_, named).kind !== 'none',
+    (candidate) => chosenByCount(context, named, candidate, shape).kind !== 'none',
   );
+}
+
+/**
+ * `candidate` chosen by `shape`'s count of parameters alone, each taken as a call would take it,
+ * its types decided by the instantiation and its defaults left out (§6.4).
+ */
+function chosenByCount(
+  context: BodyContext,
+  named: NamedFunctions,
+  candidate: Candidate,
+  shape: FunctionType,
+): ReturnType<typeof chooseAsValue> {
+  return chooseAsValue(context.checker, [candidate], argumentsOf(shape, false), named);
 }
 
 /**
@@ -288,13 +298,10 @@ function loneFunction(
   if (named.written === undefined && candidates.length > 1) {
     return undefined;
   }
-  const counted =
-    shape === undefined || shape.pack !== undefined ? undefined : argumentsOf(shape, false);
+  const counting = shape !== undefined && shape.pack === undefined ? shape : undefined;
   const [only, ...others] = candidates.flatMap((candidate) => {
     const byCount =
-      counted === undefined
-        ? undefined
-        : chooseAsValue(context.checker, [candidate], counted, named);
+      counting === undefined ? undefined : chosenByCount(context, named, candidate, counting);
     const choice = byCount?.kind === 'chosen' ? byCount : ownChoice(context, candidate, named);
     return choice.kind === 'chosen' ? [choice.application] : [];
   });

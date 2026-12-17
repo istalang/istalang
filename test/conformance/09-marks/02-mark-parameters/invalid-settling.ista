@@ -178,3 +178,17 @@ fn keepsATimer():
   const timer = time.delay(1s)
   #~^ 5613 `time.delay(1s)`
   ()
+
+fn passesTheTimerOn<T>(x: T) -> T: x
+fn keepsATimerThroughACall():
+  const timer = passesTheTimerOn(time.delay(1s))
+  #~^ 5613 `time.delay(1s)`
+  ()
+
+# The same unused timer is the calling code's kind where that is ista or live.
+ista fn keepsATimerInIstaCode():
+  const timer = time.delay(1s)
+  ()
+live fn keepsATimerInLiveCode():
+  const timer = time.delay(1s)
+  ()

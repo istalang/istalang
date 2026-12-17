@@ -21,7 +21,6 @@ import {
 } from '../surface/calls/resolved-call.ts';
 import { type Substitution, substitutionFor } from '../types/parts/substitution.ts';
 import { type Type, typeParameterOf } from '../types/type/index.ts';
-import type { Locals } from './body/locals.ts';
 import type { CheckerContext, Instantiable } from './context.ts';
 import type { SoughtWitness } from './goals.ts';
 
@@ -70,13 +69,6 @@ export interface UseSite {
    * outside code.
    */
   readonly settled?: ((type: Type) => Type) | undefined;
-  /**
-   * Runs `work` with `types` as a body's locals' uses settle them: at once where none holds one,
-   * else once they have (`Locals.settledFor`); at once outside code.
-   */
-  readonly settledFor?:
-    | ((types: readonly Type[], work: (solved: (type: Type) => Type) => void) => void)
-    | undefined;
 }
 
 /**
@@ -88,7 +80,6 @@ interface BodyPlace {
   readonly module: ModuleId;
   readonly codeKind: Type;
   readonly scopes: { readonly settledNow: (type: Type, site: NodeOf<string>) => Type };
-  readonly locals: Pick<Locals, 'settledFor'>;
 }
 
 /**
@@ -101,9 +92,6 @@ export function bodySite(place: BodyPlace, node: NodeOf<string>, at = node.span)
     ...useSite(place.checker, place.module, at),
     codeKind: place.codeKind,
     settled: (type) => scopes.settledNow(type, node),
-    settledFor: (types, work) => {
-      place.locals.settledFor(types, work);
-    },
   };
 }
 
