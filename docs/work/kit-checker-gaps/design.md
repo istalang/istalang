@@ -185,10 +185,12 @@ the scope expectation (`SiblingsTelling`) and settling (P1c).
   `BoundStore.handTo` notes what `into` refuses rather than dropping it (S0).
 - **S4 · B260, B702 and the P1c lambda debt (root-cause first each).** An error in a callee's
   inferred result keeps its declared parameters in a lambda argument's expected type, and an
-  argument whose type carries the error reports no misfit (B260: only the 4000s). Parentheses are
-  transparent to postponement, one rule with the unparenthesized form (B702: `take(id(([])))`
-  checks as `take(id([]))` does, or reports 5300; never a recorded mistake left unreported, which
-  lowering throws on). A lambda placeholder's `Never` result doesn't leak into a settled type
+  argument whose type carries the error reports no misfit (B260: only the 4000s). B702: an empty
+  `[]` or `[:]` admits only a type its head can build (`emptyBuilds`: an array, a map, a declared
+  type with a default), and a call no candidate is chosen for, its arguments abandoned into the
+  error type, reports its choice; so `take(id(([])))` and `take(id([]))` both report 5100 (inference
+  has nothing to go on, §8.1; lead, 2026-12-18), never a recorded mistake left unreported, which
+  lowering throws on. A lambda placeholder's `Never` result doesn't leak into a settled type
   parameter (P1c's `debts.md` line: `lam(fn(x: Int): 1, fn x: "s")(1)`).
 - **S5 · B907, B200.** A lambda's mark is inferred from its body's calls first, as a declared
   function's is (§6.4, §9.2), then fitted to the expected mark: a callee whose kind is fixed marks

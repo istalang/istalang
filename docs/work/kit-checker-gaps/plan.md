@@ -178,7 +178,7 @@ diagnostics otherwise.
 
 Acceptance: design.md § Inference order S0–S6: `b106b`, `b191` (both orders), `b905`, `b907`,
 `b200`, `b260` check; a method call and its plain-call twin (B906) agree; B908's
-`h(xs[0] + 1, &xs, none)` gives 5310; `take(id(([])))` lowers (B702); `const timer =
+`h(xs[0] + 1, &xs, none)` gives 5310; `take(id(([])))` and `take(id([]))` both report 5100, never a mistake left unreported (B702, §8.1); `const timer =
 time.delay(1s)` in simple code is 5613 (B196); each debt its line names has a case.
 
 ## P2c · Agreeing values and literals
