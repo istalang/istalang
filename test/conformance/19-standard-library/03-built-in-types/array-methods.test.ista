@@ -1,7 +1,7 @@
 # How an array's methods compare and call (§19.3): `indexOf`, `lastIndexOf` and `includes` use the
 # built-in `==`; a method calls its function once per item, in order, a search stopping at its
 # answer; `sort`'s order puts the left item first when negative. `xs.at(i)` is the safe read
-# (§10.2), and an array has no `get`.
+# (§10.2); invalid-array-methods.ista shows there is no `get`.
 
 import assert, assertEq, Suite, Test, test from '/std/testing'
 

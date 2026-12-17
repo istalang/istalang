@@ -1,5 +1,5 @@
 # Arrays have no forEach, concat or splice, since for iterates, a spread concatenates and assigning
-# to a range splices (§19.3); join is for an Array<String>, flat for an Array<Array<T>>, sort()
+# to a range splices (§19.3), and no get, `at` being their safe read (§10.2); join is for an Array<String>, flat for an Array<Array<T>>, sort()
 # for a Comparable T, and sort and reverse work in place, so they need a mutable receiver.
 
 struct Point { x: Int }
@@ -14,6 +14,9 @@ fn joined(xs: Array<Int>, ys: Array<Int>) -> Array<Int>: xs.concat(ys)
 fn spliced(xs: Array<Int>):
   xs.splice(0, 1)
   #~^ 5214 `splice`
+
+fn safelyRead(xs: Array<Int>) -> Int?: xs.get(0)
+#~^ 5214 `get`
 
 fn numbersJoined(xs: Array<Int>) -> String: xs.join(", ")
 #~^ 5214 `join`
