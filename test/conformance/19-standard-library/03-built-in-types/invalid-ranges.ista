@@ -12,6 +12,7 @@ ista async fn _main():
   const wrong = [for x in 5: x]
   #~^ 5302 `5`
   let s = "abc"
+  #~^ 5009 `s`
   s[0..1] = "x"
   #~^ 5303 `s[0..1]`
   const slice = [1, 2][true]

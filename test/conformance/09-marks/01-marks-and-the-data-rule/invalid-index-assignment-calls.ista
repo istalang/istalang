@@ -1,8 +1,7 @@
-#@ known-bug: B650
 #@ spec: §10.2
 # An index assignment `x[k] = v` calls `op_setIndex` alone (§10.2), so the data rule judges that
 # call (§9.1): a live `op_setIndex` is refused in ista code, once, whatever `op_index` is, and an
-# unmarked one is not, whatever `op_index` is. Today the checker judges `op_index` there too.
+# unmarked one is not, whatever `op_index` is, or with none at all.
 
 struct BothLive { n: Int }
 live fn op_index(self: BothLive, at: Int) -> Int: at
@@ -10,8 +9,7 @@ live fn op_setIndex(self: &BothLive, at: Int, value: Int): ()
 ista fn assignsBothLive(g: BothLive):
   let h = g
   h[1] = 2
-  #~^ 5607 `h[1]` #~^ 5607 `h[1]`
-  #~?^^ 5607 `h[1]`
+  #~^ 5607 `h[1]`
 live fn liveAssignsBothLive(g: BothLive):
   let h = g
   h[1] = 2
@@ -30,4 +28,9 @@ fn op_setIndex(self: &GetLive, at: Int, value: Int): ()
 ista fn assignsGetLive(g: GetLive):
   let h = g
   h[1] = 2
-  #~^ 5607 `h[1]`
+
+struct SetOnly { n: Int }
+fn op_setIndex(self: &SetOnly, at: Int, value: Int): ()
+ista fn assignsSetOnly(g: SetOnly):
+  let h = g
+  h[1] = 2

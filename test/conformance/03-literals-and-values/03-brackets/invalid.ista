@@ -22,6 +22,7 @@ ista async fn _main():
   for x in 5: total += x
   #~^ 5302 `5`
   let s = "abc"
+  #~^ 5009 `s`
   s[0] = "x"
   #~^ 5303 `s[0]`
   const point: Point = ["x": 1]

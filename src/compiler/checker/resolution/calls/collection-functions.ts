@@ -21,7 +21,8 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole } from '../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { Type } from '../../types/type/index.ts';
-import { implicitCall } from '../applying/implicit.ts';
+import { errorType, neverType } from '../../types/type/primitives.ts';
+import { applyImplicitCall, type ImplicitRequest, implicitCall } from '../applying/implicit.ts';
 import { topLevelCandidates } from '../choosing/candidates.ts';
 
 /** An element written: by which construct and role, into what, and what to report when it can't. */
@@ -54,12 +55,35 @@ export function writeElement(context: BodyContext, write: ElementWrite): boolean
 
 /** Makes the `op_setIndex` call writing an element as it now stands; false after a report. */
 function madeElementWrite(context: BodyContext, write: ElementWrite): boolean {
+  const { node, role } = write;
+  const made = implicitCall(context, setIndexRequest(context, write));
+  return made !== undefined && runsAtOnce(context, context.implicit.of(node, role), node.span);
+}
+
+/**
+ * The type an element `x[k] = v` writes takes (§10.2): the value parameter of the `op_setIndex`
+ * its container and key choose, instantiated by them; the error type after a report. Nothing is
+ * recorded: the place's write makes the call once the value is known (`writeElement`).
+ */
+export function writtenElementType(
+  context: BodyContext,
+  write: Omit<ElementWrite, 'element'>,
+): Type {
+  // A value of no type yet fits any value parameter, and gives a type parameter nothing (§8.1).
+  const applied = applyImplicitCall(
+    context,
+    setIndexRequest(context, { ...write, element: neverType }),
+  );
+  return applied?.filled[2] ?? errorType;
+}
+
+/** The `op_setIndex(&container, key, element)` call `write` asks for. */
+function setIndexRequest(context: BodyContext, write: ElementWrite): ImplicitRequest {
   const { node, role, container, key, element } = write;
-  const name = operatorFunctions.setIndex;
-  const made = implicitCall(context, {
+  return {
     node,
     role,
-    candidates: topLevelCandidates(context.checker, context.module, name, [
+    candidates: topLevelCandidates(context.checker, context.module, operatorFunctions.setIndex, [
       container,
       key,
       element,
@@ -70,8 +94,7 @@ function madeElementWrite(context: BodyContext, write: ElementWrite): boolean {
       { type: element, passing: 'value' },
     ],
     failure: write.failure,
-  });
-  return made !== undefined && runsAtOnce(context, context.implicit.of(node, role), node.span);
+  };
 }
 
 /**

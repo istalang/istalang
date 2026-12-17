@@ -8,6 +8,7 @@ fn mapMember(m: Map<String, Int>) -> Int: m.limit
 
 fn stringElement():
   let s = "abc"
+  #~^ 5009 `s`
   s[0] = "x"
   #~^ 5303 `s[0]`
 
