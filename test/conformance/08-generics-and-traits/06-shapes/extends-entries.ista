@@ -1,0 +1,52 @@
+# A shape's `extends` (§8.6) beside the entries it adds to: the entries of one field met into one, an
+# extended `[_]` reaching the extending shape's own fields, type arguments naming the shape's own
+# parameters, and every level of extending shapes.
+
+import Encodable from '/std/json'
+
+shape Priced { price: Float, [_]: Encodable }
+shape Plain { price: Float }
+
+# An extended `[_]` asks the extending shape's own fields, and the struct meeting it every field.
+shape LineItem extends Priced { qty: Int }
+
+struct Item { price: Float, qty: Int }
+struct Callback { price: Float, qty: Int, done: fn() -> Int }
+
+fn itemized<T: LineItem>(item: T) -> Int: item.qty
+fn met() -> Int: itemized(Item { price: 1.0, qty: 2 })
+
+fn unmet() -> Int: itemized(Callback { price: 1.0, qty: 2, done: fn(): 1 })
+#~^ 5134 `itemized(Callback { price: 1.0, qty: 2, done: fn(): 1 })`
+
+struct Declared implements LineItem { price: Float, qty: Int, done: fn() -> Int }
+#~^ 5134 `LineItem`
+
+# Entries naming one field are met into one: no struct stores both.
+shape Pricier extends Plain { price: String }
+#~^ 5834 `Plain`
+
+shape Wider extends Plain { price: Float }
+fn widest<T: Wider>(item: T) -> Float: item.price
+
+# Type arguments name the shape's own parameters.
+shape Tagged<T> extends Plain { tag: T }
+shape Labelled<T> extends Tagged<T> { label: String }
+
+struct Labelled1 { price: Float, tag: Int, label: String }
+struct Tagless { price: Float, label: String }
+
+fn labelled<T: Labelled<Int>>(item: T) -> Int: item.tag
+fn labelledOne() -> Int: labelled(Labelled1 { price: 1.0, tag: 1, label: "a" })
+
+fn tagless() -> Int: labelled(Tagless { price: 1.0, label: "a" })
+#~^ 5134 `labelled(Tagless { price: 1.0, label: "a" })`
+
+# A shape's `Self`, in a part's entries, is the extending shape's own.
+shape Linked extends Plain { next: Self? }
+
+# A cycle through other shapes, an own entry beside it.
+shape First extends Second { a: Int }
+#~^ 5839 `First`
+shape Second extends First { b: Int }
+#~^ 5839 `Second`

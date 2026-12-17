@@ -1,0 +1,5 @@
+# `Mid` extends a trait this module imports and one it imports beside it; `main` imports neither.
+import Shown, Hidden, Priced from './base'
+trait Mid extends Shown & Hidden:
+  fn mid(self: Self) -> Int
+shape Costly extends Priced { qty: Int }
