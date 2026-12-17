@@ -7,10 +7,12 @@
  * is, so both are computed: the named one as the call its closure makes, closed where it is named,
  * as a field default's is. A requirement named on a type parameter of the instance computing it
  * closes to the witness the instance was given (`P.load` in a field default at `P` a `Home` is
- * `Home.load`); a plain witness of an async requirement closes to a dispatch on that known type,
- * whose one witness is computed converted to the requirement's type, as `const f: live async
- * fn(Int) -> Home = Home.load` is. One left open, on an `any` value, a union or another function's
- * type parameter, dispatches on a value only the runtime has, so it is refused.
+ * `Home.load`); one closing to a dispatch on a type the instance made known (a plain witness of an
+ * async requirement) is that type's one witness, computed converted to the requirement's type, as
+ * `const f: live async fn(Int) -> Home = Home.load` is: the dispatch's own rule, read where
+ * lowering reads it, so no second result shape of closing is needed. One left open, on an `any`
+ * value, a union or another function's type parameter, dispatches on a value only the runtime
+ * has, so it is refused.
  *
  * Struct and enum constructors share field defaults. A default runs in its declaration's module
  * with the constructor's type arguments and its earlier fields. One building a value that needs
@@ -201,9 +203,11 @@ class Computation {
   }
 
   /**
-   * The one function a dispatch closing left on a type the instance made known runs, as lowering
-   * runs it (`dispatchedWitnesses`): a plain witness of an async requirement, whose value the
-   * requirement's type converts; undefined for a dispatch on a value only the runtime has.
+   * The one function a dispatch left by closing runs, where the instance made the type it
+   * dispatches on known, as lowering's dispatch runs it (`dispatchedWitnesses`): a plain witness
+   * of an async requirement, or a meet meeting its trait through its variance. Its value converts
+   * to the requirement's type, as the dispatch converts its call; undefined for a dispatch on a
+   * value only the runtime has, a union's or an `any` value's.
    */
   #soleWitness(closed: ResolvedCall): FunctionCall | undefined {
     if (closed.kind !== 'requirement') {

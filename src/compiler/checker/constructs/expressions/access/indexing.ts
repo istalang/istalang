@@ -93,14 +93,13 @@ function checkWrittenElement(context: BodyContext, node: Index): Type {
     // it, which the value written bounds (proposal 21, Rule 3), the two agreeing for both types.
     return readElement(context, node, reached, undefined);
   }
-  return writtenElementType(context, {
-    node,
-    role: 'write',
-    container,
-    key,
-    failure: () =>
+  const written = writtenElementType(context, { node, role: 'write', container, key });
+  if (written === undefined) {
+    context.report(
       checkerDiagnostics.notIndexAssignable(node.span, typeText(container), typeText(key)),
-  });
+    );
+  }
+  return written ?? errorType;
 }
 
 /**

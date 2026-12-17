@@ -5,7 +5,8 @@ last_updated: 2026-12-17
 ---
 # B100, B101: a default reading one field of its own struct through `->` or a pattern
 
-Found by p1b (2026-12-17), on the base where B99 is fixed.
+Found by p1b (2026-12-17), on the base where B99 is fixed. Deferred out of p1b to wave 2 as one item
+by the lead (2026-12-17), who moves them in `items.md`.
 
 ## What p1b changed (B99)
 A parameter typed by its default (no written type) is typed alone: `Parameters.#defaulted`, one

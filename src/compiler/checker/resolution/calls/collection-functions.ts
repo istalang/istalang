@@ -14,6 +14,7 @@
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { operatorFunctions } from '../../../../foundation/language/well-known/implicit-calls.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
@@ -21,7 +22,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole } from '../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { Type } from '../../types/type/index.ts';
-import { errorType, neverType } from '../../types/type/primitives.ts';
+import { neverType } from '../../types/type/primitives.ts';
 import { applyImplicitCall, type ImplicitRequest, implicitCall } from '../applying/implicit.ts';
 import { topLevelCandidates } from '../choosing/candidates.ts';
 
@@ -62,20 +63,21 @@ function madeElementWrite(context: BodyContext, write: ElementWrite): boolean {
 
 /**
  * The type an element `x[k] = v` writes takes (§10.2): the value parameter of the `op_setIndex`
- * its container and key choose, instantiated by them; the error type after a report. Nothing is
- * recorded: the place's write makes the call once the value is known (`writeElement`).
+ * its container and key choose, instantiated by them; undefined where none takes them. It records
+ * and reports nothing: the place's write makes the call once the value is known, and reports
+ * there (`writeElement`).
  */
 export function writtenElementType(
   context: BodyContext,
-  write: Omit<ElementWrite, 'element'>,
-): Type {
+  write: Omit<ElementWrite, 'element' | 'failure'>,
+): Type | undefined {
   // A value of no type yet fits any value parameter, and gives a type parameter nothing (§8.1).
-  const applied = applyImplicitCall(
-    context,
-    setIndexRequest(context, { ...write, element: neverType }),
-  );
-  return applied?.filled[2] ?? errorType;
+  const request = setIndexRequest(context, { ...write, element: neverType, failure: unreported });
+  return applyImplicitCall(context, request, () => undefined)?.filled[2];
 }
+
+/** The failure of a probe that reports none. */
+const unreported = () => unreachable('A probe reports no failure.');
 
 /** The `op_setIndex(&container, key, element)` call `write` asks for. */
 function setIndexRequest(context: BodyContext, write: ElementWrite): ImplicitRequest {

@@ -7,13 +7,19 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { SignatureReader } from '../../resolution/choosing/choice.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { ConstantClosureOwner } from '../../surface/declared/constant-form.ts';
 import type { PartRules } from '../../types/fitting/conversion-parts.ts';
 
 /** What the walk reads: layouts, field defaults, the constant or annotation checked, and others. */
 export interface ComputationScope {
-  readonly checker: PartRules & CheckerContext;
+  readonly checker: PartRules &
+    SignatureReader &
+    Pick<
+      CheckerContext,
+      'fieldNamed' | 'defaultsOf' | 'moduleOf' | 'bindings' | 'constantNamed' | 'traitObjects'
+    >;
   readonly owner: ConstantClosureOwner;
   readonly module: ModuleId;
   readonly body: CheckedBody;

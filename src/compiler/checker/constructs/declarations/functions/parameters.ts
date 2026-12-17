@@ -25,6 +25,7 @@
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import {
   defaultValuesOf,
@@ -255,12 +256,12 @@ export class Parameters {
   #defaultedType(declaration: FunctionDeclaration, parameter: Parameter): Type {
     const { defaultValue } = parameter;
     if (defaultValue === undefined) {
-      return errorType;
+      return unreachable('Only a parameter with a default takes its type from it.');
     }
-    const taken = takenParametersOf(declaration).filter(
+    const written = declaration.parameters.filter(
       (node): node is Parameter => node.kind === 'Parameter',
     );
-    const before = taken.slice(0, taken.indexOf(parameter));
+    const before = written.slice(0, written.indexOf(parameter));
     return this.#unit.withDefaults(declaration, (body) => {
       for (const node of before) {
         body.declare(node, this.#typeAlone(declaration, node));

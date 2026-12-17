@@ -10,10 +10,10 @@
  * - An async function declares its real result, `Future<T>`; its body produces the `T` (§6.1).
  * - A parameter's default (§6.1) is checked as part of one body per function, in which each default
  *   sees the parameters before it (`DefaultValues`). A parameter with a default may omit its type,
- *   which is then the default's, typed alone (functions/parameters.ts). Every parameter after one with a default has one too, since a call
- *   gives its arguments in order, as it does a variant's fields; a struct's fields, read as
- *   parameters (syntax/declarations/field-defaults.ts), are named in a literal, so any of them may
- *   have one.
+ *   which is then the default's, typed alone (functions/parameters.ts). Every parameter after one
+ *   with a default has one too, since a call gives its arguments in order, as it does a variant's
+ *   fields; a struct's fields, read as parameters (syntax/declarations/field-defaults.ts), are
+ *   named in a literal, so any of them may have one.
  * - A rest parameter is the last, an `Array<T>` with no default (§6.1): a call it collects nothing
  *   into gives it an empty array.
  */
