@@ -24,7 +24,7 @@
 
 import { selfType } from '../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../foundation/structures/kind-table.ts';
-import type { AssociatingDeclaration } from '../../syntax/declarations/associated-types.ts';
+import type { NominalDeclaration } from '../../syntax/declarations/associated-types.ts';
 import {
   type TypeParameters,
   typeParametersOf,
@@ -196,7 +196,7 @@ function bindStruct(binder: LocalBinder, node: DeclaredStruct, scope: Scope): vo
  * The scope of a struct's or an enum's type parameters, its `implements` clause bound there as their
  * own conditions are, before its associated types, which neither sees (§8.2).
  */
-function nominalScope(binder: LocalBinder, node: AssociatingDeclaration, scope: Scope): Scope {
+function nominalScope(binder: LocalBinder, node: NominalDeclaration, scope: Scope): Scope {
   const inner = typeParameterScope(binder, node, scope);
   bindCondition(binder, node.implements, inner);
   bindAssociatedTypes(binder, node, inner);
@@ -208,11 +208,7 @@ function nominalScope(binder: LocalBinder, node: AssociatingDeclaration, scope: 
  * its fields, variants and other associated types name them bare (§5.2), then binds what each
  * names. In an enum, each differs from every variant's name.
  */
-function bindAssociatedTypes(
-  binder: LocalBinder,
-  node: AssociatingDeclaration,
-  scope: Scope,
-): void {
+function bindAssociatedTypes(binder: LocalBinder, node: NominalDeclaration, scope: Scope): void {
   const variants = new Set(
     node.kind === 'EnumDeclaration'
       ? node.variants.flatMap((variant) => (variant.kind === 'Variant' ? [variant.name.text] : []))

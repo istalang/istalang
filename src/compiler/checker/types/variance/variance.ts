@@ -28,6 +28,7 @@
 
 import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import { stronglyConnected } from '../../../../foundation/structures/graphs/strongly-connected.ts';
+import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
@@ -41,7 +42,7 @@ import { mentions } from '../parts/type-parts.ts';
 import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
 import { isHandleDeclaration } from '../type/handle-declarations.ts';
-import type { NominalDeclaration, Type, VariedDeclaration } from '../type/index.ts';
+import type { Type, VariedDeclaration } from '../type/index.ts';
 import {
   isTrait,
   type Trait,

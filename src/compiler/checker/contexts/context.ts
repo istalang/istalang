@@ -22,6 +22,7 @@ import type { VariantEntity, VariantsEntity } from '../../binder/entities/types.
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { PackageIdentity } from '../../program/program.ts';
 import type { StdLiterals } from '../../program/std-literals.ts';
+import type { NominalDeclaration } from '../../syntax/declarations/associated-types.ts';
 import type { GenericDeclaration, TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { DeclaringField } from '../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
@@ -54,13 +55,7 @@ import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
 import type { Substitution } from '../types/parts/substitution.ts';
 import type { Condition, ConditionStage, Shape } from '../types/type/conditions/conditions.ts';
-import type {
-  FieldMember,
-  NestedCondition,
-  NominalDeclaration,
-  TraitBound,
-  Type,
-} from '../types/type/index.ts';
+import type { FieldMember, NestedCondition, TraitBound, Type } from '../types/type/index.ts';
 import type { Trait } from '../types/type/traits/trait.ts';
 import type { TraitRecord } from '../types/type/traits/trait-record.ts';
 import type { TypeMatchQueries } from '../types/written/matches/type-match.ts';

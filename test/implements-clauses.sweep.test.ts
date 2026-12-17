@@ -11,7 +11,7 @@ import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { compileProgram, diagnoseModule } from '../src/compiler/compile.ts';
 import { programModule } from '../src/compiler/program/modules.ts';
 import { idOf } from '../src/compiler/program/program.test-kit.ts';
-import type { AssociatingDeclaration } from '../src/compiler/syntax/declarations/associated-types.ts';
+import { isNominalDeclaration } from '../src/compiler/syntax/declarations/associated-types.ts';
 import { spanIn } from '../src/compiler/syntax/tree/positions.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
 import { sampledByChapter } from './conformance/harness/sample.ts';
@@ -42,16 +42,6 @@ function clauseOffsets(text: string): readonly number[] {
       ? [spanIn(tree, item.name.span).end]
       : [text.indexOf('>', spanIn(tree, last.span).end) + 1];
   });
-}
-
-/** Whether `item` is a struct's or an enum's declaration, which a clause may follow. */
-function isNominalDeclaration(item: { readonly kind: string }): item is AssociatingDeclaration {
-  return (
-    item.kind === 'StructDeclaration' ||
-    item.kind === 'SharedStructDeclaration' ||
-    item.kind === 'ExternStructDeclaration' ||
-    item.kind === 'EnumDeclaration'
-  );
 }
 
 /** `text` with `written(clause)` after each head, and where each written clause stands. */

@@ -30,7 +30,7 @@
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
-import type { AssociatingDeclaration } from '../../../../syntax/declarations/associated-types.ts';
+import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import {
   type FieldsFunction,
@@ -255,7 +255,7 @@ export class ReductionRequirements {
 }
 
 /** The types a type's own associated types stand for, its parameters open (§5.2). */
-function associated(checker: CheckerContext, declaration: AssociatingDeclaration): readonly Type[] {
+function associated(checker: CheckerContext, declaration: NominalDeclaration): readonly Type[] {
   return declaration.associatedTypes.map((each) =>
     aliasInstance(each, checker.aliasedType(each), new Map(), checker.typeRules),
   );

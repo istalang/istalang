@@ -9,6 +9,10 @@
  * a binder's condition, a trait's own where `any` or a shape's entry reads it, which only the site
  * knows. Each part is spelled as the site would spell it written, so `T: Ordered & Comparable`
  * holds `Comparable` once.
+ *
+ * Invariant: no trait bound built in TypeScript names a trait that extends another, since such a
+ * bound skips this site and would hold no parts. The only one today is a `convertedTrait`'s, which
+ * extends nothing. Should one appear, move expansion behind one bound constructor instead.
  */
 
 import type { CheckerContext } from '../../../../contexts/context.ts';
