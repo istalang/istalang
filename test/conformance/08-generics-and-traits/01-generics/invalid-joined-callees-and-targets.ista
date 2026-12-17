@@ -31,3 +31,5 @@ fn missingIndexed() -> Int: id(missingFn())[0]
 #~^ 5103 `missingFn()`
 fn missingRead() -> Int: id(missingFn()).label
 #~^ 5103 `missingFn()`
+fn missingNested() -> Int: id(id(missingFn()))[0]
+#~^ 5103 `missingFn()`
