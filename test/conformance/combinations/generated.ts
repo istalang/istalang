@@ -89,10 +89,7 @@ export interface RunModule {
   readonly persisted: boolean;
 }
 
-/**
- * The most runs a combined module holds: a function awaiting much more than this many calls aborts
- * Node (B400), and the sweep's run modes cost what a program's awaits times its size does.
- */
+/** The most runs a combined module holds: the sweep's run modes cost its awaits times its size. */
 const combinedRuns = 50;
 
 /** The module running `run` alone. */

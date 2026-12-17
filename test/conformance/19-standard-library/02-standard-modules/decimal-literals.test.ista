@@ -1,0 +1,21 @@
+# `==` compares two values of one type, and a fresh literal beside a Decimal takes the Decimal's
+# type, as it does for `+` (§19.2 `decimal`, §4.2).
+
+import Decimal from '/std/decimal'
+import assert, Suite, Test, test from '/std/testing'
+
+fn isOne(d: Decimal) -> Bool: d == 1
+
+fn isHalf(d: Decimal) -> Bool: d == 0.5
+
+@Suite{"a fresh literal beside a Decimal is a Decimal"}
+fn suite() -> Array<Test>: [
+  test("an integer literal compares as a Decimal", fn(): {
+    assert(isOne(Decimal(1)))
+    assert(not isOne(Decimal(2)))
+  })
+  test("a fractional literal compares as a Decimal", fn(): {
+    assert(isHalf(Decimal(1) / 2))
+    assert(Decimal(1) + 1.5 == 2.5)
+  })
+]

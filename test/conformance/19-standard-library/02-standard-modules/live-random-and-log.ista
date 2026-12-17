@@ -1,0 +1,11 @@
+#@ outcome: [true,true,true]
+# Live code draws random values and logs (§19.2 `random`, `log`): no segment holds its draws, which
+# aren't replayed, and its records are written at once.
+import * as log from '/std/log'
+import * as random from '/std/random'
+
+live fn main() -> Array<Bool>:
+  const die = random.integer(1..=6)
+  const share = random.fraction()
+  log.info("drawn")
+  [die >= 1 and die <= 6, share >= 0.0 and share < 1.0, random.uuid().length() == 36]

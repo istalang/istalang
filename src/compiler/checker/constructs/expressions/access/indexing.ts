@@ -6,8 +6,9 @@
  * `op_index` can be indexed, and slicing is indexing with a `Range`. Writing an element is the rule
  * of places (resolution/calls/places.ts): `x[k] = v` calls `op_setIndex` alone, so its target is
  * typed as that call takes the value (`writtenWhole`, `checkWrittenElement`), with no `op_index`
- * needed or judged. The handler tells it from the tree: passing it down from the assignment
- * (`placeType`) was tried and rejected, since checking the element outside
+ * needed or judged. The handler tells it from the nodes holding the index, never the whole tree,
+ * so an edit elsewhere in its module leaves its body's check standing. Passing it down from the
+ * assignment (`placeType`) was tried and rejected, since checking the element outside
  * `BodyContext.expression` skips what that does around a node, and a local its uses still decide
  * (`let m = [:]`) broke. An index can be a link of an optional chain
  * (constructs/expressions/access/optionals.ts), as in `a?.items[0]`.
@@ -44,7 +45,7 @@ import { stoppedOperation } from '../stopped-operations.ts';
 import { insideOptional } from './inside-optional.ts';
 
 export function checkIndex(context: BodyContext, node: Index, expected: Type | undefined): Type {
-  if (writtenWhole(context.checker.inputs.treeOf(context.module), node)) {
+  if (writtenWhole(context.checker.inputs.holdersOf(context.module, node), node)) {
     return checkWrittenElement(context, node);
   }
   const reached = reachedBy(context, node, operatorFunctions.index);

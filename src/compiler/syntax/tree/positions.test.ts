@@ -9,8 +9,8 @@ import { type AnchoredSpan, diagnosticIn, type Segment } from './positions.ts';
 
 describe('diagnosticIn', () => {
   it("places its span in its tree, and each related location in its own module's", () => {
-    const own: Segment = { kind: 'body' };
-    const other: Segment = { kind: 'body' };
+    const own: Segment = { kind: 'body', spelling: 'own' };
+    const other: Segment = { kind: 'body', spelling: 'other' };
     const trees = { a: { bases: new Map([[own, 100]]) }, b: { bases: new Map([[other, 7]]) } };
     const diagnostic: Diagnostic<AnchoredSpan, 'a' | 'b'> = {
       code: 5720,

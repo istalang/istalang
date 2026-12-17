@@ -5,14 +5,18 @@
  * A call's argument is a value, a spread, or `name: value` naming its parameter (§6.1); only a
  * name directly followed by `:` names one, since nothing else in an argument list starts so.
  *
- * `name<…>` is ambiguous with a comparison. It is read as type arguments, a `TypeApplication`, only
- * when the bracket contents parse as types whose names are all cased as types' (§4.1), as no
- * variable's is, and what follows can't go on with a comparison (`endsTypeArguments`, §8.1): so
- * `f(a < b, c > d)` and `f(a < B, C > d)` compare, `xs.map(Result.Ok<Int, String>)` passes a
- * value, and `f<T>(x)` calls it. Literal types are types, so `a < 1 > (b)` is a call; a comparison
- * that looks like type arguments needs parentheses, `(a < B) > c`. Only the type arguments are
- * parsed speculatively. The call or literal after them is parsed for real, so errors inside the
- * arguments are reported rather than turning the whole thing back into a comparison.
+ * `name<…>` is ambiguous with a comparison, in an expression and in a pattern alike, and both read
+ * it by one rule (`parseNameTypeArguments`, reached from patterns through the parser). It is read as
+ * type arguments only when the bracket contents parse as types whose names are all cased as types'
+ * (§4.1), as no variable's is, and what follows can't go on with a comparison (`endsTypeArguments`,
+ * §8.1): so `f(a < b, c > d)` and `f(a < B, C > d)` compare, `xs.map(Result.Ok<Int, String>)`
+ * passes a value, `f<T>(x)` calls it, and `x is P < y` compares. Literal types are types, so
+ * `a < 1 > (b)` is a call; a comparison that looks like type arguments needs parentheses,
+ * `(a < B) > c`. Only the type arguments are parsed speculatively, failing on any error but a name
+ * cut short (`speculateCutShort`): `echo<String.>("hi")`, while it is typed, keeps the reading and
+ * reports itself, judged by what is written of it, while `a<[B]>(d)`, no type, compares. The call
+ * or literal after them is parsed for real, so errors there are reported rather than turning the
+ * whole thing back into a comparison.
  *
  * Type arguments attach only to a name or a qualified name (§3.1), and so does a struct literal's
  * `{` after them, where the name is cased as a type's. Nothing else can stand before them, so the
@@ -34,7 +38,7 @@ import type { Call, CallArgument } from '../../../syntax/expressions/calls/index
 import { spreadOpener } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
+import { type Identifier, isWrittenName } from '../../../syntax/tree/node.ts';
 import { fieldChildrenOf } from '../../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
@@ -57,14 +61,18 @@ export function parseTypeApplication(
   left: Expression,
   canFollowRegex: (parser: Parser) => boolean,
 ): Expression | undefined {
-  return appliedName(parser, left, () =>
-    parser.speculate(() => {
-      const parsed = parser.typeArguments();
-      return namesTypesOnly(parsed) && endsTypeArguments(parser, canFollowRegex)
-        ? parsed
-        : undefined;
-    }),
-  );
+  return appliedName(parser, left, () => parseNameTypeArguments(parser, canFollowRegex));
+}
+
+/** `<…>` after a name, at the `<`, by the banner's rule; undefined when the `<` compares. */
+export function parseNameTypeArguments(
+  parser: Parser,
+  canFollowRegex: (parser: Parser) => boolean,
+): readonly TypeNode[] | undefined {
+  return parser.speculateCutShort(() => {
+    const parsed = parser.typeArguments();
+    return namesTypesOnly(parsed) && endsTypeArguments(parser, canFollowRegex) ? parsed : undefined;
+  });
 }
 
 /**
@@ -127,16 +135,20 @@ function namesTypesOnly(types: readonly SyntaxNode[]): boolean {
 
 /**
  * The names `node` itself writes a type by: a named type's, past a namespace qualifying it
- * (`time.Duration`), and an associated type's (`T.Data`).
+ * (`time.Duration`), and an associated type's (`T.Data`). A name cut short is judged by what is
+ * written of it: `String.` by `String`, `time.` by `time`.
  */
 function typeNamesOf(node: SyntaxNode): readonly Identifier[] {
   switch (node.kind) {
     case 'NamedType': {
-      const [first, ...qualified] = node.path;
+      const [first, ...qualified] = node.path.filter(isWrittenName);
+      if (first === undefined) {
+        return [];
+      }
       return qualified.length > 0 ? qualified : [first];
     }
     case 'MemberType':
-      return [node.name];
+      return isWrittenName(node.name) ? [node.name] : typeNamesOf(node.owner);
     default:
       return [];
   }
@@ -144,12 +156,14 @@ function typeNamesOf(node: SyntaxNode): readonly Identifier[] {
 
 /**
  * Whether what follows type arguments just parsed ends them, rather than going on with a
- * comparison: a `(` or `{` on their line, their call or struct literal, or a trailing `fn`; the next item of a list
- * broken over lines (§2.1); or a token no expression starts with, `)`, `,` or the line's end among
- * them, but not what is left of a `>>` or `>=` whose `>` closed them.
+ * comparison: a clause of what holds them (a case's `if`), a `(` or `{` on their line, their call
+ * or struct literal, or a trailing `fn`; the next item of a list broken over lines (§2.1); or a
+ * token no expression starts with, `)`, `,` or the line's end among them, but not what is left of a
+ * `>>` or `>=` whose `>` closed them.
  */
 function endsTypeArguments(parser: Parser, canFollowRegex: (parser: Parser) => boolean): boolean {
   if (
+    parser.cursor.atFollowingClause ||
     atPostfix(parser, '(') ||
     atPostfix(parser, '{') ||
     startsDeclaredTrailing(parser) ||

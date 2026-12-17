@@ -1,4 +1,4 @@
-#@ outcome: "25 7 | 3 4 | first 5 | 2 | 9 | 2 1"
+#@ outcome: "25 7 | 3 4 | first 5 | 2 | 9 | 2 1 | 3"
 # A nominal struct's value fits where its equal anonymous struct is expected, copied as the
 # anonymous struct (§5.2): its fields, with its type arguments substituted, are the anonymous
 # struct, in any order, at run time and at compile time alike. Taking an argument as it is beats
@@ -29,9 +29,11 @@ fn unwrap(b: { value: Int }) -> Int: b.value
 
 fn maybe(p: Point?) -> Int: p?.x ?? 0
 
+fn returned(p: Pixel) -> { y: Int, x: Int }: p
+
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main():
   const pixel = Pixel{x: 3, y: 4}
   const point: Point = pixel
   const pair = twice(pixel)
-  "" + norm(pixel) + " " + sum(pixel) + " | " + point.x + " " + point.y + " | " + pick(pixel) + " " + (pair.0 + pair.1 - 2) + " | " + unwrap(Boxed{value: 2}) + " | " + (maybe(pixel) + 6) + " | " + corner.x + " " + corner.y
+  "" + norm(pixel) + " " + sum(pixel) + " | " + point.x + " " + point.y + " | " + pick(pixel) + " " + (pair.0 + pair.1 - 2) + " | " + unwrap(Boxed{value: 2}) + " | " + (maybe(pixel) + 6) + " | " + corner.x + " " + corner.y + " | " + returned(pixel).x

@@ -14,7 +14,7 @@ import type { AnchoredSpan, Segment } from './positions.ts';
 import { childrenOf, extentIn, nodesUnder } from './traversal.ts';
 
 /** The segment of the nodes and spans a test makes by hand, which starts its text. */
-const handMade: Segment = { kind: 'module' };
+const handMade: Segment = { kind: 'module', spelling: 'hand-made' };
 
 /** A span a test makes by hand, from `from` to `to` of its text. */
 export function handMadeSpan(from: number, to = from): AnchoredSpan {

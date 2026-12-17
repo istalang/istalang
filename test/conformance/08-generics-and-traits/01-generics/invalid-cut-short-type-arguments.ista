@@ -1,0 +1,32 @@
+# A name cut short inside type arguments, as code being typed leaves it, keeps their reading: the
+# name alone is reported, never a comparison around it (§8.1 Parsing).
+
+fn echo<T>(v: T) -> T: v
+
+struct Box<T> { v: T }
+
+enum Opt<T> { Some(value: T), Nothing }
+
+# a call's type arguments
+fn case1():
+  _ = echo<String.>("hi")
+  #~^ 2001 `>`
+
+# a struct literal's type arguments
+fn case2():
+  _ = Box<String.>{v: "hi"}
+  #~^ 2001 `>`
+
+# a pattern's type arguments
+fn case3(o: Opt<Int> | Opt<String>) -> Int:
+  match o:
+    case Some<Int.>(n): n
+    #~^ 2001 `>`
+    case _: 0
+
+# a guard after a pattern's type arguments ends them, as anything a comparison can't go on with does
+fn case4(o: Opt<Int> | Opt<String>, c: Bool) -> Int:
+  match o:
+    case Some<Int>(n) if c: n
+    case Nothing<Int> if c: 1
+    case _: 0

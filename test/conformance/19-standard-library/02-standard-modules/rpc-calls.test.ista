@@ -1,0 +1,53 @@
+# How an rpc call goes (§19.2 `rpc`, §12): a handler runs in its server's instance, so its panic is
+# that instance's, the caller's too when they are one; a call a server took runs to its end after
+# its caller lets go of it, its reply dropped; and a call made while no server exists waits for one.
+
+import * as rpc from '/std/rpc'
+import * as runtime from '/std/runtime'
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+ista async fn broken(n: Int) -> Int: panic("boom " + n)
+
+ista async fn double(n: Int) -> Int: n * 2
+
+ista async fn callsItsOwnServer() -> Result<Int>:
+  const method = rpc.create<Int, Int>()
+  const serving = method.onMessage(broken)    # serves while held
+  await method.call(1)
+
+# The calls the server ran to their end, with call 1 let go of by its caller once taken.
+ista async fn ranAfterLettingGo() -> (Array<Int>, Result<Int>):
+  const ran = new Shared<Array<Int>>{value: []}
+  const gate = Slot.create<Unit>()
+  const method = rpc.create<Int, Int>()
+  const serving = method.onMessage(async fn n: {
+    if n == 1: await gate.read()
+    ran->value.push(n)
+    n
+  })
+  const first = method.call(1)
+  await runtime.commit()
+  drop first
+  await gate.put(())
+  const second = await method.call(2)
+  (clone(ran->value), second)
+
+ista async fn servedOnceAServerCame() -> Result<Int>:
+  const method = rpc.create<Int, Int>()
+  const waiting = method.call(4)
+  await runtime.commit()
+  const serving = method.onMessage(double)
+  await waiting
+
+@Suite{"how an rpc call goes"}
+ista fn suite() -> Array<Test>: [
+  test("a handler's panic is its instance's panic", async fn(): {
+    assertEq(await expectPanic(callsItsOwnServer), "boom 1")
+  })
+  test("a call taken runs to its end after its caller lets go", async fn(): {
+    assertEq(await ranAfterLettingGo(), ([1, 2], Ok(2)))
+  })
+  test("a call made while no server exists waits for one", async fn(): {
+    assertEq(await servedOnceAServerCame(), Ok(8))
+  })
+]

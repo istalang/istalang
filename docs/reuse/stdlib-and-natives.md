@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-15
+last_updated: 2026-12-17
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -15,7 +15,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - move an operation on a primitive → declare it beside the primitive in its home (§4.1), key its native or inline operation by that module, and keep public prelude names visible through a named re-export (§13.1).
 
 - register a std module → `stdModule` (`src/stdlib/std-module.ts`); build a module's extern keys, a std module's or the prelude's anywhere a key is spelled → `nativeKeysOf`, `NativeKeys`, and a well-known type's or a future's key → `knownTypeKey`, `futureKey` (`src/definition/keys/native-keys.ts`)
-- load std modules in the compiler, with sources laid over the shipped ones in tests → `stdlibLoader`, `stdRoles`, `StdSources`; a std module's shipped text by its `std:` id → `stdSourceOf`; the names an import may give a std module by → `importableStdModules` (`src/stdlib/stdlib-loader.ts`)
+- load std modules in the compiler, with sources laid over the shipped ones in tests → `stdlibLoader`, `stdRoles`, `StdSources`; one std module by name, from given sources or shipped → `stdModuleOf`; the std module whose source in the toolchain's checkout a file is → `stdModuleSourcedAt` (`src/project/toolchain-files.ts`); a std module's shipped text by its `std:` id → `stdSourceOf`; the names an import may give a std module by → `importableStdModules` (`src/stdlib/stdlib-loader.ts`)
 - list every std module's source by name, or name a std module → `stdModuleSources`, `StdModuleName` (`src/stdlib/std-sources.ts`)
 - get the combined std natives table or the list of std module records → `stdNatives` (`src/stdlib/natives.ts`), `stdModules` (`src/stdlib/std-modules.ts`)
 - type a native function/table by the capabilities it uses, or throw a language panic → `Native`, `Natives`, `NativeContext` (`src/runtime/natives/index.ts`), `Panic` (`src/runtime/natives/panic.ts`)

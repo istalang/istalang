@@ -87,6 +87,9 @@
   "19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt.ista": {
     "frame": "at /pkg/19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt.main (/pkg/19-standard-library/02-standard-modules/futures-live-panic-retry-of-no-attempt:5:33)"
   },
+  "19-standard-library/02-standard-modules/live-random-and-log.ista": {
+    "logs": ["info drawn {}"]
+  },
   "19-standard-library/03-built-in-types/panic-index.ista": {
     "frame": "at /pkg/19-standard-library/03-built-in-types/panic-index._main (/pkg/19-standard-library/03-built-in-types/panic-index:11:3)"
   },

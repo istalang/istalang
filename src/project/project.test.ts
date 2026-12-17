@@ -9,15 +9,18 @@ import { globSync, mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { compileProgram } from '../compiler/compile.ts';
+import { checkerDiagnostics } from '../compiler/checker/diagnostics/index.ts';
+import { compileProgram, diagnose } from '../compiler/compile.ts';
 import { programDiagnostics } from '../compiler/program/diagnostics.ts';
 import { type ModuleId, projectModuleId, stdModuleId } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
 import { encodeDefinition } from '../definition/definition.ts';
+import { stdModuleSources } from '../stdlib/std-sources.ts';
 import { tempProject } from './project.test-kit.ts';
 import { loadProject } from './project.ts';
 import { overlaidFiles } from './project-files.ts';
 import { findProjectSources } from './sources.ts';
+import { toolchainFile } from './toolchain-files.ts';
 
 describe('loadProject', () => {
   it('loads a std path from the std and a project path from the project, though they share a name', () => {
@@ -98,6 +101,31 @@ describe('loadProject', () => {
       ['/std/_attempts', true],
       ['/std/inbox', true],
     ]);
+  });
+
+  describe("a named source of the toolchain's std module", () => {
+    const time = 'src/stdlib/time/time.ista';
+
+    it('is that std module, no file of the project, and checks clean', () => {
+      const { program, named } = loadProject(toolchainFile(''), [time]);
+      expect(named).toEqual([stdModuleId('time')]);
+      expect([...program.modules.keys()].filter((id) => !program.modules.get(id)?.isStd)).toEqual(
+        [],
+      );
+      expect([...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics)).toEqual([]);
+    });
+
+    it('is read from the disk, and checked whole though nothing uses it', () => {
+      const file = toolchainFile(time);
+      const files = overlaidFiles(
+        new Map([[file, `${stdModuleSources.time}\nfn unused() -> Int: nope()\n`]]),
+      );
+      const { program } = loadProject(toolchainFile(''), [time], { files });
+      const reported = diagnose(program).get(stdModuleId('time'));
+      expect(reported?.diagnostics.map(({ code }) => code)).toEqual([
+        checkerDiagnostics.noFunctionNamed.code,
+      ]);
+    });
   });
 
   it('lists the given paths that load no module, as given, with why, and loads the rest', () => {

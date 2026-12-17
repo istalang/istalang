@@ -7,20 +7,24 @@
  * all agree on where sources are and on which loaders apply: the project's files and the std
  * modules, with the prelude (§13.1), and the checks of the manifest and lockfile beside the
  * compiler's. The roots an app names are read with the same file loader its imports use, so "no
- * such file" has one meaning.
+ * such file" has one meaning; a root that is the source of one of the toolchain's std modules
+ * (toolchain-files.ts) is that std module, its text taken from the disk in place of the shipped one,
+ * so a std developer checks and runs what they edited, and the program never holds it twice.
  */
 
 import { join, resolve } from 'node:path';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import { buildProgram, type LocatedModule, type Program } from '../compiler/program/program.ts';
 import { lockCheck, manifestCheck } from '../packages/schema/manifest-check.ts';
-import { type StdSources, stdEnvironment } from '../stdlib/stdlib-loader.ts';
+import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
+import { type StdSources, stdEnvironment, stdModuleOf } from '../stdlib/stdlib-loader.ts';
 import { fileLoader, fileModuleOf, locateFile, type NoModule } from './file-loader.ts';
 import { manifestFileName, packageRootOf, rootLock, rootManifest } from './package-root.ts';
 import { packageLayoutOf } from './packages/layout-reading.ts';
 import { lockfileAt } from './packages/manifests.ts';
 import type { PackageLayout } from './packages/package-layout.ts';
 import { diskFiles, type ProjectFiles } from './project-files.ts';
+import { stdModuleSourcedAt } from './toolchain-files.ts';
 import { toolchainVersion } from './toolchain-version.ts';
 
 /** A path an app named that loads no module, as given, and why. */
@@ -72,9 +76,15 @@ export function loadProject(
   const packages = given ?? packageLayoutOf(packageRoot, files);
   const place = { root: packageRoot, cwd: resolve(cwd), packages };
   const loader = fileLoader(place, files);
-  const roots = paths.map((path) => ({
+  const named = paths.map((path) => {
+    const file = resolve(cwd, path);
+    return { path, file, stdName: files.isFile(file) ? stdModuleSourcedAt(file) : undefined };
+  });
+  const stdSources = { ...(std ?? stdModuleSources), ...stdSourcesAmong(named, files) };
+  const roots = named.map(({ path, file, stdName }) => ({
     path,
-    found: fileModuleOf(resolve(cwd, path), place, files),
+    found:
+      stdName === undefined ? fileModuleOf(file, place, files) : stdModuleOf(stdName, stdSources),
   }));
   const manifest = locateFile(join(packageRoot, manifestFileName), place, files);
   const lockfile = lockfileAt(packageRoot, files);
@@ -86,7 +96,7 @@ export function loadProject(
         ...(lockfile === undefined ? [] : [lockfile]),
         ...buffers,
       ],
-      ...stdEnvironment([loader], std),
+      ...stdEnvironment([loader], stdSources),
       constantChecks: [
         manifestCheck(
           rootManifest,
@@ -104,8 +114,26 @@ export function loadProject(
   const unloadable = roots.flatMap(({ path, found }) =>
     typeof found === 'string' ? [{ path, reason: found }] : [],
   );
-  const named = [
-    ...new Set(roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found.id]))),
-  ];
-  return { program, named, unloadable };
+  return {
+    program,
+    named: [
+      ...new Set(roots.flatMap(({ found }) => (typeof found === 'string' ? [] : [found.id]))),
+    ],
+    unloadable,
+  };
+}
+
+/**
+ * The texts of the std sources among the `named` files, by their modules' names: each that exists,
+ * as a missing one is reported as any file is.
+ */
+function stdSourcesAmong(
+  named: readonly { readonly file: string; readonly stdName: StdModuleName | undefined }[],
+  files: ProjectFiles,
+): StdSources {
+  return Object.fromEntries(
+    named.flatMap(({ file, stdName }) =>
+      stdName === undefined ? [] : [[stdName, files.read(file)]],
+    ),
+  );
 }

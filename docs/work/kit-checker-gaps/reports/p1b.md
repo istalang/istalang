@@ -48,3 +48,9 @@ RISK:         B650 changes how every `x[k] = v` target is typed (now `op_setInde
               quick suite passed except environment-only failures (`covertable` missing from main's
               node_modules: combinations/*, recorded.test.ts; FormBuilder generate.test.ts fails on the base
               too). `noteMeantChange` removes 5009 after any reported place mistake.
+
+REOPEN 1 (revisions.slow "checks only the body edited in std time/time.test.ista", x2, red since ee05e0330):
+              root cause: B650's `checkIndex` decided `writtenWhole` from `inputs.treeOf(module)`, an input
+              no edit keeps equal, so every body holding an index (`arithmetic()`) failed takeover. It now
+              reads `inputs.holdersOf(module, node)`; `writtenWhole(holders, place)`. Fixed in 8fd511187;
+              revisions.slow.test.ts 26/26, conformance 07/10 + checker expressions 248 pass, tsc/biome clean.

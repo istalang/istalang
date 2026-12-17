@@ -62,8 +62,9 @@ const diagnosedModules = new WeakMap<Program, Map<ModuleId, ModuleDiagnostics>>(
 
 /**
  * Every module's diagnostics from every phase, in load order. A module the toolchain ships is
- * checked once, by its own tests (stdlib/std-modules.test.ts), rather than by every compile: what
- * a program uses of it is still checked, lazily, when lowering reads it.
+ * checked whole once, by its own tests (stdlib/std-modules.test.ts), rather than by every compile:
+ * a compile reports in it what checking the program's own modules reached, the bodies they use,
+ * unless the program names it as a root, as `ista check` on a std source does (project/).
  */
 export function diagnose(program: Program): ReadonlyMap<ModuleId, ModuleDiagnostics> {
   return memo(
@@ -96,7 +97,7 @@ function refusedInRelease(diagnostic: Diagnostic<Span, ModuleId>): Diagnostic<Sp
 export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostics {
   const modules = memo(diagnosedModules, program, () => new Map<ModuleId, ModuleDiagnostics>());
   return memo(modules, id, () => {
-    const { tree, diagnostics, isStd } = programModule(program, id);
+    const { tree, diagnostics } = programModule(program, id);
     return {
       source: tree.source,
       diagnostics: [
@@ -104,13 +105,31 @@ export function diagnoseModule(program: Program, id: ModuleId): ModuleDiagnostic
         ...literalDiagnostics(tree, program.stdLiterals),
         ...diagnostics,
         ...bindProgram(program).diagnosticsOf(id),
-        ...(isStd ? [] : checkProgram(program).diagnosticsOf(id)),
+        ...checkedDiagnosticsOf(program, id),
         ...program.constantChecks.flatMap((check) =>
           check.module === id ? check.check(constantReadingOf(program, id, check.constant)) : [],
         ),
       ].sort(compareDiagnostics),
     };
   });
+}
+
+/**
+ * The checker's diagnostics of module `id`: all of them for one checked whole, else what checking
+ * the modules checked whole reached in it.
+ */
+function checkedDiagnosticsOf(program: Program, id: ModuleId) {
+  const checker = checkProgram(program);
+  if (checkedWhole(program, id)) {
+    return checker.diagnosticsOf(id);
+  }
+  const whole = [...program.modules.keys()].filter((module) => checkedWhole(program, module));
+  return checker.diagnosticsReachedIn(id, whole);
+}
+
+/** Whether a compile checks module `id` whole: any but a std module the program names no root (`diagnose`). */
+function checkedWhole(program: Program, id: ModuleId): boolean {
+  return !programModule(program, id).isStd || program.roots.includes(id);
 }
 
 /**
