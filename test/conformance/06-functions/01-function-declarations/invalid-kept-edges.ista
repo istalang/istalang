@@ -10,39 +10,39 @@ fn name(self: Tag) -> String: "tag"
 struct Thunked { f: fn() -> Int }
 fn name(self: Thunked) -> String: "t"
 
-# any without closure-holding functions: no function param, no 5182
+# An `any` value is no function: returning it keeps no word, and an `esc` on it is unneeded.
 fn idAny(x: any(Named)) -> any(Named): x
 fn idAnyEsc(esc x: any(Named)) -> any(Named): x
 #~^ 5183 `esc x: any(Named)`
 fn mkAny() -> any(Named): Tag
 fn arrOfAny(x: any(Named)) -> Array<any(Named)>: [x]
 
-# function param, result any, doesn't hold it
+# A function value only called during the call, beside an `any` result, keeps no word.
 fn callsOnly(f: fn() -> Int) -> any(Named): Tag
 fn callsThenTag(f: fn() -> Int) -> any(Named):
   const n = f()
   Tag
 
-# forwarded through generic wrapping of any
+# A function value forwarded through a generic callee into an `any` result escapes.
 fn within<T>(children: fn() -> T) -> T:
   children()
 fn viaAny(f: fn() -> Int) -> any(Named): within { Thunked{f: f} }
 #~^ 5182 `f: fn() -> Int`
 
-# esc-taking function param: kept inside a closure capturing
+# What a function value's `esc` parameter is handed is kept; a clone handed keeps nothing.
 fn each<A>(f: fn(esc A) -> Unit, items: Array<A>): for x in items: f(clone(x))
 fn viaMethod<T: Named>(f: fn(esc T) -> Unit, t: T): f(t)
 #~^ 5180 `t: T`
 fn viaMethodEsc<T: Named>(f: fn(esc T) -> Unit, esc t: T): f(t)
 
-# non-esc function parameter: no keeping
+# A function value's plain parameter keeps nothing.
 fn viaPlain<A>(f: fn(A) -> Unit, a: A): f(a)
 
-# async function typed param taking esc
+# An async function value's `esc` parameter keeps what it is handed.
 ista async fn viaAsync<A>(f: ista async fn(esc A) -> Unit, a: A): f(a)
 #~^ 5180 `a: A`
 
-# mut and esc
+# A part of a value handed to an `esc` parameter keeps the value.
 fn viaEscOnPart<A>(f: fn(esc Array<A>) -> Unit, a: Array<A>): f(a)
 #~^ 5180 `a: Array<A>`
 struct Box2<A> { a: A }
