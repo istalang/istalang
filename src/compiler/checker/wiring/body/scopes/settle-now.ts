@@ -24,7 +24,6 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import type { Settling, SettlingOf } from '../../../types/inference/settling/settle.ts';
 import { fixedIn } from '../../../types/inference/system-reading.ts';
-import { substitute } from '../../../types/parts/substitution.ts';
 import { type OpenKey, openKeyType, type Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { reportUndecided, type VariableReporting } from './undecided.ts';
@@ -72,12 +71,7 @@ export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): 
   const { system, locals } = now;
   locals?.readByChoices(type, system, site);
   const { among = () => true, headsOnly } = now;
-  const { left, undecided, fixed } = system.fixJointly(
-    type,
-    now.policy,
-    { site, among, headsOnly },
-    now,
-  );
+  const { left, undecided } = system.fixJointly(type, now.policy, { site, among, headsOnly }, now);
   // Only what solving couldn't settle is reported, as settling the system would: one solved to the
   // error type met a mistake reported where it arose (`id(id(missingFn()))[0]`), and one solved to
   // a type holding another waits on that one (`id(empty())[0]` asks for `empty`'s type alone).
@@ -91,7 +85,5 @@ export function settledNow(type: Type, site: NodeOf<string>, now: SettlingNow): 
   for (const variable of left) {
     system.settleAs(openKeyType(variable), system.reading.fallbackOf(variable) ?? errorType);
   }
-  // What was fixed is read as fixed even where it holds a variable left open (`headsOnly`), which
-  // the system's own reading of what is fixed waits on.
-  return fixedIn(substitute(type, fixed, system.reading.fitting), system.reading);
+  return fixedIn(type, system.reading);
 }

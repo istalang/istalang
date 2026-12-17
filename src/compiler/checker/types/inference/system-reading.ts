@@ -149,9 +149,12 @@ export function tentativeIn(
   return found.size === 0 ? type : substitute(type, found, reading.fitting);
 }
 
-/** The variables of the system `type` mentions that aren't taken as found yet. */
+/**
+ * The variables of the system `type` mentions that aren't taken as found yet, read through what is
+ * (`fixedIn`): one a choice fixed as mentioning a variable it held open mentions that one.
+ */
 export function openIn(type: Type, reading: SystemReading): readonly OpenKey[] {
-  return openKeysIn(type).filter(
+  return openKeysIn(fixedIn(type, reading)).filter(
     (key) => reading.isVariable(key) && reading.fixedOf(key) === undefined,
   );
 }

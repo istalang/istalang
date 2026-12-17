@@ -143,17 +143,15 @@ export function fixJointlyIn(
   const { solved, unsettled } = solving(settled, held);
   const isOpen = (key: OpenKey) => reading.isVariable(key) && !held.has(key);
   const left: OpenKey[] = [];
-  const fixed = new Map<OpenKey, Type>();
   for (const variable of settled) {
     const found = solved(openKeyType(variable));
     if (mentionsError(found) || openKeysIn(found).some(isOpen)) {
       left.push(variable);
     } else {
       fixAs(variable, found, site);
-      fixed.set(variable, found);
     }
   }
-  return { left, undecided: left.filter((variable) => unsettled.has(variable)), fixed };
+  return { left, undecided: left.filter((variable) => unsettled.has(variable)) };
 }
 
 /** What a joint solve gave: each type as solved, and the variables it couldn't settle. */
@@ -169,8 +167,6 @@ interface JointSolution {
 export interface JointlyLeft {
   readonly left: readonly OpenKey[];
   readonly undecided: readonly OpenKey[];
-  /** What each variable fixed was fixed to, which may mention one held open (`headsOnly`). */
-  readonly fixed: Substitution;
 }
 
 /**

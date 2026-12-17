@@ -51,7 +51,8 @@ export function knownAs(variable: OpenKey, reading: SystemReading): Type | undef
 /**
  * What `variable` is taken as found as: given, as a judged placeholder is, or fixed by an equality
  * from the arguments, every variable that mentions fixed too (`SystemReading.fixedOf`); undefined
- * while one isn't.
+ * while one isn't. An equality a choice made now fixed is found as it was made: a variable it
+ * mentions that the choice held open (system/fixing.ts `headsOnly`) stands for itself until fixed.
  */
 export function fixedByBounds(variable: OpenKey, reading: SystemReading): Type | undefined {
   const { equal } = reading.boundsOf(variable);
@@ -60,13 +61,15 @@ export function fixedByBounds(variable: OpenKey, reading: SystemReading): Type |
   if (found === undefined) {
     return undefined;
   }
+  const chosen = reading.givenOf(variable) === undefined && equal?.chosen === true;
   const inside = new Map<OpenKey, Type>();
   for (const other of openKeysIn(found).filter(reading.isVariable)) {
     const fixed = knownAs(other, reading);
-    if (fixed === undefined) {
+    if (fixed !== undefined) {
+      inside.set(other, fixed);
+    } else if (!chosen) {
       return undefined;
     }
-    inside.set(other, fixed);
   }
   return inside.size === 0 ? found : substitute(found, inside, reading.fitting);
 }
