@@ -10,6 +10,8 @@ map; a phase's scope is its line there, and the sections below hold its acceptan
 - **Decisions gate the fork:** a phase forks only once every `D<n>` its items.md line lists is
   recorded as decided in `spec-decisions.md`.
 - **Wave 1** phases touch disjoint subsystems and run in parallel.
+- **Release per phase** (human, 2026-12-17): each phase merged with green checks goes to main at
+  once; the task branch then continues from main.
 - **Between waves:** a merge review of the merged wave-1 base; then the lead writes each wave-2
   phase's `design.md` section from its triage (shared roots named: one "may give back" fact for
   B202/B87, one "settle now" for B905–B908, one producer link for B236/B238), and has them
