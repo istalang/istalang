@@ -1,6 +1,7 @@
-# An async call's future holds the transients visible where it is made and those its callee may
-# reach, at any depth, so keeping it where one of them reaches makes a cycle; a transient no part
-# of the call reaches is no part of its future, so keeping it there is accepted (§16, §7.1).
+# An async call's future holds the transients of every call it may be nested in and those its
+# callee may reach, at any depth, every one where the callee runs a function value, so keeping it
+# where one of them reaches makes a cycle; a transient no part of the call reaches is no part of
+# its future, so keeping it there is accepted (§16, §7.1).
 
 ista async fn worker() -> Unit: ()
 
@@ -27,4 +28,12 @@ ista async fn waitsThroughAnother() -> Unit: await waitsOnKept()
 
 ista fn storedWhereADeeperCalleesTransientReaches():
   kept()->value = waitsThroughAnother()
+  #~^ 5720 `kept()->value`
+
+ista async fn runs(f: ista fn() -> Unit) -> Unit: f()
+
+ista fn noop(): ()
+
+ista fn storedWhereACalleeRunningAFunctionValueMayReach():
+  kept()->value = runs(noop)
   #~^ 5720 `kept()->value`

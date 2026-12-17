@@ -10,7 +10,6 @@
  *   graph lets their types (`watchedValue`), ended after that use.
  */
 
-import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { OperationOf, Part } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
@@ -31,7 +30,8 @@ type CallOperation = OperationOf<'call'>;
  * The call's result, related to what it was given as the summary says; where its grain says so,
  * to what owns each place it was given by `&`, which it may keep, as a future an async call it
  * makes does; an async call's future to what its call may come to reach, and, where its grain
- * says so, to every transient its call may reach, which its frames keep while it waits (§7.1); and, for a future, what it settles with (`heldByResult`).
+ * says so, to the transients of every call its execution may be nested in or may make, whose cells
+ * it keeps while it waits (§7.1); and, for a future, what it settles with (`heldByResult`).
  */
 export function giveResult(
   at: At,
@@ -134,22 +134,16 @@ function heldByResult(
 }
 
 /**
- * The transients (§7.1) a future `made` gives may hold while it waits: those visible where its
- * execution starts, the calling code's own, and those its callee may reach through the functions
- * it calls; every one of the program's where the callee is unknown.
+ * The transients (§7.1) a future `made` gives holds: those of the calls its execution may be nested
+ * in or may make (type-facts/transients.ts), every one where its callee is unknown.
  */
 function transientsReached(
   analysis: At['analysis'],
   { instance }: { readonly instance?: Instantiation },
 ): readonly Input[] {
-  const { context, nodes } = analysis;
-  const declared = new Set(transientsOf(nodes.flow));
-  const visible = nodes.inputs.flatMap(({ input, value }) =>
-    input.kind === 'global' && declared.has(value) ? [input] : [],
-  );
-  return instance === undefined || instance.kind === 'body'
-    ? context.transients()
-    : [...visible, ...calleesOf(instance).flatMap((callee) => context.transientsReachedBy(callee))];
+  const callees =
+    instance === undefined || instance.kind === 'body' ? undefined : calleesOf(instance);
+  return analysis.context.transientsHeldByFuture(analysis.running, callees);
 }
 
 /**

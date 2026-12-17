@@ -75,7 +75,7 @@ describe('after an edit inside a callee', () => {
     });
   });
 
-  it('keeping its summary and its transients, analyses no async caller, whose futures hold every transient', () => {
+  it('keeping its summary and its transients, analyses no async caller, whose futures hold the transients of calls around them', () => {
     const textOf = (body: string) =>
       [
         'ista fn helper(n: Int) -> Int:',

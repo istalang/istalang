@@ -36,18 +36,17 @@ import type {
   ContextConstantDeclaration,
 } from '../../../syntax/declarations/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { functionCallsWithin } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
-import { codeBodiesOf, codeFlowsOf, hasBody } from '../flow/function-code.ts';
+import { hasBody } from '../flow/function-code.ts';
 import type { CopyOpening } from './analysis/copy-openings/index.ts';
+import { type CallsMade, callsMadeBy } from './call-graph.ts';
 import { Declared } from './declared.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { diagnosticOf, reportedViolations } from './findings/reports.ts';
 import { analyzedForCallers, GrainRun } from './grain-run.ts';
 import { type Call, groupOf, hasCode } from './groups.ts';
-import { witnessesConvertedIn, witnessesOf } from './summaries/dispatch.ts';
 import { mappedSummary, type Summary } from './summaries/summary.ts';
 import { transientReach } from './type-facts/transients.ts';
 
@@ -64,9 +63,16 @@ export class Lifetimes {
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
+    const calls = checker.entries.table({
+      name: 'lifetime calls',
+      compute: (caller: FunctionDeclaration) => callsMadeBy(checker, caller),
+      equal: (first: CallsMade, second: CallsMade) =>
+        first.unseen === second.unseen && sameItems()(first.callees, second.callees),
+    });
     this.#callees = checker.entries.table({
       name: 'lifetime callees',
-      compute: (caller: FunctionDeclaration) => this.#calleesOf(caller),
+      compute: (caller: FunctionDeclaration) =>
+        calls.get(caller).callees.filter((callee) => analyzedForCallers(checker, callee)),
       equal: sameItems(),
     });
     this.#groups = checker.entries.table({
@@ -76,14 +82,13 @@ export class Lifetimes {
     });
     const transients = transientReach(checker, {
       reachesDisposable: (type) => this.reachesDisposable(type),
-      calleesOf: (caller) => this.#callees.get(caller),
+      callsOf: (caller) => calls.get(caller),
     });
     const deps = {
       checker,
       groupOf: (declaration: FunctionDeclaration) => this.#groups.get(declaration),
       calleesOf: (caller: FunctionDeclaration) => this.#callees.get(caller),
-      transients: transients.every,
-      transientsReachedBy: transients.reachedBy,
+      transientsHeldByFuture: transients.heldByFuture,
     };
     this.#handles = new GrainRun('handles', deps);
     this.#nodes = new GrainRun('nodes', deps);
@@ -187,26 +192,6 @@ export class Lifetimes {
   #ownFunctions(module: ModuleId): readonly FunctionDeclaration[] {
     const items = this.#checker.inputs.itemsOf(module);
     return functionsOf({ items }).filter(hasCode);
-  }
-
-  /**
-   * The functions with code `caller`'s body and defaults call, witnesses included, and those of
-   * what they put into an `any`, whose checks read their summaries.
-   */
-  #calleesOf(caller: FunctionDeclaration): readonly FunctionDeclaration[] {
-    const checker = this.#checker;
-    const calls = codeBodiesOf(checker, caller).flatMap((body) => body.madeCalls());
-    const flows = codeFlowsOf(checker, caller);
-    const callees = new Set(
-      [
-        ...calls.flatMap(({ call }) => [
-          ...functionCallsWithin(call),
-          ...(call.kind === 'requirement' ? (witnessesOf(checker, call) ?? []) : []),
-        ]),
-        ...flows.flatMap((flow) => witnessesConvertedIn(checker, flow)),
-      ].map((each) => each.function),
-    );
-    return [...callees].filter((callee) => analyzedForCallers(checker, callee));
   }
 
   /** The members of `declaration`'s recursive group, in the call graph it reaches. */
