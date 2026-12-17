@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { dumpClean, named, parseAs } from '../parse.test-kit.ts';
+import { dumpClean, dumpOf, named, parseAs } from '../parse.test-kit.ts';
 
 describe('pattern forms', () => {
   it.each([
@@ -124,6 +124,23 @@ describe('patterns naming a generic type with its type arguments (§11.3)', () =
   it('leaves a `<` whose contents are no types to what holds the pattern', () => {
     expect(dumpClean('expression', 'x is P < y')).toBe('(Binary (Is x (NamePattern [P] [])) < y)');
     expect(parseAs('pattern', 'P < 1.5').rest).toBe(2);
+  });
+
+  it("reads them by an expression's rule: what can't go on with a comparison ends them", () => {
+    expect(dumpClean('expression', 'x is P<A> == q')).toBe(
+      `(Binary (Is x (NamePattern [P] [${named('A')}])) == q)`,
+    );
+    expect(dumpClean('expression', 'x is P < A > q')).toBe(
+      '(ChainedComparison [(Is x (NamePattern [P] [])) A q] [< >])',
+    );
+  });
+
+  it('keeps them around a name cut short inside, reporting the name alone', () => {
+    const parsed = parseAs('pattern', 'Some<Int.>(x)');
+    expect(dumpOf(parsed)).toBe(
+      '(VariantCallPattern (NamedType [Some] [(NamedType [Int <missing name>] [])]) [(NamePattern [x] [])])',
+    );
+    expect(parsed.diagnostics.map(({ code }) => code)).toEqual([2001]);
   });
 });
 

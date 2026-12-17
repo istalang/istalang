@@ -8,7 +8,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
-import { dumpClean, named, parseAs } from '../../parse.test-kit.ts';
+import { dumpClean, dumpOf, named, parseAs } from '../../parse.test-kit.ts';
 
 describe('calls', () => {
   it.each([
@@ -251,6 +251,27 @@ describe('type arguments (§8.1)', () => {
           expect(tree).toContain(`(TypeApplication ${name} [${types.map(named).join(' ')}])`);
         },
       ),
+    );
+  });
+
+  it('keeps that reading around a name cut short inside, reporting the name alone', () => {
+    fc.assert(
+      fc.property(valueName, typeName, (name, type) => {
+        const parsed = parseAs('expression', `${name}<${type}.>(x)`);
+        expect(dumpOf(parsed)).toBe(
+          `(Call (TypeApplication ${name} [(NamedType [${type} <missing name>] [])]) [x])`,
+        );
+        expect(parsed.diagnostics.map(({ code }) => code)).toEqual([2001]);
+      }),
+    );
+  });
+
+  it('reads brackets left open, or a cut-short name of a variable, as comparisons', () => {
+    expect(dumpOf(parseAs('expression', 'echo<String.'))).toBe(
+      '(Binary echo < (MemberAccess String <missing name>))',
+    );
+    expect(dumpOf(parseAs('expression', 'a < b.>(c)'))).toBe(
+      '(ChainedComparison [a (MemberAccess b <missing name>) (Parenthesized c)] [< >])',
     );
   });
 });

@@ -16,11 +16,13 @@
  * that is such an item parses its body as a segment of its own (`inFunctionBody`); where the parse
  * stands among them is ./segment-places.ts, and the bodies parsed are ./function-bodies.ts.
  *
- * Speculation settles two ambiguities: `name<…>(` against a comparison (§8.1), and `a, b = …`
- * against a comma that belongs to an enclosing call. An attempt that reports anything is undone
- * completely, cursor (cursor/index.ts) and diagnostics together, and while speculating, recovery
- * gives up instead of skipping tokens. A failed guess therefore costs only the tokens a well-formed
- * one would have read.
+ * Speculation settles ambiguities such as `name<…>(` against a comparison (§8.1), and `a, b = …`
+ * against a comma that belongs to an enclosing call. A failed attempt is undone completely, cursor
+ * (cursor/index.ts), diagnostics and breaks together, and while speculating, recovery gives up
+ * instead of skipping tokens. A failed guess therefore costs only the tokens a well-formed one would
+ * have read. Most attempts fail on anything they report (`speculate`); one told by its shape fails
+ * only when it broke (`speculateShape`), so a part cut short while code is typed keeps its reading
+ * and its own diagnostic: `echo<String.>("hi")` stays a call, not a chain of comparisons.
  */
 
 import type { Diagnostic } from '../../foundation/diagnostics/diagnostic.ts';
@@ -77,6 +79,11 @@ export interface Grammar {
   readonly parameterPattern: (parser: Parser) => Pattern;
   /** `<A, B>`, starting at the `<`. */
   readonly typeArguments: (parser: Parser) => readonly TypeNode[];
+  /**
+   * `<A, B>` after a name, starting at the `<`, where the `<` may be a comparison (§8.1): undefined
+   * when it is one. Expressions and patterns tell them apart by this one rule.
+   */
+  readonly nameTypeArguments: (parser: Parser) => readonly TypeNode[] | undefined;
   readonly typeApplication: (parser: Parser, left: Expression) => Expression | undefined;
   readonly pattern: (parser: Parser) => Pattern;
   readonly statement: (parser: Parser) => Statement | Invalid;
@@ -98,6 +105,8 @@ export class Parser {
   readonly #grammar: Grammar;
   readonly #diagnostics: Diagnostic[] = [];
   #speculationDepth = 0;
+  /** How often what was parsed failed to hold together (`noteBroken`). */
+  #breaks = 0;
   readonly #nesting: { depth: number };
   /** Where the parse stands among segments, and where each starts in the text. */
   readonly segments = new SegmentPlaces();
@@ -201,16 +210,41 @@ export class Parser {
     return result;
   }
 
+  /**
+   * Notes that what is being parsed failed to hold together: a bracket it opened stayed unclosed,
+   * or recovery found tokens to skip (grammar/layout/recovery.ts).
+   */
+  noteBroken(): void {
+    this.#breaks += 1;
+  }
+
   /** Runs `attempt`; if it returns undefined or reports anything, undoes all it did. */
   speculate<Result>(attempt: () => Result | undefined): Result | undefined {
+    return this.#attempt(attempt, ({ reported }) => this.#diagnostics.length > reported);
+  }
+
+  /**
+   * Runs `attempt`; if it returns undefined or broke (`noteBroken`), undoes all it did. What its
+   * parts reported stays when it is kept: a construct told by its shape, whose parts may be cut
+   * short.
+   */
+  speculateShape<Result>(attempt: () => Result | undefined): Result | undefined {
+    return this.#attempt(attempt, ({ breaks }) => this.#breaks > breaks);
+  }
+
+  #attempt<Result>(
+    attempt: () => Result | undefined,
+    fails: (before: { readonly reported: number; readonly breaks: number }) => boolean,
+  ): Result | undefined {
     const mark = this.cursor.mark();
-    const reported = this.#diagnostics.length;
+    const before = { reported: this.#diagnostics.length, breaks: this.#breaks };
     this.#speculationDepth += 1;
     const result = attempt();
     this.#speculationDepth -= 1;
-    if (result === undefined || this.#diagnostics.length > reported) {
+    if (result === undefined || fails(before)) {
       this.cursor.reset(mark);
-      this.#diagnostics.length = reported;
+      this.#diagnostics.length = before.reported;
+      this.#breaks = before.breaks;
       return undefined;
     }
     return result;
@@ -250,6 +284,10 @@ export class Parser {
 
   typeArguments(): readonly TypeNode[] {
     return this.#grammar.typeArguments(this);
+  }
+
+  nameTypeArguments(): readonly TypeNode[] | undefined {
+    return this.#grammar.nameTypeArguments(this);
   }
 
   parameterPattern(): Pattern {

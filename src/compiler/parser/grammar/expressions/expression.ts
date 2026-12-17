@@ -29,6 +29,7 @@ import {
 import { structComprehensionOpener } from '../../../syntax/expressions/structs/index.ts';
 import type { InfixWord, OperandWord } from '../../../syntax/tokens/words/grammar-words.ts';
 import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
+import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import type { ListItemStart, Parser } from '../../parser.ts';
 import { atPostfix, breakSeparatesItems } from '../layout/item-breaks.ts';
@@ -63,6 +64,7 @@ import {
   indexParselet,
   memberParselet,
   optionalParselet,
+  parseNameTypeArguments,
   parseTypeApplication,
   propagateParselet,
   unwrapParselet,
@@ -235,6 +237,11 @@ export function startsExpression(parser: Parser): boolean {
     cursor.provisionalSlash() ||
     (prefixParselets[cursor.kind] !== undefined && !spellsBinary(cursor.kind, cursor.kindAt(1)))
   );
+}
+
+/** `<…>` after a name in a pattern or an expression (parser.ts `nameTypeArguments`). */
+export function nameTypeArguments(parser: Parser): readonly TypeNode[] | undefined {
+  return parseNameTypeArguments(parser, canFollowRegex);
 }
 
 /** A second bare operand would be stranded. A literal takes no trailing lambda (`canTakeTrailing`)

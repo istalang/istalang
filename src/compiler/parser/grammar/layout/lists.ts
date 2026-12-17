@@ -92,6 +92,7 @@ export function parseEnclosedIn<Value>(
     }
     if (cursor.eat(closer) === undefined) {
       parser.report(parserDiagnostics.unclosedBracket(openerToken.span, opener, closer));
+      parser.noteBroken();
     }
     return result;
   });

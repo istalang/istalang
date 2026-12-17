@@ -15,6 +15,7 @@ import { parseItemFunction } from './declarations/functions.ts';
 import {
   continueExpression,
   lineStartRole,
+  nameTypeArguments,
   parseExpression,
   startsExpression,
 } from './expressions/expression.ts';
@@ -36,6 +37,7 @@ const grammar: Grammar = {
   type: (parser, minLevel) => nested(parser, () => parseType(parser, minLevel)),
   parameterType: (parser) => nested(parser, () => parseParameterType(parser)),
   typeArguments: parseTypeArguments,
+  nameTypeArguments,
   // Its type arguments and literal body nest through the entries that parse them.
   typeApplication: parseCommittedTypeApplication,
   pattern: (parser) => nested(parser, () => parsePattern(parser)),
