@@ -1,0 +1,22 @@
+# A map compares keys with the built-in `==` (§19.3): a NaN key is never found again, so each
+# `m[nan] = v` adds an entry, and a map holding one isn't `==` to itself.
+
+import assert, assertEq, Suite, Test, test from '/std/testing'
+
+@Suite{"a map's NaN keys"}
+fn suite() -> Array<Test>: [
+  test("each NaN set adds an entry, never found again", fn(): {
+    let m: Map<Float, Int> = [:]
+    m[0.0 / 0.0] = 1
+    m[0.0 / 0.0] = 2
+    assertEq(m.size(), 2)
+    assert(not m.has(0.0 / 0.0))
+    assert(not m.delete(0.0 / 0.0))
+    assertEq(m.size(), 2)
+  })
+  test("a map holding a NaN key isn't == to itself", fn(): {
+    let m: Map<Float, Int> = [:]
+    m[0.0 / 0.0] = 1
+    assert(m != m)
+  })
+]

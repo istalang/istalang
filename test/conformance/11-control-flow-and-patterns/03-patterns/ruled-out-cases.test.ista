@@ -63,6 +63,15 @@ fn fInDecides4(x: Int | String) -> Bool: x == true
 ista async fn decidesAgainstTypeNeverHoldsTypes() -> Bool:
   fInDecides4("a")
 
+fn fNever(x: Int | String) -> Int:
+  match x:
+    case Never: 1
+    #~^ 5422 `Never`
+    case _: 0
+
+ista async fn neverMatchesNothing() -> Int:
+  fNever(1) + fNever("a")
+
 @Suite{"ruled-out-cases"}
 fn suite() -> Array<Test>: [
   test(
@@ -92,5 +101,9 @@ fn suite() -> Array<Test>: [
   test(
     "decides == against a type that never holds it by the types, warned of once"
     async fn(): assertEq(await decidesAgainstTypeNeverHoldsTypes(), false)
+  )
+  test(
+    "rules out a case naming Never, which no value has"
+    async fn(): assertEq(await neverMatchesNothing(), 0)
   )
 ]

@@ -1,0 +1,36 @@
+# The futures combinators at their edges (§19.2 `futures`): an empty list gives `Ok([])`, `[]` and
+# `Err([])` to `all`, `allSettled` and `any`; `quorum`'s errors are those seen, in position order;
+# `timeout` gives a value that resolved before its timer fired, even with a limit of 0s.
+
+import * as futures from '/std/futures'
+import assertEq, Suite, Test, test from '/std/testing'
+
+type Outcome = Result<Int, String>
+
+# A slot already holding `value`, whose `read()` is resolved.
+ista async fn filled<T>(value: T) -> Slot<T>:
+  const slot = Slot.create<T>()
+  await slot.put(clone(value))
+  slot
+
+ista async fn noFutures() -> Array<Future<Outcome, Ista>>: []
+
+@Suite{"futures at their edges"}
+ista fn suite() -> Array<Test>: [
+  test("an empty list", async fn(): {
+    assertEq(await futures.all(await noFutures()), Ok([]))
+    assertEq(await futures.allSettled(await noFutures()), [])
+    assertEq(await futures.any(await noFutures()), Err([]))
+  })
+  test("quorum gives the errors seen, in position order", async fn(): {
+    const fs = [
+      (await filled<Outcome>(Err("first"))).read()
+      (await filled<Outcome>(Ok(1))).read()
+      (await filled<Outcome>(Err("third"))).read()
+    ]
+    assertEq(await futures.quorum(2, fs), Err(["first", "third"]))
+  })
+  test("timeout gives a value resolved before its timer, with a limit of 0s", async fn(): {
+    assertEq(await futures.timeout((await filled(7)).read(), 0s), 7)
+  })
+]

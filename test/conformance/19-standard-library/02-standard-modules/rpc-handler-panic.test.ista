@@ -1,0 +1,19 @@
+# A handler runs in its server's instance, so its panic is that instance's (§19.2 `rpc`, §12): with
+# caller and server one instance, the call never answers, the instance panics.
+
+import * as rpc from '/std/rpc'
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+ista async fn broken(n: Int) -> Int: panic("boom " + n)
+
+ista async fn callsItsOwnServer() -> Result<Int>:
+  const method = rpc.create<Int, Int>()
+  const serving = method.onMessage(broken)    # serves while held
+  await method.call(1)
+
+@Suite{"an rpc handler's panic"}
+ista fn suite() -> Array<Test>: [
+  test("is its instance's panic", async fn(): {
+    assertEq(await expectPanic(callsItsOwnServer), "boom 1")
+  })
+]

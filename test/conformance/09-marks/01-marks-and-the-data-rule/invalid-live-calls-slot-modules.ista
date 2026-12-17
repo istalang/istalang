@@ -1,0 +1,29 @@
+# The std modules built on slots, inbox, collections' WeakMap, rpc and fanout, are ista code (§9.1,
+# §19.2), so live code calling them is an error, and what they make is ista data it can't hold.
+
+import WeakMap from '/std/collections'
+import * as fanout from '/std/fanout'
+import Inbox from '/std/inbox'
+import * as rpc from '/std/rpc'
+
+shared struct Key { n: Int }
+
+fn dispose(self: Key): ()
+
+fn ignored<T>(value: T): ()
+
+live fn inboxMade(): ignored(Inbox.create<Int>())
+#~^ 5610 `ignored(Inbox.create<Int>())`
+#~^^ 5607 `Inbox.create<Int>()`
+
+live fn weakMapMade(): ignored(WeakMap.create<Key, Int>())
+#~^ 5610 `ignored(WeakMap.create<Key, Int>())`
+#~^^ 5607 `WeakMap.create<Key, Int>()`
+
+live fn methodMade(): ignored(rpc.create<Int, Int>())
+#~^ 5610 `ignored(rpc.create<Int, Int>())`
+#~^^ 5607 `rpc.create<Int, Int>()`
+
+live fn busMade(): ignored(fanout.create<Int>())
+#~^ 5610 `ignored(fanout.create<Int>())`
+#~^^ 5607 `fanout.create<Int>()`

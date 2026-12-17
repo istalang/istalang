@@ -1,0 +1,18 @@
+# `encode` writes lowercase hex, pads Base64 and leaves Base64Url unpadded; `decode` reads hex in
+# either case (§19.2 `crypto`).
+
+import * as crypto, Encoding from '/std/crypto'
+import assertEq, Suite, Test, test from '/std/testing'
+
+@Suite{"crypto's encodings"}
+fn suite() -> Array<Test>: [
+  test("hex is written lowercase and read in either case", fn(): {
+    assertEq(crypto.encode("foo", Encoding.Hex), "666f6f")
+    assertEq(crypto.decode("666F6F", Encoding.Hex), Ok("foo"))
+    assertEq(crypto.decode("666f6f", Encoding.Hex), Ok("foo"))
+  })
+  test("Base64 is padded, Base64Url isn't", fn(): {
+    assertEq(crypto.encode("fo", Encoding.Base64), "Zm8=")
+    assertEq(crypto.encode("fo", Encoding.Base64Url), "Zm8")
+  })
+]

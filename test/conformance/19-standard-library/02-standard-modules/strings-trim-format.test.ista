@@ -1,0 +1,20 @@
+# `trim` strips JavaScript's whitespace, a listed set of code points, U+0085 not among them; a
+# template's `{}` counts only the `{}`s before it, whatever `{n}`s stand between (§19.2 `strings`).
+
+import * as strings from '/std/strings'
+import assertEq, Suite, Test, test from '/std/testing'
+
+@Suite{"trim's whitespace and format's counter"}
+fn suite() -> Array<Test>: [
+  test("trim strips every listed code point", fn(): {
+    const spaces = "\u{9}\u{a}\u{b}\u{c}\u{d}\u{20}\u{a0}\u{1680}\u{2000}\u{200a}\u{2028}\u{2029}\u{202f}\u{205f}\u{3000}\u{feff}"
+    assertEq((spaces + "x" + spaces).trim(), "x")
+  })
+  test("trim keeps U+0085", fn(): {
+    assertEq("\u{85}x\u{85}".trim(), "\u{85}x\u{85}")
+  })
+  test("{} counts on its own", fn(): {
+    assertEq("{1} {0} {}".format("a", "b"), "b a a")
+    assertEq(strings.format("{} {0} {}", "a", "b"), "a a b")
+  })
+]

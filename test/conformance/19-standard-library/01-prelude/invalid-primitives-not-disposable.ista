@@ -1,0 +1,13 @@
+# The primitives satisfy Stringable and Parsable, and no primitive is Disposable (§19.1).
+
+fn needsDisposable<T: Disposable>(value: T): ()
+
+fn needsStringable<T: Stringable>(value: T) -> String: value.toString()
+
+fn int() -> String: needsStringable(1)
+
+fn intDisposed(): needsDisposable(1)
+#~^ 5101 `needsDisposable(1)`
+
+fn stringDisposed(): needsDisposable("s")
+#~^ 5101 `needsDisposable("s")`
