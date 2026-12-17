@@ -31,6 +31,21 @@ describe('highlighting', () => {
     ]);
   });
 
+  it("shows a head's `implements` as a keyword, and the word elsewhere as a name", () => {
+    const tokens = highlighted(
+      'struct Version implements Stringable { n: Int }',
+      'fn implements(implements: Int) -> Int: implements',
+    );
+    expect(tokens.slice(0, 4)).toEqual([
+      ['struct', 'keyword'],
+      ['Version', 'struct'],
+      ['implements', 'keyword'],
+      ['Stringable', 'type'],
+    ]);
+    expect(tokens).toContainEqual(['implements', 'function']);
+    expect(tokens).toContainEqual(['implements', 'parameter']);
+  });
+
   it('shows a shape and a trait alike, as the conditions they are (§8.6)', () => {
     const names = highlighted('shape Priced { price: Int }', 'trait Sized { size: Int }').filter(
       ([text]) => text === 'Priced' || text === 'Sized',

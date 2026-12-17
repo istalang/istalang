@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-05
-last_updated: 2026-12-05
+last_updated: 2026-12-17
 tags: [language, spec, conditions]
 ---
 
@@ -88,6 +88,7 @@ Examples use `struct Point { x: Int, y: Int }`, `struct Point3 { x: Int, y: Int,
   | Where | A condition is | `= D` |
   | --- | --- | --- |
   | a type parameter, an associated type, a shape entry | a requirement: an argument not meeting it is a compile error | on a type parameter (§8.1) |
+  | a type's `implements` clause | an assertion: the type, at its own type parameters, not meeting it is a compile error (§8.2) | no |
   | `infer`, a pattern position | a test: the case doesn't match | no |
   | a mapped-type key, a type field loop's key | no condition beyond its `in` | no |
   | a pack (`...A`) | not allowed | no |

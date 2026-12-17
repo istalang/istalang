@@ -70,6 +70,7 @@ const contextualWords = [
   'within',
   'exactly',
   'shape',
+  'implements',
   'mut',
   'esc',
   'confined',

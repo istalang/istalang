@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-15
+last_updated: 2026-12-17
 tags: [language, spec]
 ---
 
@@ -95,6 +95,8 @@ fn moved() -> Settings:
 **Field order.** Every struct's fields, nominal or anonymous struct, are visited in name order, sorted as JSON sorts keys (§17.4). Declaration order matters only to evaluation: a field default sees the fields declared before it, and a literal evaluates its fields as written.
 
 **Recursive types.** A struct or enum may refer to itself, directly or through other types: `struct Node { value: Int, children: Array<Node> }`. A field whose type is the struct itself must be in a union, such as an optional (`next: Node?`), or sit inside a collection, so that every value stays finite. The rule follows fields through other structs, tuples and anonymous structs, so `struct A { b: B }` with `struct B { a: A }` is an error at both fields, while a union, an enum or a collection on the way ends the chain. A recursive alias (§4.6) is held to the same rule: `type List = { head: Int, tail: List? }` checks, while `tail: List` is an error at the field, and `type T = (Int, T)` at the alias. A struct or enum stays a type of its own however it refers to itself, while a recursive alias of an anonymous struct is that anonymous struct, structural: two aliases writing the same recursive anonymous struct are one type (§4.6).
+
+**Implements.** A struct's head may assert what its type meets, after its name and type parameters, `struct Version implements Comparable & Stringable:`, which the type is checked against and gains nothing from (§8.2).
 
 **Shared structs.** `shared struct Inbox<T>: …` declares a struct whose values are handles to one cell holding its fields, built with `new` and read through with `->` (§5.4).
 

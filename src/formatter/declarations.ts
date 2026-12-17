@@ -57,8 +57,8 @@ type DeclarationKind =
   | Annotation;
 
 /**
- * `struct Name<T>` and its members: what a declaration with members prints, its `head` the words
- * before its name.
+ * `struct Name<T>`, the conditions its head asserts, and its members: what a declaration with
+ * members prints, its `head` the words before its name.
  */
 function typeDeclarationDoc(
   printer: Printer,
@@ -71,6 +71,9 @@ function typeDeclarationDoc(
     annotated(printer, node, [
       head,
       named(printer, node.name, node.typeParameters),
+      'implements' in node && node.implements !== undefined
+        ? [' implements ', printer.print(node.implements)]
+        : '',
       members(printer, node, items),
     ]),
   );

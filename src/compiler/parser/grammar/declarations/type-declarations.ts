@@ -36,16 +36,16 @@ import type {
 import { type HeadForm, headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../syntax/tree/positions.ts';
-import type { FieldsNode } from '../../../syntax/types/conditions.ts';
+import type { ConditionNode, FieldsNode } from '../../../syntax/types/conditions.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { attachAnnotations } from '../layout/annotations.ts';
 import { parseDocstringBelow, parseDocumentedMembers } from '../layout/bodies.ts';
 import { documentedBy, type WithDocstring } from '../layout/docstrings.ts';
 import { type ItemRules, type Items, parseItemEntries } from '../layout/index.ts';
-import { atPostfix } from '../layout/item-breaks.ts';
+import { atPostfix, continues } from '../layout/item-breaks.ts';
 import { headAhead, parseHead } from '../parts/heads.ts';
-import { parseTypeBinder } from '../parts/types/conditions.ts';
+import { parseCondition, parseTypeBinder } from '../parts/types/conditions.ts';
 import {
   declaredFieldRules,
   fieldRules,
@@ -70,7 +70,7 @@ export function parseSharedStruct(parser: Parser): SharedStructDeclaration {
 function parseStructFrom(parser: Parser, form: HeadForm): Omit<DeclaredStruct, 'kind'> {
   const { start } = parser.cursor.token.span;
   parseHead(parser, form);
-  const { name, typeParameters } = parseTypeName(parser);
+  const head = parseNominalName(parser);
   const { value: members, doc } = parseMembers(
     parser,
     withAssociatedTypes(declaredFieldRules),
@@ -78,26 +78,19 @@ function parseStructFrom(parser: Parser, form: HeadForm): Omit<DeclaredStruct, '
   );
   const { associatedTypes, others: fields } = associatedTypesApart(members);
   const span = parser.spanFrom(start);
-  return {
-    span,
-    name,
-    typeParameters,
-    fields,
-    associatedTypes,
-    ...documentedBy(doc),
-  };
+  return { span, ...head, fields, associatedTypes, ...documentedBy(doc) };
 }
 
 export function parseEnum(parser: Parser): EnumDeclaration {
-  const { start, name, typeParameters } = parseTypeHead(parser);
+  const { start } = parser.cursor.advance().span;
+  const head = parseNominalName(parser);
   const { value: members, doc } = parseMembers(parser, withAssociatedTypes(variantRules), start);
   const { associatedTypes, others: variants } = associatedTypesApart(members);
   const span = parser.spanFrom(start);
   return {
     kind: 'EnumDeclaration',
     span,
-    name,
-    typeParameters,
+    ...head,
     variants,
     associatedTypes,
     ...documentedBy(doc),
@@ -235,6 +228,28 @@ function parseTypeHead(parser: Parser) {
 function parseTypeName(parser: Parser) {
   const name = parser.identifier('a type name');
   return { name, typeParameters: parseTypeParameters(parser) };
+}
+
+/**
+ * A struct's or an enum's declared name, its type parameters and the conditions its head asserts
+ * it meets, `Version<T> implements Comparable & Stringable` (§8.2). `implements` is a keyword only
+ * on the head's line, after the type parameters (§2.2). The clause's condition is read as any
+ * condition is, so a `{` after `implements`, `&` or `and` opens an inline shape, never the body.
+ */
+export function parseNominalName(parser: Parser): NominalName {
+  return { ...parseTypeName(parser), implements: parseImplements(parser) };
+}
+
+/** What a struct's or an enum's head declares before its members. */
+type NominalName = Pick<EnumDeclaration, 'name' | 'typeParameters' | 'implements'>;
+
+/** `implements C` where it continues the head; undefined where it doesn't follow. */
+function parseImplements(parser: Parser): ConditionNode | undefined {
+  if (!(parser.atWord('implements') && continues(parser))) {
+    return undefined;
+  }
+  parser.cursor.advance();
+  return parseCondition(parser);
 }
 
 /**

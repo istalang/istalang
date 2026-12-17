@@ -206,6 +206,20 @@ export function bareCondition(reading: Reading, node: TypeNode): Condition {
 }
 
 /**
+ * A part's operand, after `extends` or bare where a condition stands (Rule 3), read apart from the
+ * condition holding it: what an `implements` clause judges part by part (§8.2).
+ */
+export function operandCondition(
+  reading: Reading,
+  relation: 'extends' | undefined,
+  operand: TypeNode,
+): Condition {
+  return relation === 'extends'
+    ? extendsCondition(reading, operand, written)
+    : bareCondition(reading, operand);
+}
+
+/**
  * How `readJoins` reads a node: each part of its `&` or `|` by `part`, told whether it is a `|`'s
  * alternative; a node joining nothing by `other`.
  */
