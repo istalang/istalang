@@ -52,7 +52,11 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   notOneMember: (_, { union }) => `isn't one member of ${typeText(union)}`,
   notExactly: (_, { exactly }) => `isn't ${typeText(exactly)}`,
   notWithin: (_, { within }) => `isn't within ${typeText(within)}`,
-  unmetTrait: (_, { bound }) => `doesn't meet ${traitBoundText(bound)}`,
+  // A type parameter meets a trait through its bounds alone (§8.1), so the bound to add is named.
+  unmetTrait: (_, { type, bound }) =>
+    type.kind === 'parameter'
+      ? `doesn't meet ${traitBoundText(bound)}, which a type parameter meets only through its bounds, as '${typeText(type)}: ${traitBoundText(bound)}' says`
+      : `doesn't meet ${traitBoundText(bound)}`,
   // Each alternative named beside what the subject lacks for it, the subject named in each clause.
   noAlternative: (wording, { each }, subject) =>
     each.length === 0
@@ -93,6 +97,9 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
   unsendable: () => 'every value inside it to be sendable',
   uninert: () => 'every value inside it to reach no disposable',
   kindNotAmong: (_, { wanted, held }) => `a kind among ${typeText(wanted)}, not ${typeText(held)}`,
+  // A parameter's values may be of whatever kind its argument is, so its bound is what says it.
+  kindUnbounded: (_, { wanted, parameter }) =>
+    `${typeText(parameter)} to be of a kind among ${typeText(wanted)}, which only its bound can say, as '${typeText(parameter)}: DataKind<${typeText(wanted)}>' does`,
   noAssociated: (_, { name }, subject) =>
     subject.kind === 'union'
       ? `an associated type '${name}', which a union never has, each member having its own`

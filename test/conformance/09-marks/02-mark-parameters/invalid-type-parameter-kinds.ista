@@ -115,3 +115,23 @@ fn livePassesLive<V: DataKind<Live>>() -> Int: needLive<V>()
 fn livePassesNever<V: DataKind<Live>>() -> Int: needNever<V>()
 #~^ 5101 `needNever<V>()`
 
+
+# A type parameter meets a `DataKind` only through its own bounds (§8.1), alone or held (`W<U>`):
+# its argument may be of any kind. So code giving a shape's entry, simple where nothing says its
+# kind, its own unbounded parameter is refused, and a bound saying the kind lets it through.
+trait Tag {}
+struct W<U> { k: U }
+fn unboundedPassesNever<V>() -> Int: needNever<V>()
+#~^ 5101 `needNever<V>()`
+fn unboundedHeldPassesNever<V>() -> Int: needNever<W<V>>()
+#~^ 5101 `needNever<W<V>>()`
+fn unboundedPassesLive<V>() -> Int: needLive<V>()
+#~^ 5101 `needLive<V>()`
+fn boundedHeldPassesNever<V: DataKind<Never>>() -> Int: needNever<W<V>>()
+fn liveHeldPassesNever<V: DataKind<Live>>() -> Int: needNever<W<V>>()
+#~^ 5101 `needNever<W<V>>()`
+fn takesTagged<S: { k: Tag }>(s: S) -> Int: 1
+fn forwardsUnbounded<U: Tag>(w: W<U>) -> Int: takesTagged(w)
+#~^ 5134 `takesTagged(w)`
+fn forwardsSimple<U: Tag & DataKind<Never>>(w: W<U>) -> Int: takesTagged(w)
+fn forwardsSendable<U: Tag & Sendable>(w: W<U>) -> Int: takesTagged(w)

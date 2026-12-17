@@ -15,12 +15,19 @@
  *   bounded to members instead is of their kinds, which the members say.
  * - A type known by its trait bounds is of the marks they allow (../trait-implication.ts); any
  *   other is of the kinds its values hold.
+ * - A `DataKind` is met by a type parameter, or a type holding one (`W<U>`), only through the
+ *   parameter's own bounds (§8.1), as Sendable is: the data rule reads its values as simple, since
+ *   the code naming its type handles them, but an argument may be of any kind, so code bounding
+ *   another's kind by its own unbounded parameter would hand live data to code judged simple.
  */
 
 import type { CheckerContext } from '../../../contexts/context.ts';
+import { unionOf } from '../../algebra/index.ts';
 import { isWithin } from '../../conditions/implication.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
+import { openKeysIn } from '../../parts/type-parts.ts';
+import { handledView, typesHeld } from '../../properties/value-walk.ts';
 import type { TraitLack } from '../../type/conditions/shortfalls.ts';
 import { isSimpleKind, simpleKind } from '../../type/functions/code-kinds.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
@@ -72,8 +79,29 @@ export function lackedKind(
   if (wanted === undefined) {
     return undefined;
   }
-  const marks = boundMarksOf(checker, type) ?? checker.valueKindsOf(type);
+  const bounded = boundMarksOf(checker, type);
+  const parameters = bounded === undefined ? parametersHeld(checker, type) : [];
+  const unbounded = parameters.find((parameter) => boundMarksOf(checker, parameter) === undefined);
+  if (unbounded !== undefined) {
+    return { kind: 'kindUnbounded', wanted, parameter: unbounded };
+  }
+  const marks =
+    bounded ??
+    unionOf(
+      [
+        checker.valueKindsOf(type),
+        ...parameters.map((parameter) => boundMarksOf(checker, parameter) ?? simpleKind),
+      ],
+      checker.typeRules,
+    );
   return isWithin(marks, wanted, checker.typeRules)
     ? undefined
     : { kind: 'kindNotAmong', wanted, held: marks };
+}
+
+/** The type parameters a value of `type` holds, at any depth, each once. */
+function parametersHeld(checker: CheckerContext, type: Type): readonly Type[] {
+  return openKeysIn(type).length === 0
+    ? []
+    : typesHeld(handledView(checker), type).filter((part) => part.kind === 'parameter');
 }
