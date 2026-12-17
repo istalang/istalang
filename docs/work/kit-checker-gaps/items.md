@@ -67,6 +67,11 @@ wave 2's `design.md` sections (below) and has them plan-reviewed in the same gap
 Editor/LSP: B19, B26, B904. Tooling/package: B7, B269, B300 (formatter). Test infra / perf: B30,
 B71, B264. Proposed to the human as a separate task.
 
+## Found during the task, owner decided with wave 2
+
+- Qk-1 (p1b QA): two conversions of one function compare unequal (`app.load == built().load` is
+  false), with or without a constant; §6.4 doesn't say.
+
 ## Released to main
 
 - p1a (19daef939), p1c (5d5dd117c).
