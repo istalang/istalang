@@ -46,14 +46,11 @@ import { isPrimitive } from '../../type/primitives.ts';
 import { arrayElement } from '../../type/well-known.ts';
 import { type Aliases, entityType } from '../names/named-types.ts';
 
-/** A generic type a pattern names: a nominal one. */
-type GenericDeclaration = NominalDeclaration;
-
 /** The type a pattern naming an entity tests a value for. */
 export type PatternType =
   | { readonly kind: 'type'; readonly type: Type }
   /** A generic nominal type, named without the type arguments a pattern can't give. */
-  | { readonly kind: 'generic'; readonly declaration: GenericDeclaration }
+  | { readonly kind: 'generic'; readonly declaration: NominalDeclaration }
   /** A generic alias, which stands for no one type without its type arguments. */
   | { readonly kind: 'genericAlias'; readonly declaration: TypeAliasDeclaration }
   | { readonly kind: 'none' };
@@ -224,7 +221,7 @@ export function variantOwners(
  */
 export function instanceOf(
   type: Type,
-  declaration: GenericDeclaration,
+  declaration: NominalDeclaration,
 ): readonly Type[] | undefined {
   const value = type.kind === 'recursive' ? unfoldRecursive(type) : type;
   return value.kind === 'nominal' && value.entity.declaration === declaration
