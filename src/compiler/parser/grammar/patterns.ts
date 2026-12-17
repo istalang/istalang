@@ -25,7 +25,6 @@ import { isUnnamed } from '../../../foundation/language/names/naming.ts';
 import { givenOutOfOrder } from '../../syntax/expressions/calls/arguments.ts';
 import { spreadOpener } from '../../syntax/expressions/collections.ts';
 import { isComparisonOperator } from '../../syntax/expressions/operators/comparisons.ts';
-import { binaryOperators } from '../../syntax/expressions/operators/index.ts';
 import { operatorLevels, tighterLevel } from '../../syntax/expressions/operators/precedence.ts';
 import type {
   LiteralPattern,
@@ -340,29 +339,10 @@ function parsePatternArgument(parser: Parser, inner: NestedPattern): PatternArgu
   return inner(parser);
 }
 
-/**
- * `<A, B>` after a pattern's name, when its contents parse as types and no operator follows them;
- * otherwise none, and the `<` is left to what holds the pattern, as `x is P < y` and
- * `x is P < a >> b` compare.
- */
+/** `<A, B>` after a pattern's name, by the rule an expression's name reads them by; else none. */
 function parsePatternTypeArguments(parser: Parser): readonly TypeNode[] {
-  if (!atPostfix(parser, '<')) {
-    return [];
-  }
-  const typeArguments = parser.speculate(() => {
-    const written = parser.typeArguments();
-    return continuingOperators.has(parser.cursor.kind) ? undefined : written;
-  });
-  return typeArguments ?? [];
+  return atPostfix(parser, '<') ? (parser.nameTypeArguments() ?? []) : [];
 }
-
-/**
- * The operators that, after what would be a pattern's type arguments, go on with the expression
- * holding the pattern instead; `and`, `or` and `|` join patterns and conditions.
- */
-const continuingOperators: ReadonlySet<string> = new Set(
-  Object.keys(binaryOperators).filter((operator) => !['and', 'or', '|'].includes(operator)),
-);
 
 /** `struct{…}`, matching an anonymous struct. */
 function parseAnonymousStructPattern(parser: Parser, inner: NestedPattern): Pattern {
