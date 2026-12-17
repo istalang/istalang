@@ -31,13 +31,13 @@ import type { CallArgument } from '../../../../resolution/choosing/binding/call-
 import { callMade } from '../../../../resolution/choosing/calls-made.ts';
 import type { Candidate } from '../../../../resolution/choosing/candidates.ts';
 import { type Application, chooseAsValue } from '../../../../resolution/choosing/choice.ts';
+import { functionValueType } from '../../../../resolution/choosing/function-values.ts';
 import type { ChosenInstantiation } from '../../../../resolution/chosen-instantiation.ts';
 import { instantiate } from '../../../../resolution/conformance/conformance.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
 import { expectedFunction } from '../../../../types/fitting/expected.ts';
 import { substitute } from '../../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../../types/parts/type-parts.ts';
-import { namedFunctionType } from '../../../../types/type/functions/function-types.ts';
 import { resolvedInto } from '../../../../types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../../types/type/index.ts';
 import { openKeyType } from '../../../../types/type/index.ts';
@@ -91,7 +91,7 @@ export function openedValue(
   const placed = (declared: Type) => inference.open(declared);
   return {
     application,
-    type: valueTypeOf(application, placed, placed(signature.kind())),
+    type: functionValueType(application, placed, placed(signature.kind())),
   };
 }
 
@@ -194,26 +194,7 @@ export function madeValue(
     { call, holder, report: site.report },
     placed(application.signature.kind()),
   );
-  return { instantiation, type: valueTypeOf(application, placed, mark) };
-}
-
-/**
- * The type of `application`'s function as a value of `mark`, each type it declares `placed` as the
- * value has it: instantiated, or open in its inference. Its parameters are those its arguments
- * fill, a pack's last, and its result what its call gives.
- */
-function valueTypeOf(
-  { signature, binding }: Application,
-  placed: (declared: Type) => Type,
-  mark: Type,
-): FunctionType {
-  return namedFunctionType({
-    mark,
-    parameters: signature.parameters
-      .filter((slot, index) => slot.rest?.kind === 'pack' || binding[index]?.kind === 'argument')
-      .map((slot) => ({ type: placed(slot.type), passing: slot.passing, rest: slot.rest })),
-    result: placed(signature.result()),
-  });
+  return { instantiation, type: functionValueType(application, placed, mark) };
 }
 
 /**

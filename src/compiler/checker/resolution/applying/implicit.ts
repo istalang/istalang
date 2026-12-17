@@ -163,11 +163,13 @@ export function implicitCall(context: BodyContext, request: ImplicitRequest): Ty
 
 /**
  * Makes the call `request` asks for without recording it, so its construct reads what it made
- * before `recordImplicitCall` judges and records it; undefined after reporting why none could be.
+ * before `recordImplicitCall` judges and records it; undefined after `none`, by default reporting
+ * why none could be made.
  */
 export function applyImplicitCall(
   context: BodyContext,
   request: ImplicitRequest,
+  none: () => void = () => context.report(request.failure()),
 ): AppliedCall | undefined {
   return applyCall(context, {
     node: request.node,
@@ -176,7 +178,7 @@ export function applyImplicitCall(
     candidates: request.candidates,
     arguments: request.arguments,
     expected: request.expected,
-    none: () => context.report(request.failure()),
+    none,
   });
 }
 

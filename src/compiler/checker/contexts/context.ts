@@ -32,6 +32,7 @@ import type {
   ShapeDeclaration,
   TypeAliasDeclaration,
 } from '../../syntax/declarations/type-declarations.ts';
+import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import type { Annotation } from '../../syntax/items.ts';
 import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
@@ -243,6 +244,11 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * default is (constructs/declarations/functions/parameters.ts).
    */
   readonly typingDefaults: () => boolean;
+  /**
+   * The type `parameter` of `declaration`, writing none, takes from its default, typed alone, so a
+   * field reading another of its struct reaches that one only (functions/parameters.ts).
+   */
+  readonly defaultedTypeOf: (declaration: FunctionDeclaration, parameter: Parameter) => Type;
   /** An enum declaration's variants, types as declared (not substituted). */
   readonly declaredVariantsOf: (declaration: EnumDeclaration) => readonly VariantMember[];
   /** How types cross as JSON, with what meeting `Encodable` and `Decodable` asks (§17.4). */

@@ -4,26 +4,36 @@
  * the keyed read `x.k` is (constructs/declarations/functions/members/getters.ts), among the
  * `op_index` functions taking both by value, as the brackets pass them; so any type with an
  * `op_index` can be indexed, and slicing is indexing with a `Range`. Writing an element is the rule
- * of places (resolution/calls/places.ts). An index can be a link of an optional chain
+ * of places (resolution/calls/places.ts): `x[k] = v` calls `op_setIndex` alone, so its target is
+ * typed as that call takes the value (`writtenWhole`, `checkWrittenElement`), with no `op_index`
+ * needed or judged. The handler tells it from the tree: passing it down from the assignment
+ * (`placeType`) was tried and rejected, since checking the element outside
+ * `BodyContext.expression` skips what that does around a node, and a local its uses still decide
+ * (`let m = [:]`) broke. An index can be a link of an optional chain
  * (constructs/expressions/access/optionals.ts), as in `a?.items[0]`.
  *
- * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof(S)` reads the
- * field `k` names, typed `S[K]`, before any `op_index`. Where `S` declares no `op_index` of its own, the
- * brackets expect a key, so a literal there is one (`s["region"]`); where it does, a key is what
- * a key's type makes one, and anything else calls `op_index`: a literal key has its literal type
- * where `op_index` takes one, as `K in keyof(S)` does.
+ * A struct is indexed by its keys first (§5.2, §10.2): `s[k]` with `k` within `keyof(S)` reads
+ * the field `k` names, typed `S[K]`, before any `op_index`. Where `S` declares no accessor of its
+ * own (`op_index` to read, `op_setIndex` to write), the brackets expect a key, so a literal there
+ * is one (`s["region"]`); where it does, a key is what a key's type makes one, and anything else
+ * calls the accessor: a literal key has its literal type where it takes one, as `K in keyof(S)`
+ * does.
  */
 
 import { operatorFunctions } from '../../../../../foundation/language/well-known/implicit-calls.ts';
 import { isOptionallyChained } from '../../../../syntax/expressions/access/chains.ts';
 import type { Index } from '../../../../syntax/expressions/access/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
+import { writtenWhole } from '../../../../syntax/statements/targets.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { writtenElementType } from '../../../resolution/calls/collection-functions.ts';
 import { resolveCall } from '../../../resolution/calls/resolve/index.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { readsByIndex } from '../../../resolution/choosing/members/keyed-indexes.ts';
 import { takesAsSelf } from '../../../resolution/choosing/members/receivers.ts';
 import { namedStorage } from '../../../surface/fields/checked-field.ts';
+import { typeText } from '../../../types/text/type-text.ts';
 import { keyedFieldRead } from '../../../types/traits/fields/field-reads.ts';
 import { aliasedAs, type KeysUse } from '../../../types/type/alias-uses.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -34,40 +44,20 @@ import { stoppedOperation } from '../stopped-operations.ts';
 import { insideOptional } from './inside-optional.ts';
 
 export function checkIndex(context: BodyContext, node: Index, expected: Type | undefined): Type {
-  const container = context.chains.target(context, node);
-  const operands = [{ node: node.target, type: container }];
-  const stopped = stoppedOperation(context, node, operands);
-  if (stopped !== undefined) {
-    return stopped;
+  if (writtenWhole(context.checker.inputs.treeOf(context.module), node)) {
+    return checkWrittenElement(context, node);
   }
-  const rules = context.checker.typeRules;
-  const selected: KeysUse = {
-    kind: 'keyof',
-    of: container,
-    storage: namedStorage(container, node.target),
-  };
-  // Keys read through a mistake are the error type, which takes any key silently.
-  const keys = rules.keysOf(container, []);
-  const indexed = knownKeys(keys) !== undefined && declaresIndex(context, container);
-  const expectedKey =
-    keys === undefined || selected.storage === undefined ? keys : aliasedAs(keys, selected);
-  const key = context.settled(node.index, indexed ? undefined : expectedKey);
-  const stoppedByKey = stoppedOperation(context, node, [
-    ...operands,
-    { node: node.index, type: key },
-  ]);
-  if (stoppedByKey !== undefined) {
-    return stoppedByKey;
-  }
-  if (keys !== undefined && rules.isKeyOf(key, container)) {
-    context.recordKey(node.index, selected);
-    context.recordFieldRead(node, keyedFieldRead(context.checker, container, key));
-    return keyedFieldType(rules, container, key);
-  }
-  if (expectedKey !== undefined && !indexed) {
-    context.fit(key, expectedKey, node.index);
-    return errorType;
-  }
+  const reached = reachedBy(context, node, operatorFunctions.index);
+  return reached.kind === 'typed' ? reached.type : readElement(context, node, reached, expected);
+}
+
+/** The element `reached` names, read by the container's `op_index`. */
+function readElement(
+  context: BodyContext,
+  node: Index,
+  { container, key }: Extract<Reached, { readonly kind: 'element' }>,
+  expected: Type | undefined,
+): Type {
   const literal = writtenLiteral(unparenthesized(node.index));
   const resolve = () =>
     resolveCall(context, {
@@ -90,10 +80,84 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
   return isOptionallyChained(node) ? context.scopes.isolated(resolve) : resolve();
 }
 
-/** Whether a struct type declares an `op_index` taking its value, which a key gives way to (§10.2). */
-function declaresIndex(context: BodyContext, container: Type): boolean {
+/**
+ * `node`, the element an assignment `x[k] = v` writes whole: typed as the `op_setIndex` writing it
+ * takes its value, which alone it calls (§10.2), never read; a field its key names is that field.
+ */
+function checkWrittenElement(context: BodyContext, node: Index): Type {
+  const reached = reachedBy(context, node, operatorFunctions.setIndex);
+  if (reached.kind === 'typed') {
+    return reached.type;
+  }
+  const { container, key } = reached;
+  const { locals } = context;
+  if (locals.holdsOpen(container) || locals.holdsOpen(key)) {
+    // A container its uses still decide, an `Array` or `Map` literal's local, chooses no
+    // `op_setIndex` until they have (`writeElement`): its element is typed as its `op_index` reads
+    // it, which the value written bounds (proposal 21, Rule 3), the two agreeing for both types.
+    return readElement(context, node, reached, undefined);
+  }
+  const written = writtenElementType(context, { node, role: 'write', container, key });
+  if (written === undefined) {
+    context.report(
+      checkerDiagnostics.notIndexAssignable(node.span, typeText(container), typeText(key)),
+    );
+  }
+  return written ?? errorType;
+}
+
+/**
+ * What `node`'s brackets reach, its target and key checked: a field its key names, or a mistake,
+ * typed; else the element of `container` at `key`, which `accessor` reads or writes, a struct's
+ * own `accessor` taking a key that isn't one of its fields' (§10.2).
+ */
+type Reached =
+  | { readonly kind: 'typed'; readonly type: Type }
+  | { readonly kind: 'element'; readonly container: Type; readonly key: Type };
+
+function reachedBy(context: BodyContext, node: Index, accessor: string): Reached {
+  const typed = (type: Type) => ({ kind: 'typed', type }) as const;
+  const container = context.chains.target(context, node);
+  const operands = [{ node: node.target, type: container }];
+  const stopped = stoppedOperation(context, node, operands);
+  if (stopped !== undefined) {
+    return typed(stopped);
+  }
+  const rules = context.checker.typeRules;
+  const selected: KeysUse = {
+    kind: 'keyof',
+    of: container,
+    storage: namedStorage(container, node.target),
+  };
+  // Keys read through a mistake are the error type, which takes any key silently.
+  const keys = rules.keysOf(container, []);
+  const indexed = knownKeys(keys) !== undefined && declares(context, container, accessor);
+  const expectedKey =
+    keys === undefined || selected.storage === undefined ? keys : aliasedAs(keys, selected);
+  const key = context.settled(node.index, indexed ? undefined : expectedKey);
+  const stoppedByKey = stoppedOperation(context, node, [
+    ...operands,
+    { node: node.index, type: key },
+  ]);
+  if (stoppedByKey !== undefined) {
+    return typed(stoppedByKey);
+  }
+  if (keys !== undefined && rules.isKeyOf(key, container)) {
+    context.recordKey(node.index, selected);
+    context.recordFieldRead(node, keyedFieldRead(context.checker, container, key));
+    return typed(keyedFieldType(rules, container, key));
+  }
+  if (expectedKey !== undefined && !indexed) {
+    context.fit(key, expectedKey, node.index);
+    return typed(errorType);
+  }
+  return { kind: 'element', container, key };
+}
+
+/** Whether a struct type declares an `accessor` taking its value, a key giving way to it (§10.2). */
+function declares(context: BodyContext, container: Type, accessor: string): boolean {
   const { checker, module } = context;
-  return topLevelCandidates(checker, module, operatorFunctions.index, [container]).some(
-    (candidate) => takesAsSelf(checker, candidate, container),
+  return topLevelCandidates(checker, module, accessor, [container]).some((candidate) =>
+    takesAsSelf(checker, candidate, container),
   );
 }

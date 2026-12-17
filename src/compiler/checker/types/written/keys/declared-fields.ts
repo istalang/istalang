@@ -136,13 +136,17 @@ interface FieldResolution {
   readonly resolve?: ((node: TypeNode) => Type) | undefined;
 }
 
-/** The type field `index`'s default gives it: its parameter's in `defaults`, read in order. */
+/**
+ * The type field `index`'s default gives it: its parameter's in `defaults`, typed alone, so a
+ * default reading another field of its struct reaches that field's type only.
+ */
 function defaultedType(
   checker: CheckerContext,
   index: number,
   defaults: FunctionDeclaration | undefined,
 ): Type {
-  return (
-    (defaults === undefined ? undefined : checker.parametersOf(defaults)[index]?.type) ?? errorType
-  );
+  const parameter = defaults?.parameters.filter((node) => node.kind === 'Parameter')[index];
+  return defaults === undefined || parameter === undefined
+    ? errorType
+    : checker.defaultedTypeOf(defaults, parameter);
 }
