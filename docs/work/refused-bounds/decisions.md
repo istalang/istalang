@@ -20,3 +20,11 @@ last_updated: 2026-12-17
 - **Why:** it matches what the checker actually did and gives the better editor answer (members of the declared result even when the call errs, as TypeScript does); it touches no diagnostic convention.
 - **Alternatives:** (b) a failed call keeps its closed settled type as its record: changes the error-cascade convention for every failed call; (c) restrict the sweep to receivers not in error: hides the inconsistency.
 - **Shows in:** P3's member-access records and completion's receiver read.
+
+## Merge review triage
+
+- **Question:** keriza's merge review: four must-fix items (what "standing" means in fixing; one home for "record now, write again once solved"; dead `VariableTable.isBorrowed`; completion's three receiver sources), debts Q251–Q253 filed by it, Q250 filed by P3's reviewer, two nits (`membersReadNow`'s side-effecting predicate; architecture.md's 200-word inference bullet), and two root causes (ownership as three questions under one flag; tool facts written as side effects of checking).
+- **Decided:** fix all four must-fix items, pay Q251–Q253 (debt this task made), fix both nits, and name the three ownership questions apart in fixing (whose policy, who may fix now, whose solve holds it open) as finding 1's fix. Q250 stays in the tracker beside Q249, as one item: tool facts derived from the solution at read time is one refactor across every tool record, not this task's.
+- **Why:** this task's debts are paid before it is done; Q250 is a new instance of Q249's pattern, and fixing it alone would leave two ways of writing tool facts (a double standard) until Q249 is done.
+- **Alternatives:** filing Q251–Q253 and the nits (debt carried over); doing Q249+Q250 here (widens the task into tools records).
+- **Who:** dane (P2's author) the ownership items (finding 1, Q253) and Q252; zobome (P3's) findings 2–4, Q251, the `membersReadNow` nit; the lead the architecture.md split, after both.
