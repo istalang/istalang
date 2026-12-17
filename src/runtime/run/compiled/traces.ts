@@ -11,8 +11,9 @@
  *   what awaited it.
  * - A frame standing at its `rebound` handed its call over to the function bound to its slot
  *   (§18), whose frames stand for it, a `wrapping` entry only converts a widened function value's
- *   arguments and result (§8.1), and an `untraced` one is the language's own machinery, a panic in
- *   which stands where the construct calling it does (§12): none shows (codegen/program-debug.ts
+ *   arguments and result (§8.1), and an `untraced` one is the language's own machinery, a
+ *   function private to the prelude or one it nests, a panic in which stands where the code calling
+ *   it does (§12): none shows (codegen/program-debug.ts
  *   `lineFrameOf`).
  * - A panic is a thrown `Panic`, or a host limit `panicOf` names (a stack overflow is the recursion
  *   panic); anything else thrown is a bug.

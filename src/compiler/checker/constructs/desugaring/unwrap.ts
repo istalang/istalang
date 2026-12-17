@@ -13,6 +13,9 @@
  * - A value of any other type comes into the optional overload by implicit wrap and is warned of as
  *   redundant (5406), the one report there. A `Result` comes there too when its error isn't
  *   `Stringable`, so there is no text to panic with: refused, naming `match`, instead of 5406.
+ *   Which overload was chosen is read off its parameter's written type, both sharing one name, so
+ *   the `Stringable` rule keeps its one home, the prelude's bound; asking the error type here
+ *   would be a second rule beside it.
  * - `!` is warned of where it is written, since it panics (5411), except in a test module, where it
  *   is how a test takes a value it expects (§18), and in a std module, the language's own code.
  */
@@ -24,6 +27,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { resultPartsOf } from '../../types/type/well-known.ts';
+import { reportRedundant } from '../expressions/access/optionals.ts';
 import { carrierOf } from '../expressions/control/carriers.ts';
 import { stops } from '../expressions/stopped-operations.ts';
 import { callOf, preludeName } from './core-nodes.ts';
@@ -52,7 +56,7 @@ export const unwraps: Desugar<Unwrap> = {
       return true;
     }
     if (carrier.kind === 'none') {
-      context.report(checkerDiagnostics.redundantOptional(at, '!', typeText(operand)));
+      reportRedundant(context, { node: node.operand, type: operand }, '!');
     } else if (!takesExpectedValues(context)) {
       context.report(checkerDiagnostics.forceUnwrap(node.span, carrier.kind));
     }

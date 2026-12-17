@@ -21,8 +21,6 @@ fn suite() -> Array<Test>: [
   test("a zero's sign isn't kept", fn(): {
     assertEq(json.parse<Json>("-0"), Ok(0))
     assertEq(json.parse<Json>("-0.0"), Ok(0))
-    match json.parse<Float>("-0.0"):
-      case Ok(zero): assertEq(String(zero), "0.0")
-      case Err(error): panic(error.message)
+    assertEq(String(json.parse<Float>("-0.0")!), "0.0")
   })
 ]

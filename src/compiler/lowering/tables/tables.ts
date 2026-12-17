@@ -200,19 +200,28 @@ export class DefinitionTables {
       module: this.moduleIndex(module),
       span: spanIn(programModule(this.#checker.program, module).tree, declaration.name.span),
       annotations: this.#functionAnnotations(module, declaration),
-      ...(this.#isMachinery(module, declaration) ? { untraced: true } : {}),
+      ...this.#tracing(module, declaration),
     };
   }
 
-  /** Whether `declaration`, of `module`, is private to the prelude: the language's own machinery. */
-  #isMachinery(module: ModuleId, declaration: FunctionDeclaration): boolean {
-    return module === this.#checker.program.roles.prelude && isPrivate(declaration.name.text);
+  /**
+   * `untraced` where `declaration`, of `module`, is private to the prelude: the language's own
+   * machinery, which no trace shows, the functions it nests included (§12).
+   */
+  #tracing(module: ModuleId, declaration: FunctionDeclaration | undefined): { untraced?: true } {
+    const machinery =
+      declaration !== undefined &&
+      module === this.#checker.program.roles.prelude &&
+      isPrivate(declaration.name.text);
+    return machinery ? { untraced: true } : {};
   }
 
   /** The header of a nested function's entry: named after its owner, where its node is. */
   nestedHeader(nested: NestedInstance): EntryHeader {
     const { module, span } = nestedPlace(this.#checker, nested);
+    const { owner } = nested;
     return {
+      ...this.#tracing(module, owner.kind === 'function' ? owner.instance.declaration : undefined),
       name: nestedNameParts(this.#checker, nested).join(''),
       module: this.moduleIndex(module),
       span,

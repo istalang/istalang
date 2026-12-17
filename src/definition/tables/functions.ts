@@ -50,9 +50,9 @@ const common = {
    */
   body: functionId.optional(),
   /**
-   * Set on the language's own machinery, a function private to the prelude that a construct calls
-   * (`!` calls `_unwrap`): no trace shows its frames, so a panic in it stands where the construct
-   * does (§12).
+   * Set on the language's own machinery, a function private to the prelude or one it nests
+   * (`_unwrap`, which `!` calls; the waits `select` and `await` run): no trace shows its frames, so
+   * a panic in it stands where the code calling it does (§12).
    */
   untraced: z.literal(true).optional(),
 };

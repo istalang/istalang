@@ -398,9 +398,10 @@ Each decision is stated in §19.2 with a std test; code changes stay in `.ista` 
   test modules (D31, through U0) and std modules (D31 extended).
 - **U2 · Q141.** Folded into U1: with the core a call, nothing else decides `!`'s redundancy; the
   sugar's `checked` decides every report of `!` once, from the carrier and the chosen overload.
-- **U3.** A panic in either overload is reported at the `!` site: a function private to the prelude
-  is the language's own machinery, its Definition entry `untraced` (set by lowering's
-  `entryHeader`), and no trace shows its frames (`codegen/program-debug.ts` `lineFrameOf`, beside
+- **U3.** A panic in either overload is reported at the `!` site: a function private to the prelude,
+  or one it nests, is the language's own machinery (lead, 2026-12-17: the general rule, not one
+  function), its Definition entry `untraced` (lowering's `entryHeader`, `nestedHeader`), and no
+  trace shows its frames, the async machinery's (`_waiting`, `_serve`, `_caseInto`…) included (`codegen/program-debug.ts` `lineFrameOf`, beside
   `wrapping` and `rebound`). Definition format 24. P2h builds its traces on this rule (Seams).
 - **U4 · std cleanup.** The hand-rolled "value or panic" copies (`strings.ista`, `decimal.ista`,
   `time.ista`), `/std/testing`'s `assertOk` and the ch17 programs' `unwrap` move to `!`;
