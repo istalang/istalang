@@ -29,16 +29,13 @@ import type { Checker } from '../../../../compiler/checker/check.ts';
 import type { JoinedBody, TypeMembers } from '../../../../compiler/checker/surface/denotation.ts';
 import type { Type } from '../../../../compiler/checker/types/type/index.ts';
 import { nameDeclaredBy } from '../../../../compiler/syntax/declarations/index.ts';
-import { chainStepOf } from '../../../../compiler/syntax/expressions/access/chains.ts';
 import type { MemberAccess } from '../../../../compiler/syntax/expressions/access/index.ts';
 import { qualifiedPath } from '../../../../compiler/syntax/expressions/access/index.ts';
-import { callOfCallee } from '../../../../compiler/syntax/expressions/calls/readings.ts';
-import type { Expression } from '../../../../compiler/syntax/expressions/index.ts';
 import type { NamePattern } from '../../../../compiler/syntax/patterns/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
 import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
-import { ancestorsOf, nodesAt, parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
+import { nodesAt, parentOf } from '../../../../compiler/syntax/tree/traversal.ts';
 import type { NamedType, TypeNode } from '../../../../compiler/syntax/types/index.ts';
 import { importedModule } from '../../reading/namespaces.ts';
 import type { Candidate } from '../candidate.ts';
@@ -125,7 +122,7 @@ export function offerMembers(
   cursor: Cursor,
   { head, owner, access, names }: MemberPlace,
 ): readonly Candidate[] {
-  const { checker, module, tree } = cursor;
+  const { checker, module } = cursor;
   if (owner !== undefined) {
     const type = checker.lookup.typeOfNode(module, owner);
     return type === undefined ? [] : typeMembers(checker, module, type, names);
@@ -141,7 +138,7 @@ export function offerMembers(
   }
   return access === undefined || body === undefined || startsFraction(cursor, access)
     ? []
-    : valueMembers(checker, module, { tree, body, access });
+    : valueMembers(checker, module, { body, access });
 }
 
 /**
@@ -229,9 +226,8 @@ function startsFraction({ trigger }: Cursor, access: MemberAccess): boolean {
   return trigger === '.' && access.target.kind === 'IntegerLiteral';
 }
 
-/** Where a value's member is written: the access, its tree and the body holding it. */
+/** Where a value's member is written: the access and the body holding it. */
 interface ValueAccess {
-  readonly tree: SyntaxTree;
   readonly body: JoinedBody;
   readonly access: MemberAccess;
 }
@@ -239,18 +235,12 @@ interface ValueAccess {
 function valueMembers(
   checker: Checker,
   module: Cursor['module'],
-  { tree, body, access }: ValueAccess,
+  { body, access }: ValueAccess,
 ): readonly Candidate[] {
-  const base = body.chainOf(linkOf(tree, access))?.base;
-  // One source per access: the type its member was looked up on where it recorded one, which a
-  // target joining its scope may have settled to an error since; its target's type otherwise.
+  // The type its member was looked up on, a chain's base after `?.` among them, which a target
+  // joining its scope may have settled to an error since; its target's type where it looked up none.
   const lookedUpOn = body.lookupTypesOf(access);
-  let receivers = body.typesOf(access.target);
-  if (base !== undefined) {
-    receivers = [base];
-  } else if (lookedUpOn.length > 0) {
-    receivers = lookedUpOn;
-  }
+  const receivers = lookedUpOn.length > 0 ? lookedUpOn : body.typesOf(access.target);
   // A value its tests left some variants of its enum has the fields they share (proposal 19).
   const variants = body.variantsOf(access.target);
   return offeredByEvery(
@@ -284,16 +274,6 @@ function membersOffered({
       methods.filter(({ name }) => !clashing.calls.has(name)),
     ),
   ];
-}
-
-/**
- * The link of an optional chain `access` is read by, if it is one (§10.4): a method call takes the
- * access's step, so its call is the link, type arguments written after the access or not; any
- * other access is its own.
- */
-function linkOf(tree: SyntaxTree, access: MemberAccess): Expression {
-  const call = callOfCallee(access, ancestorsOf(tree, access).slice(1));
-  return call !== undefined && chainStepOf(call)?.target === access.target ? call : access;
 }
 
 /** The methods or statics of `functions`, reached through a value or a type. */

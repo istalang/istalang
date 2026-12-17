@@ -141,13 +141,10 @@ export function membersReadNow(
   const variants = context.narrowing.variantsOf(access.target);
   const lookedUp = (type: Type) =>
     membersOfAccess(context.checker, context.module, access, { type, variants });
-  let found: NamedMembers | undefined;
-  const on = context.scopes.choosing(read, site, (open) => {
-    found = lookedUp(open);
-    return meansSomething(found);
-  });
+  const found = lookedUp(read);
+  const on = context.scopes.choosing(read, site, () => meansSomething(found));
   context.recordLookedUpOn(access, on);
-  return { type: on, members: on === read && found !== undefined ? found : lookedUp(on) };
+  return { type: on, members: on === read ? found : lookedUp(on) };
 }
 
 /**
@@ -207,7 +204,8 @@ export function readsNothing(
     return undefined;
   }
   if (access.isOptional || namedType(context, access.target) === undefined) {
-    context.chains.target(context, link);
+    // What a name cut short would be looked up on, as tools offer members of it (`lookedUpOn`).
+    context.recordLookedUpOn(access, context.chains.target(context, link));
   }
   return errorType;
 }
@@ -228,12 +226,7 @@ export function recordFieldRead(
   access: MemberAccess,
   found: FoundField,
 ): void {
-  context.fieldReads.record(access, found.read);
-  // A target joining its scope reads on a type it settles later: written again then, through the
-  // scopes, so the table keeps no handler reaching the checker that checked it.
-  context.scopes.recorded(found.read.on, (on) =>
-    context.fieldReads.record(access, { ...found.read, on }),
-  );
+  context.recordFieldRead(access, found.read);
   context.recordField(access.member, found.member, namedStorage(found.read.on, access.target));
 }
 
@@ -245,7 +238,7 @@ export class FieldReads implements FieldReadRecord {
     this.#reads = passes.table((read, by) => by.fieldRead(read));
   }
 
-  record(reading: FieldReading, read: FieldRead): void {
+  set(reading: FieldReading, read: FieldRead): void {
     this.#reads.set(reading, read);
   }
 

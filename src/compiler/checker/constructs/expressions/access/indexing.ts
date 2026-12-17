@@ -61,7 +61,7 @@ export function checkIndex(context: BodyContext, node: Index, expected: Type | u
   }
   if (keys !== undefined && rules.isKeyOf(key, container)) {
     context.recordKey(node.index, selected);
-    context.fieldReads.record(node, keyedFieldRead(context.checker, container, key));
+    context.recordFieldRead(node, keyedFieldRead(context.checker, container, key));
     return keyedFieldType(rules, container, key);
   }
   if (expectedKey !== undefined && !indexed) {

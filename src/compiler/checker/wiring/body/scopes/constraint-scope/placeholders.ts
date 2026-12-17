@@ -66,18 +66,21 @@ export class ScopePlaceholders {
 
   /**
    * Judges every placeholder, or every one giving what `waited` waits on, those joining while it
-   * runs included: each ready one first; where none is, one waiting on no other, so what it gives
-   * reaches those that do; else the first to join.
+   * runs included, until none is left: each ready one first; where none is, unless `readyOnly`,
+   * one waiting on no other, so what it gives reaches those that do, else the first to join. A
+   * choice made now takes them all (settle-now.ts); reducing a computed type only the ready ones.
    */
-  judgeAll(waited?: Type): void {
+  judge(waited?: Type, readyOnly = false): void {
     for (;;) {
-      const waiting = this.#unjudged().filter(
+      const unjudged = this.#unjudged();
+      const giving = unjudged.filter(
         (member) => waited === undefined || this.#gives(member, waited),
       );
-      const next =
-        this.#readyOf(waiting) ??
-        waiting.find((member) => !this.#waitsOn(member, waiting)) ??
-        waiting[0];
+      const next = readyOnly
+        ? giving.find((member) => this.#isReady(member, unjudged))
+        : (this.#readyOf(giving) ??
+          giving.find((member) => !this.#waitsOn(member, giving)) ??
+          giving[0]);
       if (next === undefined) {
         return;
       }
@@ -190,19 +193,5 @@ export class ScopePlaceholders {
     const isOpen = (part: Type) => root?.mentionsVariables(part) === true;
     const taking = membersOf(expectation).filter((each) => member.admits(each, isOpen));
     return taking.length === 1 ? taking[0] : expectation;
-  }
-
-  /** Judges each ready placeholder whose judging gives what `waited` waits on, until none is. */
-  judgeGiving(waited: Type): void {
-    for (;;) {
-      const waiting = this.#unjudged();
-      const next = waiting.find(
-        (member) => this.#gives(member, waited) && this.#isReady(member, waiting),
-      );
-      if (next === undefined) {
-        return;
-      }
-      this.#judge(next);
-    }
   }
 }
