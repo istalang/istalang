@@ -2,7 +2,7 @@
  * `ista build --release` refuses a program using a function marked `@BlocksRelease` (§17.3): each
  * use, in the program's own modules or a dependency's, through an alias too, is reported as an
  * error and nothing is written, while a debug build warns of it and builds. A `@Warn` alone never
- * blocks. A release build refused before compiling needs no built runtime, so this tier is quick.
+ * blocks. Nothing runs what a build writes, so no built runtime is needed and this tier is quick.
  */
 
 import { existsSync } from 'node:fs';
@@ -50,7 +50,9 @@ describe('ista build --release', () => {
     const root = project({ 'main.ista': unfinished });
     const debug = await built(root, false);
     expect(debug).toMatchObject({ code: 0, written: true });
-    expect(debug.err).toContain('main.ista:1:30: warning 5915');
+    expect(debug.err).toContain(
+      'main.ista:1:30: warning 5915: not implemented yet (@BlocksRelease: a release build refuses it)',
+    );
     const release = await built(root, true);
     expect(release).toMatchObject({ code: 1, written: false });
     expect(release.err).toContain('main.ista:1:30: error 5915');

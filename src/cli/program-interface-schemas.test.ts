@@ -173,7 +173,10 @@ async function echoing(main: string): Promise<{
   const names = [...main.matchAll(/^fn (?<name>echo\w+)/gmu)].map(
     ({ groups }) => groups?.name ?? '',
   );
-  const compilation = compileProgram(program, idOf('main'), names, { constants: [] });
+  const compilation = compileProgram(program, idOf('main'), {
+    starts: names,
+    describe: { constants: [] },
+  });
   if (compilation.kind !== 'compiled' || compilation.described === undefined) {
     throw new Error(`main doesn't compile: ${compilation.kind}`);
   }

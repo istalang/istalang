@@ -1,0 +1,17 @@
+# A use of a `@BlocksRelease` function warns (5915) however it is reached (§5.5): through a trait
+# requirement's bound, named as a function value, or called; a requirement marked without `@Warn`
+# is 5958 as a function is.
+
+trait Draft:
+  @Warn{"draft"} @BlocksRelease fn sketch(self: Self) -> Int
+  @BlocksRelease fn bare(self: Self) -> Int
+  #~^ 5958 `@BlocksRelease`
+
+fn viaBound<T: Draft>(item: T) -> Int: item.sketch()
+#~^ 5915 `item.sketch()`
+
+fn asValue() -> fn() -> Never: todo
+#~^ 5915 `todo`
+
+fn called() -> Int: todo()
+#~^ 5915 `todo()`

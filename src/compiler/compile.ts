@@ -164,33 +164,39 @@ export interface DescribedBuild {
   readonly interfaceOf: (written: string | undefined) => ReturnType<DescribedModule['interfaceOf']>;
 }
 
+/** What a build asks of a compilation beyond a whole program's `main` (`compileProgram`). */
+export interface BuildRequest {
+  /** Only the starts these name (`startsNamed`, `ista build --start`), `main` only if named. */
+  readonly starts?: readonly string[] | undefined;
+  /** Its interface described, these top-level constants exported (`ista build --interface`). */
+  readonly describe?: { readonly constants: readonly string[] } | undefined;
+  /** Built for release: a use of a function marked `@BlocksRelease` refuses it (§17.3). */
+  readonly release?: boolean | undefined;
+}
+
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
 
 /**
- * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1); with
- * `starts`, of only the starts those name (`startsNamed`, `ista build --start`), `main` among them
- * only if named, so a program a host only starts by name needs none; with `describe`, its interface
- * described too, the top-level constants it names exported, each function they hold kept as a start.
+ * The Definition that runs `entry`'s `main`, when the program has no errors (§17.1), as a release
+ * build counts them when `build` says (`diagnoseForRelease`); with `starts`, of only the starts
+ * those name, so a program a host only starts by name needs no `main`; with `describe`, its
+ * interface described too, each function its exported constants hold kept as a start.
  */
 export function compileProgram(
   program: Program,
   entry: ModuleId,
-  starts?: readonly string[],
-  describe?: { readonly constants: readonly string[] },
+  build: BuildRequest = {},
 ): Compilation {
+  const { starts, describe, release = false } = build;
   const byRoots = memo(compiled, program, () => new Map<string, Compilation>());
-  return memo(byRoots, JSON.stringify([entry, starts ?? null, describe ?? null]), () =>
-    compile(program, entry, starts, describe),
+  return memo(byRoots, JSON.stringify([entry, starts ?? null, describe ?? null, release]), () =>
+    compile(program, entry, build),
   );
 }
 
-function compile(
-  program: Program,
-  entry: ModuleId,
-  starts: readonly string[] | undefined,
-  describe: { readonly constants: readonly string[] } | undefined,
-): Compilation {
-  if (hasErrors(program)) {
+function compile(program: Program, entry: ModuleId, build: BuildRequest): Compilation {
+  const { starts, describe, release = false } = build;
+  if (hasErrors(release ? diagnoseForRelease(program) : diagnose(program))) {
     return { kind: 'failed' };
   }
   const main = mainOf(program, entry);
@@ -256,7 +262,7 @@ const compiledTests = new WeakMap<Program, TestCompilation>();
 /** The Definition that runs every `@Suite` function of `program`'s own modules (§18). */
 export function compileTests(program: Program): TestCompilation {
   return memo(compiledTests, program, () => {
-    if (hasErrors(program)) {
+    if (hasErrors(diagnose(program))) {
       return { kind: 'failed' };
     }
     const checker = checkProgram(program);
@@ -314,9 +320,9 @@ export function constantReadingOf(
   return { value: { kind: 'computed', data: dataOf(form, checker), spanOf }, imports, start };
 }
 
-/** Whether any module of `program` has an error. */
-function hasErrors(program: Program): boolean {
-  return [...diagnose(program).values()].some(({ diagnostics }) => diagnostics.some(isError));
+/** Whether any of `modules` has an error. */
+function hasErrors(modules: ReadonlyMap<ModuleId, ModuleDiagnostics>): boolean {
+  return [...modules.values()].some(({ diagnostics }) => diagnostics.some(isError));
 }
 
 /** The `live async fn main()` that `entry` declares (§17.1). */

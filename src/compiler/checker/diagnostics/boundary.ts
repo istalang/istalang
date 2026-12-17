@@ -78,7 +78,7 @@ export const boundaryTemplates = {
     code: 5915,
     severity: 'warning',
     message: (name: string, message: string, blocksRelease: boolean) =>
-      `${message || `'${name}' is marked @Warn.`}${blocksRelease ? ' A release build refuses it (@BlocksRelease).' : ''}`,
+      `${message || `'${name}' is marked @Warn.`}${blocksRelease ? ' (@BlocksRelease: a release build refuses it)' : ''}`,
   },
 
   invalidFunctionAlias: {

@@ -11,6 +11,7 @@
 
 import { dirname, relative, resolve } from 'node:path';
 import {
+  type BuildRequest,
   compileProgram,
   type DescribedBuild,
   diagnose,
@@ -19,7 +20,6 @@ import {
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
 import type { Definition } from '../definition/tables/index.ts';
-import { isError } from '../foundation/diagnostics/diagnostic.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';
 import { fileOfModule } from '../project/file-loader.ts';
@@ -46,16 +46,6 @@ interface Stopped {
   readonly exit: ExitCode;
 }
 
-/** What `ista build` asks of a compilation beyond `ista run`'s. */
-interface EntryBuild {
-  /** Only the starts it names. */
-  readonly starts?: readonly string[] | undefined;
-  /** The program's interface described, these constants exported. */
-  readonly describe?: { readonly constants: readonly string[] } | undefined;
-  /** Built for release: a use of a function marked `@BlocksRelease` refuses it (§17.3). */
-  readonly release?: boolean;
-}
-
 /**
  * The Definition of the program `entry` names (the default program when it names none), built as
  * `build` asks; or the exit code for why there is none.
@@ -63,13 +53,13 @@ interface EntryBuild {
 export function compiledEntry(
   environment: CliEnvironment,
   entry: string | undefined,
-  build: EntryBuild = {},
+  build: BuildRequest = {},
 ): { readonly definition: Definition; readonly described?: DescribedBuild } | Stopped {
   const loaded = loadedEntry(environment, entry, build.release === true);
   if ('exit' in loaded) {
     return loaded;
   }
-  const compilation = compileProgram(loaded.program, loaded.root, build.starts, build.describe);
+  const compilation = compileProgram(loaded.program, loaded.root, build);
   return compilation.kind === 'compiled'
     ? compilation
     : stoppedBy(environment, loaded.path, compilation);
@@ -77,7 +67,7 @@ export function compiledEntry(
 
 /**
  * The program rooted at the module `entry` names, its diagnostics reported, as a release build
- * reports them when `release` says; or why it has none, a use a release build refuses among them.
+ * counts them when `release` says; or why it has none.
  */
 function loadedEntry(
   environment: CliEnvironment,
@@ -98,8 +88,7 @@ function loadedEntry(
   }
   const diagnosed = release ? diagnoseForRelease(program) : diagnose(program);
   reportDiagnostics(diagnosed, environment.writeError);
-  const refused = [...diagnosed.values()].some(({ diagnostics }) => diagnostics.some(isError));
-  return release && refused ? { exit: exitCodes.problems } : { program, root, path: located.path };
+  return { program, root, path: located.path };
 }
 
 /** Reports why `path`'s program wasn't compiled; the exit code it stops with. */
