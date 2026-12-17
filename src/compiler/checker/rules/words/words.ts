@@ -172,7 +172,7 @@ export class Words {
     const escapes =
       knowsKeeps &&
       (keepsParameter(summary, index) ||
-        (mayCall && givesParameter(summary, index, this.#lifetimes.holdsClosure(subject.given))));
+        (mayCall && this.#lifetimes.holdsClosure(subject.given) && givesParameter(summary, index)));
     const written = node.kind === 'Parameter' ? node.words : undefined;
     if (escapes && !passing.esc) {
       const kept = this.#keptDiagnostic(subject, { name, index, type, mayCall });

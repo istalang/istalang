@@ -8,6 +8,7 @@
  */
 
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
+import type { Passing } from '../../../types/type/functions/passing.ts';
 import type { AnyType, Type } from '../../../types/type/index.ts';
 import { exactInputKey, type Input, type InvokedInput } from '../input.ts';
 
@@ -76,6 +77,12 @@ export interface LentToCall {
 export interface Invocation {
   readonly of: InvokedInput;
   readonly arguments: readonly GivenValue[];
+  /**
+   * How the input takes each argument, by its type's parameters (`undefined` where no parameter
+   * says): what the unseen code standing for it may keep (calls/unseen-given.ts), a claim callers
+   * trust (§6.1, §6.4).
+   */
+  readonly passings: readonly (Passing | undefined)[];
   /** What a call of it gives, as the function calls it: the type of its invocation input. */
   readonly result: Type;
 }

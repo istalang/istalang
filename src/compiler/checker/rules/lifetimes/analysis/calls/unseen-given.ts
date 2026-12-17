@@ -93,6 +93,14 @@ export function runGiven(at: At, unseen: UnseenGiven, isUnseen: boolean): void {
   });
 }
 
+/**
+ * Whether a parameter passing so lets the code taking it keep its argument: by value with `esc`,
+ * a claim callers trust where the code is unseen (§6.1, §6.4).
+ */
+export function mayKeepArgument(passing: Passing | undefined): boolean {
+  return passing?.kind === 'value' && passing.esc;
+}
+
 /** Whether a parameter passing so leaves its argument as it was: by value with no `esc` (§6.1). */
 export function keepsNoArgument(passing: Passing | undefined): boolean {
   return passing?.kind === 'value' && !passing.esc;

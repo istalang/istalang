@@ -184,12 +184,12 @@ const invocationsField: SummaryField<readonly Invocation[]> = {
   ),
   joined: (lists) => lists.flat(),
   mapped: (invocations, mapping) =>
-    invocations.flatMap(({ of, arguments: given, result }) => {
+    invocations.flatMap(({ of, arguments: given, passings, result }) => {
       const mapped = mappedInvoked(of, mapping);
       const mappedArguments = given.map((each) => valueField.mapped(each, mapping));
       return mapped === undefined
         ? []
-        : [{ of: mapped, arguments: mappedArguments, result: mapping.type(result) }];
+        : [{ of: mapped, arguments: mappedArguments, passings, result: mapping.type(result) }];
     }),
 };
 

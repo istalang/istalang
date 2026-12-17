@@ -74,7 +74,9 @@ export const anyReach: HandleReach = {
 
 /**
  * What a type not known yet (a type parameter's, or one computed from it) holds: anything, as some
- * instantiation may make it; or nothing, as what a value holds whatever its instantiation is.
+ * instantiation may make it; or nothing, as what a value holds whatever its instantiation is. An
+ * `any` value's own type is known to no instantiation either, so at the `nodes` grain it may hold
+ * anything in both readings: a function giving back an `any(Named)` may give back a closure.
  */
 type Unknown = 'anything' | 'nothing';
 
@@ -326,7 +328,7 @@ function copiedOwn(unknown: Unknown): (part: Type) => Reached {
     if (part.kind === 'function') {
       return { ...reachesNone, top: { ...holdsNone, closures: true } };
     }
-    return isUnknown(part) && unknown === 'anything'
+    return part.kind === 'any' || (isUnknown(part) && unknown === 'anything')
       ? { ...reachesNone, top: { ...holdsNone, any: true } }
       : reachesNone;
   };
