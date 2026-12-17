@@ -20,6 +20,7 @@ import {
 } from '../../type/index.ts';
 import { keyName } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
+import { typeChildren } from '../../type/type-children.ts';
 import { keyedFieldType } from '../../type/type-rules.ts';
 import { isKeyWithin, partitionKeys, rowKeys, withoutKeys } from './struct-keys.ts';
 
@@ -51,9 +52,10 @@ function* namedFields(
 
 /**
  * Where the field `name` a mapping's value reads is declared: a value reading another type's field
- * at the key mapped (`[K in keyof(S)]: S[K]`) is that field, as navigation finds it; any other
- * value is declared nowhere. The value is read as written, `outer` not yet applied, since a read
- * whose key is known reduces to the field's type.
+ * at the key mapped, at any depth (`[K in keyof(S)]: S[K]`, `S[K].Data`, `Array<S[K]>`), is that
+ * field, as navigation finds it, so renaming it renames the reads of the mapped field; a value
+ * reading none, or fields declared apart, is declared nowhere. The value is read as written,
+ * `outer` not yet applied, since a read whose key is known reduces to the field's type.
  */
 function declaredRead(
   checker: CheckerContext,
@@ -61,12 +63,26 @@ function declaredRead(
   outer: Substitution,
   name: string,
 ): Pick<FieldMember, 'declared'> {
-  const readsKey =
-    value.kind === 'field' && value.key.kind === 'parameter' && value.key.declaration === parameter;
-  const source = readsKey ? substitute(value.of, outer, checker.typeRules) : undefined;
-  const declared =
-    source && checker.fieldsOf(source)?.find((field) => field.name === name)?.declared;
-  return declared === undefined ? {} : { declared };
+  const declared = readsAtKey(value, parameter).flatMap((source) => {
+    const read = checker
+      .fieldsOf(substitute(source, outer, checker.typeRules))
+      ?.find((field) => field.name === name)?.declared;
+    return read === undefined ? [] : [read];
+  });
+  const [first] = declared;
+  return first !== undefined && declared.every(({ node }) => node === first.node)
+    ? { declared: first }
+    : {};
+}
+
+/** The types `type` reads a field of at the key `parameter` stands for, at any depth. */
+function readsAtKey(type: Type, parameter: MappedParts['parameter']): readonly Type[] {
+  const inner = typeChildren(type).flatMap((child) => readsAtKey(child, parameter));
+  return type.kind === 'field' &&
+    type.key.kind === 'parameter' &&
+    type.key.declaration === parameter
+    ? [type.of, ...inner]
+    : inner;
 }
 
 /** A record whose remaining keys are still symbolic, as read or required by a struct bound. */
