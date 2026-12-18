@@ -24,6 +24,7 @@ import { defaultsFlows } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/context.ts';
 import { type Analysis, analyze } from './analysis/index.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
+import { rootInput } from './input.ts';
 import { cycleRelevance, escapingCycles } from './summaries/escaping.ts';
 import type { Summary } from './summaries/summary.ts';
 import { joinedSummaries } from './summaries/summary.ts';
@@ -70,12 +71,13 @@ function constantFlow(
 
 /**
  * What `declaration`'s defaults find, analysed in `context`, as members of a recursive group
- * where `recursive` says, so their findings name inputs whole, as the group's bodies do.
+ * where `recursive` says, so their findings name inputs whole, as the group's bodies do. A default
+ * fills its parameter, a holder of its own the body `own` summarizes may open (§6.1).
  */
 export function defaultsFound(
   checker: CheckerContext,
   context: AnalysisContext,
-  declaration: FunctionDeclaration,
+  { declaration, own }: { readonly declaration: FunctionDeclaration; readonly own: Summary },
   recursive: boolean,
 ): DefaultsFound {
   const flows = defaultsFlows(checker, declaration);
@@ -83,12 +85,25 @@ export function defaultsFound(
     return noDefaults;
   }
   const parameters = checker.parametersOf(declaration);
+  const opened = new Set(
+    own.opens.flatMap(({ input }) => {
+      const root = rootInput(input);
+      return root.kind === 'parameter' ? [root.index] : [];
+    }),
+  );
   const found = flows.map(({ index, flow }) => {
     const references = referenceParameters(flow, parameters);
     const kept = keptParameters(flow, parameters);
+    const resultOpened = opened.has(index);
     return {
       index,
-      analysis: analyze(context, flow, { isAsync: false, references, kept, recursive }),
+      analysis: analyze(context, flow, {
+        isAsync: false,
+        references,
+        kept,
+        recursive,
+        resultOpened,
+      }),
     };
   });
   return {

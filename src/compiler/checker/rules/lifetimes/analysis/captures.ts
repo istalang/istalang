@@ -80,7 +80,9 @@ function retainSlot(
   if (cell) {
     state.canon.set(slot, held);
     const type = analysis.nodes.typeOf(part);
-    const content = analysis.nodes.path(held, { kind: 'behind' }, type);
+    // A cell no write filled yet holds what its variable starts as: a parameter, as given.
+    const written = analysis.nodes.path(held, { kind: 'behind' }, type);
+    const content = state.reach.isLive(written) ? written : part;
     if (state.reach.isLive(content)) {
       const saved = analysis.nodes.path(slot, { kind: 'behind' }, type);
       state.reach.copy(saved, content);

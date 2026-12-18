@@ -7,14 +7,16 @@
  * - **An argument by `&`** is its place: its value stands for the parameter, and a write through it
  *   lands in what owns the place (places.ts).
  * - **A temporary naming a variable or a path** binds as that, so what the callee is given stays
- *   named past the statement making the call.
+ *   named past the statement making the call; handed over to a parameter its callee owns, it is the
+ *   callee's own holder too (`handed`), apart from what it names.
  * - **A global the callee names** binds to the caller's own node for it, given as it was, so the
  *   caller's summary names it in turn; so does what a watching handle may give.
  */
 
 import { argumentsOf } from '../../../../surface/calls/call-bindings.ts';
-import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
-import type { Argument, Place } from '../../../../surface/flow/flow-ir.ts';
+import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
+import type { Argument, OperationOf, Place } from '../../../../surface/flow/flow-ir.ts';
+import { handsOverParameter, handsOverToValue } from '../../../../surface/flow/hand-overs.ts';
 import { type Input, inputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { capturedBindings } from '../captures.ts';
@@ -41,6 +43,12 @@ export interface Bound {
    * (calls/callbacks/substituted-invocations.ts).
    */
   readonly known?: NodeId;
+  /**
+   * The argument as given, where the call hands it over to a parameter its callee owns
+   * (../../../../surface/flow/hand-overs.ts): the callee's own holder of what it names, which a
+   * caller still reading that variable holds a second time (§6.1, §7.2).
+   */
+  readonly handed?: NodeId;
 }
 
 /** What a call gives each input of its callee, by `inputKey`. */
@@ -51,19 +59,18 @@ const unbound: Bound = { nodes: [], owner: undefined };
 /** Binds the arguments by parameter, naming value operands as `valueNode` says, canonically by default. */
 export function functionBindings(
   at: At,
-  call: Pick<FunctionCall, 'binding' | 'function'>,
+  call: Pick<ResolvedCall, 'kind' | 'binding' | 'function'>,
   args: readonly Argument[],
-  valueNode?: (value: NodeId) => NodeId,
 ): Bindings {
   const bindings = new Map<string, Bound>();
+  const { parametersOf } = at.analysis.context;
   call.binding.forEach((source, index) => {
     const input: Input = { kind: 'parameter', index };
     if (source.kind === 'argument') {
-      bindings.set(inputKey(input), argumentBound(at, args[source.index], valueNode));
+      const handed = handsOverParameter(call, index, parametersOf);
+      bindings.set(inputKey(input), argumentBound(at, args[source.index], handed));
     } else if (source.kind === 'rest') {
-      const items = argumentsOf(source.items).map((each) =>
-        argumentBound(at, args[each], valueNode),
-      );
+      const items = argumentsOf(source.items).map((each) => argumentBound(at, args[each], false));
       bindings.set(inputKey(input), {
         nodes: items.flatMap(({ nodes }) => nodes),
         owner: undefined,
@@ -78,22 +85,23 @@ export function closureBindings(
   at: At,
   closure: MadeClosure,
   callee: NodeId,
-  args: readonly Argument[] = [],
+  call?: OperationOf<'callValue'>,
 ): Bindings {
   const bindings = capturedBindings(at, closure, callee);
-  for (const [key, bound] of parameterBindings(at, args)) {
+  for (const [key, bound] of call === undefined ? [] : parameterBindings(at, call)) {
     bindings.set(key, bound);
   }
   bindings.set(inputKey({ kind: 'self' }), nodesBound(at.state, [callee]));
   return bindings;
 }
 
-/** The parameters a call of a function value binds: its arguments, by position. */
-export function parameterBindings(at: At, args: readonly Argument[]): Map<string, Bound> {
+/** The parameters `call` of a function value binds: its arguments, by position. */
+export function parameterBindings(at: At, call: OperationOf<'callValue'>): Map<string, Bound> {
+  const { flow } = at.analysis.nodes;
   return new Map(
-    args.map((argument, index) => [
+    call.arguments.map((argument, index) => [
       inputKey({ kind: 'parameter', index }),
-      argumentBound(at, argument),
+      argumentBound(at, argument, handsOverToValue(flow, call, index)),
     ]),
   );
 }
@@ -114,20 +122,16 @@ export function boundIn(at: At, bindings: Bindings, input: Input): Bound {
   return bindings.get(inputKey(input)) ?? globalBound(at, input);
 }
 
-function argumentBound(
-  at: At,
-  argument: Argument | undefined,
-  valueNode?: (value: NodeId) => NodeId,
-): Bound {
+function argumentBound(at: At, argument: Argument | undefined, handed: boolean): Bound {
   if (argument === undefined) {
     return unbound;
   }
   if (argument.kind === 'value') {
-    const named =
-      valueNode?.(argument.value) ??
-      at.analysis.canonOf(at.state, argument.value) ??
-      argument.value;
-    const bound = nodesBound(at.state, [named]);
+    const named = at.analysis.canonOf(at.state, argument.value) ?? argument.value;
+    const bound = {
+      ...nodesBound(at.state, [named]),
+      ...(handed && at.state.reach.isLive(argument.value) ? { handed: argument.value } : {}),
+    };
     return at.state.callees.has(named) ? { ...bound, known: named } : bound;
   }
   const target = placeTarget(at.analysis, at.state, argument.place);
@@ -154,7 +158,7 @@ function globalBound(at: At, input: Input): Bound {
 /** The nodes `args` give: values, and places by their values and owners. */
 export function nodesGiven(at: At, args: readonly Argument[]): readonly NodeId[] {
   return args.flatMap((argument) => {
-    const { nodes, owner } = argumentBound(at, argument);
+    const { nodes, owner } = argumentBound(at, argument, false);
     return [...nodes, ...ownedBy(owner)];
   });
 }

@@ -3,7 +3,8 @@
  * foundation/language/values/index.ts's, shared with compile time's constants; this module shows
  * them the runtime's values. Handles compare by identity (§7.2), an extern value by its payload's
  * JSON, a closure by the body its entry runs (§6.4, `bodyOf`), so two instances of one function, or
- * of a lambda in it, with equal captures are equal. Everything that compares values or builds maps
+ * of a lambda in it, with equal captures are equal; a closure of a `wrapping` entry as the function
+ * value it converts (§6.4), so a conversion of `f` equals `f` converted any other way. Everything that compares values or builds maps
  * at run time, the run and the std natives alike, uses the semantics of its program's function
  * table.
  *
@@ -16,6 +17,7 @@
 
 import { type MapOf, ValueSemantics } from '../../foundation/language/values/index.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { encodeJson } from '../formats/codec.ts';
 import { bodyOf, type FunctionDefinition } from '../tables/functions.ts';
 import { mapValue } from './builders.ts';
@@ -26,19 +28,22 @@ export type MapValue = MapOf<Value>;
 /** `==` and maps over the values of one program. */
 export type RuntimeValues = ValueSemantics<Value>;
 
-const semantics = new WeakMap<readonly Pick<FunctionDefinition, 'body'>[], RuntimeValues>();
+/** What `==` reads of a function table's entry: the body it runs, and whether it wraps a value. */
+type EqualityEntry = Pick<FunctionDefinition, 'body'> & { readonly wrapping?: true | undefined };
+
+const semantics = new WeakMap<readonly EqualityEntry[], RuntimeValues>();
 
 /**
  * `==` and maps over the values of the program whose function table is `functions`: one per table,
  * so every run of a bound program shares the tables of its maps' keys.
  */
-export function valueSemanticsOf(
-  functions: readonly Pick<FunctionDefinition, 'body'>[],
-): RuntimeValues {
+export function valueSemanticsOf(functions: readonly EqualityEntry[]): RuntimeValues {
   return memo(semantics, functions, () => {
     const body = (index: number) => bodyOf(functions, index);
+    const seen = (value: Value) => seenThrough(value, functions);
     return new ValueSemantics<Value>({
-      shapeOf: (value) => {
+      shapeOf: (given) => {
+        const value = seen(given);
         if (!isComposite(value)) {
           return { kind: 'primitive', value };
         }
@@ -46,12 +51,26 @@ export function valueSemanticsOf(
           ? { kind: 'map', map: value }
           : { kind: 'composite', parts: childValues(value) };
       },
-      sameHead: (first, second) =>
-        isComposite(first) && isComposite(second) && sameHead(first, second, body),
-      headKey: (value) => (isComposite(value) ? headKey(value, body) : ''),
+      sameHead: (given, other) => {
+        const [first, second] = [seen(given), seen(other)];
+        return isComposite(first) && isComposite(second) && sameHead(first, second, body);
+      },
+      headKey: (given) => {
+        const value = seen(given);
+        return isComposite(value) ? headKey(value, body) : '';
+      },
       newMap: mapValue,
     });
   });
+}
+
+/** `value`, a closure of a `wrapping` entry seen as the function value it converts (the banner). */
+function seenThrough(value: Value, functions: readonly EqualityEntry[]): Value {
+  let seen = value;
+  while (isComposite(seen) && seen.kind === 'closure' && functions[seen.function]?.wrapping) {
+    seen = seen.captures[0] ?? unreachable('A wrapping closure captures the value it converts.');
+  }
+  return seen;
 }
 
 /**
@@ -62,7 +81,7 @@ export function closureFreeMap(entries: readonly (readonly [Value, Value])[]): M
   return valueSemanticsOf(noFunctions).mapOf(entries);
 }
 
-const noFunctions: readonly Pick<FunctionDefinition, 'body'>[] = [];
+const noFunctions: readonly EqualityEntry[] = [];
 
 /** Whether two composites agree on everything but their parts. */
 function sameHead(

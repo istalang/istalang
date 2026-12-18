@@ -2,7 +2,7 @@
 # A parameter's words (§6.1, §6.4) through running: a `mut` parameter is the callee's own to change,
 # its changes never reaching the caller, and captured it lives in a cell; a lambda takes its words
 # from the function type it is expected as, or writes them; `clone` gives its argument, sharing it.
-# A caller still reading what it passes to a `mut` parameter writes `clone` (§7.2; B500).
+# A caller still reading what it passes to a `mut` parameter writes `clone` (§7.2).
 
 import assertEq, Suite, Test, test from '/std/testing'
 

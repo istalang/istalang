@@ -232,12 +232,19 @@ export class CodeWriter {
   #movedAtLastUse(register: Register): boolean {
     const at = this.#moves.copyToMove(this.#code, register);
     const copy = at === undefined ? undefined : this.#code[at];
-    if (at === undefined || copy === undefined || 'placed' in copy || copy.kind !== 'copy') {
+    // A `clone`'s copy stays one: it causes the copies later writes of the value's parts pay, parts
+    // it may share with what it came from (a rest's, a map entry's), which a move would leave with
+    // no cause (§7.2; the checker's unneeded `clone`, copies/clone-uses.ts, says where it is none).
+    if (
+      at === undefined ||
+      copy === undefined ||
+      'placed' in copy ||
+      copy.kind !== 'copy' ||
+      copy.cause === 'clone'
+    ) {
       return false;
     }
-    // A move hands the value on, so no copy is made for a `clone` to have asked for.
-    const { cause: _asked, ...moved } = copy;
-    this.#code[at] = { ...moved, kind: 'move' };
+    this.#code[at] = { ...copy, kind: 'move' };
     return true;
   }
 
