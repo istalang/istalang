@@ -216,6 +216,7 @@ examples/hosted-app/
 ## 4. App contract and snapshot sync (supersedes §3's wire and the bridge's events)
 
 Research: `research/bridge-today.md`, `research/snapshot-transfer.md`, `research/json-diff.md`.
+Plan review: zamane's points, decided by the human (plan.md § P7).
 
 ### The app contract is the host's only API
 
@@ -225,80 +226,85 @@ appkit, or two versions of it in two apps, needs no host change.
 
 The contract holds exactly:
 - **`App` and its slots**: the `const app` value read from the build's interface (`App`, `Page`,
-  `Action`, `Schedule`, `Who`, `When`, `Rules`), today `appkit/app.ista`'s types. Every function the
-  host starts or calls is one a slot names: there is no other start key the host knows.
+  `Action`, `Schedule`, `Who`, `When`, `Rules`), today `appkit/app.ista`'s types. The slots are the
+  only functions the host *starts*.
 - **The component format**: the JSON shape of every component's props (today `kit/component.ista`'s
-  `Node`) and of a component event (which node, what value). The platform's component views render
-  this format and send these events; how a tree of it is built (hooks, computed, drawing) is the
-  app's library's business.
-- **The view door**: the one function the host calls into a view instance, and its input type
-  (a component event, or new props from the context that shows it). What a view does with an input
-  is its library's.
-- **The host externs**: what an app's code calls on the host (a view began and reports its
-  drawing; place, update and release a shown view; call a server slot; the store), declared once.
-  Their implementations are the host's. The list is explicit and closed: each extern is declared in
-  the contract with its contract documented beside it (what it does, who may call it, what it
-  refuses), and the host binds exactly these, refusing any other extern a build names.
+  `Node`) and of an input (which node, what value). The platform's component views render the
+  format and send inputs; how a tree of it is built (hooks, computed) is the app's library's.
+- **The door**: the one function the host *calls into an existing instance*,
+  `door(input, person) -> Drawing?`, whatever the instance is: a view, or a context awaiting
+  something. Every click, edit or delivered value is an input; the host tells none apart. What an
+  input means (an edit, a respond that resumes the showing code, a call that starts work, closing)
+  is the instance's ista code's; a closed view draws a "closed" node like any other drawing.
+- **The host externs**: what an app's code calls on the host (start a slot, deliver an input to
+  another instance's door, place and release a shown view, the store), declared once. The list is
+  explicit and closed: each extern is declared in the contract with its contract documented beside
+  it (what it does, who may call it, what it refuses), and the host binds exactly these, refusing
+  any other extern a build names.
 
 The contract declares types, signatures and externs only; no implementation an app could need to
 replace (appkit's rules become a value an app passes to `App.rules`). The host's TypeScript mirrors
 the contract and nothing else: no TS type names an appkit type, an event kind or an app's word
 (`case-`, `starters`).
 
-### A view's persisted state is what syncs
+### Views are passive state, run only in the browser
 
-Every view is an instance the app spawns. Its synced document is one JSON value:
-`{ version, snapshot, drawing }`: the instance's snapshot exactly as the runtime persists it to
-resume later, and the drawing it last reported. Nothing else about a view crosses the wire; no TS
-reads inside a snapshot or an input.
+A view is an instance the server spawns (so its first state is trusted) and then only stores. It is
+passive: its state lives in its context constant and its one execution parks for good; an input is a
+door call that updates the state and returns the drawing. No serve loop, no inbox, no `_report`.
 
-- **Both sides run a view.** The browser runs its copy on the user's input (no round trip per
-  keystroke); the server runs it on server-side input (new props, a call's result). Whoever
-  activates it sends `{ base, patch }`: a generic JSON diff from the document at `base` to the new
-  one.
-- **One version decides.** The server's stored document is the truth. A patch whose `base` isn't the
-  stored version is refused; the tab takes the newer document and re-runs its unacknowledged inputs
-  on it (inputs are door calls, so a rebase is a replay, with no app knowledge). The server applies
-  its own activations on the stored version, so it never conflicts with itself.
-- **No security in views.** A view's state is untrusted on both sides, and the server runs states a
-  browser wrote: a view can do nothing a browser can't already do. Every check is in the server
-  slots a view calls.
-- **Server slots are one generic call.** A view reaches the server only through the contract's call
-  extern, `call(key, arg)`, where `key` must be a slot the `app` value names (actions, page loads,
-  queries) and passes its `who`. The person is the session's (from the browser) or the view's owner
-  the server recorded when the view began (from the server), never a value in the view's state. A
-  call runs on the server whichever side made it, and its result reaches the view as a server
-  activation of the stored document, pushed down as any other patch. Today's `Fetch`, `Respond` and
-  `Call` presses are all this one call.
+Its synced document, one per (view, person), is `{ version, snapshot, drawing }`: the instance's
+snapshot exactly as the runtime persists it to resume later, and the drawing the last door call
+returned. Nothing else about a view crosses the wire; no TS reads inside a snapshot or an input.
+appkit keeps no drawing diff of its own: the generic diff carries the drawing.
+
+- **The browser runs it.** A tab restores the document and calls the door on the user's input, with
+  no round trip per keystroke. The server never runs a view after spawning it, so it never runs
+  state a browser wrote.
+- **One version decides.** The tab posts `{ base, patch, calls }`; the server applies it only on
+  the stored version and refuses a stale base with the current document, on which the tab replays
+  its unacknowledged inputs. A refused post drops its calls, which the replay makes again, so each
+  call runs once.
+- **No security in views.** A view's state is untrusted. Its only way to the server is the calls it
+  makes, which the tab sends with the post that committed them; the server runs each with the
+  session's person, and each target checks that person itself: a slot by its `who`, an instance's
+  door by its own code.
+- **New props** go to a view as an input: fed when a tab opens it, pushed to tabs that have it open.
+  A view nobody has open keeps its last drawing until it is opened.
 
 ### Wire
 
 | Route | |
 |---|---|
-| `GET  .../views/:id` | the document (open, resync after a refusal) |
-| `POST .../views/:id` | `{ base, patch }` → accepted `{ version }` or stale |
-| `SSE  .../views/:id` | `{ base, patch }` from the server's activations |
-| `POST .../calls` | `{ view, key, arg }` → accepted; the result arrives as a patch |
+| `GET  .../views/:id` | the document |
+| `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version }`, or stale with the document |
+| `SSE  .../views/:id` | every accepted patch and every input for the view's tabs (props) |
+
+`:id` names one (view, person). A post settles once this tab reaches the version it was accepted at,
+so versions are the only ordering mechanism.
 
 ### Bridge layers
 
 ```
 bridge/
   sync/     JSON documents by version: diff, apply (rfc6902), accept or refuse a base. Knows no Istalang.
-  mirror/   an instance as a document: restore, run a door call, take snapshot and drawing, replay on refusal. Knows Istalang, no app.
+  mirror/   an instance as a document: restore, call the door, take snapshot and drawing, replay on refusal. Browser only.
   http/     the routes above, both ends.
 ```
 
-`sync` diffs with `rfc6902` (minimal array patches, RFC 6902 JSON, hardened apply; research
-`json-diff.md`), applying into a copy the receiver owns; a failed apply is a resync. `bridge/` is at
-most 400 counted lines (§3's measure).
+- `sync` diffs with `rfc6902` (minimal array patches, RFC 6902 JSON, hardened apply; research
+  `json-diff.md`), applying into a copy the receiver owns; a failed apply is a resync. Documents and
+  patches go through the runtime's JSON codec, never `JSON.parse`/`stringify` (snapshot integers
+  beyond 2^53 are bigints); the document holds the parsed snapshot, not its text.
+- The server binds, for the contexts it runs, only the contract's externs, and runs no view.
+- `bridge/` is at most 400 counted lines (§3's measure).
 
 ### Diff size (separate from correctness)
 
-Consecutive raw snapshots differ by 40–143% of one, mostly runtime machinery rather than view state
-(research `snapshot-transfer.md`). The runtime's snapshot writer keeps shared-node ids stable across
-commits; the drawing travels beside the snapshot. Renumbering run objects into reach order before
-diffing (measured to about 2–3.5 KB per small edit) is later work, outside this task.
+Raw consecutive snapshots of today's looping view differ by 40–143% of one, mostly the loop's
+machinery (research `snapshot-transfer.md`); a passive view should leave mostly view state. Stable
+ids or reach-order renumbering in the writer are later work, outside this task, taken up only if a
+measurement of the passive view asks for them.
 
 ## What stays true
 
