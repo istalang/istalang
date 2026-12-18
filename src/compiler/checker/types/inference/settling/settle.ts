@@ -37,7 +37,7 @@
 import { isWithin } from '../../conditions/implication.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
-import { errorMatchingIn, mentionsAnyOf } from '../../parts/type-parts.ts';
+import { errorIn, mentionsAnyOf } from '../../parts/type-parts.ts';
 import type { ErrorType } from '../../type/error-type.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
@@ -190,7 +190,7 @@ class Closing {
 
   /** Closes `parameter` as settling it gave `type`. */
   close(parameter: OpenKey, type: Type | undefined): void {
-    if (type !== undefined && errorMatchingIn(type, isUnsettled) === undefined) {
+    if (type !== undefined && errorIn(type, isUnsettled) === undefined) {
       this.substitution.set(parameter, type);
       this.settled.set(parameter, type);
       return;

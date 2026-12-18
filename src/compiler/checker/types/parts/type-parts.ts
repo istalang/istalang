@@ -106,21 +106,19 @@ export function mentionsError(type: Type): boolean {
   return errorIn(type) !== undefined;
 }
 
-/** The error type `type` is, or the first it is built from; undefined for none. */
-export function errorIn(type: Type): ErrorType | undefined {
-  return errorMatchingIn(type, () => true);
-}
-
-/** The error type `type` is, or the first it is built from, that `matching` takes; else undefined. */
-export function errorMatchingIn(
+/**
+ * The error type `type` is, or the first it is built from, that `matching` takes (any, by default);
+ * undefined for none.
+ */
+export function errorIn(
   type: Type,
-  matching: (error: ErrorType) => boolean,
+  matching: (error: ErrorType) => boolean = () => true,
 ): ErrorType | undefined {
   if (type.kind === 'error') {
     return matching(type) ? type : undefined;
   }
   for (const child of typeChildren(type)) {
-    const found = errorMatchingIn(child, matching);
+    const found = errorIn(child, matching);
     if (found !== undefined) {
       return found;
     }
