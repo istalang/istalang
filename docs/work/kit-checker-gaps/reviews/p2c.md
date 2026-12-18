@@ -88,3 +88,22 @@ Still accurate; nothing in this phase changes a layer or a seam.
 - **Ordering rules expressed as fallbacks.** §4.5 says the tuple conversion comes before any union
   conversion, but the fit dispatches unions first. The rule then gets patched in as a last resort in
   `union-fit.ts`, which is why it ended up with a copy of `singleConversion`.
+
+## Recheck (424d7d11a, 4c667786b)
+
+VERDICT: approve
+
+1. Fixed. `patternTestOf` (`constructs/narrowing/pattern-proofs.ts`) is now the one rule; `is` and
+   `==` against a unit variant both read from it, and `variantNames` is gone.
+2. Fixed at the root. A literal receiver is now open in its call's scope and taken through the plain
+   argument path (`takenBy` … `scope`). `writtenTuple`, `builtThrough` and `tupledFor` are gone, and
+   the debt is marked paid.
+3. Fixed. `untupledWhole` calls `singleConversion`, and the banner explains why it runs last: `(1,)`
+   into `Int | String` must still land in its `Int` member.
+4. Fixed. `substitutionFor`.
+
+Nits (not blocking; the second is new in this round):
+- `variantTestOf` goes through `checkPattern` with a synthetic `NamePattern`. That records a node
+  that is in no tree into the body's `CheckedPatterns`, the record lowering and tools read. Calling
+  `walkPattern`, the pure walk, would leave no phantom entry.
+- The `readings.ts` banner's line 3 runs past the wrapping width.
