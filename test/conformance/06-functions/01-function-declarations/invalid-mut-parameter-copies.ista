@@ -1,7 +1,7 @@
 # A `mut` parameter is the callee's own copy (§6.1): a caller still reading the variable it passes
 # keeps a holder of its own, so the callee's change copies, and the copy must be written as a
 # `clone` where the second holder appears (§7.2, 5230), whether the body or a closure it makes
-# changes it; a default reading another parameter too.
+# changes it, one with a default among them; a default reading another parameter too.
 
 fn grown(mut xs: Array<Int>) -> Int:
   xs.push(9)
@@ -28,3 +28,13 @@ fn countedFrom(base: Array<Int>, mut ns: Array<Int> = base) -> Int:
 #~^ 5230 `base`
   ns.push(2)
   ns.length()
+
+fn grownOr(mut xs: Array<Int> = []) -> Int:
+  xs.push(9)
+  xs.length()
+
+fn callerStillReadsGivingADefaulted() -> Int:
+  const xs = [1, 2]
+  const n = grownOr(xs)
+  #~^ 5230 `xs`
+  n + xs.length()

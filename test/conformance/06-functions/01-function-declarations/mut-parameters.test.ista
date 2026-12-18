@@ -22,6 +22,9 @@ fn countedFrom(base: Array<Int>, mut ns: Array<Int> = clone(base)) -> Int:
   fn add(by: Int): ns.push(by)
   add(2)
   ns.length()
+fn grownOr(mut xs: Array<Int> = [0]) -> Int:
+  xs.push(9)
+  xs.length()
 fn counted(mut ns: Array<Int>) -> Int:
   fn add(by: Int): ns.push(by)
   add(2)
@@ -36,6 +39,10 @@ fn callerSeesNone() -> String:
 fn capturedInACell() -> Int:
   const base = [1]
   counted(clone(base)) * 100 + countedFrom(base) * 10 + base.length()
+
+fn defaultedGiven() -> Int:
+  const xs = [1, 2]
+  grownOr(xs) * 100 + grownOr([5]) * 10 + grownOr()
 
 fn fold(xs: Array<Int>, mut acc: Array<Int>, f: fn(mut Array<Int>, Int) -> Array<Int>) -> Array<Int>:
   for x in xs:
@@ -58,6 +65,7 @@ fn cloned() -> Int:
 fn suite() -> Array<Test>: [
   test("a mut parameter is changed by its body alone, the caller seeing none of it", fn(): assertEq(callerSeesNone(), "3 2 30 1 13 1"))
   test("a mut parameter lives in a cell a closure capturing it changes", fn(): assertEq(capturedInACell(), 321))
+  test("a mut parameter with a default takes what its call gives, or its default", fn(): assertEq(defaultedGiven(), 322))
   test("a lambda takes its words from the expected type, or writes them", fn(): assertEq(lambdaWords(), 302))
   test("clone gives its argument, sharing it", fn(): assertEq(cloned(), 23))
 ]
