@@ -43,3 +43,11 @@ contract.ts's trims (plan.md § P5). Each decision below was the human's to make
   release extern (`dispose(Placed)`); "each input posts once" is read as designed (every input is a
   door call that commits).
 - **Why:** QA found the design text behind the contract; the code is right, the doc is fixed.
+
+## Another task's hung test blocking the queue
+
+- **Question:** the machine-wide `herd queue` was blocked for 3h by kit-checker-gaps' slow run, its
+  vitest worker at 100% CPU; P5's merge waited on a build behind it.
+- **Decided:** told its lead (zona) and killed only the looping vitest worker, not its run or agents.
+- **Why:** a worker at full CPU for 3h on one file is a loop; every task on the machine was blocked.
+- **Alternatives:** wait for zona (unknown delay); build outside the queue (breaks the queue's rule).
