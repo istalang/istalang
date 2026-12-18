@@ -1,0 +1,11 @@
+phases:
+  - id: p1
+    title: TypeScript host and workspace package
+  - id: p2a
+    title: Backend running the workflow
+    needs: [p1]
+    worktree: own
+  - id: p2b
+    title: Browser UI
+    needs: [p1]
+    worktree: own
