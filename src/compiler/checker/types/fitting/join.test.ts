@@ -10,6 +10,7 @@ import { sameNormalForm } from '../identity/identity.ts';
 import type { Type } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { intType, neverType, noneType, stringType } from '../type/primitives.ts';
+import { tupleType } from '../type/tuples.ts';
 import { noProgramRules } from '../type/type-rules.test-kit.ts';
 import { fittingApart } from './fit/fit.test-kit.ts';
 import { fitOf, matchConversion } from './fit/index.ts';
@@ -70,6 +71,15 @@ describe('joinOf', () => {
     expect(joined(neverType)).toBeUndefined();
     expect(joined()).toBeUndefined();
     expect(joined(noneType, noneType)).toEqual(noneType);
+  });
+
+  it('joins tuples of one length part by part where no given one holds the others', () => {
+    const pair = (first: Type, second: Type) => tupleType([first, second]);
+    expect(joined(pair(intType, intType), pair(noneType, noneType))).toEqual(
+      pair(optionalInt, optionalInt),
+    );
+    expect(joined(pair(intType, intType), pair(stringType, intType))).toBeUndefined();
+    expect(joined(pair(intType, intType), tupleType([intType]))).toBeUndefined();
   });
 
   it('is the same whatever order the types come in', () => {

@@ -20,23 +20,30 @@
  *   (surface/body/decisions.ts).
  * - `==` and `!=` with a side whose type is a literal's or `None` test the other for that value,
  *   as `is` and `is not` do, and teach it so where they hold and where they fail (proposal 19,
- *   Rule 2; proposal 22 decision 37): `k == "a"` reads `k: "a" | "b"` as `"a"`.
+ *   Rule 2; proposal 22 decision 37): `k == "a"` reads `k: "a" | "b"` as `"a"`. A side naming a
+ *   variant with no fields of the other's enum tests the other for that variant, so `y == E.C`
+ *   decides and teaches as `y is C` does (D16), from the variants `y` may hold.
  */
 
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { Comparison } from '../../../../syntax/expressions/operators/comparisons.ts';
+import type { NamePattern } from '../../../../syntax/patterns/index.ts';
+import type { QualifiedName } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { Evidence, NotedTest } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { DecidedWording } from '../../../diagnostics/patterns.ts';
+import { variantOfName } from '../../../surface/fields/named-variants.ts';
 import { differenceOf, meetOf } from '../../../types/algebra/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue } from '../../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isWrittenLiteralOrNone } from '../../../types/written/written-literals.ts';
 import { decidedBy } from '../../narrowing/index.ts';
+import { patternTestOf } from '../../narrowing/pattern-proofs.ts';
 import { type Equality, type EqualitySide, equalityOf } from '../../patterns/equality.ts';
+import { walkedAgainst } from '../../patterns/matching.ts';
 
 /**
  * Checks that `==` takes `left` and `right`, `comparison`'s sides
@@ -74,8 +81,10 @@ export function checkEquality(
   const value = decided === undefined ? undefined : decided === (operator === '==');
   // `else:` needs both operands written, so it drops no call.
   const operands = [left.node, right.node].filter((node) => node !== undefined);
-  const proven = valueTestOf(context, comparison, tested);
-  noteTest(context, comparison, { proven, decided: value }, () =>
+  const variantTest =
+    tested === undefined ? variantTestOf(context, comparison, first, second) : undefined;
+  const proven = valueTestOf(context, comparison, tested) ?? variantTest?.proven;
+  noteTest(context, comparison, { proven, decided: value ?? variantTest?.decided }, () =>
     operands.length === 2 ? writesElse(context, comparison, operands) : false,
   );
 }
@@ -106,6 +115,73 @@ function valueTestOf(
       whenFalse: { type: equal ? others : held },
     },
   };
+}
+
+/**
+ * What `comparison`, `==` or `!=` with one side naming a variant with no fields, tests of the other
+ * and whether that decides it: the test `is` makes of that variant's pattern (D16), so
+ * `y == E.C` decides and narrows as `y is C` does, and `!=` as `is not`; undefined for any other
+ * sides.
+ */
+function variantTestOf(
+  context: BodyContext,
+  comparison: Comparison,
+  ...sides: readonly [EqualitySide, EqualitySide]
+): Pick<NotedTest, 'proven' | 'decided'> | undefined {
+  for (const [side, other] of [sides, [sides[1], sides[0]]] as const) {
+    const pattern = unitVariantPattern(context, other.node);
+    const subject = side.node;
+    if (subject !== undefined && pattern !== undefined) {
+      const declared = context.narrowing.narrowedFrom(subject);
+      const walked = walkedAgainst(context, pattern, { subject: side.type, declared });
+      if (walked.refused) {
+        return undefined;
+      }
+      const { decided, proof } = patternTestOf(context, subject, { subject: side.type, walked });
+      return comparison.operator === '=='
+        ? { proven: { subject, proof }, decided }
+        : {
+            proven: {
+              subject,
+              proof: { whenTrue: { known: proof.whenFalse }, whenFalse: proof.whenTrue.known },
+            },
+            decided: decided === undefined ? undefined : !decided,
+          };
+    }
+  }
+  return undefined;
+}
+
+/**
+ * The pattern naming the variant with no fields `node` names alone, not called, its path the
+ * names written; undefined for any other node.
+ */
+function unitVariantPattern(
+  context: BodyContext,
+  node: Expression | undefined,
+): NamePattern | undefined {
+  const named = node === undefined ? undefined : unparenthesized(node);
+  const path = named === undefined ? undefined : namePath(named);
+  if (named === undefined || path === undefined) {
+    return undefined;
+  }
+  const scope = { checker: context.checker, module: context.module, body: context };
+  const entity = variantOfName(scope, named);
+  return entity?.variant.fields.length === 0
+    ? { kind: 'NamePattern', span: named.span, path, typeArguments: [] }
+    : undefined;
+}
+
+/** The names `node` is written as, a name or names joined by `.`; undefined for any other node. */
+function namePath(node: Expression): QualifiedName | undefined {
+  if (node.kind === 'Identifier') {
+    return [node];
+  }
+  if (node.kind !== 'MemberAccess' || node.isOptional) {
+    return undefined;
+  }
+  const target = namePath(node.target);
+  return target === undefined ? undefined : [...target, node.member];
 }
 
 /**

@@ -391,4 +391,13 @@ shared struct A:
 - Rejected: (b) every own-struct read through `->` or a pattern needs the type written: splits `.` from `->`. (c) the algebra counts a field being typed as inhabited: carves inhabitation out of emptiness and exhaustiveness.
 - **Breaks:** nothing; `->` reads that were 5112 check.
 
+### D34 · p2d QA · a mapped type over a union naming a member parameter
+- **Decided (2026-12-18):** a mapped type's key set is "over a member parameter" (§8.1, 5135) when any member of its union is one: the keys still depend on it. (human)
+```ista
+{ [P in K]: Int }         # 5135 at K
+{ [P in K | "c"]: Int }   # 5135 at K too
+```
+- Rejected: accepting the union as a known key set: `| "c"` would bypass 5135.
+- **Breaks:** programs writing such a union, accepted silently before.
+
 Reply `defaults` to accept every Recommended.
