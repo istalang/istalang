@@ -15,6 +15,6 @@ phases:
   - id: p4
     title: Bridge apart from platform mocks
     needs: [p3a, p3b]
-  - id: p7
+  - id: p5
     title: App contract and snapshot-sync bridge
     needs: [p4]

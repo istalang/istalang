@@ -128,7 +128,7 @@ Acceptance:
 - A closed view draws inert (no working buttons or inputs); a person in a drawing reads by the
   profile's name, not its id. Each has a test.
 
-## Snapshot sync (P7)
+## Snapshot sync (P5)
 
 Added at the human's request: the bridge re-implemented by hand, in TS events, what the runtime
 already does by persisting an instance. Builds design §4. One phase, in the task's worktree, its
@@ -138,10 +138,10 @@ yes; the lead reruns the browser story after, then a merge review.
 
 Plan review (zamane) decided by the human: views are passive and run only in the browser; one
 document per (view, person); one door for every input, respond and close being ista's; calls ride in
-the patch post; a stale post returns the document; P5 (stable snapshot ids) dropped until a
+the patch post; a stale post returns the document; stable snapshot ids dropped until a
 measurement asks for it.
 
-## P7 · App contract and snapshot-sync bridge
+## P5 · App contract and snapshot-sync bridge
 
 The app contract (design §4) becomes its own ista package that appkit and leave import; appkit's
 views become passive (door returns the drawing; serve loop, `Event`, `_report`, `_began`, the ista

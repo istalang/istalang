@@ -216,7 +216,7 @@ examples/hosted-app/
 ## 4. App contract and snapshot sync (supersedes §3's wire and the bridge's events)
 
 Research: `research/bridge-today.md`, `research/snapshot-transfer.md`, `research/json-diff.md`.
-Plan review: zamane's points, decided by the human (plan.md § P7).
+Plan review: zamane's points, decided by the human (plan.md § P5).
 
 ### The app contract is the host's only API
 
