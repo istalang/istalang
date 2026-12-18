@@ -121,7 +121,7 @@ Builds design §3.
 Acceptance:
 - `bridge/` and `platform/` as design §3; `host/` and `appkit/renderer/` are gone; dependency-cruiser
   fails a `bridge/` import of `platform/`.
-- `bridge/` counts at most 900 lines by the design's measure; `platform/` holds no case the story
+- `bridge/` counts at most 1,000 lines by the design's measure (amended from 900: below it only by dropping the post-settles-after-its-pushes guarantee); `platform/` holds no case the story
   doesn't reach.
 - The scenario's transcript is unchanged line for line, in-process and over HTTP; the hosted-app tests
   and `examples/build.slow.test.ts` pass.

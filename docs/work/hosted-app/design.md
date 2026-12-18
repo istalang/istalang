@@ -204,7 +204,7 @@ examples/hosted-app/
 - **Rules**: `bridge/` never imports `platform/` (dependency-cruiser); `platform/` uses the bridge
   only through its seam and wire modules. Swapping the platform is writing another implementation of
   the seam, with no bridge edit.
-- **Size**: `bridge/` is at most 900 non-test lines that are neither blank nor comment (about 1,650
+- **Size**: `bridge/` is at most 1,000 non-test lines that are neither blank nor comment (about 1,650
   before this split).
 
 ## What stays true
