@@ -13,7 +13,8 @@
  *   settles, outside the turn: a listener (a tab fed new props) may post in turn.
  * - **`call`** starts a slot as a view's `Call.Start` does, its `who` checked: one way in.
  * - Every call names a person the platform knows, or throws its `UnknownPerson`; a post or a listen
- *   to a document the person never opened throws `NotOpened`.
+ *   to a document the person never opened throws `NotOpened`; a post of no `Posted` shape throws
+ *   `Malformed` before anything of it is applied: what a tab sends is checked, never trusted.
  */
 
 import { memoryStore } from 'istalang/store';
@@ -24,6 +25,7 @@ import { serially } from '../serially.ts';
 import { accepted, read } from '../sync/document.ts';
 import type { Opened, Posted, PostReply, Refused, Transport } from '../wire.ts';
 import { runCall, startSlot } from './calls.ts';
+import { postedOf } from './posted.ts';
 import { activate, type Core, type Doc, emptyState, serverExterns } from './running.ts';
 
 export interface Server extends Transport {
@@ -103,7 +105,7 @@ async function post(
   posted: Posted,
 ): Promise<PostReply> {
   core.platform.viewer(person);
-  const { base, patch, calls } = posted;
+  const { base, patch, calls } = postedOf(posted);
   const doc = docOf(core, view, person);
   const moved = accepted(doc, base, patch);
   if (moved === undefined) {
@@ -134,16 +136,19 @@ export function createServer(world: World, platform: Platform): Server {
   const serial = serially();
   /** Runs `f` in turn, then delivers what it pushed, before it settles. */
   const running = async <T>(f: () => Promise<T>): Promise<T> => {
-    const done = await serial(f);
-    for (const { view, person: to, push } of state.queued.splice(0)) {
-      const listening = state.listeners.get(view) ?? new Map();
-      const listeners = to === undefined ? [...listening.values()] : [listening.get(to) ?? []];
-      for (const listener of listeners.flatMap((each) => [...each])) {
-        // biome-ignore lint/performance/noAwaitInLoops: pushes reach listeners in the order made.
-        await listener(push);
+    try {
+      return await serial(f);
+    } finally {
+      // What the turn pushed reaches its listeners even if it then threw: what it committed stands.
+      for (const { view, person: to, push } of state.queued.splice(0)) {
+        const listening = state.listeners.get(view) ?? new Map();
+        const listeners = to === undefined ? [...listening.values()] : [listening.get(to) ?? []];
+        for (const listener of listeners.flatMap((each) => [...each])) {
+          // biome-ignore lint/performance/noAwaitInLoops: pushes reach listeners in the order made.
+          await listener(push);
+        }
       }
     }
-    return done;
   };
   return {
     store,

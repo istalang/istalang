@@ -8,7 +8,7 @@
  *   `istalang/json`'s text both ways (sync/document.ts), so every integer stays exact.
  * - `GET /people/:person/views/:view/pushes` → an event stream, a `push` event per push. 409 for a
  *   document the person never opened.
- * - An unknown person is a 404. A path not listed here goes to `next`, as every other error does.
+ * - An unknown person is a 404; a malformed post a 400. A path not listed here goes to `next`, as every other error does.
  * - The person rides in the path, so the push stream needs no headers: an `EventSource` reads it too.
  */
 
@@ -16,6 +16,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { text as readBody } from 'node:stream/consumers';
 import { UnknownPerson } from '../seam.ts';
 import { NotOpened, type Server } from '../server/index.ts';
+import { Malformed } from '../server/posted.ts';
 import { read, text } from '../sync/document.ts';
 import type { Posted } from '../wire.ts';
 
@@ -33,6 +34,7 @@ export interface Call {
 
 // The statuses the API answers with.
 export const OK = 200;
+const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const CONFLICT = 409;
 
@@ -40,6 +42,7 @@ const CONFLICT = 409;
 const errorStatus = (error: unknown): number | undefined =>
   (error instanceof UnknownPerson && NOT_FOUND) ||
   (error instanceof NotOpened && CONFLICT) ||
+  (error instanceof Malformed && BAD_REQUEST) ||
   undefined;
 
 export function sendJson(response: ServerResponse, status: number, value: unknown): void {
