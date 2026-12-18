@@ -272,9 +272,12 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
   means a second tab of that person committed first: the server answers with the current document,
   and the stale tab adopts it, dropping its unacknowledged inputs and calls. No replay; each call
   runs at most once, and only from an accepted post. Props and close are idempotent and lose nothing.
-- **Results come back in the reply.** An accepted post answers `{ version, results }`, one per call
-  (a value or refused); the tab feeds each result to the door as an input and posts that commit as
-  usual.
+- **Results come back in the reply.** An accepted post answers `{ version, seq, results }`, one
+  result per call: the call's outcome when its first activation ends (returned with its value, still
+  running, refused, or panicked), a contract type. A query returns at once; an action that starts a
+  workflow waiting days is "still running", and the view decides what that draws. The reply never
+  waits past a first activation. The tab feeds each result to the door as an input and posts that
+  commit as usual.
 - **No security in views.** A view's state is untrusted. Its only way to the server is the calls it
   makes, which the tab sends with the post that committed them; the server runs each with the
   session's person, and each target checks that person itself: a slot by its `who`, an instance's
@@ -282,7 +285,9 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
   shown to the session's person; any other target is refused.
 - **New props** go to a view as an input: the host's latest (from `place`/`update`, or a page's
   `load`) is fed when a tab opens it and pushed to tabs that have it open. A view nobody has open
-  keeps its last drawing until it is opened.
+  keeps its last drawing until it is opened. Each open feeds the latest props even when unchanged,
+  so it costs one commit and one post: a known cost, kept, since skipping it would mean storing which
+  props a document has seen.
 
 | Moment | Who runs it | How it reaches the document |
 |---|---|---|
@@ -300,8 +305,10 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
 | `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version, results }`, or stale `{ version, document }` |
 | `SSE  .../views/:id` | every accepted `{ base, patch }`, and the view's latest props |
 
-`:id` names one (view, person). A post settles once this tab reaches the version it was accepted at,
-so versions are the only ordering mechanism.
+`:id` names one (view, person). Every push carries one host-wide sequence number; an accepted reply
+carries `seq`, the sequence its effects reached (a call's `update` pushes to other views). A post
+settles once every stream the client listens on has handled pushes up to `seq`: one number, no
+per-stream counters or stream names.
 
 ### Bridge layers
 
