@@ -78,14 +78,3 @@ function closuresOf(flow: FlowFunction, value: ValueId): readonly OperationOf<'m
   }
   return makes;
 }
-
-/** The flows of the closures `flow` makes, at any depth. */
-export function nestedFlowsOf(flow: FlowFunction): readonly FlowFunction[] {
-  return flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) =>
-      operation.op === 'make' && operation.made.kind === 'closure'
-        ? [operation.made.function, ...nestedFlowsOf(operation.made.function)]
-        : [],
-    ),
-  );
-}

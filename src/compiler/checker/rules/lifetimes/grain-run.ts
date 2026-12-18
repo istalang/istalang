@@ -47,7 +47,12 @@ import {
 } from './groups.ts';
 import type { Input, WitnessInput } from './input.ts';
 import { bodilessSummary, clonedSummary } from './summaries/declaration-summaries.ts';
-import { conversionsOf, witnessesOf, witnessesPutIn } from './summaries/dispatch.ts';
+import {
+  conversionsOf,
+  witnessesConvertedBy,
+  witnessesOf,
+  witnessesPutIn,
+} from './summaries/dispatch.ts';
 import { sameValue } from './summaries/given-value.ts';
 import { emptySummary, type Summary, sameSummary } from './summaries/summary.ts';
 import { type GivenValue, unrelatedValue } from './summaries/summary-items.ts';
@@ -139,6 +144,7 @@ export class GrainRun {
       witnessFor: (witness, call) => this.#witnessFor(checker, witness, call),
       conversionsOf: (copied) => conversionsOf(checker, copied),
       witnessesPutIn: (conversion) => witnessesPutIn(checker, conversion),
+      witnessesConvertedBy: (flow, operation) => witnessesConvertedBy(checker, flow, operation),
       transientsHeldByFuture: this.#deps.transientsHeldByFuture,
       givesFuture: (type) => givesFuture(checker, type),
     };

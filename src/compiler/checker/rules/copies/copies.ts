@@ -22,8 +22,13 @@ import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import type { CopiedBy } from '../../diagnostics/copies.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
-import { bodyFlowOf, codeBodiesOf, codeFlowsOf, defaultsFlows } from '../flow/function-code.ts';
-import { nestedFlowsOf } from '../lends/closure-writes.ts';
+import {
+  bodyFlowOf,
+  codeBodiesOf,
+  codeFlowsOf,
+  defaultsFlows,
+  nestedFlowsOf,
+} from '../flow/function-code.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { type TypeRelations, typeRelations } from '../lifetimes/type-facts/relations.ts';

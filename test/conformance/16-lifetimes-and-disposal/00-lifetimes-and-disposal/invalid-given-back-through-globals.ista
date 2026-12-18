@@ -1,0 +1,23 @@
+#@ known-bug: B911
+# What a function value may give back follows it wherever it goes (§16): one a call keeps in a
+# global's handle, and another call reads back there and passes on, still gives back the weakly
+# watched value it reads, so storing what calling it gives closes the cycle a closure passed
+# straight would.
+
+shared struct Node { next: Node? = none }
+fn dispose(self: Node): ()
+
+fn install(target: Node, make: fn() -> Node?):
+  const result = make()
+  target->next = result
+
+shared struct Box { make: fn() -> Node? = fn(): none }
+ista const box = new Box{}
+
+ista fn keeps(target: Node):
+  const weak = WeakRef(target)
+  box->make = fn(): weak.deref()
+
+ista fn readsBack(target: Node):
+  install(target, box->make)
+  #~?^ 5721 `install(target, box->make)`

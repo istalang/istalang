@@ -284,7 +284,7 @@ const relating: Readonly<
 };
 
 /** Relates a result `into` to `node` as the callee's result relates to its input. */
-function relate(at: At, into: NodeId, { node, relation }: Given, via?: Via): void {
+export function relate(at: At, into: NodeId, { node, relation }: Given, via?: Via): void {
   const { state } = at;
   if (into === node || !state.reach.isLive(node)) {
     return;
