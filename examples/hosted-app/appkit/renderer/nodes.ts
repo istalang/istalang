@@ -5,6 +5,7 @@
  * replaces one node, and `Hidden`, which a drawing never holds, takes the node's subtree with it.
  *
  * Integers are `bigint`s: a drawing comes from a runtime's report (json.ts), never off the wire.
+ * The root is at `''`; a node's children are the paths one segment below it, in index order.
  */
 
 import { jsonText } from './json.ts';
@@ -21,8 +22,8 @@ interface InputOf<K extends string, V> {
   /** Its state's key and the field's path within it, which an `Edit` names. */
   readonly key: string;
   readonly path: string;
-  /** Its debounce as an ISO 8601 duration; none for a local state. */
-  readonly sync: string | null;
+  /** How long its edits settle before they sync, in milliseconds; none for a local state. */
+  readonly syncMs: bigint | null;
   readonly label: string;
   readonly value: V;
   readonly errors: readonly string[];
@@ -77,6 +78,24 @@ export function applyPatch(drawing: Drawing, patch: Patch): void {
   }
 }
 
+/** Paths in drawing order: by each segment's index, a parent before its children. */
+const inDrawingOrder = (a: string, b: string): number =>
+  a.localeCompare(b, 'en', { numeric: true });
+
+/** Each path of `drawing` with a node below it, and those nodes' paths, in drawing order. */
+export function childPaths(drawing: Drawing): ReadonlyMap<string, readonly string[]> {
+  const children = new Map<string, string[]>();
+  for (const path of [...drawing.keys()].toSorted(inDrawingOrder)) {
+    if (path !== '') {
+      const parent = path.slice(0, path.lastIndexOf('/'));
+      const siblings = children.get(parent) ?? [];
+      siblings.push(path);
+      children.set(parent, siblings);
+    }
+  }
+  return children;
+}
+
 const inputLine = (node: InputNode) =>
   `${node.label}=${jsonText(node.value)}${node.errors.length > 0 ? ` (${node.errors.join(', ')})` : ''}`;
 const titled = (node: { readonly title: string | null }) => (node.title ? `# ${node.title}` : '');
@@ -105,7 +124,7 @@ const lines: ByType<Node, string> = {
 /** `drawing` as one line of text, its nodes in path order. */
 export const textOf = (drawing: Drawing): string =>
   [...drawing]
-    .toSorted(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }))
+    .toSorted(([a], [b]) => inDrawingOrder(a, b))
     .map(([, node]) => byType(lines, node))
     .filter(Boolean)
     .join(' | ');

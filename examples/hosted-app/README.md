@@ -1,7 +1,8 @@
 ---
-description: hosted-app — a leave app on a host's app library (appkit): Vue-style components, one struct per component, each person's copy of a view a spawned instance resumed in the browser while the server's copy stays the authority (synced states, queries, presses), one post per view; a TypeScript host (server core with its duties on the clock, tab, wire, HTTP) serves it as the example's backend and plays it in a scenario; read before changing the example or the host API it exercises
+description: hosted-app — a leave app on a host's app library (appkit): Vue-style components, one struct per component, each person's copy of a view a spawned instance resumed in the browser while the server's copy stays the authority (synced states, queries, presses), one post per view; a TypeScript host (server core with its duties on the clock, tab, wire, HTTP) serves it as the example's backend and a React page, and plays it in a scenario; read before changing the example or the host API it exercises
 status: active
 last_updated: 2026-12-18
+last_verified: 2026-12-18
 tags: [example, hosted-apps, ui, components, reactivity, sync, query]
 ---
 
@@ -45,21 +46,25 @@ plays the host: one server and a browser per person, each a runtime over its own
   `bind`, `query`), `kit/` (the components), `ui` (the kit and the hooks in one import), `drawing` (mount,
   patches, presses), `views` (the copy's loop and the showing code's API), `pages`, `inbox`, `app` (the slots an
   app fills, with the host's rules), and the stub host's `data`, `lookup`, `people`. `drawing.test.ista`,
-  `rules.test.ista` and `duties.test.ista` hold its suites; `renderer/` is its TypeScript side: the kit's nodes as a drawing sends them.
+  `rules.test.ista` and `duties.test.ista` hold its suites; `renderer/` is its TypeScript side: the kit's nodes as
+  a drawing sends them, and a React view per node type.
 - **`leave/`**: the app. The request on the Leave page and in the chat syncs, and so does the approver's
   comment; the rules toggle is local; HR's page searches as HR types.
 - **`host/`**: the host. `wire.ts` is the contract every transport speaks (`Transport`: post, listen, `me`);
   `world.ts` what a server and every tab share of a build; `server/` the core, the authority, holding the cases
   and every copy, the installation's people and the duties; `http/` both ends of HTTP, a post settling once the
   pushes it caused are handled, as in-process; `client/` a tab, resuming copies and posting what the server's
-  copy must see. **`server.ts`** is the backend the hosting mounts at `/hosted-app/api/`: the server over HTTP, on
-  the wall clock and a memory store, so a restart loses every case.
+  copy must see; `web/` the page: a person picker, the nav of their `me` (pages, Inbox, chat, notices), and the
+  picked view open in their tab, its synced edits settling after their debounce. The page bundles the build;
+  `index.html` is its document. **`server.ts`** is the backend the hosting mounts at `/hosted-app/api/`: the
+  server over HTTP, on the wall clock and a memory store, so a restart loses every case.
 - **`scenario/`**: a server and a tab per visit playing the app, its traffic counted by a transport wrapper, and
   its transcript test, which holds the tabs to it in-process and over HTTP alike. **`prepare.ts`** builds the app into the gitignored `build/`.
 
 ## Running it
 
-From `examples/`, with the checkout built (`npm run build`): `npm run hosted-app:check` checks both packages,
+From `examples/`, with the checkout built (`npm run build`): `npm run dev` serves the page at `/hosted-app/`
+with its backend, to use as Sara, Ali or Hana; `npm run hosted-app:check` checks both packages,
 `npm run hosted-app:test` runs appkit's suites; `npm run hosted-app:scenario` builds the app and plays its scenario, printing each step
 with the posts and bytes it cost. `scenario/scenario.slow.test.ts` holds the same scenario to its transcript.
 

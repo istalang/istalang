@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { applyPatch, type Drawing, type Node, textOf } from './nodes.ts';
+import { applyPatch, childPaths, type Drawing, type Node, textOf } from './nodes.ts';
 
 const text = (markdown: string): Node => ({ _type: 'Text', markdown });
 
@@ -45,7 +45,7 @@ describe('a drawing', () => {
       _type: 'NumberField',
       key: 'request',
       path: 'days',
-      sync: 'PT2S',
+      syncMs: 2000n,
       label: 'Days',
       value: 30n,
       errors: ['At most 26'],
@@ -53,5 +53,19 @@ describe('a drawing', () => {
       max: 26n,
     };
     expect(textOf(drawn([['/0', days]]))).toBe('Days=30 (At most 26)');
+  });
+});
+
+describe("a drawing's tree", () => {
+  it("gives each node's children, one segment below it, in index order", () => {
+    const tree = childPaths(
+      drawn([
+        ['', { _type: 'Column' }],
+        ['/10', text('ten')],
+        ['/2', { _type: 'Row' }],
+        ['/2/0', text('in the row')],
+      ]),
+    );
+    expect(Object.fromEntries(tree)).toEqual({ '': ['/2', '/10'], '/2': ['/2/0'] });
   });
 });

@@ -58,7 +58,7 @@ export function visitorOf(world: World, transport: Transport, member: Member) {
   return {
     open: async (view: ViewKey): Promise<Visit> => {
       let pushed = 0;
-      const opened = await tab.open(view, (patches) => {
+      const opened = await tab.open(view, (_push, patches) => {
         pushed += patches.length;
       });
       if (!('drawing' in opened)) {

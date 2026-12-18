@@ -17,6 +17,7 @@
  */
 
 import { memoryStore } from 'istalang/store';
+import { serially } from '../serially.ts';
 import type { CallState, Json, PersonId, Transport, ViewKey } from '../wire.ts';
 import { deploy, type World } from '../world.ts';
 import { deliverPushes } from './copies.ts';
@@ -51,16 +52,6 @@ export class NotOpened extends Error {
     this.person = person;
     this.view = view;
   }
-}
-
-/** Runs each function it is given once the one before has settled. */
-function serially(): <T>(f: () => Promise<T>) => Promise<T> {
-  let last: Promise<unknown> = Promise.resolve();
-  return (f) => {
-    const next = last.then(f, f);
-    last = next.catch(() => undefined);
-    return next;
-  };
 }
 
 /** Settles once `signal` aborts. */
