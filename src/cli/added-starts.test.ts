@@ -89,6 +89,15 @@ live async fn main() -> String?:
 });
 
 describe("a whole build's constants", () => {
+  it("names a lambda's start by its key, whatever its place in the constant holds", async () => {
+    const files = {
+      'main.ista': 'const byName = ["f<(": fn(n: Int) -> Int: n]\nlive async fn main(): ()\n',
+    };
+    const key = '/pkg/main.byName["f<("](Int)';
+    expect(await startKeys(files)).toContain(key);
+    expect(await startKeys(files, '--start', key)).toEqual([key]);
+  });
+
   it('skips a function a constant holds that no host can start, which --const refuses', async () => {
     const keys = await startKeys({ 'main.ista': keyed });
     expect(keys).not.toContainEqual(expect.stringContaining('takesAll'));

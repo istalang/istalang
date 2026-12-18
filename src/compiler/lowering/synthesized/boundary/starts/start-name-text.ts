@@ -6,7 +6,8 @@
  *   `wrap<Int>`; a key, `/pkg/views.add(Int)`, or a generic instance's, `/pkg/views.wrap<Int>(Int)`,
  *   as a build lists it. A function's name holds neither `<` nor `(`, so the first of them ends
  *   it: type arguments start at a `<`, and the parameters of a key at the `(` ending the text's
- *   last bracketed group.
+ *   last bracketed group. A key a build lists is matched as written before any of this
+ *   (start-names.ts), since a lambda's place in a constant may hold both (`byName["f<"]`).
  * - A name's type arguments are source syntax: parsed as the language's (`parseTypeArgumentList`)
  *   and read at the entry module's top level, as that module would write them.
  * - A key's are as `keyTypeText` spells them: every one, a mark's implicit one included, each named
