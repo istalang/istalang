@@ -100,6 +100,11 @@ export class BodyAnalysis {
   readonly lendsToCalls = new Map<string, LentToCall>();
   /** What it puts into an `any` whose witnesses only its instantiation names. */
   readonly conversions = new Map<string, Conversion>();
+  /**
+   * The function whose own code it is, whose call is active while it runs; none for a nested
+   * function or a constant's, which may run inside any call.
+   */
+  readonly running: FunctionDeclaration | undefined;
   /** What its recording run notes for the copy demands (copy-openings/index.ts). */
   readonly copies = new CopyRecord();
   /** Analyses a nested function, its closure made at `site`, its findings joining this one's. */
@@ -122,9 +127,14 @@ export class BodyAnalysis {
     nodes: Nodes,
     context: AnalysisContext,
     {
+      running,
       references,
       kept,
-    }: { readonly references: ReadonlySet<ValueId>; readonly kept: ReadonlySet<ValueId> },
+    }: {
+      readonly running?: FunctionDeclaration;
+      readonly references: ReadonlySet<ValueId>;
+      readonly kept: ReadonlySet<ValueId>;
+    },
     nesting: {
       readonly analyze: BodyAnalysis['analyzeNested'];
       readonly separates: boolean;
@@ -132,6 +142,7 @@ export class BodyAnalysis {
   ) {
     this.nodes = nodes;
     this.context = context;
+    this.running = running;
     this.references = references;
     this.kept = kept;
     this.analyzeNested = nesting.analyze;

@@ -21,7 +21,7 @@ tags: [reuse, values, equality, maps, json, natives, runtime]
 - look up a type argument or a named `TypeId` → `typeArgumentOf`, `namedType` (`src/definition/values/declared-values.ts`)
 - read primitive, optional `Int`, enum (by its variant's name, from a table) or extern native arguments, or build an array result → `given`, `int`, `float`, `text`, `optionalInt`, `variantEntry`, `externPayloadOf`, `textPayloadOf`, `arrayOf` (`src/stdlib/values/arguments.ts`)
 - read an optional by its declared variant → `optionalValueOf` (`src/definition/values/declared-values.ts`); an optional `Int` native argument → `optionalInt`, or map an enum argument by variant name → `variantEntry` (`src/stdlib/values/arguments.ts`)
-- build array, struct or extern results, or the struct or extern items of an array result → `arrayOf` (`src/stdlib/values/arguments.ts`), `resultStruct`, `resultExtern`, `itemStruct`, `itemExtern` (`src/stdlib/values/results.ts`); optionals, `Result`s and enums are built by the extern's Istalang wrapper, never by a native
+- build array, struct or extern results, or the extern items of an array result → `arrayOf` (`src/stdlib/values/arguments.ts`), `resultStruct`, `resultExtern`, `itemExtern` (`src/stdlib/values/results.ts`); optionals, `Result`s and enums are built by the extern's Istalang wrapper, never by a native
 - the type entry a native's declared result names → `declaredResult` (`src/stdlib/values/results.ts`)
 - make or read an `Instance<T>` handle (the instance's name) → `instanceHandle`, `instanceNameOf` (`src/definition/values/instance-handles.ts`)
 - read a result's type argument → `resultTypeArgument` (`src/stdlib/values/results.ts`)

@@ -45,7 +45,7 @@ import type { Words } from '../../rules/words/words.ts';
 import { checkDeclaration } from './declarations.ts';
 import type { Expansion } from './expansion/functions.ts';
 import { checkClashes } from './functions/clashes.ts';
-import { checkWitnessOverlaps } from './functions/witness-overlaps.ts';
+import { WitnessOverlaps } from './functions/witness-overlaps.ts';
 import type { NotedChecks } from './noted-checks/index.ts';
 
 /** The program-wide units whose rules a module's check runs over the module as a whole. */
@@ -105,9 +105,10 @@ export class ModuleChecks {
       name: 'clashes',
       compute: (module) => checkClashes(checker, module),
     });
+    const overlaps = new WitnessOverlaps(checker);
     this.#witnessOverlaps = checker.entries.table({
       name: 'witness overlaps',
-      compute: (module) => checkWitnessOverlaps(checker, module),
+      compute: (module) => overlaps.check(module),
     });
     this.#expansions = checker.entries.table({
       name: 'expansions',

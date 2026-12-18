@@ -45,8 +45,11 @@ import {
   substitute,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
-import { anonymousStructType, structuralField } from '../../../types/type/anonymous-structs.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
+import {
+  anonymousStructType,
+  structuralField,
+} from '../../../types/type/fields/anonymous-structs.ts';
 import { mapRowFields, withFieldType } from '../../../types/type/fields/field-projections.ts';
 import type {
   AnonymousStructType,

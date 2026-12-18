@@ -20,6 +20,7 @@ import type { FunctionDefinition } from '../../../definition/tables/functions.ts
 import type { Definition, Purpose, Start } from '../../../definition/tables/index.ts';
 import { value } from '../../../definition/values/on-disk.ts';
 import type { Value } from '../../../definition/values/values.ts';
+import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
@@ -54,7 +55,7 @@ import { folded } from './folding/index.ts';
 import type { UnfoldedFunction } from './folding/unfolded.ts';
 import { FunctionTable, firstPending, type PendingOrder } from './function-table.ts';
 import { type EntryKeys, entryKeysOf } from './instances/entry-keys.ts';
-import type { NestedInstance } from './instances/index.ts';
+import { type NestedInstance, ownerInstance } from './instances/index.ts';
 import { instanceNameParts, nestedNameParts, nestedPlace } from './instances/instance-keys.ts';
 import { ownEntryOf } from './instances/own-entries.ts';
 import { orderedByKeys } from './keys/key-order.ts';
@@ -67,7 +68,8 @@ import { TypeTable } from './type-table/index.ts';
  * What every function-table entry starts with: its name, and where it is declared, which lowering
  * always writes (a release build drops them later, codegen/build/release.ts).
  */
-export interface EntryHeader extends Pick<FunctionDefinition, 'module' | 'annotations'> {
+export interface EntryHeader
+  extends Pick<FunctionDefinition, 'module' | 'annotations' | 'untraced'> {
   readonly name: string;
   readonly span: NonNullable<FunctionDefinition['span']>;
 }
@@ -198,13 +200,27 @@ export class DefinitionTables {
       module: this.moduleIndex(module),
       span: spanIn(programModule(this.#checker.program, module).tree, declaration.name.span),
       annotations: this.#functionAnnotations(module, declaration),
+      ...this.#tracing(module, declaration),
     };
+  }
+
+  /**
+   * `untraced` where `declaration`, of `module`, is private to the prelude: the language's own
+   * machinery, which no trace shows, the functions it nests included (§12).
+   */
+  #tracing(module: ModuleId, declaration: FunctionDeclaration | undefined): { untraced?: true } {
+    const machinery =
+      declaration !== undefined &&
+      module === this.#checker.program.roles.prelude &&
+      isPrivate(declaration.name.text);
+    return machinery ? { untraced: true } : {};
   }
 
   /** The header of a nested function's entry: named after its owner, where its node is. */
   nestedHeader(nested: NestedInstance): EntryHeader {
     const { module, span } = nestedPlace(this.#checker, nested);
     return {
+      ...this.#tracing(module, ownerInstance(nested.owner)?.declaration),
       name: nestedNameParts(this.#checker, nested).join(''),
       module: this.moduleIndex(module),
       span,

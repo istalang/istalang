@@ -48,14 +48,14 @@ import type { PrimitiveName } from '../../../../foundation/language/primitives.t
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import {
+  isNominalDeclaration,
+  type NominalDeclaration,
+} from '../../../syntax/declarations/associated-types.ts';
 import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import type {
-  DeclaredStruct,
-  ExternStructDeclaration,
-} from '../../../syntax/declarations/structs.ts';
+import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type {
   AliasDeclaration,
-  EnumDeclaration,
   ShapeDeclaration,
   TraitDeclaration,
   TypeAliasDeclaration,
@@ -67,7 +67,7 @@ import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { ConditionNode, FieldsNode } from '../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { AliasUse, AssociatedUse } from './alias-uses.ts';
+import type { AliasUse } from './alias-uses.ts';
 import type {
   AssociatedOfType,
   FieldOfType,
@@ -77,6 +77,7 @@ import type {
   RecursiveType,
 } from './computed-types.ts';
 import type { Condition, FieldSource } from './conditions/conditions.ts';
+import type { ErrorType } from './error-type.ts';
 import type { Passing } from './functions/passing.ts';
 import type { ConvertedParameter, Trait } from './traits/trait.ts';
 
@@ -89,9 +90,6 @@ export interface PrimitiveType extends WrittenThrough {
   readonly kind: 'primitive';
   readonly name: PrimitiveName;
 }
-
-/** The declarations a nominal type can come from. */
-export type NominalDeclaration = DeclaredStruct | EnumDeclaration | ExternStructDeclaration;
 
 /** The binder's entity for a declaration a nominal type comes from. */
 export type NominalEntity = TypeEntity & { readonly declaration: NominalDeclaration };
@@ -142,13 +140,7 @@ export interface NominalType extends WrittenThrough {
 
 /** Whether `entity` declares a nominal type: a struct, an enum or an extern type. */
 export function isNominalEntity(entity: TypeEntity): entity is NominalEntity {
-  const { kind } = entity.declaration;
-  return (
-    kind === 'StructDeclaration' ||
-    kind === 'SharedStructDeclaration' ||
-    kind === 'EnumDeclaration' ||
-    kind === 'ExternStructDeclaration'
-  );
+  return isNominalDeclaration(entity.declaration);
 }
 
 /**
@@ -450,29 +442,6 @@ export function keyParameter(declaration: ParameterKey, keys: Type): TypeParamet
 /** The type a type parameter (or a trait's `Self`) stands for inside its declaration. */
 export function parameterType(declaration: ParameterKey): TypeParameterType {
   return { kind: 'parameter', declaration };
-}
-
-/**
- * A use that names no type: one of a type `match` (§4.6), when which case matches its subject runs
- * past its budget (proposal 21, Rule 2), its reduction reaches the use itself before any struct
- * type holds it, so it would be itself, or it is recursive and its values would hold themselves
- * through `field` (§5.2); or an associated type
- * whose body is no type `match`, when expanding it reaches an associated type being expanded
- * again (§5.2), which only a type `match` closes into a recursive type.
- */
-export type UnreducedUse =
-  | { readonly use: RecursiveUse; readonly cause: 'itself' | 'budget' }
-  | { readonly use: RecursiveUse; readonly cause: 'holdsItself'; readonly field: string }
-  | { readonly use: AssociatedUse; readonly cause: 'expandsItself' };
-
-/**
- * A type a diagnostic explains. A use naming no type is one, carrying that use and why, which the
- * check of each instantiation reaching it reports
- * (constructs/declarations/noted-checks/reduction-requirements.ts).
- */
-export interface ErrorType extends WrittenThrough {
-  readonly kind: 'error';
-  readonly unreduced?: UnreducedUse | undefined;
 }
 
 /** The value of a literal type: an `Int`'s, a `String`'s or a `Bool`'s. */

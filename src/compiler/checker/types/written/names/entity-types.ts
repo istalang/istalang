@@ -6,6 +6,7 @@
 import { isPrimitiveName } from '../../../../../foundation/language/primitives.ts';
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
+import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import {
   declaresCondition,
@@ -14,12 +15,7 @@ import {
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { aliasedAs, type DeclaredAliasUse } from '../../type/alias-uses.ts';
 import { fnType } from '../../type/functions/function-types.ts';
-import {
-  type NominalDeclaration,
-  nominalType,
-  parameterType,
-  type Type,
-} from '../../type/index.ts';
+import { nominalType, parameterType, type Type } from '../../type/index.ts';
 import { errorType, primitiveType } from '../../type/primitives.ts';
 import { aliasAtArguments, aliasInstance } from '../matches/type-match.ts';
 

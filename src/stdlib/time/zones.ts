@@ -4,15 +4,16 @@
  * data.
  *
  * - A DateTime holds what Temporal's PlainDateTime does, to the millisecond, under the same field
- *   names, read and built by name. Text with a finer fraction is refused rather than rounded, as
- *   `Time.parse` refuses it (time.ista).
+ *   names, read and built by name. Its text is read by time.ista, by the reader `Time.parse` uses,
+ *   never by Temporal, whose reader would also take a date alone and drop an offset or a zone.
  * - A Zone holds its canonical id, which only `Zone.parse` and `utc` make, so every zone a native
  *   is given exists, unless a snapshot moved to a host whose zone data lacks it, which panics.
  *   `DateTime.parse` refuses a date that doesn't exist, so one reaches the other natives only in a
  *   struct the program built itself, which panics (§12), as a reading beyond the years Temporal
  *   holds does.
- * - An offset is written to the minute, as ISO 8601 writes one, so a time before a zone's
- *   standard offsets, whose local mean time runs to the second, reads back seconds apart.
+ * - An offset is written to the minute, as ISO 8601 writes one, and to the second where it isn't
+ *   whole minutes, as a zone's local mean time before its standard offsets often is (`+00:53:28`),
+ *   which Temporal's own text would round: `Time.parse` reads it, so the round trip is exact.
  */
 
 import { Temporal } from 'temporal-polyfill';
@@ -24,7 +25,7 @@ import { costs, fixed } from '../../runtime/natives/costs.ts';
 import type { NativeContext, Natives } from '../../runtime/natives/index.ts';
 import { Panic } from '../../runtime/natives/panic.ts';
 import { arrayOf, int, text, textPayloadOf } from '../values/arguments.ts';
-import { itemExtern, itemStruct, resultExtern, resultStruct } from '../values/results.ts';
+import { itemExtern, resultExtern, resultStruct } from '../values/results.ts';
 import { millisecondsOf, resultMilliseconds } from './fields.ts';
 
 const timeType = knownTypeKey(wellKnown.time);
@@ -73,10 +74,6 @@ export const zoneNatives = (keys: NativeKeys): Natives<NativeContext> => {
     [keys.of('toString', dateTimeType)]: fixed(([dateTime], context) =>
       plainOf(context, dateTime).toString(),
     ),
-    [keys.ofStatic('DateTime', '_read', 'String')]: costs({ walks: [0] }, ([source], context) => {
-      const read = readPlain(text(source));
-      return arrayOf(read === undefined ? [] : [itemStruct(context, fieldsOf(read))]);
-    }),
     [keys.of('weekday', dateTimeType)]: fixed(([dateTime], context) =>
       BigInt(plainOf(context, dateTime).dayOfWeek),
     ),
@@ -100,9 +97,15 @@ export const zoneNatives = (keys: NativeKeys): Natives<NativeContext> => {
         return resultMilliseconds(context, BigInt(zoned.epochMilliseconds));
       },
     ),
-    [keys.of('format', timeType, zoneType)]: fixed(([time, zone], context) =>
-      zonedOf(context, time, zone).toString({ timeZoneName: 'never', fractionalSecondDigits: 3 }),
-    ),
+    [keys.of('format', timeType, zoneType)]: fixed(([time, zone], context) => {
+      const zoned = zonedOf(context, time, zone);
+      const local = zoned.toString({
+        timeZoneName: 'never',
+        offset: 'never',
+        fractionalSecondDigits: 3,
+      });
+      return `${local}${zoned.offset}`;
+    }),
   };
 };
 
@@ -115,15 +118,6 @@ function canonicalZone(id: string): string | undefined {
     () => Temporal.Instant.fromEpochMilliseconds(0).toZonedDateTimeISO(id).timeZoneId,
   );
   return canonical === undefined || utcOffset.test(canonical) ? undefined : canonical;
-}
-
-/**
- * A DateTime's text read as Temporal reads one; undefined when it doesn't exist or is finer than a
- * millisecond.
- */
-function readPlain(source: string): Temporal.PlainDateTime | undefined {
-  const read = unlessRefused(() => Temporal.PlainDateTime.from(source, { overflow: 'reject' }));
-  return read?.microsecond === 0 && read.nanosecond === 0 ? read : undefined;
 }
 
 /** The zone a `Zone` argument names; a panic when this host's zone data has none by its id. */

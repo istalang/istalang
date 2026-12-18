@@ -45,7 +45,7 @@ import { nestedConditionAt } from '../../../types/written/names/nested-condition
 import { type WrittenIn, writtenInOf } from '../../../types/written/names/written-in.ts';
 import { impliedCondition } from './implied.ts';
 import { nestedConditionsIn } from './nested-ownership.ts';
-import { bareCondition, nestedVariablesOf, resolveCondition } from './reading.ts';
+import { bareCondition, mistaken, nestedVariablesOf, resolveCondition } from './reading.ts';
 import { readingIn } from './site-reading.ts';
 
 /**
@@ -122,6 +122,10 @@ function warnBoundToOneType({ checker, module, binder }: Written, condition: Con
  * What the case `node` of a type `match` matches, resolved in `module`: anything for `_`, else its
  * pattern's condition, each alternative finding the `infer` variables it writes (§4.6). A trait's
  * `Self` is its own, as in an entry: the subject is no binder.
+ *
+ * A name inferred on one side of an `or` only is reported here, and its own condition reads as a
+ * mistake (`mistaken`): where the side matched doesn't infer it, the error took its place, as a met
+ * condition naming an error binds it (resolution/meets/index.ts `Unbound`).
  */
 export function resolveCaseCondition(
   checker: CheckerContext,
@@ -133,18 +137,26 @@ export function resolveCaseCondition(
     return unconstrained;
   }
   const variableOf = (infer: InferType) => inferVariableOf(checker, module, infer);
-  for (const infer of inferredUnevenly(variableOf, pattern)) {
+  const uneven = inferredUnevenly(variableOf, pattern);
+  for (const infer of uneven) {
     checker.report(
       module,
       checkerDiagnostics.inferredOnOneSide(infer.parameter.name.span, infer.parameter.name.text),
     );
   }
+  const mistakenVariables = new Set(uneven.map(variableOf));
+  const ownConditionOf = (infer: InferType): Condition => {
+    const own = checker.conditionOf(infer.parameter);
+    return mistakenVariables.has(variableOf(infer))
+      ? conditionOf([own, ...mistaken], checker.typeRules)
+      : own;
+  };
   const variablesOf = (parts: readonly ConditionPartNode[]): readonly ConditionPart[] => [
     {
       variables: firstOfEachVariable(variableOf, parts.flatMap(inferTypesIn)).map((infer) => ({
         variable: variableOf(infer),
         name: infer.parameter.name.text,
-        condition: checker.conditionOf(infer.parameter),
+        condition: ownConditionOf(infer),
       })),
     },
   ];

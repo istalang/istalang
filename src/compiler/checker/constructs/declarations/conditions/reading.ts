@@ -70,7 +70,7 @@ import { noVariables, type Reading } from './site-reading.ts';
  * type naming nothing is the error type; so what reads the condition knows it is one, and reports
  * nothing more of it.
  */
-const mistaken: readonly ConditionPart[] = [{ within: errorType }];
+export const mistaken: readonly ConditionPart[] = [{ within: errorType }];
 
 /** A shape entry's condition, resolved in `module`: each trait's `Self` its own. */
 function resolveEntryCondition(reading: Reading, node: ConditionNode): Condition {

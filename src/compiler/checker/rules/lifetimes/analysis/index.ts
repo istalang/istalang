@@ -53,6 +53,11 @@ export interface Analysis {
 }
 
 interface AnalyzeOptions {
+  /**
+   * The function whose own code it is, whose call is active while it runs; none for a nested
+   * function or a constant's, which may run inside any call.
+   */
+  readonly running?: FunctionDeclaration;
   readonly isAsync: boolean;
   /** Whether it is a closure's, whose callers are code nobody sees. */
   readonly nested?: boolean;

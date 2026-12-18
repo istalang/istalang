@@ -5,7 +5,7 @@
 # fractional one on a Decimal comparing exact decimals and an integer one on a Float comparing as
 # `==` does.
 
-import assertEq, assertOk, Suite, Test, test from '/std/testing'
+import assertEq, Suite, Test, test from '/std/testing'
 import Decimal from '/std/decimal'
 import * as limits from './pattern-values-limits'
 
@@ -34,7 +34,7 @@ fn atFloatLimit(x: Float) -> String:
     case limits.max: "max"
     case _: "other"
 
-fn decimal(text: String) -> Decimal: assertOk(Decimal.parse(text))
+fn decimal(text: String) -> Decimal: Decimal.parse(text)!
 
 fn exactDecimal(d: Decimal) -> String:
   match d:

@@ -49,8 +49,9 @@ import { type StoppingOperand, stoppedOperation } from '../stopped-operations.ts
  * A link's handler reads its target through `target` and nothing else: every expression's type
  * passes through `linked` (BodyChecker.expression), so no link kind can leave its chain unrecorded.
  * A target outside an optional chain joins the scope of what reads it, as an argument does (§8.1),
- * a bare variable settled now, as nothing is found on one; a chain's links read theirs settled,
- * the chain's base recorded from it.
+ * a bare variable settled now, as nothing is found on one: a member's only as far as its head
+ * (`Scopes.headed`), its arguments left to the call, as its plain call leaves them (§6.2); a
+ * chain's links read theirs settled, the chain's base recorded from it.
  */
 export class OptionalChains implements Chains {
   /** The type each link's step works on, recorded when its handler reads its target. */
@@ -70,7 +71,10 @@ export class OptionalChains implements Chains {
       unreachable(`A ${link.kind} is no link; the checker asked the wrong node.`);
     }
     if (!isOptionallyChained(link)) {
-      return context.scopes.choosing(context.expression(step.target), step.target);
+      const read = context.expression(step.target);
+      return step.operator === '.'
+        ? context.scopes.headed(read, step.target)
+        : context.scopes.choosing(read, step.target);
     }
     const base = this.#baseOf(context, step, context.settled(step.target));
     this.#bases.set(link, base);
@@ -109,26 +113,42 @@ export class OptionalChains implements Chains {
 /**
  * What the optional operator `operator` works on in `operand`: the value beside `none`; undefined
  * where `operand` never holds `none`, reported as redundant, so the operator gives it as it is.
- * Where it may, its test for `none` is recorded, which an instantiation decides by its routes
- * (surface/body/decisions.ts): `t?.x` on a `T` made `None` never reads `x`.
+ * Where it may, its test for `none` is recorded (`testsForNone`).
  */
-export function optionalOperand(
+function optionalOperand(
   context: BodyContext,
   operand: StoppingOperand,
   operator: string,
 ): Type | undefined {
-  const rules = context.checker.typeRules;
-  const inner = besidePossibleNone(operand.type, rules);
+  const inner = besidePossibleNone(operand.type, context.checker.typeRules);
   if (inner === undefined) {
-    const found = typeText(operand.type);
-    context.report(checkerDiagnostics.redundantOptional(operand.node.span, operator, found));
+    reportRedundant(context, operand, operator);
     return undefined;
   }
+  testsForNone(context, operand);
+  return inner;
+}
+
+/** Reports `operator` on `operand`, which never holds `none`, as doing nothing (5406). */
+export function reportRedundant(
+  context: BodyContext,
+  operand: StoppingOperand,
+  operator: string,
+): void {
+  const found = typeText(operand.type);
+  context.report(checkerDiagnostics.redundantOptional(operand.node.span, operator, found));
+}
+
+/**
+ * Records the test for `none` an optional operator makes of `operand`, which an instantiation
+ * decides by its routes (surface/body/decisions.ts): `t?.x` on a `T` made `None` never reads `x`.
+ */
+export function testsForNone(context: BodyContext, operand: StoppingOperand): void {
+  const rules = context.checker.typeRules;
   context.decisions.test(operand.node, {
     holding: [differenceOf(operand.type, noneType, rules)],
     failing: [meetOf(operand.type, noneType, rules)],
   });
-  return inner;
 }
 
 /**

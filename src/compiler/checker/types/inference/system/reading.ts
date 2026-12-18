@@ -17,18 +17,22 @@ import { producesValue } from '../variables.ts';
 /**
  * The variables a value of `type` given the error type leaves nothing to bound
  * (`CallSystem.abandon`): of those it mentions and every one they reach through their bounds and
- * relations, those bounded by nothing, and every expression's placeholder `type` itself mentions.
- * A placeholder's own bounds, a lambda's written parameters, say what it gives, never what is
- * expected of it, and whatever abandons an argument (a call no function takes, a literal's item, a
- * spread) is what would have said that, so it is expected of the error type and judged so
- * (constructs/closures/lambdas.ts), its cause reported. The error type is a fallback only: one
- * bounded on its own still settles by its bounds, reporting what disagrees there.
+ * relations, those bounded by nothing, and every expression's placeholder `type` itself mentions
+ * that nothing expects anything of yet. A placeholder's own bounds, a lambda's written parameters,
+ * say what it gives, never what is expected of it, and whatever abandons an argument (a call no
+ * function takes, a literal's item, a spread) is what would have said that, so it is expected of
+ * the error type and judged so (constructs/closures/lambdas.ts), its cause reported. One a made call
+ * already expects something of (an upper or equal bound) keeps that, though the call gives the
+ * error type: `each(fn(m): bump(&m))` where `each`'s inferred result is in error still judges the
+ * lambda as an `fn(&Int) -> Unit`. The error type is a fallback only: one bounded on its own still
+ * settles by its bounds, reporting what disagrees there.
  */
 export function abandonedFrom(type: Type, reading: SystemReading): readonly OpenKey[] {
   const given = new Set(openKeysIn(type).filter(producesValue));
   return [...reachedFrom([type], reading)].filter((variable) => {
     const { equal, lower, upper } = reading.boundsOf(variable);
-    return given.has(variable) || (equal === undefined && lower.length === 0 && upper.length === 0);
+    const expected = equal !== undefined || upper.length > 0;
+    return !expected && (given.has(variable) || lower.length === 0);
   });
 }
 
@@ -47,7 +51,8 @@ export function knownAs(variable: OpenKey, reading: SystemReading): Type | undef
 /**
  * What `variable` is taken as found as: given, as a judged placeholder is, or fixed by an equality
  * from the arguments, every variable that mentions fixed too (`SystemReading.fixedOf`); undefined
- * while one isn't.
+ * while one isn't. An equality a choice made now fixed is found as it was made: a variable it
+ * mentions that the choice held open (system/fixing.ts `headsOnly`) stands for itself until fixed.
  */
 export function fixedByBounds(variable: OpenKey, reading: SystemReading): Type | undefined {
   const { equal } = reading.boundsOf(variable);
@@ -56,13 +61,15 @@ export function fixedByBounds(variable: OpenKey, reading: SystemReading): Type |
   if (found === undefined) {
     return undefined;
   }
+  const chosen = reading.givenOf(variable) === undefined && equal?.chosen === true;
   const inside = new Map<OpenKey, Type>();
   for (const other of openKeysIn(found).filter(reading.isVariable)) {
     const fixed = knownAs(other, reading);
-    if (fixed === undefined) {
+    if (fixed !== undefined) {
+      inside.set(other, fixed);
+    } else if (!chosen) {
       return undefined;
     }
-    inside.set(other, fixed);
   }
   return inside.size === 0 ? found : substitute(found, inside, reading.fitting);
 }

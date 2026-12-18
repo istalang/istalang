@@ -20,15 +20,16 @@
  *   it, as that call instantiates it: only a call whose type arguments name the function's own
  *   type parameters makes it anew per instantiation, so only such a call reads its callee's code.
  *   A callee leaves its caller the instances its own such calls leave it, at any depth, a cycle of
- *   callees closed together (callee-closure.ts).
+ *   callees closed together (foundation/structures/graphs/closed-sets.ts).
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { closedSets } from '../../../../foundation/structures/graphs/closed-sets.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { Checker } from '../../check.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
+import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import {
   callsMadeWith,
   instantiatingTypesOf,
@@ -43,7 +44,6 @@ import { heldTypes } from '../../types/properties/value-walk.ts';
 import type { OpenKey, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
 import { codeBodiesOf } from '../flow/function-code.ts';
-import { calleeClosure } from './callee-closure.ts';
 
 type ReachSeams = Pick<
   Checker,
@@ -73,7 +73,7 @@ interface MadeType {
 export function reachedCallsQuery(
   checker: ReachSeams & Pick<CheckerContext, 'entries'>,
 ): CheckerContext['reachedCalls'] {
-  const left = calleeClosure<Type>(checker, {
+  const left = closedSets<CheckerNote, FunctionDeclaration, FunctionCall, Type>(checker.entries, {
     name: 'instances left to callers',
     own: (callee) =>
       unencodedBy(
@@ -81,7 +81,9 @@ export function reachedCallsQuery(
         callee,
         typesMadeBy(checker, callee).map(({ type }) => type),
       ),
-    calls: (callee) => passingCallsOf(checker, callee),
+    identityOf: checker.typeKeys.identityOf,
+    edgesOf: (callee) => passingCallsOf(checker, callee),
+    targetOf: (call) => call.function,
     through: (caller, call, items) =>
       unencodedBy(checker, caller, instantiatedBy(checker, call, items)),
     keyOf: (type) => checker.typeKeys.typeKey(type),
@@ -187,7 +189,7 @@ function passesOn(call: ResolvedCall, own: ReadonlySet<OpenKey>): call is Functi
 /**
  * The calls `declaration`'s code makes, through witnesses and waits, whose type arguments name its
  * own type parameters: those an instantiation makes anew, through which a callee leaves it what an
- * instantiation alone decides (callee-closure.ts).
+ * instantiation alone decides (foundation/structures/graphs/closed-sets.ts).
  */
 export function passingCallsOf(
   checker: ReachSeams,

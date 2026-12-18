@@ -10,8 +10,9 @@
  *   site asking reads the goal, which a later revision takes over or searches again as any entry.
  * - It is kept by the spellings of its type and trait bound (witness-outcomes.ts `traitGoalKey`, by
  *   spelled keys), as what it finds and reports is spelled through them, and by what a search
- *   depends on beyond the program (use-site.ts): whether values cross to the host there, and the
- *   type parameters taken there as meeting every bound; a trait goal also by whether only calls on
+ *   depends on beyond the program (use-site.ts): whether a codec trait is met by its codec alone
+ *   there, and the type parameters taken there as meeting every bound; a trait goal also by whether
+ *   only calls on
  *   its values need it.
  * - A search reports only at its root site, so it searches through a site recording its reports
  *   and the witnesses it sought, and each site asking makes them again at its own span: a silent
@@ -83,7 +84,7 @@ interface Searched {
 }
 
 /** What a search depends on beyond the program, as the site asking says (use-site.ts). */
-type Beyond = Pick<UseSite, 'toHost' | 'meetingEveryBound'>;
+type Beyond = Pick<UseSite, 'codecsAlone' | 'meetingEveryBound'>;
 
 /** A goal as its entry is asked for: the goal, and what its search depends on beyond it. */
 interface Asked {
@@ -112,13 +113,13 @@ class KeptGoals {
 
   /** What `goal` finds, its reports made at `site`. */
   found(site: UseSite, goal: TraitGoal): readonly Witness[] | Failure {
-    const { toHost, meetingEveryBound } = site;
-    const asked = { goal, beyond: { toHost, meetingEveryBound } };
+    const { codecsAlone, meetingEveryBound } = site;
+    const asked = { goal, beyond: { codecsAlone, meetingEveryBound } };
     const { identityOf } = this.#checker.typeKeys;
     const meetingAny = (meetingEveryBound ?? [])
       .map((each) => `${identityOf(each)} meets any `)
       .join('');
-    const key = `${toHost ? 'host ' : ''}${meetingAny}${this.#keyOf(goal)}`;
+    const key = `${codecsAlone ? 'codecs alone ' : ''}${meetingAny}${this.#keyOf(goal)}`;
     const searched = this.#goals.get(key, asked);
     for (const make of searched.made) {
       make(site);

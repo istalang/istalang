@@ -34,3 +34,12 @@ fn op_setIndex(self: &SetOnly, at: Int, value: Int): ()
 ista fn assignsSetOnly(g: SetOnly):
   let h = g
   h[1] = 2
+
+# A container its uses still decide is no exception: its element is typed by the `op_setIndex` its
+# head chooses, so a live `op_index` is never judged there.
+struct OpenGetLive<T> { items: Array<T> }
+live fn op_index<T>(self: OpenGetLive<T>, at: Int) -> T: self.items[at]
+fn op_setIndex<T>(self: &OpenGetLive<T>, at: Int, value: T): ()
+fn assignsOpenGetLive():
+  let h = OpenGetLive{items: []}
+  h[0] = 2

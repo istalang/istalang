@@ -6,11 +6,6 @@ import * as runtime from '/std/runtime'
 
 ista const state = new Shared<Array<Int>>{value: [10, 20]}
 
-fn unwrap(r: Result<Array<Int>>) -> Array<Int>:
-  match r:
-    case Ok(xs): xs
-    case Err(_): []
-
 ista async fn echo(xs: Array<Int>) -> Array<Int>: xs
 
 ista fn readState() -> Array<Int>:
@@ -34,9 +29,11 @@ live async fn main() -> Array<Int>:
   const pendingCall = rt.call("ctx") echo(passed)
   callerXs.push(40)
   callerXs[0] = 90
-  const echoed = unwrap(await pendingCall)
+  const echoed = (await pendingCall)!
+  #~^ 5411 `(await pendingCall)!`
 
-  const firstRead = unwrap(await rt.call("ctx") readState())
+  const firstRead = (await rt.call("ctx") readState())!
+  #~^ 5411 `(await rt.call("ctx") readState())!`
   _ = await rt.call("ctx") mutateState()
 
   let sent = [7, 8]
@@ -45,6 +42,7 @@ live async fn main() -> Array<Int>:
   _ = await rt.call("ctx") saveState(saved)
   sent.push(70)
   sent[0] = 99
-  const savedInCtx = unwrap(await rt.call("ctx") currentState())
+  const savedInCtx = (await rt.call("ctx") currentState())!
+  #~^ 5411 `(await rt.call("ctx") currentState())!`
 
   [...echoed, ...firstRead, ...savedInCtx]

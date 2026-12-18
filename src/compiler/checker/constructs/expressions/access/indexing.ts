@@ -91,14 +91,16 @@ function checkWrittenElement(context: BodyContext, node: Index): Type {
     return reached.type;
   }
   const { container, key } = reached;
+  // A container its uses still decide, `Bag<T>` with `T` open, is typed by the `op_setIndex` its
+  // head chooses, what it still holds open left to the value written (proposal 21, Rule 3); the
+  // call is made once they have decided it (`writeElement`).
+  const written = writtenElementType(context, { node, role: 'write', container, key });
   const { locals } = context;
-  if (locals.holdsOpen(container) || locals.holdsOpen(key)) {
-    // A container its uses still decide, an `Array` or `Map` literal's local, chooses no
-    // `op_setIndex` until they have (`writeElement`): its element is typed as its `op_index` reads
-    // it, which the value written bounds (proposal 21, Rule 3), the two agreeing for both types.
+  if (written === undefined && (locals.holdsOpen(container) || locals.holdsOpen(key))) {
+    // Its head itself still open, it is typed as its `op_index` reads it, which the value written
+    // bounds, the two agreeing for every type taking both.
     return readElement(context, node, reached, undefined);
   }
-  const written = writtenElementType(context, { node, role: 'write', container, key });
   if (written === undefined) {
     context.report(
       checkerDiagnostics.notIndexAssignable(node.span, typeText(container), typeText(key)),

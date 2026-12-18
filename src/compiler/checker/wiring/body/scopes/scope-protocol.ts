@@ -21,10 +21,13 @@
  * - A link of a chain, a member access (which may read a getter), an index, a tuple's element and
  *   a `->`, stands as a call does, whatever it resolves to, since standing is read before resolving:
  *   its target joins the scope it opens, as a call's argument does (`Chains.target`), so
- *   `tup().0` expected as an `Int` gives `tup` its `Int`; an index reads its key settled. A prefix
- *   `*` is an operator. An operator stays a boundary: its operands would
- *   join a call that can't be chosen while a generic one among them is open (`add(twice(x), x)`,
- *   5380), which its operands settling first avoids.
+ *   `tup().0` expected as an `Int` gives `tup` its `Int`; an index reads its key settled.
+ * - An operator calling a function, arithmetic or negation, stands as the call it is (§10.2): it
+ *   joins the scope around it, so `id(b + b)` with an `op_add<R>` gives `R` what `id` is expected
+ *   to give; its operands settle on their own (constructs/expressions/operators/operators.ts
+ *   `operandType`), so which operator it calls can be chosen while a generic one among them would
+ *   still be open (`add(twice(x), x)`, 5380). Any other, a comparison, `and`, `or`, `not` or `??`,
+ *   gives what its own kind says and stays a boundary.
  * - A sugar takes no place of its own: its core, checked in its place, stands as its own kind does
  *   (checker/constructs/desugaring/), so one in parentheses joins.
  */
@@ -32,6 +35,7 @@
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { chainStepOf } from '../../../../syntax/expressions/access/chains.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
+import { binaryOperators, unaryOperators } from '../../../../syntax/expressions/operators/index.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
 import type { Type } from '../../../types/type/index.ts';
 
@@ -61,6 +65,11 @@ interface ScopeHolding {
 }
 
 const opens = (): Standing => 'opens';
+
+/** How an operator of `meaning` stands: as the call it makes, or a boundary for any other (§10.2). */
+function operatorStanding(meaning: { readonly kind: string }): Standing {
+  return meaning.kind === 'call' ? 'opens' : 'boundary';
+}
 const boundary = (): Standing => 'boundary';
 
 /** Whether a collection literal of `items` is decided by where it goes, expected as `expected`. */
@@ -100,8 +109,8 @@ const standings: Handlers<ScopeHolding, CoreExpression, [Type | undefined], Stan
   BooleanLiteral: boundary,
   DurationLiteral: boundary,
   NoneLiteral: boundary,
-  Binary: boundary,
-  Unary: boundary,
+  Binary: (_scopes, node) => operatorStanding(binaryOperators[node.operator].meaning),
+  Unary: (_scopes, node) => operatorStanding(unaryOperators[node.operator].meaning),
   Is: boundary,
   Upcast: boundary,
   TupleElement: opens,

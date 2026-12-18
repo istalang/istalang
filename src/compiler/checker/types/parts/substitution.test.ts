@@ -17,7 +17,7 @@ import {
   open,
   showingRules,
 } from '../algebra/recursion/closing.test-kit.ts';
-import { anonymousStructType } from '../type/anonymous-structs.ts';
+import { anonymousStructType } from '../type/fields/anonymous-structs.ts';
 import type { NominalEntity, Type } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';

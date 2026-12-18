@@ -9,7 +9,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import type { FieldsNode } from '../../../syntax/types/conditions.ts';
-import { anonymousStructType } from '../type/anonymous-structs.ts';
+import { anonymousStructType } from '../type/fields/anonymous-structs.ts';
 import { simpleKind } from '../type/functions/code-kinds.ts';
 import { sendableSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';

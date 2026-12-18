@@ -63,7 +63,8 @@ fn _match(found: _Found) -> Match:
 # The first `count` matches in `s`, in the order they occur; every one for a negative `count`.
 extern fn _found(self: Regex, s: String, count: Int) -> Array<_Found>
 
-# `replacement` expands `$1`, `$<name>`, `$&` and `$$` as JavaScript's does.
+# `replacement` expands JavaScript's whole set as JavaScript's does: `$&`, `$n` and `$nn` (one digit
+# when no such group), `$<name>`, `$$`, `` $` `` and `$'`.
 extern fn replace(self: Regex, s: String, replacement: String) -> String
 extern fn replaceAll(self: Regex, s: String, replacement: String) -> String
 

@@ -6,7 +6,7 @@
 
 import * as json, Json from '/std/json'
 import * as runtime from '/std/runtime'
-import * as testing, assertEq, assertOk, Suite, Test, test from '/std/testing'
+import * as testing, assertEq, Suite, Test, test from '/std/testing'
 import * as time, DateTime, Duration, Time, Zone from '/std/time'
 import Decimal from '/std/decimal'
 import Regex from '/std/regex'
@@ -56,12 +56,12 @@ ista async fn structured() -> String:
   ].join(" ")
 
 ista async fn standard() -> String:
-  const raw: Json = assertOk(json.parse<Json>(`{"a": [1, 2.5, null, "s"]}`))
-  const amount = assertOk(Decimal.parse("-12.5"))
-  const pattern = assertOk(Regex.parse("a+b"))
+  const raw: Json = json.parse<Json>(`{"a": [1, 2.5, null, "s"]}`)!
+  const amount = Decimal.parse("-12.5")!
+  const pattern = Regex.parse("a+b")!
   const at = Time{value: 1000}
-  const zone = assertOk(Zone.parse("Europe/Paris"))
-  const local = assertOk(DateTime.parse("2026-10-25T12:00:00"))
+  const zone = Zone.parse("Europe/Paris")!
+  const local = DateTime.parse("2026-10-25T12:00:00")!
   const wait = Duration{value: 5400000}
   await runtime.commit()
   json.stringify([json.encode(raw), json.encode(amount), json.encode(pattern), json.encode(at), json.encode(zone), json.encode(local), json.encode(wait)])

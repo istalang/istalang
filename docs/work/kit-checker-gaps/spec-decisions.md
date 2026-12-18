@@ -375,6 +375,7 @@ Fn<…, gives Kind: Persistence = Never, …>   # §19.1 prelude; it holds a mar
 
 ### D31 · Qp6-1 · 5411 on `!` in test modules
 - **Decided (2026-12-17):** 5411 is not reported in test modules: with `assertOk` gone (D5), `!` is the test unwrap; Rust's `unwrap` and Swift's `try!` don't warn in tests either. (lead, as D30)
+- **Extended (2026-12-17):** nor in std modules, which must check with no diagnostic and use `!` only on values known present, so the std's hand-rolled "value or panic" copies go (D5). (lead, p2j)
 
 ### D32 · Qp6-1 · `!` on a `Result` whose error isn't `Error`
 - **Decided (2026-12-17):** `!` panics with the error's `toString` when it is `Stringable`, and is refused otherwise, as Rust's `unwrap` needs `E: Debug`. (lead, as D30)

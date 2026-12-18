@@ -144,6 +144,35 @@ describe('ista test', () => {
     expect(lines[3]?.startsWith('    at /pkg/a.test.fails ')).toBe(true);
   });
 
+  it("traces a panic of `!` from where the `!` stands, never through the prelude's `_unwrap`", async () => {
+    const root = project({
+      'a.test.ista': [
+        "import Suite, Test, test from '/std/testing'",
+        'fn fromResult() -> Int: (Err("bad") as Result<Int, String>)!',
+        'fn fromOptional() -> Int: (none as Int?)!',
+        'ista async fn failsOnErr() -> Unit:',
+        '  _ = fromResult()',
+        'ista async fn failsOnNone() -> Unit:',
+        '  _ = fromOptional()',
+        '@Suite{"s"}',
+        'fn suite() -> Array<Test>: [test("err", failsOnErr), test("none", failsOnNone)]',
+      ].join('\n'),
+    });
+    const lines = (await ista(root, 'test')).out.split('\n');
+    expect(lines.filter((line) => line.includes('_unwrap'))).toEqual([]);
+    const at = (message: string) => {
+      const from = lines.indexOf(`    ${message}`);
+      return lines
+        .slice(from + 1, from + 3)
+        .map((line) => line.trim().split(' ').slice(0, 2).join(' '));
+    };
+    expect(at('bad')).toEqual(['at /pkg/a.test.fromResult', 'at /pkg/a.test.failsOnErr']);
+    expect(at('Force-unwrapped none.')).toEqual([
+      'at /pkg/a.test.fromOptional',
+      'at /pkg/a.test.failsOnNone',
+    ]);
+  });
+
   it('follows a failure with the log records its instances committed, one JSON line each', async () => {
     const root = project({
       'a.test.ista': [

@@ -141,6 +141,13 @@ export interface Scopes {
    */
   readonly choosing: (type: Type, site: NodeOf<string>, answers?: (open: Type) => boolean) => Type;
   /**
+   * `type`, a receiver read to look a member up on it (§6.2), chosen by (`choosing`) only as far as
+   * its head: where it is itself a variable the scope holds, it is fixed to what it solves to with
+   * what it waits on left open, so `id(Bag{label: "x"}).put([1])` finds `put` on a `Bag<T>` whose
+   * `T` its call infers, as `put(id(Bag{label: "x"}), [1])` does.
+   */
+  readonly headed: (type: Type, site: NodeOf<string>) => Type;
+  /**
    * Gives the error type where each of `types` still open in the current scope goes, those of
    * arguments a call that can't be made took, so variables only that call would have bounded
    * settle to it, reporting nothing more.

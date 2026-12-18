@@ -34,7 +34,7 @@ import type { MemberAccess } from '../../../../syntax/expressions/access/index.t
 import type { FieldLoopHeader } from '../../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
-import type { Identifier, Invalid } from '../../../../syntax/tree/node.ts';
+import type { Identifier, Invalid, NodeOf } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { freshPartOf } from '../../../constructs/agreement/placeholders.ts';
@@ -220,8 +220,8 @@ export class BodyChecker implements BodyContext {
     });
   }
 
-  readonly settled = (node: Expression, expected?: Type): Type =>
-    this.scopes.choosing(this.placeType(node, expected), node);
+  readonly settled = (node: Expression, expected?: Type, at: NodeOf<string> = node): Type =>
+    this.scopes.choosing(this.placeType(node, expected), at);
 
   readonly placeType = (node: Expression, expected?: Type): Type =>
     this.scopes.suspended(() => this.expression(node, expected));

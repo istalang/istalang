@@ -21,7 +21,6 @@ fn optionalCalls(f: (fn(Int) -> Int)?, xs: Array<Int>?) -> (Int?, Int?, Array<St
 
 fn forced(x: Int?) -> Int:
   x!
-  #~^ 5411 `x!`
 
 fn scansAsNotEqual(x: Int, y: Int) -> Bool: x!=y
 

@@ -1,0 +1,15 @@
+# An empty `[]` builds an array, a map, or a declared type's `default()` (§3.3): a type with no
+# `default()` declared is none it can be, so an overload taking one never ties with one it can be,
+# the literal passed straight or through a generic call (§8.1).
+
+struct Gate { value: Int? = none }
+
+fn take(xs: Array<Int>) -> Int: xs.length()
+fn take(gate: Gate) -> Int: 1
+
+fn direct() -> Int: take([])
+
+fn throughCall<T>(x: T) -> T: x
+fn inferred() -> Int: take(throughCall([]))
+
+live async fn main() -> Int: direct() + inferred()

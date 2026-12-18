@@ -17,7 +17,11 @@
  *    it chose and over which lower bounds (`UpperChoice`), as Rule 4's literal hint reads it;
  * 5. its default;
  * 6. else nothing: the error type where it met one, a mistake reported already, `Never` where only
- *    it met one, and otherwise it can't be inferred.
+ *    it met one, and otherwise it can't be inferred. A type read through an expression's
+ *    placeholder that can't be holds the error type nothing reported, so it can't be inferred
+ *    either: two lambdas joined into a `T` that disagree on their result leave `T` to be asked
+ *    for, as `lam(1, "s")` does, never settled holding an error nothing reports. A call's
+ *    parameter that can't be is reported by its call, so what reads it settles as ever.
  *
  * Bounds hold by their strength (../variable-bounds.ts `strengths`): where a parameter's bounds
  * leave it no type by 1–4, the weakest are set aside in turn, the expected type's advice, then
@@ -33,7 +37,8 @@
 import { isWithin } from '../../conditions/implication.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
-import { mentionsAnyOf } from '../../parts/type-parts.ts';
+import { errorIn, mentionsAnyOf } from '../../parts/type-parts.ts';
+import type { ErrorType } from '../../type/error-type.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
@@ -51,7 +56,7 @@ import {
   strengths,
   type VariableBounds,
 } from '../variable-bounds.ts';
-import type { CallVariables } from '../variables.ts';
+import { type CallVariables, isPlaceholderKey } from '../variables.ts';
 import { aggregateGuides } from './aggregate-agreement.ts';
 import { boundFallback } from './bound-fallback.ts';
 import { discounted } from './condition-bounds.ts';
@@ -137,39 +142,68 @@ export function settleAll(
   settling: Settling,
 ): Settlements {
   const guides = aggregateGuides(parameters, view);
-  const settled = new Map<OpenKey, Type>();
   const inSystem = new Set(parameters);
-  const mentionsOthers = (type: Type) => mentionsAnyOf(type, inSystem);
-  for (const parameter of parameters) {
-    const type = given.get(parameter);
-    if (type !== undefined && !mentionsOthers(type)) {
-      settled.set(parameter, type);
-    }
-  }
-  // What later variables' bounds read: the settled ones, and the error type for one that couldn't
-  // be, so no variable is left in what another settles to; it alone stays out of `settled`.
-  const closing = new Map(settled);
+  const closing = new Closing(
+    parameters.flatMap((parameter) => {
+      const type = given.get(parameter);
+      return type === undefined || mentionsAnyOf(type, inSystem)
+        ? []
+        : [[parameter, type] as const];
+    }),
+  );
   const upperChoices = new Map<OpenKey, UpperChoice>();
   // In order, so ties go to the first.
-  const pending = new Set(parameters.filter((parameter) => !settled.has(parameter)));
+  const pending = new Set(parameters.filter((parameter) => !closing.settled.has(parameter)));
   for (let parameter = nextToSettle(pending, view, given); parameter !== undefined; ) {
     pending.delete(parameter);
     const taken = given.get(parameter);
+    const read = closing.substitution;
     const settlement =
       taken === undefined
-        ? settleOne(parameter, closing, view, { ...settling, numericGuide: guides.get(parameter) })
-        : { type: substitute(taken, closing, view.rules) };
-    const type = settlement?.type;
+        ? settleOne(parameter, read, view, { ...settling, numericGuide: guides.get(parameter) })
+        : { type: substitute(taken, read, view.rules) };
     if (settlement?.upperChoice !== undefined) {
       upperChoices.set(parameter, settlement.upperChoice);
     }
-    closing.set(parameter, type ?? errorType);
-    if (type !== undefined) {
-      settled.set(parameter, type);
-    }
+    closing.close(parameter, settlement?.type);
     parameter = nextToSettle(pending, view, given);
   }
-  return { settled, upperChoices };
+  return { settled: closing.settled, upperChoices };
+}
+
+/**
+ * What later variables' bounds read as settling goes (`settleAll`): the settled ones, and the error
+ * type for one that couldn't be, so no variable is left in what another settles to; it stays out of
+ * `settled`, and so does one whose type holds the `unsettled` error type, read through an
+ * expression's placeholder that couldn't be (rule 6). A call's parameter that couldn't be is
+ * reported by its call, so it reads as a reported error; an expression's placeholder nothing
+ * reports, so what reads it can't be inferred either.
+ */
+class Closing {
+  readonly settled: Map<OpenKey, Type>;
+  readonly substitution: Map<OpenKey, Type>;
+
+  constructor(settled: Iterable<readonly [OpenKey, Type]>) {
+    this.settled = new Map(settled);
+    this.substitution = new Map(this.settled);
+  }
+
+  /** Closes `parameter` as settling it gave `type`. */
+  close(parameter: OpenKey, type: Type | undefined): void {
+    if (type !== undefined && errorIn(type, isUnsettled) === undefined) {
+      this.substitution.set(parameter, type);
+      this.settled.set(parameter, type);
+      return;
+    }
+    this.substitution.set(parameter, isPlaceholderKey(parameter) ? unsettledError : errorType);
+  }
+}
+
+/** What settling reads for an expression's placeholder it couldn't settle (`Closing`). */
+const unsettledError: ErrorType = { kind: 'error', unsettled: true };
+
+function isUnsettled(error: ErrorType): boolean {
+  return error.unsettled === true;
 }
 
 /** What `parameter` settles to, its bounds read with `settled`; undefined when nothing. */

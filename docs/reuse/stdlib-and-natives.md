@@ -40,7 +40,8 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - validate a regex from the compiler or `Regex.parse` → `regexProblem` shares the native engine/cache in `src/stdlib/regex/compile.ts`; toolchain roots pass `stdEnvironment()` (`src/stdlib/stdlib-loader.ts`) to `buildProgram`
 - compose project loaders with configured std sources → `stdEnvironment(projectLoaders, sources)` in `src/stdlib/stdlib-loader.ts`; when adding an in-memory project loader separately, use its `projectImports` rule so shipped imports and re-exports resolve within the std library
 - declare `.ista` test suites, cases, groups or setups → `@Suite`, `test`, `group`, `skip`, `only`, `setups` (`src/stdlib/testing/testing.ista`)
-- assert conditions, equality or panics in `.ista` tests, or take the value out of a `Result` → `assert`, `assertEq`, `expectPanic`, `assertOk` (`src/stdlib/testing/testing.ista`); never a hand-rolled `match` that panics on `Err`
+- assert conditions, equality or panics in `.ista` tests → `assert`, `assertEq`, `expectPanic` (`src/stdlib/testing/testing.ista`)
+- take the value out of an optional or a `Result` that must hold one, in `.ista` → `!` (prelude `_unwrap`); never a hand-rolled `match` that panics on `none` or `Err`
 - mock functions or inspect spawned instances in `.ista` tests → `mock`, `calls`, `handle`, `spawnCrashingEveryAwait` (`src/stdlib/testing/testing.ista`); a value typed by a generic function's signature handed through untyped code, recovered without a cast → a per-signature transient the offer enters nested (`_metCalls`, `src/stdlib/testing/testing.ista`)
 - use deterministic fake clocks or fake queues in `.ista` tests → `withClock`, `FakeClock`, `FakeQueue` (`src/stdlib/testing/testing.ista`)
 

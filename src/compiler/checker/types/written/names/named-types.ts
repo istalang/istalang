@@ -12,6 +12,7 @@
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
+import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import type { StructDeclaration } from '../../../../syntax/declarations/structs.ts';
 import type { Index, MemberAccess } from '../../../../syntax/expressions/access/index.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
@@ -19,13 +20,7 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { unfolded } from '../../type/computed-types.ts';
-import {
-  isNominalEntity,
-  membersOf,
-  type NominalDeclaration,
-  type NominalEntity,
-  type Type,
-} from '../../type/index.ts';
+import { isNominalEntity, membersOf, type NominalEntity, type Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { typeOfEntity } from './entity-types.ts';
 

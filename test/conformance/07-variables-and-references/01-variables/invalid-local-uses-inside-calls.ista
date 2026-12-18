@@ -44,3 +44,11 @@ fn asAReceiver():
   ints(&xs)
   xs.j3(none, 1)
   #~^ 5310 `xs.j3(none, 1)`
+
+fn h<A>(n: Int, ys: &Array<A>, a: A) -> Int: n
+
+fn readInTheSameCall():
+  let xs = []
+  xs.push(1)
+  h(xs[0] + 1, &xs, none)
+  #~^ 5310 `h(xs[0] + 1, &xs, none)`

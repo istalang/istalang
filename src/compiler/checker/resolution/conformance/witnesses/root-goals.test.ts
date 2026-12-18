@@ -45,12 +45,21 @@ const showsAskers: Record<string, Asker> = {
   },
 };
 
-/** How often checking `source` asks the condition of the witness's own parameter `W`. */
-function witnessSearches(source: string): number {
-  const checker = checkedApart(stdProgramOf({ 'main.ista': source }));
-  const conditionOf = vi.spyOn(checker, 'conditionOf');
+/**
+ * How often checking `source` searches a trait goal from its root: its entry computed, counted on
+ * this checker alone. Reads of a witness's condition say nothing: every call judged reads it too.
+ */
+function rootSearches(source: string): number {
+  let searches = 0;
+  const checker = checkedApart(stdProgramOf({ 'main.ista': source }), {
+    observe: (table) => {
+      if (table === 'root trait goals') {
+        searches += 1;
+      }
+    },
+  });
   checker.diagnosticsOf(idOf('main.ista'));
-  return conditionOf.mock.calls.filter(([parameter]) => parameter.name.text === 'W').length;
+  return searches;
 }
 
 const points = ['struct P { x: Int, y: Int }'];
@@ -99,9 +108,9 @@ describe('a trait goal asked at the root', () => {
   const askers = Object.entries(showsAskers);
 
   it.each(askers)('is searched once however many %s', (_, asker) => {
-    const once = witnessSearches(asking(shows, asker, 1, 'Int'));
+    const once = rootSearches(asking(shows, asker, 1, 'Int'));
     expect(once).toBeGreaterThan(0);
-    expect(witnessSearches(asking(shows, asker, 4, 'Int'))).toBe(once);
+    expect(rootSearches(asking(shows, asker, 4, 'Int'))).toBe(once);
   });
 
   it.each(askers)('is reported unmet wherever %s', (_, asker) => {

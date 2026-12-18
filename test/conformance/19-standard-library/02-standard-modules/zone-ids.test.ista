@@ -4,10 +4,7 @@
 import * as time, Zone from '/std/time'
 import assert, assertEq, Suite, Test, test from '/std/testing'
 
-fn zone(id: String) -> Zone:
-  match Zone.parse(id):
-    case Ok(read): read
-    case Err(error): panic(error.message)
+fn zone(id: String) -> Zone: Zone.parse(id)!
 
 @Suite{"zone ids"}
 fn suite() -> Array<Test>: [

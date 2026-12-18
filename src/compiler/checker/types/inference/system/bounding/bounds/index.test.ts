@@ -174,3 +174,24 @@ describe('a condition relating a pair a match relates the other way', () => {
     expect(bounds.of(upper).lower.map(strengthOf)).toEqual(['condition']);
   });
 });
+
+describe('a store handing a variable back', () => {
+  const equalTo = (type: Type): BoundUse => ({ role: 'equal', bound: argument(type) });
+
+  it('tells the bound the other refuses, so it is noted rather than lost', () => {
+    const [parameter, into, from] = [variable('T'), store(), store()];
+    expect(into.add(parameter, equalTo(intType))).toBe(true);
+    expect(from.add(parameter, equalTo(stringType))).toBe(true);
+    expect(from.handTo(into, parameter, new Set([parameter]), (type) => type)).toBe(false);
+  });
+
+  it('takes a refused bound as handed where the other notes it as a local use', () => {
+    const noted: BoundUse[] = [];
+    const into = store({ notesRefused: (_, use) => noted.push(use) > 0 });
+    const [parameter, from] = [variable('T'), store()];
+    expect(into.add(parameter, equalTo(intType))).toBe(true);
+    expect(from.add(parameter, equalTo(stringType))).toBe(true);
+    expect(from.handTo(into, parameter, new Set([parameter]), (type) => type)).toBe(true);
+    expect(types(noted.map(({ bound }) => bound))).toEqual([stringType]);
+  });
+});

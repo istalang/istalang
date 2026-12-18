@@ -19,10 +19,14 @@ describe('primitive text forms', () => {
     );
     fc.assert(
       fc.property(fc.double(), (value) => {
-        // JavaScript writes -0 as 0, and so does toString.
-        expect(readPrimitive('Float', primitiveText(value))).toBe(Object.is(value, -0) ? 0 : value);
+        expect(readPrimitive('Float', primitiveText(value))).toBe(value);
       }),
     );
+  });
+
+  it('keep the sign of a zero float', () => {
+    expect(primitiveText(-0)).toBe('-0.0');
+    expect(primitiveText(0)).toBe('0.0');
   });
 
   it('keep a whole float distinct from an int', () => {

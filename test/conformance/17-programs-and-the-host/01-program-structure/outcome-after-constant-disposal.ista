@@ -4,11 +4,6 @@
 
 import * as runtime from '/std/runtime'
 
-fn unwrap(r: Result<Array<Int>>) -> Array<Int>:
-  match r:
-    case Ok(xs): xs
-    case Err(_): []
-
 shared struct Hook { onExit: Shared<ista fn() -> Unit> }
 
 ista fn dispose(self: Hook): (self->onExit->value)()
@@ -27,4 +22,5 @@ live async fn main() -> Array<Int>:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> Array<Int>:
-  unwrap(await (spawn childWithConstHook()).result())
+  (await (spawn childWithConstHook()).result())!
+  #~^ 5411 `(await (spawn childWithConstHook()).result())!`

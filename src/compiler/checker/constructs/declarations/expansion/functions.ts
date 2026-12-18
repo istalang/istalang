@@ -14,8 +14,8 @@
  * requirement's own. A requirement called on a type only an instantiation decides (a struct
  * condition's field, an associated type, a union) has no witness list: a function carries those its
  * code reaches, through its callees too, a cycle of them closed together
- * (rules/reach/callee-closure.ts), and a call making the type known leads to the witness, closed as
- * lowering closes it.
+ * (foundation/structures/graphs/closed-sets.ts), and a call making the type known leads to the
+ * witness, closed as lowering closes it.
  *
  * Checking stays lazy. A module's diagnostics follow edges only from its own generic functions,
  * so only the bodies those edges reach are checked. Every cycle through one of the module's calls
@@ -29,6 +29,7 @@
  */
 
 import { sameItems, sameProperties } from '../../../../../foundation/structures/equality.ts';
+import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import { typeParametersOf } from '../../../../syntax/declarations/binders.ts';
@@ -38,11 +39,10 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { TraitCallOrigin } from '../../../resolution/conformance/union-traits.ts';
-import { calleeClosure } from '../../../rules/reach/callee-closure.ts';
-import {
-  type RequirementCall,
-  type ResolvedCall,
-  witnessCallAt,
+import type {
+  FunctionCall,
+  RequirementCall,
+  ResolvedCall,
 } from '../../../surface/calls/resolved-call.ts';
 import {
   type Closing,
@@ -51,8 +51,8 @@ import {
   dispatchedWitnesses,
   instanceOf,
 } from '../../../surface/calls/witness-closing/index.ts';
-import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
+import { metRequirements } from '../../../types/traits/met-requirements.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom } from './edges.ts';
@@ -229,15 +229,8 @@ function usedBy(
  * requirement, so a cycle through a witness runs through the requirement it meets.
  */
 function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] {
-  return [...call.witnesses].flatMap(([parameter, met]) =>
-    guaranteedBy(checker.conditionOf(parameter)).traits.flatMap(({ trait }, index) =>
-      requiredFunctionsOf(checker, trait).flatMap((required, member) => {
-        const witness = witnessCallAt(met[index], member);
-        return witness === undefined
-          ? []
-          : usedBy(required, witness.function, witness.typeArguments);
-      }),
-    ),
+  return metRequirements(checker, call.witnesses).flatMap(({ required, witness }) =>
+    usedBy(required, witness.function, witness.typeArguments),
   );
 }
 
@@ -248,18 +241,20 @@ function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] 
  */
 function openRequirementCalls(checker: CheckerContext) {
   const { typeKeys } = checker;
-  return calleeClosure<OpenCall>(checker, {
+  return closedSets<CheckerNote, FunctionDeclaration, FunctionCall, OpenCall>(checker.entries, {
     name: 'expansion requirement calls',
     own: (declaration) =>
       checker
         .reachedCalls(declaration)
         .flatMap(({ call }) => (call.kind === 'requirement' && awaitsWitness(call) ? [call] : [])),
-    calls: (declaration) =>
+    identityOf: checker.typeKeys.identityOf,
+    edgesOf: (declaration) =>
       checker
         .reachedCalls(declaration)
         .flatMap(({ call }) =>
           call.kind === 'function' && isGeneric(call.function) ? [call] : [],
         ),
+    targetOf: (call) => call.function,
     through: (_caller, call, requirements) => {
       const within = closingIn(instanceOf(call));
       return requirements.flatMap((requirement) => {

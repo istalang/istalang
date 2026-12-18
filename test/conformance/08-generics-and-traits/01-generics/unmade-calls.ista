@@ -71,6 +71,11 @@ fn pickArr5(xs: Array<String>) -> Int: 2
 fn g() -> Int: pickArr5(empty())
 #~^ 5003 `pickArr5(empty())`
 
+fn pickArr6(xs: Array<Int>) -> Int: 1
+fn pickArr6(xs: Array<String>) -> Int: 2
+fn g6() -> Int: pickArr6(id([]))
+#~^ 5003 `pickArr6(id([]))`
+
 # opens one, so its fields infer together
 struct Item<T> { value: T }
 struct Mix<T> { item: Item<T>, other: T }
@@ -148,3 +153,11 @@ fn f27() -> Int:
 # of a call that can’t be made is checked against what it didn’t take, once
 fn f28() -> Int: foo(fn x: x)
 #~^ 5001 `fn x: x` #~^ 5501 `x`
+
+# refused while its argument is open, a mistake reported reaching it, says nothing more once it
+# settles, as a function value refusing it does (06-functions/.../invalid-open-value-call-arguments)
+struct Gate29 { value: Int? = none }
+fn first29<T>(a: T, b: T) -> T: a
+fn openGate29(gate: Gate29) -> Int: 1
+fn f29() -> Int: openGate29(first29([], nope29))
+#~^ 4000 `nope29`

@@ -35,7 +35,7 @@ export const indentedValues: Desugar<IndentedValue> = {
     checkValuesAlone(context, entriesLeftOut(node));
     return synthesized({ sugar: node, role: 'literal' }, builders[formOf(node)](node));
   },
-  reported: isBlockMissing,
+  checked: (_context, node) => isBlockMissing(node),
   wording: {},
 };
 

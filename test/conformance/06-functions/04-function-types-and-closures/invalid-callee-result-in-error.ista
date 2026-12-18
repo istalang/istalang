@@ -1,0 +1,12 @@
+# A call made to a function whose inferred result is in error (§6.1) still takes its arguments as
+# its declared parameters do (§6.4): a lambda passed to it is checked as the parameter's function
+# type, so only the mistake in the callee's body is reported, never a misfit of the lambda.
+
+fn bump(m: &Int): ()
+
+fn each(visit: fn(&Int) -> Unit):
+  pass
+  #~^ 4000 `pass`
+
+fn passesALambda():
+  each(fn(m): bump(&m))

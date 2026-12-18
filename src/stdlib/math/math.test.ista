@@ -112,6 +112,14 @@ fn suite() -> Array<Test>: [
       assert(1.0 / math.min(0.0, -0.0) > 0.0)
       assert(1.0 / math.max(-0.0, 0.0) < 0.0)
     })
+    test("a comparison with NaN is false, so the generic rule decides", fn(): {
+      const nan = 0.0 / 0.0
+      assert(isNaN(math.min(nan, 1.0)))
+      assertEq(math.min(1.0, nan), 1.0)
+      assert(isNaN(math.max(nan, 1.0)))
+      assertEq(0.5.clamp(nan, 1.0), 0.5)
+      assert(1.0 / (-0.0).clamp(0.0, 1.0) < 0.0)
+    })
     test("clamp keeps a value inside its bounds", fn(): {
       assertEq([(-4).clamp(0, 10), 4.clamp(0, 10), 14.clamp(0, 10), 4.clamp(4, 4)], [0, 4, 10, 4])
       assertEq(2.5.clamp(0.0, 1.0), 1.0)

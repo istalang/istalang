@@ -112,7 +112,7 @@ const declaredSample = {
   time: '2026-10-25T12:00:00.000Z',
   duration: 'PT1H30M',
   zone: 'Europe/Berlin',
-  dateTime: '2026-10-25T12:00:00+01:00[Europe/Berlin]',
+  dateTime: '2026-10-25T12:00:00',
   json: { any: [1, 'two', null] },
   maybe: null,
   list: [1, 2],

@@ -5,7 +5,7 @@
 
 import * as json from '/std/json'
 import Json from '/std/json'
-import assertEq, assertOk, Suite, Test, test from '/std/testing'
+import assertEq, Suite, Test, test from '/std/testing'
 
 type Tree = Int | Array<Tree>
 
@@ -17,7 +17,7 @@ fn ints() -> Array<Int>: [1, 2]
 
 fn take(j: Json) -> Json: j
 
-fn parsed(text: String) -> Json: assertOk(json.parse<Json>(text))
+fn parsed(text: String) -> Json: json.parse<Json>(text)!
 
 fn calls() -> Json: [yes(), yes()]
 

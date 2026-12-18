@@ -24,7 +24,7 @@ import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { hostSite, searchSite } from '../../contexts/use-site.ts';
+import { lookupSite } from '../../contexts/use-site.ts';
 import { instanceOf, substitutionOf } from '../../surface/calls/witness-closing/index.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
 import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
@@ -44,23 +44,27 @@ import {
   yesAnswer,
 } from '../../types/type/answers.ts';
 import type { AnyType, TraitBound, Type } from '../../types/type/index.ts';
-import { soleTraitBound } from '../../types/type/index.ts';
+import { membersOf, soleTraitBound } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { traitNameOf } from '../../types/type/traits/trait.ts';
-import { memberTraitBound } from './met-instantiations/index.ts';
+import { instantiationsOf, memberTraitBound } from './met-instantiations/index.ts';
 import { traitMetBy } from './union-traits.ts';
 import { witnessesFor } from './witnesses/root-goals.ts';
 
 /** How `checker`'s program calls, reads and takes apart values of `any` types (`TraitObjects`). */
 export function traitObjectsOf(checker: CheckerContext): TraitObjects {
+  // A lookup, judging nothing: the instance or value was judged where it was made, a disposable
+  // host type given a codec trait where it crosses to its host among them (`lookupSite`). The
+  // instantiation is the one it meets in the trait bound's place, as `meetsMember` judges; else the
+  // trait bound itself: where a mistake put it in, which finds none, and for a disposable host type's
+  // codec trait, which `meetsMember` judges with its Sendable and so refuses, a trait with no
+  // parameters, so the bound is the instantiation.
   const memberWitnesses: TraitObjects['memberWitnesses'] = (through, member) => {
     const asked = { through, member };
-    if (meetsMember(checker, asked)) {
-      return witnessesFor(searchSite(checker), member, memberTraitBounds(checker, asked).met);
-    }
-    // A disposable host type meets a codec trait only where it crosses to its host, as every
-    // instance closed with one was made.
-    return witnessesFor(hostSite(searchSite(checker)), member, calledTraitBound(checker, asked));
+    const traitBound = meetsMember(checker, asked)
+      ? memberTraitBounds(checker, asked).met
+      : calledTraitBound(checker, asked);
+    return witnessesFor(lookupSite(checker), member, traitBound);
   };
   return {
     memberWitnesses,
@@ -113,7 +117,7 @@ function holds(checker: CheckerContext, type: Type, target: AnyType): boolean {
  * Whether every value of `type` is a value of `target` (`TypeRules.meets`, proposal 21, Rule 1):
  * as `canHold` decides it, but not yet while either holds a variable not found yet, nor a "no"
  * while `target`'s traits hold a type not known yet, which an instantiation may make `type` meet
- * (`any(Takes<T>)` of an `Int`, §11.3).
+ * (`any(Takes<T>)` of an `Int`, §11.3), unless `type` meets none of them whatever it is.
  */
 export function membership(checker: CheckerContext, type: Type, target: AnyType): Answer {
   if (mentionsAnyVariable(type) || mentionsAnyVariable(target)) {
@@ -122,7 +126,20 @@ export function membership(checker: CheckerContext, type: Type, target: AnyType)
   if (canHold(checker, type, target)) {
     return yesAnswer;
   }
-  return isKnown(target) ? noAnswer : pendingAnswer;
+  return isKnown(target) || neverHeld(checker, type, target) ? noAnswer : pendingAnswer;
+}
+
+/**
+ * Whether no instantiation of `target`'s types not known yet lets it hold a value of `type`: a
+ * member of it, a known type, meets no instantiation of one of its traits (`instantiationsOf`), as
+ * `Bool`, with no `take`, meets no `Takes<…>`; a literal's base alike.
+ */
+function neverHeld(checker: CheckerContext, type: Type, target: AnyType): boolean {
+  const meetsNone = (member: Type) =>
+    isKnown(member) &&
+    target.traitBounds.some(({ trait }) => instantiationsOf(checker, member, trait).length === 0);
+  const neverHolds = (found: Type) => membersOf(found).some(meetsNone);
+  return type.kind !== 'any' && neverHolds(type) && neverHolds(baseOf(type));
 }
 
 /**
