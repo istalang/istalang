@@ -114,3 +114,14 @@ Still accurate.
 - **Rules split at the edge of their home.** 5416 in two places, meet emptiness beside the algebra
   and `meets`: the phase fixed the reported instance where it surfaced rather than at the unit
   owning the rule, so the next sibling case (`{ x: String }`) is missed.
+
+## Recheck · 6c168514d
+
+VERDICT: approve. Findings 1–7 and the doc nits are resolved: the match bounds moved beside
+`caseTypesOf` (`caseBoundsOf`), recursion read off the expansion graph (`reachedFrom`),
+`fieldNodesUnder` gone, meet emptiness asks `rootGoals.meets` (covers `U & { x: String }`), one
+5416 home (`bareAliasProblem`), the `resolving()` guard and `linkedValueOf`'s shape kept with
+their rejected alternatives recorded, alias-uses.ts and the reuse line updated.
+Left for the lead (nits): `plan.md` § P2d still says `b139d` checks (it is 5060, as design.md
+says); `caseBoundsOf` finds uses with `computedTypesIn`, the expansion graph with its private
+`usesIn` — two walkers for one question, either could serve both.

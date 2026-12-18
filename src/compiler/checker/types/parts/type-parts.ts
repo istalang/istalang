@@ -16,7 +16,12 @@ import { normalFormFrom } from '../algebra/normal-forms.ts';
 import { mapRecursive } from '../algebra/recursion/index.ts';
 import { mappedAsWritten } from '../type/alias-uses.ts';
 import { reducedComputed } from '../type/computed-reduction.ts';
-import { type ComputedType, isComputed, type RecursiveType } from '../type/computed-types.ts';
+import {
+  type ComputedType,
+  isComputed,
+  type MatchType,
+  type RecursiveType,
+} from '../type/computed-types.ts';
 import type {
   AnyType,
   DifferenceType,
@@ -42,6 +47,9 @@ const mentionedAnyTypes = new WeakMap<Type, readonly AnyType[]>();
 
 /** Each type's computed types (`computedTypesIn`). */
 const mentionedComputed = new WeakMap<Type, readonly ComputedType[]>();
+
+/** Each type's type `match` uses (`matchUsesIn`). */
+const mentionedMatchUses = new WeakMap<Type, readonly MatchType[]>();
 
 /** Each type's meets (`meetsIn`). */
 const mentionedMeets = new WeakMap<Type, readonly MeetType[]>();
@@ -96,6 +104,17 @@ export function computedTypesIn(type: Type): readonly ComputedType[] {
   return memo(mentionedComputed, type, () =>
     isComputed(type) ? [type] : typeChildren(type).flatMap(computedTypesIn),
   );
+}
+
+/**
+ * The uses of type `match` aliases `type` is or is built from, outermost first, a use's arguments
+ * read too: what a case's type reaches (§4.6).
+ */
+export function matchUsesIn(type: Type): readonly MatchType[] {
+  return memo(mentionedMatchUses, type, () => {
+    const inner = typeChildren(type).flatMap(matchUsesIn);
+    return type.kind === 'match' ? [type, ...inner] : inner;
+  });
 }
 
 /**

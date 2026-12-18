@@ -34,7 +34,8 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { variablesOf } from '../../../types/conditions/condition/index.ts';
 import { guaranteedBy, holdingTypeOf } from '../../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { mentions, openKeysIn } from '../../../types/parts/type-parts.ts';
+import { matchUsesIn, mentions, openKeysIn } from '../../../types/parts/type-parts.ts';
+import type { MatchType } from '../../../types/type/computed-types.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
@@ -129,11 +130,11 @@ function reachedAliases(
 function casesUsesOf(
   matches: Pick<TypeMatchQueries, 'typeMatchOf' | 'caseTypeOf'>,
   alias: AliasDeclaration,
-): readonly Extract<Type, { readonly kind: 'match' }>[] {
+): readonly MatchType[] {
   const form = matches.typeMatchOf(alias);
   return form === undefined
     ? []
-    : form.cases.flatMap(({ node }) => usesIn(matches.caseTypeOf(alias, node)));
+    : form.cases.flatMap(({ node }) => matchUsesIn(matches.caseTypeOf(alias, node)));
 }
 
 /** The edges the uses in `alias`'s cases' types make (the banner). */
@@ -148,7 +149,7 @@ function reductionEdges(
   const own = new Set<OpenKey>(typeParametersOf(form.parameters));
   return form.cases.flatMap(({ node, pattern }) => {
     const reading = caseReading(own, form.subject, pattern);
-    return usesIn(matches.caseTypeOf(alias, node)).flatMap((use) => {
+    return matchUsesIn(matches.caseTypeOf(alias, node)).flatMap((use) => {
       const reached = use.declaration;
       const parameters = typeParametersOf(matches.typeMatchOf(reached)?.parameters ?? []);
       return parameters.flatMap((to, index) => {
@@ -246,10 +247,4 @@ function partsOf(argument: Type, reading: CaseReading, whole: boolean): readonly
     default:
       return typeChildren(argument).flatMap((child) => partsOf(child, reading, false));
   }
-}
-
-/** The uses of type `match` aliases `type` is or is built from, outermost first. */
-function usesIn(type: Type): readonly Extract<Type, { readonly kind: 'match' }>[] {
-  const inner = typeChildren(type).flatMap(usesIn);
-  return type.kind === 'match' ? [type, ...inner] : inner;
 }

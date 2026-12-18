@@ -33,7 +33,7 @@ import {
   substitute,
   substitutionFor,
 } from '../../parts/substitution.ts';
-import { computedTypesIn, mentions, mentionsError } from '../../parts/type-parts.ts';
+import { matchUsesIn, mentions, mentionsError } from '../../parts/type-parts.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
@@ -216,11 +216,10 @@ export function caseBoundsOf(
   }
   // Read off the case as written, its uses unreduced: substituting reduces those it can.
   const reaching = (node: TypeCase) =>
-    computedTypesIn(checker.typeMatches.caseTypeOf(declaration, node)).some(
+    matchUsesIn(checker.typeMatches.caseTypeOf(declaration, node)).some(
       (each) =>
-        each.kind === 'match' &&
-        (each.declaration === declaration ||
-          checker.typeMatches.reachedFrom(each.declaration).has(declaration)),
+        each.declaration === declaration ||
+        checker.typeMatches.reachedFrom(each.declaration).has(declaration),
     );
   return form.cases.map(({ pattern, node }, index) => {
     const type = types[index] ?? errorType;
