@@ -29,6 +29,8 @@ const hana = people.memberOf('h1');
 
 /** The request's debounce (leave/live/views/requestForm.ista), and a little more. */
 const PAST_THE_DEBOUNCE_MS = 2500;
+/** The page's refresh of `me` (host/web/app.tsx), and a little more. */
+const PAST_THE_POLL_MS = 7000;
 const SHORT_LEAVE = 3n;
 const HR_RULE = /Requests over 5 days go to HR/u;
 
@@ -166,6 +168,31 @@ describe("edits in the hosted app page's views", { timeout: longTestTimeout }, (
     typeInto('Search', 'x');
     await waitFor(() => expect(screen.queryByText('person-sara-7f3')).toBeNull());
     expect(stage.traffic.posts).toBe(before + 1);
+  });
+});
+
+describe('leaving and what happens elsewhere in the hosted app page', {
+  timeout: longTestTimeout,
+}, () => {
+  it('posts a synced edit at once when its view is left, before its debounce', async () => {
+    const stage = staged();
+    show(stage, sara);
+    await screen.findByLabelText('Reason');
+    const before = stage.traffic.posts;
+    typeInto('Reason', 'rest');
+    expect(stage.traffic.posts).toBe(before);
+    show(stage, ali);
+    await waitFor(() => expect(stage.traffic.posts).toBe(before + 1), { timeout: 1000 });
+  });
+
+  it("lists an Inbox entry someone else's action brought, with no view of the person's open", async () => {
+    const stage = staged();
+    show(stage, ali);
+    expect(await screen.findByText('Nothing to show yet.')).toBeTruthy();
+    await leaveRequested(stage);
+    await waitFor(() => expect(listed('To do')).toEqual(['Leave for Sara, 3 days']), {
+      timeout: PAST_THE_POLL_MS,
+    });
   });
 });
 
