@@ -1,7 +1,7 @@
 import * as json, Encodable from '/std/json'
 import * as runtime from '/std/runtime'
+import Viewer from '/lib/contract/people'
 import Reactive, valueOf from '../hooks'
-import Viewer from '../people'
 import Act, Drawing, Node, Pressable from './component'
 import Tone from './tone'
 

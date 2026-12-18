@@ -7,3 +7,6 @@ const package = Package:
   license: "UNLICENSED"
   links:
     "/lib/appkit": Source.Path(dir: "../appkit")
+    "/lib/contract": Source.Path(dir: "../contract")
+    # appkit's contract is leave's: one copy, so their types pass between them.
+    "/lib/appkit:/lib/contract": Source.Symlink(path: "/lib/contract")

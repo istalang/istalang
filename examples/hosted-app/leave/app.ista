@@ -3,7 +3,10 @@
 # --const app`). Views and Inbox items are not slots: code shows them (ista/process.ista,
 # ista/actions.ista). Settings and tables are typed externs bound at install (data/).
 
-import Action, App, Page, Schedule from '/lib/appkit/app'
+import admits, occursAfter from '/lib/appkit/app'
+import reaches, remindAt, settle from '/lib/appkit/inbox'
+import openPage from '/lib/appkit/pages'
+import Action, App, Page, Rules, Schedule from '/lib/contract/app'
 import * as actions from './ista/actions'
 import * as yearlyReset from './ista/schedules/yearlyReset'
 import PageHomeProps from './live/pages/pageHome'
@@ -19,9 +22,13 @@ const app = App:
     leave: Page<Role, PageHomeProps>:
       title: "Leave"
       who: Roles([Role.Employees])
+      open: openPage<PageHomeProps>
+      load: PageHomeProps.load
     team: Page<Role, PageTeamProps>:
       title: "Team leave"
       who: Roles([Role.Hr])
+      open: openPage<PageTeamProps>
+      load: PageTeamProps.load
 
   actions:
     requestLeave: Action:
@@ -44,6 +51,14 @@ const app = App:
     yearlyReset: Schedule:
       when: Yearly(month: Mar, day: 21)
       run: yearlyReset.yearlyReset
+
+  # appkit's rules, filled in for the app's roles.
+  rules: Rules<Role>:
+    admits: admits<Role>
+    settle: settle<Role>
+    reaches: reaches<Role>
+    occursAfter
+    remindAt
 
 # A program built whole keeps every top-level function a host may start, so `runtime.keyOf` gives a
 # key for every form and call the app's trees name, with no list (§17.3); building whole needs a

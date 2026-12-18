@@ -62,6 +62,6 @@ export const leaveInstallation: Installation = {
     // leave/data/settings.ista
     'settings.settings': () => ({ yearlyDays: 26n, remindAfter: 'P2D' }),
     // leave/data/balances.ista: the handle of its table in the store.
-    'balances.balances': () => ({ _key: 'balances' }),
+    'balances.balances': () => ({ key: 'balances' }),
   },
 };

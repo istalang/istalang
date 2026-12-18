@@ -2,8 +2,9 @@
 # first; an approval takes the days. The case is a context (§17.1). It holds views and their props,
 # never a tree: what each shows is its view's drawing (live/views).
 
-import * as inbox, Audience, Remind from '/lib/appkit/inbox'
-import PersonId, Viewer from '/lib/appkit/people'
+import * as inbox from '/lib/appkit/inbox'
+import PersonId, Viewer from '/lib/contract/people'
+import Audience, Remind from '/lib/contract/places'
 import changeLeft from '../data/balances'
 import settings from '../data/settings'
 import approval from '../live/views/approval'

@@ -23,7 +23,7 @@ export interface PlacedView {
   readonly ctx: string;
   /** When it was placed, in milliseconds since the epoch. */
   readonly at: bigint;
-  /** Where (appkit/views.ista `Place`), which only the platform reads. */
+  /** Where (contract/places.ista `Place`), which only the platform reads. */
   readonly place: Json;
   readonly title: string;
   /** Its props once the code gave it new ones. */

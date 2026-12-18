@@ -43,11 +43,15 @@ the same build, inside a mock of the platform around it.
 
 ## Layout
 
-- **`appkit/`** (`/lib/appkit`): `computed` (the pull graph), `hooks` (states, computeds, `Reactive`, `Children`,
-  `bind`, `query`), `kit/` (the components), `ui` (the kit and the hooks in one import), `drawing` (mount,
-  patches, presses), `views` (the copy's loop and the showing code's API: the bridge's seam), `pages`, `inbox`,
-  `app` (the slots an app fills, with its rules: the platform's seams), and the stub host's `data`, `lookup`,
-  `people`. `drawing.test.ista`, `rules.test.ista` and `duties.test.ista` hold its suites.
+- **`contract/`** (`/lib/contract`): the host's only API, which apps and the host both build on: `app` (the
+  `App` value's slots and the rules' shapes), `people`, `places` (where a view is placed, and the host externs
+  placing one) and `store` (the table store's shapes and externs). Shapes and externs only, no implementation;
+  an app linking a library that links the contract symlinks the two to one copy (`leave/package.ista`).
+- **`appkit/`** (`/lib/appkit`): one library over the contract. `computed` (the pull graph), `hooks` (states,
+  computeds, `Reactive`, `Children`, `bind`, `query`), `kit/` (the components), `ui` (the kit and the hooks in one
+  import), `drawing` (mount, patches, presses), `views` (the copy's loop and the showing code's API: the bridge's
+  seam), `pages`, `inbox`, `app` (its rules, which an app fills `App.rules` with), `data` and `lookup` (the
+  store's queries). `drawing.test.ista`, `rules.test.ista` and `duties.test.ista` hold its suites.
 - **`leave/`**: the app. The request on the Leave page and in the chat syncs, and so does the approver's
   comment; the rules toggle is local; HR's page searches as HR types.
 - **`bridge/`**: what an integration keeps, wiring an ista app's views between browser and server, with no

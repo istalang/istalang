@@ -1,7 +1,7 @@
 # The employee's page: days left, the request, and the rules; Send starts a case (`run`, in a new
 # context). The request syncs, so it is the person's draft; the rules' toggle stays in the browser.
-import Viewer from '/lib/appkit/people'
 import button, card, state from '/lib/appkit/ui'
+import Viewer from '/lib/contract/people'
 import daysLeft from '../../data/balances'
 import run from '../../ista/process'
 import Request from '../../models/Request'

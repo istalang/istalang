@@ -1,5 +1,5 @@
 /**
- * The app's slots as the platform reads them (appkit/app.ista `App`): the `app` constant of the
+ * The app's slots as the platform reads them (contract/app.ista `App`): the `app` constant of the
  * build's wiring, its functions by start key, and how the platform starts one live (a page's
  * `load`, a rule). Pages, actions, schedules and the rules are the platform's extension points; the
  * bridge reads none of them.
@@ -19,7 +19,7 @@ import type { Json, PersonId, ViewKey } from '../../bridge/wire.ts';
 /** A start key: a top-level function a host starts or activates by it. */
 type StartKey = string;
 
-/** Who may use a slot (appkit/app.ista `Who<R>`), its roles as the app's role enum encodes. */
+/** Who may use a slot (contract/app.ista `Who<R>`), its roles as the app's role enum encodes. */
 export type Who =
   | { readonly _type: 'Everyone' }
   | { readonly _type: 'Roles'; readonly roles: Json };
@@ -38,13 +38,13 @@ interface ActionSlot {
 }
 
 interface ScheduleSlot {
-  /** When it runs (appkit/app.ista `When`), which the rules read. */
+  /** When it runs (contract/app.ista `When`), which the rules read. */
   readonly when: Json;
   /** Runs one occurrence, given its time. */
   readonly run: StartKey;
 }
 
-/** The rules over the app's roles and its duties' times (appkit/app.ista `Rules`). */
+/** The rules over the app's roles and its duties' times (contract/app.ista `Rules`). */
 interface RuleKeys {
   readonly admits: StartKey;
   readonly settle: StartKey;

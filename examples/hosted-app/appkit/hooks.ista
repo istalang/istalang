@@ -12,9 +12,9 @@
 
 import * as json, Decodable, Encodable from '/std/json'
 import * as runtime from '/std/runtime'
+import Viewer from '/lib/contract/people'
 import Duration from '/std/time'
 import Computed, Graph, Source from './computed'
-import Viewer from './people'
 
 # How a query runs on the server's copy: its argument decoded, its result encoded.
 type Runner = sendable live async fn(Viewer, json.Json) -> json.Json

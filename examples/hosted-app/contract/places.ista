@@ -1,0 +1,36 @@
+# Where an app's code shows a view, and the host externs that show one. The host keeps each placed
+# view's title and latest props and lists it for whom it reaches; it never reads the props.
+#
+# - `place` puts the view `key` (unique, the app's) where `at` says; a view is placed once. Called by
+#   a context the host runs, whose door then takes the view's responses.
+# - `update` gives it a new title and props, which reach every copy of it.
+# - Disposing the `Placed` holder releases it: the host closes its copies.
+
+import * as json from '/std/json'
+import Duration, Time from '/std/time'
+import PersonId from './people'
+
+# Where a view is placed: the chat of whoever started the running context, or someone's Inbox.
+# `to` is an `Audience<R>` and `remind` a `Remind?`, encoded: the host hands them to the app's rules.
+enum Place:
+  Here
+  Inbox(to: json.Json, following: Bool, due: Time?, remind: json.Json)
+
+# Who a view is for: one person, or the members of one of the app's roles.
+enum Audience<R>:
+  Member(id: PersonId)
+  AnyOf(role: R) # any member claims it
+  TurnsIn(role: R) # the role's members in turn
+
+# Whom a placed view reaches, settled once when it is placed (the app's `Rules.settle`).
+enum Reached<R> { One(id: PersonId), AnyOf(role: R) }
+
+# Reminding the audience while a view waits: first after `after`, then every `every`; the host
+# words and sends the notice.
+struct Remind { after: Duration, every: Duration }
+
+# A placed view, held by the code that placed it; disposing it releases the view.
+extern shared struct Placed
+extern fn dispose(self: Placed)
+extern fn place(key: String, at: Place, once: Bool, title: String) -> Placed
+extern fn update(key: String, title: String, props: json.Json)

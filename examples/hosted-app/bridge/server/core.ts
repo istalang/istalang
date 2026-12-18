@@ -1,5 +1,5 @@
 /**
- * The server's state, and the externs of appkit/views.ista that record into it: where the app placed
+ * The server's state, and the externs of contract/places.ista and appkit/views.ista that record into it: where the app placed
  * its views, each person's copy of a view, and what waits to be pushed. Its parts (copies.ts,
  * door.ts) share it; index.ts composes them.
  *
@@ -75,12 +75,12 @@ interface Caller {
   readonly instance: string;
 }
 
-/** The externs of appkit/views.ista, recording into `state`. */
+/** The externs of contract/places.ista and appkit/views.ista, recording into `state`. */
 export function viewExterns(world: World, state: ServerState): HostExterns {
   const ext = (part: string) => externKey(world.build, part);
   return {
     // biome-ignore lint/complexity/useMaxParams: the extern's parameters, then the runtime's call.
-    [ext('views._place(')]: (
+    [ext('places.place(')]: (
       key: ViewKey,
       place: Json,
       _once: boolean,
@@ -99,12 +99,12 @@ export function viewExterns(world: World, state: ServerState): HostExterns {
       state.changedNow.push(key);
       return { key };
     },
-    [ext('views._update(')]: (key: ViewKey, title: string, props: Json) => {
+    [ext('places.update(')]: (key: ViewKey, title: string, props: Json) => {
       changed(state, key, { title, props });
       state.pushed.push({ view: key, push: { _type: 'Props', props } });
       return null;
     },
-    [ext('views.dispose(')]: ({ key }: { readonly key: ViewKey }) => {
+    [ext('places.dispose(')]: ({ key }: { readonly key: ViewKey }) => {
       changed(state, key, { closed: true });
       state.pushed.push({ view: key, push: { _type: 'Close' } });
       return null;

@@ -14,7 +14,7 @@
     "FormBuilder:test": "cd FormBuilder && ista test",
     "hosted-app:prepare": "node hosted-app/prepare.ts",
     "hosted-app:scenario": "npm run hosted-app:prepare && node hosted-app/scenario/run.ts",
-    "hosted-app:check": "cd hosted-app/appkit && ista check && cd ../leave && ista check",
+    "hosted-app:check": "cd hosted-app/contract && ista check && cd ../appkit && ista check && cd ../leave && ista check",
     "hosted-app:test": "cd hosted-app/appkit && ista test"
   },
   "dependencies": {

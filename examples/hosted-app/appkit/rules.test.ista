@@ -2,15 +2,19 @@
 # view settles to, and whom it reaches then. `TurnsIn` takes turns across placements, the role's
 # members in the directory's order, and reaches only the one whose turn it was.
 
+import Who from '/lib/contract/app'
+import PersonRoles from '/lib/contract/people'
+import Audience, Reached from '/lib/contract/places'
 import assertEq, Suite, Test, test from '/std/testing'
-import admits, Who from './app'
-import Audience, Reached, reaches, settle from './inbox'
-import PersonRoles from './people'
+import admits from './app'
+import reaches, settle from './inbox'
 
 enum Role { Staff, Lead }
 
 const ana = PersonRoles<Role>{id: "ana", roles: [Role.Staff]}
-const bo = PersonRoles<Role>{id: "bo", roles: [Role.Staff, Role.Lead]}
+const bo = PersonRoles<Role>:
+  id: "bo"
+  roles: [Role.Staff, Role.Lead]
 const cy = PersonRoles<Role>{id: "cy", roles: [Role.Staff]}
 const people = [ana, bo, cy]
 
@@ -29,7 +33,11 @@ ista fn admitsByRole():
   assertEq(admits(Who.Roles([Role.Lead]), ana.roles), false)
   assertEq(admits(Who.Roles([Role.Lead, Role.Staff]), ana.roles), true)
 
-fn _reached(to: Audience<Role>, turn: Int, among: Array<PersonRoles<Role>> = people) -> Array<String>:
+fn _reached(
+  to: Audience<Role>
+  turn: Int
+  among: Array<PersonRoles<Role>> = people
+) -> Array<String>:
   const settled = settle(to, among, turn)
   [for person in among.filter(fn person: reaches(settled, person)): person.id]
 

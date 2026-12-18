@@ -1,5 +1,5 @@
 /**
- * The app library's rules (appkit/app.ista `Rules`), which the platform starts by their keys in the
+ * The app library's rules (contract/app.ista `Rules`), which the platform starts by their keys in the
  * app's slots: whether a slot's `Who` admits a person, the audience a view placed for an Inbox
  * settles to, whether that reaches a person, when a schedule next occurs in the installation's zone,
  * and when a waiting view's next reminder falls. No TypeScript decides any of them; this only
@@ -28,7 +28,7 @@ export interface Rules {
 /** A role by name, as the app's role enum encodes it. */
 const roleOf = (name: string): Json => ({ _type: name });
 
-/** `member` as the app's rules read a person (appkit/people.ista `PersonRoles`). */
+/** `member` as the app's rules read a person (contract/people.ista `PersonRoles`). */
 const personRolesOf = ({ person, roles }: Member): Json => ({
   id: person.id,
   roles: roles.map(roleOf),

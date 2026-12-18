@@ -29,13 +29,13 @@ export type Json =
 
 export type PersonId = string;
 
-/** A person, as the app's code reads one (appkit/people.ista `Person`). */
+/** A person, as the app's code reads one (contract/people.ista `Person`). */
 export interface Person {
   readonly id: PersonId;
   readonly name: string;
 }
 
-/** The person an entry runs for (appkit/people.ista `Viewer`). */
+/** The person an entry runs for (contract/people.ista `Viewer`). */
 export interface Viewer {
   readonly person: Person;
   readonly lang: string;

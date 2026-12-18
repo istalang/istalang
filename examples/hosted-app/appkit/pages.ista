@@ -8,9 +8,9 @@
 # and the host hands the copy the new props (`Props`).
 
 import * as runtime from '/std/runtime'
+import Viewer from '/lib/contract/people'
 import Decodable, Encodable from '/std/json'
 import * as views from './views'
-import Viewer from './people'
 import Node from './ui'
 
 # A page's props type: it loads itself for the viewer, on the server, and draws itself.

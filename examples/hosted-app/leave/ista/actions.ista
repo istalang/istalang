@@ -2,7 +2,7 @@
 # awaits the person's response, or the assistant's.
 
 import * as views from '/lib/appkit/views'
-import PersonId, Viewer from '/lib/appkit/people'
+import PersonId, Viewer from '/lib/contract/people'
 import changeLeft, leftOf from '../data/balances'
 import settings from '../data/settings'
 import confirmSet from '../live/views/confirmSet'
