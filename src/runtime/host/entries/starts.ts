@@ -13,14 +13,10 @@
  */
 
 import type { RunTables } from '../../../definition/tables/run-tables.ts';
-import {
-  JsonError,
-  jsonOfPlain,
-  jsonTypeOf,
-  plainOfJson,
-} from '../../../definition/values/json-values.ts';
+import { JsonError, jsonOfPlain, jsonTypeOf } from '../../../definition/values/json-values.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { Refusal } from '../../refusal.ts';
+import { outcomeJson } from '../instances/answering.ts';
 
 type Startable = Pick<RunTables, 'starts' | 'purpose'>;
 
@@ -56,23 +52,25 @@ export function startOf(
 
 /** A host's JSON as a `Json` value; refused when it holds what JSON can't. */
 export function jsonIn(program: Pick<RunTables, 'types'>, json: unknown): Value {
-  return refusingUnfit('unfitJson', () => jsonOfPlain(json, jsonTypeOf(program.types)));
-}
-
-/** `outcome`, a start's encoded `Json`, as its host reads it; refused when JSON can't hold it. */
-export function jsonOut(program: Pick<RunTables, 'types'>, outcome: Value): unknown {
-  return refusingUnfit('noJsonForm', () => plainOfJson(outcome, jsonTypeOf(program.types)));
-}
-
-/** What `convert` gives; refused as `reason` when JSON can't hold what it converts. */
-function refusingUnfit<Result>(reason: 'unfitJson' | 'noJsonForm', convert: () => Result): Result {
   try {
-    return convert();
+    return jsonOfPlain(json, jsonTypeOf(program.types));
   } catch (error) {
     if (error instanceof JsonError) {
-      // biome-ignore lint/style/useErrorCause: a Refusal takes its reason first, so the cause is third.
-      throw new Refusal(reason, error.message, { cause: error });
+      throw refused('unfitJson', error);
     }
     throw error;
   }
+}
+
+/**
+ * `outcome`, a start's encoded `Json`, as its host reads it, converted as an instance's is
+ * (`outcomeJson`); refused when JSON can't hold it.
+ */
+export function jsonOut(program: Pick<RunTables, 'types'>, outcome: Value): unknown {
+  return outcomeJson(program, outcome, (error) => refused('noJsonForm', error));
+}
+
+/** The refusal, for `reason`, of what JSON can't hold, `error` saying why. */
+function refused(reason: 'unfitJson' | 'noJsonForm', error: JsonError): Refusal {
+  return new Refusal(reason, error.message, { cause: error });
 }

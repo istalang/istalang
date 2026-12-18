@@ -115,7 +115,7 @@ export class DurableWorld implements World {
         store: binding.store,
         reports: binding.reports,
         snapshotBytes: binding.budget?.snapshotBytes,
-        committedRun: (resident) => this.#committedRun(resident),
+        committedRun: (resident, replacing) => this.#committedRun(resident, replacing),
       },
       now: () => binding.clock.now(),
       began,
@@ -177,10 +177,25 @@ export class DurableWorld implements World {
 
   readonly runOf = (name: string): Run | undefined => this.residents.get(name)?.run;
 
+  readonly whenCommitted = (run: Run, effect: () => void): void => {
+    const resident = this.#residentOfRun(run);
+    if (resident === undefined) {
+      effect();
+    } else {
+      resident.effects.push(effect);
+    }
+  };
+
+  readonly callIn = (holder: string, call: (run: Run) => void): void => {
+    const resident =
+      this.residents.get(holder) ?? unreachable(`No resident ${holder} holds a call.`);
+    resident.feed(call, this.binding.clock.now());
+  };
+
   readonly watchEnd = (watcher: Run, name: string, future: Future): void => {
     this.residents.watch(name, (end) => {
       const crossed = end.kind === 'finished' ? { ...end, outcome: copied(end.outcome) } : end;
-      watcher.arrivals.arrive(future, (run, watching) => run.endWatches.ended(watching, crossed));
+      watcher.arrivals.arrive(future, (run, watching) => run.endWatches.told(watching, crossed));
     });
   };
 
@@ -343,15 +358,30 @@ export class DurableWorld implements World {
   /**
    * A fresh run of `resident`, read back as it last committed if it did: of the program bound to
    * its Definition's hash, as an instance loaded from the store is, the calls running in it
-   * answered as instances/host-answers.ts `readBackCalls` says.
+   * answered as instances/host-answers.ts `readBackCalls` says, its instance ended as the
+   * resident's status says, so a call into a context that panicked is told so in every run of it
+   * (§17.1). One `replacing` a run of this world takes over what that run asked of it, still to
+   * arrive, so it asks nothing twice; any other asks again.
    */
-  #committedRun(resident: Resident): Run {
+  #committedRun(resident: Resident, replacing?: Run): Run {
     const { committed } = resident;
-    if (committed === undefined) {
-      return this.#runOf(resident);
+    const run =
+      committed === undefined
+        ? this.#runOf(resident)
+        : this.#runOf(resident, this.#bind(resident.program.hash));
+    if (committed !== undefined) {
+      restore(run, committed, readBackCalls(resident, committed, this.#heard));
     }
-    const run = this.#runOf(resident, this.#bind(resident.program.hash));
-    restore(run, committed, readBackCalls(resident, committed, this.#heard));
+    const { end } = resident;
+    if (end !== undefined) {
+      run.instance.ended(end);
+    }
+    if (replacing === undefined) {
+      run.endWatches.askAgain();
+    } else {
+      replacing.arrivals.succeededBy(run.arrivals);
+      replacing.heldCalls.succeededBy(run, (id) => run.arrivals.readBack(id));
+    }
     return run;
   }
 

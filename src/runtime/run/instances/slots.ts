@@ -92,18 +92,13 @@ export class Slots {
 
   #heldFor(index: number): HeldFunction | undefined {
     const run = this.#run;
-    const own = this.boundHere(index);
-    if (own !== undefined) {
-      return { holder: run, function: own };
+    if (this.boundHere(index) !== undefined) {
+      return { holder: run.instance.name, target: index };
     }
-    for (const name of run.instance.lineage) {
-      const holder = run.world.runOf(name);
-      const bound = holder?.slots.boundHere(index);
-      if (holder !== undefined && bound !== undefined) {
-        return { holder, function: bound };
-      }
-    }
-    return undefined;
+    const holder = run.instance.lineage.find(
+      (name) => run.world.runOf(name)?.slots.boundHere(index) !== undefined,
+    );
+    return holder === undefined ? undefined : { holder, target: index };
   }
 
   /**

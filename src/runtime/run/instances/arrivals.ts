@@ -6,7 +6,9 @@
  *
  * - **On its object.** A turn concerns one object of the run it lands in. A run replaced by one read
  *   back from its snapshot (a segment run again, §14) hands on what arrived and all that arrives
- *   after, which acts there on the object of the same id.
+ *   after, which acts there on the object of the same id, if the read-back made one: a turn on an
+ *   object its discarded segment made goes with that segment, whose run again asks for its own,
+ *   since that run may give the id to another object.
  * - **In order.** Every run's arrivals are numbered as they come, so a world runs its runs in the
  *   order their turns arrived.
  * - **Host fillings.** A host filling is pending until filled, failed or cancelled (its future
@@ -57,8 +59,11 @@ export class Arrivals {
   }
 
   #queue(arrival: Arrival): void {
-    if (this.#successor !== undefined) {
-      this.#successor.#queue({ ...arrival, object: undefined });
+    const successor = this.#successor;
+    if (successor !== undefined) {
+      if (successor.#restored.has(arrival.id)) {
+        successor.#queue({ ...arrival, object: undefined });
+      }
       return;
     }
     this.#turns.push(arrival);
@@ -72,11 +77,14 @@ export class Arrivals {
     wake?.();
   }
 
-  /** Hands on to `next` what arrived and hasn't run, and all that arrives from now on. */
+  /**
+   * Hands on to `next`, read back already, what arrived and hasn't run, and all that arrives from
+   * now on, on the objects it read back.
+   */
   succeededBy(next: Arrivals): void {
     this.#successor = next;
     for (const arrival of this.#turns.splice(0)) {
-      next.#queue({ ...arrival, object: undefined });
+      this.#queue(arrival);
     }
   }
 
@@ -85,12 +93,17 @@ export class Arrivals {
     this.#restored = objects;
   }
 
+  /** The object of id `id` a snapshot read back made, if it made one. */
+  readBack(id: number): RunObject | undefined {
+    return this.#restored.get(id);
+  }
+
   /**
    * The object `arrival` acts on: its own, or the one of its id a snapshot read back made; none
    * for an object the run made again, whose maker gives it its own.
    */
   objectOf(arrival: Arrival): RunObject | undefined {
-    return arrival.object ?? this.#restored.get(arrival.id);
+    return arrival.object ?? this.readBack(arrival.id);
   }
 
   /** The turn that arrived first, taken out; a host's first misuse thrown before anything. */

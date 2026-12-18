@@ -36,8 +36,11 @@ export interface CommitSeams {
   readonly reports: HostReports | undefined;
   /** The UTF-8 bytes a committed snapshot may take (§14, *Budgets*); unlimited without. */
   readonly snapshotBytes: number | undefined;
-  /** A fresh run of `resident`, read back as it last committed if it did. */
-  readonly committedRun: (resident: Resident) => Run;
+  /**
+   * A fresh run of `resident`, read back as it last committed if it did: one `replacing` a run
+   * takes over what that run asked of the world, any other asks again.
+   */
+  readonly committedRun: (resident: Resident, replacing?: Run) => Run;
 }
 
 /**
@@ -232,9 +235,7 @@ function backToLastCommit(resident: Resident, seams: CommitSeams): void {
   resident.effects = [];
   resident.logs = [];
   resident.endings = [];
-  const replaced = resident.run;
-  resident.run = seams.committedRun(resident);
-  replaced.arrivals.succeededBy(resident.run.arrivals);
+  resident.run = seams.committedRun(resident, resident.run);
 }
 
 /**

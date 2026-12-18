@@ -19,5 +19,5 @@ ista async fn everywhere() -> Array<(Int,)>:
 @Suite{"b805"}
 fn suite() -> Array<Test>: [
   test("plain", async fn(): assertEq(await everywhere(), [(5,), (7,)]))
-  test("crashing", async fn(): assertEq(await spawnCrashingEveryAwait(everywhere).result(), Ok([(5,), (7,)])))
+  test("crashing", async fn(): assertEq(await spawnCrashingEveryAwait(everywhere).result(), Ok([(5,), (5,), (7,), (7,)])))
 ]

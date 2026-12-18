@@ -18,10 +18,9 @@
  * - Instances it spawned that still wait when it ends are dropped with the world.
  */
 
-import type { TypeId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { runTablesOf } from '../../definition/tables/run-tables.ts';
-import { closureValue, externValue } from '../../definition/values/builders.ts';
+import { closureValue } from '../../definition/values/builders.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { jobWaypoint } from '../../foundation/language/well-known/runtime.ts';
 import type { Clock } from '../clock.ts';
@@ -142,7 +141,6 @@ interface Watch {
 class TestHost implements TestingWorld {
   world: DurableWorld | undefined;
   #watches: Watch[] = [];
-  #handles = 0;
 
   readonly inspect = (name: string): Inspection | undefined => {
     const resident = this.world?.residents.get(name);
@@ -153,11 +151,6 @@ class TestHost implements TestingWorld {
     const future = new Future(watcher.newId());
     this.#watches.push({ watcher, future, name, until });
     return future as unknown as Value;
-  };
-
-  readonly handle = (type: TypeId): Value => {
-    this.#handles += 1;
-    return externValue(type, `testing.handle/${String(this.#handles)}`);
   };
 
   /** Settles every wait whose condition holds; whether any did. */

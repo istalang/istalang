@@ -1,4 +1,3 @@
-#@ modes: -crashEveryAwait (B301: a mocked call from a started instance throws when it crashes)
 # Defaults, constants and function values (spec §6.1, §7.1, §6.4): when a default left out is
 # computed and what it sees, and constants another module computes. Each rule is its own function,
 # and its test asserts what the old lowering's unit test did.
@@ -175,19 +174,6 @@ ista async fn widenedWeaklyWatchedFuture() -> (Int?, Int):
     (await pending, value + 100)
   else: (none, 0)
 
-ista fn greetingDefault() -> Int:
-  const call = greeting(2)
-  drop call
-  10
-
-ista async fn greeting(x: Int = greetingDefault()) -> Int: x + 1
-
-ista async fn hundredfold(x: Int) -> Int: x * 100
-
-ista async fn mockedGreeting() -> (Result<Int>, Result<Int>, Array<(Int,)>):
-  const greetings = mock(greeting, hundredfold)
-  (await spawn(greeting).result(), await runtime.isolate(greeting), clone(greetings.calls()))
-
 @Suite{"functions"}
 fn suite() -> Array<Test>: [
   test(
@@ -249,10 +235,6 @@ fn suite() -> Array<Test>: [
   test(
     "a future a callback waits on, widened, is followed and the callback is given its value as it was"
     async fn(): assertEq(await widenedWatchedFuture(), (7, [107]))
-  )
-  test(
-    "a function started is no call of it a mock replaces, even when its default calls it first"
-    async fn(): assertEq(await mockedGreeting(), (Ok(11), Ok(11), [(2,), (2,)]))
   )
   test(
     "a future a weak reference refers to, widened, is followed and stays as it was for what derefs it"

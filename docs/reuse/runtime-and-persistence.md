@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
 ---
 
@@ -29,7 +29,7 @@ How the run works: docs/arch/runtime.md.
 - act on a run's object from outside it, in whichever run of its instance the turn lands in, the turn kept as an input a segment run again applies again → `Arrivals.arrive`, `Arrivals.succeededBy` (`src/runtime/run/instances/arrivals.ts`), `Run.onArrivalTaken`
 - the run's objects: cells, resources, futures, executions with frame records, weak references, references → `src/runtime/run/objects/`
 - run code so an ista instance's panic ends it at the outermost guarded call, whatever calls it started → `PanicGuard` (`src/runtime/run/executions/panic-guard.ts`)
-- the functions bound to an instance's function slots in a test, newest winning, asked up the spawn chain, the start never rebound → `Slots`, `Binding` (`src/runtime/run/instances/slots.ts`); call a function value another instance holds, at once in its holder, sendable values crossing and an async result's future followed → `calledIn`, `HeldFunction` (`src/runtime/run/instances/remote-calls.ts`)
+- the functions bound to an instance's function slots in a test, newest winning, asked up the spawn chain, the start never rebound → `Slots`, `Binding` (`src/runtime/run/instances/slots.ts`); call a function value another instance holds, at once in its holder as an input of its segment, sendable values crossing and an async result's future followed → `calledIn`, `HeldFunction` (`src/runtime/run/instances/remote-calls.ts`)
 - count holders, pin what is held for good (`pin`), dispose in rounds newest first, write a path in place where unique from its root down (`opened`, `openedAlong`, not counting running lends' holds above a reference's slot), count a native's result, a value crossing in or one read back, handing over what a native removed (`adopt`), collect a disposed call's cleanup apart, dispose everything past a panicking `dispose` (a termination, `disposingPastPanics`) → `Lifetimes` (`src/runtime/run/holders/lifetimes/index.ts`)
 - read, write or lend a place (an element step by its key included), check a lent reference, end a lend → `Places` (`src/runtime/run/compiled/places.ts`), over `partAt`/`replacedAt` (`src/runtime/run/objects/steps.ts`) and the stack of running lends, the one owner of a lend's begin, end, holds and breaking (`Lends`, `src/runtime/run/holders/lifetimes/lends.ts`)
 - read or change the count of holders of a composite node or a run object, reserved by every builder and `RunObject`; never a count field of your own → `holdersOf`, `addHolders` (`src/definition/values/builders.ts`)
@@ -45,7 +45,7 @@ How the run works: docs/arch/runtime.md.
 - bind a program to the runtime's natives with a host's externs beside them → `withHost` (`src/runtime/host/boundary/host-natives.ts`)
 - the start of a function by key, its arguments from JSON, refusing an outcome JSON can't hold → `startOf`, `jsonIn`, `jsonOut` (`src/runtime/host/entries/starts.ts`)
 - the entry encoding a spawned instance's outcome, from its `Instance<T>` type entry → `outcomeEncoderOf` (`src/definition/tables/type-facts.ts`)
-- an outcome its codec wrote as `Json`, as a host reads it and a snapshot keeps it (plain JSON; one JSON can't hold panics) → `outcomeJson` (`src/runtime/host/instances/answering.ts`); why a value can't persist, too deep (§14) → `tooDeepToPersist` (`src/definition/values/depth.ts`)
+- an outcome its codec wrote as `Json`, as a host reads it and a snapshot keeps it (plain JSON; one JSON can't hold fails as the caller says: an instance's panics, `panicking`; a start's is refused) → `outcomeJson` (`src/runtime/host/instances/answering.ts`); why a value can't persist, too deep (§14) → `tooDeepToPersist` (`src/definition/values/depth.ts`)
 - create a host runtime: deploy a Definition or a built module, retry, terminate, inspect → `createRuntime`, `Runtime` (`src/runtime/host/index.ts`); start a deployed program as a live run, read an outcome's JSON text → `DeployedProgram`, `deployed` (`src/runtime/host/entries/programs.ts`); activate one context, with a host's call into it → `activate`, `ActivationOptions`, `Activation` (`src/runtime/host/entries/activation.ts`); make the world of one host call, its externs bound → `Hosting` (`src/runtime/host/entries/hosting.ts`); catch a host refusal → `Refusal` (`src/runtime/refusal.ts`)
 - read where an instance stands from its last commit, running nothing → `committedInspection`, `inspectionOf` (`src/runtime/host/entries/standing.ts`); a program's identity, its run tables' hash, a Definition's or a built module's → `keyedTablesOf` (`src/definition/tables/run-tables.ts`)
 - run a program's live code to its end with a store of its own → `startLive` (`src/runtime/program.ts`), its code a built module's or compiled in process → `compiledInProcess` (`src/runtime/run/compiled/in-process.ts`); as a built module does → `program` (`src/live/program.ts`); write a built module, debug or release → `builtModule`, `releaseModule` (`src/codegen/build/built-module.ts`)

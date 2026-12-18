@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -95,7 +95,8 @@ Everything above them is Istalang in the prelude:
   so the value goes as the put settles or is let go of, a `select`'s loser included (spec §16, §15.4);
   one given up on (every case awaiting it lost) is passed over, and served where it stands once
   awaited again (`_whenAwaited`). A take is served only while something waiting on it may still
-  take its value (`_taken`: a resolver that may decide, or the run itself waiting on it, `_followed`), so a
+  take its value (`_taken`: a resolver that may decide, or a call into the instance waiting on it,
+  `_followed`), so a
   take nothing waits on keeps its place, and one only a losing case waited on consumes nothing
   (§15.4), whichever operation serves the slot meanwhile.
   Reads at the head are one event and a take after them the next, so a `select` the reads decide
@@ -249,11 +250,19 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   every parameter's value; a native is asked as its extern is called. The function an invocation
   starts with is never rebound; a widened one is the function its `wrapping` entry wraps.
 - The holder runs the bound function, as a call of its own when another instance asks
-  (`calledIn`, `Executions.asCall`). A host value crosses as its host's JSON and arrives as the
+  (`calledIn`, `Executions.asCall`): an input of the holder's segment (`World.callIn`), so its
+  segment run again answers it again. The caller's segment run again calls again, as a host's
+  extern is called again (spec §14). A host value crosses as its host's JSON and arrives as the
   caller's resource, which the caller alone disposes; other values pass as they are within one
-  instance, and only sendable ones cross between two, copied. An async replacement's future is
-  followed by one of the caller's, which the holder lets go of once it settles or once the caller
-  lets go of its own, so a mocked receive losing a `select` takes nothing.
+  instance, and only sendable ones cross between two, copied.
+- An async replacement's future is answered as a call into the holder is (`Invocation`), so the
+  holder's run read back from a snapshot answers it alike; one of the caller's follows it, which a
+  run of the caller read back in its stead takes over (`HeldCalls.succeededBy`). Across instances
+  the holder serves a take it gave only while the caller's code waits on its follower so that it
+  may take (`_taken`, read by the caller's run once it has run what it had ready and told the
+  holder as a turn whenever it changes, an effect leaving at the caller's commit,
+  `World.whenCommitted`); it lets go of its future once it settles or once the caller lets go of
+  its own, so a mocked receive losing a `select` takes nothing.
 
 ## Snapshots (`host/instances/snapshot/`)
 

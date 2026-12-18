@@ -45,7 +45,8 @@ function restored(resident: Resident, { commits }: RecoverySeams): void {
   if (resident.committed === undefined) {
     unreachable('A panicked instance has committed.');
   }
-  resident.run = commits.committedRun(resident);
+  // Active again before it is read back, which reads its end from its status.
   resident.status = { kind: 'active' };
+  resident.run = commits.committedRun(resident);
   resident.inputs = [];
 }

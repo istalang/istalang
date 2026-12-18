@@ -1,5 +1,4 @@
 #@ outcome: ["no refunds","no refunds","42"]
-#@ modes: -crashEveryAwait (B803: a context crashing at every await answers a call after its panic)
 # A call into a context answers Err once the context panics, and when it had panicked already, so
 # the context's panic is every later call's answer (§17.1); a context of another key answers on.
 

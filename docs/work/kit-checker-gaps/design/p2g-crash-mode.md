@@ -6,22 +6,31 @@ last_updated: 2026-12-18
 # Crash-mode re-runs (P2g, `runtime/run`, `runtime/host/instances`, `runtime/testing`)
 
 One contract (§14, §18): a segment run again from its snapshot takes what arrived as its first run
-did, so `crashEveryAwait` changes no outcome. Nothing the run needs after a wait lives outside what
-a snapshot writes or derives, or outside the segment's arrivals. Each item is root-cause first; the
-phase states for each which state was lost and which side of the contract now carries it.
+did. Nothing the run needs after a wait lives outside what a snapshot writes or derives, or outside
+the segment's arrivals. What a segment does to others is not undone: its run again makes its calls
+again, a host's extern's and a mock's alike (§14, §18 "as a host's extern is called"; decided by
+the lead, 2026-12-18), so `crashEveryAwait` changes an outcome only where a test counts such calls.
+Each item is root-cause first; the phase states for each which state was lost and which side of
+the contract now carries it.
 - **R1 · B301.** `settleTogether` meets an entry whose `listeners` is undefined
   (`executions/settling.ts`). `restore.ts` builds every future through `new Future`, which has
   `listeners`, so the triage's "restored future has no list" is unconfirmed: the entry is likely not
   a `Future` (a value resolved through a stale id, or a mock's replacement future made outside the
   run). Fix at the producer, not by a guard in `settleTogether`.
 - **R2 · B805.** A mock replacement's answers to calls from other instances are not among the
-  holder's arrivals, so a re-run of the test's segment finds none. Target: they arrive as any
-  cross-instance answer does (`instances/remote-calls.ts`), recorded with the segment's arrivals.
-  The p1e debt (a remote follower counts as a taker from follow time; the follower protocol must
-  carry the caller's interest) rides the same protocol and is paid here.
+  holder's arrivals, so a re-run of the test's segment finds none. Target: a call from another
+  instance is an input of the holder's segment (`World.callIn`), and a future it answers with is
+  answered as a call into the holder is (an invocation, which a read-back keeps by its future's
+  id), followed by a future of the caller's that a read-back caller takes over. The p1e debt (a
+  remote follower counts as a taker from follow time; the follower protocol must carry the caller's
+  interest) rides the same protocol and is paid here: the caller tells the holder whether its code
+  waits on the follower (`_taken`), as an effect of its committed segment.
 - **R3 · B803.** A context that panicked answers a later call after a re-run with the call's value
   instead of `Err` (§17.1). Its panicked state must be in what a re-run restores (snapshot) or
   derived from it.
-- Each case drops its `#@ modes: -crashEveryAwait` opt-out (`functions.test.ista`,
-  `mocks-across-instances.test.ista`, `re-runs.test.ista`, `spawn-options.test.ista`,
-  `context-after-panic.ista`), so the sweep's crash mode runs it.
+- `context-after-panic.ista` drops its `#@ modes: -crashEveryAwait` opt-out, and
+  `functions.test.ista` and `re-runs.test.ista` theirs, their one case counting a crashing caller's
+  calls of a mock set apart with the opt-out (`started-mocked.test.ista`,
+  `disposed-at-await.test.ista`); `mocks-across-instances.test.ista` and
+  `spawn-options.test.ista`, most of whose cases count such calls, keep it, its reason now §14's
+  call made again. The B301 and B805 repros' crashing runs give each such call twice.

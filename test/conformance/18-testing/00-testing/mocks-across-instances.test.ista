@@ -1,12 +1,13 @@
-#@ modes: -crashEveryAwait (B805: a test crashing at every await loses what its mocks answer other instances)
+#@ modes: -crashEveryAwait (§14: each segment of a caller crashing at every await calls the test's mock again)
 
 # Mocks across instances (§18): a mock applies to the instance holding it and to every instance
 # spawned from it, which calls the replacement in the holder, as a host's extern is called, a
 # future it returns followed across. So a spawned instance's calls reach the test's replacements and
 # records, an instance isn't idle while a segment of its calls a mock, spawnCrashingEveryAwait's
 # segments each call one twice, a host type's dispose reaches its mock once, in the instance owning
-# the value, and an answer is dropped when its caller let go of its future. The cases B805 loses when
-# the test itself crashes at every await, apart so the chapter's other suites keep that mode.
+# the value, and an answer is dropped when its caller let go of its future. Apart, as their calls
+# double where every instance crashes at every await (§14), so the chapter's other suites keep that
+# mode.
 
 import * as testing, assert, assertEq, FakeClock, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
 import * as time from '/std/time'

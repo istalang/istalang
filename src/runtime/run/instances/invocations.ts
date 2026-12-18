@@ -28,6 +28,12 @@ export interface Invocation {
   readonly answer: (end: InvocationEnd) => void;
   readonly root: boolean;
   readonly hears: () => boolean;
+  /**
+   * Whether its caller's own code waits on its call's future now, which a take it gave decides by
+   * (§15.4); always, without: a call from another instance's code following an answer
+   * (remote-calls.ts) waits only once that code waits on its follower.
+   */
+  readonly waited?: () => boolean;
   /** A host's call (§17.3), which outlives the runtime making it: what a snapshot keeps of it. */
   readonly host?: HostCallInto;
 }
@@ -111,6 +117,12 @@ export class Invocations {
         return;
       }
     }
+  }
+
+  /** Whether an invocation's caller waits on `future` now, the future of the call it runs. */
+  follows(future: Future): boolean {
+    const invocation = this.#running.get(future);
+    return invocation !== undefined && (invocation.waited?.() ?? true);
   }
 
   /**

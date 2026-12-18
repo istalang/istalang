@@ -91,7 +91,7 @@ function encodedOutcome(run: Run, encoder: InstanceReference, outcome: Value): u
   if (refused !== undefined) {
     throw new Panic(refused);
   }
-  return outcomeJson(run.tables, run.callInstance(encoder, [outcome]) as Value);
+  return outcomeJson(run.tables, run.callInstance(encoder, [outcome]) as Value, panicking);
 }
 
 /**
@@ -110,15 +110,26 @@ const hearsNothing = (): boolean => false;
 /**
  * `encoded`, an outcome its codec wrote as `Json`, as a host reads it: plain JSON, nesting no deeper
  * than a persisted value may in JSON's own levels (§14), which a `Json` value takes two of its own
- * to hold. One JSON can't hold panics its instance.
+ * to hold. One JSON can't hold fails with what `unfit` makes of why: an instance's panics it
+ * (`panicking`), checked first for a depth no commit could persist (`encodedOutcome`); a live
+ * start's refuses the host's start (../entries/starts.ts), which nothing persists.
  */
-export function outcomeJson(tables: Pick<RunTables, 'types'>, encoded: Value): unknown {
+export function outcomeJson(
+  tables: Pick<RunTables, 'types'>,
+  encoded: Value,
+  unfit: (error: JsonError) => Error,
+): unknown {
   try {
     return plainOfJson(encoded, jsonTypeOf(tables.types));
   } catch (error) {
     if (error instanceof JsonError) {
-      throw new Panic(`JSON can't hold the outcome: ${error.message}`, { cause: error });
+      throw unfit(error);
     }
     throw error;
   }
+}
+
+/** How JSON that can't hold an instance's outcome fails it: a panic of the instance. */
+export function panicking(error: JsonError): Panic {
+  return new Panic(`JSON can't hold the outcome: ${error.message}`, { cause: error });
 }

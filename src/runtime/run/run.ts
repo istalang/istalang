@@ -48,6 +48,7 @@ import { Resources } from './holders/resources.ts';
 import { WeakReferences } from './holders/weak-references.ts';
 import { type Arrival, Arrivals } from './instances/arrivals.ts';
 import { EndWatches, type PendingWatch } from './instances/end-watches.ts';
+import { HeldCalls } from './instances/held-calls.ts';
 import type { Instance } from './instances/instances.ts';
 import { type Invocation, Invocations, type RunningInvocation } from './instances/invocations.ts';
 import { type Binding, NOT_REBOUND, Slots } from './instances/slots.ts';
@@ -93,6 +94,8 @@ export class Run {
   readonly weakReferences = new WeakReferences();
   readonly resources = new Resources();
   readonly invocations: Invocations;
+  /** The calls of functions other instances hold that its futures follow (remote-calls.ts). */
+  readonly heldCalls = new HeldCalls();
   readonly endWatches: EndWatches;
   readonly executions: Executions;
   readonly slots: Slots;
@@ -138,10 +141,11 @@ export class Run {
       this.lifetimes,
     );
     this.invocations = new Invocations(this.instance, this.lifetimes);
-    this.endWatches = new EndWatches(
-      ({ future, instance }) => this.world.watchEnd(this, instance, future),
-      (future, value) => this.settleArrived(future, value),
-    );
+    this.endWatches = new EndWatches({
+      ask: ({ future, instance }) => this.world.watchEnd(this, instance, future),
+      settle: (future, value) => this.settleArrived(future, value),
+      newId: this.newId,
+    });
     this.executions = new Executions({
       tables,
       instance: this.instance,
@@ -280,13 +284,6 @@ export class Run {
     return this.arrivals.filling(this, future, stackSite("the host extern's call"));
   }
 
-  /** A future settling with how the instance `name` ends (§17.1); a snapshot keeps the watch. */
-  watchEnd(name: string): Future {
-    const future = new Future(this.newId());
-    this.endWatches.watch({ future, instance: name });
-    return future;
-  }
-
   /** The future `weak`'s `disposed()` gives (§16): settled once its referent is disposed. */
   disposedOf(weak: WeakReference): Future {
     weak.whenDisposed = watchFuture(weak.whenDisposed, () => new Future(this.newId()));
@@ -357,6 +354,7 @@ export class Run {
         this.lifetimes.letGo(result, closure, ...passed);
       }
     }
+    this.heldCalls.tellWaits(this);
     return ran;
   }
 
@@ -425,15 +423,14 @@ export class Run {
 
   /**
    * Resumes keeping what a snapshot read back kept (host/instances/snapshot/restore.ts): its
-   * objects already made, each holder counted again; its watches asked of the world again.
+   * objects already made, each holder counted again; its watches pending, not yet asked of the
+   * world (`EndWatches.askAgain`).
    */
   restored(state: PersistedRun): void {
     this.#objects = state.serial;
     this.executions.restore(state.live);
     this.timers.restore(state.timers);
-    for (const watch of state.watches) {
-      this.endWatches.watch(watch);
-    }
+    this.endWatches.restore(state.watches);
     for (const { future, invocation } of state.invocations) {
       this.invocations.attach(future, invocation);
     }

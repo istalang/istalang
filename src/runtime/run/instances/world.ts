@@ -8,7 +8,6 @@
  * of its instance it lands in.
  */
 
-import type { TypeId } from '../../../definition/table-ids.ts';
 import type { InstanceReference } from '../../../definition/tables/instance-reference.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Inspection, SpawnOptions } from '../../instance-state.ts';
@@ -40,6 +39,17 @@ export interface World {
   readonly watchEnd: (watcher: Run, name: string, future: Future) => void;
   /** The run of the instance `name` while it is resident here; undefined where it isn't. */
   readonly runOf: (name: string) => Run | undefined;
+  /**
+   * Applies `call` to the run of the instance `holder`, resident here, at once: a call of a function
+   * it holds made from another instance (remote-calls.ts), an input of its segment, which a
+   * segment run again applies again.
+   */
+  readonly callIn: (holder: string, call: (run: Run) => void) => void;
+  /**
+   * Has `effect`, which reaches another instance, leave `run`'s instance as its segment commits
+   * (§14), so a discarded segment's never does; at once from a live run, which never runs again.
+   */
+  readonly whenCommitted: (run: Run, effect: () => void) => void;
   /** What a test asks of the instances beside it (§18); a world running no test has none. */
   readonly testing?: TestingWorld;
 }
@@ -56,6 +66,4 @@ export interface TestingWorld {
   readonly inspect: (name: string) => Inspection | undefined;
   /** A future, in `watcher`, that settles once the instance `name` is idle or at a waypoint. */
   readonly watch: (watcher: Run, name: string, until: TestWatch) => Value;
-  /** A value of the host type entry `type` equal to no other. */
-  readonly handle: (type: TypeId) => Value;
 }

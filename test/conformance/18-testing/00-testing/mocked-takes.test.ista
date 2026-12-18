@@ -1,0 +1,29 @@
+# A take a mock's replacement gives another instance takes only once that instance has run what it
+# had ready still waiting on it (§15.4, §18): a receive losing a `select` with an `else`, its message
+# already posted, leaves that message to the next receive.
+
+import assertEq, FakeQueue, handle, mock, Suite, Test, test from '/std/testing'
+
+extern sendable struct Queue<T: Sendable>
+
+extern fn queueOf(name: String) -> Queue<Int>
+
+ista async fn receive<T: Sendable>(self: Queue<T>) -> T: panic("reached the host")
+
+ista async fn pollsThenWaits() -> Int:
+  const polled: Int = select:
+    case queueOf("q").receive() as n: n
+    else: 0
+  polled + await queueOf("q").receive()
+
+ista async fn postedFirst():
+  const fake = FakeQueue<Queue<Int>, Int>{make: handle}
+  const mockQueueOf = mock(queueOf, fake.open)
+  const mockReceive = mock(receive, fake.receive)
+  fake.post("q", 5)
+  assertEq(await (spawn pollsThenWaits()).result(), Ok(5))
+
+@Suite{"mocked takes"}
+fn suite() -> Array<Test>: [
+  test("a receive losing a select takes nothing posted before it, which the next receive takes", postedFirst)
+]

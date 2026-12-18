@@ -64,7 +64,7 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
         const encoder = outcomeEncoderOf(run.tables.types, type);
         return instanceHandle(type, run.world.spawn(run, closure, { options, encoder }));
       },
-      ended: (name) => run.watchEnd(name) as unknown as Value,
+      ended: (name) => run.endWatches.ended(name) as unknown as Value,
     },
     testing: testingOf(run),
     contexts: contextsOf(run),
@@ -93,7 +93,9 @@ function testingOf(run: Run): WithTesting['testing'] {
     unbind: (binding) => run.slots.unbind(binding),
     inspect: (instance) => run.world.testing?.inspect(instance),
     watch: (instance, until) => testWorld().watch(run, instance, until),
-    handle: (type) => testWorld().handle(type),
+    // Named by the instance and its next draw (§19.2), so a segment run again makes the same one.
+    handle: (type) =>
+      externValue(type, `testing.handle/${run.instance.name}#${run.instance.nextInSequence()}`),
   };
 }
 
