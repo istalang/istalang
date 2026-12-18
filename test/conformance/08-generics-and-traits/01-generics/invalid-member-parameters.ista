@@ -49,6 +49,10 @@ struct Later<A = B, B = Int> { a: A }
 #~^ 4002 `B`
 
 # A mapped entry over a member parameter is one too: the parameter is one key already, so the union
-# goes after `in` (§8.1).
+# goes after `in` (§8.1),
 struct Mapped<K in "a" | "b"> { m: { [P in K]: Int } }
+#~^ 5135 `K`
+
+# and so is one over a union naming it among other keys, reported at it (§8.1)
+struct MappedBeside<K in "a" | "b"> { m: { [P in "c" | K]: Int } }
 #~^ 5135 `K`

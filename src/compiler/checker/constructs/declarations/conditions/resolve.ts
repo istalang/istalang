@@ -23,13 +23,14 @@ import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { fieldChildrenOf, parentOf } from '../../../../syntax/tree/traversal.ts';
 import { type ConditionPartNode, partsOf } from '../../../../syntax/types/conditions.ts';
 import type { InferType, TypeNode } from '../../../../syntax/types/index.ts';
+import { unparenthesizedType } from '../../../../syntax/types/readings.ts';
 import type { TypeCase } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { conditionOf, unconstrained } from '../../../types/conditions/condition/index.ts';
 import { distributedOf } from '../../../types/conditions/reading/distributed.ts';
-import { namesOneType } from '../../../types/fitting/member-arguments.ts';
+import { namesMemberParameter, namesOneType } from '../../../types/fitting/member-arguments.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isStructType, withoutKeys } from '../../../types/traits/fields/struct-keys.ts';
 import type {
@@ -219,8 +220,8 @@ interface Written {
 /**
  * The union `binder`'s `in` part names, `operand` resolved to `union`: a mapped entry's key's, less
  * every name its braces give a field of their own; the error type where it names one type rather
- * than members to choose from (`namesOneType`), a mistake reported here, a mapped key's when it is a
- * member parameter, or
+ * than members to choose from (`namesOneType`), a mistake reported here, a mapped key's when one of
+ * its members is a member parameter, or
  * where it writes a condition at a nested position (`{ [_]: Node }`), which no member is: a member
  * union mentions earlier parameters only (§8.1).
  */
@@ -239,11 +240,11 @@ function memberUnionWritten(
     return errorType;
   }
   if (namesOneType(union, checker)) {
-    // A member-bounded associated type keys a mapped struct (§5.2); a member parameter, one key
-    // already, keys none (§8.1).
-    if (entry?.kind !== 'MappedField' || union.kind === 'parameter') {
-      const diagnostic = checkerDiagnostics.memberOfMemberParameter(operand.span, binder.name.text);
-      checker.report(module, diagnostic);
+    // A member-bounded associated type keys a mapped struct (§5.2); a union naming a member
+    // parameter, one key already, keys none, whatever else it names (§8.1, D34).
+    if (entry?.kind !== 'MappedField' || namesMemberParameter(union, checker)) {
+      const at = oneTypeNamedIn(checker, module, operand);
+      checker.report(module, checkerDiagnostics.memberOfMemberParameter(at.span, binder.name.text));
     }
     return errorType;
   }
@@ -254,6 +255,21 @@ function memberUnionWritten(
     each.kind === 'FieldEntry' && each.field.kind === 'Identifier' ? [each.field.text] : [],
   );
   return withoutKeys(checker, union, named);
+}
+
+/**
+ * The member of the union `operand` writes that names one type already (`namesOneType`), where
+ * 5135 points: `K` of `K | "c"`; `operand` itself where it names one alone.
+ */
+function oneTypeNamedIn(checker: CheckerContext, module: ModuleId, operand: TypeNode): TypeNode {
+  const inner = unparenthesizedType(operand);
+  if (inner.kind !== 'UnionType') {
+    return operand;
+  }
+  const naming = inner.members.find((member) =>
+    namesOneType(checker.resolveType(module, member), checker),
+  );
+  return naming === undefined ? operand : oneTypeNamedIn(checker, module, naming);
 }
 
 /** Whether `operand`, or a type it is built of, writes a condition at a nested position. */
