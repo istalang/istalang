@@ -117,6 +117,10 @@ function heldClock(start: bigint) {
     now: () => now,
     until: (at, cancelled) => {
       const { promise, resolve } = Promise.withResolvers<void>();
+      if (cancelled?.aborted === true) {
+        resolve();
+        return promise;
+      }
       const wait = { at, resolve };
       waits.add(wait);
       cancelled?.addEventListener('abort', () => waits.delete(wait) && resolve(), { once: true });
@@ -130,6 +134,12 @@ function heldClock(start: bigint) {
     nextWait: () => {
       const { promise, resolve } = Promise.withResolvers<bigint>();
       onWait = resolve;
+      return promise;
+    },
+    /** Gives `at` once a wait for it is made, from now on. */
+    waitFor: (at: bigint) => {
+      const { promise, resolve } = Promise.withResolvers<bigint>();
+      onWait = (made) => made === at && resolve(made);
       return promise;
     },
     /** Moves the clock to `at`, settling every wait it reaches. */
@@ -160,6 +170,30 @@ describe('the duty loop', () => {
     held.move(ASKED + 2n * DAY);
     expect(await next).toBe(ASKED + 3n * DAY);
     expect((await server.me(ali)).notices).toHaveLength(1);
+    stop.abort();
+    await kept;
+  });
+
+  it('takes up its wait again when a call places a duty or an answer closes one', {
+    timeout: longTestTimeout,
+  }, async () => {
+    const held = heldClock(ASKED);
+    const { world, server } = serverOn(held.clock);
+    const stop = new AbortController();
+    const idle = held.waitFor(NOWRUZ);
+    const kept = server.keepDuties(stop.signal);
+    expect(await idle).toBe(NOWRUZ);
+    // Only the yearly reset is due so far; Sara's request places a reminder due sooner.
+    const reminding = held.waitFor(ASKED + 2n * DAY);
+    await requestLeave(world, server);
+    expect(await reminding).toBe(ASKED + 2n * DAY);
+    // Answering closes the view, and with it the reminders: the reset is the next due again.
+    const [approval] = (await server.me(ali)).inbox;
+    const tab = visitorOf(world, server, leaveInstallation.people.memberOf(ali));
+    const reset = held.waitFor(NOWRUZ);
+    await tab.press(await tab.open(approval?.view ?? ''), 'Approve');
+    tab.close();
+    expect(await reset).toBe(NOWRUZ);
     stop.abort();
     await kept;
   });

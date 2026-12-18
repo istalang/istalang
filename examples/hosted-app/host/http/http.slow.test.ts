@@ -4,6 +4,7 @@
  * everything else to the in-process transcript.
  */
 
+import { ManualClock } from 'istalang/clock';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { scenarioWorld } from '../../scenario/scenario.ts';
@@ -12,7 +13,7 @@ import { leaveBuild } from '../server/build-folder.test-kit.ts';
 import { pageView } from '../server/core.ts';
 import { createServer } from '../server/index.ts';
 import { leaveInstallation } from '../server/installation.ts';
-import { requestLeave, sara } from '../server/leave.test-kit.ts';
+import { ali, requestLeave, sara } from '../server/leave.test-kit.ts';
 import type { Build } from '../world.ts';
 import { type Served, served } from './served.test-kit.ts';
 
@@ -96,5 +97,23 @@ describe('the HTTP API', () => {
     });
     expect([pushes.status, pushes.headers.get('content-type')]).toEqual([200, 'text/event-stream']);
     stop.abort();
+  });
+
+  it("carries a person's reminder notices as the server lists them", {
+    timeout: longTestTimeout,
+  }, async () => {
+    const clock = new ManualClock(BigInt(Date.parse('2026-12-18T10:00:00Z')));
+    const world = { ...scenarioWorld(build), clock };
+    const server = createServer(world, leaveInstallation);
+    await requestLeave(world, server);
+    clock.set(BigInt(Date.parse('2026-12-20T10:00:00Z')));
+    await server.runDue();
+    http = await served(server);
+    const { notices } = await http.transport.me(ali);
+    expect(notices).toEqual((await server.me(ali)).notices);
+    expect(notices.map(({ at, kind }) => `${kind} ${at}`)).toEqual([
+      'reminder 2026-12-20T10:00:00.000Z',
+    ]);
+    expect((await http.transport.me(sara)).notices).toEqual([]);
   });
 });
