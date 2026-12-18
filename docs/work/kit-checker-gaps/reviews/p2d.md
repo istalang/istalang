@@ -125,3 +125,17 @@ their rejected alternatives recorded, alias-uses.ts and the reuse line updated.
 Left for the lead (nits): `plan.md` § P2d still says `b139d` checks (it is 5060, as design.md
 says); `caseBoundsOf` finds uses with `computedTypesIn`, the expansion graph with its private
 `usesIn` — two walkers for one question, either could serve both.
+
+## Recheck · 53c40d40d, b681b2483
+
+VERDICT: approve. The two filed debts are paid at their source: one 5112 per default cycle
+(`onCycle`), no coverage from a part in error (`pattern-kinds.ts`, which also drops the two
+parse-error 5401 cascades). The ambient-state debt is now handled in its one home, `entries`:
+an answer given while it was told that an entry around it is running is not kept and not
+taken over by a later revision. That covers `resolving()` and `typingDefaultOf` for every memoized
+consumer. The refactor moves `anonymousStructType`/`structuralField` and `matchUsesIn` to where
+they belong.
+Risk to confirm with the full verify (not blocking): `running()` and `anyRunning()` now mark the
+entries computing inside the running one as volatile. A volatile entry asked again is computed
+again, so a deep resolution that keeps asking `resolving()` re-runs subtrees. Compare the slow tier
+and sweep timings against the base before merging.
