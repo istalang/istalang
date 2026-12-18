@@ -1,0 +1,53 @@
+# A `deref()` result is no hold the cycle rule counts only in a local no `await` outlives (§16);
+# anywhere it is kept a call's future still holds it: a field, a captured variable, a local
+# crossing an `await` and a collection.
+
+import * as runtime from '/std/runtime'
+
+shared struct Keeper:
+  running: Future<Unit, Ista>? = none
+ista fn dispose(self: Keeper): ()
+
+struct Cradle { held: Keeper? }
+
+ista async fn keepsInAField(keeper: WeakRef<Keeper>):
+  const cradle = Cradle{held: keeper.deref()}
+  await runtime.commit()
+  const seen = cradle.held
+
+ista fn fieldHolder():
+  const keeper = new Keeper{}
+  keeper->running = keepsInAField(WeakRef(keeper))
+  #~^ 5720 `keeper->running`
+
+ista async fn capturedByAClosure(keeper: WeakRef<Keeper>):
+  const k = keeper.deref()
+  const read = fn(): k
+  await runtime.commit()
+  const seen = read()
+
+ista fn capturedHolder():
+  const keeper = new Keeper{}
+  keeper->running = capturedByAClosure(WeakRef(keeper))
+  #~^ 5720 `keeper->running`
+
+ista async fn heldInALoopAcrossAWait(keeper: WeakRef<Keeper>):
+  for _ in 0..2:
+    const k = keeper.deref()
+    await runtime.commit()
+    if k is Keeper: k->running = none
+
+ista fn loopHolder():
+  const keeper = new Keeper{}
+  keeper->running = heldInALoopAcrossAWait(WeakRef(keeper))
+  #~^ 5720 `keeper->running`
+
+ista async fn pushedInAnArray(keeper: WeakRef<Keeper>):
+  const all = [keeper.deref()]
+  await runtime.commit()
+  const n = all.length()
+
+ista fn arrayHolder():
+  const keeper = new Keeper{}
+  keeper->running = pushedInAnArray(WeakRef(keeper))
+  #~^ 5720 `keeper->running`

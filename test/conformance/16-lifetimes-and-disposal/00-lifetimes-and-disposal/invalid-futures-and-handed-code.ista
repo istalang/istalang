@@ -1,0 +1,33 @@
+# Code that calls what it can't see runs what the program hands such code, and what that reaches
+# (§16): a closure's calls and a witness a call or an `any` value is given count alike with a
+# function named as a value, so a future its callee makes holds the transients of each. With
+# nothing handed on that reaches a transient, no future holds it.
+
+ista async fn runs(f: ista fn() -> Unit) -> Unit: f()
+
+ista fn kept() -> Shared<Future<Unit, Ista>?>:
+  transient let pending: Shared<Future<Unit, Ista>?> = new Shared<Future<Unit, Ista>?>{value: none}
+  pending
+
+ista fn touchesKept():
+  kept()->value = none
+
+ista fn handsAClosureCallingIt():
+  runs(fn(): touchesKept())
+
+ista fn keptWhereAClosuresCalleeReaches():
+  kept()->value = runs(fn(): ())
+  #~^ 5720 `kept()->value`
+
+trait Doer { ista fn does(self: Self) -> Unit }
+struct Toucher { n: Int }
+ista fn does(self: Toucher) -> Unit: touchesKept()
+
+ista async fn runsAny(d: any(Doer)) -> Unit: d.does()
+
+ista fn handsAWitness():
+  runsAny(Toucher{n: 1})
+
+ista fn keptWhereAWitnessReaches():
+  kept()->value = runsAny(Toucher{n: 2})
+  #~^ 5720 `kept()->value`
