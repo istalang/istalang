@@ -5,7 +5,7 @@
 import * as json, Decodable, Encodable from '/std/json'
 import Duration, Time from '/std/time'
 import * as views, Acted, Place, Shown from './views'
-import PersonId from './people'
+import PersonId, PersonRoles from './people'
 import Node from './ui'
 
 # Who a view is for: one person, or the members of one of the app's roles.
@@ -13,6 +13,28 @@ enum Audience<R>:
   Member(id: PersonId)
   AnyOf(role: R) # any member claims it
   TurnsIn(role: R) # the role's members in turn
+
+# Whom a placed view reaches, settled once when it is placed (`settle`).
+enum Reached<R>:
+  One(id: PersonId)
+  AnyOf(role: R)
+
+# The audience `to` settled for a view placed now: `TurnsIn` gives it to the member of its role whose
+# turn `turn` is, the role's members in `people`'s order; a role with no member reaches nobody.
+fn settle<R>(to: Audience<R>, people: Array<PersonRoles<R>>, turn: Int) -> Reached<R>:
+  match to:
+    case Member(id): Reached.One(id)
+    case AnyOf(role): Reached.AnyOf(role)
+    case TurnsIn(role):
+      const members = [for p in people.filter(fn p: p.roles.contains(role)): p.id]
+      if members.length() == 0: Reached.AnyOf(role)
+      else: Reached.One(members[turn % members.length()])
+
+# Whether a view placed for `reached` is in `person`'s Inbox.
+fn reaches<R>(reached: Reached<R>, person: PersonRoles<R>) -> Bool:
+  match reached:
+    case One(id): id == person.id
+    case AnyOf(role): person.roles.contains(role)
 
 # Reminding the audience while a view waits: first after `after`, then every `every`; the host
 # words and sends the notice.

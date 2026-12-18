@@ -1,0 +1,48 @@
+# The host's rules over an app's roles (app.ista `Rules`): who a slot admits, the audience a placed
+# view settles to, and whom it reaches then. `TurnsIn` takes turns across placements, the role's
+# members in the directory's order, and reaches only the one whose turn it was.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import admits, Who from './app'
+import Audience, Reached, reaches, settle from './inbox'
+import PersonRoles from './people'
+
+enum Role { Staff, Lead }
+
+const ana = PersonRoles<Role>{id: "ana", roles: [Role.Staff]}
+const bo = PersonRoles<Role>{id: "bo", roles: [Role.Staff, Role.Lead]}
+const cy = PersonRoles<Role>{id: "cy", roles: [Role.Staff]}
+const people = [ana, bo, cy]
+
+@Suite{"the host's rules"}
+fn rulesSuite() -> Array<Test>: [
+  test("admit everyone, or the holders of a role named", admitsByRole)
+  test("reach a member, or any holder of the role", reachesMemberOrRole)
+  test("give TurnsIn's views to the role's members in turn", takesTurns)
+  test("reach nobody for a role nobody holds", reachesNobody)
+]
+
+ista fn admitsByRole():
+  const everyone: Who<Role> = Everyone
+  assertEq(admits(everyone, []), true)
+  assertEq(admits(Who.Roles([Role.Lead]), bo.roles), true)
+  assertEq(admits(Who.Roles([Role.Lead]), ana.roles), false)
+  assertEq(admits(Who.Roles([Role.Lead, Role.Staff]), ana.roles), true)
+
+fn _reached(to: Audience<Role>, turn: Int, among: Array<PersonRoles<Role>> = people) -> Array<String>:
+  const settled = settle(to, among, turn)
+  [for person in among.filter(fn person: reaches(settled, person)): person.id]
+
+ista fn reachesMemberOrRole():
+  assertEq(_reached(Audience.Member<Role>("cy"), 0), ["cy"])
+  assertEq(_reached(Audience.AnyOf(Role.Lead), 0), ["bo"])
+  assertEq(_reached(Audience.AnyOf(Role.Staff), 5), ["ana", "bo", "cy"])
+
+ista fn takesTurns():
+  const staff = Audience.TurnsIn(Role.Staff)
+  assertEq([for turn in 0..4: _reached(staff, turn)], [["ana"], ["bo"], ["cy"], ["ana"]])
+  assertEq(_reached(Audience.TurnsIn(Role.Lead), 3), ["bo"])
+
+ista fn reachesNobody():
+  assertEq(settle(Audience.TurnsIn(Role.Lead), [ana, cy], 0), Reached.AnyOf(Role.Lead))
+  assertEq(_reached(Audience.TurnsIn(Role.Lead), 0, among: [ana, cy]), [])

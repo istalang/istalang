@@ -22,3 +22,16 @@ The query function is captured by query(...), so the browser bundle sees that it
 ## States and computeds in their scopes
 
 P24, and a check that a `state`/`computed` is created and read only in the scope it belongs to.
+
+## A host runtime without the emitter
+
+A tab deploys only built programs, which bring their code, yet importing `istalang/runtime` ships
+codegen's emitter to the browser too, since the same runtime deploys Definitions, compiled in-process
+(src/live/browser-bundle.test.ts). A host runtime taking how it compiles a Definition as a seam, or
+an entry deploying built programs only, would keep the emitter out of a tab's bundle.
+
+## Rules and wiring the host reads
+
+The host starts the app library's rules (`Rules` on `App`) one `live.start` each, every extern bound
+to refuse, since a run binds every extern its program declares. A start of a pure function binding
+none, and one start answering several questions at once, would cut what `me` costs per person.

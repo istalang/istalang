@@ -26,6 +26,8 @@ export default defineConfig([
       'src/stdlib/natives.ts',
       'src/formatter/format.ts',
       'src/live/program.ts',
+      'src/runtime/store.ts',
+      'src/runtime/clock.ts',
     ],
     root: 'src',
     outDir: 'dist',

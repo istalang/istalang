@@ -1,9 +1,8 @@
 /**
- * The example projects (examples/) check with no error, as `ista check` run in each finds them,
- * and every test module of theirs passes under `ista test`, run in its package as its author runs
- * it, one module a test so that no test compiles a whole project's suites (a project of several
- * packages, such as hosted-app, tests each package where it stands), each project holding one at
- * least: they show the language as it stands, so a change to it
+ * The example projects (examples/) check with no error and every test module of theirs passes under
+ * `ista test`, each run in its package as its author runs it (a project of several packages, such as
+ * hosted-app, checks and tests each package where it stands), one module a test so that no test
+ * compiles a whole project's suites, each project holding one at least: they show the language as it stands, so a change to it
  * that breaks one fails here rather than leaving the example to rot. FormBuilder's forms also run
  * through their live functions as their hosts start them (`ista run --host`): a suite's tests are
  * ista code, which calls nothing live. Its generator, run as its users run it (Node's type
@@ -12,7 +11,7 @@
  * TypeScript is the root `typecheck`'s (examples/tsconfig.json). The examples are those
  * examples/examples.ts finds, as their hosting serves them.
  *
- * Each project is loaded once for the file.
+ * Each package is loaded once for the file.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -40,48 +39,50 @@ const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.m
 
 const projects = exampleFolders(examples);
 
-/** A test module of an example, and the package folder `ista test` runs it in. */
-interface ExampleSuite {
+/** A package of an example: the example itself when it has a manifest, else each folder of it that has one. */
+interface ExamplePackage {
   readonly project: string;
   readonly folder: string;
+}
+
+/** A test module of an example, and the package folder `ista test` runs it in. */
+interface ExampleSuite extends ExamplePackage {
   readonly module: string;
 }
 
-/**
- * The test modules of example project `name`, each in its package: the project itself when it has
- * a manifest, else each folder of it that has one.
- */
-function suitesOf(name: string): readonly ExampleSuite[] {
+/** The packages of example project `name`, as `ista check` and `ista test` run in them. */
+function packagesOf(name: string): readonly ExamplePackage[] {
   const root = `${examples}${name}`;
   const holdsManifest = holdsManifestIn(diskFiles);
-  const packages = holdsManifest(root)
+  const folders = holdsManifest(root)
     ? [root]
     : readdirSync(root, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => join(root, entry.name))
         .filter(holdsManifest);
-  return packages.flatMap((folder) =>
+  return folders.map((folder) => ({ project: name, folder }));
+}
+
+/** The test modules of example project `name`, each in its package. */
+const suitesOf = (name: string): readonly ExampleSuite[] =>
+  packagesOf(name).flatMap(({ project, folder }) =>
     findSources(folder, testModuleSuffix).map((module) => ({
-      project: name,
+      project,
       folder,
       module: relative(folder, module),
     })),
   );
-}
 
 const loaded = new Map<string, Project>();
 
-/** The example project `name` as `ista check` run in it loads it. */
-function exampleProject(name: string): Project {
-  return memo(loaded, name, () => {
-    const root = `${examples}${name}`;
-    return loadProject(root, findProjectSources(root));
-  });
+/** The example package in `folder` as `ista check` run in it loads it. */
+function examplePackage(folder: string): Project {
+  return memo(loaded, folder, () => loadProject(folder, findProjectSources(folder)));
 }
 
-/** What example project `name` couldn't load, and the errors it reports. */
-function checked(name: string) {
-  const { program, unloadable } = exampleProject(name);
+/** What the example package in `folder` couldn't load, and the errors it reports. */
+function checked(folder: string) {
+  const { program, unloadable } = examplePackage(folder);
   return { unloadable, errors: renderDiagnostics(diagnose(program), isError) };
 }
 
@@ -96,9 +97,13 @@ function tscInFormBuilder(...args: readonly string[]) {
 const cleanRun = { code: 0, out: '', err: '' };
 
 describe('the examples', () => {
-  it.each(projects)('%s checks with no error', { timeout: longTestTimeout }, (name) => {
-    expect(checked(name)).toEqual(clean);
-  });
+  it.each(projects.flatMap(packagesOf).map(({ folder }) => relative(examples, folder)))(
+    '%s checks with no error',
+    { timeout: longTestTimeout },
+    (folder) => {
+      expect(checked(join(examples, folder))).toEqual(clean);
+    },
+  );
 
   it.each(projects)('%s holds test modules', (name) => {
     expect(suitesOf(name)).not.toEqual([]);

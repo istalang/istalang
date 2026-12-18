@@ -1,0 +1,186 @@
+/**
+ * A tab: one person's runtime, over a store of its own, holding copies of the views they open. The
+ * page runs one, and the scenario one per visit.
+ *
+ * - **Opening** resumes the server's copy from its first snapshot and feeds it the events the
+ *   server replied with, so the tab draws the view itself; pushes to the view are fed as they come.
+ * - **Edits stay here**: a local edit only patches. What the server's copy must see is posted: the
+ *   synced states once they settle, the edits a missing query or a press rests on, and presses.
+ *   Pending edits are kept per state and path, the last one winning.
+ * - **It reaches no extern** but its copy's reports: everything else is the server's, so reaching
+ *   one is a broken app, thrown.
+ */
+
+import type { LiveStart } from 'istalang/live';
+import { memoryStore } from 'istalang/store';
+import {
+  applyPatch,
+  type Drawing,
+  type InputNode,
+  type Patch,
+} from '../../appkit/renderer/nodes.ts';
+import type { Event, Json, PersonId, Reply, Report, Transport, ViewKey } from '../wire.ts';
+import { deploy, externKey, refusingExterns, type World } from '../world.ts';
+
+type Edit = Extract<Event, { readonly _type: 'Edit' }>;
+type Refused = Extract<Reply, { readonly _type: 'Refused' }>;
+
+/** A view open in the tab: its copy, what it draws, and the edits the server's copy hasn't seen. */
+export interface OpenedView {
+  readonly view: ViewKey;
+  readonly instance: string;
+  readonly drawing: Drawing;
+  /** Edits not yet posted, by state and path, with whether their state syncs. */
+  readonly pending: Map<string, { readonly edit: Edit; readonly synced: boolean }>;
+  /** Stops listening for pushes. */
+  readonly close: () => void;
+}
+
+/** What a local edit drew, and how many answers a query it lacked fetched. */
+interface Edited {
+  readonly patches: readonly Patch[];
+  readonly fetched?: number;
+}
+
+export interface Tab {
+  /** Opens `view`; `onPushed` hears the patches each push to it drew. */
+  readonly open: (
+    view: ViewKey,
+    onPushed?: (patches: readonly Patch[]) => void,
+  ) => Promise<OpenedView | Refused>;
+  readonly edit: (opened: OpenedView, input: InputNode, value: Json) => Promise<Edited>;
+  /** Posts the synced states' pending edits, as their debounce firing does: the edits sent. */
+  readonly settle: (opened: OpenedView) => Promise<readonly Edit[]>;
+  /** Presses the button at `path`, posting every pending edit before it. */
+  readonly press: (opened: OpenedView, path: string) => Promise<Reply>;
+}
+
+type HostExterns = NonNullable<LiveStart['externs']>;
+
+/** Every extern refusing, but the copy's reports, which go to `onReport`. */
+const tabExterns = (world: World, onReport: (report: Report) => void): HostExterns => ({
+  ...refusingExterns(world.build, 'A tab'),
+  [externKey(world.build, 'views._report(')]: (_view: string, _person: string, report: Report) => {
+    onReport(report);
+    return null;
+  },
+});
+
+/** The pending edits of `opened` that `pick` takes, no longer pending. */
+function taken(opened: OpenedView, pick: (synced: boolean) => boolean): Edit[] {
+  const out: Edit[] = [];
+  for (const [at, { edit, synced }] of opened.pending) {
+    if (pick(synced)) {
+      out.push(edit);
+      opened.pending.delete(at);
+    }
+  }
+  return out;
+}
+
+/** A batch of events to a copy: its patches, drawn, and the queries the drawing lacks. */
+type Feed = (
+  opened: OpenedView,
+  events: readonly Event[],
+) => Promise<{ readonly patches: readonly Patch[]; readonly needs: readonly string[] }>;
+
+/** The tab's runtime, over its own store: copies resumed from snapshots, and fed. */
+function tabRuntime(world: World) {
+  const store = memoryStore();
+  const program = deploy(world, store);
+  let reports: Report[] = [];
+  const externs = tabExterns(world, (report) => reports.push(report));
+  const feed: Feed = async (opened, events) => {
+    reports = [];
+    await program.activate(opened.instance, {
+      call: { id: `b${world.nextId()}`, start: world.build.doors.feed, arguments: [events] },
+      externs,
+      now: world.clock.now(),
+    });
+    const patches = reports.flatMap((report) => report.patches);
+    for (const patch of patches) {
+      applyPatch(opened.drawing, patch);
+    }
+    return { patches, needs: reports.at(-1)?.needs ?? [] };
+  };
+  return {
+    resume: (instance: string, snapshot: string) => {
+      store.writeSnapshots(new Map([[instance, snapshot]]));
+    },
+    feed,
+  };
+}
+
+/** A tab's runtime, and whom it posts for, and over what. */
+interface TabOf {
+  readonly runtime: ReturnType<typeof tabRuntime>;
+  readonly transport: Transport;
+  readonly person: PersonId;
+}
+
+/** Opens `view` in the tab: its copy resumed, brought to now, and fed every push. */
+async function opening(
+  { runtime, transport, person }: TabOf,
+  view: ViewKey,
+  onPushed?: (patches: readonly Patch[]) => void,
+): Promise<OpenedView | Refused> {
+  const reply = await transport.post(person, view, { open: true });
+  if (reply._type !== 'Opened') {
+    if (reply._type === 'Refused') {
+      return reply;
+    }
+    throw new Error(`Opening ${view} was answered ${reply._type}.`);
+  }
+  runtime.resume(reply.instance, reply.snapshot);
+  let unlisten: (() => void) | undefined;
+  const opened: OpenedView = {
+    view,
+    instance: reply.instance,
+    drawing: new Map(),
+    pending: new Map(),
+    close: () => unlisten?.(),
+  };
+  await runtime.feed(opened, reply.events);
+  unlisten = transport.listen(person, view, async (push) => {
+    onPushed?.((await runtime.feed(opened, [push])).patches);
+  });
+  return opened;
+}
+
+export function createTab(world: World, transport: Transport, person: PersonId): Tab {
+  const runtime = tabRuntime(world);
+  const { feed } = runtime;
+  const post = (opened: OpenedView, events: readonly Event[]) =>
+    transport.post(person, opened.view, { events });
+  return {
+    open: (view, onPushed) => opening({ runtime, transport, person }, view, onPushed),
+
+    edit: async (opened, input, value) => {
+      const edit: Edit = { _type: 'Edit', key: input.key, path: input.path, value };
+      opened.pending.set(`${input.key} ${input.path}`, { edit, synced: input.sync !== null });
+      const { patches, needs } = await feed(opened, [edit]);
+      if (needs.length === 0) {
+        return { patches };
+      }
+      const reply = await post(opened, [...taken(opened, () => true), { _type: 'Fetch' }]);
+      const answers = reply._type === 'Answered' ? Object.entries(reply.answers) : [];
+      if (answers.length > 0) {
+        await feed(
+          opened,
+          answers.map(([cached, answer]): Event => ({ _type: 'Answer', cached, value: answer })),
+        );
+      }
+      return { patches, fetched: answers.length };
+    },
+
+    settle: async (opened) => {
+      const events = taken(opened, (synced) => synced);
+      if (events.length > 0) {
+        await post(opened, events);
+      }
+      return events;
+    },
+
+    press: (opened, path) => post(opened, [...taken(opened, () => true), { _type: 'Press', path }]),
+  };
+}

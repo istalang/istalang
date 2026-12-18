@@ -130,18 +130,16 @@
       "linter": { "enabled": false }
     },
     {
-      // FormBuilder's renderer and app are React. Their dispatch tables are keyed by Istalang's
-      // enum variants (`Input`, `Section`), which are PascalCase, and an enum value crossing as JSON
-      // is tagged `_type` (json-form.ts); a node's `ui.parent` gives values per node (a column's
-      // width, a stack's grow) that only a style attribute can hold. Handlers are inline, as React
-      // writes them: a node view is memoized on its node (node-view.tsx), never on its handlers.
-      "includes": ["examples/FormBuilder/form-builder/renderer/**", "examples/FormBuilder/src/**"],
+      // The examples' dispatch tables are keyed by Istalang's enum variants (`Input`, `Section`,
+      // `TextField`), which are PascalCase, and an enum value crossing as JSON is tagged `_type`.
+      "includes": [
+        "examples/FormBuilder/form-builder/renderer/**",
+        "examples/FormBuilder/src/**",
+        "examples/hosted-app/**"
+      ],
       "linter": {
-        "domains": { "react": "all" },
         "rules": {
-          "performance": { "noJsxPropsBind": "off" },
           "style": {
-            "noInlineStyles": "off",
             "useNamingConvention": {
               "level": "error",
               "options": {
@@ -155,6 +153,19 @@
               }
             }
           }
+        }
+      }
+    },
+    {
+      // FormBuilder's renderer and app are React. A node's `ui.parent` gives values per node (a
+      // column's width, a stack's grow) that only a style attribute can hold. Handlers are inline, as
+      // React writes them: a node view is memoized on its node (node-view.tsx), never on its handlers.
+      "includes": ["examples/FormBuilder/form-builder/renderer/**", "examples/FormBuilder/src/**"],
+      "linter": {
+        "domains": { "react": "all" },
+        "rules": {
+          "performance": { "noJsxPropsBind": "off" },
+          "style": { "noInlineStyles": "off" }
         }
       }
     },

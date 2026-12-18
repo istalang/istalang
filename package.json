@@ -32,6 +32,14 @@
     "./live": {
       "types": "./dist/live/program.d.ts",
       "default": "./dist/live/program.js"
+    },
+    "./store": {
+      "types": "./dist/runtime/store.d.ts",
+      "default": "./dist/runtime/store.js"
+    },
+    "./clock": {
+      "types": "./dist/runtime/clock.d.ts",
+      "default": "./dist/runtime/clock.js"
     }
   },
   "scripts": {

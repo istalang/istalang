@@ -26,9 +26,6 @@
         "FormBuilder/src/forms/*/*.app.ts",
         "FormBuilder/src/forms/*/*-demo.host.mjs"
       ],
-      // hosted-app's host is still the JavaScript it came in, loaded by its path (run.mjs, the
-      // scenario test); its TypeScript port (docs/work/hosted-app/plan.md, P2) drops this.
-      "ignore": ["hosted-app/**/*.mjs"],
       // `buffer` and `util` are the browser ports `istalang/live` needs, which vite.config.ts
       // aliases by name: no module imports them.
       "ignoreDependencies": ["buffer", "util"]

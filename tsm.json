@@ -55,6 +55,16 @@
       // The sources every sample form imports, mocked once for the app and the demos' hosts
       // (examples/FormBuilder/README.md): shared by the forms, so beside their folders, not in one.
       "examples/FormBuilder/src/sources/mocks.ts",
+      // hosted-app's host is parts the page, the backend and the scenario each compose
+      // (examples/hosted-app/README.md): the kit's node union, which a tab draws and the page's views
+      // render; a tab, which the page and the scenario run; the server, which http/ serves and the
+      // scenario calls in-process; the installation's people, whom the server resolves and the page
+      // picks from; and where the build is, which the backend and the scenario load.
+      "examples/hosted-app/appkit/renderer/nodes.ts",
+      "examples/hosted-app/host/client/tab.ts",
+      "examples/hosted-app/host/server/index.ts",
+      "examples/hosted-app/host/server/people.ts",
+      "examples/hosted-app/host/server/build-folder.ts",
       // The host externs a Definition holds: a reading of the Definition, as its validation and
       // analysis are, which the build's interface lists.
       "src/definition/analysis/host-externs.ts",
@@ -566,6 +576,9 @@
     "max-exports-for": [
       // The tree a served form shows: one type per node kind and event, the renderer's contract.
       "examples/FormBuilder/form-builder/renderer/tree.ts=18",
+      // The hosted app's wire: one type per message a tab and the server exchange, every transport's
+      // contract.
+      "examples/hosted-app/host/wire.ts=15",
       // The renderer's class recipes, one per kind of surface, so every view draws from one table.
       "examples/FormBuilder/form-builder/renderer/styles.ts=17",
       // The function table's entry vocabulary: each kind of entry and how the tables tell two

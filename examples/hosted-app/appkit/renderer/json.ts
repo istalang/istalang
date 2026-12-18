@@ -1,0 +1,11 @@
+/**
+ * JSON as text, for the wire and for reading: a value a runtime hands a host holds its integers as
+ * `bigint`s (host/wire.ts `Json`), written here as the numbers they are, which JSON.stringify alone
+ * refuses.
+ */
+
+const bigintsAsNumbers = (_key: string, value: unknown) =>
+  typeof value === 'bigint' ? Number(value) : value;
+
+/** `value` as JSON text, every `bigint` written as a number. */
+export const jsonText = (value: unknown): string => JSON.stringify(value, bigintsAsNumbers);

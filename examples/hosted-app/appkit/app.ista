@@ -10,13 +10,27 @@
 
 import Decodable, Encodable from '/std/json'
 import Time from '/std/time'
+import Audience, Reached, reaches, settle from './inbox'
 import openPage, PageProps from './pages'
-import Viewer from './people'
+import PersonRoles, Viewer from './people'
 
 # Who may use a slot: everyone the installation serves, or members of the app's roles.
 enum Who<R> { Everyone, Roles(roles: Array<R>) }
 
 struct RoleInfo { title: String }
+
+# Whether `who` admits a person holding `roles`.
+fn admits<R>(who: Who<R>, roles: Array<R>) -> Bool:
+  match who:
+    case Everyone: true
+    case Roles(allowed): allowed.any(fn role: roles.contains(role))
+
+# The host's rules over the app's roles, each filled in for `R`: the host starts them by key and
+# decides none of them itself.
+struct Rules<R>:
+  admits: fn(Who<R>, Array<R>) -> Bool = admits<R>
+  settle: fn(Audience<R>, Array<PersonRoles<R>>, Int) -> Reached<R> = settle<R>
+  reaches: fn(Reached<R>, PersonRoles<R>) -> Bool = reaches<R>
 
 # A page in the app's section of the host's navigation, written `Page<Role, PageHomeProps>`: `P` is its
 # props type, whose statics load the props and draw them (pages.ista), and `load` and `open` are
@@ -74,3 +88,4 @@ struct App<R, Pages: { [_]: { who: Who<R> } }, Actions: { [_]: { who: Who<R> } }
   pages: Pages
   actions: Actions
   schedules: Schedules
+  rules: Rules<R> = Rules<R>{}

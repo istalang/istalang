@@ -1,64 +1,16 @@
 /**
- * The hosted app (examples/hosted-app) as a host runs it: its leave app built as the host builds it
- * (the whole program, and its wiring naming `app` and `doors`), then its scenario run over one
- * server and a browser per person, each a runtime over its own store deploying that build
- * (examples/hosted-app/scenario.mjs). What each step shows, who may open what, what a press does,
- * and how many posts it costs are held to the transcript below; byte counts, which follow the
- * compiler's encodings, are left out.
+ * The hosted app as a host runs it: its leave app built as the host builds it, then its scenario run
+ * over the in-process server and a tab per visit (scenario.ts). What each step shows, who may open
+ * what, what a press does, and how many posts it costs are held to the transcript below; byte
+ * counts, which follow the compiler's encodings, are left out.
  */
 
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { afterAll, describe, expect, it } from 'vitest';
-import { ista } from '../src/cli/cli.test-kit.ts';
-import { builtProgram } from '../src/live/built-program.test-kit.ts';
-import { createRuntime } from '../src/runtime/host/index.ts';
-import { memoryStore } from '../src/runtime/store.ts';
-import { stdNatives } from '../src/stdlib/natives.ts';
-import { longTestTimeout } from './timeouts.ts';
+import { describe, expect, it } from 'vitest';
+import { longTestTimeout } from '../../../test/timeouts.ts';
+import { jsonText } from '../appkit/renderer/json.ts';
+import { leaveBuild } from './leave-build.test-kit.ts';
+import { scenario, scenarioWorld } from './scenario.ts';
 
-const example = new URL('../examples/hosted-app/', import.meta.url);
-const leave = fileURLToPath(new URL('leave/', example));
-const folder = mkdtempSync(join(tmpdir(), 'hosted-app-'));
-
-/** The scenario module's one export, as the test calls it. */
-interface ScenarioModule {
-  readonly scenario: (host: {
-    readonly createRuntime: typeof createRuntime;
-    readonly memoryStore: typeof memoryStore;
-    readonly stdNatives: typeof stdNatives;
-    readonly live: unknown;
-    readonly whole: unknown;
-    readonly wiring: unknown;
-    readonly log: (...parts: readonly unknown[]) => void;
-  }) => Promise<void>;
-}
-
-/** The interface body `ista build` wrote to `file`. */
-const bodyOf = (file: string) =>
-  (JSON.parse(readFileSync(file, 'utf8')) as { readonly body: Record<string, unknown> }).body;
-
-/** The leave app built into the test's folder, as `name`, with `args` after the entry. */
-async function build(name: string, ...args: readonly string[]) {
-  const run = await ista(
-    leave,
-    'build',
-    'app.ista',
-    '--out',
-    join(folder, `${name}.mjs`),
-    '--interface',
-    join(folder, `${name}.json`),
-    ...args,
-  );
-  if (run.code !== 0) {
-    throw new Error(`ista build failed: ${run.err}`);
-  }
-  return bodyOf(join(folder, `${name}.json`));
-}
-
-const big = (_key: string, value: unknown) => (typeof value === 'bigint' ? Number(value) : value);
 /** The byte counts a line shows, which follow the compiler's encodings, not the app. */
 const figures = [
   /, up \d+ B, down \d+ B/gu,
@@ -69,32 +21,12 @@ const figures = [
 
 /** Each line the scenario logs, its byte counts left out. */
 async function transcript(): Promise<readonly string[]> {
-  const whole = await build('whole');
-  const wiring = (await build('wiring', '--const', 'app', '--const', 'doors')).constants;
-  const live = await builtProgram(readFileSync(join(folder, 'whole.mjs'), 'utf8'));
-  const { scenario } = (await import(new URL('scenario.mjs', example).href)) as ScenarioModule;
   const lines: string[] = [];
-  await scenario({
-    createRuntime,
-    memoryStore,
-    stdNatives,
-    live,
-    whole,
-    wiring,
-    log: (...parts) => {
-      lines.push(
-        parts
-          .map((part) => (typeof part === 'string' ? part : JSON.stringify(part, big)))
-          .join(' '),
-      );
-    },
+  await scenario(scenarioWorld(await leaveBuild()), (...parts) => {
+    lines.push(parts.map((part) => (typeof part === 'string' ? part : jsonText(part))).join(' '));
   });
   return lines.map((line) => figures.reduce((text, figure) => text.replace(figure, ''), line));
 }
-
-afterAll(() => {
-  rmSync(folder, { recursive: true, force: true });
-});
 
 describe('a host running the hosted app', () => {
   it('runs the leave scenario as its transcript says', { timeout: longTestTimeout }, async () => {

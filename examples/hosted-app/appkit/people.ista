@@ -8,3 +8,6 @@ struct Person { id: PersonId, name: String }
 
 # The person an entry runs for, as the host's session says.
 struct Viewer { person: Person, lang: String }
+
+# A person as the host's rules read them: their id and the app's roles the installation binds them to.
+struct PersonRoles<R> { id: PersonId, roles: Array<R> }
