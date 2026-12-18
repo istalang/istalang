@@ -47,7 +47,16 @@ import {
 import { type ConstantForm, formSemantics } from '../../surface/declared/constant-form.ts';
 import { literalForm, literalTypeForm, unitForm } from '../../surface/declared/literal-forms.ts';
 import { fieldlessForm, structForm, variantCall } from './constructors.ts';
-import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
+import {
+  computed,
+  convertedFunction,
+  fittedBy,
+  itemsOf,
+  type Outcome,
+  pairOf,
+  refused,
+  unknown,
+} from './forms.ts';
 import type { ComputationScope } from './scope.ts';
 
 /** What compile time computes (§5.1), as a message lists it: what `Computation`'s walk takes. */
@@ -188,17 +197,20 @@ class Computation {
     }
     const to = this.scope.body.typeOf(node);
     const witness = closed.kind === 'function' ? closed : this.#soleWitness(closed);
-    return witness === undefined || to?.kind !== 'function'
-      ? refused(node)
-      : computed({
-          kind: 'function',
-          code: {
-            kind: 'converted',
-            from: closureTypeOf(this.scope.checker, instanceOf(witness), witness.binding),
+    const converted =
+      witness === undefined || to?.kind !== 'function'
+        ? undefined
+        : convertedFunction(
+            {
+              form: { kind: 'function', code: { kind: 'named', call: witness } },
+              from: closureTypeOf(this.scope.checker, {
+                instance: instanceOf(witness),
+                binding: witness.binding,
+              }),
+            },
             to,
-            value: { kind: 'function', code: { kind: 'named', call: witness } },
-          },
-        });
+          );
+    return converted === undefined ? refused(node) : computed(converted);
   }
 
   /**

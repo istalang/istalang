@@ -4,9 +4,9 @@
  * them the runtime's values. Handles compare by identity (§7.2), an extern value by its payload's
  * JSON, a closure by the body its entry runs (§6.4, `bodyOf`), so two instances of one function, or
  * of a lambda in it, with equal captures are equal; a closure of a `wrapping` entry as the function
- * value it converts (§6.4), so a conversion of `f` equals `f` converted any other way. Everything that compares values or builds maps
- * at run time, the run and the std natives alike, uses the semantics of its program's function
- * table.
+ * value it converts (§6.4, `seenAs`), so a conversion of `f` equals `f` converted any other way.
+ * Everything that compares values or builds maps at run time, the run and the std natives alike,
+ * uses the semantics of its program's function table.
  *
  * A head never compares a value's type: two values compared are of one static type, so their
  * declarations agree, and only their instantiation may differ, as a value converted part by part
@@ -40,10 +40,9 @@ const semantics = new WeakMap<readonly EqualityEntry[], RuntimeValues>();
 export function valueSemanticsOf(functions: readonly EqualityEntry[]): RuntimeValues {
   return memo(semantics, functions, () => {
     const body = (index: number) => bodyOf(functions, index);
-    const seen = (value: Value) => seenThrough(value, functions);
     return new ValueSemantics<Value>({
-      shapeOf: (given) => {
-        const value = seen(given);
+      seenAs: (value) => seenThrough(value, functions),
+      shapeOf: (value) => {
         if (!isComposite(value)) {
           return { kind: 'primitive', value };
         }
@@ -51,14 +50,9 @@ export function valueSemanticsOf(functions: readonly EqualityEntry[]): RuntimeVa
           ? { kind: 'map', map: value }
           : { kind: 'composite', parts: childValues(value) };
       },
-      sameHead: (given, other) => {
-        const [first, second] = [seen(given), seen(other)];
-        return isComposite(first) && isComposite(second) && sameHead(first, second, body);
-      },
-      headKey: (given) => {
-        const value = seen(given);
-        return isComposite(value) ? headKey(value, body) : '';
-      },
+      sameHead: (first, second) =>
+        isComposite(first) && isComposite(second) && sameHead(first, second, body),
+      headKey: (value) => (isComposite(value) ? headKey(value, body) : ''),
       newMap: mapValue,
     });
   });
