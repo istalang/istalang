@@ -23,7 +23,6 @@ import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { fieldChildrenOf, parentOf } from '../../../../syntax/tree/traversal.ts';
 import { type ConditionPartNode, partsOf } from '../../../../syntax/types/conditions.ts';
 import type { InferType, TypeNode } from '../../../../syntax/types/index.ts';
-import { unparenthesizedType } from '../../../../syntax/types/readings.ts';
 import type { TypeCase } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -43,6 +42,7 @@ import { type NestedCondition, parameterType, type Type } from '../../../types/t
 import { errorType } from '../../../types/type/primitives.ts';
 import { inferVariableOf } from '../../../types/written/matches/written-matches.ts';
 import { nestedConditionAt } from '../../../types/written/names/nested-conditions.ts';
+import { operandsJoinedIn, unionJoins } from '../../../types/written/names/operand-kinds.ts';
 import { type WrittenIn, writtenInOf } from '../../../types/written/names/written-in.ts';
 import { impliedCondition } from './implied.ts';
 import { nestedConditionsIn } from './nested-ownership.ts';
@@ -242,8 +242,9 @@ function memberUnionWritten(
   if (namesOneType(union, checker)) {
     // A member-bounded associated type keys a mapped struct (§5.2); a union naming a member
     // parameter, one key already, keys none, whatever else it names (§8.1, D34).
-    if (entry?.kind !== 'MappedField' || namesMemberParameter(union, checker)) {
-      const at = oneTypeNamedIn(checker, module, operand);
+    const reported = entry?.kind === 'MappedField' ? namesMemberParameter : namesOneType;
+    if (reported(union, checker)) {
+      const at = memberNaming(checker, module, operand, reported);
       checker.report(module, checkerDiagnostics.memberOfMemberParameter(at.span, binder.name.text));
     }
     return errorType;
@@ -258,18 +259,19 @@ function memberUnionWritten(
 }
 
 /**
- * The member of the union `operand` writes that names one type already (`namesOneType`), where
- * 5135 points: `K` of `K | "c"`; `operand` itself where it names one alone.
+ * The member of the union `operand` writes whose type `names`, where 5135 points: `K` of `K | "c"`;
+ * `operand` itself where no one member does.
  */
-function oneTypeNamedIn(checker: CheckerContext, module: ModuleId, operand: TypeNode): TypeNode {
-  const inner = unparenthesizedType(operand);
-  if (inner.kind !== 'UnionType') {
-    return operand;
-  }
-  const naming = inner.members.find((member) =>
-    namesOneType(checker.resolveType(module, member), checker),
+function memberNaming(
+  checker: CheckerContext,
+  module: ModuleId,
+  operand: TypeNode,
+  names: (type: Type, reader: CheckerContext) => boolean,
+): TypeNode {
+  const naming = operandsJoinedIn(operand, unionJoins).find((member) =>
+    names(checker.resolveType(module, member), checker),
   );
-  return naming === undefined ? operand : oneTypeNamedIn(checker, module, naming);
+  return naming ?? operand;
 }
 
 /** Whether `operand`, or a type it is built of, writes a condition at a nested position. */
