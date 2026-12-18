@@ -14,6 +14,8 @@ import { entriesNamed, sharedEntries } from './folding.test-kit.ts';
 const optionals = lines(
   'type Two = "a" | "b"',
   'type Three = "x" | "y" | "z"',
+  'fn twoOf() -> Two: "b"',
+  'fn threeOf() -> Three: "z"',
   'fn present<T>(value: T?) -> Bool: if value is None: false else: true',
   'fn widened<T>(value: T, keep: Bool) -> T?: if keep: value else: none',
   'fn spelled<C: { [_]: Int }>(cases: C, key: (keyof(C))?) -> String:',
@@ -23,8 +25,8 @@ const optionals = lines(
 
 /** Each generic called at a 2-member and a 3-member union, and `present`, `widened` at `Int`. */
 const calls = [
-  'const two: Two = "b"',
-  'const three: Three = "z"',
+  'const two = twoOf()',
+  'const three = threeOf()',
   '[',
   '  `${present(widened(two, true))} ${present(widened(three, false))} ${present(widened(1, true))}`,',
   '  `${spelled(struct{a: 1, b: 2}, "b")} ${spelled(struct{x: 1, y: 2, z: 3}, "z")} ${spelled(struct{x: 1, y: 2, z: 3}, none)}`,',

@@ -35,6 +35,7 @@
  */
 
 import { isWithin } from '../../conditions/implication.ts';
+import { tupledFor } from '../../fitting/fit/conversions/one-element-tuples.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { errorIn, mentionsAnyOf } from '../../parts/type-parts.ts';
@@ -334,9 +335,27 @@ function lowerJoin(
   const found = view.join(parameter, lower, upper);
   const joined =
     found === undefined ? undefined : (settling.widenJoin?.(parameter, found) ?? found);
-  return joined !== undefined && upper.every((bound) => takes(bound, joined, view))
-    ? joined
-    : undefined;
+  if (joined === undefined || !upper.every((bound) => takes(bound, joined, view))) {
+    return undefined;
+  }
+  return (isPlaceholderKey(parameter) && tupledInto(joined, upper, view)) || joined;
+}
+
+/**
+ * An expression's value built through its guide (§4.5): the value tupled where an upper bound is a
+ * one-element tuple it goes into only so (`tupledFor`), so a tuple literal holding it is built as
+ * one: `(1, 2)` is a `((1,), 2)` where a `((Int,), Int)` is. Its own fit records the conversion
+ * (constructs/agreement/placeholders.ts `freshPartOf`).
+ */
+function tupledInto(joined: Type, upper: readonly Bound[], view: SettlingView): Type | undefined {
+  const fits = (value: Type, expected: Type) => view.fits({ type: value }, expected);
+  for (const { type } of upper) {
+    const tupled = tupledFor(joined, type, fits);
+    if (tupled !== undefined) {
+      return tupled;
+    }
+  }
+  return undefined;
 }
 
 /** Rule 4: an upper bound every other bound agrees with. */

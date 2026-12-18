@@ -1,0 +1,35 @@
+# A literal a one-element tuple conversion takes keeps its literal type, decided once what it goes
+# into is known (spec §4.3, §4.5): `(1,)` for an `x: T - 0` beside a `T` the other argument
+# decides; an element `1` of a tuple built where an `(Int,)` is, built as `(1,)`, so `(1, 2)` goes
+# into `((Int,), Int) - ((0,), 0)`, as a receiver too; and a one-element tuple's element untupled
+# into a union whole, its branches each taking their member.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn only<T>(x: T - 0, y: T) -> T: x
+
+fn pair(d: ((Int,), Int) - ((0,), 0)) -> Int: d.0.0 * 10 + d.1
+
+fn plainPair(d: ((Int,), Int)) -> Int: d.0.0 * 10 + d.1
+
+fn either(d: (Int | String) - (0 | "")) -> String:
+  match d:
+    case Int as i: `i${i}`
+    case String as s: `s${s}`
+
+fn m(self: ((Int,), Int) - ((0,), 0)) -> Int: self.0.0 * 10 + self.1
+
+fn untupledBesideItsType() -> Int:
+  const x: Int = only((1,), 2)
+  x
+
+fn elementsTupled() -> String: `${pair((1, 2))}:${plainPair((3, 4))}:${(5, 0).m()}`
+
+fn untupledIntoUnion(k: Bool) -> String: either((if k: 1 else: "a",))
+
+@Suite{"literals through tuple conversions"}
+fn suite() -> Array<Test>: [
+  test("a one-element tuple of a literal untupled where the other argument decides", fn(): assertEq(untupledBesideItsType(), 1))
+  test("an element going where a one-element tuple is built as one", fn(): assertEq(elementsTupled(), "12:34:50"))
+  test("an element untupled into a union whole", fn(): assertEq(`${untupledIntoUnion(true)}:${untupledIntoUnion(false)}`, "i1:sa"))
+]

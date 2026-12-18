@@ -16,12 +16,21 @@
  *   mentions one agrees as it would, unlinked; so do producers of different types, a literal of
  *   items, which builds what it goes into (§3.3), and producers whose arguments are all known,
  *   which the instance couldn't link.
+ * - Producers nested in a producer are producers too (§4.3, D17). A branching producer's tails
+ *   produce its value, so they are noted in its place: a body's `?` exit links to `Ok(1)` in its
+ *   tail `if s == "": Ok(1) else: Ok(2)` as to a tail `Ok(1)`. A collection literal's items at one
+ *   place, an array's elements, a map's keys or its values, agree through an instance of their
+ *   own, so `if k: [Result.Ok(1)] else: [e()]` links `Ok`'s `E` to `e()`'s `String` as
+ *   `if k: Result.Ok(1) else: e()` does, nested literals level by level.
  */
 
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
+import { casesOf } from '../../../syntax/expressions/control/match.ts';
+import { type Expression, unparenthesized } from '../../../syntax/expressions/index.ts';
+import { tailExpressionOf } from '../../../syntax/statements/readings.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { InScope } from '../../contexts/body/scopes.ts';
+import { isValueExpression } from '../../surface/body/checked-fit.ts';
 import { optionalOf } from '../../types/algebra/index.ts';
 import { heldBesideNone } from '../../types/fitting/unwrapped.ts';
 import { settlingOf } from '../../types/inference/complete.ts';
@@ -35,7 +44,7 @@ import {
   ownInstanceOf,
   type Type,
 } from '../../types/type/index.ts';
-import { agreedType, type Produced } from './agreement.ts';
+import { agreedType, type Produced, producedBy } from './agreement.ts';
 
 /** The instance the producers fit, and the inference holding it. */
 interface Instance {
@@ -52,6 +61,8 @@ export class SharedInstance {
   readonly #noted: Produced[] = [];
   /** Placeholders still to be judged, which the instance bounds too once made. */
   readonly #awaiting: Type[] = [];
+  /** The items of the collection literals noted, one instance per place: elements, keys, values. */
+  readonly #items: SharedInstance[] = [];
   #instance: Instance | undefined;
 
   constructor(context: BodyContext, node: Expression) {
@@ -62,6 +73,13 @@ export class SharedInstance {
 
   /** Notes `each`, linked at once where the instance is made; else `link` links it. */
   note(each: Produced): void {
+    const tails = this.#tailsOf(each);
+    if (tails !== undefined) {
+      for (const tail of tails) {
+        this.note(tail);
+      }
+      return;
+    }
     const { scopes } = this.#context;
     const judged = (found: Type) => {
       this.note({ ...each, type: found });
@@ -74,12 +92,40 @@ export class SharedInstance {
       this.#noted.push(each);
       this.#instance?.inference.matchArgument(this.#instance.type, each);
     }
+    this.#noteItems(each);
   }
 
   /** Makes the instance of the producers' generic type, once they share one and a producer leaves it open. */
   link(): void {
     if (this.#instance === undefined) {
       this.#inScope(() => this.#makeInstance());
+    }
+    for (const items of this.#items) {
+      items.link();
+    }
+  }
+
+  /**
+   * What the tails of `each`, an `if` with an `else` or a `match`, produced; undefined for any other
+   * producer, and for one whose tail is no expression checked yet.
+   */
+  #tailsOf(each: Produced): readonly Produced[] | undefined {
+    const context = this.#context;
+    const tails = isValueExpression(each.site) ? branchTails(each.site) : [];
+    const produced = tails.flatMap((tail) => (tail && checkedProducer(context, tail)) ?? []);
+    return produced.length > 0 && produced.length === tails.length ? produced : undefined;
+  }
+
+  /** Notes the items of `each`, a collection literal, as producers agreeing at their place. */
+  #noteItems(each: Produced): void {
+    const context = this.#context;
+    const places = isValueExpression(each.site) ? itemPlaces(each.site) : [];
+    for (const [index, nodes] of places.entries()) {
+      const items = this.#items[index] ?? new SharedInstance(context, this.#node);
+      this.#items[index] = items;
+      for (const item of nodes.flatMap((node) => checkedProducer(context, node) ?? [])) {
+        items.note(item);
+      }
     }
   }
 
@@ -148,6 +194,48 @@ export class SharedInstance {
       return type === undefined || openKeysIn(type).length > 0 ? [] : [{ ...each, type }];
     });
     return agreedType(given, checker).decided;
+  }
+}
+
+/** What `node` produced, as checked; undefined for a node not checked yet. */
+function checkedProducer(context: BodyContext, node: Expression): Produced | undefined {
+  const type = context.checkedTypeOf(node);
+  return type === undefined ? undefined : producedBy(context, node, type);
+}
+
+/**
+ * The items of a collection literal by the place they take: an array literal's elements, a map
+ * literal's keys and its values; none for any other node. Spreads give no item of their own.
+ */
+function itemPlaces(node: Expression): readonly (readonly Expression[])[] {
+  const literal = unparenthesized(node);
+  switch (literal.kind) {
+    case 'ArrayLiteral':
+      return [literal.elements.filter((element) => element.kind !== 'Spread')];
+    case 'MapLiteral': {
+      const entries = literal.entries.filter((entry) => entry.kind === 'MapEntry');
+      return [entries.map(({ key }) => key), entries.map(({ value }) => value)];
+    }
+    default:
+      return [];
+  }
+}
+
+/**
+ * The tail expression of each branch of an `if` with an `else` or of a `match`, undefined for a
+ * branch with none; none for any other node, whose value no branch gives.
+ */
+function branchTails(node: Expression): readonly (Expression | undefined)[] {
+  const branching = unparenthesized(node);
+  switch (branching.kind) {
+    case 'If':
+      return branching.elseClause === undefined
+        ? []
+        : [...branching.branches, branching.elseClause].map(({ body }) => tailExpressionOf(body));
+    case 'Match':
+      return casesOf(branching).map(({ body }) => tailExpressionOf(body));
+    default:
+      return [];
   }
 }
 

@@ -1,7 +1,9 @@
-# Branches and a body's results of one generic type agree on its type arguments together: an
-# argument only its default would settle takes what the others give, so a branch of
-# `Result<Never, String>` beside `Result.Ok(1)` makes a `Result<Int, String>`, in an `if` and as a
-# body returning both (spec §4.3). This module checks clean.
+# Branches, a body's results and a collection literal's items, in branches too, of one generic type
+# agree on its type arguments together: an argument only its default would settle takes what the
+# others give, so a branch of `Result<Never, String>` beside `Result.Ok(1)` makes a
+# `Result<Int, String>`, in an `if`, as a body returning both, as a body whose `?` exit gives a
+# `String` beside a tail of branches, and as items of literals in branches (spec §4.3). This module
+# checks clean.
 
 fn e() -> Result<Never, String>: Err("no")
 
@@ -14,3 +16,22 @@ fn returns(c: Bool):
   e()
 
 fn returned(c: Bool) -> Result<Int, String>: returns(c)
+
+fn parse(s: String) -> Result<Int, String>: Ok(s.length())
+
+fn exitBesideBranches(s: String):
+  _ = parse(s)?
+  if s == "": Ok(1) else: Ok(2)
+
+fn exited(s: String) -> Result<Int, String>: exitBesideBranches(s)
+
+fn items(c: Bool) -> Array<Result<Int, String>>:
+  const rs = if c: [Result.Ok(1)] else: [e()]
+  rs
+
+fn returnsItems(s: String):
+  if s == "":
+    return [e()]
+  [Result.Ok(1)]
+
+fn returnedItems(s: String) -> Array<Result<Int, String>>: returnsItems(s)

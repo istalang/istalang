@@ -68,8 +68,7 @@ fn f12(d: ((Int, Int) - (0, 0)) | ((String, String) - ("", ""))) -> Int: 0
 fn severalTakenOut() -> Int: f12(("", ""))
 #~^ 5001 `("", "")`
 
-fn unionOfLiterals() -> Int:
-  const k: 1 | 2 = 1
+fn unionOfLiterals(k: 1 | 2) -> Int:
   const c: Int - 0 = (k,)
   #~^ 5001 `(k,)`
   0

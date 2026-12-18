@@ -106,7 +106,7 @@ export function checkLiteralFields(
   inference.expect(shape.typeOf(parameters.map(parameterType)), expected);
   const comprehended = checkComprehended(context, node, {
     fields: shape.fields,
-    name: literalName(node),
+    name: literalName(node, shape),
     inference,
     isGiven: (index) => items.given.has(index),
   });

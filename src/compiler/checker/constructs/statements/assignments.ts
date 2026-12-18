@@ -50,6 +50,7 @@ import type { AssignedPart } from '../../surface/body/checked-fit.ts';
 import { variantOfName } from '../../surface/fields/named-variants.ts';
 import type { FieldStep } from '../../surface/patterns/checked-steps.ts';
 import { membersHolding } from '../../types/algebra/index.ts';
+import { isBelow } from '../../types/algebra/questions.ts';
 import { isExact } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { widened } from '../../types/parts/widening.ts';
@@ -104,8 +105,10 @@ export function variantsHeldBy(context: BodyContext, from: Expression): Variants
 }
 
 /**
- * Notes what assigning `value` to `target`, of type `place`, teaches: its type widened, as a `let`
- * holds a value, of the members of `place` it may land in, and the variant of an enum it holds.
+ * Notes what assigning `value` to `target`, of type `place`, teaches: of the members of `place` it
+ * may land in, its type widened as a `let` holds a value where `place` holds that widening, else
+ * its type as read (D16: `let x: "a" | "b" = "a"` reads as `"a"`, `let y: Int? = one` as an `Int`
+ * for `one: 1`), and the variant of an enum it holds.
  */
 export function teachAssigned(
   context: BodyContext,
@@ -114,8 +117,9 @@ export function teachAssigned(
   place: Type,
 ): void {
   const { typeRules } = context.checker;
-  const type = membersHolding(place, widened(value.type, 'kept', typeRules), typeRules);
-  teach(context, target, { ...value, type }, place);
+  const wide = widened(value.type, 'kept', typeRules);
+  const held = isBelow(wide, place, typeRules).kind === 'yes' ? wide : value.type;
+  teach(context, target, { ...value, type: membersHolding(place, held, typeRules) }, place);
 }
 
 /**
