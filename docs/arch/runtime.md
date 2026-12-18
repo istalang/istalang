@@ -235,7 +235,7 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
   await that would commit it, named by the call that parked last.
 - Extern constants are read once per instance and kept as its context constants (spec §17.2).
 
-## Function slots (`run/instances/slots.ts`, `run/instances/remote-calls.ts`)
+## Function slots (`run/instances/slots.ts`, `run/instances/held-calls/`)
 
 In a Definition built to run tests (spec §18), the run's one mocking primitive: a function value
 bound to a function-table entry's slot runs in place of the entry's calls. The testing library
@@ -256,13 +256,13 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   caller's resource, which the caller alone disposes; other values pass as they are within one
   instance, and only sendable ones cross between two, copied.
 - An async replacement's future is answered as a call into the holder is (`Invocation`), so the
-  holder's run read back from a snapshot answers it alike; one of the caller's follows it, which a
-  run of the caller read back in its stead takes over (`HeldCalls.succeededBy`). Across instances
-  the holder serves a take it gave only while the caller's code waits on its follower so that it
-  may take (`_taken`, read by the caller's run once it has run what it had ready and told the
-  holder as a turn whenever it changes, an effect leaving at the caller's commit,
-  `World.whenCommitted`); it lets go of its future once it settles or once the caller lets go of
-  its own, so a mocked receive losing a `select` takes nothing.
+  holder's run read back from a snapshot answers it alike (`Invocation.readBack`); one of the
+  caller's follows it, which a run of the caller read back in its stead takes over
+  (`HeldCalls.succeededBy`). Across instances the holder serves a take it gave only while the
+  caller's code waits on its follower so that it may take (`_taken`, read by the caller's run once
+  it has run what it had ready, and sent, whenever it changes, as an input of the holder's segment
+  leaving at the caller's commit, `World.whenCommitted`); it lets go of its future once it settles
+  or once the caller lets go of its own, so a mocked receive losing a `select` takes nothing.
 
 ## Snapshots (`host/instances/snapshot/`)
 

@@ -40,9 +40,9 @@ export interface World {
   /** The run of the instance `name` while it is resident here; undefined where it isn't. */
   readonly runOf: (name: string) => Run | undefined;
   /**
-   * Applies `call` to the run of the instance `holder`, resident here, at once: a call of a function
-   * it holds made from another instance (remote-calls.ts), an input of its segment, which a
-   * segment run again applies again.
+   * Applies `call` to the run of the instance `holder` at once, while it is resident here: a call of
+   * a function it holds made from another instance, or what such a call's caller tells it
+   * (held-calls/across.ts), an input of its segment, which a segment run again applies again.
    */
   readonly callIn: (holder: string, call: (run: Run) => void) => void;
   /**

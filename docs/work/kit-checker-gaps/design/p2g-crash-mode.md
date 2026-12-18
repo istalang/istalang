@@ -13,10 +13,12 @@ the lead, 2026-12-18), so `crashEveryAwait` changes an outcome only where a test
 Each item is root-cause first; the phase states for each which state was lost and which side of
 the contract now carries it.
 - **R1 · B301.** `settleTogether` meets an entry whose `listeners` is undefined
-  (`executions/settling.ts`). `restore.ts` builds every future through `new Future`, which has
-  `listeners`, so the triage's "restored future has no list" is unconfirmed: the entry is likely not
-  a `Future` (a value resolved through a stale id, or a mock's replacement future made outside the
-  run). Fix at the producer, not by a guard in `settleTogether`.
+  (`executions/settling.ts`): a `Cell`. A run's asks of the world (an end watch) outlived the run:
+  one made by a discarded segment was handed on by id to the run read back in its stead, and on to
+  later ones, where the segment run again had given that id to another object. Carried now by the
+  arrivals: a replaced run hands on only turns on objects its successor read back, and a run read
+  back in the same world takes over its predecessor's asks instead of asking again; one read back
+  fresh asks again (`EndWatches.askAgain`).
 - **R2 · B805.** A mock replacement's answers to calls from other instances are not among the
   holder's arrivals, so a re-run of the test's segment finds none. Target: a call from another
   instance is an input of the holder's segment (`World.callIn`), and a future it answers with is

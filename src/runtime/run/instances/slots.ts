@@ -8,7 +8,7 @@
  *   before, whatever order they are unbound in.
  * - **Who answers.** A call asks its instance's bindings, then those of the instances it was spawned
  *   from, nearest first; the holder runs the bound function, and its answer crosses back
- *   (remote-calls.ts).
+ *   (held-calls/).
  * - **Where it hands over:** a code entry asks at its `rebound` instruction, past its prologue, so
  *   a bound function takes every parameter; a native is asked as its extern is called
  *   (../externs.ts).
@@ -23,7 +23,7 @@ import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Run } from '../run.ts';
-import { calledIn, type HeldFunction } from './remote-calls.ts';
+import { calledIn, type HeldFunction } from './held-calls/index.ts';
 
 /** A function value a function-table entry's calls run instead, while it is bound. */
 export interface Binding {

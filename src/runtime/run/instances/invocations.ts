@@ -17,6 +17,7 @@ import type { InstanceReference } from '../../../definition/tables/instance-refe
 import type { Value } from '../../../definition/values/values.ts';
 import type { Lifetimes } from '../holders/lifetimes/index.ts';
 import type { Future } from '../objects/future.ts';
+import type { Run } from '../run.ts';
 import type { Instance, InvocationEnd } from './instances.ts';
 
 /**
@@ -31,9 +32,14 @@ export interface Invocation {
   /**
    * Whether its caller's own code waits on its call's future now, which a take it gave decides by
    * (§15.4); always, without: a call from another instance's code following an answer
-   * (remote-calls.ts) waits only once that code waits on its follower.
+   * (held-calls/across.ts) waits only once that code waits on its follower.
    */
   readonly waited?: () => boolean;
+  /**
+   * Tells it the run read back from a snapshot that runs its call now, and the call's future there,
+   * as the run attaches it: a held call's answer follows on in that run (held-calls/).
+   */
+  readonly readBack?: (run: Run, future: Future) => void;
   /** A host's call (§17.3), which outlives the runtime making it: what a snapshot keeps of it. */
   readonly host?: HostCallInto;
 }

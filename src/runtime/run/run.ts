@@ -48,7 +48,7 @@ import { Resources } from './holders/resources.ts';
 import { WeakReferences } from './holders/weak-references.ts';
 import { type Arrival, Arrivals } from './instances/arrivals.ts';
 import { EndWatches, type PendingWatch } from './instances/end-watches.ts';
-import { HeldCalls } from './instances/held-calls.ts';
+import { HeldCalls } from './instances/held-calls/followers.ts';
 import type { Instance } from './instances/instances.ts';
 import { type Invocation, Invocations, type RunningInvocation } from './instances/invocations.ts';
 import { type Binding, NOT_REBOUND, Slots } from './instances/slots.ts';
@@ -94,7 +94,7 @@ export class Run {
   readonly weakReferences = new WeakReferences();
   readonly resources = new Resources();
   readonly invocations: Invocations;
-  /** The calls of functions other instances hold that its futures follow (remote-calls.ts). */
+  /** The calls of functions other instances hold that its futures follow (held-calls/). */
   readonly heldCalls = new HeldCalls();
   readonly endWatches: EndWatches;
   readonly executions: Executions;
@@ -432,6 +432,7 @@ export class Run {
     this.timers.restore(state.timers);
     this.endWatches.restore(state.watches);
     for (const { future, invocation } of state.invocations) {
+      invocation.readBack?.(this, future);
       this.invocations.attach(future, invocation);
     }
     this.queue.restore(state.ready);

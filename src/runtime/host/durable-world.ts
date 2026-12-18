@@ -187,9 +187,7 @@ export class DurableWorld implements World {
   };
 
   readonly callIn = (holder: string, call: (run: Run) => void): void => {
-    const resident =
-      this.residents.get(holder) ?? unreachable(`No resident ${holder} holds a call.`);
-    resident.feed(call, this.binding.clock.now());
+    this.residents.get(holder)?.feed(call, this.binding.clock.now());
   };
 
   readonly watchEnd = (watcher: Run, name: string, future: Future): void => {
