@@ -131,7 +131,7 @@ Acceptance:
 ## Snapshot sync (P5)
 
 Added at the human's request: the bridge re-implemented by hand, in TS events, what the runtime
-already does by persisting an instance. Builds design §4. One phase, in the task's worktree, its
+already does by persisting an instance. Builds `sync-design.md`. One phase, in the task's worktree, its
 first commit structural (the contract package carved out of appkit), the rest behavioural: the
 contract is the new protocol, so it can't be split off without behaviour change. Reviewer yes; QA
 yes; the lead reruns the browser story after, then a merge review.
@@ -148,7 +148,7 @@ proved first (restore, door, snapshot diff measured), before HTTP and the platfo
 
 ## P5 · App contract and snapshot-sync bridge
 
-The app contract (design §4) becomes its own ista package that appkit and leave import; appkit's
+The app contract (`sync-design.md`) becomes its own ista package that appkit and leave import; appkit's
 views become passive (door returns the drawing; serve loop, `Event`, `_report`, `_began`, the ista
 drawing diff and `Hidden` go); `bridge/` becomes `sync/`, `mirror/` and `http/`; platform mocks adapt
 to the new seam.
