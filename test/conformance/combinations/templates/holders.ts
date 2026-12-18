@@ -94,7 +94,8 @@ export const contexts: readonly Context[] = [
   },
   {
     name: 'unwrapped',
-    fits: ({ optional }) => optional !== true,
+    // `!` can't tell an optional case's none from its own, nor a `Result` case's Err (§10.4).
+    fits: ({ optional, type }) => optional !== true && !type.startsWith('Result<'),
     declarations: ['fn optionalOf<V>(v: V) -> V?: v'],
     holding: ({ value }) => ({ body: [`optionalOf(${value})!`] }),
   },

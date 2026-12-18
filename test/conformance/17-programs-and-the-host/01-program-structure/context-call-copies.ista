@@ -30,8 +30,10 @@ live async fn main() -> Array<Int>:
   callerXs.push(40)
   callerXs[0] = 90
   const echoed = (await pendingCall)!
+  #~^ 5411 `(await pendingCall)!`
 
   const firstRead = (await rt.call("ctx") readState())!
+  #~^ 5411 `(await rt.call("ctx") readState())!`
   _ = await rt.call("ctx") mutateState()
 
   let sent = [7, 8]
@@ -41,5 +43,6 @@ live async fn main() -> Array<Int>:
   sent.push(70)
   sent[0] = 99
   const savedInCtx = (await rt.call("ctx") currentState())!
+  #~^ 5411 `(await rt.call("ctx") currentState())!`
 
   [...echoed, ...firstRead, ...savedInCtx]
