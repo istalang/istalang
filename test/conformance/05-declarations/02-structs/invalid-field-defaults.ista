@@ -18,7 +18,6 @@ struct Ordered:
   b: Int = 1
 
 struct Looping:
-#~^ 5112 `Looping`
   x = Looping{}.x
   #~^ 5112 `x`
 

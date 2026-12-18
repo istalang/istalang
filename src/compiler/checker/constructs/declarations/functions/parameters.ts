@@ -131,11 +131,18 @@ export class Parameters {
   constructor(unit: ParameterUnit) {
     this.#unit = unit;
     const { checker } = unit;
-    const reportMember = (member: FunctionDeclaration) =>
-      checker.report(
-        checker.moduleOf(member),
-        checkerDiagnostics.defaultCycle(member.name.span, member.name.text),
-      );
+    // A cycle running through a parameter its default types is that parameter's, which
+    // `#defaulted` reports naming it, before or after this member: one cycle, one report.
+    const reportMember = (member: FunctionDeclaration) => {
+      if (
+        !member.parameters.some((each) => each.kind === 'Parameter' && this.#typedOnCycle(each))
+      ) {
+        checker.report(
+          checker.moduleOf(member),
+          checkerDiagnostics.defaultCycle(member.name.span, member.name.text),
+        );
+      }
+    };
     this.#types = checker.entries.table({
       name: 'parameters',
       compute: (declaration) =>
@@ -188,6 +195,11 @@ export class Parameters {
   /** The type `parameter`, writing none, takes from its default (the banner). */
   defaultedTypeOf(declaration: FunctionDeclaration, parameter: Parameter): Type {
     return this.#defaulted.get(parameter, declaration);
+  }
+
+  /** Whether `parameter`'s typing by its default lies on a cycle, still running or done. */
+  #typedOnCycle(parameter: Parameter): boolean {
+    return this.#defaulted.running(parameter) || this.#defaulted.onCycle(parameter);
   }
 
   /** Whether `parameter`'s default is being checked now to type it. */
