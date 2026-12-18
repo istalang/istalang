@@ -1,7 +1,7 @@
 # What a function value may give back that no caller binds, a weakly watched value (`deref`) and
-# a global, any global, survives a join, a struct's field and a parameter, so a callee writing
-# what calling such a value gives into what it is given closes the cycle a closure passed straight
-# would (§16). An `any` value gives back what the witnesses its conversion put in may. A value
+# a global, any global, survives a join, a struct's field, a collection's item, a call giving it
+# and a parameter, so a callee writing what calling such a value gives into what it is given closes
+# the cycle a closure passed straight would (§16). An `any` value gives back what the witnesses its conversion put in may. A value
 # whose code gives back neither closes none.
 
 shared struct Node { n: Int = 0, next: Node? = none }
@@ -33,6 +33,20 @@ ista fn producerInAField():
   const weak = WeakRef(target)
   installFrom(target, Maker{make: fn(): weak.deref()})
   #~^ 5721 `installFrom(target, Maker{make: fn(): weak.deref()})`
+
+ista fn producerInAnArray():
+  const target = new Node{}
+  const weak = WeakRef(target)
+  const makers = [fn(): weak.deref()]
+  install(target, makers[0])
+  #~^ 5721 `install(target, makers[0])`
+
+fn producerOf(weak: WeakRef<Node>) -> fn() -> Node?: fn(): weak.deref()
+
+ista fn producerACallGives():
+  const target = new Node{}
+  install(target, producerOf(WeakRef(target)))
+  #~^ 5721 `install(target, producerOf(WeakRef(target)))`
 
 ista fn neitherGivesBack(flag: Bool):
   const target = new Node{}

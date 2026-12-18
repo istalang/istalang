@@ -14,12 +14,11 @@ import { functionsOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
-import { codeFlowsOf, hasBody } from '../flow/function-code.ts';
+import { codeFlowsOf, hasBody, nestedFlowsOf } from '../flow/function-code.ts';
 import type { Lifetimes } from '../lifetimes/lifetimes.ts';
 import { isUnboundedSize } from '../lifetimes/type-facts/externs.ts';
 import { typeRelations } from '../lifetimes/type-facts/relations.ts';
 import { callLendDiagnostics, type FlowCall, type LendReader } from './call-lends.ts';
-import { nestedFlowsOf } from './closure-writes.ts';
 
 export class Lends {
   readonly #checker: CheckerContext;

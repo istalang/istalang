@@ -11,7 +11,10 @@ last_updated: 2026-12-18
   (`analysis/calls/callbacks/substituted-invocations.ts`), so its body's result relation is read
   there. The fact L1 adds generalizes that reading to a value whose body isn't at hand; the phase
   names the current path before adding the fact, and routes the straight case through the fact
-  too, so there is one way, not two.
+  too, so there is one way, not two. Built otherwise: the straight case keeps running the
+  closure's summary (substituted-invocations.ts), which says what the fact says and more; the
+  fact is read off that same summary's result (`givenBackBy`), so the rule has one reading, used
+  where no body is at hand.
 - **L1 · B202 + B87 (D25).** A function value carries what it may give back: a watched value (what
   a `deref` gives, `analysis/calls/given.ts` `watchedValue`) and a global (any global, not which).
   It is computed at the value's source (a lambda's or declared function's summary result) and
@@ -22,8 +25,10 @@ last_updated: 2026-12-18
   (`witnessesPutIn`), so an `any(Trait)` requirement call gives back what its receiver's fact says
   and survives the same steps (B87's `settleAny`, through its parameter). No program-wide witness
   table: dispatch.ts's locality stands (lead, 2026-12-18). Conservative per §16 and the lifetimes
-  rule: over-approximate, never track which global. Gap, alike for function and `any` values: one
-  read out of a global, or a field of what no one in the body made, gives back nothing extra.
+  rule: over-approximate, never track which global. It also survives a collection's item and a
+  call's result read out of an argument (value-sources.ts's steps). Gap, alike for function and
+  `any` values: one read out of a global's state, written by another body, gives back nothing
+  extra (B911, `invalid-given-back-through-globals.ista`, `#@ known-bug`).
   Built as a derivation, never stored (`analysis/unseen/given-back.ts`): two inputs, `anyGlobal` and
   `givenBack(of)`, the latter bound by the caller to what its argument gives back; applied only at
   the `handles` grain, where cycles are found (the copy demands keep an unseen result as the call's

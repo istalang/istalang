@@ -9,9 +9,8 @@
  *   call that function: both read off one reach per function, closed over the calls its code makes
  *   (call-graph.ts).
  * - **Code calling what it can't see** may run what the program hands such code (call-graph.ts
- *   `handedOn`), and what that reaches: no function only ever called by name. Code reaches only
- *   functions of the modules it sees, at any depth, so only those modules that see a function's
- *   are asked what they hand on: a user's function never asks the std's.
+ *   `handedOn`), and what that reaches: no function only ever called by name. Code names only functions of
+ *   the modules it sees, at any depth, so only those seeing a function's module are asked.
  * - **What can't be placed holds everything.** A nested function or a constant may run inside any
  *   call; a transient declared outside a function's own code (in a lambda, a local function or a
  *   field default) belongs to no function the graph knows. Each of these counts as holding, or being
@@ -22,7 +21,7 @@
  *   no cycle the rule rejects, so it is left out.
  */
 
-import { sameItems } from '../../../../../foundation/structures/equality.ts';
+import { sameItems, sameMembers } from '../../../../../foundation/structures/equality.ts';
 import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import { nodesReachedFrom } from '../../../../../foundation/structures/graphs/reachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -94,10 +93,12 @@ export function transientReach(
       keyOf: (item) => (item.kind === 'unseen' ? 'unseen' : String(identityOf(item.function))),
     },
   );
-  /** Whether a call of `from` may run `to` where it calls what it names. */
+  /** The functions a call of `from` may run where it calls what it names. */
+  const runs = (from: FunctionDeclaration) =>
+    reached(from).flatMap((item) => (item.kind === 'function' ? [item.function] : []));
   const runsNamed = (from: FunctionDeclaration, to: FunctionDeclaration) =>
     reached(from).some((item) => item.kind === 'function' && item.function === to);
-  const runsUnseen = unseenRuns(checker, { handedIn, runsNamed });
+  const runsUnseen = unseenRuns(checker, { handedIn, runs });
   /** Whether a call of `from` may run `to`. */
   const mayRun = (from: FunctionDeclaration, to: FunctionDeclaration) =>
     runsNamed(from, to) || (reached(from).some((item) => item.kind === 'unseen') && runsUnseen(to));
@@ -120,34 +121,38 @@ export function transientReach(
 }
 
 /**
- * Whether code nobody sees may run a function: some module seeing its module, at any depth, hands
- * on (`handedIn`) a function that runs it (`runsNamed`) (the banner).
+ * Whether code nobody sees may run a function: one of what some module seeing its module hands on
+ * (`handedIn`) runs it, at any depth (`runs`), read off one set per module (the banner).
  */
 function unseenRuns(
   checker: CheckerContext,
   {
     handedIn,
-    runsNamed,
+    runs,
   }: {
     readonly handedIn: (module: ModuleId) => readonly FunctionDeclaration[];
-    readonly runsNamed: (from: FunctionDeclaration, to: FunctionDeclaration) => boolean;
+    readonly runs: (from: FunctionDeclaration) => readonly FunctionDeclaration[];
   },
 ): (to: FunctionDeclaration) => boolean {
+  const run = checker.entries.table({
+    name: 'lifetime functions run unseen',
+    compute: (module: ModuleId): ReadonlySet<FunctionDeclaration> =>
+      new Set(handedIn(module).flatMap(runs)),
+    equal: sameMembers,
+  });
+  // Only a module seeing `to`'s, at any depth, may hand on what runs it: asking no other spares
+  // reading every std function's code for a user's (25-46s against 3s on data-rule.test.ts).
   const seen = checker.entries.table({
     name: 'lifetime modules seen',
-    compute: (module: ModuleId) => [
-      ...nodesReachedFrom([module], (each: ModuleId) => modulesSeenFrom(checker, each)),
-    ],
-    equal: sameItems(),
+    compute: (module: ModuleId): ReadonlySet<ModuleId> =>
+      nodesReachedFrom([module], (each: ModuleId) => modulesSeenFrom(checker, each)),
+    equal: sameMembers,
   });
   return (to) => {
     const home = checker.moduleOf(to);
     return checker.inputs
       .modules()
-      .some(
-        (module) =>
-          seen.get(module).includes(home) && handedIn(module).some((each) => runsNamed(each, to)),
-      );
+      .some((module) => seen.get(module).has(home) && run.get(module).has(to));
   };
 }
 

@@ -15,9 +15,9 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { callsMadeWith, functionCallsWithin } from '../../surface/calls/call-walks.ts';
-import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction, Operation } from '../../surface/flow/flow-ir.ts';
-import { codeBodiesOf, codeFlowsOf } from '../flow/function-code.ts';
+import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
 import { hasCode } from './groups.ts';
 import { witnessesConvertedIn, witnessesOf } from './summaries/dispatch.ts';
 
@@ -37,17 +37,20 @@ export function callsMadeBy(checker: CheckerContext, caller: FunctionDeclaration
   const witnesses = calls.map(({ call }) =>
     call.kind === 'requirement' ? witnessesOf(checker, call) : [],
   );
+  const converted = flows.flatMap((flow) => witnessesConvertedIn(checker, flow));
   const callees = new Set(
     [
       ...calls.flatMap(({ call }) => functionCallsWithin(call)),
       ...witnesses.flatMap((each) => each ?? []),
-      ...flows.flatMap((flow) => witnessesConvertedIn(checker, flow)),
+      ...converted,
     ].map((each) => each.function),
   );
   return {
     callees: [...callees].filter(hasCode),
-    unseen: witnesses.includes(undefined) || flows.some(callsValue),
-    handed: handedOn(checker, flows),
+    unseen:
+      witnesses.includes(undefined) ||
+      withNested(flows).some((flow) => operationsOf(flow).some(({ op }) => op === 'callValue')),
+    handed: handedBy(checker, flows, converted),
   };
 }
 
@@ -56,42 +59,36 @@ export function handedOn(
   checker: CheckerContext,
   flows: readonly FlowFunction[],
 ): readonly FunctionDeclaration[] {
-  const handed = flows.flatMap((flow) => [
-    ...witnessesConvertedIn(checker, flow).map((each) => each.function),
-    ...handedIn(checker, flow, false),
-  ]);
-  return [...new Set(handed)].filter(hasCode);
-}
-
-/** What `flow` hands on, a closure's code (`inClosure`) all it calls. */
-function handedIn(
-  checker: CheckerContext,
-  flow: FlowFunction,
-  inClosure: boolean,
-): readonly FunctionDeclaration[] {
-  return flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation) => handedBy(checker, operation, inClosure)),
+  return handedBy(
+    checker,
+    flows,
+    flows.flatMap((flow) => witnessesConvertedIn(checker, flow)),
   );
 }
 
-/** What `operation` hands on: a closure's code, a function named as a value, a call's witnesses. */
+/**
+ * What `flows` hand on, `converted` the witnesses their conversions put into an `any`: each
+ * function named as a value and each witness a call instantiates its callee with, at any depth,
+ * and all a closure's code calls.
+ */
 function handedBy(
   checker: CheckerContext,
-  operation: Operation,
-  inClosure: boolean,
+  flows: readonly FlowFunction[],
+  converted: readonly FunctionCall[],
 ): readonly FunctionDeclaration[] {
-  if (operation.op === 'make' && operation.made.kind === 'closure') {
-    return handedIn(checker, operation.made.function, true);
-  }
-  if (operation.op === 'make' && operation.made.kind === 'function') {
-    return functionsOf(runsOf(checker, operation.made.call));
-  }
-  if (operation.op !== 'call') {
-    return [];
-  }
-  const [own, ...witnesses] = callsMadeWith(operation.call);
-  const called = inClosure && own !== undefined ? runsOf(checker, own) : [];
-  return functionsOf([...witnesses, ...called]);
+  const named = withNested(flows)
+    .flatMap(operationsOf)
+    .flatMap((operation) => {
+      if (operation.op === 'make' && operation.made.kind === 'function') {
+        return runsOf(checker, operation.made.call);
+      }
+      return operation.op === 'call' ? callsMadeWith(operation.call).slice(1) : [];
+    });
+  const closures = flows
+    .flatMap(nestedFlowsOf)
+    .flatMap(operationsOf)
+    .flatMap((operation) => (operation.op === 'call' ? runsOf(checker, operation.call) : []));
+  return [...new Set(functionsOf([...converted, ...named, ...closures]))].filter(hasCode);
 }
 
 /** What calling `call` runs: its function, or a requirement's witnesses where known (dispatch.ts). */
@@ -104,15 +101,11 @@ function functionsOf(calls: readonly ResolvedCall[]): readonly FunctionDeclarati
   return calls.flatMap((each) => (each.kind === 'function' ? [each.function] : []));
 }
 
-/** Whether `flow`, its nested functions' among it, calls a function value. */
-function callsValue({ blocks }: FlowFunction): boolean {
-  return blocks.some(({ operations }) =>
-    operations.some(
-      (operation) =>
-        operation.op === 'callValue' ||
-        (operation.op === 'make' &&
-          operation.made.kind === 'closure' &&
-          callsValue(operation.made.function)),
-    ),
-  );
+/** `flows` and the closures' flows they make, at any depth. */
+function withNested(flows: readonly FlowFunction[]): readonly FlowFunction[] {
+  return flows.flatMap((flow) => [flow, ...nestedFlowsOf(flow)]);
+}
+
+function operationsOf(flow: FlowFunction): readonly Operation[] {
+  return flow.blocks.flatMap(({ operations }) => operations);
 }

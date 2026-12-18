@@ -8,22 +8,24 @@
  *   those, a global's as any global's, and what an input of its own may give back (`givenBack`),
  *   which its caller binds to what the value it passed gives back (../state/bindings.ts).
  * - **Derived from the flow, never stored** (`givenBackOf`): a value gives back what each value it
- *   steps back to over copies, joins, part reads and a struct's parts (../state/flow-writes.ts
- *   `walkedBack`) was made as: a closure as its summary says over what it captured, a function
+ *   steps back to over copies, joins, part reads, a value's parts and a call's result read out of
+ *   an argument (../state/flow-writes.ts `walkedBack`) was made as: a closure as its summary says over what it captured, a function
  *   named as a value as its own, an input what its caller's value may, and a value put into an
  *   `any` what the witnesses that puts in do (../../summaries/dispatch.ts `witnessesPutIn`),
  *   whichever requirement is called. A straight closure's call runs its summary instead, which
  *   says this and more (../calls/callbacks/substituted-invocations.ts): the same reading of it.
  *
  * Over-approximate, as the lifetimes rule is, but only over these steps: a value read out of a
- * global, out of what no one here made, or given by a call gives back nothing beside what it reaches.
+ * global's state, which this body sees no write of, gives back nothing beside what it reaches
+ * (B911).
  */
 
+import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type { Argument, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { type Input, inputKey, rootInput } from '../../input.ts';
-import { copiedTypes } from '../../summaries/dispatch.ts';
 import type { Summary } from '../../summaries/summary.ts';
-import type { At } from '../state/bindings.ts';
+import { type BackSteps, sourcesOf, stepBack } from '../../summaries/value-sources.ts';
+import type { BodyAnalysis } from '../body.ts';
 import { walkedBack, writesOf } from '../state/flow-writes.ts';
 
 /** An input a value may give back that no caller binds (the banner). */
@@ -54,56 +56,75 @@ function givenBackInputs(input: Input): readonly GivenBackInput[] {
 }
 
 /** What a requirement's call through the `any` values among `args` may give back: what each may. */
-export function anyValuesGivenBack(at: At, args: readonly Argument[]): readonly GivenBackInput[] {
+export function anyValuesGivenBack(
+  analysis: BodyAnalysis,
+  args: readonly Argument[],
+): readonly GivenBackInput[] {
   return uniqueInputs(
     args.flatMap((argument) =>
-      argument.kind === 'value' && at.analysis.nodes.typeOf(argument.value)?.kind === 'any'
-        ? givenBackOf(at, argument.value)
+      argument.kind === 'value' && analysis.nodes.typeOf(argument.value)?.kind === 'any'
+        ? givenBackOf(analysis, argument.value)
         : [],
     ),
   );
 }
 
-/** What `value`, a function or `any` value of this body, may give back, in its own inputs. */
-export function givenBackOf(at: At, value: ValueId): readonly GivenBackInput[] {
-  return uniqueInputs(givenBackFrom(at, value, new Set()));
+/**
+ * What `value`, a function or `any` value of `analysis`'s body, may give back, in its own inputs:
+ * read off the flow alone, never the state at a point.
+ */
+export function givenBackOf(analysis: BodyAnalysis, value: ValueId): readonly GivenBackInput[] {
+  return uniqueInputs(givenBackFrom(analysis, value, new Set()));
 }
 
-function givenBackFrom(at: At, value: ValueId, seen: Set<ValueId>): readonly GivenBackInput[] {
+function givenBackFrom(
+  analysis: BodyAnalysis,
+  value: ValueId,
+  seen: Set<ValueId>,
+): readonly GivenBackInput[] {
   if (seen.has(value)) {
     return [];
   }
   seen.add(value);
-  const { flow, inputs } = at.analysis.nodes;
-  return [...walkedBack(flow, value, steppedFrom)].flatMap((each) => [
+  const { flow, inputs } = analysis.nodes;
+  return [...walkedBack(flow, value, stepsOf(analysis))].flatMap((each) => [
     ...inputs.flatMap((slot) =>
       slot.value === each && isEntry(slot.input) ? [givenBackInput(slot.input)] : [],
     ),
-    ...writesOf(flow, each).flatMap((operation) => madeAs(at, operation, seen)),
+    ...writesOf(flow, each).flatMap((operation) => madeAs(analysis, operation, seen)),
   ]);
 }
 
-/** What a value one step back gives back through: what it copies, is read out of, or a struct's parts. */
-function steppedFrom(operation: Operation): readonly ValueId[] {
-  switch (operation.op) {
-    case 'copy':
-    case 'read':
-      return [operation.from];
-    case 'make':
-      return operation.made.kind === 'closure' ||
-        operation.made.kind === 'function' ||
-        operation.made.kind === 'array' ||
-        operation.made.kind === 'map'
-        ? []
-        : operation.parts;
-    default:
-      return [];
-  }
+/**
+ * The values `operation` steps back to, its value giving back what they do: what it copies or is
+ * read out of, the parts of what it makes but a function, and an argument its call's result is or
+ * is read out of, an item of a collection among them (value-sources.ts `sourcesOf`).
+ */
+function stepsOf(analysis: BodyAnalysis): (operation: Operation) => readonly ValueId[] {
+  const reading = { summaryOf: (call: FunctionCall) => analysis.context.calleeSummary(call) };
+  return (operation) => {
+    if (operation.op === 'make') {
+      const { kind } = operation.made;
+      return kind === 'closure' || kind === 'function' ? [] : operation.parts;
+    }
+    return sourcesOf(operation, reading).flatMap((source) => stepBack(source, givingBack));
+  };
 }
 
+/** What a value's sources step back to where it gives back what they do (`stepsOf`). */
+const givingBack: BackSteps = {
+  part: true,
+  made: false,
+  iterated: true,
+  result: ({ relation }) => relation === 'aliases' || relation === 'reachedBy',
+};
+
 /** What the value `operation` makes gives back as it makes it: a closure, a function, an `any`. */
-function madeAs(at: At, operation: Operation, seen: Set<ValueId>): readonly GivenBackInput[] {
-  const { analysis } = at;
+function madeAs(
+  analysis: BodyAnalysis,
+  operation: Operation,
+  seen: Set<ValueId>,
+): readonly GivenBackInput[] {
   const { context, nodes } = analysis;
   if (operation.op === 'make' && operation.made.kind === 'closure') {
     const { summary } = analysis.analyzeNested(
@@ -118,20 +139,15 @@ function madeAs(at: At, operation: Operation, seen: Set<ValueId>): readonly Give
       }
       const { of } = input;
       const captured = of.kind === 'capture' || of.kind === 'cell' ? parts[of.index] : undefined;
-      return captured === undefined ? [] : givenBackFrom(at, captured, seen);
+      return captured === undefined ? [] : givenBackFrom(analysis, captured, seen);
     });
   }
   if (operation.op === 'make' && operation.made.kind === 'function') {
     const { call } = operation.made;
     return call.kind === 'function' ? ownGivenBack(context.calleeSummary(call)) : [];
   }
-  const copied = operation.op === 'copy' ? copiedTypes(nodes.flow, operation) : undefined;
-  if (copied === undefined) {
-    return [];
-  }
   return context
-    .conversionsOf(copied)
-    .flatMap((conversion) => context.witnessesPutIn(conversion) ?? [])
+    .witnessesConvertedBy(nodes.flow, operation)
     .flatMap((call) => ownGivenBack(context.calleeSummary(call)));
 }
 

@@ -118,7 +118,7 @@ export function capturedBindings(
     bindings.set(inputKey({ kind: 'capture', index }), {
       nodes: live ? [value] : [],
       owner: undefined,
-      givenBack: () => givenBackOf({ analysis, state }, part),
+      givenBack: () => givenBackOf(analysis, part),
     });
   }
   return bindings;

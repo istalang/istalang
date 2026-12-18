@@ -12,6 +12,7 @@ import type {
   RequirementCall,
   ResolvedCall,
 } from '../../../surface/calls/resolved-call.ts';
+import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
 import type { Type } from '../../../types/type/index.ts';
 import type { Input, WitnessInput } from '../input.ts';
 import type { Summary } from '../summaries/summary.ts';
@@ -54,6 +55,11 @@ export interface AnalysisContext {
     readonly into: Type;
     readonly fit: WrittenFit;
   }) => readonly Conversion[];
+  /** The witnesses `operation` of `flow` puts into an `any` (dispatch.ts). */
+  readonly witnessesConvertedBy: (
+    flow: FlowFunction,
+    operation: Operation,
+  ) => readonly FunctionCall[];
   /** The witnesses a conversion puts into its `any`; undefined where only an instantiation names them. */
   readonly witnessesPutIn: (conversion: Conversion) => readonly FunctionCall[] | undefined;
 

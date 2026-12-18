@@ -131,7 +131,10 @@ function argumentBound(
   if (argument.kind === 'value') {
     const { value } = argument;
     const named = valueNode?.(value) ?? at.analysis.canonOf(at.state, value) ?? value;
-    const bound = { ...nodesBound(at.state, [named]), givenBack: () => givenBackOf(at, value) };
+    const bound = {
+      ...nodesBound(at.state, [named]),
+      givenBack: () => givenBackOf(at.analysis, value),
+    };
     return at.state.callees.has(named) ? { ...bound, known: named } : bound;
   }
   const target = placeTarget(at.analysis, at.state, argument.place);

@@ -28,7 +28,7 @@ import {
   witnessCalls,
 } from '../../../surface/calls/resolved-call.ts';
 import { memberWitness } from '../../../surface/calls/witness-closing/index.ts';
-import type { FlowFunction, OperationOf } from '../../../surface/flow/flow-ir.ts';
+import type { FlowFunction, Operation, OperationOf } from '../../../surface/flow/flow-ir.ts';
 import {
   conversionParts,
   type PartRules,
@@ -40,6 +40,7 @@ import { UnfoldingPairs } from '../../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { anyOfTrait, membersOf, type Type } from '../../../types/type/index.ts';
+import { nestedFlowsOf } from '../../flow/function-code.ts';
 import type { Conversion } from './summary-items.ts';
 
 export type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;
@@ -106,19 +107,23 @@ export function witnessesConvertedIn(
   rules: DispatchRules,
   flow: FlowFunction,
 ): readonly FunctionCall[] {
-  return flow.blocks.flatMap(({ operations }) =>
-    operations.flatMap((operation): readonly FunctionCall[] => {
-      if (operation.op === 'make' && operation.made.kind === 'closure') {
-        return witnessesConvertedIn(rules, operation.made.function);
-      }
-      const copied = operation.op === 'copy' ? copiedTypes(flow, operation) : undefined;
-      return copied === undefined
-        ? []
-        : conversionsOf(rules, copied).flatMap(
-            (conversion) => witnessesPutIn(rules, conversion) ?? [],
-          );
-    }),
+  return [flow, ...nestedFlowsOf(flow)].flatMap((each) =>
+    each.blocks.flatMap(({ operations }) =>
+      operations.flatMap((operation) => witnessesConvertedBy(rules, each, operation)),
+    ),
   );
+}
+
+/** The witnesses `operation` of `flow` puts into an `any`, a copy converting a value into one. */
+export function witnessesConvertedBy(
+  rules: DispatchRules,
+  flow: FlowFunction,
+  operation: Operation,
+): readonly FunctionCall[] {
+  const copied = operation.op === 'copy' ? copiedTypes(flow, operation) : undefined;
+  return copied === undefined
+    ? []
+    : conversionsOf(rules, copied).flatMap((conversion) => witnessesPutIn(rules, conversion) ?? []);
 }
 
 /** A copy's types and fit, where checking fitted it and both its values' types are known. */

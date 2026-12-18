@@ -165,7 +165,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
           at,
           undefined,
           givenArguments(at, operation),
-          anyValuesGivenBack(at, operation.arguments),
+          anyValuesGivenBack(at.analysis, operation.arguments),
         );
         unknownCall(at, into, { ...given, confined: call.function.isConfined });
         if (analysis.recording) {
@@ -414,7 +414,12 @@ function partsMade(
 /** A call of a function value nobody sees the code of, given the value and its arguments. */
 function unknownValueCall(at: At, operation: OperationOf<'callValue'>, unseen = true): void {
   const { callee } = operation;
-  const given = unseenGiven(at, callee, givenArguments(at, operation), givenBackOf(at, callee));
+  const given = unseenGiven(
+    at,
+    callee,
+    givenArguments(at, operation),
+    givenBackOf(at.analysis, callee),
+  );
   unknownCall(at, operation.into, given, unseen);
 }
 

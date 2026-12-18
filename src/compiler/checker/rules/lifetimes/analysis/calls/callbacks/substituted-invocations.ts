@@ -24,6 +24,7 @@ import type { Invocation } from '../../../summaries/summary-items.ts';
 import { capturedBindings } from '../../captures.ts';
 import type { At, Bindings, Bound } from '../../state/bindings.ts';
 import type { NodeId } from '../../state/node-numbering.ts';
+import type { GivenBackInput } from '../../unseen/given-back.ts';
 import { boundBy, calledAs, type Instantiation } from '../composition.ts';
 import { giveValue } from '../given.ts';
 import { type GivenArgument, type UnseenGiven, unseenGiven } from '../unseen-given.ts';
@@ -123,10 +124,10 @@ function invokedAt(
   } else {
     const passed = bound(of);
     const functions = passed.known === undefined ? passed.nodes : [passed.known];
-    for (const function_ of functions) {
-      runPassed(at, substituted, { function_, passed }, runner);
-    }
     const givenBack = passed.givenBack?.() ?? [];
+    for (const function_ of functions) {
+      runPassed(at, substituted, { function_, givenBack }, runner);
+    }
     if (functions.length === 0 && givenBack.length > 0) {
       // A function value holding nothing tracked is no node, yet may give back what it reaches.
       runner.unknown(at, result, unseenGiven(at, undefined, args, givenBack));
@@ -135,11 +136,17 @@ function invokedAt(
   return result;
 }
 
-/** Runs the function `function_` a call passed as `passed` over its arguments, giving its result. */
+/**
+ * Runs the function `function_` a call passed over its arguments, giving its result; one this body
+ * can't see gives back `givenBack` too (../../unseen/given-back.ts).
+ */
 function runPassed(
   at: At,
   substituted: Substituted,
-  { function_, passed }: { readonly function_: NodeId; readonly passed: Bound },
+  {
+    function_,
+    givenBack,
+  }: { readonly function_: NodeId; readonly givenBack: readonly GivenBackInput[] },
   runner: Runner,
 ): void {
   const { made, result, args } = substituted;
@@ -165,7 +172,7 @@ function runPassed(
     const of = { kind: 'parameter', index: known.index } as const;
     invokedOwn(at, { into: result, of, type: substituted.type, args });
   } else {
-    runner.unknown(at, result, unseenGiven(at, function_, args, passed.givenBack?.()));
+    runner.unknown(at, result, unseenGiven(at, function_, args, givenBack));
   }
 }
 
