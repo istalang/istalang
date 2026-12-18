@@ -106,3 +106,22 @@ Checks: editor-corpus-1 (1085) and checker revisions (slow) pass; foundation, ch
 RISK: one run of editor-corpus-1's sampled rename ("keeps every diagnostic … sample 1 of 2") failed
   once, its seed lost to a filtered log; four reruns passed. Unreproduced: possibly the open
   ambient-state debt, possibly a pre-existing flake.
+
+REOPEN 3 (D34: a mapped key union naming a member parameter) — done
+- c93ab1419 refactor: `namesMemberParameter` split out of `namesOneType` (member-arguments.ts).
+- cedafa579 feat: a mapped key union with any member a member parameter is 5135 (resolve.ts
+  `memberUnionWritten`); a member-bounded associated type (`K.Key | "x"`) still keys one. §8.1
+  states it; conformance case `MappedBeside`.
+- 43b5d33b7 fix (reto's changes): 5135 points at the member that decided the report, found through
+  `operandsJoinedIn` with a new `unionJoins` (operand-kinds.ts), not a hand-written walk; for a
+  mapped key that is the member parameter, never an associated type beside it (`MappedPastKey`).
+QA: dizu (r51) — approve: "§8.1 now says a mapped entry over a union naming a member parameter is
+  also an error, reported at `K`. `[P in K | "c"]` and `[P in K | L]` over member parameters are
+  5135 at the parameter. A literal-only union and a member-bounded associated type (`K.Key`,
+  `K.Key | "c"`) still check. b242 and b242b: both still give 5135 at `K`. Conformance: all 3931
+  pass."
+REVIEW: reto (r50) — first changes ("Duplicate walk … `operandsJoinedIn`"; "The error can point at
+  the wrong member … `{ [P in Self.Mode | K]: Int }` points at `Self.Mode`"), then approve.
+Checks: conformance 08 and checker declarations (675) pass; tsc and biome clean. The totality sweep
+  "never throws on broken programs" timed out once under load (187s of 120s); alone it passes in 47s.
+RISK: that sweep runs at ~40% of its limit; it may time out again on a loaded machine.
