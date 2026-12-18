@@ -1,12 +1,15 @@
 # Widening a generic type's argument stops at its parameter's bound (spec §4.3): for
-# `struct Box<T: Status>`, values of `Box<"draft">` agree on `Box<"draft">`, never on a
-# `Box<String>` no bound allows. This module checks clean.
+# `struct Box<T: Status>`, values of `Box<"draft">` agree on `Box<"draft">`, and with values of
+# `Box<"done">` on `Box<Status>`, never on a `Box<String>` no bound allows. This module checks
+# clean.
 
 type Status = "draft" | "done"
 
 struct Box<T: Status> { s: T }
 
 fn bD() -> Box<"draft">: Box{s: "draft"}
+
+fn bN() -> Box<"done">: Box{s: "done"}
 
 fn agreed() -> Array<Box<"draft">>:
   const xs = [bD(), bD()]
@@ -15,3 +18,11 @@ fn agreed() -> Array<Box<"draft">>:
 fn branches(c: Bool) -> Box<"draft">:
   const b = if c: bD() else: bD()
   b
+
+fn otherBranches(c: Bool) -> Box<Status>:
+  const b = if c: bD() else: bN()
+  b
+
+fn otherItems() -> Array<Box<Status>>:
+  const xs = [bD(), bN()]
+  xs

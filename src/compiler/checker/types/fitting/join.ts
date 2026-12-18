@@ -19,15 +19,18 @@
  * one place (`partwiseJoin`): each covariant part to its parts' join, every other part only where
  * all are the same. So `(1, 20)` and `(none, none)` join to `(Int?, Int?)`, and the closed
  * `Result<Int, Never>` and `Result<Never, String>` to `Result<Int, String>` (Kotlin's and Scala's
- * pointwise lub). Function types join only whole: their parameters are no covariant part.
+ * pointwise lub), a nominal type's argument stopping at its parameter's bound as widening does
+ * (`Box<"draft">` and `Box<"done">` for `struct Box<T: Status>` join to `Box<Status>`). Function
+ * types join only whole: their parameters are no covariant part.
  */
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { optionalOf } from '../algebra/index.ts';
+import { isBelow } from '../algebra/questions.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
-import { widened } from '../parts/widening.ts';
+import { argumentBoundOf, widened } from '../parts/widening.ts';
 import type { Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
 import { singleElement } from '../type/tuples.ts';
@@ -100,10 +103,27 @@ function partwiseJoin(inputs: readonly TypedProducer[], joining: Joining): Type 
     if (part === undefined) {
       return undefined;
     }
-    parts.push(part);
+    parts.push(withinArgumentBound(head, index, { part, at }, joining.typeRules));
   }
   const joined = withTypeChildren(head, parts);
   return holdsEach(joined, inputs, joining) ? joined : undefined;
+}
+
+/**
+ * `part`, what a nominal head's `index`th arguments, `at`, join to, stopped at its parameter's
+ * bound as widening stops (../parts/widening.ts): where the join leaves the bound and every argument
+ * lies within it, the bound, so `Box<"draft">` and `Box<"done">` for `struct Box<T: Status>` join
+ * to `Box<Status>`, never a `Box<String>` no bound allows.
+ */
+function withinArgumentBound(
+  head: Type,
+  index: number,
+  { part, at }: { readonly part: Type; readonly at: readonly Type[] },
+  rules: TypeRules,
+): Type {
+  const bound = head.kind === 'nominal' ? argumentBoundOf(head, index, rules) : undefined;
+  const below = (type: Type) => bound !== undefined && isBelow(type, bound, rules).kind === 'yes';
+  return bound !== undefined && !below(part) && at.every(below) ? bound : part;
 }
 
 /** What `parts` at one position join to: their join where it is covariant, else the one they all are. */

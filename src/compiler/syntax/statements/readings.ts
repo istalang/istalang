@@ -1,7 +1,8 @@
 /**
  * Reading statements as the language means them (§7.1, §11.1, §16): a block's tail, which gives its
- * value, and the tails giving a branching expression's, the name a `drop` releases, what a construct running over a struct's fields checks once
- * per field, and whether a transient declaration leads its function's body.
+ * value, and the tails giving a branching expression's; the name a `drop` releases, what a construct
+ * running over a struct's fields checks once per field, and whether a transient declaration leads
+ * its function's body.
  */
 
 import type { FieldComprehension } from '../expressions/collections.ts';

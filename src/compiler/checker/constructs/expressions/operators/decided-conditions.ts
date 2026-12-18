@@ -43,7 +43,7 @@ import { isWrittenLiteralOrNone } from '../../../types/written/written-literals.
 import { decidedBy } from '../../narrowing/index.ts';
 import { patternTestOf } from '../../narrowing/pattern-proofs.ts';
 import { type Equality, type EqualitySide, equalityOf } from '../../patterns/equality.ts';
-import { checkPattern } from '../../patterns/matching.ts';
+import { walkedAgainst } from '../../patterns/matching.ts';
 
 /**
  * Checks that `==` takes `left` and `right`, `comparison`'s sides
@@ -133,7 +133,7 @@ function variantTestOf(
     const subject = side.node;
     if (subject !== undefined && pattern !== undefined) {
       const declared = context.narrowing.narrowedFrom(subject);
-      const walked = checkPattern(context, pattern, { subject: side.type, declared });
+      const walked = walkedAgainst(context, pattern, { subject: side.type, declared });
       if (walked.refused) {
         return undefined;
       }

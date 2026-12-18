@@ -117,18 +117,27 @@ function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): 
 }
 
 /**
- * Whether `argument` may stand at `type`'s `index`th argument by its parameter's declared bound,
- * the other arguments substituted into it; so unless it surely falls outside.
+ * Whether `argument` may stand at `type`'s `index`th argument by its parameter's declared bound
+ * (`argumentBoundOf`); so unless it surely falls outside.
  */
 function withinBound(type: NominalType, index: number, argument: Type, rules: TypeRules): boolean {
+  const bound = argumentBoundOf(type, index, rules);
+  return bound === undefined || isBelow(argument, bound, rules).kind !== 'no';
+}
+
+/**
+ * The type `type`'s `index`th argument is bounded by, its parameter's declared bound read against
+ * the other arguments; undefined where it declares none.
+ */
+export function argumentBoundOf(
+  type: NominalType,
+  index: number,
+  rules: TypeRules,
+): Type | undefined {
   const { typeParameters } = type.entity.declaration;
   const parameter = typeParametersOf(typeParameters)[index];
   const declared = parameter && openTypeBoundOf(parameterType(parameter), rules);
-  if (declared === undefined) {
-    return true;
-  }
-  const bound = substitute(declared, substitutionFor(typeParameters, type.arguments), rules);
-  return isBelow(argument, bound, rules).kind !== 'no';
+  return declared && substitute(declared, substitutionFor(typeParameters, type.arguments), rules);
 }
 
 /** Whether a part related by `variance` widens in a value of `origin` (Rule 11). */
