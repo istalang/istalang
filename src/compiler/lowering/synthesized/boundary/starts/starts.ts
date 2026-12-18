@@ -65,7 +65,7 @@ import { SynthesizedCode } from '../../index.ts';
 import { outcomeCodecCall } from '../codec-calls.ts';
 import { jsonOf } from '../host-externs.ts';
 import { emitInbound, inboundOf } from '../inbound.ts';
-import { heldStartsOf } from './held-functions.ts';
+import { heldStartsOf, holdsStarts } from './held-functions.ts';
 
 /** A function a host may start: what it is, the key it goes by, and its signature. */
 export interface Startable {
@@ -119,8 +119,8 @@ function ownTargetsOf(
 export function ownItemsIn(
   program: Program,
 ): readonly { readonly item: Declaration | Invalid; readonly tree: SyntaxTree }[] {
-  return [...program.modules.values()].flatMap(({ isStd, tree }) =>
-    isStd === true ? [] : tree.root.items.map((item) => ({ item, tree })),
+  return [...program.modules.values()].flatMap((module) =>
+    holdsStarts(module) ? module.tree.root.items.map((item) => ({ item, tree: module.tree })) : [],
   );
 }
 

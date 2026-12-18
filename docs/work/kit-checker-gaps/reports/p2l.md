@@ -86,3 +86,27 @@ RISK:
   before (`concrete` of the declared type).
 - Under load, `herd review` launches time out at 15s and leave an unbriefed examiner behind. Filed
   in dotfiles/docs/work/herd-examiner-launch-timeout.md.
+
+REOPEN (release verify: key-of.test.ts, key-of-wiring.test.ts):
+- Cause: a lambda's key came from the constant naming it, not the one writing it. In
+  `const wired = Wire{also: top}`, `keyOf(top)` gave `/pkg/main.wired.also(Int)`.
+- Fix, 81f53d3af: a lambda keeps the key of the place its constant writes it at (`code.owner`).
+  The build lists it while walking that constant alone; `startTargetAt` resolves a lambda another
+  constant writes to the start that constant holds. Both tests went from red to green, and the
+  affected quick suites pass (41 files, 501 tests).
+- Debt paid at the lead's request, f150213d1 (structure): `ConstantDeclaration` dropped its phantom
+  `hold: undefined`. `isConstantDeclaration` stays, since its `isMutable: false` and
+  `isTransient: false` still narrow it.
+- Review recheck (vufa): "APPROVE. The fix is at the root: a lambda is identified by the constant
+  that writes it (code.owner) plus its place there … Not blocking: (1) QUESTION, writer outside the
+  walked modules … If a user constant holds a lambda that a std constant writes, the export keys it
+  under the std constant while a whole build lists no start … (2) nit, efficiency: every foreign
+  lambda the export meets re-walks its writer's whole value with no cache."
+  (1) taken: a lambda a std constant writes has no start, as a build lists no std start. (2) not
+  taken: only the export meets a foreign lambda, once per naming place, and a cache would need a
+  key per build's lowering on top of the writer.
+- Review recheck (vufa, 97f76bd2b): "APPROVE … Your reason for not caching (2) holds. Nit, not
+  blocking: 'std has no starts' now lives in two places, `ownItemsIn` (module.isStd) and
+  `startTargetAt` (checker.isStd). One shared predicate both read would keep them from drifting."
+  Taken: both now read `holdsStarts`. QA recheck (ribeva, 97f76bd2b, then 5ca83768c): approve. Review
+  recheck (vufa, 5ca83768c): "APPROVE. `holdsStarts` is now the single rule … Nothing else to raise."
