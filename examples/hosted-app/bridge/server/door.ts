@@ -12,6 +12,7 @@
 
 import { answerEvents } from '../copy-protocol.ts';
 import { isoAt } from '../json.ts';
+import { refused } from '../seam.ts';
 import { type ByType, byType } from '../variants.ts';
 import type {
   Event,
@@ -26,8 +27,6 @@ import type {
 } from '../wire.ts';
 import { activate, feed } from './copies.ts';
 import { type Core, copyOf } from './core.ts';
-
-const refused = (why: string): Refused => ({ _type: 'Refused', why });
 
 /** Starts `run` over `arg` for `person` in a new context, which remembers who started it. */
 export async function call(core: Core, person: PersonId, run: string, arg: Json) {

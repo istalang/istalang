@@ -4,8 +4,8 @@
  *
  * - A view placed for an Inbox has its audience settled once, as it is placed, by the app's rule:
  *   `TurnsIn` takes turns between the role's members, counted per audience (rules.ts `settle`).
- * - What the bridge records of each view (its title, its props, whether it is closed) is read off
- *   its record as it stands, never copied.
+ * - Each view is kept as the bridge last told of it (bridge/seam.ts `viewChanged`): its title, its
+ *   props, whether it is closed.
  * - A chat view reaches whoever started the context that placed it, which the bridge recorded; a
  *   schedule's run has no starter, so what it places `Here` reaches nobody.
  */
@@ -55,7 +55,13 @@ export function inboxOf(rules: Rules) {
       const view = shown.get(key);
       return view !== undefined && (await reaches(view, member));
     },
-    placed: async (view: ViewKey, placed: PlacedView): Promise<void> => {
+    /** Keeps `view` as the bridge last told of it; one heard of first is settled. */
+    viewChanged: async (view: ViewKey, placed: PlacedView): Promise<void> => {
+      const known = shown.get(view);
+      if (known !== undefined) {
+        shown.set(view, { ...known, placed });
+        return;
+      }
       const place = placed.place as Place;
       if (place._type === 'Here') {
         shown.set(view, { view, placed, place, reminders: [] });

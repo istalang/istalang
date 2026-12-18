@@ -78,13 +78,13 @@ with the posts and bytes it cost. `scenario/scenario.slow.test.ts` holds the sam
 
 | What happens | Posts | Up | Down |
 |---|---|---|---|
-| Opening the Leave page: the copy's first snapshot (brotli) plus `Mount` | 1 | 28 B | 1.1 KB |
+| Opening the Leave page: the copy's first snapshot plus `Mount` | 1 | 28 B | 7.5 KB |
 | Four edits, local and synced | 0 | 0 | 0 |
 | The synced request settles (3 edits) | 1 | 202 B | 2 B |
-| A reload, with the draft | 1 | 28 B | 1.2 KB |
+| A reload, with the draft | 1 | 28 B | 7.6 KB |
 | A new search | 1 | 81–86 B | 79–122 B |
 | A search seen before | 0 | 0 | 0 |
-| The whole scenario | 22 | 1.5 KB | 10.7 KB |
+| The whole scenario | 22 | 1.5 KB | 68.4 KB |
 
 The run also shows 30 days refused by the server's copy and Send then starting the case; the followed view
 getting the case's new props pushed; the approver's comment surviving a reload, Approve taken and a second press

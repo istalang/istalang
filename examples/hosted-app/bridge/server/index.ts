@@ -38,6 +38,11 @@ export class NotOpened extends Error {
   }
 }
 
+/** Throws the platform's `UnknownPerson` for a person it doesn't know. */
+const knownTo = (platform: Platform, person: PersonId): void => {
+  platform.viewer(person);
+};
+
 export function createServer(world: World, platform: Platform): Server {
   const store = memoryStore();
   const state = emptyState();
@@ -62,11 +67,11 @@ export function createServer(world: World, platform: Platform): Server {
     state,
     post: (person, view, body) =>
       running(() => {
-        platform.viewer(person);
+        knownTo(platform, person);
         return post(core, view, person, body);
       }),
     listen: (person, view, onPush) => {
-      platform.viewer(person);
+      knownTo(platform, person);
       if (copyOf(core, view, person) === undefined) {
         throw new NotOpened(person, view);
       }

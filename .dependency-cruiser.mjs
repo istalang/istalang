@@ -221,6 +221,16 @@ export default {
       from: { path: '^examples/hosted-app/bridge/' },
       to: { path: '^examples/hosted-app/(platform|scenario)/' },
     },
+    {
+      // What hosted-app's bridge keeps to itself: its server's parts and what its two ends share.
+      // Anything else beside it (a platform, the composition roots) uses its public modules.
+      name: 'hosted-app-bridge-internals-imported',
+      severity: 'error',
+      from: { path: '^examples/hosted-app/', pathNot: '^examples/hosted-app/bridge/' },
+      to: {
+        path: '^examples/hosted-app/bridge/(server/(core|copies|door)|copy-protocol|serially)\\.ts$',
+      },
+    },
   ],
   allowed: [
     ...Object.entries(layers).map(([layer, beneath]) => ({

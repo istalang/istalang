@@ -10,8 +10,8 @@
  */
 
 import { externKey, refusingExterns, type World } from '../bridge/program/world.ts';
-import type { Platform } from '../bridge/seam.ts';
-import type { Json, PersonId, Refused } from '../bridge/wire.ts';
+import { type Platform, refused } from '../bridge/seam.ts';
+import type { Json, PersonId } from '../bridge/wire.ts';
 import { rulesOf } from './app/rules.ts';
 import { appOf, pageOf, startLive } from './app/slots.ts';
 import { dutiesOf } from './duties.ts';
@@ -19,8 +19,6 @@ import { inboxOf } from './inbox.ts';
 import { type Installation, viewerOf } from './installation.ts';
 import { me } from './me.ts';
 import { tableStore } from './store.ts';
-
-const refused = (why: string): Refused => ({ _type: 'Refused', why });
 
 export function createPlatform(world: World, installation: Installation) {
   const { build } = world;
@@ -52,11 +50,10 @@ export function createPlatform(world: World, installation: Installation) {
       return { start: slot.open, props };
     },
     reaches: (view, person) => inbox.reachesAt(view, people.memberOf(person)),
-    placed: async (view, placed) => {
-      await inbox.placed(view, placed);
+    viewChanged: async (view, placed) => {
+      await inbox.viewChanged(view, placed);
       duties.changed();
     },
-    closed: () => duties.changed(),
     externs,
   };
   return {

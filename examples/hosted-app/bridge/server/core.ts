@@ -47,9 +47,10 @@ export const emptyState = () => ({
   listeners: new Map<ViewKey, Set<Listener>>(),
   /** Who started each context a call made. */
   starters: new Map<string, PersonId>(),
-  // What the activation running recorded, for once it ends: the views it placed, for the platform
-  // to hear of, the copies it began, whose first snapshot it commits, and what it pushed.
-  placedNow: [] as ViewKey[],
+  // What the activation running recorded, for once it ends: the views it placed, updated or released,
+  // for the platform to hear of, the copies it began, whose first snapshot it commits, and what it
+  // pushed.
+  changedNow: [] as ViewKey[],
   begunNow: [] as Copy[],
   pushed: [] as { readonly view: ViewKey; readonly push: Push }[],
 });
@@ -59,6 +60,15 @@ export type ServerState = ReturnType<typeof emptyState>;
 /** The copy of `view` that `person` opened, if any. */
 export const copyOf = (core: Core, view: ViewKey, person: PersonId): Copy | undefined =>
   core.state.copies.get(view)?.get(person);
+
+/** `view`'s record with `change` made, a new one: what the platform was told stays as it was. */
+function changed(state: ServerState, view: ViewKey, change: Partial<PlacedView>): void {
+  const placed = state.placed.get(view);
+  if (placed !== undefined) {
+    state.placed.set(view, { ...placed, ...change });
+    state.changedNow.push(view);
+  }
+}
 
 /** The call the runtime passes an extern last: the instance making it. */
 interface Caller {
@@ -86,23 +96,16 @@ export function viewExterns(world: World, state: ServerState): HostExterns {
         closed: false,
         ...(starter === undefined ? {} : { starter }),
       });
-      state.placedNow.push(key);
+      state.changedNow.push(key);
       return { key };
     },
     [ext('views._update(')]: (key: ViewKey, title: string, props: Json) => {
-      const placed = state.placed.get(key);
-      if (placed !== undefined) {
-        placed.title = title;
-        placed.props = props;
-      }
+      changed(state, key, { title, props });
       state.pushed.push({ view: key, push: { _type: 'Props', props } });
       return null;
     },
     [ext('views.dispose(')]: ({ key }: { readonly key: ViewKey }) => {
-      const placed = state.placed.get(key);
-      if (placed !== undefined) {
-        placed.closed = true;
-      }
+      changed(state, key, { closed: true });
       state.pushed.push({ view: key, push: { _type: 'Close' } });
       return null;
     },

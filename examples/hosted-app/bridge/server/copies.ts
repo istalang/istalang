@@ -3,12 +3,11 @@
  *
  * - An activation runs one call in a context. Once it ends, what its externs recorded follows, in
  *   the order they recorded it: each copy begun takes its first snapshot, and the platform hears of
- *   each view placed.
+ *   each view placed, updated or released.
  * - A batch of events to a copy is one activation of the copy's door; its reports, merged, are one
  *   reply.
  * - Pushes (new props, a view closing) reach every server copy of the view, then every listener,
- *   one after the other: what reaches a copy, in order, is part of what it draws. The platform hears
- *   of a view closing as its push is delivered.
+ *   one after the other: what reaches a copy, in order, is part of what it draws.
  */
 
 import { mergedReports } from '../copy-protocol.ts';
@@ -34,10 +33,10 @@ async function ended(core: Core): Promise<void> {
     // Begun in an activation that ended, so stored.
     copy.first = store.readSnapshot(copy.instance) ?? unstored(copy.instance);
   }
-  await inOrder(state.placedNow.splice(0), async (view) => {
+  await inOrder(new Set(state.changedNow.splice(0)), async (view) => {
     const placed = state.placed.get(view);
     if (placed !== undefined) {
-      await platform.placed(view, placed);
+      await platform.viewChanged(view, placed);
     }
   });
 }
@@ -76,9 +75,6 @@ export async function feed(core: Core, copy: Copy, events: readonly Event[]): Pr
 export async function deliverPushes(core: Core): Promise<void> {
   const { state } = core;
   await inOrder(state.pushed.splice(0), async ({ view, push }) => {
-    if (push._type === 'Close') {
-      core.platform.closed(view);
-    }
     await inOrder(state.copies.get(view)?.values() ?? [], async (copy) => {
       await feed(core, copy, [push]);
     });

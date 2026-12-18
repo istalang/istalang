@@ -2,8 +2,8 @@
  * The hosted app as a host runs it: its leave app built as the host builds it, then its scenario run
  * over the server and a tab per visit (scenario.ts), the tabs reaching the server in-process and
  * over HTTP alike. What each step shows, who may open what, what a press does, and how many posts
- * it costs are held to the transcript below; byte counts, which follow the compiler's encodings and
- * HTTP's compression, are left out.
+ * it costs are held to the transcript below; byte counts, which follow the compiler's encodings, are
+ * left out.
  */
 
 import { describe, expect, it } from 'vitest';

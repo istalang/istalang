@@ -1,10 +1,9 @@
 /**
- * A `Transport` counting what crosses it: posts, and bytes up and down as JSON, an opened copy's
- * snapshot as brotli compresses it, as HTTP sends it. The scenario's instrumentation, so no other
- * transport counts anything.
+ * A `Transport` counting what crosses it: posts, and bytes up and down as the JSON text HTTP sends,
+ * uncompressed (bridge/http/server.ts). The scenario's instrumentation, so no other transport
+ * counts anything.
  */
 
-import { brotliCompressSync } from 'node:zlib';
 import { jsonText } from '../bridge/json.ts';
 import { type ByType, byType } from '../bridge/variants.ts';
 import type { Reply, Transport } from '../bridge/wire.ts';
@@ -18,7 +17,7 @@ export interface Traffic {
 const bytes = (value: unknown) => jsonText(value).length;
 
 const bytesDown: ByType<Reply, number> = {
-  Opened: ({ snapshot, events }) => brotliCompressSync(snapshot).length + bytes(events),
+  Opened: ({ snapshot, events }) => bytes(snapshot) + bytes(events),
   Answered: ({ answers }) => bytes(answers),
   Refused: () => 0,
 };

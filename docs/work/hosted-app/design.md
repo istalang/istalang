@@ -146,7 +146,8 @@ The person rides in the path, so the push stream needs no headers.
 Paths are under the example's mount (`/hosted-app/api/`).
 
 - `POST /people/:person/views/:view` → `Reply` as JSON. `Refused` is a 200 with its body: a domain
-  outcome, not a transport error. Opened replies are compressed by HTTP (`Content-Encoding`).
+  outcome, not a transport error. Replies go as plain JSON: compressing them is left to what serves
+  the backend (a platform's proxy), decided in P4 to keep the bridge to its budget.
 - `GET /people/:person/views/:view/pushes?stream=:id` → `text/event-stream`, one `event: push` per Push,
   data its JSON; 409 for a person who hasn't opened the view.
 - A post settles once the pushes it caused are handled, over HTTP as in-process: the client names each
@@ -201,9 +202,14 @@ examples/hosted-app/
   following, chat, notices) and its route, reminders and schedules on the clock, the component views
   and the page shell. Thin: what the story uses, no generality beyond it. appkit's ista rules
   (`admits`, `reaches`, `occursAfter`, `remindAt`) stay ista; the mocks call them.
-- **Rules**: `bridge/` never imports `platform/` (dependency-cruiser); `platform/` uses the bridge
-  only through its seam and wire modules. Swapping the platform is writing another implementation of
-  the seam, with no bridge edit.
+- **Rules**: `bridge/` never imports `platform/`. `platform/` uses the bridge as a library through
+  its public modules: `seam.ts`, `wire.ts`, `json.ts`, `variants.ts`, `program/`, `client/`, `http/`
+  (its own routes beside the bridge's, through `handlerOf`) and `server/index.ts`; never the
+  server's internals (`server/core`, `copies`, `door`), `copy-protocol.ts` or `serially.ts`.
+  dependency-cruiser holds both. The seam is a protocol, not shared state: the platform is told of
+  each view the app placed, updated or released as a read-only value, in order (`viewChanged`), so a
+  platform in another process could be sent the same. Swapping the platform is writing another
+  implementation of the seam, with no bridge edit.
 - **Size**: `bridge/` is at most 1,000 non-test lines that are neither blank nor comment (about 1,650
   before this split).
 

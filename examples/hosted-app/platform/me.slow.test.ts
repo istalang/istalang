@@ -86,7 +86,7 @@ describe("a person's me", () => {
     for (const [i, to] of audiences.entries()) {
       const place = { _type: 'Inbox', to, following: false, due: null, remind: null };
       // biome-ignore lint/performance/noAwaitInLoops: each view is placed after the one before.
-      await platform.seam.placed(`v${i + 1}`, {
+      await platform.seam.viewChanged(`v${i + 1}`, {
         ctx: 'case',
         at: 0n,
         place,

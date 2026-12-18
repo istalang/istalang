@@ -143,10 +143,8 @@ export function App({ world, transport, me: readMe, people }: AppProps) {
   const tab = useMemo(() => createTab(world, transport, person), [world, transport, person]);
   const { me, failed, refresh } = useMe(readMe, person);
   const shown = picked ?? me?.pages[0];
-  const nameOf = useCallback(
-    (id: PersonId) => people.find((each) => each.id === id)?.name ?? id,
-    [people],
-  );
+  const names = useMemo(() => new Map(people.map(({ id, name }) => [id, name])), [people]);
+  const nameOf = useCallback((id: PersonId) => names.get(id) ?? id, [names]);
   return (
     <Profiles.Provider value={nameOf}>
       <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
