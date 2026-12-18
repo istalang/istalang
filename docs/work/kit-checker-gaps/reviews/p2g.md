@@ -81,3 +81,10 @@ discarded segment made.
 3. Fixed (tracker rows gone). 4. Fixed (`reports/p2g.md`, design R1 stated).
 5. Delegated to the lead: plan.md § P2g acceptance still says every opt-out is gone.
 6. Reduced: only across calls never waited on and settled stay in `HeldCalls.#following`; nit.
+
+## Recheck (cd9c626dd) — VERDICT: approve
+
+Residual question closed: `#waitedAtCommit`, taken at the holder's commit through the new
+`Invocation.committed` and restored in `readBack`, is the value the snapshot stands for, so a
+read-back holder resumes from its commit and its replayed inputs redo the rest. Small, local, and
+through the existing invocation seam.
