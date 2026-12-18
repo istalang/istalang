@@ -5,7 +5,8 @@
  */
 
 import type { PrimitiveName } from '../../../../foundation/language/primitives.ts';
-import type { ErrorType, PrimitiveType, Type } from './index.ts';
+import type { ErrorType } from './error-type.ts';
+import type { PrimitiveType, Type } from './index.ts';
 
 /** The primitive type named `name`. */
 export function primitiveType(name: PrimitiveName): PrimitiveType {

@@ -10,3 +10,8 @@ fn chosen() -> Int: mk(conv)
 fn take(p: Params) -> Int: 1
 struct Form<P> { run: fn(P) -> Int }
 const form = Form{run: take}
+
+# A lone function with a default, named where the call is still finding its parameters, takes as
+# many as the type it is passed as, its default left out (§6.4).
+fn convert(p: Params, extra: Int = 0) -> Int: extra
+fn leftOut() -> Int: mk(convert)

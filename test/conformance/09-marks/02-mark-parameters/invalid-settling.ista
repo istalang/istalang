@@ -171,3 +171,24 @@ M fn mk<M: Persistence = Never>() -> Fn<(), Int, M>: fn(): 1
 live fn expectedLive() -> Int:
   const g: live fn() -> Int = mk()
   g()
+
+# A mark a variable's initializer leaves to its uses settles as the calling code's kind where no use
+# bounds it, so simple code can't keep a timer in a local it never uses.
+fn keepsATimer():
+  const timer = time.delay(1s)
+  #~^ 5613 `time.delay(1s)`
+  ()
+
+fn passesTheTimerOn<T>(x: T) -> T: x
+fn keepsATimerThroughACall():
+  const timer = passesTheTimerOn(time.delay(1s))
+  #~^ 5613 `time.delay(1s)`
+  ()
+
+# The same unused timer is the calling code's kind where that is ista or live.
+ista fn keepsATimerInIstaCode():
+  const timer = time.delay(1s)
+  ()
+live fn keepsATimerInLiveCode():
+  const timer = time.delay(1s)
+  ()

@@ -1,0 +1,15 @@
+# Lambdas a type parameter joins (§8.1) are checked before a choice made now reads it (§7.1): calling
+# the call's result at once sees the function type the lambdas agree on, as naming it first does,
+# never the `Never` result their written parameters alone say.
+
+fn lam<T>(a: T, b: T) -> T: a
+
+fn calledAtOnce() -> Int:
+  lam(fn(x: Int): 1, fn x: 2)(1)
+
+fn calledOnceNamed() -> Int:
+  const f = lam(fn(x: Int): 1, fn x: 2)
+  f(1)
+
+fn bothWritten() -> Int:
+  lam(fn(x: Int): 1, fn(x: Int): 2)(1)

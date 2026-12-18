@@ -76,7 +76,7 @@ const expected = [
   shapes,
   '[[1,2],[],[3]]',
   'NaN',
-  '0.0',
+  '-0.0',
   'Infinity',
   '-Infinity',
   origin,

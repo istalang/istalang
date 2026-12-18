@@ -20,7 +20,7 @@ import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { FieldsLiteral } from '../../../syntax/expressions/structs/index.ts';
 import type { Assignment, Block, Statement } from '../../../syntax/statements/index.ts';
-import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
+import type { Identifier, Invalid, NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { NestedParameter } from '../../check.ts';
@@ -63,9 +63,10 @@ export interface BodyContext extends CheckedModule {
    * Checks `node` as `expression` does where no scope is current, as a part read at once is (a
    * callee, a condition, a subject): its type, settled. A part whose type a local's uses still
    * decide is read to choose by it now, so its type settles by the uses so far (proposal 21, Rule
-   * 2; `Locals.settledNow`).
+   * 2; `Locals.settledNow`), the choice made at `at` where a construct reading it chooses, as an
+   * operator chooses by its operands, else at `node`.
    */
-  readonly settled: (node: Expression, expected?: Type) => Type;
+  readonly settled: (node: Expression, expected?: Type, at?: NodeOf<string>) => Type;
   /**
    * Checks `node`, a place about to change, as `settled` does, but for what a local's uses still
    * decide of its type, which the value written bounds instead (Rule 3).

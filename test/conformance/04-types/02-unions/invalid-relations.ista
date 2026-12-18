@@ -44,8 +44,8 @@ trait Conv<T> { fn conv(self: Self) -> T }
 
 fn pickConv<X>(v: Shared<any(Conv<(X, Bool)>) & any(Conv<(Int, Int)>)>) -> Int: 0
 
+# An `any` type's traits pair order-free (§8.3), so the order they are written in tells nothing.
 fn witnessesOutOfOrder(v: Shared<any(Conv<(Int, Int)>) & any(Conv<(String, Bool)>)>) -> Int: pickConv(v)
-#~^ 5100 `pickConv(v)`
 
 fn f(k: sendable fn() -> Int) -> Int: k()
 

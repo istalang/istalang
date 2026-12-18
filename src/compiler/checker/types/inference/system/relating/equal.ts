@@ -42,7 +42,6 @@ import {
   mayHold,
   noAnswer,
   pendingAnswer,
-  someAnswer,
   yesAnswer,
 } from '../../../type/answers.ts';
 import { wordsWithin } from '../../../type/functions/passing.ts';
@@ -141,7 +140,7 @@ function equalParts(declared: Type, given: Type, equating: Equating): Answer {
     case 'function':
       return given.kind === 'function' ? equalFunctions(declared, given, equating) : noAnswer;
     case 'any':
-      return given.kind === 'any' ? equalTraitBounds(declared, given, all) : noAnswer;
+      return given.kind === 'any' ? equalTraitBounds(declared, given, all, equating) : noAnswer;
     default:
       return all(pairedParts(declared, given));
   }
@@ -262,17 +261,34 @@ function couldEqual(declared: Type, given: Type, equating: Equating): boolean {
   );
 }
 
-/** Each of `declared`'s trait bounds matched by one of `given`'s, a set like it (§8.2). */
+/**
+ * Each of `declared`'s trait bounds matched by one of `given`'s, a set like it (§8.2), paired as a
+ * union's members are (`equalUnion`): with the one given bound it could equal, binding nothing to
+ * find it, so the order either set is written in tells nothing; several it could equal tell nothing
+ * yet, none don't match.
+ */
 function equalTraitBounds(
   declared: AnyType,
   given: AnyType,
   all: (pairs: readonly TypePair[] | undefined) => Answer,
+  equating: Equating,
 ): Answer {
-  return given.traitBounds.length === declared.traitBounds.length
-    ? everyAnswer(declared.traitBounds, (traitBound) =>
-        someAnswer(given.traitBounds, (other) => all(pairedTraitBound(traitBound, other))),
-      )
-    : noAnswer;
+  if (given.traitBounds.length !== declared.traitBounds.length) {
+    return noAnswer;
+  }
+  return everyAnswer(declared.traitBounds, (traitBound) => {
+    const candidates = given.traitBounds.filter(
+      (other) =>
+        pairedTraitBound(traitBound, other)?.every(({ first, second }) =>
+          couldEqual(first, second, equating),
+        ) === true,
+    );
+    const [only] = candidates;
+    if (only === undefined) {
+      return noAnswer;
+    }
+    return candidates.length === 1 ? all(pairedTraitBound(traitBound, only)) : pendingAnswer;
+  });
 }
 
 /**

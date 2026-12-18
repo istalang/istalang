@@ -60,8 +60,9 @@ phases:
       worktree: own,
       needs: [p1a, p1b, p1c, p1e, p1f, p1g, p1h, p1i],
     }
+  - { id: p2l, title: Ista-apps reports, worktree: own, needs: [p2k] }
   - {
       id: p3,
       title: Kind slot rename and docs,
-      needs: [p1d, p2a, p2b, p2c, p2d, p2f, p2g, p2h, p2i, p2j, p2k],
+      needs: [p1d, p2a, p2b, p2c, p2d, p2f, p2g, p2h, p2i, p2j, p2k, p2l],
     }

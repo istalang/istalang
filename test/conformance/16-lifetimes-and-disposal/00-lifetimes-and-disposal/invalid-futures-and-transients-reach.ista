@@ -1,0 +1,23 @@
+#@ spec: §7.1
+# An async call's execution keeps the cells of the calls it is nested in alive, so a future stored in
+# a transient of an enclosing call closes a cycle even when the code making the async call, and the
+# callee itself, never name that transient: it is shared by every call nested in the outermost call
+# of its function, through other functions (§7.1, §16).
+
+type Cell = Shared<Future<Unit, Ista>?>
+
+ista async fn worker() -> Unit: ()
+
+ista fn startsIt() -> Future<Unit, Ista>: worker()
+
+ista fn viaValue(start: ista fn() -> Future<Unit, Ista>) -> Future<Unit, Ista>: start()
+
+ista fn storedAfterAnotherFunctionStartedIt():
+  transient let mine: Cell = new Shared<Future<Unit, Ista>?>{value: none}
+  mine->value = startsIt()
+  #~^ 5720 `mine->value`
+
+ista fn storedAfterAFunctionValueStartedIt():
+  transient let mine: Cell = new Shared<Future<Unit, Ista>?>{value: none}
+  mine->value = viaValue(startsIt)
+  #~^ 5720 `mine->value`

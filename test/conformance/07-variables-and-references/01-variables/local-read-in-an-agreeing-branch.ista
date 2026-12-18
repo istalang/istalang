@@ -1,0 +1,29 @@
+# A local's type its uses decide (§7.1) read in one branch of an `if` passed to a generic call
+# is what the branches agree on: the call's type argument is that local's type, as it is where the
+# local is passed alone, wherever the local is declared. Uses that disagree are the error at the
+# disagreeing use (5310), never a type argument the call can't infer.
+
+fn id<T>(x: T) -> T: x
+
+fn declaredInsideTheBranch(c: Bool) -> String:
+  id(if c: { let ys = []; ys.push("a"); ys[0] } else: "b")
+
+fn readThroughAConstant(c: Bool) -> String:
+  id(if c: { let ys = []; ys.push("a"); const z = ys[0]; z } else: "b")
+
+fn declaredBeforeTheCall(c: Bool) -> String:
+  let ys = []
+  ys.push("a")
+  id(if c: ys[0] else: "b")
+
+fn usedAfterTheCall(c: Bool) -> String:
+  let ys = []
+  const r = id(if c: ys[0] else: "b")
+  ys.push("q")
+  r
+
+fn usesDisagree(c: Bool) -> String:
+  let ys = []
+  ys.push(1)
+  id(if c: ys[0] else: "b")
+  #~^ 5310 `id(if c: ys[0] else: "b")`

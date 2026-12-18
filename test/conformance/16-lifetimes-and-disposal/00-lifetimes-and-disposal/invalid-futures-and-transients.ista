@@ -1,0 +1,39 @@
+# An async call's future holds the transients of every call it may be nested in and those its
+# callee may reach, at any depth, every one where the callee runs a function value, so keeping it
+# where one of them reaches makes a cycle; a transient no part of the call reaches is no part of
+# its future, so keeping it there is accepted (§16, §7.1).
+
+ista async fn worker() -> Unit: ()
+
+ista fn kept() -> Shared<Future<Unit, Ista>?>:
+  transient let pending: Shared<Future<Unit, Ista>?> = new Shared<Future<Unit, Ista>?>{value: none}
+  pending
+
+ista fn storedWhereAnotherFunctionsTransientReaches():
+  kept()->value = worker()
+
+ista fn storedInItsOwnTransient():
+  transient let mine: Shared<Future<Unit, Ista>?> = new Shared<Future<Unit, Ista>?>{value: none}
+  mine->value = worker()
+  #~^ 5720 `mine->value`
+
+ista async fn waitsOnKept() -> Unit:
+  kept()->value = none
+
+ista fn storedWhereItsCalleesTransientReaches():
+  kept()->value = waitsOnKept()
+  #~^ 5720 `kept()->value`
+
+ista async fn waitsThroughAnother() -> Unit: await waitsOnKept()
+
+ista fn storedWhereADeeperCalleesTransientReaches():
+  kept()->value = waitsThroughAnother()
+  #~^ 5720 `kept()->value`
+
+ista async fn runs(f: ista fn() -> Unit) -> Unit: f()
+
+ista fn noop(): ()
+
+ista fn storedWhereACalleeRunningAFunctionValueMayReach():
+  kept()->value = runs(noop)
+  #~^ 5720 `kept()->value`

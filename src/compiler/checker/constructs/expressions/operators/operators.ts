@@ -17,7 +17,8 @@
  *   right side of `and` runs where its left holds, of `or` where it fails, and each reads the
  *   facts that teaches (proposal 19, Rule 2): its outcomes are its sides' composed.
  * - `??` works on optionals (access/optionals.ts).
- * - An operator that calls a function gives it the type expected of its result, as a call does.
+ * - An operator that calls a function gives it the type expected of its result, as a call does,
+ *   joining the scope around it, while its operands settle on their own (`operandType`).
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -83,7 +84,7 @@ export function checkUnary(context: BodyContext, node: Unary, expected?: Type): 
     context.decisions.testAs(node, checkedCondition(node.operand, context.sugars), true);
     return boolType;
   }
-  const operands = [{ node: node.operand, type: context.expression(node.operand) }];
+  const operands = [{ node: node.operand, type: operandType(context, node.operand, node) }];
   const type =
     stoppedOperation(context, node, operands) ??
     resolveOperator(context, {
@@ -162,6 +163,16 @@ function expectBool(context: BodyContext, result: Type, span: AnchoredSpan): voi
 function operandsOf(context: BodyContext, node: Binary): readonly Operand[] {
   return [node.left, node.right].map((operand) => ({
     node: operand,
-    type: context.expression(operand),
+    type: operandType(context, operand, node),
   }));
+}
+
+/**
+ * An operand of `operation`, read settled: checked with no scope current, what it still holds open
+ * settled now as a choice made now at `operation`, which chooses by it, as a local's by its uses, so
+ * the operator it calls can be chosen (`add(twice(x), x)`, 5380), while the call the operator is
+ * joins the scope around it (wiring/body/scopes/scope-protocol.ts).
+ */
+function operandType(context: BodyContext, operand: Expression, operation: Expression): Type {
+  return context.settled(operand, undefined, operation);
 }

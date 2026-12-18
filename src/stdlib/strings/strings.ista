@@ -5,16 +5,23 @@
 
 extern struct String
 
+# The first position of `search` at or after `from`, the last at or before it, as JavaScript's
+# search starts; a negative `from` counts from the end, as an index does (§19.3), which the prefix
+# `self[0..from]` applies, clamped to the string's ends; a last search from before the start finds
+# nothing, as an Array's does.
 fn indexOf(self: String, search: String, from: Int = 0) -> Int:
-  const start = if from <= 0: 0 else: utf16Length(self[0..from])
-  const found = self._find(search, start)
+  const found = self._find(search, utf16Length(self[0..from]))
   if found < 0: -1 else: self._positionAt(found)
 
-fn lastIndexOf(self: String, search: String) -> Int:
-  if search == "": return self.length()
+fn lastIndexOf(self: String, search: String, from: Int? = none) -> Int:
+  const end = from ?? self.length()
+  if end < -self.length(): return -1
+  const before = self[0..end]
+  if search == "": return before.length()
+  const limit = utf16Length(before)
   let last = -1
   let found = self._find(search, 0)
-  while found >= 0:
+  while found >= 0 and found <= limit:
     last = found
     found = self._find(search, found + 1)
   if last < 0: -1 else: self._positionAt(last)

@@ -14,16 +14,16 @@
  *   arguments where they name its own. Any other entry is the same in every instantiation and was
  *   fitted where it is written.
  * - A cycle of calls is closed together, as every set a generic function leaves its instantiation
- *   is (rules/reach/callee-closure.ts).
+ *   is (foundation/structures/graphs/closed-sets.ts).
  * - Only `any` entries are fitted again: they are what a union meeting a trait through its own
  *   function breaks, which the body's check can't see.
  */
 
+import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
 import { declaredFunctionName } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import type { CheckerContext, Instantiable } from '../../../contexts/context.ts';
+import type { CheckerContext, CheckerNote, Instantiable } from '../../../contexts/context.ts';
 import { codeBodiesOf } from '../../../rules/flow/function-code.ts';
-import { calleeClosure } from '../../../rules/reach/callee-closure.ts';
 import {
   instantiatedThrough,
   ownParametersOf,
@@ -55,10 +55,17 @@ export class AnyEntries {
 
   constructor(checker: CheckerContext) {
     this.#checker = checker;
-    this.#entries = calleeClosure<InstantiatedConversion>(checker, {
+    this.#entries = closedSets<
+      CheckerNote,
+      FunctionDeclaration,
+      FunctionCall,
+      InstantiatedConversion
+    >(checker.entries, {
       name: 'any entries',
       own: (declaration) => ownEntries(checker, declaration),
-      calls: (declaration) => passingCallsOf(checker, declaration),
+      identityOf: checker.typeKeys.identityOf,
+      edgesOf: (declaration) => passingCallsOf(checker, declaration),
+      targetOf: (call) => call.function,
       through: (caller, call, entries) => {
         const own = ownParametersOf(caller);
         return entries

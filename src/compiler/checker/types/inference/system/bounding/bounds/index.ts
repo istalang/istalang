@@ -195,42 +195,51 @@ export class BoundStore {
   /**
    * Adds `variable`'s bounds here, and its relations to others of `held`, to `into`, each type as
    * `mapped` makes it, as `into` adds any (system/index.ts `handBack`): those it has already stay
-   * one.
+   * one. A bound `into` refuses is noted as a local's refused use where it is one, as a match notes
+   * one (`notesRefused`); whether any refused bound was left unnoted, which the caller notes as a
+   * conflict of `variable`, so none is lost between systems.
    */
   handTo(
     into: BoundStore,
     variable: OpenKey,
     held: ReadonlySet<OpenKey>,
     mapped: (type: Type) => Type,
-  ): void {
+  ): boolean {
     const mine = this.of(variable);
     const theirs = into.of(variable);
     const { above } = this.relatedOf(variable);
     if (mine === theirs && above === into.relatedOf(variable).above) {
-      return;
+      return true;
     }
     // A store copied from `into` shares its bounds as objects: only those added since go back.
     const known = new Set<Bound | LowerBound>([...theirs.lower, ...theirs.upper]);
-    for (const bound of mine.lower.filter((each) => !known.has(each))) {
-      into.add(variable, { role: 'lower', bound: { ...bound, type: mapped(bound.type) } });
-    }
-    for (const bound of mine.upper.filter((each) => !known.has(each))) {
-      into.add(variable, { role: 'upper', bound: { ...bound, type: mapped(bound.type) } });
-    }
+    const handed: BoundUse[] = [
+      ...mine.lower
+        .filter((each) => !known.has(each))
+        .map(
+          (bound): BoundUse => ({ role: 'lower', bound: { ...bound, type: mapped(bound.type) } }),
+        ),
+      ...mine.upper
+        .filter((each) => !known.has(each))
+        .map(
+          (bound): BoundUse => ({ role: 'upper', bound: { ...bound, type: mapped(bound.type) } }),
+        ),
+      ...(mine.equal !== undefined && mine.equal !== theirs.equal
+        ? [{ role: 'equal', bound: { ...mine.equal, type: mapped(mine.equal.type) } } as const]
+        : []),
+    ];
     for (const bound of mine.converting.filter((each) => !theirs.converting.includes(each))) {
       into.convertsInto(variable, { ...bound, type: mapped(bound.type) });
     }
-    if (mine.equal !== undefined && mine.equal !== theirs.equal) {
-      into.add(variable, {
-        role: 'equal',
-        bound: { ...mine.equal, type: mapped(mine.equal.type) },
-      });
-    }
+    const allTaken = handed
+      .map((use) => into.add(variable, use) || into.#rules.notesRefused(variable, use))
+      .every(Boolean);
     for (const [upper, made] of above) {
       if (held.has(upper)) {
         into.relate(variable, upper, made);
       }
     }
+    return allTaken;
   }
 
   /**

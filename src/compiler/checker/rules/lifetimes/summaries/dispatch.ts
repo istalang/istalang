@@ -42,7 +42,7 @@ import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { anyOfTrait, membersOf, type Type } from '../../../types/type/index.ts';
 import type { Conversion } from './summary-items.ts';
 
-type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;
+export type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;
 
 /**
  * The witnesses `call` runs where it is made: on a union, each member's; on a computed type made

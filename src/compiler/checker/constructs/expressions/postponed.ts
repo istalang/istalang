@@ -37,6 +37,7 @@ import {
   takingUnfolded,
 } from '../../types/fitting/expected.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
+import { isSimpleKind } from '../../types/type/functions/code-kinds.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { placeholderOf } from '../agreement/placeholders.ts';
@@ -179,8 +180,9 @@ function admittingOpen(admits: Admits | undefined): Admits | undefined {
 
 /**
  * What `node` can be a value of by its kind, a type a part of which a scope is still finding being
- * anything (`admittingOpen`), but a lambda's or a block's, which reads what such a type already
- * says itself (closures/lambdas.ts, closures/blocks.ts).
+ * anything (`admittingOpen`), but a lambda's or a block's, and an empty `[]`'s or `[:]`'s, which
+ * read what such a type already says themselves (closures/lambdas.ts, closures/blocks.ts,
+ * collections/empty-collections.ts).
  */
 function ownAdmits(context: BodyContext, node: Expression): Admits | undefined {
   switch (node.kind) {
@@ -198,12 +200,11 @@ function ownAdmits(context: BodyContext, node: Expression): Admits | undefined {
       return node.type === undefined && comprehensionOf(node) !== undefined
         ? admittingOpen((expected) => builtFrom(expected) !== undefined)
         : undefined;
+    // An empty literal's admits read openness themselves: only the head decides what it builds.
     case 'ArrayLiteral':
-      return node.elements.length === 0
-        ? admittingOpen(emptyArrayAdmits(context, node))
-        : undefined;
+      return node.elements.length === 0 ? emptyArrayAdmits(context, node) : undefined;
     case 'MapLiteral':
-      return node.entries.length === 0 ? admittingOpen(emptyMapAdmits(context, node)) : undefined;
+      return node.entries.length === 0 ? emptyMapAdmits(context, node) : undefined;
     default:
       return undefined;
   }
@@ -215,9 +216,12 @@ function ownAdmits(context: BodyContext, node: Expression): Admits | undefined {
  */
 function judgeLambda(context: BodyContext, node: Lambda, expected: Type | undefined): Type {
   const shape = expectedFunction(expected);
-  // A result of `Never` tells nothing: it is what a lambda's own written parameters bound it with.
+  // A result of `Never` tells nothing: it is what a lambda's own written parameters bound it with
+  // (`writtenInputs`), and so is a simple mark there, its body's to decide (§6.4): a bare `T` is
+  // that bound alone (`id(fn(): live())` in live code).
   if (shape !== undefined && isPrimitive(shape.result, 'Never')) {
-    return context.inferLambda(node, shape);
+    const { parameters, pack, mark } = shape;
+    return context.inferLambda(node, isSimpleKind(mark) ? { parameters, pack } : shape);
   }
   if (shape === undefined || !context.scopes.holds(shape.result)) {
     return checkLambda(context, node, expected);

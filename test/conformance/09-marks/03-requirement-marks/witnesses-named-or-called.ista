@@ -1,0 +1,27 @@
+# A generic call carries a witness for each requirement of its callee's constraints (§9.3). A
+# requirement of a kind is met by a function of that kind or an unmarked one, and generic code
+# calling it must be of that kind itself: so `loaderOf`, naming its witness as a value, calls
+# nothing, and unmarked code may call `loaderOf`, while `makeVia`, calling it, is live and refused
+# for that. An unmarked requirement is met by a function of the implementing type's kind too, which
+# unmarked generic code calls freely, so unmarked code choosing a live witness for it is refused.
+
+trait Loads { live async fn Self.load(id: Int) -> Self }
+struct Home: n: Int
+live async fn Home.load(id: Int) -> Home: Home{n: id}
+
+fn loaderOf<P: Loads>() -> live async fn(Int) -> P: P.load
+fn homeLoader() -> live async fn(Int) -> Home: loaderOf<Home>()
+
+trait Makes { live fn Self.make() -> Self }
+live fn Home.make() -> Home: Home{n: 1}
+live fn makeVia<P: Makes>() -> P: P.make()
+fn plainMake() -> Home: makeVia<Home>()
+#~^ 5606 `makeVia<Home>()`
+
+trait Opens { fn Self.open() -> Int }
+extern live struct Port
+live fn Port.open() -> Int: 1
+fn openVia<T: Opens>() -> Int: T.open()
+fn plainOpen() -> Int: openVia<Port>()
+#~^ 5606 `openVia<Port>()`
+#~^^ 5609 `openVia<Port>()`

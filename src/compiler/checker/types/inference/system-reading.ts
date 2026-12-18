@@ -8,8 +8,9 @@
 
 import type { Fitting } from '../fitting/fit/index.ts';
 import { fitOf, matchConversion } from '../fitting/fit/index.ts';
+import type { TypedProducer } from '../fitting/producer.ts';
 import { substitute } from '../parts/substitution.ts';
-import { openKeysIn } from '../parts/type-parts.ts';
+import { mentionsError, openKeysIn } from '../parts/type-parts.ts';
 import type { OpenKey, Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { anonymousStructExpected, takesAnonymousStruct } from './anonymous-struct-expectations.ts';
@@ -20,6 +21,7 @@ import { typedBounds } from './shapes.ts';
 import {
   type Bound,
   type BoundUse,
+  givenFromBelow,
   hasBounds,
   isAdvice,
   type LowerBound,
@@ -27,6 +29,7 @@ import {
   noBounds,
   type Related,
   relativesOf,
+  usesIn,
   type VariableBounds,
 } from './variable-bounds.ts';
 import type { CallVariables } from './variables.ts';
@@ -99,6 +102,24 @@ export function* reachedFrom(
 }
 
 /**
+ * Whether a value of `type` met the error type in the system `reading` reads: it mentions it, or a
+ * variable it reaches (`reachedFrom`) met it (`fallbackOf`), or is fixed as or bounded by a type
+ * mentioning it. Each is a failure its owner reports: a mistake where it arose, or a call that can't
+ * be made, which gave its arguments the error type (`CallSystem.abandon`) and reports once solved.
+ */
+export function reachesError(type: Type, reading: SystemReading): boolean {
+  const met = (variable: OpenKey) => {
+    const fixed = reading.fixedOf(variable);
+    return (
+      reading.fallbackOf(variable)?.kind === 'error' ||
+      (fixed !== undefined && mentionsError(fixed)) ||
+      usesIn(reading.boundsOf(variable)).some(({ bound }) => mentionsError(bound.type))
+    );
+  };
+  return mentionsError(type) || [...reachedFrom([type], reading)].some(met);
+}
+
+/**
  * What `variable`'s bounds, as `bounds` reads them, tell so far: its equality, its lower bounds'
  * join, else its upper bound.
  */
@@ -147,9 +168,12 @@ export function tentativeIn(
   return found.size === 0 ? type : substitute(type, found, reading.fitting);
 }
 
-/** The variables of the system `type` mentions that aren't taken as found yet. */
+/**
+ * The variables of the system `type` mentions that aren't taken as found yet, read through what is
+ * (`fixedIn`): one a choice fixed as mentioning a variable it held open mentions that one.
+ */
 export function openIn(type: Type, reading: SystemReading): readonly OpenKey[] {
-  return openKeysIn(type).filter(
+  return openKeysIn(fixedIn(type, reading)).filter(
     (key) => reading.isVariable(key) && reading.fixedOf(key) === undefined,
   );
 }
@@ -370,7 +394,7 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
     boundsOf: (parameter) => settlingBoundsOf(parameter, reading),
     isAtTop: (parameter) => atTop.has(parameter),
     callOf: reading.callOf,
-    fits: (producer, expected) => matchConversion(producer, expected, fitting) !== undefined,
+    fits: (producer, expected) => fitsAsKnown(producer, expected, reading),
     takesAnonymousStruct: (target, anonymousStruct) =>
       takesAnonymousStruct(target, anonymousStruct, fitting),
     join: reading.join,
@@ -380,20 +404,65 @@ export function settlingViewOf(reading: SystemReading, atTop: ReadonlySet<OpenKe
 }
 
 /**
- * The variables `type` mentions that nothing bounds, gives, relates or noted in the system
- * `reading` reads, a call's conditions included but for a variable's own bound alone: what a
- * local's initializer leaves to the local's uses (proposal 21, Rule 3), as `[]`'s item type or
- * `holder()`'s mark.
+ * Whether a value of `producer` fits `expected` as the system knows them, where either is a
+ * variable another system settles, which settling here reads as itself (`settledElsewhere`): such a
+ * variable is above each type it is given from below and below each of its upper bounds, so `"b"`
+ * fits a local's item type a use already gave a `"b"`, as that local's own settling checks once.
+ */
+function fitsAsKnown(producer: TypedProducer, expected: Type, reading: SystemReading): boolean {
+  const fits = (from: TypedProducer, into: Type) =>
+    matchConversion(from, into, reading.fitting) !== undefined;
+  if (fits(producer, expected)) {
+    return true;
+  }
+  const standing = (type: Type) =>
+    type.kind === 'variable' && reading.settledElsewhere(type.variable)
+      ? reading.boundsOf(type.variable)
+      : undefined;
+  const below = standing(expected);
+  const above = standing(producer.type);
+  return (
+    (below !== undefined && givenFromBelow(below).some(({ type }) => fits(producer, type))) ||
+    (above !== undefined &&
+      [...above.upper, ...(above.equal === undefined ? [] : [above.equal])].some(({ type }) =>
+        fits({ type }, expected),
+      ))
+  );
+}
+
+/**
+ * The variables `type` carries that nothing bounds, gives, relates or noted in the system `reading`
+ * reads, a call's conditions included but for a variable's own bound alone: what a local's
+ * initializer leaves to the local's uses (proposal 21, Rule 3), as `[]`'s item type or `holder()`'s
+ * mark. A variable bounded carries what its bounds tell so far (`tentativeOf`), so `id(Bag{…})`
+ * leaves `Bag`'s `T` open as `Bag{…}` does.
  */
 export function unboundVariablesIn(type: Type, reading: SystemReading): ReadonlySet<OpenKey> {
-  return new Set(
-    openKeysIn(type).filter(
-      (variable) =>
-        reading.isVariable(variable) &&
-        reading.givenOf(variable) === undefined &&
-        reading.fallbackOf(variable) === undefined &&
-        !hasBounds(discounted(settlingBoundsOf(variable, reading))) &&
-        relativesOf(reading.relatedOf(variable)).length === 0,
-    ),
+  const unbound = new Set<OpenKey>();
+  const seen = new Set<OpenKey>();
+  const carried = (each: Type): void => {
+    const unseen = openKeysIn(each).filter((key) => reading.isVariable(key) && !seen.has(key));
+    for (const variable of unseen) {
+      seen.add(variable);
+      const bounds = discounted(settlingBoundsOf(variable, reading));
+      const told =
+        reading.givenOf(variable) ??
+        (hasBounds(bounds) ? tentativeOf(variable, reading, bounds) : undefined);
+      if (told !== undefined) {
+        carried(told);
+      } else if (!hasBounds(bounds) && isUnrelated(variable, reading)) {
+        unbound.add(variable);
+      }
+    }
+  };
+  carried(type);
+  return unbound;
+}
+
+/** Whether nothing relates `variable` or noted a fallback for it. */
+function isUnrelated(variable: OpenKey, reading: SystemReading): boolean {
+  return (
+    reading.fallbackOf(variable) === undefined &&
+    relativesOf(reading.relatedOf(variable)).length === 0
   );
 }

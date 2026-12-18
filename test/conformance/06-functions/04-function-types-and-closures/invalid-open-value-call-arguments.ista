@@ -1,0 +1,20 @@
+#@ spec: §6.4
+# A function value refusing an argument its scope still infers reports why once the scope settles,
+# as a named function does (§8.1): `[]` can't be a `Gate`, which has no `default()` (§3.3), so the
+# argument `id([])` settles to the error type only because the call refused it, which says so itself.
+# One refusing an argument a reported mistake reached says no more.
+
+struct Gate { value: Int? = none }
+fn id<T>(x: T) -> T: x
+fn openGate(gate: Gate) -> Int: 1
+
+fn viaParameter(g: fn(Gate) -> Int) -> Int: g(id([]))
+#~^ 5001 `id([])`
+fn viaLocal() -> Int:
+  const g = openGate
+  g(id([]))
+#~^ 5001 `id([])`
+fn secondArgument(g: fn(Array<Int>, Gate) -> Int) -> Int: g(id([]), id([]))
+#~^ 5001 `id([])`
+fn explained(g: fn(Gate) -> Int) -> Int: g(id(missing))
+#~^ 4000 `missing`

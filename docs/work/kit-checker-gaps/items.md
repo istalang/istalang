@@ -17,7 +17,7 @@ there as decided. Each phase deletes the tracker rows and spec questions it clos
 
 - **p1a Escape words** (D22): W1 (kit B1), W2 (`any(Trait)` holds a closure), W3 + Qp3c-1 (an `esc`
   parameter of a function value or a requirement: invocation arguments carry their passing, read by
-  `keepsParameter` (design.md § Escape words); 5183 false warning),
+  `keepsParameter` (design/p1a-escape-words.md); 5183 false warning),
   W4 (refactor).
 - **p1b Constants and field defaults:** C1 (kit B2, §5.1 decided), C2, C3, C4 (refactor); B99;
   B650. (B100, B101 moved to p2d: one field read without the rest, research/b100-b101-field-reads.md.)
@@ -25,7 +25,7 @@ there as decided. Each phase deletes the tracker rows and spec questions it clos
 - **p1d Any types and traits** (waits for the implements-clause task, human 2026-12-17: no trait-
   conformance work before it finishes): A1 (kit D2); B232; B156 (built as the lead's option A, 2026-12-17: closing an instance or an `any` value looks its witnesses up at `lookupSite`, which judges nothing, a codec trait met there by its codec alone; no fail-then-retry; `UseSite.toHost` renamed `codecsAlone`, the goal key keeping it); B261; B189, B262 (fixed: regression
   cases); Qp4d-2 (a trait's getter requirement written twice: proposal 29's clash rule); B145 (D27,
-  design.md § Any types K1: proposal 29's §8.5 implication edge, moved from wave 2).
+  design/p1d-any-types.md K1: proposal 29's §8.5 implication edge, moved from wave 2).
 - **p1e Select and disposal** (D1, D2): Qp3e-1 + B651, Qp4a-1 + B900, B550, B800.
 - **p1f Std checked as user code:** B113, B114, B267. A checker false positive found in std goes to
   the lead, who routes it to its owner phase.
@@ -70,6 +70,8 @@ its case first. Debts are `debts.md` lines, paid by the phase named.
   + Q141 [case], B804 [b804].
 - **p2k Callee closure** (D24): B259 [b259, b259b], Qp3c-3 [case, D24: only with a program whose
   verdict changes].
+- **p2l Ista-apps reports** (muki, 2026-12-18): I1 [i1], I2 [i2], I3 [i5]. Starts first when a slot
+  frees.
 
 **Gate:** merge review over the merged wave-2 base before p3.
 
@@ -88,3 +90,4 @@ B71, B264. Proposed to the human as a separate task.
 ## Released to main
 
 - p1a (19daef939), p1c (5d5dd117c), p1b (ee05e0330), p1e (9b2ccdf16); p1f, p1g, p1h, p1i and p1b's revisions fix (d2669bae6); wave-1 review fixes (p1a, p1c, p1g) with implements-clause merged (0e3e0c4f8).
+- p1d, p2i, p2k, the revisions sweep fix (e038d61fb), the mapped-field rename fix (f86b5139f) and p2l's plan (91b473c16).

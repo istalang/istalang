@@ -40,6 +40,7 @@ import {
 import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';
 import { explain } from '../../../resolution/calls/resolve/explanations.ts';
 import {
+  abandonUnmade,
   appliedArgumentOf,
   type WrittenArgument,
   type WrittenCall,
@@ -228,21 +229,39 @@ function applyValueCall(context: BodyContext, call: MadeValueCall): Type {
     return completeValueCall(context, call, written, takenFor(context, call, written)) ?? errorType;
   }
   const taken = takenFor(context, call, written, scope);
-  if ('inference' in taken) {
-    context.scopes.commit(taken.inference);
-  } else {
-    context.scopes.abandon(written.map(({ type }) => type));
+  if (!('inference' in taken)) {
+    reportRefused(context, call, taken);
+    return errorType;
   }
+  context.scopes.commit(taken.inference);
+  context.scopes.whenSolved((solved) => {
+    completeValueCall(context, call, withSolvedTypes(written, solved), taken);
+  });
+  return call.type;
+}
+
+/**
+ * A call `refused` arguments its scope still infers: what they would have bounded gets the error
+ * type, and once the scope is solved they are taken again as they settled, which reports why they
+ * are refused. A refusal no error they met explains (`abandonUnmade`) is the call's own to report:
+ * taken as they settled, as they are where they settled to the error type by this abandoning, they
+ * report why they were refused as they stood open.
+ */
+function reportRefused(context: BodyContext, call: MadeValueCall, refused: Inapplicability): void {
+  const { node, name, typeArguments, written } = call;
+  const explained = abandonUnmade(
+    context,
+    written.map(({ type }) => type),
+  );
   context.scopes.whenSolved((solved) => {
     const settled = withSolvedTypes(written, solved);
-    completeValueCall(
-      context,
-      call,
-      settled,
-      'inference' in taken ? taken : takenFor(context, call, settled),
-    );
+    const taken = takenFor(context, call, settled);
+    if ('inference' in taken && !explained) {
+      explain(context, { site: node, name, arguments: written, typeArguments }, refused);
+    } else {
+      completeValueCall(context, call, settled, taken);
+    }
   });
-  return 'inference' in taken ? call.type : errorType;
 }
 
 /** How `call` takes `given`, its candidates' systems copies of `scope`'s, if given. */

@@ -123,7 +123,7 @@ export class TypeMatchReductions {
 
   /** The use of `declaration` with `typeArguments`, reduced as far as they allow (the banner). */
   reduce(declaration: AliasDeclaration, typeArguments: readonly Type[]): Type {
-    const failed = typeArguments.map(errorIn).find((each) => each !== undefined);
+    const failed = typeArguments.map((each) => errorIn(each)).find((each) => each !== undefined);
     if (failed !== undefined) {
       return failed;
     }
