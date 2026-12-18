@@ -4,6 +4,7 @@
  * written (keys/literal-key.ts `operatorSpelling`).
  */
 
+import type { SyntaxTree } from '../../../syntax/tree/index.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { DifferenceType, MeetType, UnionType } from '../../../syntax/types/algebra.ts';
 import type { AnyType as AnyTypeNode } from '../../../syntax/types/any-types.ts';
@@ -12,6 +13,7 @@ import { differenceOf, meetOfAll } from '../algebra/index.ts';
 import type { Type } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
 import { operatorSpelling, writtenUnion } from './keys/literal-key.ts';
+import { bareJoins } from './names/operand-kinds.ts';
 import { writtenInOf } from './names/written-in.ts';
 import { patternCoverOf } from './patterns/pattern-forms.ts';
 import { anyGroupingOf } from './spellings/any-grouping.ts';
@@ -35,11 +37,22 @@ export function meetTypeOf(written: Written, node: MeetType, resolve: Resolve): 
   const parts = node.parts.map(resolve);
   const meet = writtenMeet(written, parts);
   // Whether some instantiation fills it is asked once the module is checked, its parts' conditions
-  // known by then (noted-checks/); one written as a condition is that condition's to judge (5834).
-  if (parentOf(checker.inputs.treeOf(module), node)?.kind !== 'ConditionPart') {
+  // known by then (noted-checks/); one a condition reads part by part is that condition's to judge
+  // whole (5834), as `ista fmt` respells `and` as `&`.
+  if (!joinsCondition(checker.inputs.treeOf(module), node)) {
     checker.noteCheck(module, { kind: 'inhabited', at: node.span, meet, parts });
   }
   return meet;
+}
+
+/** Whether `node` is a condition's operand or a part of one through the joins a condition reads. */
+function joinsCondition(tree: SyntaxTree, node: MeetType): boolean {
+  const joins: ReadonlySet<string> = bareJoins;
+  let holder = parentOf(tree, node);
+  while (holder !== undefined && joins.has(holder.kind)) {
+    holder = parentOf(tree, holder);
+  }
+  return holder?.kind === 'ConditionPart';
 }
 
 function writtenMeet(written: Written, parts: readonly Type[]): Type {

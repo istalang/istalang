@@ -37,7 +37,7 @@ last_updated: 2026-12-18
   `meetTypeOf` asks the emptiness algebra, then whether a struct part misses what an open part is
   known to meet (`rootGoals.meets` against `knownOf`): a struct value's type is that struct, so
   `U & { y: String }` and `U & { x: String }` under `U: { x: Int }` hold none, nor `U & P` under
-  `U: Named` with `P` unnamed. A meet written as a condition is the condition's (5834). A meet an
+  `U: Named` with `P` unnamed. A meet a condition reads part by part (through `&`, `|`, parentheses and `?`, `bareJoins`) is the condition's, judged whole (5834), as `ista fmt` respells `and` as `&`. A meet an
   instantiation empties keeps its written spelling (`typeText` reads the operator spelling off a
   `Never`), so B176 reports `Expected Int & (Int,), found Int`.
 - **T4 · B242 (D20).** A mapped entry over a member parameter is 5135 at its `K`, where condition
