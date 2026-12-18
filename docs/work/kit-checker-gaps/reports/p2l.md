@@ -86,3 +86,14 @@ RISK:
   before (`concrete` of the declared type).
 - Under load, `herd review` launches time out at 15s and leave an unbriefed examiner behind. Filed
   in dotfiles/docs/work/herd-examiner-launch-timeout.md.
+
+REOPEN (release verify: key-of.test.ts, key-of-wiring.test.ts):
+- Cause: a lambda's key came from the constant naming it, not the one writing it. In
+  `const wired = Wire{also: top}`, `keyOf(top)` gave `/pkg/main.wired.also(Int)`.
+- Fix, 81f53d3af: a lambda keeps the key of the place its constant writes it at (`code.owner`).
+  The build lists it while walking that constant alone; `startTargetAt` resolves a lambda another
+  constant writes to the start that constant holds. Both tests went from red to green, and the
+  affected quick suites pass (41 files, 501 tests).
+- Debt paid at the lead's request, f150213d1 (structure): `ConstantDeclaration` dropped its phantom
+  `hold: undefined`. `isConstantDeclaration` stays, since its `isMutable: false` and
+  `isTransient: false` still narrow it.
