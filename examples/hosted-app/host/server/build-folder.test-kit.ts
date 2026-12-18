@@ -14,17 +14,22 @@ import { buildFolder, loadBuild } from './build-folder.ts';
 
 const examples = fileURLToPath(new URL('../../../', import.meta.url));
 
+/** Builds the leave app into `folder`, as `npm run hosted-app:prepare` does. */
+export function prepare(folder: string): void {
+  const run = spawnSync('npm', ['run', 'hosted-app:prepare', '--', folder], {
+    cwd: examples,
+    encoding: 'utf8',
+  });
+  if (run.status !== 0) {
+    throw new Error(`npm run hosted-app:prepare ended ${run.status}: ${run.stderr}`);
+  }
+}
+
 async function buildLeave(): Promise<Build> {
   mkdirSync(buildFolder, { recursive: true });
   const folder = mkdtempSync(join(buildFolder, 'test-'));
   try {
-    const run = spawnSync('npm', ['run', 'hosted-app:prepare', '--', folder], {
-      cwd: examples,
-      encoding: 'utf8',
-    });
-    if (run.status !== 0) {
-      throw new Error(`npm run hosted-app:prepare ended ${run.status}: ${run.stderr}`);
-    }
+    prepare(folder);
     return await loadBuild(folder);
   } finally {
     rmSync(folder, { recursive: true, force: true });

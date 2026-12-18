@@ -4,14 +4,12 @@
  * the API lacks left to the hosting's next handler.
  */
 
-import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
 import { httpTransport } from './host/http/client.ts';
+import { prepare } from './host/server/build-folder.test-kit.ts';
 import { buildFolder } from './host/server/build-folder.ts';
 import { pageView } from './host/server/core.ts';
 import { sara } from './host/server/leave.test-kit.ts';
@@ -23,12 +21,8 @@ let http: Server;
 let base: string;
 
 beforeAll(async () => {
-  if (!existsSync(join(buildFolder, 'wiring.json'))) {
-    const run = spawnSync('npm', ['run', 'hosted-app:prepare'], { stdio: 'inherit' });
-    if (run.status !== 0) {
-      throw new Error(`hosted-app:prepare ended ${run.status}`);
-    }
-  }
+  // The build the backend loads, fresh: one left by an older checkout may lack a newer slot.
+  prepare(buildFolder);
   const backend = startBackend();
   http = createServer((request, response) =>
     backend(request, response, (error) => {

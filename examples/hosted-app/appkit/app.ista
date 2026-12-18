@@ -32,8 +32,8 @@ struct Rules<R>:
   admits: fn(Who<R>, Array<R>) -> Bool = admits<R>
   settle: fn(Audience<R>, Array<PersonRoles<R>>, Int) -> Reached<R> = settle<R>
   reaches: fn(Reached<R>, PersonRoles<R>) -> Bool = reaches<R>
-  occursAfter: fn(When, Zone, Time) -> Time = occursAfter
-  remindAt: fn(Remind, Time, Int) -> Time = remindAt
+  occursAfter: fn(When, Zone, Time) -> Time? = occursAfter
+  remindAt: fn(Remind, Time, Int) -> Time? = remindAt
 
 # A page in the app's section of the host's navigation, written `Page<Role, PageHomeProps>`: `P` is its
 # props type, whose statics load the props and draw them (pages.ista), and `load` and `open` are
@@ -104,8 +104,9 @@ const _weekdays = [
 ]
 
 # The first time after `after` that `when` falls on, on a wall clock in `zone`: when the host starts
-# a schedule's next run. A day a month or a year lacks (the 31st, Feb 29) is skipped there.
-fn occursAfter(when: When, zone: Zone, after: Time) -> Time:
+# a schedule's next run. A day a month or a year lacks (the 31st, Feb 29) is skipped there; a
+# `when` that never falls (a 32nd, Feb 30, an hour of 24) gives none.
+fn occursAfter(when: When, zone: Zone, after: Time) -> Time?:
   const now = after.inZone(zone)
   const today = DateTime:
     year: now.year
@@ -137,12 +138,12 @@ fn _dayOf(year: Int, month: Int, day: Int) -> Array<DateTime>:
   const date = first.addDays(day - 1)
   if date.month == month and day >= 1: [date] else: []
 
-# The first of `dates`, in order, whose time `at` in `zone` comes after `after`.
-fn _firstAfter(after: Time, zone: Zone, at: At, dates: Array<DateTime>) -> Time:
+# The first of `dates`, in order, whose time `at` in `zone` comes after `after`, if a clock reads `at`.
+fn _firstAfter(after: Time, zone: Zone, at: At, dates: Array<DateTime>) -> Time?:
+  if at.hour < 0 or at.hour > 23 or at.minute < 0 or at.minute > 59:
+    return none
   const times = [for date in dates: Time.of(_atTime(date, at), zone)]
-  match times.find(fn time: time > after):
-    case Time as time: time
-    case None: panic("No date given comes after the time.")
+  times.find(fn time: time > after)
 
 # `date` at the time of day `at`.
 fn _atTime(date: DateTime, at: At) -> DateTime:

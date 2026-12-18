@@ -38,8 +38,10 @@ fn reaches<R>(reached: Reached<R>, person: PersonRoles<R>) -> Bool:
 # words and sends the notice.
 struct Remind { after: Duration, every: Duration }
 
-# When the reminder after `sent` earlier ones falls, for a view placed at `placed`.
-fn remindAt(remind: Remind, placed: Time, sent: Int) -> Time:
+# When the reminder after `sent` earlier ones falls, for a view placed at `placed`; none after the
+# first for a `Remind` whose `every` isn't positive, which reminds once.
+fn remindAt(remind: Remind, placed: Time, sent: Int) -> Time?:
+  if sent > 0 and remind.every <= Duration{value: 0}: return none
   placed + remind.after + remind.every * sent
 
 # Puts `view` in `to`'s To do and awaits its first response; the host takes only that one (a

@@ -21,8 +21,8 @@ interface Duty {
   readonly run: () => Promise<void>;
 }
 
-/** A reminder for each Inbox view waiting with a `remind`, at its next reminder's time. */
-function reminders(core: Core): Promise<Duty>[] {
+/** A reminder for each Inbox view waiting with a `remind`, at its next reminder's time, if any. */
+function reminders(core: Core): Promise<Duty | undefined>[] {
   const { state, rules } = core;
   return [...state.placed].flatMap(([view, placed]) => {
     const { place } = placed;
@@ -30,22 +30,29 @@ function reminders(core: Core): Promise<Duty>[] {
       return [];
     }
     return [
-      rules.remindAt(place.remind, placed.at, placed.reminders.length).then((at) => ({
-        at,
-        run: () => {
-          placed.reminders.push(at);
-          return Promise.resolve();
-        },
-      })),
+      rules.remindAt(place.remind, placed.at, placed.reminders.length).then((at) =>
+        at === undefined
+          ? undefined
+          : {
+              at,
+              run: () => {
+                placed.reminders.push(at);
+                return Promise.resolve();
+              },
+            },
+      ),
     ];
   });
 }
 
-/** Each schedule's run at its next occurrence. */
-function scheduleRuns(core: Core): Promise<Duty>[] {
+/** Each schedule's run at its next occurrence, if it has one. */
+function scheduleRuns(core: Core): Promise<Duty | undefined>[] {
   const { state, rules, world } = core;
   return Object.entries(world.build.app.schedules).map(async ([name, { when, run }]) => {
     const at = await rules.occursAfter(when, state.ranAt.get(name) ?? core.since);
+    if (at === undefined) {
+      return;
+    }
     return {
       at,
       run: async () => {
@@ -61,9 +68,11 @@ function scheduleRuns(core: Core): Promise<Duty>[] {
   });
 }
 
-/** Every duty the server has, each at the time it next falls due. */
-const duties = (core: Core): Promise<Duty[]> =>
-  Promise.all([...reminders(core), ...scheduleRuns(core)]);
+/** Every duty the server has, each at the time it next falls due; one never falling is none. */
+const duties = async (core: Core): Promise<Duty[]> =>
+  (await Promise.all([...reminders(core), ...scheduleRuns(core)])).filter(
+    (duty) => duty !== undefined,
+  );
 
 /** The duty of `all` falling due first, if any. */
 const earliest = (all: readonly Duty[]): Duty | undefined =>

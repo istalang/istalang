@@ -23,14 +23,15 @@ export interface Rules {
   /** The audience `to` of a view placed now, settled: `turn` counts earlier placements for it. */
   readonly settle: (to: Json, turn: number) => Promise<Json>;
   readonly reaches: (settled: Json, member: Member) => Promise<boolean>;
-  /** The first occurrence of a schedule's `when` after `after`. */
-  readonly occursAfter: (when: Json, after: bigint) => Promise<bigint>;
-  /** When the reminder of a view placed at `placed` falls, after `sent` earlier ones. */
-  readonly remindAt: (remind: Json, placed: bigint, sent: number) => Promise<bigint>;
+  /** The first occurrence of a schedule's `when` after `after`; none for one that never falls. */
+  readonly occursAfter: (when: Json, after: bigint) => Promise<bigint | undefined>;
+  /** When the reminder of a view placed at `placed` falls after `sent` earlier ones, if one does. */
+  readonly remindAt: (remind: Json, placed: bigint, sent: number) => Promise<bigint | undefined>;
 }
 
-/** A `Time` a rule gave, in milliseconds since the epoch. */
-const timeOf = (value: unknown): bigint => BigInt(Date.parse(value as string));
+/** A `Time?` a rule gave, in milliseconds since the epoch. */
+const timeOf = (value: unknown): bigint | undefined =>
+  value === null ? undefined : BigInt(Date.parse(value as string));
 
 /**
  * What the function `key` of `world`'s build gives `args`, started live on the world's clock and
