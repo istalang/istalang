@@ -171,7 +171,7 @@ function made(
       const closed = context.closed(what.call);
       const from =
         what.call.kind === 'requirement' && closed.kind === 'function'
-          ? context.checker.closureTypeOf(closed.instance, closed.binding)
+          ? context.checker.closureTypeOf(closed)
           : type;
       const named = { entry: tables.callIndex(closed), captures: [] };
       const value = closureOf(context, named, tables.types.reference(from), span);

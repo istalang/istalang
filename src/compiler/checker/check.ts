@@ -248,9 +248,12 @@ export interface Checker {
   readonly kindOf: (declaration: FunctionDeclaration) => Type;
   /**
    * The type of a function's instance named as a value (§6.4), a requirement's witness's among
-   * them, which converts to the requirement's type where the two differ.
+   * them, which converts to the requirement's type where the two differ; taking what it `takes`.
    */
-  readonly closureTypeOf: (instance: FunctionInstance, binding: Binding) => FunctionType;
+  readonly closureTypeOf: (
+    closure: { readonly instance: FunctionInstance; readonly binding: Binding },
+    takes?: TakenParameters,
+  ) => FunctionType;
   /**
    * The instance of a function a host starts by `name` (§17.3), closed as live code's call to it
    * (rules/boundary/start-instances.ts); or why it starts none.
@@ -365,3 +368,10 @@ export interface SignatureParameter<Node extends Parameter | BlockParameter = Pa
 
 /** A parameter of a function nested in a body, a block's among them (§6.4, §6.5). */
 export type NestedParameter = SignatureParameter<Parameter | BlockParameter>;
+
+/**
+ * The parameters a function value takes of those its binding binds: `positional`, as a body naming
+ * it types it, those an argument fills, a pack last; `filled`, as a call it stands in for passes
+ * them, every one the call doesn't leave to its default, an array rest's items as one array.
+ */
+export type TakenParameters = 'positional' | 'filled';

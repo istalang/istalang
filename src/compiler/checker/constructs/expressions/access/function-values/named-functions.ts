@@ -91,7 +91,7 @@ export function openedValue(
   const placed = (declared: Type) => inference.open(declared);
   return {
     application,
-    type: functionValueType(application, placed, placed(signature.kind())),
+    type: functionValueType(application, placed, { mark: placed(signature.kind()) }),
   };
 }
 
@@ -192,7 +192,7 @@ export function madeValue(
     { call, holder, report: site.report },
     placed(application.signature.kind()),
   );
-  return { instantiation, type: functionValueType(application, placed, mark) };
+  return { instantiation, type: functionValueType(application, placed, { mark }) };
 }
 
 /**

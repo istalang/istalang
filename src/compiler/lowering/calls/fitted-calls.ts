@@ -14,17 +14,13 @@ import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
 import type { Binding, RestItem } from '../../checker/surface/calls/call-bindings.ts';
-import { substitutionOf } from '../../checker/surface/calls/witness-closing/index.ts';
-import { handsOver } from '../../checker/surface/declared/owned-parameters.ts';
 import { resultConversion } from '../../checker/types/fitting/conversion-parts.ts';
-import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
-import { namedFunctionType } from '../../checker/types/type/functions/function-types.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { closureOf, fittedIn, fittedResult, wrappedClosure } from '../functions/fits/index.ts';
-import { handedArgument } from '../functions/owned-parameters.ts';
+import { argumentPassed } from '../functions/owned-parameters.ts';
 import { calledParameters, resultOfCall } from './closed-calls.ts';
 import {
   emitCall,
@@ -108,11 +104,12 @@ function withFittedArguments(
  * gives `wanted`, a future of it (§6.4): only an async entry returning the value makes that future,
  * so the call runs as a value of the witness made async runs, a closure of the wrapping entry of
  * their pair (functions/fits/wrapping.ts) capturing the witness named as a value, so the two are
- * one mechanism. The value takes the parameters the call passes, an array rest one's items as one
- * array, so its type is the call's and not the checker's `closureTypeOf`, which takes only what a
- * value's positional call can pass; those it leaves to their defaults are computed by the entry it
- * names (tables/tables.ts `callIndex`), the caller's key among them, as a function named as a value
- * never knows its caller.
+ * one mechanism. Each such call pays the wrapper, a closure and a frame more than a call of the
+ * witness; rejected: a shared dispatch entry making the future, a second conversion mechanism whose
+ * closed values `==` told apart from converted ones (§6.4). The value takes the parameters the call
+ * passes (`closureTypeOf`, `filled`); those it leaves to their defaults are computed by the entry
+ * it names (tables/tables.ts `callIndex`), the caller's key among them, as a function named as a
+ * value never knows its caller.
  */
 function emitResolvingCall(
   context: CodeContext,
@@ -124,17 +121,7 @@ function emitResolvingCall(
     return unreachable("A dispatch's own entry makes the future its call gives.");
   }
   const { checker, tables } = context;
-  const { instance, binding } = call;
-  const from = namedFunctionType({
-    mark: tables.declared.concreteIn(
-      substitutionOf(instance),
-      kindOfFunction(checker, instance.declaration),
-    ),
-    parameters: calledParameters(context, call).filter(
-      (_, index) => binding[index]?.kind !== 'default',
-    ),
-    result: resultOfCall(context, call),
-  });
+  const from = checker.closureTypeOf(call, 'filled');
   const to = { ...from, result: wanted };
   return emitWithBoundParameters(context, { ...toEmit, caller: undefined }, (parameters) => {
     const passed = parameters.filter((parameter) => !isOmitted(parameter));
@@ -144,13 +131,14 @@ function emitResolvingCall(
     const named = { entry: tables.callIndex(call), captures: [] };
     const witness = closureOf(context, named, tables.types.reference(from), span);
     const wrapped = wrappedClosure(context, witness, { from, to }, span);
-    const handed = passed.map((argument, index): Argument => {
-      const given =
-        typeof argument === 'number' ? ({ kind: 'value', register: argument } as const) : argument;
-      const passing = to.parameters[index]?.passing;
-      return given.kind === 'value' && passing !== undefined && handsOver(passing)
-        ? handedArgument(context.code, given.register, span)
-        : given;
+    const handed = passed.map((bound, index) => {
+      const argument: Argument =
+        typeof bound === 'number' ? { kind: 'value', register: bound } : bound;
+      return argumentPassed(
+        context.code,
+        { argument, passing: to.parameters[index]?.passing },
+        span,
+      );
     });
     const callee = { kind: 'value', register: wrapped } as const;
     const given = emitCall(

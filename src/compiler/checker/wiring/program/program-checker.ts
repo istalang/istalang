@@ -149,7 +149,7 @@ export class ProgramChecker implements CheckerContext {
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
   readonly keepsOf: CheckerContext['keepsOf'] = (declaration) => keepsOf(this, declaration);
   readonly kindOf: CheckerContext['kindOf'];
-  readonly closureTypeOf: CheckerContext['closureTypeOf'] = (i, b) => closureTypeOf(this, i, b);
+  readonly closureTypeOf: CheckerContext['closureTypeOf'] = (c, t) => closureTypeOf(this, c, t);
   readonly valueKindsOf: CheckerContext['valueKindsOf'];
   readonly boundKindsOf: CheckerContext['boundKindsOf'] = (type) => boundKindsOf(this, type);
   readonly sendabilityOf: CheckerContext['sendabilityOf'];

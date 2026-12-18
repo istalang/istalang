@@ -232,9 +232,10 @@ export class CodeWriter {
   #movedAtLastUse(register: Register): boolean {
     const at = this.#moves.copyToMove(this.#code, register);
     const copy = at === undefined ? undefined : this.#code[at];
-    // A `clone`'s copy stays one: it causes the copies later writes of the value's parts pay, parts
-    // it may share with what it came from (a rest's, a map entry's), which a move would leave with
-    // no cause (§7.2; the checker's unneeded `clone`, copies/clone-uses.ts, says where it is none).
+    // A `clone`'s copy stays one: it causes the copies later writes of the value's parts pay,
+    // parts it may share with what it came from (a rest's, a map entry's), which a move would
+    // leave with no cause (§7.2; the checker's unneeded `clone`, copies/clone-uses.ts, says where
+    // it is none). Outside a test build the copy only adds a holder, the source's let-go following.
     if (
       at === undefined ||
       copy === undefined ||
