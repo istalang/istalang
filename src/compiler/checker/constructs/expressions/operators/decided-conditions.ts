@@ -25,13 +25,13 @@
  *   decides and teaches as `y is C` does (D16), from the variants `y` may hold.
  */
 
-import type { VariantEntity } from '../../../../binder/entities/types.ts';
-import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { unparenthesized } from '../../../../syntax/expressions/index.ts';
 import type { Comparison } from '../../../../syntax/expressions/operators/comparisons.ts';
+import type { NamePattern } from '../../../../syntax/patterns/index.ts';
+import type { QualifiedName } from '../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { Evidence, NotedTest, Variants } from '../../../contexts/narrowing-facts.ts';
+import type { Evidence, NotedTest } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { DecidedWording } from '../../../diagnostics/patterns.ts';
 import { variantOfName } from '../../../surface/fields/named-variants.ts';
@@ -41,8 +41,9 @@ import { keyOwnerOfValue } from '../../../types/traits/fields/struct-keys.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { isWrittenLiteralOrNone } from '../../../types/written/written-literals.ts';
 import { decidedBy } from '../../narrowing/index.ts';
-import { normalizedKnown, ofOneEnum } from '../../narrowing/variants.ts';
+import { patternTestOf } from '../../narrowing/pattern-proofs.ts';
 import { type Equality, type EqualitySide, equalityOf } from '../../patterns/equality.ts';
+import { checkPattern } from '../../patterns/matching.ts';
 
 /**
  * Checks that `==` takes `left` and `right`, `comparison`'s sides
@@ -80,9 +81,10 @@ export function checkEquality(
   const value = decided === undefined ? undefined : decided === (operator === '==');
   // `else:` needs both operands written, so it drops no call.
   const operands = [left.node, right.node].filter((node) => node !== undefined);
-  const proven =
-    valueTestOf(context, comparison, tested) ?? variantTestOf(context, comparison, first, second);
-  noteTest(context, comparison, { proven, decided: value }, () =>
+  const variantTest =
+    tested === undefined ? variantTestOf(context, comparison, first, second) : undefined;
+  const proven = valueTestOf(context, comparison, tested) ?? variantTest?.proven;
+  noteTest(context, comparison, { proven, decided: value ?? variantTest?.decided }, () =>
     operands.length === 2 ? writesElse(context, comparison, operands) : false,
   );
 }
@@ -116,57 +118,70 @@ function valueTestOf(
 }
 
 /**
- * What `comparison`, `==` or `!=` with one side naming a variant with no fields of the other's enum,
- * proves of the other: holding that variant where it says equal, its other variants where it says
- * unequal, as `is` testing the variant does; undefined for any other sides.
+ * What `comparison`, `==` or `!=` with one side naming a variant with no fields, tests of the other
+ * and whether that decides it: the test `is` makes of that variant's pattern (D16), so
+ * `y == E.C` decides and narrows as `y is C` does, and `!=` as `is not`; undefined for any other
+ * sides.
  */
 function variantTestOf(
   context: BodyContext,
   comparison: Comparison,
   ...sides: readonly [EqualitySide, EqualitySide]
-): NotedTest['proven'] {
-  const rules = context.checker.typeRules;
+): Pick<NotedTest, 'proven' | 'decided'> | undefined {
   for (const [side, other] of [sides, [sides[1], sides[0]]] as const) {
-    const entity = unitVariantNamed(context, other.node);
+    const pattern = unitVariantPattern(context, other.node);
     const subject = side.node;
-    if (subject !== undefined && entity !== undefined && ofOneEnum(rules, side.type, other.type)) {
-      const name = entity.variant.name.text;
-      const possible = context.narrowing.variantsOf(subject) ?? variantNames(entity.enum);
-      const held = new Set([...possible].filter((each) => each === name));
-      const others = new Set([...possible].filter((each) => each !== name));
-      const equal = comparison.operator === '==';
-      const known = (variants: Variants) => normalizedKnown(rules, { type: side.type, variants });
-      return {
-        subject,
-        proof: {
-          whenTrue: { known: known(equal ? held : others) },
-          whenFalse: known(equal ? others : held),
-        },
-      };
+    if (subject !== undefined && pattern !== undefined) {
+      const declared = context.narrowing.narrowedFrom(subject);
+      const walked = checkPattern(context, pattern, { subject: side.type, declared });
+      if (walked.refused) {
+        return undefined;
+      }
+      const { decided, proof } = patternTestOf(context, subject, { subject: side.type, walked });
+      return comparison.operator === '=='
+        ? { proven: { subject, proof }, decided }
+        : {
+            proven: {
+              subject,
+              proof: { whenTrue: { known: proof.whenFalse }, whenFalse: proof.whenTrue.known },
+            },
+            decided: decided === undefined ? undefined : !decided,
+          };
     }
   }
   return undefined;
 }
 
-/** The variant with no fields `node` names alone, not called; undefined for any other node. */
-function unitVariantNamed(
+/**
+ * The pattern naming the variant with no fields `node` names alone, not called, its path the
+ * names written; undefined for any other node.
+ */
+function unitVariantPattern(
   context: BodyContext,
   node: Expression | undefined,
-): VariantEntity | undefined {
+): NamePattern | undefined {
   const named = node === undefined ? undefined : unparenthesized(node);
-  if (named === undefined || named.kind === 'Call') {
+  const path = named === undefined ? undefined : namePath(named);
+  if (named === undefined || path === undefined) {
     return undefined;
   }
   const scope = { checker: context.checker, module: context.module, body: context };
   const entity = variantOfName(scope, named);
-  return entity?.variant.fields.length === 0 ? entity : undefined;
+  return entity?.variant.fields.length === 0
+    ? { kind: 'NamePattern', span: named.span, path, typeArguments: [] }
+    : undefined;
 }
 
-/** The names of `declaration`'s variants. */
-function variantNames(declaration: EnumDeclaration): Variants {
-  return new Set(
-    declaration.variants.flatMap((each) => (each.kind === 'Variant' ? [each.name.text] : [])),
-  );
+/** The names `node` is written as, a name or names joined by `.`; undefined for any other node. */
+function namePath(node: Expression): QualifiedName | undefined {
+  if (node.kind === 'Identifier') {
+    return [node];
+  }
+  if (node.kind !== 'MemberAccess' || node.isOptional) {
+    return undefined;
+  }
+  const target = namePath(node.target);
+  return target === undefined ? undefined : [...target, node.member];
 }
 
 /**

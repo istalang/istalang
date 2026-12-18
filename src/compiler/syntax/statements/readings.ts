@@ -1,10 +1,11 @@
 /**
  * Reading statements as the language means them (§7.1, §11.1, §16): a block's tail, which gives its
- * value, the name a `drop` releases, what a construct running over a struct's fields checks once
+ * value, and the tails giving a branching expression's, the name a `drop` releases, what a construct running over a struct's fields checks once
  * per field, and whether a transient declaration leads its function's body.
  */
 
 import type { FieldComprehension } from '../expressions/collections.ts';
+import { casesOf } from '../expressions/control/match.ts';
 import type { Expression } from '../expressions/index.ts';
 import { unparenthesized } from '../expressions/index.ts';
 import type { StructComprehension } from '../expressions/structs/index.ts';
@@ -52,6 +53,24 @@ export function passedParts(node: OverFields): readonly (Block | Expression)[] {
 export function tailExpressionOf(block: Block): Expression | undefined {
   const last = block.statements.at(-1);
   return last?.kind === 'ExpressionStatement' ? last.expression : undefined;
+}
+
+/**
+ * The tail expression of each branch of an `if` with an `else` or of a `match` (§10.1), undefined
+ * for a branch with none; none for any other node, whose value no branch gives.
+ */
+export function branchTails(node: Expression): readonly (Expression | undefined)[] {
+  const branching = unparenthesized(node);
+  switch (branching.kind) {
+    case 'If':
+      return branching.elseClause === undefined
+        ? []
+        : [...branching.branches, branching.elseClause].map(({ body }) => tailExpressionOf(body));
+    case 'Match':
+      return casesOf(branching).map(({ body }) => tailExpressionOf(body));
+    default:
+      return [];
+  }
 }
 
 /**

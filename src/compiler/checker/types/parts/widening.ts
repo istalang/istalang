@@ -34,11 +34,11 @@ import { optionalInner, sameNormalForm, sharedLiteralBase } from '../identity/id
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
 import { sendType } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
-import { type NominalType, type OpenKey, parameterType, type Type } from '../type/index.ts';
+import { type NominalType, parameterType, type Type } from '../type/index.ts';
 import { baseOf } from '../type/literals.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
-import { substitute } from './substitution.ts';
+import { substitute, substitutionFor } from './substitution.ts';
 import { mapChildren } from './type-parts.ts';
 
 /** Where a widened type's value comes from, which decides how far widening reaches (the banner). */
@@ -121,16 +121,14 @@ function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): 
  * the other arguments substituted into it; so unless it surely falls outside.
  */
 function withinBound(type: NominalType, index: number, argument: Type, rules: TypeRules): boolean {
-  const parameters = typeParametersOf(type.entity.declaration.typeParameters);
-  const parameter = parameters[index];
+  const { typeParameters } = type.entity.declaration;
+  const parameter = typeParametersOf(typeParameters)[index];
   const declared = parameter && openTypeBoundOf(parameterType(parameter), rules);
   if (declared === undefined) {
     return true;
   }
-  const arguments_ = new Map<OpenKey, Type>(
-    parameters.map((each, at) => [each, type.arguments[at] as Type]),
-  );
-  return isBelow(argument, substitute(declared, arguments_, rules), rules).kind !== 'no';
+  const bound = substitute(declared, substitutionFor(typeParameters, type.arguments), rules);
+  return isBelow(argument, bound, rules).kind !== 'no';
 }
 
 /** Whether a part related by `variance` widens in a value of `origin` (Rule 11). */

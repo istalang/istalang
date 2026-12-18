@@ -29,18 +29,17 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import { matchesLiteralsOnly } from '../../../../syntax/patterns/readings.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
-import type { Evidence, Facts, Variants } from '../../../contexts/narrowing-facts.ts';
+import type { Facts, Variants } from '../../../contexts/narrowing-facts.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { cantMatch } from '../../../surface/patterns/checked-tests.ts';
 import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
-import { meetOf } from '../../../types/algebra/index.ts';
 import { openTypeBoundOf } from '../../../types/conditions/reading/open-bounds.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/fields/struct-keys.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import { boolType, isPrimitive, neverType } from '../../../types/type/primitives.ts';
-import { meetVariants, normalizedKnown } from '../../narrowing/variants.ts';
+import { boolType, neverType } from '../../../types/type/primitives.ts';
+import { type CaseLeft, evidenceOf, patternTestOf } from '../../narrowing/pattern-proofs.ts';
 import { analyzedCases } from '../../patterns/exhaustiveness/outside-values.ts';
 import {
   remainingOf,
@@ -48,7 +47,6 @@ import {
   variantsLeft,
 } from '../../patterns/exhaustiveness/remaining.ts';
 import { witnessText } from '../../patterns/exhaustiveness/shapes.ts';
-import { variantsMatched } from '../../patterns/exhaustiveness/variant-evidence.ts';
 import { checkPattern } from '../../patterns/matching.ts';
 import type { WalkedPattern } from '../../patterns/walk/index.ts';
 import { rowOf } from '../../patterns/walk/taking/rows.ts';
@@ -123,7 +121,7 @@ export function checkIs(context: BodyContext, node: Is): Type {
   const subject = context.settled(node.subject);
   const declared = context.narrowing.narrowedFrom(node.subject);
   const walked = checkPattern(context, node.pattern, { subject, declared });
-  const { tests, surely, take, own, takesAnything, refused, bindings } = walked;
+  const { refused, bindings } = walked;
   recordPatternKeys(context, node.pattern, keyOwnerOfValue(context, node.subject));
   const stopped = stoppedOperation(context, node, [{ node: node.subject, type: subject }]);
   if (stopped !== undefined) {
@@ -132,31 +130,7 @@ export function checkIs(context: BodyContext, node: Is): Type {
   if (refused) {
     return boolType;
   }
-  const whole = unfolded(subject);
-  const { checker } = context;
-  const taking = { shape: rowOf(checker.typeRules, whole, take, own), guarded: false, surely };
-  const possible = context.narrowing.variantsOf(node.subject);
-  // What it leaves of its subject's type and its enum's variants, the variants left saying it too.
-  const left = normalizedKnown(checker.typeRules, {
-    type: remainingOf(checker, whole, [taking]),
-    variants: variantsLeft(checker, whole, possible, [taking]),
-  });
-  // Always false where only values outside the subject's type reach the pattern, as a case would.
-  const never =
-    cantMatch(tests) || analyzedCases(checker, whole, [taking], possible).ruledOut.length > 0;
-  // Always true where the pattern leaves nothing of its subject, as a case would.
-  const always = !takesAnything && isPrimitive(left.type, 'Never');
-  let decided: boolean | undefined;
-  if (never || always) {
-    decided = !never;
-  }
-  // Where it holds, what the pattern took of its subject; where it fails, what it left, but for a
-  // pattern taking anything, which no type decides, so its failing teaches nothing.
-  const all = { subject: whole, type: never ? neverType : whole, variants: () => possible };
-  const proof = {
-    whenTrue: evidenceOf(context, node.subject, { walked, left: all }),
-    whenFalse: takesAnything ? { type: whole } : left,
-  };
+  const { decided, proof } = patternTestOf(context, node.subject, { subject, walked });
   // `else:` in place of an `is` binding a name would lose the name.
   const elseInstead = () => bindings.length === 0 && writesElse(context, node, [node.subject]);
   noteTest(context, node, { proven: { subject: node.subject, proof }, decided }, elseInstead);
@@ -180,41 +154,6 @@ function caseFacts(
   const evidence = evidenceOf(context, subject, taken);
   context.decisions.test(taken.matchCase.body, { holding: typesLearned(evidence), failing: [] });
   return context.narrowing.holding(before, subject, evidence);
-}
-
-/**
- * What `walked`, a pattern tested of `subject`, proves where it matches of what is left of the
- * subject, `left` (proposal 19, Rules 2 and 3): the subject is what the pattern took of it, its
- * variants those the pattern may take of those left, its parts what the pattern tested them to be,
- * and the names it binds hold what is known there. The variants are asked only where something
- * can know of them: the subject is a value narrowing knows, or the pattern binds names.
- */
-function evidenceOf(
-  context: BodyContext,
-  subject: Expression,
-  { walked, left }: { readonly walked: WalkedPattern; readonly left: CaseLeft },
-): Evidence {
-  const rules = context.checker.typeRules;
-  const { matched, take, own, parts, bound } = walked;
-  const asked = context.narrowing.isStable(subject) || bound.length > 0;
-  const variants = asked
-    ? meetVariants(
-        left.variants(),
-        variantsMatched(
-          rules,
-          { subject: left.subject, matched },
-          rowOf(rules, left.subject, take, own),
-        ),
-      )
-    : undefined;
-  return { known: { type: meetOf(matched, left.type, rules), variants }, parts, bound };
-}
-
-/** What the cases before a case leave of its subject: its type, and the variants it may hold. */
-interface CaseLeft {
-  readonly subject: Type;
-  readonly type: Type;
-  readonly variants: () => Variants | undefined;
 }
 
 /**

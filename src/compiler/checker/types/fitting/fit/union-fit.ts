@@ -7,9 +7,9 @@ import { partitionMembers } from '../../parts/union-partition.ts';
 import { budgetReadingOf, mustHold } from '../../type/answers.ts';
 import { unfolded } from '../../type/computed-types.ts';
 import { type AnyType, isBareOpen, type Type, type UnionType } from '../../type/index.ts';
-import { singleElement } from '../../type/tuples.ts';
 import { splitProducts } from '../conversion-parts.ts';
 import { convertedInto } from './conversions/conversion.ts';
+import { singleConversion } from './conversions/one-element-tuples.ts';
 import type { Fit, Matching } from './index.ts';
 
 export function unionFit(found: Type, expected: UnionType, rules: Matching): Fit | undefined {
@@ -30,11 +30,14 @@ export function unionFit(found: Type, expected: UnionType, rules: Matching): Fit
 /**
  * A one-element tuple untupled into the union whole, its element holding values of several of its
  * members: the conversion applies to the whole value once, before any conversion into a union
- * (§4.5), so `(if k: 1 else: "a",)` goes into an `Int | String`.
+ * (§4.5), so `(if k: 1 else: "a",)` goes into an `Int | String`. It is the last resort rather than
+ * tried before the union's members: `(1,)` into an `Int | String` must still go into its member
+ * `Int` (`intoOneMember`), which the union's tag records; untupled into the whole first, it would
+ * hold no member.
  */
 function untupledWhole(found: Type, expected: UnionType, rules: Matching): Fit | undefined {
-  const element = singleElement(found);
-  return rules.atTop && element !== undefined && rules.attempt(() => rules.exact(expected, element))
+  return rules.atTop &&
+    rules.attempt(() => singleConversion(found, expected, rules.exact) === 'untupled')
     ? { conversion: { kind: 'untupled' } }
     : undefined;
 }

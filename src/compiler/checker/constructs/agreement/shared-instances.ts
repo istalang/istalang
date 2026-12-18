@@ -25,9 +25,9 @@
  */
 
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import { casesOf } from '../../../syntax/expressions/control/match.ts';
+import { itemPlaces } from '../../../syntax/expressions/collections.ts';
 import { type Expression, unparenthesized } from '../../../syntax/expressions/index.ts';
-import { tailExpressionOf } from '../../../syntax/statements/readings.ts';
+import { branchTails } from '../../../syntax/statements/readings.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { InScope } from '../../contexts/body/scopes.ts';
 import { isValueExpression } from '../../surface/body/checked-fit.ts';
@@ -119,7 +119,7 @@ export class SharedInstance {
   /** Notes the items of `each`, a collection literal, as producers agreeing at their place. */
   #noteItems(each: Produced): void {
     const context = this.#context;
-    const places = isValueExpression(each.site) ? itemPlaces(each.site) : [];
+    const places = isValueExpression(each.site) ? itemPlaces(unparenthesized(each.site)) : [];
     for (const [index, nodes] of places.entries()) {
       const items = this.#items[index] ?? new SharedInstance(context, this.#node);
       this.#items[index] = items;
@@ -201,42 +201,6 @@ export class SharedInstance {
 function checkedProducer(context: BodyContext, node: Expression): Produced | undefined {
   const type = context.checkedTypeOf(node);
   return type === undefined ? undefined : producedBy(context, node, type);
-}
-
-/**
- * The items of a collection literal by the place they take: an array literal's elements, a map
- * literal's keys and its values; none for any other node. Spreads give no item of their own.
- */
-function itemPlaces(node: Expression): readonly (readonly Expression[])[] {
-  const literal = unparenthesized(node);
-  switch (literal.kind) {
-    case 'ArrayLiteral':
-      return [literal.elements.filter((element) => element.kind !== 'Spread')];
-    case 'MapLiteral': {
-      const entries = literal.entries.filter((entry) => entry.kind === 'MapEntry');
-      return [entries.map(({ key }) => key), entries.map(({ value }) => value)];
-    }
-    default:
-      return [];
-  }
-}
-
-/**
- * The tail expression of each branch of an `if` with an `else` or of a `match`, undefined for a
- * branch with none; none for any other node, whose value no branch gives.
- */
-function branchTails(node: Expression): readonly (Expression | undefined)[] {
-  const branching = unparenthesized(node);
-  switch (branching.kind) {
-    case 'If':
-      return branching.elseClause === undefined
-        ? []
-        : [...branching.branches, branching.elseClause].map(({ body }) => tailExpressionOf(body));
-    case 'Match':
-      return casesOf(branching).map(({ body }) => tailExpressionOf(body));
-    default:
-      return [];
-  }
 }
 
 /** Whether a producer of `type` gives no value beside `none`: `Never`, `None`. */
