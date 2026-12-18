@@ -1,5 +1,5 @@
-import Children, flatten, Reactive, valueOf from '../hooks'
 import * as drawing from '/lib/contract/components'
+import Children, flatten, Reactive, valueOf from '../hooks'
 import Canvas, Node, Pressable from './component'
 
 struct Card<E>:

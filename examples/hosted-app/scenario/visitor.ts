@@ -5,11 +5,12 @@
  */
 
 import type { Json, ViewKey } from '../bridge/contract.ts';
-import { createTab, type OpenedView } from '../bridge/mirror/index.ts';
+import { createTab } from '../bridge/mirror/index.ts';
+import type { OpenedView } from '../bridge/mirror/view.ts';
 import type { World } from '../bridge/program/world.ts';
 import { text } from '../bridge/sync/document.ts';
 import type { Transport } from '../bridge/wire.ts';
-import { nodesOf, type Node, textOf } from '../platform/components/nodes.ts';
+import { type Node, nodesOf, textOf } from '../platform/components/nodes.ts';
 import type { Member } from '../platform/installation.ts';
 
 /** How much of a value a line shows. */

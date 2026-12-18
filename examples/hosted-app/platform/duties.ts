@@ -16,11 +16,11 @@
  *   to whatever it is waited until, so its owner sets it and asks for `runDue` instead.
  */
 
+import { isoAt } from '../bridge/contract.ts';
 import type { World } from '../bridge/program/world.ts';
 import type { Server } from '../bridge/server/index.ts';
 import type { Rules } from './app/rules.ts';
 import type { Inbox } from './inbox.ts';
-import { isoAt } from './iso.ts';
 
 interface Duty {
   readonly at: bigint;

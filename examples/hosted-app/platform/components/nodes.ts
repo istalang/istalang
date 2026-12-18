@@ -9,7 +9,7 @@
  */
 
 import { encodeJson } from 'istalang/json';
-import { type ByType, byType } from '../variants.ts';
+import { type ByType, byType } from './variants.ts';
 
 /** The tone a badge or button is drawn in (appkit/kit/tone.ista). */
 interface Tone {

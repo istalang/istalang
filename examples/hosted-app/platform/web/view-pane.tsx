@@ -14,7 +14,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { Json, ViewKey } from '../../bridge/contract.ts';
-import type { OpenedView, Tab } from '../../bridge/mirror/index.ts';
+import type { Tab } from '../../bridge/mirror/index.ts';
+import type { OpenedView } from '../../bridge/mirror/view.ts';
 import { DrawingView } from '../components/views.tsx';
 import { failure } from './failure.ts';
 

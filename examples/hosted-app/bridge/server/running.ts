@@ -17,7 +17,7 @@ import type { InstanceStore } from 'istalang/store';
 import type { Json, Outcome, PersonId, ViewKey } from '../contract.ts';
 import {
   type deploy,
-  externKey,
+  externsByPart,
   type HostExterns,
   refusingExterns,
   type World,
@@ -84,12 +84,18 @@ interface Caller {
 
 /** What the server binds the build's externs to: contract/places.ista's, and the platform's. */
 export function serverExterns(world: World, state: ServerState, platform: Platform): HostExterns {
-  const ext = (part: string) => externKey(world.build, part);
   return {
     ...refusingExterns(world.build, 'A context'),
     ...platform.externs,
+    ...placeExterns(world, state),
+  };
+}
+
+/** contract/places.ista's externs, recording into `state`. */
+const placeExterns = (world: World, state: ServerState): HostExterns =>
+  externsByPart(world.build, {
     // biome-ignore lint/complexity/useMaxParams: the extern's parameters, then the runtime's call.
-    [ext('places.place(')]: (key: ViewKey, place: Json, title: string, props: Json, by: Caller) => {
+    'places.place(': (key: ViewKey, place: Json, title: string, props: Json, by: Caller) => {
       const starter = state.starters.get(by.instance);
       const at = world.clock.now();
       state.placed.set(key, {
@@ -104,17 +110,16 @@ export function serverExterns(world: World, state: ServerState, platform: Platfo
       state.changed.push(key);
       return { key };
     },
-    [ext('places.update(')]: (key: ViewKey, title: string, props: Json) => {
+    'places.update(': (key: ViewKey, title: string, props: Json) => {
       changed(state, key, { title, props });
       queue(state, key, undefined, (seq) => ({ _type: 'Props', seq, props }));
       return null;
     },
-    [ext('places.dispose(')]: ({ key }: { readonly key: ViewKey }) => {
+    'places.dispose(': ({ key }: { readonly key: ViewKey }) => {
       changed(state, key, { closed: true });
       return null;
     },
-  };
-}
+  });
 
 /** What the activation that just ended recorded, followed up: the platform hears of each view. */
 async function ended({ state, platform }: Core): Promise<void> {
@@ -141,11 +146,17 @@ export async function activate(
   });
   await ended(core);
   const answer = activation.answers.find((each) => each.call === id);
-  const outcome: Outcome =
-    answer === undefined
-      ? { _type: 'Running' }
-      : answer.kind === 'returned'
-        ? { _type: 'Returned', value: answer.value as Json }
-        : { _type: 'Panicked' };
-  return { outcome, spawned: activation.spawned };
+  return { outcome: outcomeOf(answer), spawned: activation.spawned };
+}
+
+/** How far a call got, from the runtime's answer to it; none is a call still running. */
+function outcomeOf(
+  answer: { readonly kind: string; readonly value?: unknown } | undefined,
+): Outcome {
+  if (answer === undefined) {
+    return { _type: 'Running' };
+  }
+  return answer.kind === 'returned'
+    ? { _type: 'Returned', value: answer.value as Json }
+    : { _type: 'Panicked' };
 }

@@ -7,12 +7,17 @@
  * its history.
  */
 
-import type { AppSlots, Person, PersonId, ViewKey } from '../bridge/contract.ts';
+import {
+  type AppSlots,
+  isoAt,
+  type Person,
+  type PersonId,
+  type ViewKey,
+} from '../bridge/contract.ts';
 import type { Rules } from './app/rules.ts';
 import { pageView } from './app/slots.ts';
 import type { Inbox, Place, Shown } from './inbox.ts';
 import type { Directory } from './installation.ts';
-import { isoAt } from './iso.ts';
 
 /** A view listed by its title. */
 interface Listed {

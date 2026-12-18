@@ -6,8 +6,8 @@
 # `E`, what a view's buttons respond, occurs only in what `draw` gives, so `any(Component<E>)` is
 # covariant in it (§8.3): a `Node<Never>`, a component that responds nothing, fits any tree.
 
-import * as json from '/std/json'
 import * as drawing from '/lib/contract/components'
+import * as json from '/std/json'
 import Computed from '../computed'
 
 # What a button does, read when it's pressed: respond to the code awaiting the view, or call `run`

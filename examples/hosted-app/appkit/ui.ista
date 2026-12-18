@@ -20,6 +20,7 @@
 #   props type (`fn PageHomeProps.view(p)`), beside their `load`.
 
 # The hooks and the kit, in one place: an app imports both from here.
+export Tone from '/lib/contract/components'
 export Bind, Children, computed, Fetched, query, Reactive, State, state from './hooks'
 export badge from './kit/badge'
 export button from './kit/button'
@@ -37,5 +38,4 @@ export table from './kit/table'
 export text from './kit/text'
 export textField from './kit/textField'
 export toggle from './kit/toggle'
-export Tone from '/lib/contract/components'
 export when from './kit/when'

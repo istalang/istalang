@@ -1,6 +1,5 @@
 /**
- * Where the platform finds the app's slots (contract/app.ista `App`, the build's `app`): an action by
- * name, and the key of a page's view for one person. Pages, actions, schedules and the rules are the
+ * The key of a page's view for one person, and the page a key names. Pages, actions, schedules and the rules are the
  * platform's extension points.
  *
  * A page has no code showing it, so it opens in a context of its own per person, keyed
@@ -8,16 +7,6 @@
  */
 
 import type { PersonId, ViewKey } from '../../bridge/contract.ts';
-import type { Build } from '../../bridge/program/world.ts';
-
-/** The start key of the app's action `name`. */
-export function actionRun(build: Build, name: string): string {
-  const action = build.app.actions[name];
-  if (action === undefined) {
-    throw new Error(`The app has no action ${name}.`);
-  }
-  return action.run;
-}
 
 /** The key of a page's view for one person. */
 export const pageView = (page: string, person: PersonId): ViewKey => `page:${page}:${person}`;

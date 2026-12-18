@@ -236,9 +236,15 @@ export default {
       name: 'hosted-app-bridge-internals-imported',
       severity: 'error',
       from: { path: '^examples/hosted-app/', pathNot: '^examples/hosted-app/bridge/' },
-      to: {
-        path: '^examples/hosted-app/bridge/(server/(core|copies|door)|copy-protocol|serially)\\.ts$',
-      },
+      to: { path: '^examples/hosted-app/bridge/(server/(running|calls)|serially)\\.ts$' },
+    },
+    {
+      // hosted-app's sync keeps JSON documents in step knowing nothing of Istalang or the host:
+      // its diff library and the canonical JSON text, nothing of the bridge or the toolchain else.
+      name: 'hosted-app-sync-knows-istalang',
+      severity: 'error',
+      from: { path: '^examples/hosted-app/bridge/sync/' },
+      to: { path: '^(examples/hosted-app/bridge/(?!sync/)|src/(?!definition/formats/codec\\.ts$))' },
     },
   ],
   allowed: [

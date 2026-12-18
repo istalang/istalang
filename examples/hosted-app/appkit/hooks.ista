@@ -67,9 +67,7 @@ fn drawIn(self: Hooks, draw: fn() -> Unit):
 
 # ---- states
 
-struct State<T: Inert>:
-  key: String
-  _source: Source<T>
+struct State<T: Inert> { key: String, _source: Source<T> }
 
 # A state of the view's instance: it persists with it, so it is the person's draft wherever the
 # instance goes.
@@ -121,11 +119,7 @@ struct Bind<T: Inert>:
   value: Computed<T>
 
 fn bind<T: Inert>(self: State<T>) -> Bind<T>:
-  Bind{
-    key: self.key
-    path: ""
-    value: computed { self() }
-  }
+  Bind{key: self.key, path: "", value: computed { self() }}
 
 # `field` is checked against the struct's keys.
 fn bind<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(

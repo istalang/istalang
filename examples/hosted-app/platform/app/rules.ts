@@ -8,10 +8,9 @@
  * every extern refusing.
  */
 
-import type { Json, Who } from '../../bridge/contract.ts';
+import { isoAt, type Json, type Who } from '../../bridge/contract.ts';
 import { refusingExterns, startLive, type World } from '../../bridge/program/world.ts';
 import type { Installation, Member } from '../installation.ts';
-import { isoAt } from '../iso.ts';
 
 export interface Rules {
   readonly admits: (who: Who, member: Member) => Promise<boolean>;

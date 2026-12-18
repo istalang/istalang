@@ -1,5 +1,5 @@
-import Children, flatten from '../hooks'
 import * as drawing from '/lib/contract/components'
+import Children, flatten from '../hooks'
 import Canvas, Node, Pressable from './component'
 
 struct Row<E> { children: Array<Node<E>> }

@@ -2,9 +2,9 @@
 # drawn at its path; a press is decided as the tree stands, a checking button refused while an
 # input shows an error.
 
+import * as drawn from '/lib/contract/components'
 import * as json from '/std/json'
 import assertEq, Suite, Test, test from '/std/testing'
-import * as drawn from '/lib/contract/components'
 import mount from './drawing'
 import Act, badge, button, card, computed, Node, numberField, state, text, when from './ui'
 

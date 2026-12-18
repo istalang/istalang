@@ -17,9 +17,9 @@
 import { type ReactNode, useContext, useId, useState } from 'react';
 import Markdown from 'react-markdown';
 import type { Json, PersonId } from '../../bridge/contract.ts';
-import { type ByType, byType } from '../variants.ts';
 import { childPaths, type InputNode, type Node, nodesOf } from './nodes.ts';
 import { Profiles } from './profiles.ts';
+import { type ByType, byType } from './variants.ts';
 
 /** What the person does to a drawing, by the node's path: an edit gives an input a new value. */
 export interface DrawingActions {
@@ -157,6 +157,8 @@ function PersonName({ id }: { readonly id: PersonId }) {
 
 const wholeNumber = /^-?\d+$/u;
 
+const texts = { closed: 'This view is closed.' };
+
 /** Children drawn in order. */
 const drawnChildren = (children: readonly Child[]) => children.map(({ element }) => element);
 
@@ -275,7 +277,7 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
   Fragment: (_node, { children }) => drawnChildren(children),
   Closed: () => (
     <p className="rounded-md bg-slate-100 px-3 py-2 text-slate-600 text-sm" role="status">
-      This view is closed.
+      {texts.closed}
     </p>
   ),
 };

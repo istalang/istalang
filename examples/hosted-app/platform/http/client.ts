@@ -3,8 +3,8 @@
  * from the server's end, which reaches Node, so the page bundles only this.
  */
 
-import { fetched } from '../../bridge/http/client.ts';
 import type { PersonId } from '../../bridge/contract.ts';
+import { fetched } from '../../bridge/http/client.ts';
 import type { Me } from '../me.ts';
 
 /** `me` read from the API at `base`. */

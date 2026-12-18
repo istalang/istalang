@@ -10,7 +10,7 @@
  */
 
 import type { Json, PersonId } from '../bridge/contract.ts';
-import { externKey, refusingExterns, startLive, type World } from '../bridge/program/world.ts';
+import { externsByPart, refusingExterns, startLive, type World } from '../bridge/program/world.ts';
 import { type Platform, refused } from '../bridge/seam.ts';
 import { rulesOf } from './app/rules.ts';
 import { pageOf } from './app/slots.ts';
@@ -28,12 +28,7 @@ export function createPlatform(world: World, installation: Installation) {
   const inbox = inboxOf(rules);
   const duties = dutiesOf(world, rules, inbox);
   const store = tableStore(world);
-  const externs = Object.fromEntries(
-    Object.entries({ ...store.externs, ...installation.data }).map(([part, answer]) => [
-      externKey(build, part),
-      answer,
-    ]),
-  );
+  const externs = externsByPart(build, { ...store.externs, ...installation.data });
   const loadExterns = { ...refusingExterns(build, 'A page load'), ...externs };
   const seam: Platform = {
     viewer: (person) => viewerOf(people.memberOf(person)),

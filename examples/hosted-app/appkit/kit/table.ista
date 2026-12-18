@@ -1,5 +1,5 @@
-import Children, flatten, Reactive, valueOf from '../hooks'
 import * as drawing from '/lib/contract/components'
+import Children, flatten, Reactive, valueOf from '../hooks'
 import Canvas, Node, Pressable from './component'
 
 # Rows of cells under `columns`, each row's cells its children: each row is drawn at its index, its

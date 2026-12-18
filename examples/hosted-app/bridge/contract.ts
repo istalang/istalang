@@ -20,6 +20,9 @@ export type Json =
 
 export type PersonId = string;
 
+/** A time in milliseconds since the epoch as a `Time` (std/time) crosses as JSON: ISO 8601 text. */
+export const isoAt = (at: bigint): string => new Date(Number(at)).toISOString();
+
 /** contract/people.ista `Person`. */
 export interface Person {
   readonly id: PersonId;

@@ -1,5 +1,5 @@
-import Bind, Reactive, State, valueOf from '../hooks'
 import * as drawing from '/lib/contract/components'
+import Bind, Reactive, State, valueOf from '../hooks'
 import Canvas, Node, Pressable from './component'
 import input from './input'
 

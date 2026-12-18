@@ -50,10 +50,15 @@ export function sendJson(response: ServerResponse, status: number, value: unknow
 }
 
 /** The named groups `path` matches in the call's path, if it does, decoded; one unmatched left out. */
-export function matched(path: RegExp, { request }: Call): Record<string, string> | undefined {
+export function matched(
+  path: RegExp,
+  { request }: Call,
+): Readonly<Record<string, string | undefined>> | undefined {
   const groups = path.exec(new URL(request.url ?? '/', 'http://localhost').pathname)?.groups;
   const found = Object.entries(groups ?? {}).filter(([, value]) => value !== undefined);
-  return groups && Object.fromEntries(found.map(([name, value]) => [name, decodeURIComponent(value)]));
+  return (
+    groups && Object.fromEntries(found.map(([name, value]) => [name, decodeURIComponent(value)]))
+  );
 }
 
 const viewPath = /^\/people\/(?<person>[^/]+)\/views\/(?<view>[^/]+)(?<pushes>\/pushes)?$/u;

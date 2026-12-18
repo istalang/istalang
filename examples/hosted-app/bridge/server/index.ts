@@ -20,8 +20,8 @@ import { deploy, type World } from '../program/world.ts';
 import { type Platform, refused } from '../seam.ts';
 import { serially } from '../serially.ts';
 import { accepted, read } from '../sync/document.ts';
-import type { Opened, Refused, Transport } from '../wire.ts';
-import { run, startAction } from './calls.ts';
+import type { Opened, Posted, PostReply, Refused, Transport } from '../wire.ts';
+import { runCall, startAction } from './calls.ts';
 import { activate, type Core, type Doc, emptyState, queue, serverExterns } from './running.ts';
 
 export interface Server extends Transport {
@@ -76,15 +76,7 @@ async function open(core: Core, view: ViewKey, person: PersonId): Promise<Opened
   const viewer = platform.viewer(person);
   const placed = core.state.placed.get(view);
   let opening: { readonly props: Json; readonly spawn: () => Promise<readonly string[]> };
-  if (placed !== undefined) {
-    if (!(await platform.reaches(view, person))) {
-      return refused('not yours to open');
-    }
-    const args = [view, viewer];
-    const spawn = async () =>
-      (await activate(core, placed.ctx, { start: world.build.app.views.open, args })).spawned;
-    opening = { props: placed.props, spawn };
-  } else {
+  if (placed === undefined) {
     const opens = await platform.opens(view, person);
     if ('why' in opens) {
       return opens;
@@ -93,11 +85,44 @@ async function open(core: Core, view: ViewKey, person: PersonId): Promise<Opened
     const spawn = async () =>
       (await activate(core, view, { start: opens.start, args, create: true })).spawned;
     opening = { props: opens.props, spawn };
+  } else {
+    if (!(await platform.reaches(view, person))) {
+      return refused('not yours to open');
+    }
+    const args = [view, viewer];
+    const spawn = async () =>
+      (await activate(core, placed.ctx, { start: world.build.app.views.open, args })).spawned;
+    opening = { props: placed.props, spawn };
   }
   const doc = await instanceOf(core, view, person, opening.spawn);
   return doc === undefined
     ? refused('the view is closed')
     : { _type: 'Opened', ...doc, props: opening.props };
+}
+
+/** A post by `person` to their document of `view`: applied on its base, then its calls run. */
+async function post(
+  core: Core,
+  view: ViewKey,
+  person: PersonId,
+  posted: Posted,
+): Promise<PostReply> {
+  core.platform.viewer(person);
+  const { base, patch, calls } = posted;
+  const doc = docOf(core, view, person);
+  const moved = accepted(doc, base, patch);
+  if (moved === undefined) {
+    return { _type: 'Stale', version: doc.version, document: doc.document };
+  }
+  core.state.docs.get(view)?.set(person, { ...doc, ...moved });
+  const { version } = moved;
+  queue(core.state, view, person, (seq) => ({ _type: 'Patch', seq, base, version, patch }));
+  const results: { readonly id: string; readonly outcome: Outcome }[] = [];
+  for (const call of calls) {
+    // biome-ignore lint/performance/noAwaitInLoops: a view's calls run in the order it made them.
+    results.push({ id: call.id, outcome: await runCall(core, person, call) });
+  }
+  return { _type: 'Accepted', version, seq: core.state.seq, results };
 }
 
 export function createServer(world: World, platform: Platform): Server {
@@ -129,29 +154,7 @@ export function createServer(world: World, platform: Platform): Server {
     store,
     state,
     open: (person, view) => running(() => open(core, view, person)),
-    post: (person, view, { base, patch, calls }) =>
-      running(async () => {
-        platform.viewer(person);
-        const doc = docOf(core, view, person);
-        const moved = accepted(doc, base, patch);
-        if (moved === undefined) {
-          return { _type: 'Stale', version: doc.version, document: doc.document };
-        }
-        state.docs.get(view)?.set(person, { ...doc, ...moved });
-        queue(state, view, person, (seq) => ({
-          _type: 'Patch',
-          seq,
-          base,
-          version: moved.version,
-          patch,
-        }));
-        const results = [];
-        for (const call of calls) {
-          // biome-ignore lint/performance/noAwaitInLoops: a view's calls run in the order it made them.
-          results.push({ id: call.id, outcome: await run(core, person, call) });
-        }
-        return { _type: 'Accepted', version: moved.version, seq: state.seq, results };
-      }),
+    post: (person, view, posted) => running(() => post(core, view, person, posted)),
     listen: (person, view, onPush) => {
       platform.viewer(person);
       docOf(core, view, person);

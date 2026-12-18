@@ -7,8 +7,8 @@
  * scenario read the same directory. A person it doesn't hold is the bridge's `UnknownPerson`.
  */
 
-import { UnknownPerson } from '../bridge/seam.ts';
 import type { Json, Person, PersonId, Viewer } from '../bridge/contract.ts';
+import { UnknownPerson } from '../bridge/seam.ts';
 
 export interface Member {
   readonly person: Person;

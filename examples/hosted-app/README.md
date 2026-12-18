@@ -1,72 +1,79 @@
 ---
-description: hosted-app — a leave app on a host's app library (appkit): Vue-style components, one struct per component, each person's copy of a view a spawned instance resumed in the browser while the server's copy stays the authority (synced states, queries, presses), one post per view; a TypeScript bridge (server, tab, wire, HTTP) wires it between browser and server inside thin platform mocks (people, pages, Inbox, chat, duties, components), served as the example's backend and a React page, and played in a scenario; read before changing the example or the host API it exercises
+description: hosted-app — a leave app over an app contract (contract/, the host's only API) and one library on it (appkit): Vue-style components, one struct per component, each person's instance of a view passive state the host runs in their browser through one door and syncs by its persisted snapshot, diffed as JSON; a TypeScript bridge (sync, tab, server, HTTP) wires it between browser and server inside thin platform mocks (people, pages, Inbox, chat, duties, components), served as the example's backend and a React page, played in a scenario, and held to the contract alone by a second app on another library (stubkit); read before changing the example or the host API it exercises
 status: active
-last_updated: 2026-12-18
-last_verified: 2026-12-18
-tags: [example, hosted-apps, ui, components, reactivity, sync, query]
+last_updated: 2026-12-19
+last_verified: 2026-12-19
+tags: [example, hosted-apps, ui, components, reactivity, sync, snapshot, contract]
 ---
 
 # hosted-app
 
-A host runs many small apps written in Istalang. This example is one: a leave request, over `appkit`, a stub of
-the library such a host gives its apps (`/lib/appkit`). Everything the app does is ista. The JavaScript beside it
-plays the host: a bridge between one server and a browser per person, each a runtime over its own store, deploying
-the same build, inside a mock of the platform around it.
+A host runs many small apps written in Istalang. This example is one: a leave request, over an app contract
+(`/lib/contract`), the one API host and apps share, and `appkit` (`/lib/appkit`), one library an app may build
+on. Everything the app does is ista. The JavaScript beside it plays the host: a bridge between one server and a
+browser per person, each a runtime over its own store, deploying the same build, inside a mock of the platform
+around it.
 
 ## How it works
 
+- **The contract is the host's only API** (`contract/`): the `App` value's slots and rules, the component format
+  (each node a variant of `Node`, a drawing its nodes by path), the door into an instance and its inputs, and the
+  host externs, each declared and documented once. The host's TypeScript mirrors it and names no appkit type or
+  app word; a second app on another library (`stubapp/` on `stubkit/`) runs on the same host unchanged.
 - **Components, Vue's way.** A component is a function of its props whose setup runs once. `state(initial)`
   makes a source in the view's graph; states are passed on boxed and read only inside `computed { … }`, so an
   edit re-evaluates only what read it. A read during setup is refused when it runs.
-- **One struct per component** (`appkit/kit/`): each draws itself through a `Drawing` and gives the buttons it
-  shows, so nothing walks a tree case by case. `Node<E>` is `any(Component<E>)`, covariant in `E`, what the
-  buttons respond: a `Node<Never>` fits any tree. A computed of a component is a component, a part whose shape
-  follows state.
-- **What may change is a `Reactive<T>`** (`T | Computed<T> | State<T>`), whichever the caller has, read with
-  `valueOf` where it is drawn or pressed. **Children are `Children<T>`**: none, one, or nested arrays.
-- **A copy per person.** Showing a view registers it with a typed `begin` in the showing code's context; when a
-  person opens it, that spawns `serve`, the person's copy, an instance holding only the view, its props and its
-  states. The browser resumes the same loop from the copy's first snapshot. Local edits never leave the browser.
-- **The server's copy is the authority.** States made with `sync:` are the person's draft there; queries
-  (`query(run, arg)`) run there for its viewer, cached per argument in every copy; a press is decided by its own
-  drawing, so a hidden or invalid button can't be forged.
-- **One way in.** A single post per view opens it, sends settled synced edits, asks for a missing query, or
-  carries a press. A drawing is patches: only the nodes that changed, by path.
-- **Pages** are props types that load (live, on the server) and draw themselves: `Page<Role, PageHomeProps>`.
+- **One struct per component** (`appkit/kit/`): each draws itself onto a `Canvas` in the contract's format and
+  gives the buttons it shows, so nothing walks a tree case by case. `Node<E>` is `any(Component<E>)`, covariant
+  in `E`, what the buttons respond: a `Node<Never>` fits any tree. A computed of a component is a component.
+- **What may change is a `Reactive<T>`** (`T | Computed<T> | State<T>`), read with `valueOf` where it is drawn
+  or pressed. **Children are `Children<T>`**: none, one, or nested arrays.
+- **An instance per person, passive.** When a person opens a placed view, the code that showed it spawns their
+  instance (`Views.open`): it mounts the view and parks for good, and the host drives it only through the door,
+  in the person's browser. Every edit, press, new props and call outcome is a door call there; what an input
+  means (an edit, a response the showing code awaits, a call, closing) is ista's.
+- **Its persisted snapshot is what syncs.** A view's document, one per person, is the instance's snapshot as
+  the runtime persists it to resume later, and its drawing. After each door call the tab posts the diff from the
+  document's version, with the calls the door returned; the server applies it only on that version, so a second
+  tab that missed a change adopts the server's document and drops its input. The server never runs a view.
+- **Calls carry the checks.** A view reaches the server only through its calls: starting a slot the `app` value
+  names (an action, a query), for the person whose tab posted it, if its `who` admits them; or delivering a value
+  to the context that placed a view reaching them. Each outcome comes back as an input.
+- **Pages** are props types that load (live, on the server) and draw themselves; their slots are filled with
+  appkit's opener (`openPage<P>`), which spawns the person's instance once.
 - **Who sees what is ista.** Whether a slot's `Who` admits a person, the audience an Inbox view settles to when
-  placed (`TurnsIn` taking turns, the role's members in the directory's order) and whom it reaches then are
-  `appkit`'s rules (`App.rules`), which the platform starts by key; it only keeps each audience's turn count.
+  placed (`TurnsIn` taking turns) and whom it reaches then are the app's rules (`App.rules`, appkit's here),
+  which the platform starts by key; it only keeps each audience's turn count.
 - **Duties on the clock.** An Inbox view placed with a `Remind` reminds its audience (notices in `me`) after its
   wait and every period after, until answered; a schedule runs in a context of its own at each occurrence of its
-  `When`, on the installation's wall clock (Tehran's, so the yearly reset falls on Nowruz). When each falls due is
-  `appkit`'s rules too; the server keeps only what happened, and the backend waits on the wall clock for the next.
+  `When`, on the installation's wall clock (Tehran's, so the yearly reset falls on Nowruz).
 
 ## Layout
 
-- **`contract/`** (`/lib/contract`): the host's only API, which apps and the host both build on: `app` (the
-  `App` value's slots and the rules' shapes), `people`, `places` (where a view is placed, and the host externs
-  placing one) and `store` (the table store's shapes and externs). Shapes and externs only, no implementation;
-  an app linking a library that links the contract symlinks the two to one copy (`leave/package.ista`).
+- **`contract/`** (`/lib/contract`): `app`, `people`, `places` (where a view is placed, and the externs placing,
+  updating and releasing one), `components` (the component format), `views` (the door's inputs and output, and
+  `Views`) and `store` (the table store's shapes and externs). Shapes and externs only; an app linking a library
+  that links the contract symlinks the two to one copy (`leave/package.ista`).
 - **`appkit/`** (`/lib/appkit`): one library over the contract. `computed` (the pull graph), `hooks` (states,
   computeds, `Reactive`, `Children`, `bind`, `query`), `kit/` (the components), `ui` (the kit and the hooks in one
-  import), `drawing` (mount, patches, presses), `views` (the copy's loop and the showing code's API: the bridge's
-  seam), `pages`, `inbox`, `app` (its rules, which an app fills `App.rules` with), `data` and `lookup` (the
-  store's queries). `drawing.test.ista`, `rules.test.ista` and `duties.test.ista` hold its suites.
-- **`leave/`**: the app. The request on the Leave page and in the chat syncs, and so does the approver's
-  comment; the rules toggle is local; HR's page searches as HR types.
-- **`bridge/`**: what an integration keeps, wiring an ista app's views between browser and server, with no
-  person directory, page, Inbox, node type or app rule in it. `wire.ts` is the contract every transport speaks
-  (`Transport`: post, listen); `seam.ts` what it needs of a platform (who a person is, which views reach whom,
-  the platform's externs), which it hears where the app placed each view; `program/` the build, loaded on Node
-  or bundled in a page, and the world deploying it; `server/` the authority, holding the app's contexts and
-  every copy; `http/` both ends of HTTP, a post settling once the pushes it caused are handled, as in-process;
-  `client/` a tab, resuming copies, keeping their drawing current and posting what the server's copy must see.
-  dependency-cruiser keeps it from importing `platform/`.
+  import), `drawing` (mount, the drawing, edits and presses by path), `views` (a passive instance, the showing
+  code's API, and `views`, the `Views` an app fills `App.views` with), `pages`, `inbox`, `app` (its rules), `data`
+  and `lookup`. `drawing.test.ista`, `rules.test.ista` and `duties.test.ista` hold its suites.
+- **`leave/`**: the app. Every state of a view persists with it, so the request and the approver's comment are
+  each person's draft; HR's page searches as HR types, its query a slot of the app.
+- **`stubkit/`**, **`stubapp/`**: the smallest library over the contract (a counter view) and an app on it, which
+  `second-app.slow.test.ts` runs on the unchanged host.
+- **`bridge/`**: what an integration keeps, with no person directory, page, Inbox, node type or app rule in it.
+  `contract.ts` the contract as TypeScript reads it; `sync/` JSON documents kept in step by version (rfc6902
+  diffs, `istalang/json` text), knowing nothing of Istalang; `mirror/` a tab, restoring instances, calling their
+  door and posting what each call made; `server/` the app's contexts and every person's document, running the
+  calls a post carries; `http/` both ends of HTTP; `wire.ts` the `Transport` every end speaks; `seam.ts` what it
+  needs of a platform; `program/` the build, loaded on Node or bundled in a page, and the world deploying it.
+  dependency-cruiser keeps it from importing `platform/`, and `sync/` from the rest of it.
 - **`platform/`**: thin mocks of what a real platform provides, replaced on integration: the installation's
   people and roles, pages, an Inbox and a chat (`me`, and its HTTP route), reminders and schedules on the clock,
   a table store, the components' React views, and the page: a person picker, the nav of their `me`, and the
-  picked view open in their tab, its synced edits settling after their debounce. It runs appkit's rules
-  (`app/rules.ts`); it decides none itself.
+  picked view open in their tab. It runs the app's rules (`app/rules.ts`); it decides none itself.
 - **`server.ts`**, **`main.tsx`** and **`index.html`** compose the two: the backend the hosting mounts at
   `/hosted-app/api/`, on the wall clock and a memory store, so a restart loses every case; and the page.
 - **`scenario/`**: the bridge's server in the mock platform and a tab per visit playing the app, its traffic
@@ -76,22 +83,24 @@ the same build, inside a mock of the platform around it.
 ## Running it
 
 From `examples/`, with the checkout built (`npm run build`): `npm run dev` serves the page at `/hosted-app/`
-with its backend, to use as Sara, Ali or Hana; `npm run hosted-app:check` checks both packages,
+with its backend, to use as Sara, Ali or Hana; `npm run hosted-app:check` checks the contract, appkit and leave,
 `npm run hosted-app:test` runs appkit's suites; `npm run hosted-app:scenario` builds the app and plays its scenario, printing each step
 with the posts and bytes it cost. `scenario/scenario.slow.test.ts` holds the same scenario to its transcript.
 
 | What happens | Posts | Up | Down |
 |---|---|---|---|
-| Opening the Leave page: the copy's first snapshot plus `Mount` | 1 | 28 B | 7.5 KB |
-| Four edits, local and synced | 0 | 0 | 0 |
-| The synced request settles (3 edits) | 1 | 202 B | 2 B |
-| A reload, with the draft | 1 | 28 B | 7.6 KB |
-| A new search | 1 | 81–86 B | 79–122 B |
-| A search seen before | 0 | 0 | 0 |
-| The whole scenario | 22 | 1.5 KB | 68.4 KB |
+| Opening the Leave page: the document, then its props fed | 1 | 6.8 KB | 14.7 KB |
+| Four edits, each a door call and a post of its diff | 4 | 15.7 KB | 0.2 KB |
+| A reload, every state kept | 1 | 3.4 KB | 15.8 KB |
+| A new search: its post carries the query, its answer posted after | 2 | 8–10 KB | 0.2–0.3 KB |
+| A search seen before | 1 | 4.4 KB | 0.1 KB |
+| The whole scenario | 40 | | |
 
-The run also shows 30 days refused by the server's copy and Send then starting the case; the followed view
-getting the case's new props pushed; the approver's comment surviving a reload, Approve taken and a second press
-refused once the view is closed; the case holding the requester's id while the approver's copy, what his browser
-gets, doesn't; a reset pressed in a part drawn from a query; the requester refused at HR's page; and the chat
-form's draft surviving a reload, Send responding once, and the form set up again without the form.
+A diff of two snapshots holds the runtime's own machinery as well as the view's state, about 3.5 KB per edit
+here; trimming it (stable ids, renumbering before diffing) is the runtime's later work, not the sync's.
+
+The run also shows 30 days refused in the tab and Send then starting the case; the approver's comment surviving
+a reload, Approve delivered and taken, and the case then closing the approval and the requester's followed view;
+the case holding the requester's id while the approver's document, what his browser gets, doesn't; a reset
+pressed in a part drawn from a query; the requester refused at HR's page; and the chat form's draft surviving a
+reload, Send responding once, and the form set up again on its new props.

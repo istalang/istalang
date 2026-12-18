@@ -1,8 +1,9 @@
 /**
  * What a browser bundle of the runtime library (`istalang/live`, program.ts) holds, bundled by the
  * build's bundler for the browser, and of what a host's tab in a browser imports besides
- * (examples/hosted-app/host/client/): the host runtime (`istalang/runtime`) over a store
- * (`istalang/store`) on the std's natives (`istalang/stdlib`).
+ * (examples/hosted-app/bridge/mirror/): the host runtime (`istalang/runtime`) over a store
+ * (`istalang/store`) on the std's natives (`istalang/stdlib`), and the canonical JSON text its
+ * documents cross as (`istalang/json`).
  *
  * - Of Node, every import of a built-in it can't resolve to a browser file is one a host must
  *   shim. One resolving to an npm package of the built-in's own name is such a shim, installed
@@ -26,10 +27,13 @@ import { compareOrdered } from '../foundation/language/values/order.ts';
 
 const live = fileURLToPath(new URL('program.ts', import.meta.url));
 
-/** What a host's tab imports: a host runtime over a store, on the std's natives. */
-const tab = ['../runtime/host/index.ts', '../runtime/store.ts', '../stdlib/natives.ts'].map(
-  (entry) => fileURLToPath(new URL(entry, import.meta.url)),
-);
+/** What a host's tab imports: a host runtime over a store, on the std's natives, and the JSON text. */
+const tab = [
+  '../runtime/host/index.ts',
+  '../runtime/store.ts',
+  '../stdlib/natives.ts',
+  '../definition/formats/codec.ts',
+].map((entry) => fileURLToPath(new URL(entry, import.meta.url)));
 
 const nodeScheme = /^node:/u;
 

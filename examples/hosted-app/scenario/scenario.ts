@@ -20,9 +20,9 @@ import { type Build, idCounter, type World } from '../bridge/program/world.ts';
 import { createServer, type Server } from '../bridge/server/index.ts';
 import { text } from '../bridge/sync/document.ts';
 import type { Transport } from '../bridge/wire.ts';
-import { actionRun, pageView } from '../platform/app/slots.ts';
+import { pageView } from '../platform/app/slots.ts';
 import { createPlatform } from '../platform/index.ts';
-import { leaveInstallation, type Member } from '../platform/installation.ts';
+import { type Installation, leaveInstallation, type Member } from '../platform/installation.ts';
 import { type Called, counting, type Traffic } from './counting.ts';
 import { shown, type Visitor, visitorOf } from './visitor.ts';
 
@@ -36,6 +36,15 @@ type MockPlatform = ReturnType<typeof createPlatform>;
 const TOO_MANY_DAYS = 30;
 const SHORT_LEAVE = 3;
 const TWO_DAYS = 2;
+
+/** The start key of the app's action `name`. */
+export function actionRun(build: Build, name: string): string {
+  const action = build.app.actions[name];
+  if (action === undefined) {
+    throw new Error(`The app has no action ${name}.`);
+  }
+  return action.run;
+}
 
 /** The world the scenario runs in, over `build`. */
 export const scenarioWorld = (build: Build): World => ({
@@ -204,12 +213,15 @@ export interface Setting {
   readonly transport: Transport;
 }
 
-/** The leave app's server in `world`, in the mock platform, its tabs reaching it in-process. */
-export function inProcess(world: World): Setting {
-  const platform = createPlatform(world, leaveInstallation);
+/** The app's server in `world`, in the mock platform over `installation`, reached in-process. */
+export function inProcessWith(world: World, installation: Installation): Setting {
+  const platform = createPlatform(world, installation);
   const server = createServer(world, platform.seam);
   return { world, platform, server, transport: server };
 }
+
+/** The leave app's server in `world`, in the mock platform, its tabs reaching it in-process. */
+export const inProcess = (world: World): Setting => inProcessWith(world, leaveInstallation);
 
 /** Runs the scenario on `on`, handing `log` each step's line, as console.log's arguments. */
 export async function scenario(on: Setting, log: (...parts: readonly unknown[]) => void) {

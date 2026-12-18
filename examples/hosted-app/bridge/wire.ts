@@ -25,7 +25,7 @@ export interface ViewDocument {
   readonly drawing: Json;
 }
 
-export type Opened = {
+export interface Opened {
   readonly _type: 'Opened';
   readonly version: number;
   /** The instance the snapshot is of, which a tab restores and calls by that name. */
@@ -33,9 +33,12 @@ export type Opened = {
   readonly document: ViewDocument;
   /** The view's latest props, which a tab feeds on opening. */
   readonly props: Json;
-};
+}
 
-export type Refused = { readonly _type: 'Refused'; readonly why: string };
+export interface Refused {
+  readonly _type: 'Refused';
+  readonly why: string;
+}
 
 export interface Posted {
   readonly base: number;

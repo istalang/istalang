@@ -63,5 +63,6 @@ fn press<E: Inert>(self: Mounted<E>, path: String) -> Result<Act<E>, String>:
   match now.buttons.get(path):
     case None: Err("No button is there")
     case (checks, act):
-      if checks and now.canvas->errors: Err("An input shows an error")
+      if checks and now.canvas->errors:
+        Err("An input shows an error")
       else: Ok(act())

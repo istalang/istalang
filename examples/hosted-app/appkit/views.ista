@@ -16,23 +16,21 @@
 # - The showing code's context takes what a view delivers through the same door: a response, taken
 #   once by a view that takes one only.
 
+import * as drawn from '/lib/contract/components'
+import * as places, Place from '/lib/contract/places'
 import * as json, Decodable, Encodable from '/std/json'
 import * as random from '/std/random'
-import Inbox from '/std/inbox'
 import * as time, Time from '/std/time'
-import * as drawn from '/lib/contract/components'
 import Person, Viewer from '/lib/contract/people'
-import * as places, Place from '/lib/contract/places'
 import Call, Input, Output, Views from '/lib/contract/views'
+import Inbox from '/std/inbox'
 import * as drawing, Mounted from './drawing'
 import Act, Node from './ui'
 
 # ---- an instance: the view's passive state
 
 # A placed view's props, as the host feeds them.
-enum Given:
-  Open(props: json.Json)
-  Closed
+enum Given { Open(props: json.Json), Closed }
 
 # The instance's door, set once it mounted; none in a context that shows views.
 shared struct _Held { step: (ista fn(Input) -> Output)? = none }
@@ -58,7 +56,10 @@ ista async fn hold<P: Encodable & Decodable, E: Inert & Encodable>(
   esc reads: inert fn(json.Json) -> Given
 ):
   const given = json.encode(props)
-  const kept = new _Instance<E>{key, mounted: drawing.mount(view, props, [:]), props: given}
+  const kept = new _Instance<E>:
+    key
+    mounted: drawing.mount(view, props, [:])
+    props: given
   _held->step = ista fn(input: Input) -> Output: _step(kept, view, reads, input)
   # Never sent to: the instance's one execution parks here, and every input is a door call.
   _ = await Inbox.create<Never>().receive()
@@ -72,7 +73,8 @@ fn _decoded<P: Decodable>(given: json.Json) -> P:
 fn _given(props: json.Json) -> Given:
   match json.decode<Given>(props):
     case Ok(given): given
-    case Err(e): panic(`A placed view's props are no Given: ${e.message}`)
+    case Err(e):
+      panic(`A placed view's props are no Given: ${e.message}`)
 
 ista fn _callId<E: Inert>(kept: _Instance<E>) -> String:
   kept->calls += 1
@@ -120,11 +122,15 @@ ista fn _step<P: Decodable, E: Inert & Encodable>(
     case Answer(id, outcome):
       if kept->asked.get(id) != none:
         match outcome:
-          case Returned(value): kept->mounted.hooks.answer(id, clone(value))
+          case Returned(value):
+            kept->mounted.hooks.answer(id, clone(value))
           case _: ()
     case Delivered(...): refused = "A view takes no deliveries"
   if kept->closed:
-    return Output{drawing: ["": drawn.Node.Closed], calls, refused}
+    return Output:
+      drawing: ["": drawn.Node.Closed]
+      calls
+      refused
   const now = kept->mounted.drawing()
   for (cached, need) in kept->mounted.hooks.needs():
     if kept->asked.get(cached) == none:
@@ -257,11 +263,15 @@ ista fn _delivered(input: Input) -> Output:
         case None: Output{refused: "No code awaits this view"}
         case open:
           if open->once and open->taken:
-            return Output{refused: "The view took its one response"}
+            return Output:
+              refused: "The view took its one response"
           open->taken = true
-          open->acts.send(_Delivered{by, at: time.now(), value: clone(value)})
+          open->acts.send(
+            _Delivered{by, at: time.now(), value: clone(value)}
+          )
           Output{}
-    case _: Output{refused: "Only a view's instance takes this input"}
+    case _:
+      Output{refused: "Only a view's instance takes this input"}
 
 # appkit's views, as an app fills `App.views` with them.
 const views = Views{open, door}

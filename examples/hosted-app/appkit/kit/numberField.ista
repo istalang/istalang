@@ -1,5 +1,5 @@
-import Bind, Reactive, valueOf from '../hooks'
 import * as drawing from '/lib/contract/components'
+import Bind, Reactive, valueOf from '../hooks'
 import Canvas, Node, Pressable from './component'
 import input from './input'
 
@@ -25,6 +25,12 @@ fn draw<E>(self: NumberField, at: Canvas, path: String) -> Array<Pressable<E>>:
   if min is Int as low and n < low: errors.push(`At least ${low}`)
   if max is Int as high and n > high:
     errors.push(`At most ${high}`)
-  const node = drawing.Node.NumberField(label: valueOf(self.label), value: n, errors: errors, min: min, max: max)
+  const node = drawing.Node.NumberField(
+    label: valueOf(self.label)
+    value: n
+    errors: errors
+    min: min
+    max: max
+  )
   at.input(path, self.value, node, errors)
   []

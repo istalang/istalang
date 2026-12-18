@@ -1,5 +1,5 @@
-import Reactive, valueOf from '../hooks'
 import * as drawing, Tone from '/lib/contract/components'
+import Reactive, valueOf from '../hooks'
 import Canvas, Node, Pressable from './component'
 
 struct Badge { label: Reactive<String>, tone: Reactive<Tone> }

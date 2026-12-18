@@ -87,13 +87,9 @@ struct Schedule<Res>:
   when: When
   run: ista async fn(Time) -> Res
 
-struct App<
-  R
-  Pages: { [_]: { who: Who<R> } }
-  Actions: { [_]: { who: Who<R> } }
-  Queries: { [_]: { who: Who<R> } }
-  Schedules: {}
->:
+struct App<R, Pages: { [_]: { who: Who<R> } }, Actions: { [_]: { who: Who<R> } }, Queries: {
+  [_]: { who: Who<R> }
+}, Schedules: {}>:
   title: String
   summary: String = ""
   roles: fn(R) -> RoleInfo

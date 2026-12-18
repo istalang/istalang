@@ -27,8 +27,8 @@ export async function startAction(core: Core, person: PersonId, run: string, arg
 
 async function start(core: Core, person: PersonId, run: string, arg: Json): Promise<Outcome> {
   const { app } = core.world.build;
-  const action = Object.values(app.actions).find((slot) => slot.run === run);
-  const query = Object.values(app.queries).find((slot) => slot.run === run);
+  const action = Object.values(app.actions).find((each) => each.run === run);
+  const query = Object.values(app.queries).find((each) => each.run === run);
   const slot = action ?? query;
   if (slot === undefined) {
     return refusal('No slot of the app starts it');
@@ -69,7 +69,7 @@ async function deliver(core: Core, person: PersonId, view: string, value: Json):
 }
 
 /** `call`'s outcome, run for `person`. */
-export const run = (core: Core, person: PersonId, call: Call): Promise<Outcome> =>
+export const runCall = (core: Core, person: PersonId, call: Call): Promise<Outcome> =>
   call._type === 'Start'
     ? start(core, person, call.run, call.arg)
     : deliver(core, person, call.view, call.value);

@@ -10,6 +10,8 @@
  * - **Diffs are RFC 6902** (rfc6902: minimal array patches with no help from the app, an apply that
  *   refuses prototype keys; docs/work/hosted-app/research/json-diff.md). Its apply mutates in place,
  *   so a patch is applied to a copy, and one that doesn't apply gives none: the receiver resyncs.
+ *   Mutating in place can't replace a root, so both ends diff and apply a document boxed one level
+ *   down, whatever its root is.
  */
 
 import { decodeJson, encodeJson } from 'istalang/json';
@@ -32,13 +34,16 @@ export const text = (value: unknown): string => encodeJson(value);
 /** What `text` wrote, read back in canonical form. */
 export const read = (written: string): unknown => decodeJson(written);
 
+/** A document one level down, so a patch never replaces the root it is applied to. */
+const boxed = <D>(document: D) => ({ document });
+
 /** The patch from `from` to `to`, both canonical. */
-export const diff = (from: unknown, to: unknown): Patch => createPatch(from, to);
+export const diff = (from: unknown, to: unknown): Patch => createPatch(boxed(from), boxed(to));
 
 /** `document` with `patch` applied, a new value; none if any operation doesn't apply. */
 export function applied<D>(document: D, patch: Patch): D | undefined {
-  const copy = structuredClone(document);
-  return applyPatch(copy, [...patch]).every((result) => result === null) ? copy : undefined;
+  const box = boxed(structuredClone(document));
+  return applyPatch(box, [...patch]).every((result) => result === null) ? box.document : undefined;
 }
 
 /**

@@ -51,17 +51,24 @@ export function buildOf(live: LiveProgram, whole: unknown, wiring: unknown): Bui
   };
 }
 
-/** The key of `build`'s one extern whose key includes `part`. */
-export function externKey(build: Build, part: string): string {
-  const key = build.externs.find((each) => each.includes(part));
-  if (key === undefined) {
-    throw new Error(`The build has no extern ${part}.`);
-  }
-  return key;
-}
-
 /** What a host binds a program's externs to, by key. */
 export type HostExterns = NonNullable<LiveStart['externs']>;
+
+/**
+ * `byPart`'s answers keyed as `build` names its externs, each by a part of its key no other key has.
+ * A part no key of the build has is left out: its app declares no such extern, so it reaches none.
+ */
+export function externsByPart(
+  build: Build,
+  byPart: Readonly<Record<string, HostExterns[string]>>,
+): HostExterns {
+  return Object.fromEntries(
+    Object.entries(byPart).flatMap(([part, answer]) => {
+      const key = build.externs.find((each) => each.includes(part));
+      return key === undefined ? [] : [[key, answer]];
+    }),
+  );
+}
 
 /** Every extern of `build` throwing if reached, naming `who` reached it. */
 export const refusingExterns = (build: Build, who: string): HostExterns =>

@@ -117,8 +117,6 @@ describe("a person's me", () => {
   it('refuses a person the directory lacks', async () => {
     const { platform, server } = inProcess(scenarioWorld(build));
     await expect(platform.me('nobody')).rejects.toBeInstanceOf(UnknownPerson);
-    await expect(server.open('nobody', `page:leave:${sara}`)).rejects.toBeInstanceOf(
-      UnknownPerson,
-    );
+    await expect(server.open('nobody', `page:leave:${sara}`)).rejects.toBeInstanceOf(UnknownPerson);
   });
 });

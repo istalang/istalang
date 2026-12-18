@@ -9,8 +9,8 @@
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { served } from '../bridge/http/served.test-kit.ts';
-import { text } from '../bridge/sync/document.ts';
 import { leaveBuild } from '../bridge/program/node.test-kit.ts';
+import { text } from '../bridge/sync/document.ts';
 import { inProcess, type Setting, scenario, scenarioWorld } from './scenario.ts';
 
 /** The byte counts a line shows, which follow the compiler's encodings, not the app. */
@@ -22,7 +22,7 @@ async function transcript(on: Setting): Promise<readonly string[]> {
   await scenario(on, (...parts) => {
     lines.push(parts.map((part) => (typeof part === 'string' ? part : text(part))).join(' '));
   });
-  return lines.map((line) => figures.reduce((text, figure) => text.replace(figure, ''), line));
+  return lines.map((line) => figures.reduce((shown, figure) => shown.replace(figure, ''), line));
 }
 
 /** The transcript with the tabs reaching the server over HTTP, served for the run alone. */

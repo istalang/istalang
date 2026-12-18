@@ -1,6 +1,8 @@
-# The app's slots in the host: its section's pages, the actions the assistant and controls run, and a
-# schedule. The host reads this value from the build's interface (`ista build --interface …
-# --const app`). Views and Inbox items are not slots: code shows them (ista/process.ista,
+# The app's slots in the host (contract/app.ista `App`): its section's pages, the actions the
+# assistant and controls run, the query its views ask for, a schedule, the rules and the views'
+# door, the last two appkit's. The host reads this value from the build's interface (`ista build
+# --interface … --const app`); these are the only functions it starts, and the only ones a view's
+# calls may name. Views and Inbox items are not slots: code shows them (ista/process.ista,
 # ista/actions.ista). Settings and tables are typed externs bound at install (data/).
 
 import admits, occursAfter from '/lib/appkit/app'
@@ -8,10 +10,10 @@ import reaches, remindAt, settle from '/lib/appkit/inbox'
 import openPage from '/lib/appkit/pages'
 import views from '/lib/appkit/views'
 import Action, App, Page, Query, Rules, Schedule from '/lib/contract/app'
-import findBalances from './data/balances'
 import * as actions from './ista/actions'
 import * as process from './ista/process'
 import * as yearlyReset from './ista/schedules/yearlyReset'
+import findBalances from './data/balances'
 import PageHomeProps from './live/pages/pageHome'
 import PageTeamProps from './live/pages/pageTeam'
 import Role, roleInfo from './models/Role'
@@ -61,9 +63,7 @@ const app = App:
       run: actions.reset
 
   queries:
-    findBalances: Query:
-      who: Roles([Role.Hr])
-      run: findBalances
+    findBalances: Query{who: Roles([Role.Hr]), run: findBalances}
 
   schedules:
     yearlyReset: Schedule:

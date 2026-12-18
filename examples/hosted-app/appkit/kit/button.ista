@@ -1,8 +1,8 @@
+import * as drawing, Tone from '/lib/contract/components'
 import * as json, Encodable from '/std/json'
 import * as runtime from '/std/runtime'
 import Viewer from '/lib/contract/people'
 import Reactive, valueOf from '../hooks'
-import * as drawing, Tone from '/lib/contract/components'
 import Act, Canvas, Node, Pressable from './component'
 
 # `checks`: pressed only while no input in the tree shows an error. What it does is read when it is
@@ -45,5 +45,8 @@ fn button<X: Inert & Encodable, R>(
 
 fn draw<E>(self: Button<E>, at: Canvas, path: String) -> Array<Pressable<E>>:
   const checks = valueOf(self.checks)
-  at.put(path, drawing.Node.Button(label: valueOf(self.label), tone: valueOf(self.tone), checks: checks))
+  at.put(
+    path
+    drawing.Node.Button(label: valueOf(self.label), tone: valueOf(self.tone), checks: checks)
+  )
   [Pressable{path, checks, act: self.act}]
