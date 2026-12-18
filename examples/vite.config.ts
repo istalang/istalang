@@ -6,10 +6,14 @@
  *   a shared app, so no stylesheet, `:root` variable or global state crosses between examples. An
  *   example's CSS scans its own folder only (`@import "tailwindcss" source(…)`), since a root-wide
  *   scan would put every example's classes in every stylesheet.
- * - **A backend** is a page's `server.ts` exporting `startBackend` (`ExampleServer`), mounted at
- *   `/<folder>/api/` in the dev server and in `vite preview` alike: one process serves pages and
- *   backends, with no proxy and no second server to start. Node loads it itself (type stripping), as
- *   it would run in production.
+ * - **A backend** is a page's `server.ts` exporting `startBackend(): Connect.NextHandleFunction`,
+ *   typed with Vite's own `Connect`, a package type the example may import where it may import
+ *   nothing of the hosting. It is mounted at `/<folder>/api/` in the dev server and in `vite
+ *   preview` (`npm run start`) alike: one process serves pages and backends, with no proxy and no
+ *   second server to start. Node loads it itself (type stripping), as it would run in production.
+ *   A server of the package's own (a `serve.ts` serving the build and mounting the backends) was
+ *   rejected: `vite preview` already serves the build, with the same middleware hook as the dev
+ *   server, so a second server would only repeat it.
  * - **The landing page** lists the pages as links written into `index.html` at serve and build time
  *   (`<!-- examples -->`): plain HTML, needing no script of its own.
  * - **The browser shims** (`browserConfig`): `istalang/live` needs Node's `buffer` and `util` in a
@@ -29,7 +33,7 @@ import { type Connect, defineConfig, mergeConfig, type Plugin, type UserConfig }
 import { buildFolder, type ExamplePage, examplePages } from './examples.ts';
 
 /** What a page's `server.ts` exports: its backend, started once per server. */
-export interface ExampleServer {
+interface ExampleServer {
   readonly startBackend: () => Connect.NextHandleFunction;
 }
 

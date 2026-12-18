@@ -13,7 +13,7 @@ import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, createServer, type InlineConfig, preview } from 'vite';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../test/timeouts.ts';
 import { exampleFolders, examplePages, preparationsOf, runPreparations } from './examples.ts';
 import { examplesConfig } from './vite.config.ts';
@@ -27,36 +27,39 @@ function write(path: string, text: string): void {
   writeFileSync(file, text);
 }
 
-cpSync(join(import.meta.dirname, 'index.html'), join(root, 'index.html'));
-write(
-  'package.json',
-  JSON.stringify({
-    private: true,
-    type: 'module',
-    scripts: {
-      'fixture:prepare': "node -e \"require('node:fs').writeFileSync('fixture/prepared', '')\"",
-      'gone:prepare': 'exit 1',
-    },
-  }),
-);
-write('fixture/index.html', '<!doctype html><title> Fixture page </title><p>fixture</p>');
-write(
-  'fixture/server.ts',
-  'export const startBackend = () => (request, response) => response.end(`pong ${request.url}`);',
-);
-write('plain/notes.md', 'An example with no page.');
-for (const notAnExample of ['node_modules', 'dist', '.hidden']) {
-  write(`${notAnExample}/index.html`, '<title>not an example</title>');
+/** The fixture package: a page with a backend, a folder with no page, and three non-examples. */
+function writeFixture(): void {
+  cpSync(join(import.meta.dirname, 'index.html'), join(root, 'index.html'));
+  write(
+    'package.json',
+    JSON.stringify({
+      private: true,
+      type: 'module',
+      scripts: {
+        'fixture:prepare': "node -e \"require('node:fs').writeFileSync('fixture/prepared', '')\"",
+        'gone:prepare': 'exit 1',
+      },
+    }),
+  );
+  write('fixture/index.html', '<!doctype html><title> Fixture page </title><p>fixture</p>');
+  write(
+    'fixture/server.ts',
+    'export const startBackend = () => (request, response) => response.end(`pong ${request.url}`);',
+  );
+  write('plain/notes.md', 'An example with no page.');
+  for (const notAnExample of ['node_modules', 'dist', '.hidden']) {
+    write(`${notAnExample}/index.html`, '<title>not an example</title>');
+  }
 }
 
 /** The fixture package's config, standing alone, served and previewed on free ports. */
-const fixtureConfig: InlineConfig = {
+const fixtureConfig = (): InlineConfig => ({
   ...examplesConfig(root),
   configFile: false,
   logLevel: 'silent',
   server: { port: 0 },
   preview: { port: 0 },
-};
+});
 
 /** What `path` answers on the server listening at `address`. */
 async function fetched(address: AddressInfo | string | null | undefined, path: string) {
@@ -66,6 +69,8 @@ async function fetched(address: AddressInfo | string | null | undefined, path: s
   const response = await fetch(`http://localhost:${address.port}${path}`);
   return response.text();
 }
+
+beforeAll(writeFixture);
 
 afterAll(() => {
   rmSync(root, { recursive: true, force: true });
@@ -86,7 +91,7 @@ describe('the examples hosting', () => {
   it('lists the pages on the landing page and mounts each backend', {
     timeout: longTestTimeout,
   }, async () => {
-    const server = await createServer(fixtureConfig);
+    const server = await createServer(fixtureConfig());
     await server.listen();
     try {
       const address = server.httpServer?.address();
@@ -103,8 +108,8 @@ describe('the examples hosting', () => {
   it('builds every page, and previews them with their backends', {
     timeout: longTestTimeout,
   }, async () => {
-    await build(fixtureConfig);
-    const server = await preview(fixtureConfig);
+    await build(fixtureConfig());
+    const server = await preview(fixtureConfig());
     try {
       const address = server.httpServer.address();
       expect(await fetched(address, '/')).toContain('<a href="/fixture/">Fixture page</a>');

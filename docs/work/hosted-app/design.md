@@ -22,19 +22,22 @@ and design.
 
 ```
 examples/
-  package.json        every example's deps; `dev`, `build`, `start`, and per-example `<example>:<script>`
-  tsconfig.json       one TS config for every example
+  package.json        every example's deps; `dev`, `build`, `start` (`vite preview`), `<folder>:<script>`
+  tsconfig.json       one TS config for every example, extending the root's
+  examples.ts         what the package holds: its examples, their pages and preparations (Node only)
+  prepare.ts          runs every `<folder>:prepare` before `dev` and `build`
   vite.config.ts      one Vite config: multi-page over every example, the browser shims, backends mounted
-  index.html  landing.tsx   the landing page: the examples, derived from the folders
-  serve.ts            `start`: the built pages and every example's backend, in one Node process
+  index.html          the landing page: plain HTML, the pages' links written in by vite.config.ts
   README.md           how examples are hosted, and how to add one
   FormBuilder/        as today, minus package.json/tsconfig.json/vite.config.ts; served at /FormBuilder/
   hosted-app/         served at /hosted-app/, its backend at /hosted-app/api/
 ```
 
-- **What makes a folder an example:** an `index.html` at its top (its page, served at `/<folder>/`).
-  Optional, by convention: `server.ts` exporting the example's backend as a request handler, which the
-  hosting mounts at `/<folder>/api/` (in Vite's dev server and in `serve.ts` alike); a
+- **What makes a folder an example:** being a top-level folder (hidden ones, `node_modules` and
+  `dist` aside). An `index.html` at its top is its page, served at `/<folder>/`. Optional, by
+  convention: `server.ts` exporting `startBackend(): Connect.NextHandleFunction` (Vite's own type, so
+  the example imports nothing of the hosting), which the hosting mounts at `/<folder>/api/` in Vite's
+  dev server and in `vite preview` (`start`) alike; a
   `<folder>:prepare` script (FormBuilder's form builds, hosted-app's `ista build`), which `dev` and
   `build` run first. The landing page, Vite's inputs and the mounts are all derived from the folders:
   no list of examples is kept anywhere. An example's title is its `index.html`'s `<title>`.

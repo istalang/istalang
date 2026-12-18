@@ -1,24 +1,14 @@
 {
   // Every example's TypeScript and the hosting files, checked by `npm run typecheck` (the root's
-  // runs it too): Vite bundles the pages, and Node runs the rest by stripping types, so nothing is
-  // emitted and only erasable syntax is allowed.
+  // runs it too), as strictly as the toolchain's own: Vite bundles the pages, and Node runs the rest
+  // by stripping types, so nothing is emitted and only erasable syntax is allowed. What differs is
+  // a page's world: the DOM, JSX, Vite's module resolution and its client types.
+  "extends": "../tsconfig.json",
   "compilerOptions": {
-    "target": "es2024",
     "lib": ["es2024", "dom", "dom.iterable"],
     "module": "esnext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "exactOptionalPropertyTypes": true,
-    "noImplicitOverride": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-    "allowImportingTsExtensions": true,
-    "verbatimModuleSyntax": true,
-    "erasableSyntaxOnly": true,
-    "noEmit": true,
-    "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
   // The toolchain's ambient declarations: tests of the examples import its test kits, whose modules
