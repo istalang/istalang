@@ -12,3 +12,6 @@ phases:
     title: Browser page
     needs: [p2]
     worktree: own
+  - id: p4
+    title: Bridge apart from platform mocks
+    needs: [p3a, p3b]

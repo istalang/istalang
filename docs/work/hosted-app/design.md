@@ -174,6 +174,39 @@ Paths are under the example's mount (`/hosted-app/api/`).
   (`satisfies` a record keyed by node type), so a missing view fails to compile. Input and group sets
   derive from the union. Its own styling; nothing imported from FormBuilder.
 
+## 3. Bridge and platform (supersedes §2's `host/` layout)
+
+hosted-app is meant to plug into a real platform, which already has people, profiles and roles,
+component designs, pages, an inbox, chat and schedules. The example keeps only thin mocks of those,
+covering the leave story and nothing more, kept apart from the part an integration would keep:
+
+```
+examples/hosted-app/
+  appkit/ leave/        ista, unchanged in role: app.ista and views.ista's externs are the seams
+  bridge/               what an integration keeps: browser <-> server wiring of an ista app
+  platform/             mocks of what the platform provides, replaced on integration
+  scenario/             the scripted story, composing bridge and platform
+  server.ts  index.html composition roots
+```
+
+- **bridge/**: loading and deploying the build; the server's copies of views and the door (open a
+  view, post its events, push to it); the externs the ista app calls, handed to the platform; the
+  browser tab that resumes and feeds a copy; the wire for views and its HTTP. It knows no person
+  directory, no pages, inbox, chat or notices, no node type and no app rule.
+- **Seam**: the bridge declares what it needs of a platform in one interface module, server side
+  (who a person is, whether a person may open a view, where a placed view goes and when it closes,
+  each a forward of the app's externs) and browser side (drawing a view's drawing). Its shape follows
+  the app's ista seams, not one platform's.
+- **platform/**: implements that interface as mocks: people and roles, `me` (pages, inbox,
+  following, chat, notices) and its route, reminders and schedules on the clock, the component views
+  and the page shell. Thin: what the story uses, no generality beyond it. appkit's ista rules
+  (`admits`, `reaches`, `occursAfter`, `remindAt`) stay ista; the mocks call them.
+- **Rules**: `bridge/` never imports `platform/` (dependency-cruiser); `platform/` uses the bridge
+  only through its seam and wire modules. Swapping the platform is writing another implementation of
+  the seam, with no bridge edit.
+- **Size**: `bridge/` is at most 900 non-test lines that are neither blank nor comment (about 1,650
+  before this split).
+
 ## What stays true
 
 - The scenario's transcript (today `test/hosted-app.slow.test.ts`, moving to `scenario/`) is unchanged

@@ -107,3 +107,23 @@ Lead merges both, runs e2e QA in a browser from the landing page (`npm run dev`,
 over the real backend through the scenario's story (Sara
 requests, Ali approves, Hana searches, a reminder shows), merge review, reconciles `architecture.md`,
 READMEs and `docs/reuse/`, settles debts.
+
+## P4 · Bridge apart from platform mocks
+
+Added after the e2e, at the human's request: the host held app-framework concepts in TypeScript and
+mixed what an integration keeps with what a platform provides. One phase in the task's worktree,
+structural first (the split, the seam, the shrink), then the two page defects the e2e found, each in
+its own commit. Reviewer yes; QA no: the transcript and the page tests pin behaviour, and the lead
+reruns the browser story after.
+
+Builds design §3.
+
+Acceptance:
+- `bridge/` and `platform/` as design §3; `host/` and `appkit/renderer/` are gone; dependency-cruiser
+  fails a `bridge/` import of `platform/`.
+- `bridge/` counts at most 900 lines by the design's measure; `platform/` holds no case the story
+  doesn't reach.
+- The scenario's transcript is unchanged line for line, in-process and over HTTP; the hosted-app tests
+  and `examples/build.slow.test.ts` pass.
+- A closed view draws inert (no working buttons or inputs); a person in a drawing reads by the
+  profile's name, not its id. Each has a test.
