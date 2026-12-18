@@ -210,7 +210,7 @@ examples/hosted-app/
   the seam, with no bridge edit. (Layout as of `sync-design.md`, which superseded this section's
   wire.)
 - **Size**: counted as non-test lines that are neither blank nor comment; the budget is
-  `sync-design.md`'s (950).
+  `sync-design.md`'s.
 
 ## 4. App contract and snapshot sync
 

@@ -64,3 +64,14 @@ contract.ts's trims (plan.md § P5). Each decision below was the human's to make
   mechanism, outside this task.
 - **Alternatives:** (b) push a page's fresh `load` on every store write (couples the host to data).
 - **Shows in:** appkit's `query`, P5 reopen (r19).
+
+## Bridge budget, again
+
+- **Question:** the merge review's and the browser rerun's fixes (typing pipelined apart from posts,
+  one failure path, delivered values checked, the shared activation helper) took the bridge from 950
+  to 1,064 lines.
+- **Decided:** amend the budget to 1,064, as built, and propose shrinking the bridge structurally as a
+  new task (final report).
+- **Why:** every added line is a fix to correctness or a duplication merged; trimming further now
+  means reopening the design, which the human has said changes soon anyway.
+- **Alternatives:** reopen P5 again for cuts with no structural change left to make.

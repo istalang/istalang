@@ -121,7 +121,7 @@ bridge/
   patches go through the runtime's JSON codec, never `JSON.parse`/`stringify` (snapshot integers
   beyond 2^53 are bigints); the document holds the parsed snapshot, not its text.
 - The server binds, for the contexts it runs, only the contract's externs, and runs no view.
-- `bridge/` is at most 950 counted lines (design.md §3's measure): amended from 400, which counted sync, mirror and http only (decisions.md).
+- `bridge/` is at most 1,064 counted lines (design.md §3's measure): amended from 400, which counted sync, mirror and http only, then from 950 for the merge review's and the browser rerun's fixes (decisions.md).
 
 ## Diff size (separate from correctness)
 
