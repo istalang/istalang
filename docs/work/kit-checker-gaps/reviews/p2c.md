@@ -107,3 +107,16 @@ Nits (not blocking; the second is new in this round):
   that is in no tree into the body's `CheckedPatterns`, the record lowering and tools read. Calling
   `walkPattern`, the pure walk, would leave no phantom entry.
 - The `readings.ts` banner's line 3 runs past the wrapping width.
+
+## Recheck 2 (8179b28aa, 5afdbe753)
+
+VERDICT: approve
+
+- Both nits paid. `walkedAgainst` walks the pattern without declaring or recording anything, and
+  `checkPattern` is now written in terms of it (one walk). The banner is rewrapped.
+- B243b (QA) is fixed in the right place. Widening and the part-by-part join both read one
+  `argumentBoundOf`, and `holdsEach` still guards the result. The known-bug file has become a passing
+  case in `bounded-argument-widening.ista`, and the spec states the `Box<Status>` join.
+- Question (not blocking): `withinArgumentBound` substitutes the bound against the first input's
+  arguments (`head`). For a bound naming another parameter (`struct P<T, U: T>`) the cap is read
+  against one input only; `holdsEach` refuses a wrong result instead of mis-typing it.
