@@ -85,3 +85,24 @@ SHIPPED: bdd9b084f. Cause: p2d's empty-meet check (5147) skipped a meet only whe
   design/p2d-type-match.md say so.
 QA: dizu (r51) — approve. REVIEW: reto (r50) — approve.
 Checks: condition-rewrites.test.ts, test/conformance, src/compiler/checker: 13850 passed.
+
+REOPEN 2 (release verify: editor-corpus rename sweep, 536 failures) — done
+SHIPPED:
+- f4004eaaf + 9fdb26ca7 (entries framework): a cycle's stand-in, made where first answered, read an
+  input while the entry on top was one taken over (replaying, no input log): "An input was read by
+  an entry not computing". The input reads a stand-in makes itself, in the frame on top as it
+  starts, are now logged by no entry (its reader logs the member, never taken over, whose stand-in
+  a later revision makes again); an entry the stand-in computes logs its own (reto's recheck:
+  a global switch left such an entry stale across revisions). Both pinned in entries.test.ts.
+- 7800dc9d4 revert: with the crash gone, renames gained false 5112s on field-defaults-typed-alone.
+  Cause: p2d's debt-3 rule (answers told something runs not kept). The pre-existing
+  `typingDefaults()` probe made a default's entry volatile; recomputed later outside typing, it read
+  the field entries its first answer fed, a cycle the next revision replayed. Making their readers
+  volatile too would keep nothing, so the rule is reverted.
+DEBT: debts.md — p2d's share of the running/anyRunning debt is open again, with that evidence.
+QA: dizu (r51) — approve. REVIEW: reto (r50) — first changes (the global switch), then approve.
+Checks: editor-corpus-1 (1085) and checker revisions (slow) pass; foundation, checker, conformance,
+  condition-rewrites: 14011 passed.
+RISK: one run of editor-corpus-1's sampled rename ("keeps every diagnostic … sample 1 of 2") failed
+  once, its seed lost to a filtered log; four reruns passed. Unreproduced: possibly the open
+  ambient-state debt, possibly a pre-existing flake.
