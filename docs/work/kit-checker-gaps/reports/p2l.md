@@ -97,3 +97,11 @@ REOPEN (release verify: key-of.test.ts, key-of-wiring.test.ts):
 - Debt paid at the lead's request, f150213d1 (structure): `ConstantDeclaration` dropped its phantom
   `hold: undefined`. `isConstantDeclaration` stays, since its `isMutable: false` and
   `isTransient: false` still narrow it.
+- Review recheck (vufa): "APPROVE. The fix is at the root: a lambda is identified by the constant
+  that writes it (code.owner) plus its place there … Not blocking: (1) QUESTION, writer outside the
+  walked modules … If a user constant holds a lambda that a std constant writes, the export keys it
+  under the std constant while a whole build lists no start … (2) nit, efficiency: every foreign
+  lambda the export meets re-walks its writer's whole value with no cache."
+  (1) taken: a lambda a std constant writes has no start, as a build lists no std start. (2) not
+  taken: only the export meets a foreign lambda, once per naming place, and a cache would need a
+  key per build's lowering on top of the writer.

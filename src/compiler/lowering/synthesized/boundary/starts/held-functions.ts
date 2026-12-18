@@ -15,6 +15,7 @@
  * - **A lambda keeps the key of the place it is written at**: one another constant names
  *   (`const wired = Wire{also: top}`) is the start its own constant holds (`top`'s), so its key
  *   never depends on who names it, and a build lists it once, walking the constant writing it.
+ *   A std constant's lambda has none, as a build lists no start of the std's (`ownItemsIn`).
  */
 
 import type { HoldingPath } from '../../../../../foundation/language/values/constant-data.ts';
@@ -83,6 +84,10 @@ export function startTargetAt(
   const writer = writingConstantOf(form);
   if (writer === undefined || writer === constant) {
     return namedStartOf(form) ?? ownLambdaAt(constant, form, type, path);
+  }
+  const { checker } = lowering;
+  if (checker.isStd(checker.moduleOf(writer))) {
+    return undefined;
   }
   const lambda = lambdaRunBy(form)?.lambda;
   return heldStartsOf(lowering, writer).find(
