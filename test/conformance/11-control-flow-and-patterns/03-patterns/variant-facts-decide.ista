@@ -139,9 +139,9 @@ fn leaveVariantPossibleGuardFieldTest(d: Decision) -> String:
     case Rejected(...): "r"
     case Pending(...): "p"
 
-fn leaveVariantPossibleGuardFieldTest2(d: Decision) -> String:
+fn leaveVariantPossibleGuardFieldTest2(d: Decision, ok: Bool) -> String:
   match d:
-    case Approved if d == Approved: "a"
+    case Approved if ok: "a"
     case Pending(...): "p"
     case _: d.by
     #~^ 5013 `by`

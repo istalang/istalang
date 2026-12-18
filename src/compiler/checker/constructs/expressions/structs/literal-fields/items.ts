@@ -189,10 +189,12 @@ function reportMisfit(
 ): void {
   if (item.kind === 'PositionalInitializer') {
     const count = shape.fields.length;
-    context.report(checkerDiagnostics.positionalNeedsOneField(item.span, literalName(node), count));
+    context.report(
+      checkerDiagnostics.positionalNeedsOneField(item.span, literalName(node, shape), count),
+    );
   } else if (field === undefined) {
     context.report(
-      checkerDiagnostics.unknownField(item.name.span, literalName(node), item.name.text),
+      checkerDiagnostics.unknownField(item.name.span, literalName(node, shape), item.name.text),
     );
   } else {
     context.report(checkerDiagnostics.repeatedField(item.name.span, field.name));
@@ -257,6 +259,10 @@ export function defaultCalls(
   return fields.map((_, index) => (isLeftOut(index) ? call : undefined));
 }
 
-export function literalName(node: FieldsLiteral): string {
-  return node.type === undefined ? 'struct' : lastName(node.type.path).text;
+/** What a literal builds, by name: the type written, else the declaration it is built as, else a struct. */
+export function literalName(node: FieldsLiteral, { owner }: Pick<LiteralShape, 'owner'>): string {
+  if (node.type !== undefined) {
+    return lastName(node.type.path).text;
+  }
+  return owner?.name.text ?? 'struct';
 }

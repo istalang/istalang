@@ -7,8 +7,11 @@
  * Widening drops it in each part as the part's variance allows
  * (../type/form-variance.ts): a covariant part widens (items, fields, results), a contravariant one
  * never (a parameter keeps its sendability, B128), and an invariant one only in a value just built
- * from literals, which no alias can still see at the old type. How far it reaches beyond that is the
- * value's origin, since that decides whether the value converts into the wider type:
+ * from literals, which no alias can still see at the old type. A nominal type's argument widens no
+ * further than its parameter's bound lets it, read against the other arguments: for
+ * `struct Box<T: Status>`, a `Box<"draft">` stays one, since a `Box<String>` is no type. How far it
+ * reaches beyond that is the value's origin, since that decides whether the value converts into
+ * the wider type:
  * - **kept**, a value held as it is, as a `let` holds its initializer (§7.1). A union's literal
  *   members, a tag, stay: a tag is laid out apart from its base, so widening it would convert the
  *   value.
@@ -23,16 +26,19 @@
  *   where values of plain ones fail it, while its literal types name what is expected and stay.
  */
 
+import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { differenceOf, optionalOf } from '../algebra/index.ts';
-import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
+import { isBelow } from '../algebra/questions.ts';
+import { openTypeBoundOf, unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { optionalInner, sameNormalForm, sharedLiteralBase } from '../identity/identity.ts';
 import { argumentVariances, childVariances, type FormVariance } from '../type/form-variance.ts';
 import { sendType } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
-import type { Type } from '../type/index.ts';
+import { type NominalType, parameterType, type Type } from '../type/index.ts';
 import { baseOf } from '../type/literals.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import type { TypeRules } from '../type/type-rules.ts';
+import { substitute, substitutionFor } from './substitution.ts';
 import { mapChildren } from './type-parts.ts';
 
 /** Where a widened type's value comes from, which decides how far widening reaches (the banner). */
@@ -86,10 +92,8 @@ function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): 
       return differenceOf(type.of.kind === 'literal' ? type.of : widen(type.of), type.minus, rules);
     case 'tuple':
     case 'anonymous':
-    case 'function':
-    case 'nominal': {
-      const variances =
-        type.kind === 'nominal' ? argumentVariances(type, rules) : childVariances(type);
+    case 'function': {
+      const variances = childVariances(type);
       return withTypeChildren(
         type,
         typeChildren(type).map((child, index) =>
@@ -97,9 +101,43 @@ function widenedChildren(type: Type, origin: WideningOrigin, rules: TypeRules): 
         ),
       );
     }
+    case 'nominal': {
+      const variances = argumentVariances(type, rules);
+      return withTypeChildren(
+        type,
+        type.arguments.map((child, index) => {
+          const wide = widensAt(variances[index], origin) ? widen(child) : child;
+          return wide === child || withinBound(type, index, wide, rules) ? wide : child;
+        }),
+      );
+    }
     default:
       return type;
   }
+}
+
+/**
+ * Whether `argument` may stand at `type`'s `index`th argument by its parameter's declared bound
+ * (`argumentBoundOf`); so unless it surely falls outside.
+ */
+function withinBound(type: NominalType, index: number, argument: Type, rules: TypeRules): boolean {
+  const bound = argumentBoundOf(type, index, rules);
+  return bound === undefined || isBelow(argument, bound, rules).kind !== 'no';
+}
+
+/**
+ * The type `type`'s `index`th argument is bounded by, its parameter's declared bound read against
+ * the other arguments; undefined where it declares none.
+ */
+export function argumentBoundOf(
+  type: NominalType,
+  index: number,
+  rules: TypeRules,
+): Type | undefined {
+  const { typeParameters } = type.entity.declaration;
+  const parameter = typeParametersOf(typeParameters)[index];
+  const declared = parameter && openTypeBoundOf(parameterType(parameter), rules);
+  return declared && substitute(declared, substitutionFor(typeParameters, type.arguments), rules);
 }
 
 /** Whether a part related by `variance` widens in a value of `origin` (Rule 11). */

@@ -8,6 +8,8 @@ type Status = "draft" | "sent" | "failed"
 
 fn describeStatus<S in Status>(s: S) -> String: `status:${s}`
 
+fn sent() -> Status: "sent"
+
 struct Entry<V, K in Status> { key: K, value: V }
 
 type AnyEntry = Entry<Int, "draft"> | Entry<String, "sent">
@@ -19,8 +21,7 @@ fn showEntry(e: AnyEntry) -> String:
 
 fn members() -> String:
   const d1 = describeStatus("draft")
-  const st: Status = "sent"
-  const d2 = match st:
+  const d2 = match sent():
     case "sent" as s: describeStatus(s)
     case _: "other"
   const e1: AnyEntry = Entry{key: "draft", value: 10}
