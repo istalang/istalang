@@ -8,7 +8,6 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Json } from '../../host/wire.ts';
 import type { Drawing, InputNode, Node } from './nodes.ts';
 import type { ByType } from './variants.ts';
 import { DrawingView } from './views.tsx';
@@ -37,7 +36,7 @@ const drawing: Drawing = new Map<string, Node>([
 const TYPED_DAYS = 12n;
 
 function drawn() {
-  const edit = vi.fn<(input: InputNode, value: Json) => void>();
+  const edit = vi.fn<(input: InputNode, value: InputNode['value']) => void>();
   const press = vi.fn<(path: string) => void>();
   const { container } = render(<DrawingView actions={{ edit, press }} drawing={drawing} />);
   return { edit, press, container };

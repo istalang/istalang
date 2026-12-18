@@ -11,6 +11,8 @@
  *   one is a broken app, thrown.
  * - **Feeds take turns** (serially.ts): a page edits as fast as someone types and a push may land
  *   while an edit's feed awaits, and the copy's reports are collected per feed.
+ * - **A feed is the one place a drawing changes**, so an open view announces each change there
+ *   (`subscribe`, `version`): whoever draws it redraws on that alone, whatever caused the feed.
  */
 
 import { memoryStore } from 'istalang/store';
@@ -44,6 +46,10 @@ export interface OpenedView {
   readonly drawing: Drawing;
   /** Edits not yet posted, by state and path, with whether their state syncs. */
   readonly pending: Map<string, { readonly edit: Edit; readonly synced: boolean }>;
+  /** How many feeds have changed `drawing`: a new version is a new drawing to show. */
+  readonly version: () => number;
+  /** Calls `listener` after each feed that changed `drawing`, until the returned function is called. */
+  readonly subscribe: (listener: () => void) => () => void;
   /** Stops listening for pushes. */
   readonly close: () => void;
 }
@@ -58,8 +64,11 @@ export interface Tab {
   /** Opens `view`; `onPushed` hears each push to it once fed, with the patches it drew. */
   readonly open: (view: ViewKey, onPushed?: OnPushed) => Promise<OpenedView | Refused>;
   readonly edit: (opened: OpenedView, input: InputNode, value: Json) => Promise<Edited>;
-  /** Posts the synced states' pending edits, as their debounce firing does: the edits sent. */
-  readonly settle: (opened: OpenedView) => Promise<readonly Edit[]>;
+  /**
+   * Posts the synced states' pending edits, or only the state `key`'s, as their debounce firing
+   * does: the edits sent.
+   */
+  readonly settle: (opened: OpenedView, key?: string) => Promise<readonly Edit[]>;
   /** Presses the button at `path`, posting every pending edit before it. */
   readonly press: (opened: OpenedView, path: string) => Promise<Reply>;
 }
@@ -77,10 +86,10 @@ const tabExterns = (world: World, onReport: (report: Report) => void): HostExter
 });
 
 /** The pending edits of `opened` that `pick` takes, no longer pending. */
-function taken(opened: OpenedView, pick: (synced: boolean) => boolean): Edit[] {
+function taken(opened: OpenedView, pick: (edit: Edit, synced: boolean) => boolean): Edit[] {
   const out: Edit[] = [];
   for (const [at, { edit, synced }] of opened.pending) {
-    if (pick(synced)) {
+    if (pick(edit, synced)) {
       out.push(edit);
       opened.pending.delete(at);
     }
@@ -91,6 +100,27 @@ function taken(opened: OpenedView, pick: (synced: boolean) => boolean): Edit[] {
 /** A batch of events to a copy: what it reported, its patches drawn. */
 type Feed = (opened: OpenedView, events: readonly Event[]) => Promise<Report>;
 
+/** A drawing's changes, counted and announced: what an open view exposes, and what a feed bumps. */
+function changesSignal() {
+  let version = 0;
+  const listeners = new Set<() => void>();
+  return {
+    version: () => version,
+    subscribe: (listener: () => void) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    changed: () => {
+      version += 1;
+      for (const listener of listeners) {
+        listener();
+      }
+    },
+  };
+}
+
 /** The tab's runtime, over its own store: copies resumed from snapshots, and fed. */
 function tabRuntime(world: World) {
   const store = memoryStore();
@@ -98,6 +128,8 @@ function tabRuntime(world: World) {
   let reports: Report[] = [];
   const externs = tabExterns(world, (report) => reports.push(report));
   const serial = serially();
+  /** What announces each open view's changes, by view: the tab's own, so no caller announces one. */
+  const announced = new WeakMap<OpenedView, () => void>();
   const feed: Feed = (opened, events) =>
     serial(async () => {
       reports = [];
@@ -110,11 +142,26 @@ function tabRuntime(world: World) {
       for (const patch of report.patches) {
         applyPatch(opened.drawing, patch);
       }
+      if (report.patches.length > 0) {
+        announced.get(opened)?.();
+      }
       return report;
     });
   return {
-    resume: (instance: string, snapshot: string) => {
+    /** Resumes the copy `instance` from `snapshot`, as an open view whose changes are announced. */
+    resume: (view: ViewKey, instance: string, snapshot: string, close: () => void): OpenedView => {
       store.writeSnapshots(new Map([[instance, snapshot]]));
+      const { changed, ...changes } = changesSignal();
+      const opened: OpenedView = {
+        view,
+        instance,
+        drawing: new Map(),
+        pending: new Map(),
+        ...changes,
+        close,
+      };
+      announced.set(opened, changed);
+      return opened;
     },
     feed,
   };
@@ -140,15 +187,8 @@ async function opening(
     }
     throw new Error(`Opening ${view} was answered ${reply._type}.`);
   }
-  runtime.resume(reply.instance, reply.snapshot);
   let unlisten: (() => void) | undefined;
-  const opened: OpenedView = {
-    view,
-    instance: reply.instance,
-    drawing: new Map(),
-    pending: new Map(),
-    close: () => unlisten?.(),
-  };
+  const opened = runtime.resume(view, reply.instance, reply.snapshot, () => unlisten?.());
   await runtime.feed(opened, reply.events);
   unlisten = transport.listen(person, view, async (push) => {
     const { patches } = await runtime.feed(opened, [push]);
@@ -180,8 +220,11 @@ export function createTab(world: World, transport: Transport, person: PersonId):
       return { patches, fetched: answers.length };
     },
 
-    settle: async (opened) => {
-      const events = taken(opened, (synced) => synced);
+    settle: async (opened, key) => {
+      const events = taken(
+        opened,
+        (edit, synced) => synced && (key === undefined || edit.key === key),
+      );
       if (events.length > 0) {
         await post(opened, events);
       }

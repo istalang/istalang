@@ -13,13 +13,12 @@
 
 import { type ReactNode, useId, useState } from 'react';
 import Markdown from 'react-markdown';
-import type { Json } from '../../host/wire.ts';
 import { childPaths, type Drawing, type InputNode, type Node } from './nodes.ts';
 import { type ByType, byType } from './variants.ts';
 
-/** What the person does to a drawing. */
+/** What the person does to a drawing: an edit gives an input a value of its own type. */
 export interface DrawingActions {
-  readonly edit: (input: InputNode, value: Json) => void;
+  readonly edit: <I extends InputNode>(input: I, value: I['value']) => void;
   readonly press: (path: string) => void;
 }
 
@@ -91,18 +90,20 @@ function Field({
 const fieldClass =
   'rounded-md border border-slate-300 px-2 py-1.5 focus:border-sky-500 focus:outline-none';
 
-/** A field typed into as text: what it hands on of the text, if anything. */
-function TypedField({
+/** A field typed into as text, `lines` high: what it hands on of the text, if anything. */
+function TypedField<I extends InputNode>({
   input,
   drawn,
   read,
   type,
+  lines = 1,
   actions,
 }: {
-  readonly input: InputNode;
+  readonly input: I;
   readonly drawn: string;
-  readonly read: (typed: string) => { readonly value: Json } | undefined;
+  readonly read: (typed: string) => { readonly value: I['value'] } | undefined;
   readonly type: 'text' | 'date' | 'number';
+  readonly lines?: number;
   readonly actions: DrawingActions;
 }) {
   const [echo, setEcho] = useEcho(drawn);
@@ -112,7 +113,6 @@ function TypedField({
     'aria-describedby': `${id}-errors`,
     'aria-invalid': input.errors.length > 0,
   };
-  const lines = input._type === 'TextField' ? Number(input.lines) : 1;
   const onTyped = (typed: string) => {
     setEcho(typed);
     const handed = read(typed);
@@ -154,6 +154,7 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
       actions={actions}
       drawn={node.value}
       input={node}
+      lines={Number(node.lines)}
       read={(typed) => ({ value: typed })}
       type="text"
     />
