@@ -11,6 +11,7 @@
  *   it must meet for its case to match.
  */
 
+import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import {
   type TypeBinder,
@@ -33,12 +34,13 @@ import {
   substitute,
   substitutionFor,
 } from '../../parts/substitution.ts';
-import { matchUsesIn, mentions, mentionsError } from '../../parts/type-parts.ts';
+import { mentions, mentionsError } from '../../parts/type-parts.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
 import type { MatchType } from '../../type/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
+import { typeChildren } from '../../type/type-children.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 
 /** A type `match`'s subject and cases, its declaration's parameters open. */
@@ -243,5 +245,19 @@ export function caseBoundsOf(
       [{ within: substitute(type, atBounds, rules), traits: [], variables: [] }],
       rules,
     );
+  });
+}
+
+/** Each type's type `match` uses (`matchUsesIn`). */
+const mentionedMatchUses = new WeakMap<Type, readonly MatchType[]>();
+
+/**
+ * The uses of type `match` aliases `type` is or is built from, outermost first, a use's arguments
+ * read too: what a case's type reaches (§4.6).
+ */
+export function matchUsesIn(type: Type): readonly MatchType[] {
+  return memo(mentionedMatchUses, type, () => {
+    const inner = typeChildren(type).flatMap(matchUsesIn);
+    return type.kind === 'match' ? [type, ...inner] : inner;
   });
 }

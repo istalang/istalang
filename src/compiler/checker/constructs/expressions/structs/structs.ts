@@ -34,10 +34,10 @@ import {
 import { anonymousStructFields } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { knownShapeOf } from '../../../types/traits/conditions/known.ts';
+import { anonymousStructType } from '../../../types/type/anonymous-structs.ts';
 import { isOpaque } from '../../../types/type/computed-types.ts';
 import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import {
-  anonymousStructType,
   type FieldMember,
   type NominalEntity,
   type NominalType,

@@ -36,8 +36,8 @@ import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { type Substitution, substitute, substitutionFor } from '../../parts/substitution.ts';
 import { typeText } from '../../text/type-text.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
+import { anonymousStructType } from '../../type/anonymous-structs.ts';
 import {
-  anonymousStructType,
   keyParameter,
   membersOf,
   type ParameterKey,

@@ -77,7 +77,6 @@ import type {
   RecursiveType,
 } from './computed-types.ts';
 import type { Condition, FieldSource } from './conditions/conditions.ts';
-import { inFieldOrder } from './fields/field-order.ts';
 import type { Passing } from './functions/passing.ts';
 import type { ConvertedParameter, Trait } from './traits/trait.ts';
 
@@ -221,31 +220,6 @@ export interface AnonymousStructType extends WrittenThrough {
 export interface RecursiveUse {
   readonly declaration: AliasDeclaration;
   readonly arguments: readonly Type[];
-}
-
-/**
- * `field` as an anonymous struct holds it: a field a nominal struct declares keeps where, as a
- * structural one, since an anonymous struct's fields are its own.
- */
-export function structuralField(field: FieldMember): FieldMember {
-  return field.declared?.kind === 'nominal'
-    ? { ...field, declared: { ...field.declared, kind: 'structural' } }
-    : field;
-}
-
-/**
- * A structural field keeps its source for navigation. Nominal visibility and defaults belong to the
- * declaration.
- */
-export function anonymousStructType(
-  origin: AnonymousStructType['origin'],
-  fields: readonly FieldMember[],
-): AnonymousStructType {
-  return {
-    kind: 'anonymous',
-    origin,
-    fields: inFieldOrder(fields).map(structuralField),
-  };
 }
 
 /** A parameter of a function type: its type, and how it takes its argument (functions/passing.ts). */

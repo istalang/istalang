@@ -10,14 +10,10 @@ import { shapeOf } from '../../conditions/condition/index.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { mentions } from '../../parts/type-parts.ts';
+import { anonymousStructType } from '../../type/anonymous-structs.ts';
 import { isOpaque, type MappedParts, type MappedType } from '../../type/computed-types.ts';
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
-import {
-  anonymousStructType,
-  type FieldMember,
-  keyParameter,
-  type Type,
-} from '../../type/index.ts';
+import { type FieldMember, keyParameter, type Type } from '../../type/index.ts';
 import { keyName } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { keyedFieldType } from '../../type/type-rules.ts';
