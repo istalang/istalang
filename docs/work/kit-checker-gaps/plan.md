@@ -169,7 +169,7 @@ follows.
 
 ## P2a · Lifetimes through joins and cycles
 
-Acceptance: design/p2a-lifetimes.md L0, L1, L2, L4: B202's and B87's still-missed forms (joined
+Acceptance: design/p2a-lifetimes.md L0–L4: a future holds only the transients code handed to unseen calls may reach (L3, D24); B202's and B87's still-missed forms (joined
 argument, joined local, field callback, `any(Homed)` witness, joined callback) report 5720/5721;
 the weak-self `deref()` local (Qp3c-2) checks; the 6.x and 16 conformance cases keep their
 diagnostics otherwise.
