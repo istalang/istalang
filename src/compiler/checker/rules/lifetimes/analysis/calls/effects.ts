@@ -6,7 +6,6 @@
  * apply it alike.
  */
 
-import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import { type Input, isBehind, sameInput } from '../../input.ts';
 import type { Summary } from '../../summaries/summary.ts';
 import type { Effect } from '../../summaries/summary-items.ts';
@@ -17,7 +16,7 @@ import { isParameterPart } from '../state/paths.ts';
 import { byTypes } from '../state/reach-state/via.ts';
 import { mayReassign } from '../state/value-change.ts';
 import { noteUnseenOpenings, type UnseenCall } from '../unseen/index.ts';
-import type { Instantiation } from './composition.ts';
+import { calleesOf, type Instantiation } from './composition.ts';
 import { withWatched } from './given.ts';
 import { readOnlyPositions } from './unseen-given.ts';
 
@@ -35,18 +34,6 @@ export function plainParametersOf(at: At, instance: Instantiation): ReadonlySet<
   );
   const [first = new Set<number>(), ...others] = each;
   return new Set([...first].filter((index) => others.every((positions) => positions.has(index))));
-}
-
-/** The functions an instantiation calls: none for a body's own. */
-function calleesOf(instance: Instantiation): readonly FunctionDeclaration[] {
-  switch (instance.kind) {
-    case 'call':
-      return [instance.call.function];
-    case 'members':
-      return instance.calls.map(({ function: callee }) => callee);
-    default:
-      return [];
-  }
 }
 
 /** What `summary` does to what its inputs are bound to: its effects, leaks and unseen code. */

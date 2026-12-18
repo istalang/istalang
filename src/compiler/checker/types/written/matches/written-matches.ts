@@ -14,6 +14,7 @@
 
 import type { Entity } from '../../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
 import type {
   AliasDeclaration,
@@ -28,12 +29,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { ownAssociatedType } from '../../type/computed-types.ts';
-import {
-  type NominalDeclaration,
-  parameterType,
-  type Type,
-  typeParameterOf,
-} from '../../type/index.ts';
+import { parameterType, type Type, typeParameterOf } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { reportWritten, type Written } from '../written.ts';
 import { caseHolding, matchUse } from './type-match.ts';

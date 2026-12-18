@@ -68,8 +68,14 @@ export interface GrainDeps {
   readonly groupOf: (declaration: FunctionDeclaration) => readonly FunctionDeclaration[];
   /** The functions with code `caller` calls, which its analysis reads the summaries of. */
   readonly calleesOf: (caller: FunctionDeclaration) => readonly FunctionDeclaration[];
-  /** The program's transients (§7.1), each the global its cell is. */
-  readonly transients: () => readonly Input[];
+  /**
+   * The transients (§7.1) a future holds, its call made by `running`'s code to `callees`; every
+   * one where either is unknown (type-facts/transients.ts).
+   */
+  readonly transientsHeldByFuture: (
+    running: FunctionDeclaration | undefined,
+    callees: readonly FunctionDeclaration[] | undefined,
+  ) => readonly Input[];
 }
 
 export class GrainRun {
@@ -133,7 +139,7 @@ export class GrainRun {
       witnessFor: (witness, call) => this.#witnessFor(checker, witness, call),
       conversionsOf: (copied) => conversionsOf(checker, copied),
       witnessesPutIn: (conversion) => witnessesPutIn(checker, conversion),
-      transients: this.#deps.transients,
+      transientsHeldByFuture: this.#deps.transientsHeldByFuture,
       givesFuture: (type) => givesFuture(checker, type),
     };
   }
@@ -239,6 +245,7 @@ export class GrainRun {
     }
     const parameters = checker.parametersOf(declaration);
     return analyze(context, flow, {
+      running: declaration,
       isAsync: declaration.qualifiers.async !== undefined,
       references: referenceParameters(flow, parameters),
       kept: keptParameters(flow, parameters),

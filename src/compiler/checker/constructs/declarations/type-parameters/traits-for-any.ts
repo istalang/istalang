@@ -40,7 +40,7 @@ export function hintTraitsForAny(
         others.map((other) => checker.conditionOf(other)),
       )
     ) {
-      const traits = any.traitBounds.map(traitBoundText).join(' & ');
+      const traits = any.traitBounds.map((bound) => traitBoundText(bound)).join(' & ');
       checker.report(
         module,
         checkerDiagnostics.traitsForAny(

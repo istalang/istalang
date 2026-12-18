@@ -4,6 +4,7 @@
  */
 
 import type { VariantNaming } from '../../../../../binder/entities/types.ts';
+import type { NominalDeclaration } from '../../../../../syntax/declarations/associated-types.ts';
 import type { NamePattern } from '../../../../../syntax/patterns/index.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../../syntax/types/index.ts';
@@ -12,7 +13,7 @@ import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { variantNamedIn } from '../../../../surface/fields/named-variants.ts';
 import type { PatternTest } from '../../../../surface/patterns/checked-tests.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
-import type { FieldMember, NominalDeclaration, Type } from '../../../../types/type/index.ts';
+import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { chooseVariant } from '../../../variants/bare-variants.ts';
 import type { ValuePart } from '../taking/parts.ts';

@@ -1,9 +1,9 @@
 # What a transient variable may be (§7.1): it stands at the top of a function's body, several of
 # them leading it, and declares one name with `let` alone; its initializer reads no variable of its
 # function, a parameter, another transient, a capture or a future taken from a local; it is never
-# dropped (§16); and it isn't warned about as a `let` nothing changes. Every async call's future
-# holds every transient, so one kept in a transient is a cycle (§16), wherever the function keeping
-# it stands, and so is a cycle a recursion closes behind the value one holds.
+# dropped (§16); and it isn't warned about as a `let` nothing changes. An async call's future holds
+# the transients of every call its execution may be nested in or may make, so one kept there is a
+# cycle (§16), and so is a cycle a recursion closes behind the value one holds.
 
 fn inABlock(c: Bool) -> Int:
   if c:

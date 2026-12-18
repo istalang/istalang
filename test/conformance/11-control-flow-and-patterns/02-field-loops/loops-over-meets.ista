@@ -39,3 +39,23 @@ fn ok<S: { x: Int }, T: { y: String }>(v: S & T) -> Int:
     if K == "x":
       const n: Int = v[K]
   1
+
+# a key over a meet of open records meets what each part's `[_]` entry asks (§5.2)
+trait Shows { fn show(self: Self) -> String }
+fn needs<V: Shows>(v: V) -> String: v.show()
+
+fn showsEach<S: { [_]: Shows }, T: { [_]: Shows }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    _ = needs(v[K])
+  1
+
+fn intsEach<S: { [_]: Int }, T: { [_]: Int }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    const i: Int = v[K]
+  1
+
+fn notBools<S: { [_]: Int }, T: { [_]: Int }>(v: S & T) -> Int:
+  for K in keyof(S & T):
+    const b: Bool = v[K]
+    #~^ 5001 `v[K]`
+  1

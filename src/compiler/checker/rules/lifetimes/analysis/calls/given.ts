@@ -22,7 +22,7 @@ import type { NodeId } from '../state/node-numbering.ts';
 import type { ReachState } from '../state/reach-state/index.ts';
 import type { Via } from '../state/reach-state/via.ts';
 import { relateByTypes } from '../unseen/index.ts';
-import type { Instantiation } from './composition.ts';
+import { calleesOf, type Instantiation } from './composition.ts';
 
 type CallOperation = OperationOf<'call'>;
 
@@ -30,8 +30,8 @@ type CallOperation = OperationOf<'call'>;
  * The call's result, related to what it was given as the summary says; where its grain says so,
  * to what owns each place it was given by `&`, which it may keep, as a future an async call it
  * makes does; an async call's future to what its call may come to reach, and, where its grain
- * says so, to every transient global, since its execution keeps those visible where it started
- * (§7.1); and, for a future, what it settles with (`heldByResult`).
+ * says so, to the transients of every call its execution may be nested in or may make, whose cells
+ * it keeps while it waits (§7.1); and, for a future, what it settles with (`heldByResult`).
  */
 export function giveResult(
   at: At,
@@ -108,7 +108,7 @@ function givePartsApart(
  */
 function heldByResult(
   { analysis }: At,
-  made: { readonly isAsync: boolean },
+  made: { readonly isAsync: boolean; readonly instance?: Instantiation },
   {
     summary,
     bound,
@@ -122,7 +122,7 @@ function heldByResult(
   const { resultHoldsStorage } = analysis.context.policy;
   const storage = (owner: Bound['owner']) => (resultHoldsStorage ? ownedBy(owner) : []);
   const frames = made.isAsync
-    ? [...summary.callReach, ...(resultHoldsStorage ? analysis.context.transients() : [])]
+    ? [...summary.callReach, ...(resultHoldsStorage ? transientsReached(analysis, made) : [])]
     : [];
   return [
     ...(resultHoldsStorage ? places : []),
@@ -131,6 +131,19 @@ function heldByResult(
       return [...nodes, ...storage(owner)];
     }),
   ];
+}
+
+/**
+ * The transients (§7.1) a future `made` gives holds: those of the calls its execution may be nested
+ * in or may make (type-facts/transients.ts), every one where its callee is unknown.
+ */
+function transientsReached(
+  analysis: At['analysis'],
+  { instance }: { readonly instance?: Instantiation },
+): readonly Input[] {
+  const callees =
+    instance === undefined || instance.kind === 'body' ? undefined : calleesOf(instance);
+  return analysis.context.transientsHeldByFuture(analysis.running, callees);
 }
 
 /**

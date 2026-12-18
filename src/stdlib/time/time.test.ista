@@ -30,6 +30,20 @@ fn suite() -> Array<Test>: [
       Duration{value: -1500}
     )
   })
+  test("an int scales a duration on either side", fn(): {
+    assertEq(2 * Duration{value: 1500}, Duration{value: 3000})
+  })
+  test("times and durations subtract, and a duration negates", fn(): {
+    assertEq(noon - Time{value: noon.value - 90_000}, Duration{value: 90_000})
+    assertEq(noon - Duration{value: 1000}, Time{value: noon.value - 1000})
+    assertEq(Duration{value: 5} - Duration{value: 7}, Duration{value: -2})
+    assertEq(-Duration{value: 5}, Duration{value: -5})
+  })
+  test("a duration divided by an int truncates toward zero, and panics on 0", async fn(): {
+    assertEq(Duration{value: 7} / 2, Duration{value: 3})
+    assertEq(Duration{value: -7} / 2, Duration{value: -3})
+    assertEq(await expectPanic(fn(): Duration{value: 1} / 0), "Division by zero.")
+  })
   test("times and durations are ordered as their milliseconds", fn(): {
     assert(
       Time{value: 1} <
@@ -74,6 +88,12 @@ fn suite() -> Array<Test>: [
       assert(DateTime.parse("2026-02-30T00:00:00") is Err(...))
       assert(DateTime.parse("2026-10-25T13:00:00.0001") is Err(...))
     })
+    test("reads a date and a time alone: an offset, a zone or a date alone is refused", fn(): {
+      assert(DateTime.parse("2026-10-25T12:00:00+01:00") is Err(...))
+      assert(DateTime.parse("2026-10-25T12:00:00[Europe/Berlin]") is Err(...))
+      assert(DateTime.parse("2026-10-25") is Err(...))
+      assert(DateTime.parse("2026-10-25T12:00") is Err(...))
+    })
     test("gives its weekday, 1 for Monday", fn(): {
       assertEq(
         DateTime{year: 2026, month: 10, day: 25}.weekday()
@@ -113,6 +133,13 @@ fn suite() -> Array<Test>: [
     test("formats with the zone's offset, which Time.parse reads back", fn(): {
       assertEq(noon.format(berlin()), "2026-10-25T13:00:00.000+01:00")
       assertEq(instant(noon.format(berlin())), noon)
+    })
+    test("formats an offset that isn't whole minutes to the second, read back exactly", fn(): {
+      # 1890: Berlin keeps its local mean time, 53 minutes and 28 seconds ahead of UTC.
+      const old = instant("1890-01-01T00:00:00.000Z")
+      assertEq(old.format(berlin()), "1890-01-01T00:53:28.000+00:53:28")
+      assertEq(instant(old.format(berlin())), old)
+      assertEq(instant("2026-10-25T13:00:30.000+01:00:30"), noon)
     })
     test("of a skipped wall-clock time moves forward by the gap", fn(): {
       const skipped = DateTime:

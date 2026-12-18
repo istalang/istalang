@@ -1,0 +1,28 @@
+import Inbox from '/std/inbox'
+import * as runtime from '/std/runtime'
+
+shared struct _Here { events: Inbox<Bool>? = none }
+ista const _here = new _Here{}
+
+live async fn fetch() -> Int: 1
+
+# A child whose code can delegate a job (it never does here), waiting for events; `false` ends it.
+ista async fn child(useJob: Bool):
+  const events = Inbox.create<Bool>()
+  _here->events = events
+  if useJob: _ = await runtime.delegate fetch()
+  while await events.receive(): ()
+
+ista fn send(value: Bool) -> Bool:
+  match _here->events:
+    case None: false
+    case inbox: {
+      inbox.send(value)
+      true
+    }
+
+# The parent spawns the child and doesn't await it.
+ista fn parent(useJob: Bool):
+  _ = spawn child(useJob)
+
+live async fn main(): ()

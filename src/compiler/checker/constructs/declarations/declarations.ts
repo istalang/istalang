@@ -24,7 +24,7 @@
 
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { AssociatingDeclaration } from '../../../syntax/declarations/associated-types.ts';
+import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import { type GenericDeclaration, typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import { fieldsFunctionOf } from '../../../syntax/declarations/field-defaults.ts';
@@ -187,7 +187,7 @@ function checkStruct(checker: CheckerContext, node: DeclaredStruct, module: Modu
  */
 function checkAssociatedTypes(
   checker: CheckerContext,
-  node: AssociatingDeclaration,
+  node: NominalDeclaration,
   module: ModuleId,
 ): void {
   for (const associated of node.associatedTypes) {

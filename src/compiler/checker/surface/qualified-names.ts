@@ -8,6 +8,7 @@
 
 import { qualifiedName } from '../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
+import type { NominalDeclaration } from '../../syntax/declarations/associated-types.ts';
 import { declaredFunctionName } from '../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
@@ -22,7 +23,7 @@ import { targetNames } from '../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { IdentitySpelling } from '../types/identity/type-keys/structure.ts';
 import type { MappedType, MatchType } from '../types/type/computed-types.ts';
-import type { NominalDeclaration, VariableType } from '../types/type/index.ts';
+import type { VariableType } from '../types/type/index.ts';
 import { isTrait, type Trait, traitNameOf } from '../types/type/traits/trait.ts';
 
 /**

@@ -48,14 +48,14 @@ import type { PrimitiveName } from '../../../../foundation/language/primitives.t
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { TypeEntity } from '../../../binder/entities/types.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import {
+  isNominalDeclaration,
+  type NominalDeclaration,
+} from '../../../syntax/declarations/associated-types.ts';
 import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import type {
-  DeclaredStruct,
-  ExternStructDeclaration,
-} from '../../../syntax/declarations/structs.ts';
+import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type {
   AliasDeclaration,
-  EnumDeclaration,
   ShapeDeclaration,
   TraitDeclaration,
   TypeAliasDeclaration,
@@ -91,9 +91,6 @@ export interface PrimitiveType extends WrittenThrough {
   readonly kind: 'primitive';
   readonly name: PrimitiveName;
 }
-
-/** The declarations a nominal type can come from. */
-export type NominalDeclaration = DeclaredStruct | EnumDeclaration | ExternStructDeclaration;
 
 /** The binder's entity for a declaration a nominal type comes from. */
 export type NominalEntity = TypeEntity & { readonly declaration: NominalDeclaration };
@@ -144,13 +141,7 @@ export interface NominalType extends WrittenThrough {
 
 /** Whether `entity` declares a nominal type: a struct, an enum or an extern type. */
 export function isNominalEntity(entity: TypeEntity): entity is NominalEntity {
-  const { kind } = entity.declaration;
-  return (
-    kind === 'StructDeclaration' ||
-    kind === 'SharedStructDeclaration' ||
-    kind === 'EnumDeclaration' ||
-    kind === 'ExternStructDeclaration'
-  );
+  return isNominalDeclaration(entity.declaration);
 }
 
 /**

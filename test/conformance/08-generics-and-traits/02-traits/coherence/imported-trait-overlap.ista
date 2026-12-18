@@ -1,0 +1,15 @@
+# Coherence is the program's, not the module's (§8.2): two functions of an imported trait declared
+# for unions of this module's types, sharing a member with no function of its own, overlap as a
+# local trait's do.
+
+import helper, Describe from './imported-trait-lib'
+
+struct Red: n: Int
+struct Green: n: Int
+struct Blue: n: Int
+
+fn describe(self: Red | Green) -> String: "a"
+fn describe(self: Red | Blue) -> String: "b"
+#~^ 5141 `describe`
+
+fn use(d: any(Describe)) -> Int: helper()

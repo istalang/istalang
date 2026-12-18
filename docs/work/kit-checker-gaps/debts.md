@@ -69,3 +69,5 @@ tags: [debts, kit-checker-gaps]
   expected error (`[]`, a bare variant, a lambda) builds a fresh `errorType`, so it would be lost on
   the way and the call fall silent (B702 again). A refused call an error explains now says nothing
   more once its arguments settle, written (no 5380) and value calls alike.
+- [x] → lead (p1d review; paid in p1d: a program-wide `traits requiring` entry per name, cut off when alike, witness-overlaps.test.ts) `checkWitnessOverlaps` (`witness-overlaps.ts` `programTraits`) reads every module's items from each module's overlap entry, so any item edit anywhere re-runs every module's overlap check (cf. `lifetimes.ts` transients, the one other whole-program read). Narrow the dependency to the traits requiring a function of the declaration's name (a program-wide entry keyed by requirement name), or state why the whole-program read is acceptable.
+- [ ] A mapped field whose value reads no source (`[F in keyof(S)]: Int`) is declared nowhere, so renaming `S`'s field leaves its reads behind; the link is the `keyof(S)` domain, gone once keys are substituted before `mappedTypeOf` (lekezo, rename-sweep fix f86b5139f). Owner: p3.

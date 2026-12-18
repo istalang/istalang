@@ -309,3 +309,26 @@ describe("what a read through a rest binding's field denotes", () => {
     expect(declaringNodeOf(2)).toBe(declared);
   });
 });
+
+describe("what a read through a mapped type's field denotes", () => {
+  const declaringNodesOf = (value: string) => {
+    const { checker, module, named } = checkedMain(
+      `trait Node:\n  type Data\nstruct Field<T>:\n  value: T?\n  type Data = T\nstruct Page { views: Field<Int>, draft: Field<Bool> }\ntype Read<S: { [_]: Node }> = { [F in keyof(S)]: ${value} }\nfn read(r: Read<Page>):\n  _ = r.views\n`,
+    );
+    return [0, 1].map((nth) => {
+      const [denotation] = checker.lookup.denotationsOf(module, named('views', nth));
+      return denotation?.declared.kind === 'field'
+        ? denotation.declared.field.declared?.node
+        : undefined;
+    });
+  };
+
+  it.each(['S[F]', 'S[F].Data', 'Array<S[F]>', 'Field<S[F].Data>'])(
+    'is the field of the struct its keys come from, its value %s reading it',
+    (value) => {
+      const [declared, read] = declaringNodesOf(value);
+      expect(declared).toBeDefined();
+      expect(read).toBe(declared);
+    },
+  );
+});

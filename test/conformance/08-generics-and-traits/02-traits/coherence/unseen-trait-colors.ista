@@ -1,0 +1,10 @@
+# What unseen-trait-overlap.ista imports: three types, and two `describe` functions for unions of
+# them, written without the trait they witness in sight. They overlap on `Red` all the same.
+
+struct Red: n: Int
+struct Green: n: Int
+struct Blue: n: Int
+
+fn describe(self: Red | Green) -> String: "a"
+fn describe(self: Red | Blue) -> String: "b"
+#~^ 5141 `describe`
