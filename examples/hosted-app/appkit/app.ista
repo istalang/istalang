@@ -9,8 +9,8 @@
 # function the host starts or calls by its start key (§17.3).
 
 import Decodable, Encodable from '/std/json'
-import Time from '/std/time'
-import Audience, Reached, reaches, settle from './inbox'
+import DateTime, Time, Zone from '/std/time'
+import Audience, Reached, reaches, Remind, remindAt, settle from './inbox'
 import openPage, PageProps from './pages'
 import PersonRoles, Viewer from './people'
 
@@ -23,14 +23,17 @@ struct RoleInfo { title: String }
 fn admits<R>(who: Who<R>, roles: Array<R>) -> Bool:
   match who:
     case Everyone: true
-    case Roles(allowed): allowed.any(fn role: roles.contains(role))
+    case Roles(allowed):
+      allowed.some(fn role: roles.contains(role))
 
-# The host's rules over the app's roles, each filled in for `R`: the host starts them by key and
-# decides none of them itself.
+# The host's rules over the app's roles and its duties' times, each filled in for `R`: the host
+# starts them by key and decides none of them itself.
 struct Rules<R>:
   admits: fn(Who<R>, Array<R>) -> Bool = admits<R>
   settle: fn(Audience<R>, Array<PersonRoles<R>>, Int) -> Reached<R> = settle<R>
   reaches: fn(Reached<R>, PersonRoles<R>) -> Bool = reaches<R>
+  occursAfter: fn(When, Zone, Time) -> Time? = occursAfter
+  remindAt: fn(Remind, Time, Int) -> Time? = remindAt
 
 # A page in the app's section of the host's navigation, written `Page<Role, PageHomeProps>`: `P` is its
 # props type, whose statics load the props and draw them (pages.ista), and `load` and `open` are
@@ -75,6 +78,82 @@ enum When:
   Weekly(day: Weekday, at: At = At{})
   Monthly(day: Int, at: At = At{})
   Yearly(month: Month, day: Int, at: At = At{})
+
+const _months = [
+  Month.Jan
+  Month.Feb
+  Month.Mar
+  Month.Apr
+  Month.May
+  Month.Jun
+  Month.Jul
+  Month.Aug
+  Month.Sep
+  Month.Oct
+  Month.Nov
+  Month.Dec
+]
+const _weekdays = [
+  Weekday.Mon
+  Weekday.Tue
+  Weekday.Wed
+  Weekday.Thu
+  Weekday.Fri
+  Weekday.Sat
+  Weekday.Sun
+]
+
+# The first time after `after` that `when` falls on, on a wall clock in `zone`: when the host starts
+# a schedule's next run. A day a month or a year lacks (the 31st, Feb 29) is skipped there; a
+# `when` that never falls (a 32nd, Feb 30, an hour of 24) gives none.
+fn occursAfter(when: When, zone: Zone, after: Time) -> Time?:
+  const now = after.inZone(zone)
+  const today = DateTime:
+    year: now.year
+    month: now.month
+    day: now.day
+  match when:
+    case Daily(at):
+      _firstAfter(after, zone, at, [today, today.addDays(1)])
+    case Weekly(day, at):
+      const first = today.addDays((_weekdays.indexOf(day) + 8 - today.weekday()) % 7)
+      _firstAfter(after, zone, at, [first, first.addDays(7)])
+    case Monthly(day, at):
+      # A day of the month comes back within three months, Jan 31 skipping to Mar 31 at most;
+      # months are counted from this year's January, from 0.
+      const months = [for ahead in 0..4: today.month - 1 + ahead]
+      const dates = months.flatMap(
+        fn month: _dayOf(today.year + div(month, 12), month % 12 + 1, day)
+      )
+      _firstAfter(after, zone, at, dates)
+    case Yearly(month, day, at):
+      # Feb 29 comes back within eight years, as across 2100.
+      const years = [for ahead in 0..9: today.year + ahead]
+      const number = _months.indexOf(month) + 1
+      _firstAfter(after, zone, at, years.flatMap(fn year: _dayOf(year, number, day)))
+
+# The date `day` of `month` (1 to 12) of `year`, if it has one.
+fn _dayOf(year: Int, month: Int, day: Int) -> Array<DateTime>:
+  const first = DateTime{year: year, month: month, day: 1}
+  const date = first.addDays(day - 1)
+  if date.month == month and day >= 1: [date] else: []
+
+# The first of `dates`, in order, whose time `at` in `zone` comes after `after`, if a clock reads `at`.
+fn _firstAfter(after: Time, zone: Zone, at: At, dates: Array<DateTime>) -> Time?:
+  if at.hour < 0 or at.hour > 23 or at.minute < 0 or at.minute > 59:
+    return none
+  const times = [for date in dates: Time.of(_atTime(date, at), zone)]
+  times.find(fn time: time > after)
+
+# `date` at the time of day `at`.
+fn _atTime(date: DateTime, at: At) -> DateTime:
+  DateTime{
+    year: date.year
+    month: date.month
+    day: date.day
+    hour: at.hour
+    minute: at.minute
+  }
 
 # A context per occurrence of `when`.
 struct Schedule<Res>:

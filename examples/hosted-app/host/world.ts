@@ -44,11 +44,24 @@ interface ActionSlot {
   readonly run: StartKey;
 }
 
-/** The host's rules over the app's roles (appkit/app.ista `Rules`): the host decides none itself. */
+/** A schedule (appkit/app.ista `Schedule`): a run in a context of its own per occurrence. */
+interface ScheduleSlot {
+  /** When it runs (appkit/app.ista `When`), which the rules read. */
+  readonly when: Json;
+  /** Runs one occurrence, given its time. */
+  readonly run: StartKey;
+}
+
+/**
+ * The host's rules over the app's roles and its duties' times (appkit/app.ista `Rules`): the host
+ * decides none itself.
+ */
 interface RuleKeys {
   readonly admits: StartKey;
   readonly settle: StartKey;
   readonly reaches: StartKey;
+  readonly occursAfter: StartKey;
+  readonly remindAt: StartKey;
 }
 
 /** The app's slots, as its `app` constant holds them. */
@@ -56,6 +69,7 @@ interface AppSlots {
   readonly title: string;
   readonly pages: Readonly<Record<string, PageSlot>>;
   readonly actions: Readonly<Record<string, ActionSlot>>;
+  readonly schedules: Readonly<Record<string, ScheduleSlot>>;
   readonly rules: RuleKeys;
 }
 

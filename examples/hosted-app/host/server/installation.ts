@@ -1,6 +1,7 @@
 /**
- * An installation of the app: its people, the roles it binds them to, and the data the app's
- * externs read of it (its settings, its tables' handles), each by a part of its extern's key. The
+ * An installation of the app: its people, the roles it binds them to, its time zone (where its
+ * schedules' wall clock is), and the data the app's externs read of it (its settings, its tables'
+ * handles), each by a part of its extern's key. The
  * server takes one whole (index.ts), so configuring an installation edits no part of the core.
  *
  * The server resolves a `PersonId` in its directory and nowhere else; the page's person picker and
@@ -68,6 +69,8 @@ export const personRolesOf = ({ person, roles }: Member): Json => ({
 
 export interface Installation {
   readonly people: Directory;
+  /** An IANA time zone, which a schedule's `When` reads its wall clock in. */
+  readonly zone: string;
   /** What each extern of the installation's data gives, by a part of its key no other key has. */
   readonly data: Readonly<Record<string, () => Json>>;
 }
@@ -79,6 +82,8 @@ export const leaveInstallation: Installation = {
     { person: { id: 'a1', name: 'Ali' }, lang: 'en', roles: ['Approvers'] },
     { person: { id: 'h1', name: 'Hana' }, lang: 'en', roles: ['Hr'] },
   ]),
+  // Its yearly reset falls on Nowruz, as Tehran's wall clock reads it.
+  zone: 'Asia/Tehran',
   data: {
     // leave/data/settings.ista
     'settings.settings': () => ({ yearlyDays: 26n, remindAfter: 'P2D' }),

@@ -41,3 +41,10 @@ none, and one start answering several questions at once, would cut what `me` cos
 A host builds the app twice (host/server/build-folder.ts): naming constants (`--const app --const
 doors`) keeps only their functions as starts, while the host deploys the whole program, every
 function kept. A build exporting constants beside every start would make it one.
+
+## An enum case's ordinal
+
+`When`'s `Month` and `Weekday` are enums, yet a schedule's next occurrence needs their numbers
+(appkit/app.ista `occursAfter`), so the app library lists each enum's cases in an array only to find
+a case's index in it. An ordinal of a payload-less enum case (and the case at an ordinal) would
+replace both arrays.

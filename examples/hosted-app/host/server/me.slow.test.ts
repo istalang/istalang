@@ -10,12 +10,12 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { scenarioWorld } from '../../scenario/scenario.ts';
-import { visitorOf } from '../../scenario/visitor.ts';
-import { actionRun, type Build, externKey } from '../world.ts';
+import { type Build, externKey } from '../world.ts';
 import { leaveBuild } from './build-folder.test-kit.ts';
 import { settlePlaced } from './copies.ts';
 import { createCore, createServer, NotOpened } from './index.ts';
 import { directoryOf, leaveInstallation, UnknownPerson } from './installation.ts';
+import { ali, hana, requestLeave, sara } from './leave.test-kit.ts';
 import { me } from './me.ts';
 
 let build: Build;
@@ -24,21 +24,11 @@ beforeAll(async () => {
   build = await leaveBuild();
 }, longTestTimeout);
 
-const sara = 'person-sara-7f3';
-const ali = 'a1';
-const hana = 'h1';
-
 /** A server over the leave build where Sara has asked for leave in the chat. */
 async function requested() {
   const world = scenarioWorld(build);
   const server = createServer(world, leaveInstallation);
-  await server.call(sara, actionRun(build, 'requestLeave'), {});
-  const tab = visitorOf(world, server, leaveInstallation.people.memberOf(sara));
-  const [form] = (await server.me(sara)).chat;
-  const visit = await tab.open(form?.view ?? '');
-  await tab.edit(visit, 'From', '2027-01-05');
-  await tab.edit(visit, 'Days', 2n);
-  await tab.press(visit, 'Send');
+  await requestLeave(world, server);
   return server;
 }
 
