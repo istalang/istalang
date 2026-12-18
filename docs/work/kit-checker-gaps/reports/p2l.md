@@ -105,3 +105,7 @@ REOPEN (release verify: key-of.test.ts, key-of-wiring.test.ts):
   (1) taken: a lambda a std constant writes has no start, as a build lists no std start. (2) not
   taken: only the export meets a foreign lambda, once per naming place, and a cache would need a
   key per build's lowering on top of the writer.
+- Review recheck (vufa, 97f76bd2b): "APPROVE … Your reason for not caching (2) holds. Nit, not
+  blocking: 'std has no starts' now lives in two places, `ownItemsIn` (module.isStd) and
+  `startTargetAt` (checker.isStd). One shared predicate both read would keep them from drifting."
+  Taken: both now read `holdsStarts`. QA recheck (ribeva, 97f76bd2b): approve.

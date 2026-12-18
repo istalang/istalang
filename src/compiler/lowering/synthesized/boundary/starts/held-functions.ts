@@ -15,7 +15,7 @@
  * - **A lambda keeps the key of the place it is written at**: one another constant names
  *   (`const wired = Wire{also: top}`) is the start its own constant holds (`top`'s), so its key
  *   never depends on who names it, and a build lists it once, walking the constant writing it.
- *   A std constant's lambda has none, as a build lists no start of the std's (`ownItemsIn`).
+ *   A std constant's lambda has none: no std module holds a start (`holdsStarts`).
  */
 
 import type { HoldingPath } from '../../../../../foundation/language/values/constant-data.ts';
@@ -26,6 +26,8 @@ import {
   lambdaRunBy,
 } from '../../../../checker/surface/declared/constant-form.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
+import { programModule } from '../../../../program/modules.ts';
+import type { ProgramModule } from '../../../../program/program.ts';
 import {
   type ConstantDeclaration,
   isConstantDeclaration,
@@ -86,13 +88,18 @@ export function startTargetAt(
     return namedStartOf(form) ?? ownLambdaAt(constant, form, type, path);
   }
   const { checker } = lowering;
-  if (checker.isStd(checker.moduleOf(writer))) {
+  if (!holdsStarts(programModule(checker.program, checker.moduleOf(writer)))) {
     return undefined;
   }
   const lambda = lambdaRunBy(form)?.lambda;
   return heldStartsOf(lowering, writer).find(
     (target) => target.kind === 'heldLambda' && lambdaRunBy(target.form)?.lambda === lambda,
   );
+}
+
+/** Whether a host may start what `module` declares: any of the program's own, none of the std's. */
+export function holdsStarts(module: ProgramModule): boolean {
+  return module.isStd !== true;
 }
 
 /** The top-level constant writing the lambda `form` runs; none for a named function's value. */
