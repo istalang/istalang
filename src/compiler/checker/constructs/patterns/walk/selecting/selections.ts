@@ -37,7 +37,7 @@ import type { AnyType, Type, UnionType } from '../../../../types/type/index.ts';
 import { isPrimitive } from '../../../../types/type/primitives.ts';
 import { literalMembers, namesOwnType } from '../../../../types/written/patterns/pattern-types.ts';
 import type { Selection } from '../outcomes/pattern-tests.ts';
-import type { HeadName, JudgedCover, PatternHead } from '../taking/covers.ts';
+import { bareAliasProblem, type JudgedCover, type PatternHead } from '../taking/covers.ts';
 import { narrowedTo, ownTypeOf, type ValuePart } from '../taking/parts.ts';
 import type { Reporting } from '../taking/taking.ts';
 import { downcastType } from './downcasts.ts';
@@ -99,7 +99,10 @@ export function selectionOf(
 ): Selection | 'ruledOut' | 'refused' | undefined {
   const { node } = head;
   const own = ownTypeOf(part);
-  if (refusesBareAlias(walk, head.name, own)) {
+  // An `any` value's downcast refuses a generic type named bare, an alias as any (5154).
+  const bareAlias = outerLayoutOf(own).kind === 'any' ? undefined : bareAliasProblem(head.name);
+  if (bareAlias !== undefined) {
+    walk.report(bareAlias);
     return 'refused';
   }
   const cover = head.at(own);
@@ -329,21 +332,4 @@ export function refuseTypeArguments(
       ),
     );
   }
-}
-
-/**
- * Reports a generic alias `name` names bare, which names no one type to select (§11.3), whatever
- * members the part of type `own` holds; an `any` value's downcast refuses it as any generic type
- * (5154). Whether it reported.
- */
-function refusesBareAlias(walk: Reporting, name: HeadName | undefined, own: Type): boolean {
-  if (name === undefined || outerLayoutOf(own).kind === 'any') {
-    return false;
-  }
-  const { binding, written, identifier } = name;
-  if (binding?.type.kind !== 'genericAlias' || written.typeArguments.length > 0) {
-    return false;
-  }
-  walk.report(checkerDiagnostics.genericAliasPattern(written.span, identifier.text));
-  return true;
 }

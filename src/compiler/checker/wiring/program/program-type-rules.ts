@@ -24,10 +24,6 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { withEmptied } from '../../../../foundation/structures/collections/stack.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { fieldNodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { TypeCase } from '../../../syntax/types/type-matches.ts';
-import { moduleOfBody } from '../../constructs/declarations/bodies/body-owners.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import {
   instantiationsOf,
@@ -41,7 +37,6 @@ import { differenceOf, unionOf } from '../../types/algebra/index.ts';
 import { algebraTables } from '../../types/algebra/questions.ts';
 import { alternativesOf, conditionOf } from '../../types/conditions/condition/index.ts';
 import { spelledSorted } from '../../types/conditions/condition/keys.ts';
-import { guaranteedBy, upperBoundOf } from '../../types/conditions/reading/guarantees.ts';
 import { typesNamedBy } from '../../types/conditions/reading/named-types.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import {
@@ -54,8 +49,7 @@ import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { awaitsInstantiation } from '../../types/parts/knowing.ts';
 import { sameOptionalType } from '../../types/parts/spellings.ts';
-import { substitute } from '../../types/parts/substitution.ts';
-import { mentions, mentionsError } from '../../types/parts/type-parts.ts';
+import { mentionsError } from '../../types/parts/type-parts.ts';
 import { associatedTypeOf, type Expansion } from '../../types/traits/associated-types.ts';
 import { knownBoundsOf, knownOf } from '../../types/traits/conditions/known.ts';
 import { fieldTypeOf, keysOf } from '../../types/traits/fields/field-types.ts';
@@ -63,7 +57,7 @@ import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
 import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import { requirementType } from '../../types/traits/trait-bounds/index.ts';
 import { traitsImply } from '../../types/traits/trait-implication.ts';
-import { type MatchType, unfolded } from '../../types/type/computed-types.ts';
+import { unfolded } from '../../types/type/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { nominalPartsOf, structuralProjection } from '../../types/type/fields/field-projections.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
@@ -82,7 +76,7 @@ import {
   variedParametersOf,
 } from '../../types/variance/variance.ts';
 import { declaredMembers } from '../../types/written/keys/declared-fields.ts';
-import { caseTypesOf } from '../../types/written/matches/type-match.ts';
+import { caseBoundsOf } from '../../types/written/matches/type-match.ts';
 
 /** An associated type asked for: its owner and its name. */
 interface Associated {
@@ -259,66 +253,10 @@ function knownCasesOf(checker: CheckerContext, type: Type): readonly Condition[]
     case 'field':
       return keyMembers(checker, type.key).map((key) => knownOf(checker, { ...type, key }));
     case 'match':
-      return matchCasesOf(checker, type);
+      return caseBoundsOf(checker, type, knownBoundsOf(checker, type));
     default:
       return [knownBoundsOf(checker, type)];
   }
-}
-
-/**
- * Whether the type case `node` of `alias`'s `match` gives a type naming `alias`, a use of its own,
- * read off the written case, as its type reduces some uses of it and not others.
- */
-function namesItsAlias(checker: CheckerContext, alias: AliasDeclaration, node: TypeCase): boolean {
-  const module = moduleOfBody(checker, alias);
-  return fieldNodesUnder(node.type).some((each) => {
-    const entity = each.kind === 'Identifier' ? checker.bindings.entityOf(module, each) : undefined;
-    return entity !== undefined && 'declaration' in entity && entity.declaration === alias;
-  });
-}
-
-/**
- * What an unreduced type `match` is known by (§4.6): a case each, within the type it gives, each
- * `infer` it binds at its bound, so the use fits the union of its cases' types. A case giving a use
- * of its own `match`, or naming an `infer` nothing bounds, is known by nothing, as the use itself is,
- * so the union is too.
- */
-function matchCasesOf(checker: CheckerContext, use: MatchType): readonly Condition[] {
-  const rules = checker.typeRules;
-  const unknown = knownBoundsOf(checker, use);
-  // Asked while a `match` resolves, the use may stand in its own cases: known by nothing.
-  if (checker.typeMatches.resolving()) {
-    return [unknown];
-  }
-  const form = checker.typeMatches.typeMatchOf(use.declaration);
-  const types = caseTypesOf(checker, use);
-  if (form === undefined || types.length === 0) {
-    return [unknown];
-  }
-  return form.cases.map(({ pattern, node }, index) => {
-    const type = types[index] ?? errorType;
-    const bounds = new Map(
-      alternativesOf(pattern).flatMap((alternative) =>
-        guaranteedBy(conditionOf([alternative], rules)).variables.map(
-          ({ variable, condition }) => [variable, upperBoundOf(condition)] as const,
-        ),
-      ),
-    );
-    const recursive = namesItsAlias(checker, use.declaration, node);
-    const unbounded = [...bounds].some(
-      ([key, bound]) => bound === undefined && mentions(type, key),
-    );
-    if (recursive || unbounded) {
-      return unknown;
-    }
-    const atBounds = new Map(
-      [...bounds].flatMap(([key, bound]) => (bound === undefined ? [] : [[key, bound] as const])),
-    );
-    return conditionOf(
-      [{ within: substitute(type, atBounds, rules), traits: [], variables: [] }],
-      rules,
-    );
-  });
 }
 
 /**

@@ -103,6 +103,14 @@ export class Bodies implements TypeMatchQueries {
     return this.#expansion.isEndless(alias);
   }
 
+  reachedFrom(alias: AliasDeclaration): ReadonlySet<AliasDeclaration> {
+    return this.#expansion.reachedFrom(alias);
+  }
+
+  resolving(): boolean {
+    return this.#matches.anyRunning() || this.#caseTypes.anyRunning();
+  }
+
   aliasedType(alias: AliasDeclaration): Type {
     return this.#types.get(alias);
   }
@@ -135,10 +143,6 @@ export class Bodies implements TypeMatchQueries {
   /** The type the case `node` of `alias`'s type `match` gives, its variables open. */
   caseTypeOf(alias: AliasDeclaration, node: TypeCase): Type {
     return this.#caseTypes.get(node, this.#moduleOf(alias));
-  }
-
-  resolving(): boolean {
-    return this.#matches.anyRunning() || this.#caseTypes.anyRunning();
   }
 
   #aliasedType(alias: AliasDeclaration): Type {

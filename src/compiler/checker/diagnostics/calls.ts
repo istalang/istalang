@@ -24,7 +24,7 @@ export const callTemplates = {
   emptyMeet: {
     code: 5147,
     message: (meet: string) =>
-      `${meet} holds no value, whatever its type parameters become: no value is of all of its parts, and a struct type is exact, so it names every field the others store (§4.2, §8.5).`,
+      `${meet} holds no value, whatever its type parameters become: no value is of all of its parts, a struct value being of its own struct type only (§4.2, §8.5).`,
   },
   untestedDifference: {
     code: 5140,

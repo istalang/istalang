@@ -13,6 +13,12 @@ shared struct Linked:
   f = fn(a: Linked) -> Int: a->x + 1
   g = fn(a: Linked?) -> Int: a?->x ?? 0
 
+shared struct Chained:
+  x = 1
+  f = fn(a: Chained) -> Int: a->x
+  g = fn(a: Chained) -> Int: a->f(a) + 1
+  h = fn(a: Chained) -> Int: a->g(a) + 1
+
 @Suite{"field defaults typed alone"}
 fn suite() -> Array<Test>: [
   test("a default reads an earlier field its default types", fn(): {
@@ -22,5 +28,9 @@ fn suite() -> Array<Test>: [
   test("a default reads one field behind its own shared struct through a link", fn(): {
     const l = new Linked{}
     assertEq(l->f(l) + l->g(l) + l->g(none), 3)
+  }),
+  test("a default reads a field behind a link whose default reads another", fn(): {
+    const c = new Chained{}
+    assertEq(c->h(c), 3)
   })
 ]

@@ -35,12 +35,11 @@ import {
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
-import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
-import { budgetReadingOf, mustHold } from '../../../types/type/answers.ts';
+import { mustHold } from '../../../types/type/answers.ts';
 import { isOpaque } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { AnyEntries } from './any-entries.ts';
@@ -158,11 +157,8 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
     unownedWitnesses.check(site, module, check),
   // A written meet no instantiation fills is a mistake where it is written (§8.5).
   inhabited: ({ checker, site }, { meet, parts }) => {
-    const rules = checker.typeRules;
-    if (
-      mustHold(isEmpty(meet, rules), budgetReadingOf(rules)) ||
-      lacksStoredField(checker, parts)
-    ) {
+    // Only a sure case is a mistake, as for a condition (conditions/checks/emptiness.ts).
+    if (mustHold(isEmpty(meet, checker.typeRules), 'fails') || structMisses(checker, site, parts)) {
       const text = parts.map((part) => typeText(part)).join(' & ');
       site.report((at) => checkerDiagnostics.emptyMeet(at, text));
     }
@@ -219,17 +215,18 @@ function checkKey(note: CheckNote): string {
 }
 
 /**
- * Whether an anonymous struct among `parts` lacks a field an open part is known to store (its
- * shape's entries): a struct type is exact (§8.5), so no value is of both, whatever the open part
- * becomes. `U & { y: String }` under `U: { x: Int }` holds none.
+ * Whether a struct type among `parts` misses what an open part is known to meet (§8.5): a struct
+ * value's type is that struct, exactly, so an instantiation holding it holds that type, which must
+ * then meet the open part's condition, its fields, their types and its traits alike. So
+ * `U & { y: String }` and `U & { x: String }` under `U: { x: Int }` hold none.
  */
-function lacksStoredField(checker: CheckerContext, parts: readonly Type[]): boolean {
-  const stored = parts
-    .filter(isOpaque)
-    .flatMap((part) => guaranteedBy(checker.typeRules.knownOf(part)).shape?.entries ?? []);
+function structMisses(checker: CheckerContext, site: UseSite, parts: readonly Type[]): boolean {
+  const { rootGoals } = checker;
+  const open = parts.filter(isOpaque);
   return parts.some(
     (part) =>
-      part.kind === 'anonymous' &&
-      stored.some(({ field }) => !part.fields.some(({ name }) => name === field)),
+      (part.kind === 'anonymous' ||
+        (part.kind === 'nominal' && checker.fieldNamesOf(part) !== undefined)) &&
+      open.some((each) => !rootGoals.meets(site, part, checker.typeRules.knownOf(each))),
   );
 }

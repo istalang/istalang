@@ -92,28 +92,11 @@ function parentsIn(tree: SyntaxTree): ReadonlyMap<SyntaxNode, SyntaxNode> {
  * as deep as the parser allows, so the walk keeps its own stack.
  */
 export function nodesUnder(tree: TreeBodies, node: SyntaxNode): readonly SyntaxNode[] {
-  return walkedFrom(node, (each) => childrenOf(tree, each));
-}
-
-/**
- * `node` and every node its fields hold, transitively, as `nodesUnder` lists them: all of a node
- * holding no function declaration, such as an expression, whose lambdas hold their bodies in their
- * fields, so its nodes are read with no tree.
- */
-export function fieldNodesUnder(node: SyntaxNode): readonly SyntaxNode[] {
-  return walkedFrom(node, fieldChildrenOf);
-}
-
-/** `node` and every node `children` reaches from it, each before its children, on its own stack. */
-function walkedFrom(
-  node: SyntaxNode,
-  children: (node: SyntaxNode) => readonly SyntaxNode[],
-): readonly SyntaxNode[] {
   const nodes: SyntaxNode[] = [];
   const pending = [node];
   for (let next = pending.pop(); next !== undefined; next = pending.pop()) {
     nodes.push(next);
-    pending.push(...children(next).toReversed());
+    pending.push(...childrenOf(tree, next).toReversed());
   }
   return nodes;
 }

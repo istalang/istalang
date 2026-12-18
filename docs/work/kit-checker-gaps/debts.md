@@ -41,3 +41,5 @@ tags: [debts, kit-checker-gaps]
 - [ ] → p3 (wave-1 review) `stdModuleSourcedAt` resolves a project path with `realpathSync`, past the `ProjectFiles` seam.
 - [ ] → p2b (wave-1 review) The p1b debt on witnesses judged as called should, when paid, delete `callsChosenBy`'s `isFieldsFunction` exemption, its special case.
 - [ ] (p2d, pre-existing) A field default whose `is`/`match` on its own struct is a cycle (5112, D33) also draws a cascade from the cycle's stand-ins: `t is Tested{x == 1}` warns 5421 (always true), `case _` after `case Tested{x == 1}` warns 5401. The cycle's report should be its only diagnostic there.
+- [ ] (p2d review) The `Counter` sweep case (check-totality.sweep.test.ts) now reports two 5112s for one cycle (struct check, field typing); one cause should give one report.
+- [ ] (p2d review, pre-existing pattern) Checker answers steered by ambient evaluation state (`entries` `running`/`anyRunning`: `typingDefaults()` in expansion/types.ts, p2d's `typingDefaultOf`, `TypeMatchQueries.resolving()`): decide whether the pattern stays, and where it does, keep its answers out of memoized consumers.

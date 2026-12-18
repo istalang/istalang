@@ -1,10 +1,10 @@
-import { parentOf } from '../../../syntax/tree/traversal.ts';
 /**
  * The type algebra as written (§4.2, §8.3): unions, meets, `any` types and differences, each part
  * resolved by the caller's resolution (resolve-type.ts), normalized by the algebra and spelled as
  * written (keys/literal-key.ts `operatorSpelling`).
  */
 
+import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { DifferenceType, MeetType, UnionType } from '../../../syntax/types/algebra.ts';
 import type { AnyType as AnyTypeNode } from '../../../syntax/types/any-types.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';

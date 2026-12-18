@@ -208,12 +208,15 @@ export class Layouts {
   }
 
   /**
-   * The value behind the shared struct `handle` as an `x->` link reads it: `sharedValueOf`'s, but a
-   * field its default is typing now stands for itself as the error type, since a link reads one
-   * field at a time: only a default typing its own field, as `x->x` in `f = fn(x: A) -> Int: x->x`,
-   * holds the value so, and a read of the standing field reaches its own entry, a cycle
-   * (`#readBehind`). The defaults checked again for lowering, every field typed by then, read
-   * `sharedValueOf`'s.
+   * The value behind the shared struct `handle` as an `x->` link reads it: `sharedValueOf`'s, but
+   * while a default of the struct is typing its field, every field typed by its default stands
+   * (`#typedAlone`'s stand-in), typing none of them: a link reads one field at a time, through that
+   * field's own entry (`#readBehind`), so `g = fn(a: A) -> Int: a->f(a)` types `f` alone and a
+   * default reading its own field is the cycle it is (§5.2, D33). Only that typing pass, whose
+   * records are dropped but for the type and diagnostics, holds the value so; the defaults checked
+   * again for lowering, every field typed by then, read `sharedValueOf`'s.
+   * Rejected: a value whose field reads are lazy (`fieldBehind` per link step): the link's
+   * Dereference node records the value, which a call through `x->f(…)` reads as a whole.
    */
   linkedValueOf(handle: Type): AnonymousStructType | undefined {
     if (handle.kind !== 'nominal' || handle.entity.declaration.kind !== 'SharedStructDeclaration') {
@@ -221,12 +224,11 @@ export class Layouts {
     }
     const { declaration } = handle.entity;
     const fields = validFields(declaration.fields);
-    const typing = (field: DeclaredField) => this.#typingByDefault(declaration, field);
-    if (!fields.some(typing)) {
+    if (!fields.some((field) => this.#typingByDefault(declaration, field))) {
       return this.sharedValueOf(handle);
     }
     const standing = fields.map((field) =>
-      typing(field)
+      isTypedByDefault(field)
         ? this.#typedAlone(declaration, field, 'standing')
         : this.#typed.get(field, declaration),
     );
@@ -352,23 +354,23 @@ export class Layouts {
   }
 
   /**
-   * `member` of `value`, an anonymous struct, as a read of it gives it: a field of the value behind a
-   * shared struct that its default is typing now (`linkedValueOf`) read through its own entry, the
-   * cycle a default reading its own field is, and its stand-in.
+   * `member` of `value`, an anonymous struct, as a read of it gives it: a field typed by its default
+   * of the value behind a shared struct read through its own entry, as it stands in
+   * `linkedValueOf`'s value; a default reading its own field so is the cycle it is.
    */
   #readBehind(value: AnonymousStructType, member: FieldMember): FieldMember {
     const { origin } = value;
     const field = member.declared?.node;
     return origin.kind === 'SharedStructDeclaration' &&
       field?.kind === 'DeclaredField' &&
-      this.#typingByDefault(origin, field)
+      isTypedByDefault(field)
       ? structuralField(this.#typed.get(field, origin))
       : member;
   }
 
   /** Whether `field` of `declaration` is being typed now by its default, its type written nowhere. */
   #typingByDefault(declaration: FieldedDeclaration, field: DeclaredField): boolean {
-    if (field.type !== undefined) {
+    if (!isTypedByDefault(field)) {
       return false;
     }
     const { row, index } = groupOf(declaration, field);
@@ -382,6 +384,11 @@ export class Layouts {
  * defaults are checked.
  */
 type Typing = 'typed' | 'standing';
+
+/** Whether `field` takes its type from its default, writing none. */
+function isTypedByDefault(field: DeclaredField): boolean {
+  return field.type === undefined;
+}
 
 /** The written field group of `declaration` holding `field`, and `field`'s index in it. */
 function groupOf(declaration: FieldedDeclaration, field: DeclaredField) {

@@ -19,7 +19,11 @@
  * subject would pick, as a generic function calling itself is judged by its calls.
  */
 
-import { sameItems, sameProperties } from '../../../../../foundation/structures/equality.ts';
+import {
+  sameItems,
+  sameMembers,
+  sameProperties,
+} from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
@@ -48,6 +52,7 @@ type ExpansionSeams = Pick<CheckerContext, 'entries' | 'report'>;
 export class TypeMatchExpansion {
   readonly #edges: EntryTable<CheckerNote, AliasDeclaration, readonly ReductionEdge[]>;
   readonly #endless: EntryTable<CheckerNote, AliasDeclaration, boolean>;
+  readonly #reached: EntryTable<CheckerNote, AliasDeclaration, ReadonlySet<AliasDeclaration>>;
 
   constructor(
     checker: ExpansionSeams,
@@ -58,6 +63,11 @@ export class TypeMatchExpansion {
       name: 'type match edges',
       compute: (alias) => reductionEdges(matches, alias),
       equal: sameItems(sameProperties),
+    });
+    this.#reached = checker.entries.table({
+      name: 'type match reaches',
+      compute: (alias) => reachedAliases(matches, alias),
+      equal: sameMembers,
     });
     this.#endless = checker.entries.table({
       name: 'endless type matches',
@@ -82,10 +92,48 @@ export class TypeMatchExpansion {
     });
   }
 
+  /** The type `match` aliases the uses in `alias`'s cases' types reach, transitively. */
+  reachedFrom(alias: AliasDeclaration): ReadonlySet<AliasDeclaration> {
+    return this.#reached.get(alias);
+  }
+
   /** Whether `alias`'s reductions never end, reported once at it. */
   isEndless(alias: AliasDeclaration): boolean {
     return this.#endless.get(alias);
   }
+}
+
+/**
+ * The aliases the uses in `from`'s cases' types reach, and those theirs reach, read in one walk
+ * rather than through each reached alias's own entry, so a cycle of aliases is a set, not a cycle
+ * of entries.
+ */
+function reachedAliases(
+  matches: Pick<TypeMatchQueries, 'typeMatchOf' | 'caseTypeOf'>,
+  from: AliasDeclaration,
+): ReadonlySet<AliasDeclaration> {
+  const reached = new Set<AliasDeclaration>();
+  const pending = [from];
+  for (let alias = pending.pop(); alias !== undefined; alias = pending.pop()) {
+    for (const { declaration } of casesUsesOf(matches, alias)) {
+      if (!reached.has(declaration)) {
+        reached.add(declaration);
+        pending.push(declaration);
+      }
+    }
+  }
+  return reached;
+}
+
+/** The uses of type `match` aliases in `alias`'s cases' types. */
+function casesUsesOf(
+  matches: Pick<TypeMatchQueries, 'typeMatchOf' | 'caseTypeOf'>,
+  alias: AliasDeclaration,
+): readonly Extract<Type, { readonly kind: 'match' }>[] {
+  const form = matches.typeMatchOf(alias);
+  return form === undefined
+    ? []
+    : form.cases.flatMap(({ node }) => usesIn(matches.caseTypeOf(alias, node)));
 }
 
 /** The edges the uses in `alias`'s cases' types make (the banner). */

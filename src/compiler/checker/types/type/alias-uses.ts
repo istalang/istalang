@@ -56,7 +56,10 @@ export interface OperatorUse {
 
 export type AliasUse = DeclaredAliasUse | AssociatedUse | KeysUse | OperatorUse;
 
-/** Operators carry context for written keys. Only named spellings provide a display or fold label. */
+/**
+ * Operators carry context for written keys, and a meet's operands where it collapsed to `Never`,
+ * which reads as written (types/text/type-text.ts). Only named spellings provide a fold label.
+ */
 export function namedSpelling(type: Type) {
   return type.alias?.kind === 'operator' ? undefined : type.alias;
 }

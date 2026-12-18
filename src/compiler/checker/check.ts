@@ -157,7 +157,6 @@ export interface Checker {
    * undefined for another type.
    */
   readonly fieldNamesOf: (type: Type) => readonly string[] | undefined;
-
   /**
    * The variants of an enum type, substituted for its type arguments; undefined for another type.
    */

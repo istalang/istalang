@@ -36,7 +36,7 @@ import {
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import { fieldNodesUnder } from '../../../../syntax/tree/traversal.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -330,7 +330,7 @@ function parametersRead(
 ): readonly Parameter[] {
   const module = checker.moduleOf(declaration);
   const named = new Set(
-    fieldNodesUnder(value).flatMap((node) => {
+    nodesUnder(checker.inputs.treeOf(module), value).flatMap((node) => {
       const entity =
         node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
       return entity?.kind === 'variable' ? [entity.name] : [];
