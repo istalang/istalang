@@ -95,8 +95,11 @@ export class Entries<Note> {
   /** Tarjan's stack: the running entries and the computed ones whose component is still open. */
   readonly #open: Entry<Note>[] = [];
   #started = 0;
-  /** How many stand-ins are being made now, whose input reads no entry logs (`#answerOf`). */
-  #makingStandIns = 0;
+  /**
+   * The entry on top as each stand-in being made now started, innermost last: the inputs a stand-in
+   * reads itself it logs in none (`#answerOf`); an entry it computes logs its own as any does.
+   */
+  readonly #makingStandIns: (Entry<Note> | undefined)[] = [];
 
   constructor({ previous, observe }: RevisionOptions<Note> = {}) {
     this.#previous = previous;
@@ -210,7 +213,8 @@ export class Entries<Note> {
   #readInput(name: string, input: Input, args: readonly unknown[]): unknown {
     const answer = input.read(...args);
     const reader = this.#running.at(-1);
-    if (reader !== undefined && this.#makingStandIns === 0 && readsFirst(reader, [name, ...args])) {
+    const makesStandIn = this.#makingStandIns.length > 0 && this.#makingStandIns.at(-1) === reader;
+    if (reader !== undefined && !makesStandIn && readsFirst(reader, [name, ...args])) {
       reader.log.push({ kind: 'input', input: name, args, answer });
     }
     return answer;
@@ -218,16 +222,17 @@ export class Entries<Note> {
 
   /**
    * What `entry` answers (`answerOf`), its stand-in made here where first needed. The inputs a
-   * stand-in reads are logged by no entry: the one on top may be one taken over, which logs none,
-   * and its reader's log holds the member it read, which a later revision, taking no member over,
-   * makes a stand-in of again from the inputs then.
+   * stand-in reads itself are logged by no entry: the one on top may be one taken over, which logs
+   * none, and its reader's log holds the member it read, which a later revision, taking no member
+   * over, makes a stand-in of again from the inputs then. An entry the stand-in computes is on top
+   * while it computes, so it logs its own.
    */
   #answerOf(entry: Entry<Note>): unknown {
-    this.#makingStandIns += 1;
+    this.#makingStandIns.push(this.#running.at(-1));
     try {
       return answerOf(entry);
     } finally {
-      this.#makingStandIns -= 1;
+      this.#makingStandIns.pop();
     }
   }
 

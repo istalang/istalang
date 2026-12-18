@@ -147,3 +147,24 @@ the same joins a condition reads (`bareJoins`, operand-kinds.ts), so the `ista f
 `and` → `&` no longer changes the verdict, and the spec and design say so. Nit: `joinsCondition`
 widens `bareJoins` to `ReadonlySet<string>` to accept a syntax kind; walking up through the joins
 is the inverse of `operandsJoinedIn`, so it could live beside it.
+
+## Recheck · f4004eaaf, 7800dc9d4
+
+VERDICT: changes required.
+
+- **7800dc9d4 (revert of volatile entries): accepted.** The failure it caused is recorded, and the
+  ambient-state debt is reopened in debts.md with that evidence. `resolving()` and
+  `typingDefaultOf` are back to the PLAUSIBLE risk of the first review (#5). That is fine as filed
+  debt: nobody has reproduced it.
+- **f4004eaaf: must fix (correctness, a high-fan-in root).** `#makingStandIns` is one global
+  counter, so while a stand-in is being made, *every* input read goes unlogged, including the reads
+  of entries the stand-in computes. Stand-ins here do compute entries (`writtenParameters` →
+  `resolveType`, `#typedFields(…, 'standing')`, `#kinded`). An entry started inside a stand-in then
+  logs none of its inputs, and a later revision takes it over though its input changed: a stale
+  answer in the editor. Verified with a throwaway test (passes on f4004eaaf^, fails on HEAD):
+  a table `looped` (compute `looped.get(0)`, stand-in `nested.get(0)`), a table `nested` reading an
+  input. First revision: `looped.get(0)`, `nested` gives 'one'. Change the input to 'two'. Second
+  revision: `nested.get(0)` still gives 'one'.
+  Fix direction: suppress only the reads the stand-in makes itself, not those of entries it
+  starts. For example, note the entry on top when making the stand-in begins and skip logging only
+  when the reader is that entry. Add the case above to entries.test.ts beside the new one.

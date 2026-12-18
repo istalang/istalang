@@ -318,6 +318,28 @@ describe('entries', () => {
     expect(second.reader.get(0)).toBe('standing read');
   });
 
+  it('log the input reads of an entry a stand-in computes', () => {
+    let value = 'first';
+    const revision = (previous?: Entries<string>) => {
+      const entries = new Entries<string>({ previous });
+      const read = entries.input({ name: 'value', read: () => value });
+      const nested: EntryTable<string, number, string> = entries.table<number, string>({
+        name: 'nested',
+        compute: () => read(),
+      });
+      const looped: EntryTable<string, number, string> = entries.table<number, string>({
+        name: 'looped',
+        compute: (key) => looped.get(key),
+        cyclic: { standIn: () => nested.get(0) },
+      });
+      return { entries, looped, nested };
+    };
+    const first = revision();
+    expect(first.looped.get(0)).toBe('first');
+    value = 'second';
+    expect(revision(first.entries).nested.get(0)).toBe('second');
+  });
+
   it('refuse to reach an entry again while it computes when its table has no stand-in', () => {
     const entries = new Entries<string>();
     const table: EntryTable<string, number, number> = entries.table<number, number>({
