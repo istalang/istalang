@@ -1,7 +1,7 @@
 ---
 description: proposal 27 of docs/proposals — encodable closures: an `encodable fn` qualifier whose values have a JSON form (a build-independent function key plus captures through their own codecs), so a tree holding handlers can cross between a host, a browser and the server; what exists today, what is new, the risks, and a feasibility verdict; read before giving function types a JSON form
 owner: tech-lead
-status: active
+status: rejected
 applies_to: istalang
 last_verified: 2026-12-16
 last_updated: 2026-12-16
