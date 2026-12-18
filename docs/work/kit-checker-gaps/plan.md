@@ -236,7 +236,7 @@ transients, or the §16 rule stated and "no observable change" recorded.
 ## P2l · Ista-apps reports
 
 Acceptance: design/p2l-ista-apps.md I1–I3: `i1` and its `runtime.delegate` variant check clean, a
-direct `P.load` keeps 5607; `i2.run.mjs job` answers with no crash; `i5` builds with `--const page`
+direct `P.load` keeps 5607; the `i2` host (`host.md`) with `job` answers with no crash; `i5` builds with `--const page`
 and its lambda keyed.
 
 ## P3 · Kind slot rename and docs

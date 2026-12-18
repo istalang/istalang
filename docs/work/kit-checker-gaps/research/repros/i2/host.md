@@ -1,3 +1,12 @@
+---
+description: p2l I2 repro host script — copy to run.mjs beside the built main.mjs
+last_updated: 2026-12-18
+---
+# I2 host
+
+`ista build main.ista --out main.mjs`, save the block as `run.mjs`, then `node run.mjs job` (crash) or `node run.mjs` (fine).
+
+```js
 // Host: start the parent in context "p", then end its spawned child "p/1" through a call into it.
 import path from 'node:path';
 import process from 'node:process';
@@ -39,3 +48,4 @@ const answered = await call('p/1', {
 process.stdout.write(
   `${useJob ? 'with a job:' : 'without a job:'} ${JSON.stringify(answered.answers)} ${answered.state.kind}\n`,
 );
+```

@@ -14,7 +14,7 @@ Three reports from the ista-apps design (muki, 2026-12-18), repros in `research/
   so does its variant calling `P.load` through `runtime.delegate`; one calling `P.load` directly
   keeps 5607.
 - **I2 · Job serving crash.** A spawned child whose code holds a `runtime.delegate` it never runs
-  ends through a host call (`i2.run.mjs job`) as it does without one: no `TypeError` in
+  ends through a host call (`research/repros/i2/host.md` with `job`) as it does without one: no `TypeError` in
   `_serveInstance`, the call answers and the child finishes. Case: the host-level repro as a runtime
   test at the level the crash occurs.
 - **I3 · A lambda in an exported constant.** `build --interface --const page` over `i5` keys the
