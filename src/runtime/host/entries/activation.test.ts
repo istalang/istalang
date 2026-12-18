@@ -43,6 +43,14 @@ const cases = compiledEncoded(
     '    case Ok(n): n',
     '    case Err(_): -1',
     'ista async fn done() -> Int: 7',
+    'ista const stops = Inbox.create<Bool>()',
+    'ista async fn stoppable(mayPay: Bool):',
+    '  if mayPay: _ = await runtime.delegate charge("c")',
+    '  while await stops.receive(): ()',
+    'ista fn spawnStoppable(): _ = spawn stoppable(false)',
+    'ista fn stop() -> Bool:',
+    '  stops.send(false)',
+    '  true',
     'live async fn main(): return',
   ),
 );
@@ -197,6 +205,16 @@ describe('an activation', () => {
     expect(spawned.spawned).toEqual(['s/1']);
     expect(spawned.ended).toEqual(['s/1']);
     expect(spawned.answers).toEqual([{ call: 's', kind: 'returned', value: 7n }]);
+  });
+
+  it('answers a call that ends a spawned instance whose code may run a job', async () => {
+    const program = hosted().runtime.deploy(cases);
+    await program.activate('p', { call: call('c1', 'spawnStoppable()') });
+    const stopped = await program.activate('p/1', {
+      call: { ...call('c2', 'stop()'), create: false },
+    });
+    expect(stopped.answers).toEqual([{ call: 'c2', kind: 'returned', value: true }]);
+    expect(stopped.ended).toEqual(['p/1']);
   });
 
   it('refuses to wake what watches an instance the store lost', async () => {

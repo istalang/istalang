@@ -391,8 +391,9 @@ export class Run {
   /** Runs an invocation readied by `invoke`, its instance's panic ending it. */
   #invoked({ closure, arguments: passed, invocation }: Extract<Ready, { kind: 'invoke' }>): void {
     const { instance } = this;
-    if (instance.end !== undefined) {
-      invocation.answer(instance.end);
+    const ended = instance.endTold();
+    if (ended !== undefined) {
+      invocation.answer(ended);
       return;
     }
     this.invocations.waitOnEnd(invocation);

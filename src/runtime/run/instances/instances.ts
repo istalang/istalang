@@ -82,20 +82,32 @@ export class Instance {
     }
     this.end = end;
     this.heard = this.endWatchers.some((watcher) => watcher.hears());
-    // A call still waiting as its instance finishes is answered by nothing it gave (§17.1).
-    const told: InvocationEnd =
-      end.kind === 'finished' ? { kind: 'unanswered', instance: this.name } : end;
+    const told = toldOf(this.name, end);
     for (const watcher of this.endWatchers.splice(0)) {
       watcher.answer(told);
     }
   }
+
+  /** How a call into it, waiting or arriving after, is told it ended (§17.1); none while it runs. */
+  endTold(): InvocationEnd | undefined {
+    return this.end === undefined ? undefined : toldOf(this.name, this.end);
+  }
+}
+
+/**
+ * How a call into `instance` is told it ended as `end` says: a call still waiting as its instance
+ * finishes, or arriving after, is answered by nothing it gave (§17.1), never by the instance's own
+ * outcome, which only its spawner reads (`instanceEnding`).
+ */
+function toldOf(instance: string, end: InstanceEnd): InvocationEnd {
+  return end.kind === 'finished' ? { kind: 'unanswered', instance } : end;
 }
 
 /**
  * How an instance or a call into it ended, as a wait on it is told (§17.1): what it gave alone, or none
  * with its panic's message and trace, which the std's Istalang makes the `Result` code reads.
  */
-export function instanceEnding(end: ContextCallEnd): Value {
+export function instanceEnding(end: ContextCallEnd | InstanceEnd): Value {
   const tuple = (outcome: readonly Value[], message: string, trace: string): Value =>
     tupleValue([arrayValue([...outcome]), message, trace]);
   switch (end.kind) {
@@ -116,10 +128,10 @@ export function instanceEnding(end: ContextCallEnd): Value {
  * How an invocation in an instance ended: what it gave, with what holds it (its call's future, or
  * the value itself where a plain call gave it at once), held only while it is answered but by the
  * root's answer (invocations.ts); unanswered, its instance `instance` having
- * finished first; or how its instance ended otherwise.
+ * finished first; or its instance's panic.
  */
 export type InvocationEnd =
-  | InstanceEnd
+  | Extract<InstanceEnd, { kind: 'panicked' }>
   | { readonly kind: 'returned'; readonly value: Value; readonly holder: Value }
   | { readonly kind: 'unanswered'; readonly instance: string };
 
