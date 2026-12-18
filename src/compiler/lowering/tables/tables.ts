@@ -206,9 +206,8 @@ export class DefinitionTables {
   }
 
   /**
-   * `untraced` where `declaration`, of `module`, is the language's own machinery, which no trace
-   * shows, the functions it nests included (§12): a prelude function no program calls, as one
-   * private to it, or a `dispose`, only ever the runtime's to call (§16).
+   * `untraced` (`FunctionDefinition.untraced`) where `declaration`, of `module`, is the language's
+   * own machinery, the functions it nests included.
    */
   #tracing(module: ModuleId, declaration: FunctionDeclaration | undefined): { untraced?: true } {
     const name = declaration?.name.text;
