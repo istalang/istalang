@@ -1,0 +1,38 @@
+# A union parameter's members are one value at a time (§6.1, §4.2): what one narrowed branch keeps
+# of its member is no keep of a member another branch reads, so a branch keeping only a handle its
+# member holds keeps nothing of the parameter, as it doesn't alone.
+
+shared struct Dep { reads: Array<Dep> = [] }
+struct Cell<T> { dep: Dep, held: Shared<T> }
+
+fn read<T>(self: Cell<T>) -> T:
+  self.dep->reads.push(self.dep)
+  clone(self.held->value)
+
+fn both<T>(value: T | Cell<T>) -> T:
+  if value is Cell<T>: return value.read()
+  clone(value)
+
+fn ifElse<T>(value: T | Cell<T>) -> T:
+  if value is Cell<T>: value.read() else: clone(value)
+
+fn bare<T>(value: T | Cell<T>) -> T:
+  if value is Cell<T>: return value.read()
+  value
+
+fn handleKept<T>(value: T | Dep) -> Int:
+  if value is Dep:
+    value->reads.push(value)
+    return 1
+  const c = clone(value)
+  2
+
+# The plain member kept is still a keep.
+shared struct Bag<T> { items: Array<T> = [] }
+fn keepsPlain<T>(value: T | Dep, bag: Bag<T>) -> Int:
+#~^ 5180 `value: T | Dep`
+  if value is Dep:
+    value->reads.push(value)
+    return 1
+  bag->items.push(value)
+  2

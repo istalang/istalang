@@ -28,7 +28,7 @@ import type {
   TargetBinding,
   TargetOwner,
 } from '../../../surface/patterns/checked-pattern.ts';
-import type { ArrayStep, PartStep } from '../../../surface/patterns/checked-steps.ts';
+import type { ArrayStep, MemberStep, PartStep } from '../../../surface/patterns/checked-steps.ts';
 import type { PatternTest } from '../../../surface/patterns/checked-tests.ts';
 import { laidOutElementsOf } from '../../../types/algebra/layout.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -90,9 +90,6 @@ interface Matching {
   readonly pattern: NodeOf<string>;
   readonly choices: Map<PatternTest, ValueId>;
 }
-
-/** A step into the member a union holds. */
-type MemberStep = Extract<PartStep, { readonly kind: 'member' }>;
 
 /**
  * The step `read` (a name, a namespace's member, a stored field's or a tuple item's read) takes
