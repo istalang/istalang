@@ -1,0 +1,54 @@
+# An async replacement's answer, followed across instances (§18), gives the same values whether or
+# not the segments of the instances awaiting it crash at every await (§14): a nested spawn awaiting
+# it twice, and a select it loses to a timer. The cases count no calls, which double when crashing.
+
+import * as time from '/std/time'
+import assertEq, mock, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+
+ista async fn slow(n: Int) -> Int: panic("reached the real one")
+
+ista async fn child() -> Int:
+  const a = await slow(1)
+  const b = await slow(2)
+  a + b
+
+ista async fn parent() -> Int:
+  const x = (await (spawn child()).result())!
+  x + await slow(3)
+
+ista async fn nested() -> Int:
+  const mocked = mock(slow, async fn(n: Int) -> Int: {
+    await time.delay(1s)
+    n * 10
+  })
+  (await (spawn parent()).result())!
+
+ista async fn losesToTimer() -> Int:
+  const mocked = mock(slow, async fn(n: Int) -> Int: {
+    await time.delay(2s)
+    n
+  })
+  const polled: Int = await select:
+    case slow(1) as value: value
+    case time.delay(1s) as _elapsed: -1
+  polled + await slow(2)
+
+@Suite{"mocked async answers"}
+fn suite() -> Array<Test>: [
+  test(
+    "a nested spawn takes a mocked async answer each await"
+    async fn(): assertEq(await nested(), 60)
+  )
+  test(
+    "a nested spawn crashing at every await takes a mocked async answer each await"
+    async fn(): assertEq(await spawnCrashingEveryAwait(nested).result(), Ok(60))
+  )
+  test(
+    "a mocked async answer losing a select to a timer"
+    async fn(): assertEq(await losesToTimer(), 1)
+  )
+  test(
+    "a mocked async answer losing a select to a timer, crashing at every await"
+    async fn(): assertEq(await spawnCrashingEveryAwait(losesToTimer).result(), Ok(1))
+  )
+]
