@@ -2,8 +2,9 @@
  * The server's duties on the clock: reminding the audience of an Inbox view while it waits, and
  * starting a schedule's run at each of its occurrences.
  *
- * - What is kept is what happened: the reminders each view raised, when each schedule last ran. When the next of each falls due is derived from that by the app's rules (rules.ts) every
- *   time it is asked, never stored, so nothing has to be kept in step with a view placed or closed.
+ * - What is kept is what happened: the reminders each view raised, when each schedule last ran.
+ *   When the next of each falls due is derived from that by the app's rules (rules.ts) every time
+ *   it is asked, never stored, so nothing has to be kept in step with a view placed or closed.
  * - Each duty runs at its own time, however late the clock reached it: a clock that jumped three
  *   days raises each reminder due in them, at its time. They run one at a time, earliest first, and
  *   what is due is asked again after each, since a run may place or close views.
