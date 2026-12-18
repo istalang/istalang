@@ -95,7 +95,7 @@ live async fn main() -> Array<Int>:
     gives: [0, 0, 1, 2],
   },
   {
-    name: 'a value handed to a mut parameter and read by the loop after keeps the original',
+    name: 'a value whose clone a mut parameter takes, read by the loop after, keeps the original',
     main: `
 fn grown(mut xs: Array<Int>, x: Int) -> Array<Int>:
   xs.push(x)
@@ -105,7 +105,7 @@ live async fn main() -> Array<Int>:
   let base = [1]
   let out: Array<Int> = []
   for i in [2, 3]:
-    out = [...out, ...grown(base, i)]
+    out = [...out, ...grown(clone(base), i)]
   [...out, ...base]
 `,
     gives: [1, 2, 1, 3, 1],

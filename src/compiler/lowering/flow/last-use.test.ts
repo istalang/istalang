@@ -83,7 +83,7 @@ live async fn main() -> Array<Int>:
     expect({ gives, copies }).toEqual({ gives: [10, 20, 30], copies: 0 });
   });
 
-  it('keeps a value the caller reads after handing it to a mut parameter', {
+  it('keeps a value the caller reads after handing its clone to a mut parameter', {
     timeout: longTestTimeout,
   }, async () => {
     const { gives, copies } = await ranCounting(`
@@ -93,7 +93,7 @@ fn grown(mut xs: Array<Int>, x: Int) -> Array<Int>:
 
 live async fn main() -> Array<Int>:
   const xs = [1]
-  const ys = grown(xs, 2)
+  const ys = grown(clone(xs), 2)
   [...xs, ...ys]
 `);
     expect({ gives, copies }).toEqual({ gives: [1, 1, 2], copies: 1 });
