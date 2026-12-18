@@ -302,7 +302,7 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
 | Route | |
 |---|---|
 | `GET  .../views/:id` | the document |
-| `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version, results }`, or stale `{ version, document }` |
+| `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version, seq, results }`, or stale `{ version, document }` |
 | `SSE  .../views/:id` | every accepted `{ base, patch }`, and the view's latest props |
 
 `:id` names one (view, person). Every push carries one host-wide sequence number; an accepted reply
