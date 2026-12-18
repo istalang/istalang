@@ -99,6 +99,8 @@ export class Entries<Note> {
   /** Tarjan's stack: the running entries and the computed ones whose component is still open. */
   readonly #open: Entry<Note>[] = [];
   #started = 0;
+  /** How many stand-ins are being made now, whose input reads no entry logs (`#answerOf`). */
+  #makingStandIns = 0;
 
   constructor({ previous, observe }: RevisionOptions<Note> = {}) {
     this.#previous = previous;
@@ -221,10 +223,25 @@ export class Entries<Note> {
   #readInput(name: string, input: Input, args: readonly unknown[]): unknown {
     const answer = input.read(...args);
     const reader = this.#running.at(-1);
-    if (reader !== undefined && readsFirst(reader, [name, ...args])) {
+    if (reader !== undefined && this.#makingStandIns === 0 && readsFirst(reader, [name, ...args])) {
       reader.log.push({ kind: 'input', input: name, args, answer });
     }
     return answer;
+  }
+
+  /**
+   * What `entry` answers (`answerOf`), its stand-in made here where first needed. The inputs a
+   * stand-in reads are logged by no entry: the one on top may be one taken over, which logs none,
+   * and its reader's log holds the member it read, which a later revision, taking no member over,
+   * makes a stand-in of again from the inputs then.
+   */
+  #answerOf(entry: Entry<Note>): unknown {
+    this.#makingStandIns += 1;
+    try {
+      return answerOf(entry);
+    } finally {
+      this.#makingStandIns -= 1;
+    }
   }
 
   /** Records that the entry computing now, if any, read `target`, and answers what it reads. */
@@ -240,7 +257,7 @@ export class Entries<Note> {
     if (target.running) {
       target.reachedRunning = true;
     }
-    const answer = answerOf(target);
+    const answer = this.#answerOf(target);
     if (first) {
       reader.log.push({ kind: 'entry', entry: target, answer });
     }
@@ -317,7 +334,7 @@ export class Entries<Note> {
     if (entry.lowest === entry.order) {
       this.#close(depth);
     }
-    const answer = answerOf(entry);
+    const answer = this.#answerOf(entry);
     reader?.log.push({ kind: 'entry', entry, answer });
     return answer;
   }
