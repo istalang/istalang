@@ -236,7 +236,9 @@ The contract holds exactly:
   is its library's.
 - **The host externs**: what an app's code calls on the host (a view began and reports its
   drawing; place, update and release a shown view; call a server slot; the store), declared once.
-  Their implementations are the host's.
+  Their implementations are the host's. The list is explicit and closed: each extern is declared in
+  the contract with its contract documented beside it (what it does, who may call it, what it
+  refuses), and the host binds exactly these, refusing any other extern a build names.
 
 The contract declares types, signatures and externs only; no implementation an app could need to
 replace (appkit's rules become a value an app passes to `App.rules`). The host's TypeScript mirrors
