@@ -8,7 +8,7 @@ import { jsonText } from '../appkit/renderer/json.ts';
 import { type InputNode, isInput, type Node, textOf } from '../appkit/renderer/nodes.ts';
 import { type ByType, byType } from '../appkit/renderer/variants.ts';
 import { createTab, type OpenedView } from '../host/client/tab.ts';
-import type { Member } from '../host/server/people.ts';
+import type { Member } from '../host/server/installation.ts';
 import type { Outcome, Reply, Transport, ViewKey } from '../host/wire.ts';
 import type { World } from '../host/world.ts';
 

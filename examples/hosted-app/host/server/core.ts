@@ -11,8 +11,8 @@
 
 import type { InstanceStore } from 'istalang/store';
 import type { Json, PersonId, Push, Report, ViewKey } from '../wire.ts';
-import type { deploy, World } from '../world.ts';
-import type { Directory } from './people.ts';
+import type { deploy, HostExterns, World } from '../world.ts';
+import type { Directory } from './installation.ts';
 import type { Rules } from './rules.ts';
 
 /** Where the code placed a view (appkit/views.ista `Place`). */
@@ -80,6 +80,8 @@ export interface CoreState {
 export interface Core {
   readonly world: World;
   readonly people: Directory;
+  /** What the server binds the build's externs to (externs.ts), made once. */
+  readonly externs: HostExterns;
   readonly rules: Rules;
   readonly store: InstanceStore;
   readonly program: ReturnType<typeof deploy>;
@@ -103,6 +105,14 @@ export const emptyState = (): CoreState => ({
 export const copyOf = (core: Core, view: ViewKey, person: PersonId): Copy | undefined =>
   core.state.copies.get(view)?.get(person);
 
-/** The clock's time as ISO 8601, which a `Time` decodes. */
-export const isoNow = (core: Core): string =>
-  new Date(Number(core.world.clock.now())).toISOString();
+/** The key of a page's view for one person: a context of its own. */
+export const pageView = (page: string, person: PersonId): ViewKey => `page:${page}:${person}`;
+
+/** The page `view` is the key of for `person`, if it is one. */
+export function pageOf(view: ViewKey, person: PersonId): string | undefined {
+  const [kind, page, whose] = view.split(':');
+  return kind === 'page' && whose === person ? page : undefined;
+}
+
+/** `world`'s time as ISO 8601, which a `Time` decodes. */
+export const isoNow = (world: World): string => new Date(Number(world.clock.now())).toISOString();

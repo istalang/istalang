@@ -9,15 +9,14 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { leaveBuild } from '../../scenario/leave-build.test-kit.ts';
 import { scenarioWorld } from '../../scenario/scenario.ts';
 import { visitorOf } from '../../scenario/visitor.ts';
 import { actionRun, type Build, externKey } from '../world.ts';
+import { leaveBuild } from './build-folder.test-kit.ts';
 import { settlePlaced } from './copies.ts';
-import { serverExterns } from './externs.ts';
-import { createCore, createServer } from './index.ts';
+import { createCore, createServer, NotOpened } from './index.ts';
+import { directoryOf, leaveInstallation, UnknownPerson } from './installation.ts';
 import { me } from './me.ts';
-import { directoryOf, leavePeople, UnknownPerson } from './people.ts';
 
 let build: Build;
 
@@ -32,9 +31,9 @@ const hana = 'h1';
 /** A server over the leave build where Sara has asked for leave in the chat. */
 async function requested() {
   const world = scenarioWorld(build);
-  const server = createServer(world, leavePeople);
+  const server = createServer(world, leaveInstallation);
   await server.call(sara, actionRun(build, 'requestLeave'), {});
-  const tab = visitorOf(world, server, leavePeople.memberOf(sara));
+  const tab = visitorOf(world, server, leaveInstallation.people.memberOf(sara));
   const [form] = (await server.me(sara)).chat;
   const visit = await tab.open(form?.view ?? '');
   await tab.edit(visit, 'From', '2027-01-05');
@@ -45,7 +44,7 @@ async function requested() {
 
 describe("a person's me", () => {
   it('lists the pages their roles admit', async () => {
-    const server = createServer(scenarioWorld(build), leavePeople);
+    const server = createServer(scenarioWorld(build), leaveInstallation);
     const pagesOf = async (person: string) => (await server.me(person)).pages;
     expect(await pagesOf(sara)).toEqual([
       { name: 'leave', title: 'Leave', view: `page:leave:${sara}` },
@@ -89,9 +88,9 @@ describe("a person's me", () => {
       { person: { id: 'e1', name: 'E1' }, lang: 'en', roles: ['Employees'] },
       { person: { id: 'p2', name: 'P2' }, lang: 'en', roles: ['Approvers'] },
     ]);
-    const core = createCore(scenarioWorld(build), approvers);
+    const core = createCore(scenarioWorld(build), { ...leaveInstallation, people: approvers });
     // The extern the app's code places a view through, called as an activation calls it.
-    const place = serverExterns(core)[externKey(build, 'views._place(')] as (
+    const place = core.externs[externKey(build, 'views._place(')] as (
       ...args: readonly unknown[]
     ) => unknown;
     const turns = { _type: 'TurnsIn', role: { _type: 'Approvers' } };
@@ -107,8 +106,20 @@ describe("a person's me", () => {
     expect(await views('e1')).toEqual(['v2']);
   });
 
+  it("refuses pushes to a view the person hasn't opened", {
+    timeout: longTestTimeout,
+  }, async () => {
+    const server = await requested();
+    const [asked] = (await server.me(ali)).inbox;
+    const view = asked?.view ?? '';
+    expect(() => server.listen(hana, view, () => undefined)).toThrow(NotOpened);
+    expect(() => server.listen(ali, view, () => undefined)).toThrow(NotOpened);
+    await server.post(ali, view, { open: true });
+    expect(server.listen(ali, view, () => undefined)).toBeTypeOf('function');
+  });
+
   it('refuses a person the directory lacks', async () => {
-    const server = createServer(scenarioWorld(build), leavePeople);
+    const server = createServer(scenarioWorld(build), leaveInstallation);
     await expect(server.me('nobody')).rejects.toBeInstanceOf(UnknownPerson);
     await expect(
       server.post('nobody', `page:leave:${sara}`, { open: true }),

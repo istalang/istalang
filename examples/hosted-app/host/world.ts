@@ -90,7 +90,8 @@ export function externKey(build: Build, part: string): string {
   return key;
 }
 
-type HostExterns = NonNullable<LiveStart['externs']>;
+/** What a host binds a program's externs to, by key. */
+export type HostExterns = NonNullable<LiveStart['externs']>;
 
 /**
  * Every extern of `build` throwing if reached: a run binds every extern its program declares, so

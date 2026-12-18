@@ -11,7 +11,6 @@
  *   one is a broken app, thrown.
  */
 
-import type { LiveStart } from 'istalang/live';
 import { memoryStore } from 'istalang/store';
 import {
   applyPatch,
@@ -19,11 +18,11 @@ import {
   type InputNode,
   type Patch,
 } from '../../appkit/renderer/nodes.ts';
-import type { Event, Json, PersonId, Reply, Report, Transport, ViewKey } from '../wire.ts';
-import { deploy, externKey, refusingExterns, type World } from '../world.ts';
+import { answerEvents, mergedReports } from '../copy-protocol.ts';
+import type { Event, Json, PersonId, Refused, Reply, Report, Transport, ViewKey } from '../wire.ts';
+import { deploy, externKey, type HostExterns, refusingExterns, type World } from '../world.ts';
 
 type Edit = Extract<Event, { readonly _type: 'Edit' }>;
-type Refused = Extract<Reply, { readonly _type: 'Refused' }>;
 
 /** A view open in the tab: its copy, what it draws, and the edits the server's copy hasn't seen. */
 export interface OpenedView {
@@ -55,8 +54,6 @@ export interface Tab {
   readonly press: (opened: OpenedView, path: string) => Promise<Reply>;
 }
 
-type HostExterns = NonNullable<LiveStart['externs']>;
-
 /** Every extern refusing, but the copy's reports, which go to `onReport`. */
 const tabExterns = (world: World, onReport: (report: Report) => void): HostExterns => ({
   ...refusingExterns(world.build, 'A tab'),
@@ -78,11 +75,8 @@ function taken(opened: OpenedView, pick: (synced: boolean) => boolean): Edit[] {
   return out;
 }
 
-/** A batch of events to a copy: its patches, drawn, and the queries the drawing lacks. */
-type Feed = (
-  opened: OpenedView,
-  events: readonly Event[],
-) => Promise<{ readonly patches: readonly Patch[]; readonly needs: readonly string[] }>;
+/** A batch of events to a copy: what it reported, its patches drawn. */
+type Feed = (opened: OpenedView, events: readonly Event[]) => Promise<Report>;
 
 /** The tab's runtime, over its own store: copies resumed from snapshots, and fed. */
 function tabRuntime(world: World) {
@@ -97,11 +91,11 @@ function tabRuntime(world: World) {
       externs,
       now: world.clock.now(),
     });
-    const patches = reports.flatMap((report) => report.patches);
-    for (const patch of patches) {
+    const report = mergedReports(reports);
+    for (const patch of report.patches) {
       applyPatch(opened.drawing, patch);
     }
-    return { patches, needs: reports.at(-1)?.needs ?? [] };
+    return report;
   };
   return {
     resume: (instance: string, snapshot: string) => {
@@ -163,12 +157,9 @@ export function createTab(world: World, transport: Transport, person: PersonId):
         return { patches };
       }
       const reply = await post(opened, [...taken(opened, () => true), { _type: 'Fetch' }]);
-      const answers = reply._type === 'Answered' ? Object.entries(reply.answers) : [];
+      const answers = answerEvents(reply._type === 'Answered' ? reply.answers : {});
       if (answers.length > 0) {
-        await feed(
-          opened,
-          answers.map(([cached, answer]): Event => ({ _type: 'Answer', cached, value: answer })),
-        );
+        await feed(opened, answers);
       }
       return { patches, fetched: answers.length };
     },

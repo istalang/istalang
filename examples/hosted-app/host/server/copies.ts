@@ -11,9 +11,9 @@
  */
 
 import { jsonText } from '../../appkit/renderer/json.ts';
+import { mergedReports } from '../copy-protocol.ts';
 import type { CallState, Event, Report } from '../wire.ts';
 import type { Copy, Core } from './core.ts';
-import { serverExterns } from './externs.ts';
 
 /** The snapshot of `instance`, a copy begun in an activation that ended, so stored. */
 function storedCopy(core: Core, instance: string): string {
@@ -57,7 +57,7 @@ export async function activate(
   const id = `c${world.nextId()}`;
   const activation = await program.activate(ctx, {
     call: { id, start: call.start, arguments: call.args, create: call.create ?? false },
-    externs: serverExterns(core),
+    externs: core.externs,
     now: world.clock.now(),
   });
   for (const copy of state.begunNow.splice(0)) {
@@ -73,23 +73,11 @@ export async function activate(
     : { state: answer.kind };
 }
 
-/** The reports of one batch to a copy, as one. */
-function merged(reports: readonly Report[]): Report {
-  const patches = reports.flatMap((report) => report.patches);
-  return {
-    patches,
-    needs: reports.at(-1)?.needs ?? [],
-    answers: Object.assign({}, ...reports.map((report) => report.answers)),
-    draft: Object.assign({}, ...reports.map((report) => report.draft)),
-    pressed: reports.findLast((report) => report.pressed !== null)?.pressed ?? null,
-  };
-}
-
 /** A batch of events to `copy`: what it reported, as one report. */
 export async function feed(core: Core, copy: Copy, events: readonly Event[]): Promise<Report> {
   copy.reports = [];
   await activate(core, copy.instance, { start: core.world.build.doors.feed, args: [events] });
-  return merged(copy.reports);
+  return mergedReports(copy.reports);
 }
 
 /** Hands what was pushed to every copy of its view on the server, then to every listener. */

@@ -7,9 +7,12 @@
  *   appkit/drawing.ista), JSON as ista encodes them: variants by `_type`. The host's own replies use
  *   the same discriminant, so the wire has one shape for every union.
  * - The person rides in every call: the server resolves it in its directory of people, and an
- *   unknown one is no reply but an error (`UnknownPerson`, server/people.ts).
+ *   unknown one is no reply but an error (`UnknownPerson`, server/installation.ts).
  * - A refusal the app decides (a press with an input in error, a view not someone's to open) is a
  *   reply, `Refused`; a press's outcome is typed, its wording the caller's.
+ * - Who may do what: `post` opens a view only for whom it reaches and takes events only to the
+ *   person's own copy; `listen` only for a person who opened the view; `me` lists only what reaches
+ *   the person.
  */
 
 import type { Patch } from '../appkit/renderer/nodes.ts';
@@ -102,6 +105,9 @@ export type Reply =
     }
   | { readonly _type: 'Refused'; readonly why: string };
 
+/** A refusal the app or the server decided, as a reply. */
+export type Refused = Extract<Reply, { readonly _type: 'Refused' }>;
+
 /** What reaches every copy of a view after it was opened: new props, or its closing. */
 export type Push = Extract<Event, { readonly _type: 'Props' | 'Close' }>;
 
@@ -140,8 +146,9 @@ export interface Me {
 export interface Transport {
   readonly post: (person: PersonId, view: ViewKey, body: PostBody) => Promise<Reply>;
   /**
-   * Hands `onPush` each push to `view` until the returned function is called. A push is handled
-   * before the post that caused it settles where the transport can wait for it (in-process).
+   * Hands `onPush` each push to `view` until the returned function is called, for a person who
+   * opened it: any other listen throws (`NotOpened`, server/index.ts). A push is handled before the
+   * post that caused it settles where the transport can wait for it (in-process).
    */
   readonly listen: (
     person: PersonId,

@@ -1,13 +1,13 @@
 /**
  * What a person sees around views (`Me`): the app's pages their roles admit, the Inbox views
  * reaching them (To do apart from Following), and the chat views of the calls they started. Who is
- * admitted and reached is the app's rules' (rules.ts); this only lists. A closed Inbox view is done
+ * admitted is the app's rule (rules.ts), whom a view reaches too; this only lists. A closed Inbox view is done
  * and leaves the Inbox; a chat keeps its closed views, as a chat keeps its history.
  */
 
 import type { InboxEntry, Me, PersonId } from '../wire.ts';
-import type { Core } from './core.ts';
-import { pageView, reachesMember } from './door.ts';
+import { type Core, pageView } from './core.ts';
+import { reachesMember } from './rules.ts';
 
 /** Keeps the items `keep` holds of, in order. */
 async function kept<T>(items: readonly T[], keep: (item: T) => Promise<boolean>): Promise<T[]> {
@@ -28,8 +28,9 @@ export async function me(core: Core, person: PersonId): Promise<Me> {
       : [],
   );
   const inbox = await kept(open, (each) => reachesMember(core, each.placed, member));
-  const chat = placed.filter(
-    ([, each]) => each.place._type === 'Here' && state.starters.get(each.ctx) === person,
+  const chat = await kept(
+    placed.filter(([, each]) => each.place._type === 'Here'),
+    ([, each]) => reachesMember(core, each, member),
   );
   return {
     person: member.person,

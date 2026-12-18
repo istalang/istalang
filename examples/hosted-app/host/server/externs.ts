@@ -1,7 +1,7 @@
 /**
  * What the server binds the app's externs to (§17.2): where views are placed, updated and closed,
- * which copies began and what they report (appkit/views.ista), and the installation's data, its
- * settings and its one table store (leave/data, appkit/_store.ista).
+ * which copies began and what they report (appkit/views.ista), the one table store
+ * (appkit/_store.ista), and the installation's data (installation.ts).
  *
  * - An extern runs inside an activation, so it records and returns at once; what follows from it
  *   (settling an audience, pushing new props, closing copies) waits for the activation to end
@@ -10,31 +10,26 @@
  *   scenario's one balance makes enough.
  */
 
-import type { LiveStart } from 'istalang/live';
 import type { Json, PersonId, Report, ViewKey } from '../wire.ts';
-import { externKey } from '../world.ts';
-import { type Core, isoNow, type Place } from './core.ts';
-
-type HostExterns = NonNullable<LiveStart['externs']>;
+import { externKey, type HostExterns, type World } from '../world.ts';
+import { type CoreState, isoNow, type Place } from './core.ts';
+import type { Installation } from './installation.ts';
 
 /** The call the runtime passes an extern last: the instance making it. */
 interface Caller {
   readonly instance: string;
 }
 
-/** The leave app's settings at this installation (leave/data/settings.ista). */
-const leaveSettings = { yearlyDays: 26n, remindAfter: 'P2D' };
-
 interface RowPatch {
   readonly id: string;
   readonly changes: readonly { readonly field: string; readonly value: Json }[];
 }
 
-function storeExterns(core: Core, ext: (part: string) => string): HostExterns {
-  const { rows } = core.state;
+function storeExterns(world: World, state: CoreState, ext: (part: string) => string): HostExterns {
+  const { rows } = state;
   return {
     [ext('_store.findRows')]: () => {
-      const at = isoNow(core);
+      const at = isoNow(world);
       return Promise.resolve(rows.map(({ id, data }) => ({ id, created: at, updated: at, data })));
     },
     [ext('_store.insertRow')]: (_op: string, _table: string, data: Record<string, Json>) => {
@@ -54,8 +49,7 @@ function storeExterns(core: Core, ext: (part: string) => string): HostExterns {
   };
 }
 
-function viewExterns(core: Core, ext: (part: string) => string): HostExterns {
-  const { state } = core;
+function viewExterns(state: CoreState, ext: (part: string) => string): HostExterns {
   return {
     // biome-ignore lint/complexity/useMaxParams: the extern's parameters, then the runtime's call.
     [ext('views._place(')]: (
@@ -102,13 +96,17 @@ function viewExterns(core: Core, ext: (part: string) => string): HostExterns {
   };
 }
 
-/** Every extern the server binds the build's to. */
-export function serverExterns(core: Core): HostExterns {
-  const ext = (part: string) => externKey(core.world.build, part);
+/** Every extern the server binds the build's to, recording into `state`. */
+export function serverExterns(
+  world: World,
+  state: CoreState,
+  installation: Installation,
+): HostExterns {
+  const ext = (part: string) => externKey(world.build, part);
+  const data = Object.entries(installation.data).map(([part, read]) => [ext(part), read]);
   return {
-    ...storeExterns(core, ext),
-    ...viewExterns(core, ext),
-    [ext('settings.settings')]: () => leaveSettings,
-    [ext('balances.balances')]: () => ({ _key: 'balances' }),
+    ...storeExterns(world, state, ext),
+    ...viewExterns(state, ext),
+    ...Object.fromEntries(data),
   };
 }

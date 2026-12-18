@@ -11,31 +11,20 @@
  */
 
 import { type ByType, byType } from '../../appkit/renderer/variants.ts';
-import type { Event, Json, Outcome, PersonId, PostBody, Pressed, Reply, ViewKey } from '../wire.ts';
+import { answerEvents } from '../copy-protocol.ts';
+import type { Event, Json, Outcome, PostBody, Pressed, Refused, Reply, ViewKey } from '../wire.ts';
 import { activate, feed } from './copies.ts';
-import { type Core, copyOf, isoNow, type Placed } from './core.ts';
-import { serverExterns } from './externs.ts';
-import { type Member, viewerOf } from './people.ts';
+import { type Core, copyOf, isoNow, pageOf } from './core.ts';
+import { type Member, viewerOf } from './installation.ts';
+import { reachesMember, startLive } from './rules.ts';
 
-type Refused = Extract<Reply, { readonly _type: 'Refused' }>;
 const refused = (why: string): Refused => ({ _type: 'Refused', why });
-
-/** The key of a page's view for one person. */
-export const pageView = (page: string, person: PersonId): ViewKey => `page:${page}:${person}`;
 
 /** Starts `run` over `arg` for `member` in a new context, whose chat is theirs. */
 export async function call(core: Core, member: Member, run: string, arg: Json) {
   const ctx = `case-${core.world.nextId()}`;
   core.state.starters.set(ctx, member.person.id);
   return await activate(core, ctx, { start: run, args: [viewerOf(member), arg], create: true });
-}
-
-/** Whether a placed view is `member`'s to open. */
-export async function reachesMember(core: Core, placed: Placed, member: Member): Promise<boolean> {
-  if (placed.place._type === 'Here') {
-    return core.state.starters.get(placed.ctx) === member.person.id;
-  }
-  return placed.settled !== undefined && (await core.rules.reaches(placed.settled, member));
 }
 
 /** Carries out a press the server's copy decided: what it did. */
@@ -50,7 +39,7 @@ const carriedOut = (
     if (placed === undefined) {
       return { _type: 'Refused', why: 'No code awaits this view' };
     }
-    const respond = { _type: 'Respond', by: member.person, at: isoNow(core), value };
+    const respond = { _type: 'Respond', by: member.person, at: isoNow(core.world), value };
     const done = await activate(core, placed.ctx, {
       start: core.world.build.doors.deliver,
       args: [view, respond],
@@ -73,17 +62,7 @@ async function openPage(core: Core, view: ViewKey, member: Member, page: string)
   if (!(await core.rules.admits(slot.who, member))) {
     return refused('not yours to open');
   }
-  const loaded = await world.build.live.start({
-    function: slot.load,
-    arguments: [viewerOf(member)],
-    externs: serverExterns(core),
-    clock: world.clock,
-    seed: world.seed,
-  });
-  if (loaded.kind !== 'finished') {
-    throw new Error(`The page ${page} loaded ${loaded.kind}.`);
-  }
-  const props = JSON.parse(loaded.text) as Json;
+  const props = (await startLive(world, slot.load, [viewerOf(member)], core.externs)) as Json;
   const create = copyOf(core, view, member.person.id) === undefined;
   const opened = await activate(core, view, {
     start: slot.open,
@@ -108,13 +87,8 @@ async function openPlaced(core: Core, view: ViewKey, member: Member) {
   return { props: placed.props };
 }
 
-const pageOf = (view: ViewKey, member: Member): string | undefined => {
-  const [kind, page, person] = view.split(':');
-  return kind === 'page' && person === member.person.id ? page : undefined;
-};
-
 async function postOpen(core: Core, view: ViewKey, member: Member): Promise<Reply> {
-  const page = pageOf(view, member);
+  const page = pageOf(view, member.person.id);
   const opening = await (page === undefined
     ? openPlaced(core, view, member)
     : openPage(core, view, member, page));
@@ -136,9 +110,7 @@ async function postOpen(core: Core, view: ViewKey, member: Member): Promise<Repl
   const draft = Object.entries(report.draft).map(
     ([key, value]): Event => ({ _type: 'Edit', key, path: '', value }),
   );
-  const answers = Object.entries(report.answers).map(
-    ([cached, value]): Event => ({ _type: 'Answer', cached, value }),
-  );
+  const answers = answerEvents(report.answers);
   return {
     _type: 'Opened',
     snapshot: copy.first,

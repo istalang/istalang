@@ -9,10 +9,10 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildFolder, loadBuild } from '../host/server/build-folder.ts';
-import type { Build } from '../host/world.ts';
+import type { Build } from '../world.ts';
+import { buildFolder, loadBuild } from './build-folder.ts';
 
-const examples = fileURLToPath(new URL('../../', import.meta.url));
+const examples = fileURLToPath(new URL('../../../', import.meta.url));
 
 async function buildLeave(): Promise<Build> {
   mkdirSync(buildFolder, { recursive: true });

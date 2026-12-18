@@ -1,7 +1,11 @@
 /**
- * The installation's people: each a `Person` and the app's roles it binds them to. The server
- * resolves a `PersonId` here and nowhere else; the page's person picker and the scenario read the
- * same directory. A person the directory doesn't hold is `UnknownPerson`, an error, never a reply.
+ * An installation of the app: its people, the roles it binds them to, and the data the app's
+ * externs read of it (its settings, its tables' handles), each by a part of its extern's key. The
+ * server takes one whole (index.ts), so configuring an installation edits no part of the core.
+ *
+ * The server resolves a `PersonId` in its directory and nowhere else; the page's person picker and
+ * the scenario read the same directory. A person it doesn't hold is `UnknownPerson`, an error,
+ * never a reply.
  */
 
 import type { Json, Person, PersonId } from '../wire.ts';
@@ -62,9 +66,23 @@ export const personRolesOf = ({ person, roles }: Member): Json => ({
   roles: roles.map(roleOf),
 });
 
-/** The leave app's installation: who works there and the roles the app gives them. */
-export const leavePeople = directoryOf([
-  { person: { id: 'person-sara-7f3', name: 'Sara' }, lang: 'en', roles: ['Employees'] },
-  { person: { id: 'a1', name: 'Ali' }, lang: 'en', roles: ['Approvers'] },
-  { person: { id: 'h1', name: 'Hana' }, lang: 'en', roles: ['Hr'] },
-]);
+export interface Installation {
+  readonly people: Directory;
+  /** What each extern of the installation's data gives, by a part of its key no other key has. */
+  readonly data: Readonly<Record<string, () => Json>>;
+}
+
+/** The leave app's installation: who works there, and its leave settings and balances table. */
+export const leaveInstallation: Installation = {
+  people: directoryOf([
+    { person: { id: 'person-sara-7f3', name: 'Sara' }, lang: 'en', roles: ['Employees'] },
+    { person: { id: 'a1', name: 'Ali' }, lang: 'en', roles: ['Approvers'] },
+    { person: { id: 'h1', name: 'Hana' }, lang: 'en', roles: ['Hr'] },
+  ]),
+  data: {
+    // leave/data/settings.ista
+    'settings.settings': () => ({ yearlyDays: 26n, remindAfter: 'P2D' }),
+    // leave/data/balances.ista: the handle of its table in the store.
+    'balances.balances': () => ({ _key: 'balances' }),
+  },
+};

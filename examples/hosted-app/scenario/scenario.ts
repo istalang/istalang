@@ -12,9 +12,10 @@
  */
 
 import { ManualClock } from 'istalang/clock';
-import { pageView } from '../host/server/door.ts';
+import { pageView } from '../host/server/core.ts';
 import { createServer, type Server } from '../host/server/index.ts';
-import { leavePeople, type Member } from '../host/server/people.ts';
+import type { Member } from '../host/server/installation.ts';
+import { leaveInstallation } from '../host/server/installation.ts';
 import type { Transport, ViewKey } from '../host/wire.ts';
 import { actionRun, type Build, type World } from '../host/world.ts';
 import { counting, type Traffic } from './counting.ts';
@@ -57,9 +58,10 @@ interface Stage {
   readonly spent: (since: Traffic) => string;
 }
 
-const sara = leavePeople.memberOf('person-sara-7f3');
-const ali = leavePeople.memberOf('a1');
-const hana = leavePeople.memberOf('h1');
+const { people } = leaveInstallation;
+const sara = people.memberOf('person-sara-7f3');
+const ali = people.memberOf('a1');
+const hana = people.memberOf('h1');
 
 // 1. Sara's Leave page: loaded on the server, her copy begun in the page's context, resumed here.
 async function leavePage(s: Stage, tab: Visitor, leaveKey: ViewKey): Promise<Visit> {
@@ -184,7 +186,7 @@ async function chat(s: Stage, tab: Visitor, traffic: Traffic) {
 
 /** Runs the scenario in `world`, handing `log` each step's line, as console.log's arguments. */
 export async function scenario(world: World, log: (...parts: readonly unknown[]) => void) {
-  const server = createServer(world, leavePeople);
+  const server = createServer(world, leaveInstallation);
   const { transport, traffic } = counting(server);
   const placedView = (title: string) => {
     const [key] = [...server.state.placed].find(([, view]) => view.title.startsWith(title)) ?? [];

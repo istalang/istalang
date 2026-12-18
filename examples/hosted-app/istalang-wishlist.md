@@ -35,3 +35,9 @@ an entry deploying built programs only, would keep the emitter out of a tab's bu
 The host starts the app library's rules (`Rules` on `App`) one `live.start` each, every extern bound
 to refuse, since a run binds every extern its program declares. A start of a pure function binding
 none, and one start answering several questions at once, would cut what `me` costs per person.
+
+## One build for a program and its constants
+
+A host builds the app twice (host/server/build-folder.ts): naming constants (`--const app --const
+doors`) keeps only their functions as starts, while the host deploys the whole program, every
+function kept. A build exporting constants beside every start would make it one.
