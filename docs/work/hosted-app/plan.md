@@ -1,8 +1,8 @@
 ---
-description: plan for turning the imported hosted-app example into a full TypeScript example (workspace package, Node backend running the workflow, React browser UI) — process, phases, acceptance; read before forking or examining a hosted-app phase
+description: plan for one examples package and the full hosted-app example (TypeScript host, Node backend running the workflow, React page) — process, phases, ownership, acceptance; read before forking or examining a hosted-app phase
 owner: tech-lead
 status: active
-applies_to: examples/hosted-app
+applies_to: examples/
 last_verified: 2026-12-18
 last_updated: 2026-12-18
 tags: [example, hosted-apps, plan]
@@ -10,72 +10,94 @@ tags: [example, hosted-apps, plan]
 
 # hosted-app — plan
 
-Target shape: `design.md`.
+Target shape: `design.md`. Research: `research/`.
 
 ## Process
 
-One structural phase, then backend and browser in parallel against the wire contract it fixes, then
-the lead's e2e QA and a merge review. Reason: P1 is a behaviour-preserving port whose transcript test
-already pins behaviour, and it defines the only shared surface (`host/wire.ts`, `Transport`), so P2a and
-P2b split cleanly on it.
+Two sequential structural phases, then backend and page in parallel on the Transport, then the lead's
+e2e QA and a merge review. Reason: P1 (the package) and P2 (the port) set the shapes every later line
+builds on and both touch root wiring, so they run in order; P3a and P3b meet only at `Transport`,
+which P2 fixes.
 
-- **Before P1 (lead):** the uncommitted import is committed on the task branch as found, in two
-  commits: the lifetimes fix with its conformance test, then the example (bpms-app removed, hosted-app
-  and `test/forms-library/` added). It is then cleaned from the main checkout's working tree.
-- **Shared surface:** P1 owns `host/wire.ts`, `host/drawing.ts`, `host/world.ts` and the `Transport`
-  type. P2a owns `host/server/http*` and the backend scripts; P2b owns `host/web/`, `appkit/renderer/`,
-  `vite.config.ts`, `index.html` and the client's HTTP transport. Contract amendments go to the lead.
-- **Interface split:** P2b's page cannot run end to end until P2a merges; P2b tests against the
-  in-process transport and skips e2e. The lead runs e2e (own `qa`) after both merge.
-- **Examiners:** every phase gets a cold reviewer. QA: skipped on P1 (the transcript test covers its
-  behaviour, see P1); P2a and P2b each get QA; the lead's QA covers the merged whole.
+- **Before P1 (lead):** what is uncommitted on main (bpms-app removed, `hosted-app`,
+  `test/forms-library/`, their test edits) is committed on the task branch as found, then cleaned from
+  main's working tree. `requirement.md` leaves the example: its browser-projection idea becomes a
+  todo.md proposal.
+- **Ownership:** P2 owns `host/wire.ts` and `world.ts`. P3a owns `host/server/http` (both ends of HTTP)
+  and the core's duties; P3b owns `host/web/`, `appkit/renderer/`'s React views, `vite.config.ts`,
+  `index.html`. Contract amendments go to the lead.
+- **Interface split:** P3b tests against the in-process Transport and skips e2e; the lead runs e2e
+  (own `qa`, in a browser) after both merge.
+- **Examiners:** a cold reviewer on every phase and the merge. QA skipped on P1 and P2, where existing
+  tests pin behaviour (named in each); P3a and P3b get QA.
 
-## P1 · TypeScript host and workspace package
+## P1 · One examples package
 
-Port `run.mjs`, `scenario.mjs`, `host/*.mjs` and `build.sh` to TypeScript in the design's layout;
-make `examples/hosted-app` a workspace package with its scripts and root wiring (vitest, biome, knip,
-cohesion, typecheck, `architecture.md`); split the server core from transport behind `Transport`; one
-client tab used by the scenario; imports through package exports only (export the memory store); move
-the slow test into `scenario/`. No behaviour change.
+`examples/` becomes the root's one workspace package (design §1): shared package.json, tsconfig, Vite
+factory, README; FormBuilder moved under it with its scripts namespaced; root wiring (workspaces,
+vitest, biome, knip, cohesion, typecheck, dependency rules) pointed at `examples/`; the cross-example
+import rule; tests and scripts that hard-code FormBuilder's folder or scripts updated; AGENTS.md and
+architecture.md say it. hosted-app is not touched.
 
-Acceptance:
-- No `.mjs` or `.sh` under `examples/hosted-app`; `npm run scenario` prints the run as `run.mjs` did.
-- The moved slow test passes with its transcript unchanged, line for line.
-- Nothing under `examples/hosted-app` imports a `dist/` path.
-- `host/client/` bundles for a browser (a Vite build of a module importing it succeeds), proving the
-  runtime and the build run in a page before P2 depends on it.
-- `npm run verify` green, including cohesion, knip and the example's typecheck.
-
-## P2a · Backend running the workflow
-
-`host/server/http`: `POST /views/:view`, `GET /views/:view/pushes` (SSE), `GET /me`, compressed
-snapshots; the server on a wall clock that drives the runtime's due wakes, so Inbox reminders and the
-yearly schedule fire; `npm run serve`. The client's HTTP transport for tests lives with P2b, so P2a
-tests through raw HTTP.
+QA skipped: FormBuilder's own tests pin it (`src/sample.slow.test.ts`, `src/styling.test.ts`,
+`form-builder/generator/generate.slow.test.ts`, `test/examples.slow.test.ts`, golden).
 
 Acceptance:
-- The scenario run over HTTP against a started server (a slow test) gives the in-process transcript,
-  posts included, byte figures excluded.
-- A placed approval reminds its approver once the server clock passes `remindAfter` (test advances an
-  injected clock); the yearly reset runs when the clock passes its date.
-- `GET /me` lists exactly the pages a person's roles admit and the placed views reaching them.
-- A browser-side refusal stays: an extern other than `_report` reached through a tab fails.
+- One `package.json` under `examples/`; root `workspaces` is `["examples"]`; one `npm install`.
+- `npm run form-builder:dev` / `:build` / `:generate` behave as FormBuilder's scripts did.
+- An import from one example's folder into another's fails lint.
+- Typecheck, cohesion and knip cover `examples/` (FormBuilder's generator included).
+- `npm run verify` green.
 
-## P2b · Browser UI
+## P2 · hosted-app in TypeScript
 
-`appkit/renderer/` (one React view per kit node type), `host/web/` (person picker, pages and Inbox, a
-view resumed in a client tab), the client's HTTP transport, sync debounce, `npm run dev`, styling as
-FormBuilder's renderer.
+Port `run.mjs`, `scenario.mjs`, `host/*.mjs` and `build.sh` to TypeScript in design §2's layout, with
+`hosted-app:*` scripts. Introduces: the transport-free core and `Transport` with `me`; the people
+directory and `PersonId` on the wire; clock and id source passed in; counting moved into the
+scenario's Transport wrapper; typed press outcomes; `appkit`'s ista functions for `Who` and
+`Audience` (When/Remind times come in P3a); the node union and `applyPatch`/`textOf` in
+`appkit/renderer/`; `browser-bundle.test.ts` covering the client's entries; the slow test moved to
+`scenario/`; `examples.slow.test.ts` really checking `appkit` and `leave`.
+
+QA skipped: the scenario's transcript test pins the behaviour of everything ported.
 
 Acceptance:
-- Every node type `host/drawing.ts` knows has a renderer view, checked by a test enumerating them.
-- Driving the page over the in-process transport (component tests): an edit patches without a post; a
-  synced edit posts once after its debounce; a missing query posts and redraws; a press shows its
-  outcome; a push redraws a followed view; a closed view says so.
-- `npm run build` of the page succeeds; `npm run verify` green.
+- No `.mjs` or `.sh` in `hosted-app`; nothing imports a `dist/` path.
+- The scenario's transcript unchanged line for line; `npm run hosted-app:scenario` prints it.
+- `me` over the core lists exactly the pages a person's roles admit and the placed views reaching
+  them (tests per role and per `Audience` kind).
+- No TS decides who is admitted or reached (only `appkit`'s ista functions).
+- `npm run verify` green.
 
-## After P2a and P2b
+## P3a · Backend running the workflow
+
+`host/server/http` both ends (design §2, HTTP mapping); the core's duties on the clock: reminders as
+notices in `me`, schedule occurrences started; `appkit`'s ista `When`/`Remind` time functions;
+`npm run hosted-app:serve`.
+
+Acceptance:
+- The scenario over HTTP against a server started in the test (the scenario given the core for its
+  inspections and the HTTP Transport for traffic) gives the in-process transcript, posts included.
+- With an injected clock: a waiting approval yields a reminder notice for its audience at
+  `placed + after` and every `every` after; the yearly reset starts once when the clock passes
+  Mar 21; neither fires early.
+- An unknown person is a 404; a refused open is a 200 `Refused`.
+
+## P3b · Browser page
+
+`appkit/renderer/` React views (a typed table over the node union), `host/web/` (picker, pages,
+Inbox, notices, a view in a tab), sync debounce, `vite.config.ts` from the factory with the backend
+proxy, `npm run hosted-app:dev`. Styling its own.
+
+Acceptance:
+- A node type with no view fails to compile.
+- Component tests over the in-process Transport: an edit patches with no post; a synced edit posts
+  once after its debounce; a missing query posts and redraws; a press shows its typed outcome; a push
+  redraws a followed view; a closed view says so; the nav shows `me`.
+- `npm run hosted-app:build` succeeds; `npm run verify` green.
+
+## After P3a and P3b
 
 Lead merges both, runs e2e QA in a browser over the real backend through the scenario's story (Sara
-requests, Ali approves, Hana searches), then the merge review, `architecture.md` and README reconcile,
-debts settled.
+requests, Ali approves, Hana searches, a reminder shows), merge review, reconciles `architecture.md`,
+READMEs and `docs/reuse/`, settles debts.

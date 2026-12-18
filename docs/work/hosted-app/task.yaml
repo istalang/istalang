@@ -1,11 +1,14 @@
 phases:
   - id: p1
-    title: TypeScript host and workspace package
-  - id: p2a
+    title: One examples package
+  - id: p2
+    title: hosted-app in TypeScript
+    needs: [p1]
+  - id: p3a
     title: Backend running the workflow
-    needs: [p1]
+    needs: [p2]
     worktree: own
-  - id: p2b
-    title: Browser UI
-    needs: [p1]
+  - id: p3b
+    title: Browser page
+    needs: [p2]
     worktree: own

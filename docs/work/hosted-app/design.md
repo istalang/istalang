@@ -1,113 +1,156 @@
 ---
-description: final shape of the hosted-app example — package layout, the host's server/client split, the wire contract between browser and server, and what each runs; read before building or examining any hosted-app phase
+description: final shape of the examples package and the hosted-app example — one npm package hosting isolated examples, hosted-app's host (server core, Transport, wire contract, HTTP mapping), what stays ista, and the browser page; read before building or examining any hosted-app phase
 owner: tech-lead
 status: active
-applies_to: examples/hosted-app
+applies_to: examples/
 last_verified: 2026-12-18
 last_updated: 2026-12-18
-tags: [example, hosted-apps, host, wire, react, server]
+tags: [example, examples-package, hosted-apps, host, wire, react, server]
 ---
 
 # hosted-app — design
 
-## What it is
+Research behind it: `research/single-examples-package.md`.
 
-A host running small Istalang apps, played for one app (`leave`) over its app library (`appkit`). It is
-a full example the way FormBuilder is: an npm workspace package in TypeScript, with a browser UI people
-use and a Node backend that runs the workflows. Everything the app does stays ista (`appkit/`, `leave/`,
-untouched by this task except where a phase finds a bug); the TypeScript plays the host.
+## 1. One examples package
 
-The same split holds as today: the browser's copy of a view holds only the view, its props and its
-states (the UI data); the server holds the cases and every copy, and is the authority on synced
-states, queries and presses.
+`examples/` is the root's one workspace package (`examples/package.json`), hosting every example,
+FormBuilder and hosted-app now, more later. Examples share **hosting only**; each keeps its own
+Istalang packages, runtime glue, renderer, styling and design.
 
-## Package
+```
+examples/
+  package.json        every example's deps; scripts namespaced `<example>:<script>`
+  tsconfig.json       one TS config for every example
+  vite-config.ts      the Vite config factory: react, tailwind, the browser shims istalang/live needs
+  README.md           how examples are hosted, and how to add one
+  FormBuilder/        as today, minus package.json/tsconfig.json; vite.config.ts calls the factory
+  hosted-app/
+```
 
-`examples/hosted-app` becomes the root's second workspace, shaped like `examples/FormBuilder`:
+- **Shared:** npm deps (one version each, the React/Vite/Tailwind stack FormBuilder uses), the TS
+  config, the Vite factory, the root's test/lint/typecheck/cohesion/knip wiring. Hosting files are files
+  at `examples/`'s top, never a folder: every top-level folder is an example (`test/examples.slow.test.ts`).
+- **Per example:** its folder, its `package.ista`(s), its `vite.config.ts` (root = its folder, so Vite
+  paths and Tailwind's scanning stay inside it; extras such as a backend proxy are its own), its CSS
+  (`@import "tailwindcss" source("./")`), its scripts in the package's namespace.
+- **Isolation is enforced, not hoped:** an import from one example's folder into another's fails lint.
+  An example imports only npm packages (istalang through its exports), the hosting files, and itself.
+- `/pkg/` is still the nearest `package.ista`, so module keys (`/pkg/form-builder/…`) and golden data
+  don't move. Tests and scripts that hard-code FormBuilder's path or run its npm scripts from its folder
+  follow the namespaced scripts.
+- Typecheck, cohesion and lint cover `examples/` (today cohesion sees no example file and the
+  generator is typechecked by nothing).
 
-- `package.json` (`istalang: file:../..`), `tsconfig.json`, `vite.config.ts`, `index.html`, `README.md`.
-  Same stack as FormBuilder (React 19, Vite, Tailwind 4), same versions: no second answer to a solved
-  problem.
-- npm scripts replace `build.sh` and `run.mjs`: `build:app` (the two `ista build`s into `build/`, which
-  is git-ignored), `scenario` (the scripted run, printing each step), `serve` (the backend), `dev`
-  (backend + Vite), `check`, `test`.
-- No `.mjs`/`.sh` remain. TypeScript runs under Node's type stripping, as FormBuilder's generator does.
-- The host imports istalang only through the package's exports (`istalang/runtime`, `istalang/stdlib`,
-  `istalang/live`), never `dist/` paths. An export the host needs and the package lacks (the memory
-  store) is added to the root's `exports`.
-- Root wiring: `workspaces`, vitest include, biome includes/exceptions, knip, cohesion (`tsm.json`) and
-  typecheck cover it as they cover FormBuilder; `architecture.md`'s workspace line names both.
+## 2. hosted-app
 
-## Layout
+A host running small Istalang apps, played for one app (`leave`) over its app library (`appkit`): a
+Node backend that runs the workflows and a React page people use. The browser's copy of a view holds
+only the view, its props and its states; the server holds the cases and every copy and is the
+authority on synced states, queries, presses and who may see what.
 
 ```
 examples/hosted-app/
-  appkit/               the app library, ista (unchanged)
-    renderer/           React drawing of the kit's nodes, one view per node type
-  leave/                the app, ista (unchanged)
+  appkit/               the app library, ista; its TS side beside it:
+    renderer/           the kit's node union, applyPatch, textOf, one React view per node type
+  leave/                the app, ista
   host/
-    wire.ts             the wire contract (below): types only
-    drawing.ts          the kit's node types, applyPatch, textOf
-    world.ts            deploying a build, extern keys by part, wire sizes
-    server/             the backend: core (copies, door, externs) and its HTTP transport
-    client/             a browser tab: resume a copy, feed it, pending edits, over a Transport
-    web/                the host's page: person picker, pages and inbox, a view drawn by appkit/renderer
-  scenario/             the scripted run over an in-process transport, and its slow test
+    wire.ts             the wire contract (§3): types only
+    world.ts            deploying a build over a store, clock and id source passed in; extern keys
+    server/             core (copies, door, externs, people, duties) and http (both ends of HTTP)
+    client/             a tab: resume a copy, feed it, pending edits, over a Transport
+    web/                the page: person picker, pages, Inbox, notices, a view in a tab
+  scenario/             the scripted run, a counting Transport, run script, slow tests
+  vite.config.ts  index.html
 ```
 
-Names are binding for contracts (`wire.ts`, `Transport`); file splits inside a folder are the
-implementer's. `test/hosted-app.slow.test.ts` moves to `scenario/` (tests sit beside their code);
-`test/forms-library/` and the lifetimes fix stay where they are.
+File splits inside a folder are the implementer's; `wire.ts`, `Transport` and the folder owners are
+binding.
 
-## Seams
+### What stays ista
 
-- **Server core is transport-free.** `createServer(world, build, deps)` gives `post(view, person, body)
-  → Reply` and `listen(view, onPush) → unsubscribe`, plus `activate` for host-started calls. Today's
-  `door/copies/server` logic moves here as is.
-- **`Transport`** = `{ post, listen }` with the server core's signatures. Two implementations: the
-  in-process one (the core itself, used by the scenario) and the HTTP one (`client/`'s fetch +
-  `EventSource` against `server/http`). The client tab takes a Transport and nothing else of the server.
-- **One client.** The scenario's headless browser and the web page drive the same `client/` tab; the
-  page adds only a React subscription and timers (the sync debounce) where the scenario calls `settle`
-  explicitly.
-- **Clock and store are passed in.** The scenario keeps its tick clock and memory stores; the backend
-  runs on a wall clock (with the runtime's due wakes driven, so reminders and the yearly schedule fire)
-  and a memory store.
+Host duties whose rules are the app library's are ista functions in `appkit`, which the host starts
+(`live.start`, as it starts a page's `load`). No TS re-implements them:
 
-## Wire contract (`host/wire.ts`)
+- whether a `Who` admits a person with given roles (today `door.mjs`'s `admits`);
+- whether a placed view's `Place`/`Audience` reaches a person (`Member`, `AnyOf`; `TurnsIn` is assigned
+  when placed, the role's members in directory order taking turns, and then reaches as `Member`);
+- the next occurrence of a schedule's `When` after a time, in the installation's zone;
+- the next reminder time of a `Remind` for a view placed at a time.
 
-Types mirror the ista types they carry (`appkit/views.ista`, `appkit/drawing.ista`); they are converted
-once, at this edge, nowhere else.
+### Server core (`host/server/`)
 
-- **Events to a copy:** `Edit{key, path, value}`, `Fetch`, `Press{path}`, `Answer{cached, value}`,
+- `createServer({ world, build, people, clock })`: the Transport (below) plus `activate` and the
+  inspection the scenario reads (store, placed, copies, rows). Transport-free: no HTTP, no compression,
+  no counting.
+- **People directory** (`server/people`): the installation's people, each a `Person` and the app roles
+  it binds them to (Sara, Ali, Hana). The core resolves a `PersonId` to a viewer and roles; nothing
+  else holds them. The page's picker and the scenario read the same directory.
+- **Duties on the clock:** the core asks the clock (`Clock.until`) for the earliest due duty: a
+  reminder (it records a notice for the reached people) or a schedule occurrence (it starts the
+  schedule's run in a new context). Times come from the ista functions above.
+- Ids (contexts, calls) come from a counter, never the clock.
+
+### Transport (`host/wire.ts`)
+
+```ts
+interface Transport {
+  post(person: PersonId, view: ViewKey, body: PostBody): Promise<Reply>;
+  listen(person: PersonId, view: ViewKey, onPush: (push: Push) => void): () => void;
+  me(person: PersonId): Promise<Me>;
+}
+```
+
+Implementations: the core (in-process); `server/http`'s client (fetch, SSE parsed from the response
+stream, so one implementation serves a page and a Node test); the scenario's counting wrapper over
+either (posts, bytes up/down: instrumentation lives there only).
+
+### Wire types (`host/wire.ts`)
+
+Mirrors of the ista types they carry (`appkit/views.ista`, `appkit/drawing.ista`), converted at this
+edge only.
+
+- **Event** to a copy: `Edit{key, path, value}`, `Fetch`, `Press{path}`, `Answer{cached, value}`,
   `Props{props}`, `Mount`, `Redraw`, `Close`.
-- **Report from a copy:** `{ patches: {path, node}[], needs, answers, draft, pressed }`.
-- **Post body:** `{ open: true }` or `{ events: Event[] }`.
-- **Reply:** open → `{ snapshot, instance, events }`; events → `{ answers, pressed? }`; either may be
-  `{ refused: string }`.
-- **Push:** `Props` and `Close`, per view, to every copy and listener.
+- **Report** from a copy: `{ patches: {path, node}[], needs, answers, draft, pressed }`.
+- **PostBody:** `{ open: true }` | `{ events: Event[] }`.
+- **Reply:** `Opened{snapshot, instance, events}` | `Answered{answers, outcome?}` | `Refused{why}`.
+- **Outcome** of a press: `Refused{why}` | `Responded{value, taken}` | `Called{run, state}`. Typed;
+  the scenario formats its log line from it.
+- **Push:** `Props{props}` | `Close`, per view.
+- **Me:** `{ person, pages: {name, title, view}[], inbox: {view, title, due?}[], notices: Notice[] }`,
+  where `Notice` is `{ view, title, at, kind: 'reminder' }`.
 
-Over HTTP (`server/http`):
+### HTTP mapping (`host/server/http`)
 
-- `POST /views/:view` — the one way in, as above. The snapshot travels compressed by the transport
-  (`Content-Encoding`), not by the core.
-- `GET /views/:view/pushes` — server-sent events of pushes.
-- `GET /me` — the person and the views open to them: the app's pages their roles admit, and placed
-  views whose `Place` reaches them (their Inbox, or the chat they started).
-- The person is chosen in the page (Sara, Ali, Hana, as in the scenario) and sent with each request:
-  no auth; the server's role checks stay the authority.
+The person rides in the path, so the push stream needs no headers.
 
-## The page (`host/web/`)
+- `POST /people/:person/views/:view` → `Reply` as JSON. `Refused` is a 200 with its body: a domain
+  outcome, not a transport error. Opened replies are compressed by HTTP (`Content-Encoding`).
+- `GET /people/:person/views/:view/pushes` → `text/event-stream`, one `event: push` per Push, data its
+  JSON.
+- `GET /people/:person/me` → `Me`.
+- An unknown person → 404. `npm run hosted-app:serve` starts it on a wall clock and a memory store (a
+  restart loses cases).
 
-A person picker; a nav of the app's pages and the person's Inbox; the selected view resumed in a tab
-and drawn by `appkit/renderer`. Edits patch locally; synced states settle after their debounce; a
-query the drawing lacks posts and redraws; presses post and show their outcome; pushes redraw a
-followed view; a closed view says so. Styling follows FormBuilder's renderer (Tailwind, same tokens
-where they apply).
+### Client and page
+
+- `host/client/`: the one tab, used by the scenario's headless browsers and the page. It refuses every
+  extern but its copy's reports.
+- The page loads the build at bundle time (Vite imports `build/whole.js` and the extern keys from its
+  interface); the browser never fetches the program.
+- `host/web/`: person picker from the directory, nav of `me.pages`, Inbox and notices, the selected view
+  resumed in a tab and drawn by `appkit/renderer`. Synced states settle after their debounce; pushes
+  redraw; a closed view says so.
+- `appkit/renderer/`: the kit's node union is one TS type; its views are a typed table over it
+  (`satisfies` a record keyed by node type), so a missing view fails to compile. Input and group sets
+  derive from the union. Its own styling; nothing imported from FormBuilder.
 
 ## What stays true
 
-- `test/hosted-app.slow.test.ts`'s transcript (moved to `scenario/`) is unchanged, line for line.
-- A browser reaches no extern but its copy's reports (`client/` refuses the rest).
-- `ista check` in both packages and `ista test drawing.test.ista` pass; `test/examples.slow.test.ts`
-  still covers them.
+- The scenario's transcript (today `test/hosted-app.slow.test.ts`, moving to `scenario/`) is unchanged
+  line for line, in-process and over HTTP.
+- `ista check` passes in `appkit` and `leave`, and `test/examples.slow.test.ts` really checks them (it
+  passes trivially today, finding no root manifest).
+- `src/live/browser-bundle.test.ts` is the one browser-bundle check; it covers the entries the client
+  imports.
