@@ -1,0 +1,13 @@
+# A method call's receiver is looked up by what its type is known as so far (§6.2): its head
+# decided, its arguments still open, as its plain call matches it, so the method call and its plain
+# call choose alike.
+
+fn id<T>(x: T) -> T: x
+
+struct Bag<T> { label: String, items: Array<T> = [] }
+
+fn put<T>(self: Bag<T>, xs: Array<T>) -> Bag<T>: self
+
+fn methodCall() -> Bag<Int>: id(Bag{label: "x"}).put([1])
+
+fn plainCall() -> Bag<Int>: put(id(Bag{label: "x"}), [1])

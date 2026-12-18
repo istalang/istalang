@@ -59,6 +59,15 @@ describe('markers', () => {
     expect(() => markersOf('#~ 1 `x`')).toThrow(`line 1: ${ownLine}`);
     expect(() => markersOf('#~^ 1 `x')).toThrow("line 1: a marker's text has no closing `");
   });
+
+  it('refuses a marker missing its code or its text, which would otherwise mark nothing', () => {
+    const written = 'a marker names a code and its text in backticks: #~^ <code> `<text>`';
+    expect(() => markersOf('x\n#~^ 1')).toThrow(`line 2: ${written}`);
+    expect(() => markersOf('x\n#~^ `x`')).toThrow(`line 2: ${written}`);
+    expect(() => markersOf('x\n#~^ 1 x')).toThrow(`line 2: ${written}`);
+    expect(() => markersOf('x\ny\n#~^ 1 `y` #~^^ 2')).toThrow(`line 3: ${written}`);
+    expect(markersOf('x\n#~^ 1 `#~ x`').matched).toEqual([{ code: 1, line: 0, text: '#~ x' }]);
+  });
 });
 
 describe('what a module reports, held to its markers', () => {

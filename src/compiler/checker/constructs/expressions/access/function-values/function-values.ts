@@ -23,6 +23,7 @@ import type { TypeApplication } from '../../../../../syntax/expressions/calls/in
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { bodySite } from '../../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import { judgedOnceSettled } from '../../../../resolution/applying/call-kinds.ts';
 import { explain } from '../../../../resolution/calls/resolve/explanations.ts';
 import { callMade } from '../../../../resolution/choosing/calls-made.ts';
 import type { Application } from '../../../../resolution/choosing/choice.ts';
@@ -92,6 +93,11 @@ export function recordedValue(
     );
   }
   context.calls.recordValue(site, callMade(application, made.instantiation));
+  // Its type arguments a local's uses still decide are judged once they have, as a call's are.
+  judgedOnceSettled(context, bodySite(context, site), {
+    signature: application.signature,
+    typeArguments: made.instantiation.typeArguments,
+  });
   return made.type;
 }
 

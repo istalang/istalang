@@ -18,13 +18,18 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import { bodySite, silent } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { ImplicitRole } from '../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import { completeInference } from '../../types/inference/complete.ts';
+import { substitute } from '../../types/parts/substitution.ts';
 import type { Type } from '../../types/type/index.ts';
 import { neverType } from '../../types/type/primitives.ts';
-import { applyImplicitCall, type ImplicitRequest, implicitCall } from '../applying/implicit.ts';
+import { type ImplicitRequest, implicitCall } from '../applying/implicit.ts';
 import { topLevelCandidates } from '../choosing/candidates.ts';
+import { choose } from '../choosing/choice.ts';
+import { settlingAt } from '../conformance/conformance.ts';
 
 /** An element written: by which construct and role, into what, and what to report when it can't. */
 interface ElementWrite {
@@ -63,9 +68,10 @@ function madeElementWrite(context: BodyContext, write: ElementWrite): boolean {
 
 /**
  * The type an element `x[k] = v` writes takes (§10.2): the value parameter of the `op_setIndex`
- * its container and key choose, instantiated by them; undefined where none takes them. It records
- * and reports nothing: the place's write makes the call once the value is known, and reports
- * there (`writeElement`).
+ * its container and key choose, instantiated by them; undefined where none takes them. A probe: it
+ * chooses with no scope, so its candidate's system is its own, and settles that system alone,
+ * recording and reporting nothing (AGENTS.md "Probes do not mutate"); the place's write makes the
+ * call once the value is known, and reports there (`writeElement`).
  */
 export function writtenElementType(
   context: BodyContext,
@@ -73,7 +79,23 @@ export function writtenElementType(
 ): Type | undefined {
   // A value of no type yet fits any value parameter, and gives a type parameter nothing (§8.1).
   const request = setIndexRequest(context, { ...write, element: neverType, failure: unreported });
-  return applyImplicitCall(context, request, () => undefined)?.filled[2];
+  const choice = choose(context.checker, request.candidates, request.arguments, {});
+  if (choice.kind !== 'chosen') {
+    return undefined;
+  }
+  const { signature, inference, slots } = choice.application;
+  const value = slots.get(2);
+  const site = silent(bodySite(context, write.node));
+  const settling = settlingAt(site, signature);
+  const completion = completeInference(
+    context.checker,
+    signature.typeParameters,
+    inference,
+    settling,
+  );
+  return value === undefined || completion.kind !== 'complete'
+    ? undefined
+    : substitute(value.type, completion.substitution, context.checker.typeRules);
 }
 
 /** The failure of a probe that reports none. */

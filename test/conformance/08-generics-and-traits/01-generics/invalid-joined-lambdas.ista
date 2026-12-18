@@ -1,0 +1,20 @@
+# Lambdas a type parameter joins (§8.1) that disagree on their result have no type to join to, as
+# `1` and `"s"` have none: the type parameter can't be inferred, never settled holding an error
+# nothing reports.
+
+fn lam<T>(a: T, b: T) -> T: a
+
+fn oneParameterWritten():
+  const f = lam(fn(x: Int): 1, fn x: "s")
+#~^ 5100 `lam(fn(x: Int): 1, fn x: "s")`
+  _ = f
+
+fn bothWritten():
+  const f = lam(fn(x: Int): 1, fn(x: Int): "s")
+#~^ 5100 `lam(fn(x: Int): 1, fn(x: Int): "s")`
+  _ = f
+
+fn values():
+  const g = lam(1, "s")
+#~^ 5100 `lam(1, "s")`
+  _ = g

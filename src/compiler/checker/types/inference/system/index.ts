@@ -321,7 +321,9 @@ export class ConstraintSystem {
     }
     const held = this.#variables.handBack(base.#variables, open, asSolved);
     for (const variable of held) {
-      this.#store.handTo(base.#store, variable, held, asSolved);
+      if (!this.#store.handTo(base.#store, variable, held, asSolved)) {
+        base.#notes.conflict(variable);
+      }
     }
     base.#notes.adopt(this.#notes);
   }

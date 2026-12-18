@@ -159,10 +159,14 @@ export class ScopePlaceholders {
     return waitsOn(waited, given, root.reading);
   }
 
-  /** Whether judging `member` gives what `waited` waits on. */
+  /**
+   * Whether judging `member` gives what `waited` waits on: what it bounds (`#givenBy`), or its
+   * placeholder, which judging settles, as a variable a choice made now reads is related to it.
+   */
   #gives(member: PostponedMember, waited: Type): boolean {
     const root = this.#scope.root();
-    return root !== undefined && waitsOn(waited, [this.#givenBy(member)], root.reading);
+    const given = [member.type, this.#givenBy(member)];
+    return root !== undefined && waitsOn(waited, given, root.reading);
   }
 
   /**

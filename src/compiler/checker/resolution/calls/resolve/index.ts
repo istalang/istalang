@@ -36,6 +36,7 @@ import { isCalling } from '../../../surface/calls/call-sites.ts';
 import { callCandidate } from '../../../surface/calls/resolved-call.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
+import { reachesError } from '../../../types/inference/system-reading.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -48,7 +49,7 @@ import {
   completeCall,
 } from '../../applying/applied-call.ts';
 import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
-import { judgedCall } from '../../applying/call-kinds.ts';
+import { judgedCall, noteChosenKind } from '../../applying/call-kinds.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
@@ -140,7 +141,7 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
         (type) => scope !== undefined && numericLeaves(type, scope.reading).known,
       );
     if (openArguments.length > 0 && !knownTie) {
-      reportUnmade(context, request);
+      reportUnmade(context, request, choice);
     } else {
       choice.report();
       context.scopes.abandon(request.arguments.map(({ type }) => type));
@@ -149,6 +150,7 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
     return errorType;
   }
   const { application: chosen } = choice;
+  noteChosenKind(context.checker, context.functions.current, chosen.signature.declaration);
   const settling = settlingAt(bodySite(context, site), chosen.signature);
   const viewed = viewedBy(context, { request, applying }, chosen);
   return context.scopes.join({
@@ -225,20 +227,53 @@ function applicationOf(
  * again among its candidates with their types solved, which reports why none takes them as their
  * own types read. One a candidate takes then is reported all the same: what the scope settled read
  * it as no call, its value the error type, so it can't be made as it settled (5380).
+ *
+ * A failure no error its arguments met explains (`abandonUnmade`) is the call's own to report
+ * (`unexplained`, the choice made as it failed). Its arguments settled to the error type by this
+ * abandoning leave the choice made now saying nothing, so the one made as the call failed reports,
+ * its arguments read as they stood open then. One an error explains says nothing more, chosen once
+ * they settle or not, as a function value's refusal (constructs/expressions/calls/value-calls.ts).
  */
-function reportUnmade(context: BodyContext, request: CallRequest): void {
-  context.scopes.abandon(request.arguments.map(({ type }) => type));
+function reportUnmade(
+  context: BodyContext,
+  request: CallRequest,
+  failed: Exclude<CallChoice, { kind: 'chosen' }>,
+): void {
+  const explained = abandonUnmade(
+    context,
+    request.arguments.map(({ type }) => type),
+  );
+  const unexplained = explained ? undefined : failed;
   context.scopes.whenSolved((solved) => {
     const settled = { ...request, arguments: withSolvedTypes(request.arguments, solved) };
     const applying = applicationOf(context, settled, undefined);
     const choice = chooseCall(context, applying);
     if (choice.kind === 'chosen') {
-      context.report(checkerDiagnostics.undecidedCall(request.site.span, request.name));
-    } else {
-      choice.report();
-      expectWrittenArguments(context, applying);
+      if (unexplained !== undefined) {
+        context.report(checkerDiagnostics.undecidedCall(request.site.span, request.name));
+      }
+      return;
     }
+    const abandonedHere =
+      unexplained !== undefined && settled.arguments.some(({ type }) => type?.kind === 'error');
+    (abandonedHere ? unexplained : choice).report();
+    expectWrittenArguments(context, applying);
   });
+}
+
+/**
+ * Gives the error type where `types`, the arguments of a call that can't be made, go while still
+ * open (`scopes.abandon`): whether an error they met explains its failure. That is read first: an
+ * error met is another failure's, reported by its owner, while the call's own abandoning, read as
+ * one, would leave the failure it must report unreported (system-reading.ts `reachesError`).
+ */
+export function abandonUnmade(context: BodyContext, types: readonly (Type | undefined)[]): boolean {
+  const reading = context.scopes.root?.reading;
+  const explained =
+    reading !== undefined &&
+    types.some((type) => type !== undefined && reachesError(type, reading));
+  context.scopes.abandon(types);
+  return explained;
 }
 
 /** Completes the call `request` makes, once its system is settled, recording it; its type. */

@@ -36,7 +36,7 @@ import type { BodyLocals } from './body-locals.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope/index.ts';
 import type { Here } from './here.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
-import type { Lender } from './settle-now.ts';
+import type { Lender, SettlingNow } from './settle-now.ts';
 import type { VariableReporting } from './undecided.ts';
 
 /** How a body's scopes reach the rest of its checker. */
@@ -277,7 +277,7 @@ export class BodyScopes implements Scopes {
       type !== undefined && locals?.holds(type) === true;
     const local = (variable: OpenKey) => locals?.settlingOf(variable) !== undefined;
     const byUses = types.map((type) =>
-      holdsLocals(type) ? this.#settledNow(type, site, local) : type,
+      holdsLocals(type) ? this.#settledNow(type, site, { among: local }) : type,
     );
     const open = byUses.filter((type): type is Type => this.holds(type));
     const defaulted = this.#current?.fixDefaults(open) === true;
@@ -292,9 +292,13 @@ export class BodyScopes implements Scopes {
 
   /**
    * `type`, read by a choice made now at `site`, settled in the system owning what it holds, those
-   * of its variables `among` says if given (settle-now.ts).
+   * of its variables `among` says if given, or only its heads (settle-now.ts).
    */
-  #settledNow(type: Type, site: NodeOf<string>, among?: (variable: OpenKey) => boolean): Type {
+  #settledNow(
+    type: Type,
+    site: NodeOf<string>,
+    { among, headsOnly }: Pick<SettlingNow, 'among' | 'headsOnly'> = {},
+  ): Type {
     if (this.#probes > 0) {
       // A choice made now settles by solving a trial copy, a probe: what checking that asks of a
       // choice made in turn (a witness instantiated) reads the type as it stands, so nothing commits.
@@ -303,7 +307,7 @@ export class BodyScopes implements Scopes {
     const probing = (solve: () => void) => this.#probing(solve);
     const live = this.#live();
     if (live !== undefined) {
-      return live.settledNow(type, site, { among, probing });
+      return live.settledNow(type, site, { among, headsOnly, probing });
     }
     const locals = this.#seams.locals.held;
     return locals?.holds(type) === true ? locals.settleNow(type, site, probing) : type;
@@ -317,6 +321,14 @@ export class BodyScopes implements Scopes {
     } finally {
       this.#probes -= 1;
     }
+  }
+
+  headed(type: Type, site: NodeOf<string>): Type {
+    const head =
+      type.kind === 'variable' && this.holds(type)
+        ? this.#settledNow(type, site, { headsOnly: true })
+        : type;
+    return this.choosing(head, site);
   }
 
   choosing(type: Type, site: NodeOf<string>, answers?: (open: Type) => boolean): Type {

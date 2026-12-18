@@ -1,0 +1,15 @@
+# An operator calling a function stands as that call does (§10.2): its result's type parameters
+# take what the call around it expects, as a call written out would, while its operands settle on
+# their own.
+
+struct Tally { n: Int }
+
+fn op_add<R>(left: Tally, right: Tally) -> Array<R>: []
+
+fn op_negate<R>(x: Tally) -> Array<R>: []
+
+fn same<T>(x: T) -> T: x
+
+fn sumThroughACall(t: Tally) -> Array<Int>: same(t + t)
+
+fn negatedThroughACall(t: Tally) -> Array<String>: same(-t)

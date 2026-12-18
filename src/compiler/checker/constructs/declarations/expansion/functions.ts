@@ -39,11 +39,10 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { TraitCallOrigin } from '../../../resolution/conformance/union-traits.ts';
-import {
-  type FunctionCall,
-  type RequirementCall,
-  type ResolvedCall,
-  witnessCallAt,
+import type {
+  FunctionCall,
+  RequirementCall,
+  ResolvedCall,
 } from '../../../surface/calls/resolved-call.ts';
 import {
   type Closing,
@@ -52,8 +51,8 @@ import {
   dispatchedWitnesses,
   instanceOf,
 } from '../../../surface/calls/witness-closing/index.ts';
-import { guaranteedBy } from '../../../types/conditions/reading/guarantees.ts';
 import { awaitsInstantiation } from '../../../types/parts/knowing.ts';
+import { metRequirements } from '../../../types/traits/met-requirements.ts';
 import { requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import type { ParameterKey, Type } from '../../../types/type/index.ts';
 import { type ArgumentEdge, argumentEdges, endlessEdgesFrom } from './edges.ts';
@@ -230,15 +229,8 @@ function usedBy(
  * requirement, so a cycle through a witness runs through the requirement it meets.
  */
 function metEdges(checker: CheckerContext, call: ResolvedCall): readonly Edge[] {
-  return [...call.witnesses].flatMap(([parameter, met]) =>
-    guaranteedBy(checker.conditionOf(parameter)).traits.flatMap(({ trait }, index) =>
-      requiredFunctionsOf(checker, trait).flatMap((required, member) => {
-        const witness = witnessCallAt(met[index], member);
-        return witness === undefined
-          ? []
-          : usedBy(required, witness.function, witness.typeArguments);
-      }),
-    ),
+  return metRequirements(checker, call.witnesses).flatMap(({ required, witness }) =>
+    usedBy(required, witness.function, witness.typeArguments),
   );
 }
 

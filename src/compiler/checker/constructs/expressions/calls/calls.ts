@@ -106,6 +106,8 @@ function checkCallMade(
   });
   const call: WrittenCall = { node, expected, typeArguments, written };
   const type = calledBy(context, call, read);
+  // Whatever refused the call: a callee that isn't a function or has no such member reports
+  // before resolving, abandoning nothing; a resolved call's own abandoning, repeated, is a no-op.
   if (type.kind === 'error') {
     context.scopes.abandon(call.written.map((argument) => argument.type));
   }
