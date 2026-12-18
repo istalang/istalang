@@ -1,0 +1,17 @@
+phases:
+  - id: p1
+    title: One examples package
+  - id: p2
+    title: hosted-app in TypeScript
+    needs: [p1]
+  - id: p3a
+    title: Backend running the workflow
+    needs: [p2]
+    worktree: own
+  - id: p3b
+    title: Browser page
+    needs: [p2]
+    worktree: own
+  - id: p4
+    title: Bridge apart from platform mocks
+    needs: [p3a, p3b]
