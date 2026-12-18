@@ -168,3 +168,9 @@ VERDICT: changes required.
   Fix direction: suppress only the reads the stand-in makes itself, not those of entries it
   starts. For example, note the entry on top when making the stand-in begins and skip logging only
   when the reader is that entry. Add the case above to entries.test.ts beside the new one.
+
+## Recheck · 9fdb26ca7
+
+VERDICT: approve. A stand-in's suppressed input reads are now scoped to the entry on top when it
+started (a stack, so nested stand-ins each keep their own frame). An entry the stand-in computes logs
+its own reads. The reproduction from the last recheck is now in entries.test.ts and passes.
