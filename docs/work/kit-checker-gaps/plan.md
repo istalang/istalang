@@ -190,7 +190,7 @@ else: e()` and `[o(), e()]` agree (B236); `Result<Int, Never>` and `Result<Never
 
 ## P2d · Type match and conditions
 
-Acceptance: design/p2d-type-match.md T7 (landed first), T1–T6: `b100`, `b101`, `b139`–`b139c` check, `b139d` (a template over an unreduced match's bound) is 5060 as over any `T: Int | String`;
+Acceptance: design/p2d-type-match.md T7 (landed first), T1–T6: `b100` and `b139`–`b139c` check, `b101` is 5112 (D33), `b139d` (a template over an unreduced match's bound) is 5060 as over any `T: Int | String`;
 `U & { y: String }` under `U: { x: Int }` and `Int & String` are reported where written (D15);
 B176's misfit spells `Int & (Int,)`; `[P in K]` over a member parameter is 5135; B257 warns 5401;
 B700 reports 5416; `inf` is 5892 (D21); `update-copy` is 5840 under `x: Int`.
