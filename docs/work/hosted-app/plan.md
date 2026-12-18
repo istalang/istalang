@@ -23,7 +23,7 @@ which P2 fixes.
   `test/forms-library/`, their test edits) is committed on the task branch as found, then cleaned from
   main's working tree. `requirement.md` leaves the example: its browser-projection idea becomes a
   todo.md proposal.
-- **Ownership:** P2 owns `host/wire.ts` and `world.ts`. P3a owns `host/server/http` (both ends of HTTP)
+- **Ownership:** P2 owns `host/wire.ts` and `world.ts`. P3a owns `host/http/` (both ends of HTTP)
   and the core's duties; P3b owns `host/web/`, `appkit/renderer/`'s React views, `vite.config.ts`,
   `index.html`. Contract amendments go to the lead.
 - **Interface split:** P3b tests against the in-process Transport and skips e2e; the lead runs e2e
@@ -36,7 +36,7 @@ which P2 fixes.
 `examples/` becomes the root's one workspace package (design §1): shared package.json, tsconfig, Vite
 factory, README; FormBuilder moved under it with its scripts namespaced; root wiring (workspaces,
 vitest, biome, knip, cohesion, typecheck, dependency rules) pointed at `examples/`; the cross-example
-import rule; tests and scripts that hard-code FormBuilder's folder or scripts updated; AGENTS.md and
+import rule; `test/examples.slow.test.ts` skipping `node_modules` among example folders; tests and scripts that hard-code FormBuilder's folder or scripts updated; AGENTS.md and
 architecture.md say it. hosted-app is not touched.
 
 QA skipped: FormBuilder's own tests pin it (`src/sample.slow.test.ts`, `src/styling.test.ts`,
@@ -65,13 +65,14 @@ Acceptance:
 - No `.mjs` or `.sh` in `hosted-app`; nothing imports a `dist/` path.
 - The scenario's transcript unchanged line for line; `npm run hosted-app:scenario` prints it.
 - `me` over the core lists exactly the pages a person's roles admit and the placed views reaching
-  them (tests per role and per `Audience` kind).
+  them, To do apart from Following, and the chat views (tests per role and per `Audience` kind,
+  `TurnsIn` taking turns across placements).
 - No TS decides who is admitted or reached (only `appkit`'s ista functions).
 - `npm run verify` green.
 
 ## P3a · Backend running the workflow
 
-`host/server/http` both ends (design §2, HTTP mapping); the core's duties on the clock: reminders as
+`host/http/` both ends (design §2, HTTP mapping); the core's duties on the clock: reminders as
 notices in `me`, schedule occurrences started; `appkit`'s ista `When`/`Remind` time functions;
 `npm run hosted-app:serve`.
 

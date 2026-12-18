@@ -57,7 +57,8 @@ examples/hosted-app/
   host/
     wire.ts             the wire contract (§3): types only
     world.ts            deploying a build over a store, clock and id source passed in; extern keys
-    server/             core (copies, door, externs, people, duties) and http (both ends of HTTP)
+    server/             the core: copies, door, externs, people, duties
+    http/               both ends of HTTP, client and server in files apart (the page imports the client)
     client/             a tab: resume a copy, feed it, pending edits, over a Transport
     web/                the page: person picker, pages, Inbox, notices, a view in a tab
   scenario/             the scripted run, a counting Transport, run script, slow tests
@@ -74,7 +75,8 @@ Host duties whose rules are the app library's are ista functions in `appkit`, wh
 
 - whether a `Who` admits a person with given roles (today `door.mjs`'s `admits`);
 - whether a placed view's `Place`/`Audience` reaches a person (`Member`, `AnyOf`; `TurnsIn` is assigned
-  when placed, the role's members in directory order taking turns, and then reaches as `Member`);
+  when placed, the role's members in directory order taking turns, and then reaches as `Member`): the core keeps each role's turn counter and passes it in, so the ista
+  function picks the member;
 - the next occurrence of a schedule's `When` after a time, in the installation's zone;
 - the next reminder time of a `Remind` for a view placed at a time.
 
@@ -101,7 +103,7 @@ interface Transport {
 }
 ```
 
-Implementations: the core (in-process); `server/http`'s client (fetch, SSE parsed from the response
+Implementations: the core (in-process); `host/http`'s client (fetch, SSE parsed from the response
 stream, so one implementation serves a page and a Node test); the scenario's counting wrapper over
 either (posts, bytes up/down: instrumentation lives there only).
 
@@ -118,10 +120,12 @@ edge only.
 - **Outcome** of a press: `Refused{why}` | `Responded{value, taken}` | `Called{run, state}`. Typed;
   the scenario formats its log line from it.
 - **Push:** `Props{props}` | `Close`, per view.
-- **Me:** `{ person, pages: {name, title, view}[], inbox: {view, title, due?}[], notices: Notice[] }`,
-  where `Notice` is `{ view, title, at, kind: 'reminder' }`.
+- **Me:** `{ person, pages: {name, title, view}[], inbox: {view, title, following, due?}[], chat:
+  {view, title}[], notices: Notice[] }`. `following` separates To do from Following
+  (`Place.Inbox.following`); `chat` lists the views placed `Here` by calls the person started;
+  `Notice` is `{ view, title, at, kind: 'reminder' }`.
 
-### HTTP mapping (`host/server/http`)
+### HTTP mapping (`host/http`)
 
 The person rides in the path, so the push stream needs no headers.
 
@@ -139,7 +143,8 @@ The person rides in the path, so the push stream needs no headers.
   extern but its copy's reports.
 - The page loads the build at bundle time (Vite imports `build/whole.js` and the extern keys from its
   interface); the browser never fetches the program.
-- `host/web/`: person picker from the directory, nav of `me.pages`, Inbox and notices, the selected view
+- `host/web/`: person picker from the directory, nav of `me.pages`, Inbox (To do, Following), chat
+  views, notices, the selected view
   resumed in a tab and drawn by `appkit/renderer`. Synced states settle after their debounce; pushes
   redraw; a closed view says so.
 - `appkit/renderer/`: the kit's node union is one TS type; its views are a typed table over it
