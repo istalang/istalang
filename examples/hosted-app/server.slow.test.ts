@@ -11,7 +11,7 @@ import { longTestTimeout } from '../../test/timeouts.ts';
 import { prepare } from './bridge/program/node.test-kit.ts';
 import { buildFolder } from './bridge/program/node.ts';
 import { pageView } from './platform/app/slots.ts';
-import { httpMe } from './platform/http.ts';
+import { httpMe } from './platform/http/client.ts';
 import { sara } from './scenario/leave.test-kit.ts';
 import { startBackend } from './server.ts';
 

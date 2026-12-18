@@ -10,7 +10,7 @@ import { createRoot } from 'react-dom/client';
 import { httpTransport } from './bridge/http/client.ts';
 import { pageBuild } from './bridge/program/page.ts';
 import { idCounter, type World } from './bridge/program/world.ts';
-import { httpMe } from './platform/http.ts';
+import { httpMe } from './platform/http/client.ts';
 import { leaveInstallation } from './platform/installation.ts';
 import { App } from './platform/web/app.tsx';
 import './platform/web/app.css';

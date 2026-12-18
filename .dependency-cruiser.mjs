@@ -214,6 +214,15 @@ export default {
       },
     },
     {
+      // An example's page (the module its index.html loads) runs in a browser, so nothing it reaches,
+      // however far, is one of Node's built-ins: Vite would externalize it, and the page would fail
+      // as it loads.
+      name: 'example-page-reaches-node',
+      severity: 'error',
+      from: { path: '^examples/[^/]+/(src/)?main\\.tsx$' },
+      to: { path: `^(node:)?(${nodeBuiltins.join('|')})(/|$)`, reachable: true },
+    },
+    {
       // hosted-app's bridge is what an integration keeps; its platform/ is a mock a real platform
       // replaces, so the bridge reaches it only through the seam the platform implements.
       name: 'hosted-app-bridge-imports-platform',

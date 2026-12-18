@@ -16,7 +16,7 @@ import { httpHandler } from './bridge/http/server.ts';
 import { buildFolder, loadBuild } from './bridge/program/node.ts';
 import { idCounter } from './bridge/program/world.ts';
 import { createServer } from './bridge/server/index.ts';
-import { meHandler } from './platform/http.ts';
+import { meHandler } from './platform/http/server.ts';
 import { createPlatform } from './platform/index.ts';
 import { leaveInstallation } from './platform/installation.ts';
 
