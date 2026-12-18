@@ -118,30 +118,24 @@ fn occursAfter(when: When, zone: Zone, after: Time) -> Time:
       const first = today.addDays((_weekdays.indexOf(day) + 8 - today.weekday()) % 7)
       _firstAfter(after, zone, at, [first, first.addDays(7)])
     case Monthly(day, at):
-      # A day of the month comes back within three months, Jan 31 skipping to Mar 31 at most.
-      const months = [for ahead in 0..4: ahead]
-      _firstAfter(
-        after
-        zone
-        at
-        months.flatMap(fn ahead: _dayOf(today.year, today.month + ahead, day))
+      # A day of the month comes back within three months, Jan 31 skipping to Mar 31 at most;
+      # months are counted from this year's January, from 0.
+      const months = [for ahead in 0..4: today.month - 1 + ahead]
+      const dates = months.flatMap(
+        fn month: _dayOf(today.year + div(month, 12), month % 12 + 1, day)
       )
+      _firstAfter(after, zone, at, dates)
     case Yearly(month, day, at):
       # Feb 29 comes back within eight years, as across 2100.
       const years = [for ahead in 0..9: today.year + ahead]
       const number = _months.indexOf(month) + 1
       _firstAfter(after, zone, at, years.flatMap(fn year: _dayOf(year, number, day)))
 
-# The date `day` of month `month` (13 for next year's January, up to 15) of `year`, if it has one.
+# The date `day` of `month` (1 to 12) of `year`, if it has one.
 fn _dayOf(year: Int, month: Int, day: Int) -> Array<DateTime>:
-  const inYear = if month > 12: year + 1 else: year
-  const number = if month > 12: month - 12 else: month
-  const date = DateTime{
-    year: inYear
-    month: number
-    day: 1
-  }.addDays(day - 1)
-  if date.month == number and day >= 1: [date] else: []
+  const first = DateTime{year: year, month: month, day: 1}
+  const date = first.addDays(day - 1)
+  if date.month == month and day >= 1: [date] else: []
 
 # The first of `dates`, in order, whose time `at` in `zone` comes after `after`.
 fn _firstAfter(after: Time, zone: Zone, at: At, dates: Array<DateTime>) -> Time:

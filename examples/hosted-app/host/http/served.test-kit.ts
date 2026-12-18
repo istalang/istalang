@@ -18,14 +18,23 @@ export interface Served {
   readonly close: () => Promise<void>;
 }
 
-/** `server` served over HTTP, a path the API lacks answered 404 as the hosting would. */
-export async function served(server: Server): Promise<Served> {
+/**
+ * `server` served over HTTP, a path the API lacks answered 404 as the hosting would; each push
+ * stream's request taken up `holdPushes` milliseconds late, as a slow connection would.
+ */
+export async function served(server: Server, holdPushes = 0): Promise<Served> {
   const handle = httpHandler(server);
   const http = createServer((request, response) => {
-    handle(request, response, (error) => {
-      response.statusCode = error === undefined ? 404 : 500;
-      response.end();
-    });
+    const answer = () =>
+      handle(request, response, (error) => {
+        response.statusCode = error === undefined ? 404 : 500;
+        response.end();
+      });
+    if (request.url?.includes('/pushes') === true) {
+      setTimeout(answer, holdPushes);
+    } else {
+      answer();
+    }
   });
   const { promise: listening, resolve } = Promise.withResolvers<void>();
   http.listen(0, '127.0.0.1', resolve);

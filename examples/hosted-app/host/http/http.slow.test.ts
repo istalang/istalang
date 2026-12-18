@@ -7,11 +7,12 @@
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { scenarioWorld } from '../../scenario/scenario.ts';
+import { visitorOf } from '../../scenario/visitor.ts';
 import { leaveBuild } from '../server/build-folder.test-kit.ts';
 import { pageView } from '../server/core.ts';
 import { createServer } from '../server/index.ts';
 import { leaveInstallation } from '../server/installation.ts';
-import { sara } from '../server/leave.test-kit.ts';
+import { requestLeave, sara } from '../server/leave.test-kit.ts';
 import type { Build } from '../world.ts';
 import { type Served, served } from './served.test-kit.ts';
 
@@ -27,9 +28,9 @@ afterEach(async () => {
   http = undefined;
 });
 
-/** The leave app's server, served over HTTP. */
-async function serving(): Promise<Served> {
-  http = await served(createServer(scenarioWorld(build), leaveInstallation));
+/** The leave app's server, served over HTTP, push streams taken up `holdPushes` ms late. */
+async function serving(holdPushes?: number): Promise<Served> {
+  http = await served(createServer(scenarioWorld(build), leaveInstallation), holdPushes);
   return http;
 }
 
@@ -37,6 +38,8 @@ const leavePage = pageView('leave', sara);
 const viewPath = (person: string, view: string) =>
   `/people/${encodeURIComponent(person)}/views/${encodeURIComponent(view)}`;
 const openBody = { method: 'POST', body: JSON.stringify({ open: true }) };
+/** A press's line for a response its showing code took. */
+const taken = /^responded .* → taken$/u;
 
 describe('the HTTP API', () => {
   it('answers 404 for a person the directory lacks', async () => {
@@ -59,6 +62,22 @@ describe('the HTTP API', () => {
   it('answers 409 to a listen before the person opened the view', async () => {
     const { base } = await serving();
     expect((await fetch(`${base}${viewPath(sara, leavePage)}/pushes`)).status).toBe(409);
+  });
+
+  it("draws a press's push to the view it was pressed in, however late its stream is taken up", {
+    timeout: longTestTimeout,
+  }, async () => {
+    const world = scenarioWorld(build);
+    const server = createServer(world, leaveInstallation);
+    await requestLeave(world, server);
+    const [followed] = (await server.me(sara)).inbox;
+    http = await served(server, 200);
+    const tab = visitorOf(world, http.transport, leaveInstallation.people.memberOf(sara));
+    const visit = await tab.open(followed?.view ?? '');
+    expect(await tab.press(visit, 'Cancel the request')).toMatch(taken);
+    expect(tab.text(visit)).toContain('[Cancelled]');
+    expect(visit.pushed()).toBeGreaterThan(0);
+    tab.close();
   });
 
   it('sends an opened copy compressed as the request accepts, then lets its person listen', {

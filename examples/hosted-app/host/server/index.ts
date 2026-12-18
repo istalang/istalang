@@ -34,8 +34,8 @@ export interface Server extends Transport {
   readonly call: (person: PersonId, run: string, arg: Json) => Promise<CallState>;
   /** Runs every duty due by the world's clock: reminders, and schedules' runs. */
   readonly runDue: () => Promise<void>;
-  /** Runs each duty as it falls due on the world's clock, until `stopped` aborts. */
-  readonly keepDuties: (stopped: AbortSignal) => Promise<void>;
+  /** Runs each duty as it falls due on the world's clock, until `stopped` aborts, if it ever does. */
+  readonly keepDuties: (stopped?: AbortSignal) => Promise<void>;
   readonly store: Core['store'];
   readonly state: Pick<CoreState, 'placed' | 'copies' | 'rows'>;
 }
@@ -131,7 +131,7 @@ export function createServer(world: World, installation: Installation): Server {
         return done.state;
       }),
     runDue: runDueNow,
-    keepDuties: async (stopped) => {
+    keepDuties: async (stopped = new AbortController().signal) => {
       while (!stopped.aborted) {
         rearm = new AbortController();
         const wake = AbortSignal.any([stopped, rearm.signal]);

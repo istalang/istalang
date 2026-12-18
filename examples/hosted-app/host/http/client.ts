@@ -10,6 +10,9 @@
  *   pushes each named stream had been written; the post waits until its own streams have handled
  *   that many. Without it, what a press did to another view of the same person (a request they
  *   cancel, its followed view closing) could be drawn after the press returned.
+ * - **A post waits for this transport's streams to be subscribed** (their response's headers, which
+ *   the server writes once it listens), as an in-process `listen` subscribes at once: a post
+ *   reaching the server first would push to nobody, and its reply would name no stream to wait for.
  * - A request HTTP refused (an unknown person, a listen to a view not opened) throws `HttpError`,
  *   as the in-process server throws. A listen's refusal arrives after `listen` returned, so it is
  *   thrown where the stream is read: unhandled, as any other broken app is.
@@ -40,8 +43,11 @@ async function fetched(url: string, init?: RequestInit): Promise<Response> {
   return response;
 }
 
-/** A stream this transport opened: how many pushes it handled, and who waits for more. */
+/** A stream this transport opened: whether the server listens yet, the pushes it handled. */
 interface StreamProgress {
+  /** Settles once the server listens for the stream, or the stream ends. */
+  readonly subscribed: Promise<void>;
+  readonly subscribedNow: () => void;
   /** Settles once `count` pushes are handled, or the stream ends. */
   readonly handledThrough: (count: number) => Promise<void>;
   readonly handledOne: () => void;
@@ -50,6 +56,7 @@ interface StreamProgress {
 }
 
 function streamProgress(): StreamProgress {
+  const { promise: subscribed, resolve: subscribedNow } = Promise.withResolvers<void>();
   let handled = 0;
   let ended = false;
   const waiting = new Set<{ readonly count: number; readonly resolve: () => void }>();
@@ -62,6 +69,8 @@ function streamProgress(): StreamProgress {
     }
   };
   return {
+    subscribed,
+    subscribedNow: () => subscribedNow(),
     handledThrough: (count) => {
       if (ended || handled >= count) {
         return Promise.resolve();
@@ -76,6 +85,7 @@ function streamProgress(): StreamProgress {
     },
     ended: () => {
       ended = true;
+      subscribedNow();
       release(() => true);
     },
   };
@@ -90,6 +100,7 @@ async function readPushes(
 ): Promise<void> {
   try {
     const { body } = await fetched(url, { signal: stopped });
+    progress.subscribedNow();
     const events = body
       ?.pipeThrough(new TextDecoderStream())
       .pipeThrough(new EventSourceParserStream())
@@ -129,6 +140,7 @@ export function httpTransport(base: string): Transport {
     `${base}/people/${encodeURIComponent(person)}/views/${encodeURIComponent(view)}`;
   return {
     post: async (person, view, body) => {
+      await Promise.all([...streams.values()].map(({ subscribed }) => subscribed));
       const response = await fetched(viewUrl(person, view), {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

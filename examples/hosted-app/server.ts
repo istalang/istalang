@@ -27,7 +27,7 @@ export function startBackend(): Connect.NextHandleFunction {
     };
     const server = createServer(world, leaveInstallation);
     // Not awaited: it keeps duties for the process's life; a broken one goes unhandled.
-    server.keepDuties(new AbortController().signal);
+    server.keepDuties();
     return httpHandler(server);
   });
   return (request, response, next) => {

@@ -30,13 +30,6 @@ export async function me(core: Core, person: PersonId): Promise<Me> {
       : [],
   );
   const inbox = await kept(open, (each) => reachesMember(core, each.placed, member));
-  const reminders = state.reminders.flatMap(({ view, at }) => {
-    const waiting = open.find((each) => each.view === view);
-    return waiting === undefined ? [] : [{ at, waiting }];
-  });
-  const reminded = await kept(reminders, ({ waiting }) =>
-    reachesMember(core, waiting.placed, member),
-  );
   const chat = await kept(
     placed.filter(([, each]) => each.place._type === 'Here'),
     ([, each]) => reachesMember(core, each, member),
@@ -53,19 +46,11 @@ export async function me(core: Core, person: PersonId): Promise<Me> {
       }),
     ),
     chat: chat.map(([view, { title }]) => ({ view, title })),
-    notices: reminded.map(
-      ({
-        at,
-        waiting: {
-          view,
-          placed: { title },
-        },
-      }) => ({
-        view,
-        title,
-        at: isoAt(at),
-        kind: 'reminder',
-      }),
-    ),
+    notices: inbox
+      .flatMap(({ view, placed: { title, reminders } }) =>
+        reminders.map((at) => ({ view, title, at })),
+      )
+      .toSorted((a, b) => Number(a.at > b.at) - Number(a.at < b.at))
+      .map(({ view, title, at }) => ({ view, title, at: isoAt(at), kind: 'reminder' })),
   };
 }

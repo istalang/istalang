@@ -39,14 +39,8 @@ export interface Placed {
   props?: Json;
   /** An Inbox view's audience, settled when placed. */
   settled?: Json;
-  /** How many reminders of it were raised. */
-  reminded: number;
-}
-
-/** A reminder raised for a placed view, at the time it fell due. */
-interface Raised {
-  readonly view: ViewKey;
-  readonly at: bigint;
+  /** The times of the reminders raised for it, in milliseconds since the epoch, in order. */
+  readonly reminders: bigint[];
 }
 
 export interface Copy {
@@ -85,7 +79,6 @@ export interface CoreState {
   /** How many views each audience was given before, by its JSON text. */
   readonly turns: Map<string, number>;
   readonly rows: Row[];
-  readonly reminders: Raised[];
   /** The time of each schedule's last run, by name: the next occurs after it. */
   readonly ranAt: Map<string, bigint>;
 }
@@ -114,7 +107,6 @@ export const emptyState = (): CoreState => ({
   starters: new Map(),
   turns: new Map(),
   rows: [],
-  reminders: [],
   ranAt: new Map(),
 });
 

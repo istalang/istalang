@@ -39,7 +39,12 @@ const carriedOut = (
     if (placed === undefined) {
       return { _type: 'Refused', why: 'No code awaits this view' };
     }
-    const respond = { _type: 'Respond', by: member.person, at: isoAt(core.world.clock.now()), value };
+    const respond = {
+      _type: 'Respond',
+      by: member.person,
+      at: isoAt(core.world.clock.now()),
+      value,
+    };
     const done = await activate(core, placed.ctx, {
       start: core.world.build.doors.deliver,
       args: [view, respond],

@@ -60,7 +60,7 @@ function viewExterns(world: World, state: CoreState, ext: (part: string) => stri
       caller: Caller,
     ) => {
       const at = world.clock.now();
-      state.placed.set(key, { ctx: caller.instance, at, place, once, title, reminded: 0 });
+      state.placed.set(key, { ctx: caller.instance, at, place, once, title, reminders: [] });
       state.placedNow.push(key);
       return { key };
     },

@@ -2,8 +2,7 @@
  * The server's duties on the clock: reminding the audience of an Inbox view while it waits, and
  * starting a schedule's run at each of its occurrences.
  *
- * - What is kept is what happened: how many reminders each view raised, when each schedule last
- *   ran. When the next of each falls due is derived from that by the app's rules (rules.ts) every
+ * - What is kept is what happened: the reminders each view raised, when each schedule last ran. When the next of each falls due is derived from that by the app's rules (rules.ts) every
  *   time it is asked, never stored, so nothing has to be kept in step with a view placed or closed.
  * - Each duty runs at its own time, however late the clock reached it: a clock that jumped three
  *   days raises each reminder due in them, at its time. They run one at a time, earliest first, and
@@ -30,11 +29,10 @@ function reminders(core: Core): Promise<Duty>[] {
       return [];
     }
     return [
-      rules.remindAt(place.remind, placed.at, placed.reminded).then((at) => ({
+      rules.remindAt(place.remind, placed.at, placed.reminders.length).then((at) => ({
         at,
         run: () => {
-          state.reminders.push({ view, at });
-          placed.reminded += 1;
+          placed.reminders.push(at);
           return Promise.resolve();
         },
       })),
