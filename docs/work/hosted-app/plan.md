@@ -34,7 +34,7 @@ which P2 fixes.
 ## P1 · One examples package
 
 `examples/` becomes the root's one workspace package (design §1): shared package.json, tsconfig, one
-multi-page Vite config, the landing page, `serve.ts`, the example conventions (`index.html`, optional
+multi-page Vite config, the landing page, `start` as `vite preview` mounting the backends as dev does, the example conventions (`index.html`, optional
 `server.ts` mounted at `/<folder>/api/`, optional `<folder>:prepare`), README; FormBuilder moved under it
 and served at `/FormBuilder/`; root wiring (workspaces,
 vitest, biome, knip, cohesion, typecheck, dependency rules) pointed at `examples/`; the cross-example
