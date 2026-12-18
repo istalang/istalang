@@ -52,8 +52,12 @@ DEVIATED:
   task branch's split lands here).
 PLAN IMPACT: none
 DEFERRED: none
-DEBT FILED: debts.md — the 5421/5401 cascade after a D33 cycle; the `Counter` sweep case's two
-  5112s for one cycle; checker answers steered by `running`/`anyRunning` (pattern predates p2d).
+DEBT FILED: none open. Paid here, per the lead: the 5401 cascade after a D33 cycle (a comparison
+  or literal over a part in error refuses its case, as every other pattern kind does); one cycle,
+  one 5112 (`Counter`, `Looping`: reported at the field, `onCycle`); p2d's share of answers steered
+  by `running`/`anyRunning`: an entry told an entry around it runs is not kept (entries framework,
+  `volatile`), covering `resolving()` and `typingDefaultOf`; `typingDefaults()` stays the lead's.
+  b101's remaining 5421 (`a is A{x}`) is genuine: it warns alike with `f`'s type written.
 SPEC QUESTION (QA): §8.1 doesn't say whether `{ [P in K | "c"]: Int }`, a union naming a member
   parameter, is "over one"; it is accepted silently today.
 QA: (dizu, r51) first pass: fail — "§5.2 Field defaults, D33/T7 — ... A shared struct whose
@@ -67,6 +71,6 @@ REVIEW: (reto, r50) first pass: changes required (reviews/p2d.md, 7 quality find
   `caseBoundsOf` finds uses with `computedTypesIn`, the expansion graph with its private `usesIn`
   — two walkers for one question, either could serve both." The second nit is fixed after the
   approve (`matchUsesIn`, one walker for both).
-RISK: `resolving()` makes a use asked mid-resolution "unknown"; answers memoized then could differ
-  by order (reto: plausible, not reproduced; filed). FormBuilder's two tsc slow tests fail in
+RISK: an answer kept before a probe is still served inside it (the other direction of reto's risk);
+  volatile entries compute again where a type match resolves or a default types (cost unmeasured). FormBuilder's two tsc slow tests fail in
   worktrees for lack of `node_modules/typescript` (environment).
