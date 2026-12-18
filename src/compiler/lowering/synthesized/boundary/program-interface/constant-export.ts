@@ -276,7 +276,12 @@ class Walk {
 
   /** A function's start key (the banner); refused when it has none. */
   #function(form: FunctionForm, type: Type, at: ExportedPart): ExportedJson {
-    const target = startTargetAt(this.#own, form, type, at.path);
+    const target = startTargetAt(this.#lowering, {
+      constant: this.#own,
+      form,
+      type,
+      path: at.path,
+    });
     const startable = target === undefined ? undefined : startableOf(this.#lowering, target);
     if (target === undefined || startable === undefined) {
       return this.#refuse(

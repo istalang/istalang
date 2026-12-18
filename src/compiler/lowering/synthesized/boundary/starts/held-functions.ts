@@ -12,6 +12,9 @@
  *   took, as reading the constant there gives it.
  * - **A lambda needs a place a key can name**; a named function's key is its own wherever it
  *   stands, so one reached at no such place (a map keyed by a struct) still starts.
+ * - **A lambda keeps the key of the place it is written at**: one another constant names
+ *   (`const wired = Wire{also: top}`) is the start its own constant holds (`top`'s), so its key
+ *   never depends on who names it, and a build lists it once, walking the constant writing it.
  */
 
 import type { HoldingPath } from '../../../../../foundation/language/values/constant-data.ts';
@@ -22,7 +25,10 @@ import {
   lambdaRunBy,
 } from '../../../../checker/surface/declared/constant-form.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
-import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
+import {
+  type ConstantDeclaration,
+  isConstantDeclaration,
+} from '../../../../syntax/declarations/index.ts';
 import type { Lowering } from '../../../context.ts';
 import type { InstanceEntry, StartTarget } from '../../../tables/entries.ts';
 import { placesOf } from '../constant-places.ts';
@@ -39,7 +45,7 @@ export function heldStartsOf(
   ): StartTarget[] => {
     switch (form.kind) {
       case 'function': {
-        const target = startTargetAt(constant, form, type, path);
+        const target = namedStartOf(form) ?? ownLambdaAt(constant, form, type, path);
         return target === undefined ? [] : [target];
       }
       case 'member':
@@ -60,21 +66,50 @@ export function heldStartsOf(
 }
 
 /**
- * What a host starts `form` as, of `type` at `path` in `constant`'s value (the banner): none for a
- * lambda of no constant (an annotation's value), at no place a key names, or of no function type.
+ * What a host starts `form` as, met of `type` at `path` in `constant`'s value (the banner): a
+ * lambda another constant writes as the start that constant holds; none for a lambda no top-level
+ * constant writes (an annotation's), at no place a key names, or of no function type.
  */
 export function startTargetAt(
+  lowering: Lowering,
+  at: {
+    readonly constant: ConstantDeclaration | undefined;
+    readonly form: FunctionForm;
+    readonly type: Type | undefined;
+    readonly path: HoldingPath | undefined;
+  },
+): StartTarget | undefined {
+  const { constant, form, type, path } = at;
+  const writer = writingConstantOf(form);
+  if (writer === undefined || writer === constant) {
+    return namedStartOf(form) ?? ownLambdaAt(constant, form, type, path);
+  }
+  const lambda = lambdaRunBy(form)?.lambda;
+  return heldStartsOf(lowering, writer).find(
+    (target) => target.kind === 'heldLambda' && lambdaRunBy(target.form)?.lambda === lambda,
+  );
+}
+
+/** The top-level constant writing the lambda `form` runs; none for a named function's value. */
+function writingConstantOf(form: FunctionForm): ConstantDeclaration | undefined {
+  const owner = lambdaRunBy(form)?.owner;
+  return owner?.kind === 'constant' && isConstantDeclaration(owner.declaration)
+    ? owner.declaration
+    : undefined;
+}
+
+/**
+ * `form`, of `type` at `path` in `constant`'s value, as the lambda `constant` writes there; none
+ * for one another constant writes, at no place a key names, or of no function type.
+ */
+function ownLambdaAt(
   constant: ConstantDeclaration | undefined,
   form: FunctionForm,
   type: Type | undefined,
   path: HoldingPath | undefined,
 ): StartTarget | undefined {
-  const named = namedStartOf(form);
-  if (named !== undefined) {
-    return named;
-  }
-  const placed = constant !== undefined && path !== undefined && type?.kind === 'function';
-  return placed && lambdaRunBy(form) !== undefined
+  const written = constant !== undefined && writingConstantOf(form) === constant;
+  return written && path !== undefined && type?.kind === 'function'
     ? { kind: 'heldLambda', constant, path, form, type }
     : undefined;
 }
