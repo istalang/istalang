@@ -2,7 +2,7 @@
  * The example projects (examples/) check with no error, as `ista check` run in each finds them,
  * and every test module of theirs passes under `ista test`, run in its package as its author runs
  * it, one module a test so that no test compiles a whole project's suites (a project of several
- * packages, such as bpms-app, tests each package where it stands), each project holding one at
+ * packages, such as hosted-app, tests each package where it stands), each project holding one at
  * least: they show the language as it stands, so a change to it
  * that breaks one fails here rather than leaving the example to rot. FormBuilder's forms also run
  * through their live functions as their hosts start them (`ista run --host`): a suite's tests are

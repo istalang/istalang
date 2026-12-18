@@ -1,0 +1,19 @@
+# The request, filled in the chat and kept as the person's draft; once sent, its props say so and
+# the view is set up again without the form.
+import button, state from '/lib/appkit/ui'
+import Request from '../../models/Request'
+import panel from '../components/panel'
+import requestFields from '../components/requestFields'
+
+struct RequestFormProps { left: Int, sent: Request? = none }
+
+fn requestForm(p: RequestFormProps):
+  match p.sent:
+    case None:
+      const request = state(Request{}, sync: 1s)
+      panel("Request leave") {[
+        requestFields(request, p.left)
+        button("Send", respond: request)
+      ]}
+    case sent:
+      panel("Request leave", note: `Sent: ${sent.days} days from ${sent.from}`)

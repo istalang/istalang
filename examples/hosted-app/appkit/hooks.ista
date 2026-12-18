@@ -1,0 +1,269 @@
+# Hooks, Vue's way: a view's setup runs once, inside its mount, and each `state` is a source in the
+# mount's graph (computed.ista), made once and passed boxed. Only a `computed` reads it, so an event
+# re-evaluates only what depends on what it changed.
+#
+# - A state is keyed by its order in the setup. Every copy of a view (the browser's, the server's)
+#   runs the same build's setup on the same props, so the keys agree; an instance keeps its build
+#   for life (§14), so they hold while it lives.
+# - States are made during setup only: a computed that made one would make another each time it
+#   evaluates.
+# - Everything here is one non-generic `Hooks` per mount, so one transient serves every setup,
+#   whatever its view's types.
+
+import * as json, Decodable, Encodable from '/std/json'
+import * as runtime from '/std/runtime'
+import Duration from '/std/time'
+import Computed, Graph, Source from './computed'
+import Viewer from './people'
+
+# How a query runs on the server's copy: its argument decoded, its result encoded.
+type Runner = sendable live async fn(Viewer, json.Json) -> json.Json
+
+# A query the drawing asks for that no result answers yet.
+struct Need { run: String, arg: json.Json }
+
+# One state, as its mount drives it: set (at a field's path, or whole), read, and its sync.
+struct _Held:
+  set: inert fn(String, json.Json) -> Bool
+  value: inert fn() -> json.Json
+  sync: Duration?
+
+shared struct Hooks:
+  graph: Graph
+  # What each state starts at instead of its initial value: kept values on a remount, a draft.
+  given: Map<String, json.Json>
+  states: Map<String, _Held> = [:]
+  results: Source<Map<String, json.Json>>
+  runners: Map<String, Runner> = [:]
+  # Each query, asked what it needs now: what the drawing reads, never what it once read.
+  queries: Array<inert fn() -> (String, Need)?> = []
+  # States are made while this is set: during the setup, never while a computed draws.
+  setting: Bool = false
+
+fn hooks(given: Map<String, json.Json>) -> Hooks:
+  const graph = new Graph{}
+  new Hooks{graph, given, results: graph.source([:])}
+
+enum _Op { Run(hooks: Hooks, setup: fn() -> Unit), Current }
+
+fn _scope(op: _Op) -> Hooks?:
+  transient let current: Hooks? = none
+  match op:
+    case Run(hooks, setup):
+      const outer = current
+      current = hooks
+      setup()
+      current = outer
+      none
+    case Current: current
+
+fn _here() -> Hooks:
+  _scope(_Op.Current) ?? panic("States, computeds and queries are made in a view's setup.")
+
+# Runs `setup` with `hooks` as the setup's own: every hook it calls makes its part there.
+fn setUp(self: Hooks, setup: fn() -> Unit):
+  self->setting = true
+  _ = _scope(_Op.Run(self, setup))
+  self->setting = false
+
+# Runs `draw` in `hooks`: a node computed's components and computeds are made there, its states
+# refused.
+fn drawIn(self: Hooks, draw: fn() -> Unit):
+  _ = _scope(_Op.Run(self, draw))
+
+# ---- states
+
+struct State<T: Inert>:
+  key: String
+  sync: Duration?
+  _source: Source<T>
+
+# A state the browser alone keeps, unless `sync` says how long its edits settle before the
+# browser sends them to the view's server copy, which keeps them as the person's draft.
+fn state<T: Inert & Encodable & Decodable>(esc initial: T, sync: Duration? = none) -> State<T>:
+  const here = _here()
+  if not here->setting:
+    panic("A state is made in a view's setup, never in a computed.")
+  const key = `#${here->states.size()}`
+  const start = match here->given.get(key):
+    case None: initial
+    case kept:
+      match json.decode<T>(kept):
+        case Ok(value): value
+        case Err(...): initial
+  const source = here->graph.source(start)
+  fn set(path: String, value: json.Json) -> Bool:
+    match json.decode<T>(_at(json.encode(source.read()), path, value)):
+      case Ok(next): { source.set(next); true }
+      case Err(...): false
+
+  fn read() -> json.Json: json.encode(source.read())
+  here->states[key] = _Held{set, value: read, sync}
+  State{key, sync, _source: source}
+
+# `whole` with `value` at `path` (dotted field names), or `value` itself at the empty path.
+fn _at(whole: json.Json, path: String, value: json.Json) -> json.Json:
+  if path == "": return value
+  const dot = path.indexOf(".")
+  const (head, rest) = if dot < 0: (path, "")
+  else: (path[0..dot], path[dot + 1..path.length()])
+  match whole:
+    case Map<String, json.Json> as fields:
+      let next = clone(fields)
+      next[head] = _at(fields.get(head) ?? none, rest, value)
+      next
+    case _: whole
+
+# `s()` reads it, inside a computed. A setup runs once, so a read there would never be read again:
+# refused.
+fn op_call<T: Inert>(self: State<T>) -> T:
+  if _scope(_Op.Current) is Hooks as here and here->setting:
+    panic("A view's setup passes states on; it reads them only inside `computed { … }`.")
+  self._source.read()
+
+# One field of a struct state, as an input edits it.
+struct Bind<T: Inert>:
+  key: String
+  path: String
+  sync: Duration?
+  value: Computed<T>
+
+fn bind<T: Inert>(self: State<T>) -> Bind<T>:
+  Bind{
+    key: self.key
+    path: ""
+    sync: self.sync
+    value: computed { self() }
+  }
+
+# `field` is checked against the struct's keys.
+fn bind<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
+  self: State<S>
+  field: K
+) -> Bind<S[K]>:
+  const name: String = field
+  Bind{
+    key: self.key
+    path: name
+    sync: self.sync
+    value: computed { _field<S[K]>(json.encode(self()), name) }
+  }
+
+fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
+  const value = match whole:
+    case Map<String, json.Json> as fields:
+      fields.get(name) ?? none
+    case _: none
+  match json.decode<T>(value):
+    case Ok(got): got
+    case Err(e): panic(e.message)
+
+# ---- computeds
+
+# What reads states: evaluated when read and out of date, so only what an edit reaches.
+fn computed<T: Inert>(esc eval: inert fn() -> T) -> Computed<T>:
+  _here()->graph.computed(eval)
+
+# What the kit takes where a value may change: the value, a computed of it, or a state.
+type Reactive<T: Inert> = T | Computed<T> | State<T>
+
+# What it holds now: read where it changes, so a computed or a drawing reading it is evaluated again
+# when it does.
+fn valueOf<T: Inert>(value: Reactive<T>) -> T:
+  match clone(value):
+    case Computed<T> as changing: changing()
+    case State<T> as kept: kept()
+    case fixed: fixed
+
+# What a container takes as its children: none, one, or arrays of them, nested as written, so a
+# child that is there only sometimes is `none` and a component's own children spread as they are.
+# A child is kept as given, never read: a computed of a component is a component, drawn again when
+# what it reads changes, where reading it here, at setup, would draw it once.
+type Children<T: Inert> = None | T | Array<Children<T>>
+
+fn flatten<T: Inert>(children: Children<T>) -> Array<T>:
+  match children:
+    case None: []
+    case Array<Children<T>> as many:
+      let result: Array<T> = []
+      for item in many:
+        for one in flatten(item): result.push(one)
+      result
+    case one: [one]
+
+# ---- queries
+
+enum Fetched<R>:
+  Loading
+  Ready(value: R)
+  Failed(message: String)
+
+# React Query in a graph: `run(viewer, arg)`, run on the server's copy for its viewer, again
+# only when `arg` changes; cached per (run, arg) in the mount, so in each copy.
+fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
+  esc run: sendable live async fn(Viewer, X) -> R
+  esc arg: Reactive<X>
+) -> Computed<Fetched<R>>:
+  const here = _here()
+  const name = runtime.keyOf(run) ?? panic("A query names a top-level function.")
+  here->runners[name] = live async fn(viewer: Viewer, given: json.Json) -> json.Json: {
+    match json.decode<X>(given):
+      case Ok(x): json.encode(await run(viewer, x))
+      case Err(e): panic(e.message)
+  }
+  fn cachedOf() -> (String, json.Json):
+    const given = json.encode(valueOf(arg))
+    (`${name} ${json.stringify(given)}`, given)
+
+  fn need() -> (String, Need)?:
+    const (cached, given) = cachedOf()
+    if here->results.read().get(cached) == none:
+      (cached, Need{run: name, arg: given})
+    else: none
+
+  here->queries.push(need)
+  computed {
+    match clone(here->results.read()).get(cachedOf().0):
+      case None: Fetched.Loading
+      case value:
+        match json.decode<R>(value):
+          case Ok(got): Fetched.Ready(got)
+          case Err(e): Fetched.Failed(e.message)
+  }
+
+# ---- what a mount does with them
+
+# Sets a state, or a field of it; false when the value doesn't fit the state's type.
+fn edit(self: Hooks, key: String, path: String, value: json.Json) -> Bool:
+  match self->states.get(key):
+    case None: false
+    case held: held.set(path, value)
+
+# Every state's value, to keep across a remount.
+fn values(self: Hooks) -> Map<String, json.Json>:
+  let out: Map<String, json.Json> = [:]
+  for (key, held) in clone(self->states): out[key] = held.value()
+  out
+
+# The synced states' values: the person's draft, as the server's copy has it.
+fn synced(self: Hooks) -> Map<String, json.Json>:
+  let out: Map<String, json.Json> = [:]
+  for (key, held) in clone(self->states):
+    if held.sync != none: out[key] = held.value()
+  out
+
+fn needs(self: Hooks) -> Map<String, Need>:
+  let out: Map<String, Need> = [:]
+  for q in clone(self->queries):
+    match q():
+      case None: ()
+      case (cached, need): out[cached] = need
+  out
+
+fn answer(self: Hooks, cached: String, esc value: json.Json):
+  let all = clone(self->results.read())
+  all[cached] = value
+  self->results.set(all)
+
+fn runner(self: Hooks, run: String) -> Runner?:
+  self->runners.get(run)

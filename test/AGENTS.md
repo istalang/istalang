@@ -10,6 +10,7 @@ Inputs that tests across phases share, and every language-level test. Unit tests
 - `cyclic-programs/`: fragments closing a cycle through a disposable at run time, each across one language construct, which static lifetimes must reject (`lifetimes-soups.sweep.test.ts`). They are statements a soup's prelude and `_main` wrap, inputs to the soups property as `soup.ts`'s fragments are, so they stay TS beside it rather than conformance programs.
 - `diagnostic-catalogs.ts`: every phase's diagnostic catalog by path, for tests reading what users read (`spec-cited-codes.test.ts`, `spec-spellings.test.ts`).
 - `form-builder.ts`: FormBuilder's sample forms and their paths, read from its `src/forms/` folders, for the tests and benchmarks that run them.
+- `forms-library/`: a host's forms library over FormBuilder, a package the lifetimes messages' test reads its errors off (`separation-messages.test.ts`).
 - `subset.ts`: the M2.4 subset program and its outcome, which the checker's and `ista run`'s tests share.
 - Never copy spec text into the conformance tree.
 - `golden/`: what every program, suite and host scenario showed on the interpreter before the IR-first rewrite, which every pipeline is held to (`golden/golden.md`).

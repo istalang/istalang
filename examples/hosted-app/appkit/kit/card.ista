@@ -1,0 +1,13 @@
+import Children, flatten, Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+
+struct Card<E>:
+  title: Reactive<String>
+  children: Array<Node<E>>
+
+fn card<E = Never>(title: Reactive<String>, children: fn() -> Children<Node<E>>) -> Node<E>:
+  Card{title, children: flatten(children())}
+
+fn draw<E>(self: Card<E>, at: Drawing, path: String) -> Array<Pressable<E>>:
+  at.put(path, "Card", struct{title: valueOf(self.title)})
+  at.drawAll(path, self.children)

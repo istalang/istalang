@@ -1,0 +1,38 @@
+# Days of leave left, per person: the app's one table.
+
+import * as data, Row, Table from '/lib/appkit/data'
+import * as lookup from '/lib/appkit/lookup'
+import PersonId, Viewer from '/lib/appkit/people'
+import settings from './settings'
+
+struct Balance { person: PersonId, left: Int }
+
+extern balances: Table<Balance>
+
+# The days left a person's row says; a person with no row has the yearly days.
+fn _leftOf(row: Row<Balance>?) -> Int:
+  row?.data.left ?? settings.yearlyDays
+
+# In a case: sets the person's days left to what `to` makes of their days left now, adding their
+# row on the first write. The row is read once, as a job the case awaits (data.ista).
+ista async fn changeLeft(person: PersonId, to: inert fn(Int) -> Int):
+  const row = await data.first(balances.eq("person", person))
+  const left = to(_leftOf(row))
+  match row:
+    case None:
+      _ = await data.insert(balances, Balance{person, left})
+    case row:
+      _ = await data.update(balances.patch(row.id).set("left", left))
+
+# On the server, outside any case: a read that commits nothing.
+live async fn daysLeft(person: PersonId) -> Int:
+  _leftOf(await lookup.first(balances.eq("person", person)))
+
+# In a context: the person's days left, read as a job.
+ista async fn leftOf(person: PersonId) -> Int:
+  _leftOf(await data.first(balances.eq("person", person)))
+
+# A query from HR's page: the balances whose person holds `search`.
+live async fn findBalances(viewer: Viewer, search: String) -> Array<Balance>:
+  const rows = await lookup.find(balances.query(), limit: 500)
+  rows.map(fn row: row.data).filter(fn line: line.person.includes(search))

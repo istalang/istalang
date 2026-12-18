@@ -1,0 +1,39 @@
+import Bind, Reactive, State, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+import drawInput from './input'
+
+struct TextField:
+  label: Reactive<String>
+  value: Bind<String>
+  lines: Reactive<Int>
+  required: Reactive<Bool>
+
+fn textField(
+  label: Reactive<String>
+  value: Bind<String>
+  lines: Reactive<Int> = 1
+  required: Reactive<Bool> = false
+) -> Node<Never>:
+  TextField{label, value, lines, required}
+
+fn textField(
+  label: Reactive<String>
+  value: State<String>
+  lines: Reactive<Int> = 1
+  required: Reactive<Bool> = false
+) -> Node<Never>:
+  TextField{label, value: value.bind(), lines, required}
+
+fn draw<E>(self: TextField, at: Drawing, path: String) -> Array<Pressable<E>>:
+  const missing = valueOf(self.required) and self.value.value().trim() == ""
+  const errors = if missing: ["Required"] else: []
+  drawInput(
+    at
+    path
+    "TextField"
+    self.value
+    self.label
+    errors
+    struct{lines: valueOf(self.lines)}
+  )
+  []

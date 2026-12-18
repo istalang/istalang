@@ -81,7 +81,7 @@ const modelLine = (module: string, path: string) =>
 
 /**
  * How `ista check` ends on `module`, in a throwaway package in the OS tmpdir that mounts FormBuilder's
- * as `/lib/forms`, as bpms-app's `leave` does; nothing is written under `examples/`.
+ * as `/lib/forms`, as test/forms-library does; nothing is written under `examples/`.
  */
 function checkedMounting(module: string) {
   // The loader resolves links from the real path; macOS's tmpdir is a symlink into /private.

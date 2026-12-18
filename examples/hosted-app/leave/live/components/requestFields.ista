@@ -1,0 +1,11 @@
+# A request's inputs, editing a `Request` state its view owns, which its send reads.
+import column, dateField, numberField, stat, State, textField from '/lib/appkit/ui'
+import Request from '../../models/Request'
+
+fn requestFields(request: State<Request>, left: Int):
+  column {[
+    stat("Days left", `${left}`)
+    dateField("From", request.bind("from"))
+    numberField("Days", request.bind("days"), min: 1, max: left)
+    textField("Reason", request.bind("reason"), lines: 3)
+  ]}

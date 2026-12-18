@@ -1,0 +1,51 @@
+# The app's slots in the host: its section's pages, the actions the assistant and controls run, and a
+# schedule. The host reads this value from the build's interface (`ista build --interface …
+# --const app`). Views and Inbox items are not slots: code shows them (ista/process.ista,
+# ista/actions.ista). Settings and tables are typed externs bound at install (data/).
+
+import Action, App, Page, Schedule from '/lib/appkit/app'
+import * as actions from './ista/actions'
+import * as yearlyReset from './ista/schedules/yearlyReset'
+import PageHomeProps from './live/pages/pageHome'
+import PageTeamProps from './live/pages/pageTeam'
+import Role, roleInfo from './models/Role'
+
+const app = App:
+  title: "Leave"
+  summary: "Leave requests, the approver's decision, and days left"
+  roles: roleInfo
+
+  pages:
+    leave: Page<Role, PageHomeProps>:
+      title: "Leave"
+      who: Roles([Role.Employees])
+    team: Page<Role, PageTeamProps>:
+      title: "Team leave"
+      who: Roles([Role.Hr])
+
+  actions:
+    requestLeave: Action:
+      title: "Request leave"
+      description: "Shows the leave request form; a sent request goes to the approvers"
+      who: Roles([Role.Employees])
+      run: actions.requestLeave
+    daysLeft: Action:
+      title: "Days left"
+      description: "The person's days of leave left"
+      who: Roles([Role.Employees])
+      run: actions.daysLeft
+    setDaysLeft: Action:
+      title: "Set days left"
+      description: "Sets how many days of leave a person has left, once confirmed"
+      who: Roles([Role.Hr])
+      run: actions.setLeft
+
+  schedules:
+    yearlyReset: Schedule:
+      when: Yearly(month: Mar, day: 21)
+      run: yearlyReset.yearlyReset
+
+# A program built whole keeps every top-level function a host may start, so `runtime.keyOf` gives a
+# key for every form and call the app's trees name, with no list (§17.3); building whole needs a
+# `main`. The app has nothing to run there.
+live async fn main(): ()

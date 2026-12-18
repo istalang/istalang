@@ -1,0 +1,61 @@
+# The Inbox: views a running context puts in front of people, to act on (To do) or to follow
+# (Following). A request its starter follows and a task an approver answers are both Inbox views;
+# what each offers is its tree's controls (ui.ista). Placing is an effect of its segment (§17.2).
+
+import * as json, Decodable, Encodable from '/std/json'
+import Duration, Time from '/std/time'
+import * as views, Acted, Place, Shown from './views'
+import PersonId from './people'
+import Node from './ui'
+
+# Who a view is for: one person, or the members of one of the app's roles.
+enum Audience<R>:
+  Member(id: PersonId)
+  AnyOf(role: R) # any member claims it
+  TurnsIn(role: R) # the role's members in turn
+
+# Reminding the audience while a view waits: first after `after`, then every `every`; the host
+# words and sends the notice.
+struct Remind { after: Duration, every: Duration }
+
+# Puts `view` in `to`'s To do and awaits its first response; the host takes only that one (a
+# compare-and-set), reminds the audience as `remind` says while it waits, and withdraws it if the
+# caller lets go first (a lost `select`, §16).
+ista async fn ask<R: Encodable, P: Encodable & Decodable & Sendable, E: Inert & Encodable & Decodable>(
+  to: Audience<R>
+  title: String
+  esc view: sendable fn(P) -> Node<E>
+  props: P
+  due: Time? = none
+  remind: Remind? = none
+) -> Acted<E>:
+  const shown = views.create(title, view, props)
+  shown.place(_inbox(to, false, due, remind), true)
+  await views.show(shown)
+
+# Puts `view` in `to`'s To do, open to every response while the returned holder is held.
+ista fn post<R: Encodable, P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
+  to: Audience<R>
+  title: String
+  esc view: sendable fn(P) -> Node<E>
+  props: P
+  due: Time? = none
+  remind: Remind? = none
+) -> Shown<P, E>:
+  const shown = views.create(title, view, props)
+  shown.place(_inbox(to, false, due, remind), false)
+  shown
+
+# Puts `view` among what `to` follows, open to every response while the returned holder is held.
+ista fn follow<R: Encodable, P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
+  to: Audience<R>
+  title: String
+  esc view: sendable fn(P) -> Node<E>
+  props: P
+) -> Shown<P, E>:
+  const shown = views.create(title, view, props)
+  shown.place(_inbox(to, true, none, none), false)
+  shown
+
+fn _inbox<R: Encodable>(to: Audience<R>, following: Bool, due: Time?, remind: Remind?) -> Place:
+  Place.Inbox(json.encode(to), following, due, json.encode(remind))

@@ -1,0 +1,8 @@
+import Lock, Locked, Pinned from '/std/package'
+
+const lock = Lock:
+  packages:
+    "/lib/forms": Locked:
+      name: "github.com/istalang/istalang/examples/form-builder"
+      version: "0.1.0"
+      source: Pinned.Path(dir: "../../examples/FormBuilder")

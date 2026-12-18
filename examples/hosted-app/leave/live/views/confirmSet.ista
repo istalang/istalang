@@ -1,0 +1,23 @@
+# A confirmation in the chat, which shows its outcome once answered (its props, set again).
+import PersonId from '/lib/appkit/people'
+import badge, button, row, stat, Tone from '/lib/appkit/ui'
+import panel from '../components/panel'
+
+enum Confirm { Yes, No }
+
+struct ConfirmSetProps:
+  person: PersonId
+  left: Int
+  outcome: String? = none
+
+fn confirmSet(p: ConfirmSetProps):
+  panel("Set days left") {[
+    stat(p.person, `${p.left} days left`)
+    match p.outcome:
+      case None:
+        row {[
+          button("Set", respond: Confirm.Yes, tone: Tone.Warning)
+          button("Keep", respond: Confirm.No)
+        ]}
+      case outcome: badge(outcome)
+  ]}

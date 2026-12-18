@@ -1,0 +1,21 @@
+import Bind, Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+import drawInput from './input'
+
+struct DateField:
+  label: Reactive<String>
+  value: Bind<String>
+  required: Reactive<Bool>
+
+fn dateField(
+  label: Reactive<String>
+  value: Bind<String>
+  required: Reactive<Bool> = true
+) -> Node<Never>:
+  DateField{label, value, required}
+
+fn draw<E>(self: DateField, at: Drawing, path: String) -> Array<Pressable<E>>:
+  const missing = valueOf(self.required) and self.value.value() == ""
+  const errors = if missing: ["Required"] else: []
+  drawInput(at, path, "DateField", self.value, self.label, errors, struct{})
+  []

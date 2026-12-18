@@ -1,9 +1,9 @@
 /**
  * Ownership messages lead to a fix (§7, §16): a possible cycle through a disposable (5725) suggests
  * typing a plain function parameter `sendable` or `inert`, and a value a wait may copy (5230) names
- * its other holder, once. They are read off the real FormBuilder library as bpms-app uses it, its
- * `forms.ista` laid over the disk with the author's workaround removed, since a plain program
- * doesn't reach them. 5725 needs a call handing a plain parameter on beside a closure, which
+ * its other holder, once. They are read off the real FormBuilder library as a host's library uses it
+ * (test/forms-library), its `forms.ista` laid over the disk with the author's workaround removed,
+ * since a plain program doesn't reach them. 5725 needs a call handing a plain parameter on beside a closure, which
  * `forms.ista` no longer makes (its server checks are a defaulted parameter), so the test adds
  * the overload that did.
  */
@@ -24,8 +24,8 @@ const inertRemedy = /inert/u;
 const extraHolderReport = /error 5230/gu;
 const otherHolder = /while state behind a handle still holds it/u;
 
-const bpms = fileURLToPath(new URL('../../../../../examples/bpms-app/bpms/', import.meta.url));
-const forms = join(bpms, 'forms.ista');
+const library = fileURLToPath(new URL('../../../../../test/forms-library/', import.meta.url));
+const forms = join(library, 'forms.ista');
 
 /** A `run` handing its plain `open` on beside a closure of its own, which 5725 is read off. */
 const forwardingRun = `# A form run with no server-only checks.
@@ -37,7 +37,7 @@ live async fn run<M: { [_]: FormNode }>(
 
 # A checked answer`;
 
-/** The errors bpms reports with its `forms.ista` rewritten by `edits`, laid over the disk. */
+/** The errors the library reports with its `forms.ista` rewritten by `edits`, laid over the disk. */
 function errorsWith(...edits: readonly (readonly [string, string])[]): string {
   let text = diskFiles.read(forms);
   for (const [from, to] of edits) {
@@ -50,7 +50,7 @@ function errorsWith(...edits: readonly (readonly [string, string])[]): string {
     isFile: diskFiles.isFile,
     read: (path) => (path === forms ? text : diskFiles.read(path)),
   };
-  const { program } = loadProject(bpms, [forms], { files });
+  const { program } = loadProject(library, [forms], { files });
   return renderDiagnostics(diagnose(program), isError).join('\n');
 }
 

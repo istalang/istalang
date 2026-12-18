@@ -1,0 +1,12 @@
+# A card with an optional note above its children.
+import card, Children, Node, text from '/lib/appkit/ui'
+
+fn panel<E: Inert = Never>(
+  title: String
+  note: String? = none
+  children: fn() -> Children<Node<E>> = fn(): none
+):
+  card(title) {[
+    if note is String as shown: text(shown) else: none
+    children()
+  ]}

@@ -1,0 +1,10 @@
+# Who acts. The person arrives as a value the host supplies, never as authority: app code acts as
+# its installation. Roles are the app's own enum (its `App` value's `roles`); the host binds people
+# to them per installation.
+
+type PersonId = String
+
+struct Person { id: PersonId, name: String }
+
+# The person an entry runs for, as the host's session says.
+struct Viewer { person: Person, lang: String }

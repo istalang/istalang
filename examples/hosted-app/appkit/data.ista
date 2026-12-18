@@ -1,0 +1,90 @@
+# The app's tables, from ista code: every operation is awaited, a job the case delegates (§14).
+# Live entries read through `lookup`; only ista code writes.
+
+import * as json, Decodable, Encodable from '/std/json'
+import * as random from '/std/random'
+import * as runtime from '/std/runtime'
+import Time from '/std/time'
+import * as store from './_store'
+
+type RowId = String
+
+# A table this app owns: `extern balances: Table<Balance>`.
+struct Table<R> { _key: String }
+
+# Another app's table, bound at install, read only: `extern customers: Linked<Customer>`.
+struct Linked<R> { _key: String }
+
+struct Row<R> { id: RowId, created: Time, updated: Time, data: R }
+
+enum Op { Eq, Ne, Lt, Le, Gt, Ge }
+
+# One condition on a field, its value typed by the field when built.
+struct Cond { field: String, op: Op, value: json.Json }
+
+# Rows of a table this app owns or reads, as a query built from the table: the table fixes R.
+struct Query<R> { table: String, conds: Array<Cond> = [] }
+
+fn query<R>(self: Table<R> | Linked<R>) -> Query<R>:
+  Query{table: self._key}
+
+fn compare<R: { [_]: Encodable }, K in keyof(R)>(
+  mut self: Query<R>
+  field: K
+  op: Op
+  esc value: R[K]
+) -> Query<R>:
+  self.conds.push(Cond{field, op, value: json.encode(value)})
+  self
+
+fn eq<R: { [_]: Encodable }, K in keyof(R)>(
+  self: Table<R> | Linked<R>
+  field: K
+  esc value: R[K]
+) -> Query<R>:
+  self.query().compare(field, Op.Eq, value)
+
+fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Query<R>, field: K, esc value: R[K]) -> Query<R>:
+  self.compare(field, Op.Eq, value)
+
+# Changes to one row: only the fields named change, so a release never clears a field a newer
+# one added.
+struct Change { field: String, value: json.Json }
+
+struct Patch<R>:
+  table: String
+  id: RowId
+  changes: Array<Change> = []
+
+fn patch<R>(self: Table<R>, id: RowId) -> Patch<R>:
+  Patch{table: self._key, id}
+
+fn set<R: { [_]: Encodable }, K in keyof(R)>(
+  mut self: Patch<R>
+  field: K
+  esc value: R[K]
+) -> Patch<R>:
+  self.changes.push(Change{field, value: json.encode(value)})
+  self
+
+ista async fn find<R: Encodable & Decodable>(
+  esc query: Query<R>
+  limit: Int = 100
+) -> Array<Row<R>>:
+  await runtime.delegate store.findRows(query, limit)
+
+ista async fn first<R: Encodable & Decodable>(esc query: Query<R>) -> Row<R>?:
+  (await find(query, limit: 1)).at(0)
+
+# A write's key, drawn in its segment, is the same when the segment runs again (§19.2), so the host
+# applies a job that runs twice once (§14: a job runs at least once). A job's extern calls carry no
+# effect key (only a segment's do), so the key travels as an argument until proposal 9's
+# `runtime.jobKey()` names the job itself.
+ista async fn insert<R: Encodable & Decodable>(table: Table<R>, esc row: R) -> RowId:
+  const op = random.uuid()
+  const key = table._key
+  await runtime.delegate store.insertRow(op, key, row)
+
+ista async fn update<R>(esc patch: Patch<R>) -> Bool:
+  const op = random.uuid()
+  await runtime.delegate store.updateRow(op, patch)

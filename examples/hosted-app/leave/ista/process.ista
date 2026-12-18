@@ -1,0 +1,51 @@
+# The leave case: the approvers decide, reminded while they wait, unless the requester cancels
+# first; an approval takes the days. The case is a context (§17.1). It holds views and their props,
+# never a tree: what each shows is its view's drawing (live/views).
+
+import * as inbox, Audience, Remind from '/lib/appkit/inbox'
+import PersonId, Viewer from '/lib/appkit/people'
+import changeLeft from '../data/balances'
+import settings from '../data/settings'
+import approval from '../live/views/approval'
+import tracking from '../live/views/tracking'
+import Did from '../models/Did'
+import LeaveStatus from '../models/LeaveStatus'
+import Request from '../models/Request'
+import Role from '../models/Role'
+
+ista async fn run(viewer: Viewer, request: Request) -> LeaveStatus:
+  const by = viewer.person
+  const title = `Leave from ${request.from}, ${request.days} days`
+  const mine = inbox.follow(
+    Audience.Member<Role>(by.id)
+    title
+    tracking
+    struct{request, status: LeaveStatus.Waiting}
+  )
+  @Waypoint{"approval"}
+  const did = await select:
+    case inbox.ask(
+      to: Audience.AnyOf(Role.Approvers)
+      title: `Leave for ${by.name}, ${request.days} days`
+      view: approval
+      props: struct{
+        requester: by.name
+        days: request.days
+        from: request.from
+        reason: request.reason
+      }
+      remind: Remind{after: settings.remindAfter, every: 1d}
+    ) as acted:
+      acted.value
+    case mine.next() as acted: acted.value
+  const status = await _outcome(by.id, request, did)
+  mine.update(title, struct{request, status})
+  status
+
+ista async fn _outcome(person: PersonId, request: Request, did: Did) -> LeaveStatus:
+  match did:
+    case Cancel: LeaveStatus.Withdrawn
+    case Decided(Approve, comment):
+      await changeLeft(person) fn left: left - request.days
+      LeaveStatus.Approved(comment)
+    case Decided(Reject, comment): LeaveStatus.Rejected(comment)

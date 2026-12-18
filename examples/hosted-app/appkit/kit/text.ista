@@ -1,0 +1,14 @@
+import Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+
+struct Text { markdown: Reactive<String> }
+
+fn text(markdown: Reactive<String>) -> Node<Never>: Text{markdown}
+
+fn draw<E>(self: Text, at: Drawing, path: String) -> Array<Pressable<E>>:
+  at.put(
+    path
+    "Text"
+    struct{for key, value in ...self: [key]: valueOf(value)}
+  )
+  []

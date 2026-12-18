@@ -1,0 +1,8 @@
+import Lock, Locked, Pinned from '/std/package'
+
+const lock = Lock:
+  packages:
+    "/lib/appkit": Locked:
+      name: "github.com/istalang/istalang/examples/hosted-app/appkit"
+      version: "0.1.0"
+      source: Pinned.Path(dir: "../appkit")

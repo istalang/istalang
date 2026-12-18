@@ -1,0 +1,76 @@
+# An app's slots: one typed value, `const app = App: …` in the app's `app.ista`, a compile-time
+# value (§5.1) the host reads from the build's interface (`ista build … --const app`). Each field
+# fills one of the host's extension points; nothing else is declared. Forms, Inbox items and the trees an
+# app draws are code: slot functions show them and name them in their trees.
+#
+# `R` is the app's own role enum. The shapes on `App`'s sections tie every slot's `who` to it, so a
+# gate names only the app's roles, checked where it is written, and `roles` (an exhaustive function
+# over `R`) gives the host every role and its title. Every function a slot holds is a top-level
+# function the host starts or calls by its start key (§17.3).
+
+import Decodable, Encodable from '/std/json'
+import Time from '/std/time'
+import openPage, PageProps from './pages'
+import Viewer from './people'
+
+# Who may use a slot: everyone the installation serves, or members of the app's roles.
+enum Who<R> { Everyone, Roles(roles: Array<R>) }
+
+struct RoleInfo { title: String }
+
+# A page in the app's section of the host's navigation, written `Page<Role, PageHomeProps>`: `P` is its
+# props type, whose statics load the props and draw them (pages.ista), and `load` and `open` are
+# filled from it. No field names `P`, so it is written as a type argument. Nothing awaits a page, so
+# its buttons only call.
+struct Page<R, P: PageProps & Encodable & Decodable & Sendable>:
+  title: String
+  who: Who<R> = Everyone
+  open: ista fn(Viewer, P) -> Bool = openPage<P>
+  load: live async fn(Viewer) -> P = P.load
+
+# An action: an ista function run in a new context for a person who meets `who`, by the assistant
+# (found by `description`, its arguments the model wrote, decoded against `A`'s schema) or by a
+# control that calls it. While it runs it may `views.show` a tree where it was invoked (the chat)
+# and await the response; its result is what the caller gets.
+struct Action<A, Res, R>:
+  title: String
+  description: String # for the model, English
+  who: Who<R> = Everyone
+  run: ista async fn(Viewer, A) -> Res
+
+enum Month:
+  Jan
+  Feb
+  Mar
+  Apr
+  May
+  Jun
+  Jul
+  Aug
+  Sep
+  Oct
+  Nov
+  Dec
+
+enum Weekday { Mon, Tue, Wed, Thu, Fri, Sat, Sun }
+struct At { hour: Int = 0, minute: Int = 0 }
+
+# When a schedule runs, in the installation's time zone.
+enum When:
+  Daily(at: At = At{})
+  Weekly(day: Weekday, at: At = At{})
+  Monthly(day: Int, at: At = At{})
+  Yearly(month: Month, day: Int, at: At = At{})
+
+# A context per occurrence of `when`.
+struct Schedule<Res>:
+  when: When
+  run: ista async fn(Time) -> Res
+
+struct App<R, Pages: { [_]: { who: Who<R> } }, Actions: { [_]: { who: Who<R> } }, Schedules: {}>:
+  title: String
+  summary: String = ""
+  roles: fn(R) -> RoleInfo
+  pages: Pages
+  actions: Actions
+  schedules: Schedules

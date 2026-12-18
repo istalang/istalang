@@ -1,0 +1,31 @@
+# What every input draws, whatever it edits: where its edits go (its state's key and the field's
+# path), whether they sync, its label, its value and its errors, beside its own fields. An error
+# shown keeps a checking button from being pressed.
+
+import * as json, Encodable from '/std/json'
+import Bind, Reactive, valueOf from '../hooks'
+import Drawing from './component'
+
+fn drawInput<T: Inert & Encodable, F: Encodable>(
+  at: Drawing
+  path: String
+  kind: String
+  bind: Bind<T>
+  label: Reactive<String>
+  errors: Array<String>
+  esc own: F
+):
+  if errors.length() > 0: at->errors = true
+  at.put(
+    path
+    kind
+    struct{
+      key: bind.key
+      path: bind.path
+      sync: bind.sync
+      label: valueOf(label)
+      value: json.encode(bind.value())
+      errors
+    }
+  )
+  at.add(path, own)

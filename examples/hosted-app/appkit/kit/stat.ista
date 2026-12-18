@@ -1,0 +1,15 @@
+import Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+
+struct Stat { label: Reactive<String>, value: Reactive<String> }
+
+fn stat(label: Reactive<String>, value: Reactive<String>) -> Node<Never>:
+  Stat{label, value}
+
+fn draw<E>(self: Stat, at: Drawing, path: String) -> Array<Pressable<E>>:
+  at.put(
+    path
+    "Stat"
+    struct{for key, value in ...self: [key]: valueOf(value)}
+  )
+  []

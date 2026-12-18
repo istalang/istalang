@@ -1,0 +1,15 @@
+# What the requester follows: the request and where it stands.
+import row, stat from '/lib/appkit/ui'
+import LeaveStatus from '../../models/LeaveStatus'
+import Request from '../../models/Request'
+import panel from '../components/panel'
+import status from '../components/status'
+
+fn tracking(p: { request: Request, status: LeaveStatus }):
+  panel(`Leave from ${p.request.from}`) {[
+    row {[
+      stat("Days", `${p.request.days}`)
+      stat("From", p.request.from)
+    ]}
+    status(p.status)
+  ]}

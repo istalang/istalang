@@ -1,0 +1,18 @@
+import Children, flatten, Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+
+struct Section<E>:
+  title: Reactive<String>?
+  children: Array<Node<E>>
+
+fn section<E = Never>(
+  title: Reactive<String>? = none
+  children: fn() -> Children<Node<E>>
+) -> Node<E>:
+  Section{title, children: flatten(children())}
+
+fn draw<E>(self: Section<E>, at: Drawing, path: String) -> Array<Pressable<E>>:
+  const title = if self.title is None: none
+  else: valueOf(self.title)
+  at.put(path, "Section", struct{title})
+  at.drawAll(path, self.children)

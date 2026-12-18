@@ -1,9 +1,0 @@
-import Package, Source from '/std/package'
-
-const package = Package:
-  name: "github.com/istalang/istalang/examples/bpms-app/bpms"
-  version: "0.1.0"
-  ista: "^0.0"
-  license: "UNLICENSED"
-  links:
-    "/lib/forms": Source.Path(dir: "../../FormBuilder")

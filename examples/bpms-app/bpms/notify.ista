@@ -1,7 +1,0 @@
-# Telling people something: a plain extern call in the case's segment, so the host gets it with an
-# effect key (§14) the segment repeats when it runs again, and sends each notice once, when the
-# segment commits.
-
-import Audience from './inbox'
-
-extern fn send(to: Audience, text: String)

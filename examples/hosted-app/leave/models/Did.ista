@@ -1,0 +1,5 @@
+# What the case's views respond with: the approver's decision, or the requester's cancel.
+
+enum Decision { Approve, Reject }
+
+enum Did { Decided(decision: Decision, comment: String), Cancel }

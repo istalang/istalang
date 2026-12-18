@@ -1,0 +1,13 @@
+# Balances, each row with a reset.
+import button, table, text, Tone from '/lib/appkit/ui'
+import Balance from '../../data/balances'
+import reset from '../../ista/actions'
+
+fn teamTable(lines: Array<Balance>):
+  table(["Person", "Days left", ""]) {[
+    for line in lines: [
+      text(line.person)
+      text(`${line.left}`)
+      button("Reset", call: reset, callArg: line.person, tone: Tone.Warning)
+    ]
+  ]}

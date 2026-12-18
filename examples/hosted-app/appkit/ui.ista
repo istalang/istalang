@@ -1,0 +1,40 @@
+# The kit's components, Vue's way: a component is a function of its props that runs once, its setup.
+# It makes its states (hooks.ista), passes them boxed to the kit and to its children, and reads
+# them only inside `computed { … }`, which the graph re-evaluates when what it read changed:
+#
+#   fn approval(p: { requester: String, reason: String }):
+#     const comment = state("", sync: 2s)
+#     panel(p.requester, note: p.reason) {[
+#       textField("Comment", comment)
+#       text(computed { `${comment().length()} characters` })
+#       button("Approve", respond: computed { Did.Approved(comment()) })
+#     ]}
+#
+# - Each component is a struct in a file of its own under `kit/`, drawing itself (kit/component).
+# - What may change is a `Reactive<T>`: a value, a computed of it or a state, whichever the caller
+#   has. Every part of a component takes one, read where it is drawn.
+# - A container's children are a trailing block, called once, at setup. `when` shows or hides its
+#   children; a child that is a computed of a node is drawn again when what it read changed, its
+#   components set up anew, which may make no state.
+# - A view is a component the code shows (`views.show`, `inbox.ask`); a page's is a static of its
+#   props type (`fn PageHomeProps.view(p)`), beside their `load`.
+
+# The hooks and the kit, in one place: an app imports both from here.
+export Bind, Children, computed, Fetched, query, Reactive, State, state from './hooks'
+export badge from './kit/badge'
+export button from './kit/button'
+export card from './kit/card'
+export column from './kit/column'
+export Act, Node from './kit/component'
+export dateField from './kit/dateField'
+export heading from './kit/heading'
+export numberField from './kit/numberField'
+export row from './kit/row'
+export section from './kit/section'
+export stat from './kit/stat'
+export table from './kit/table'
+export text from './kit/text'
+export textField from './kit/textField'
+export toggle from './kit/toggle'
+export Tone from './kit/tone'
+export when from './kit/when'

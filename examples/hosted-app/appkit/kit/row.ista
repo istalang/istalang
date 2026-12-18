@@ -1,0 +1,11 @@
+import Children, flatten from '../hooks'
+import Drawing, Node, Pressable from './component'
+
+struct Row<E> { children: Array<Node<E>> }
+
+fn row<E = Never>(children: fn() -> Children<Node<E>>) -> Node<E>:
+  Row{children: flatten(children())}
+
+fn draw<E>(self: Row<E>, at: Drawing, path: String) -> Array<Pressable<E>>:
+  at.put(path, "Row", struct{})
+  at.drawAll(path, self.children)

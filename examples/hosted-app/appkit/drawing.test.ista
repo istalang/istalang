@@ -1,0 +1,54 @@
+# A mounted view draws every node once, then only what an edit changed; a press is decided as the
+# tree stands, a checking button refused while an input shows an error.
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+import mount, Patch from './drawing'
+import Act, badge, button, card, computed, Node, numberField, state, text, when from './ui'
+
+enum Picked { Count(n: Int) }
+
+fn counter(start: Int) -> Node<Picked>:
+  const count = state(start)
+  card("Count") {[
+    text(computed { `${count()}` })
+    when(computed { count() > 1 }) { badge("many") }
+    numberField("Count", count.bind(), max: 3)
+    button("Pick", respond: computed { Picked.Count(count()) })
+  ]}
+
+@Suite{"a mounted view"}
+fn drawingSuite() -> Array<Test>: [
+  test("draws each node once", drawsAll)
+  test("redraws only what an edit changed", redrawsChanged)
+  test("decides a press as the tree stands", decidesPress)
+]
+
+fn _paths(patches: Array<Patch>) -> Array<String>: [for patch in patches: patch.path]
+
+fn _kind(patch: Patch) -> json.Json:
+  match patch.node:
+    case Map<String, json.Json> as fields:
+      fields.get("_type") ?? none
+    case _: none
+
+ista fn drawsAll():
+  const mounted = mount(counter, 1, [:])
+  const drawn = mounted.patches(all: true)
+  assertEq(_paths(drawn), ["", "/0", "/1", "/2", "/3"])
+  assertEq([for patch in drawn: _kind(patch)], ["Card", "Text", "Hidden", "NumberField", "Button"])
+
+ista fn redrawsChanged():
+  const mounted = mount(counter, 1, [:])
+  _ = mounted.patches(all: true)
+  assertEq(mounted.hooks.edit("#0", "", json.encode(2)), true)
+  assertEq(_paths(mounted.patches()), ["/0", "/1", "/1/0", "/2"])
+  assertEq(_paths(mounted.patches()), [])
+
+ista fn decidesPress():
+  const mounted = mount(counter, 2, [:])
+  _ = mounted.patches(all: true)
+  assertEq(mounted.press("/3"), Ok(Act.Respond(Picked.Count(2))))
+  _ = mounted.hooks.edit("#0", "", json.encode(5))
+  assertEq(mounted.press("/3"), Err("An input shows an error"))
+  assertEq(mounted.press("/9"), Err("No button is there"))

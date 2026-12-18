@@ -1,0 +1,57 @@
+import * as json, Encodable from '/std/json'
+import * as runtime from '/std/runtime'
+import Reactive, valueOf from '../hooks'
+import Viewer from '../people'
+import Act, Drawing, Node, Pressable from './component'
+import Tone from './tone'
+
+# `checks`: pressed only while no input in the tree shows an error. What it does is read when it is
+# pressed.
+struct Button<E>:
+  label: Reactive<String>
+  tone: Reactive<Tone>
+  checks: Reactive<Bool>
+  act: inert fn() -> Act<E>
+
+# Responds to the code awaiting the view with what `respond` holds when pressed.
+fn button<E: Inert>(
+  label: Reactive<String>
+  respond: Reactive<E>
+  tone: Reactive<Tone> = Neutral
+  checks: Reactive<Bool> = true
+) -> Node<E>:
+  Button{
+    label
+    tone
+    checks
+    act: fn(): Act.Respond(valueOf(respond))
+  }
+
+# Calls `call` with what `arg` holds when pressed, as the person pressing, in a new context.
+fn button<X: Inert & Encodable, R>(
+  label: Reactive<String>
+  call: ista async fn(Viewer, X) -> R
+  callArg: Reactive<X>
+  tone: Reactive<Tone> = Neutral
+  checks: Reactive<Bool> = true
+) -> Node<Never>:
+  const run = runtime.keyOf(call) ?? panic("A call names a top-level function.")
+  Button{
+    label
+    tone
+    checks
+    act: fn(): Act.Call(run, json.encode(valueOf(callArg)))
+  }
+
+fn draw<E>(self: Button<E>, at: Drawing, path: String) -> Array<Pressable<E>>:
+  const checks = valueOf(self.checks)
+  at.put(
+    path
+    "Button"
+    struct{
+      label: valueOf(self.label)
+      tone: valueOf(self.tone)
+      checks
+    }
+  )
+  [Pressable{path, checks, act: self.act}]

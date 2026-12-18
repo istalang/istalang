@@ -1,0 +1,25 @@
+# HR's page: days left, searched as HR types, each row with a reset.
+import Viewer from '/lib/appkit/people'
+import card, computed, query, stat, state, text, textField from '/lib/appkit/ui'
+import findBalances from '../../data/balances'
+import settings from '../../data/settings'
+import teamTable from '../components/teamTable'
+
+struct PageTeamProps { yearlyDays: Int }
+
+live async fn PageTeamProps.load(viewer: Viewer):
+  PageTeamProps{yearlyDays: settings.yearlyDays}
+
+fn PageTeamProps.view(p: PageTeamProps):
+  const search = state("")
+  const found = query(findBalances, search)
+  card("Days left") {[
+    stat("Yearly days", `${p.yearlyDays}`)
+    textField("Search", search)
+    computed {
+      match found():
+        case Loading: text("Searching…")
+        case Failed(message): text(message)
+        case Ready(lines): teamTable(lines)
+    }
+  ]}

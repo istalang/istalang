@@ -1,0 +1,36 @@
+import Bind, Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+import drawInput from './input'
+
+struct NumberField:
+  label: Reactive<String>
+  value: Bind<Int>
+  min: Reactive<Int?>
+  max: Reactive<Int?>
+
+fn numberField(
+  label: Reactive<String>
+  value: Bind<Int>
+  min: Reactive<Int?> = none
+  max: Reactive<Int?> = none
+) -> Node<Never>:
+  NumberField{label, value, min, max}
+
+fn draw<E>(self: NumberField, at: Drawing, path: String) -> Array<Pressable<E>>:
+  const n = self.value.value()
+  const min = valueOf(self.min)
+  const max = valueOf(self.max)
+  let errors: Array<String> = []
+  if min is Int as low and n < low: errors.push(`At least ${low}`)
+  if max is Int as high and n > high:
+    errors.push(`At most ${high}`)
+  drawInput(
+    at
+    path
+    "NumberField"
+    self.value
+    self.label
+    errors
+    struct{min, max}
+  )
+  []

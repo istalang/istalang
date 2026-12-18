@@ -1,0 +1,22 @@
+# What an approver answers: a comment, kept as their draft, and one of two buttons.
+import button, computed, row, state, textField, Tone from '/lib/appkit/ui'
+import Decision, Did from '../../models/Did'
+import panel from '../components/panel'
+
+fn approval(p: { requester: String, days: Int, from: String, reason: String }):
+  const comment = state("", sync: 2s)
+  panel(`${p.requester}: ${p.days} days from ${p.from}`, note: p.reason) {[
+    textField("Comment", comment, lines: 2)
+    row {[
+      button(
+        "Approve"
+        tone: Tone.Success
+        respond: computed { Did.Decided(Decision.Approve, comment()) }
+      )
+      button(
+        "Reject"
+        tone: Tone.Danger
+        respond: computed { Did.Decided(Decision.Reject, comment()) }
+      )
+    ]}
+  ]}

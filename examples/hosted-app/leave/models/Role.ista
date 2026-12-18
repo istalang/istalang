@@ -1,0 +1,12 @@
+# The app's roles, each titled; an admin binds each to people or org roles at install. The match
+# is exhaustive, so a role without a title is a compile error.
+
+import RoleInfo from '/lib/appkit/app'
+
+enum Role { Employees, Approvers, Hr }
+
+fn roleInfo(role: Role) -> RoleInfo:
+  match role:
+    case Employees: RoleInfo{title: "Employees"}
+    case Approvers: RoleInfo{title: "Approvers"}
+    case Hr: RoleInfo{title: "HR"}
