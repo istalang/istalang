@@ -291,6 +291,55 @@ describe('entries', () => {
     );
   });
 
+  it('make a stand-in reading an input where an entry taken over reaches its cycle', () => {
+    let closes = false;
+    const revision = (previous?: Entries<string>) => {
+      const entries = new Entries<string>({ previous });
+      const closing = entries.input({ name: 'closing', read: () => closes });
+      const label = entries.input({ name: 'label', read: () => 'standing' });
+      const looped: EntryTable<string, number, string> = entries.table<number, string>({
+        name: 'looped',
+        compute: () => (closing() ? reader.get(0) : 'alone'),
+        cyclic: { standIn: () => label() },
+      });
+      const reader: EntryTable<string, number, string> = entries.table<number, string>({
+        name: 'reader',
+        compute: () => `${looped.get(0)} read`,
+      });
+      return { entries, looped, reader };
+    };
+    const first = revision();
+    expect(first.reader.get(0)).toBe('alone read');
+    closes = true;
+    // `looped` computes again and reads `reader`, whose replay reaches `looped` still computing:
+    // a cycle, which `looped` answers with its stand-in, made from the input there.
+    const second = revision(first.entries);
+    expect(second.looped.get(0)).toBe('standing');
+    expect(second.reader.get(0)).toBe('standing read');
+  });
+
+  it('log the input reads of an entry a stand-in computes', () => {
+    let value = 'first';
+    const revision = (previous?: Entries<string>) => {
+      const entries = new Entries<string>({ previous });
+      const read = entries.input({ name: 'value', read: () => value });
+      const nested: EntryTable<string, number, string> = entries.table<number, string>({
+        name: 'nested',
+        compute: () => read(),
+      });
+      const looped: EntryTable<string, number, string> = entries.table<number, string>({
+        name: 'looped',
+        compute: (key) => looped.get(key),
+        cyclic: { standIn: () => nested.get(0) },
+      });
+      return { entries, looped, nested };
+    };
+    const first = revision();
+    expect(first.looped.get(0)).toBe('first');
+    value = 'second';
+    expect(revision(first.entries).nested.get(0)).toBe('second');
+  });
+
   it('refuse to reach an entry again while it computes when its table has no stand-in', () => {
     const entries = new Entries<string>();
     const table: EntryTable<string, number, number> = entries.table<number, number>({
