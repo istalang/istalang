@@ -1,5 +1,5 @@
 ---
-description: final shape of the examples package and the hosted-app example — one npm package hosting isolated examples, hosted-app's host (server core, Transport, wire contract, HTTP mapping), what stays ista, and the browser page; read before building or examining any hosted-app phase
+description: final shape of the examples package and the hosted-app example — one npm package hosting isolated examples, hosted-app's app contract, snapshot-sync bridge and platform mocks; read before building or examining any hosted-app phase
 owner: tech-lead
 status: active
 applies_to: examples/
@@ -213,10 +213,96 @@ examples/hosted-app/
 - **Size**: `bridge/` is at most 1,000 non-test lines that are neither blank nor comment (about 1,650
   before this split).
 
+## 4. App contract and snapshot sync (supersedes §3's wire and the bridge's events)
+
+Research: `research/bridge-today.md`, `research/snapshot-transfer.md`, `research/json-diff.md`.
+
+### The app contract is the host's only API
+
+The host (bridge and platform) relies on one fixed ista package, the **app contract**, and on
+nothing else an app or its framework defines. appkit is one library an app may build on; another
+appkit, or two versions of it in two apps, needs no host change.
+
+The contract holds exactly:
+- **`App` and its slots**: the `const app` value read from the build's interface (`App`, `Page`,
+  `Action`, `Schedule`, `Who`, `When`, `Rules`), today `appkit/app.ista`'s types. Every function the
+  host starts or calls is one a slot names: there is no other start key the host knows.
+- **The component format**: the JSON shape of every component's props (today `kit/component.ista`'s
+  `Node`) and of a component event (which node, what value). The platform's component views render
+  this format and send these events; how a tree of it is built (hooks, computed, drawing) is the
+  app's library's business.
+- **The view door**: the one function the host calls into a view instance, and its input type
+  (a component event, or new props from the context that shows it). What a view does with an input
+  is its library's.
+- **The host externs**: what an app's code calls on the host (a view began and reports its
+  drawing; place, update and release a shown view; call a server slot; the store), declared once.
+  Their implementations are the host's.
+
+The contract declares types, signatures and externs only; no implementation an app could need to
+replace (appkit's rules become a value an app passes to `App.rules`). The host's TypeScript mirrors
+the contract and nothing else: no TS type names an appkit type, an event kind or an app's word
+(`case-`, `starters`).
+
+### A view's persisted state is what syncs
+
+Every view is an instance the app spawns. Its synced document is one JSON value:
+`{ version, snapshot, drawing }`: the instance's snapshot exactly as the runtime persists it to
+resume later, and the drawing it last reported. Nothing else about a view crosses the wire; no TS
+reads inside a snapshot or an input.
+
+- **Both sides run a view.** The browser runs its copy on the user's input (no round trip per
+  keystroke); the server runs it on server-side input (new props, a call's result). Whoever
+  activates it sends `{ base, patch }`: a generic JSON diff from the document at `base` to the new
+  one.
+- **One version decides.** The server's stored document is the truth. A patch whose `base` isn't the
+  stored version is refused; the tab takes the newer document and re-runs its unacknowledged inputs
+  on it (inputs are door calls, so a rebase is a replay, with no app knowledge). The server applies
+  its own activations on the stored version, so it never conflicts with itself.
+- **No security in views.** A view's state is untrusted on both sides, and the server runs states a
+  browser wrote: a view can do nothing a browser can't already do. Every check is in the server
+  slots a view calls.
+- **Server slots are one generic call.** A view reaches the server only through the contract's call
+  extern, `call(key, arg)`, where `key` must be a slot the `app` value names (actions, page loads,
+  queries) and passes its `who`. The person is the session's (from the browser) or the view's owner
+  the server recorded when the view began (from the server), never a value in the view's state. A
+  call runs on the server whichever side made it, and its result reaches the view as a server
+  activation of the stored document, pushed down as any other patch. Today's `Fetch`, `Respond` and
+  `Call` presses are all this one call.
+
+### Wire
+
+| Route | |
+|---|---|
+| `GET  .../views/:id` | the document (open, resync after a refusal) |
+| `POST .../views/:id` | `{ base, patch }` → accepted `{ version }` or stale |
+| `SSE  .../views/:id` | `{ base, patch }` from the server's activations |
+| `POST .../calls` | `{ view, key, arg }` → accepted; the result arrives as a patch |
+
+### Bridge layers
+
+```
+bridge/
+  sync/     JSON documents by version: diff, apply (rfc6902), accept or refuse a base. Knows no Istalang.
+  mirror/   an instance as a document: restore, run a door call, take snapshot and drawing, replay on refusal. Knows Istalang, no app.
+  http/     the routes above, both ends.
+```
+
+`sync` diffs with `rfc6902` (minimal array patches, RFC 6902 JSON, hardened apply; research
+`json-diff.md`), applying into a copy the receiver owns; a failed apply is a resync. `bridge/` is at
+most 400 counted lines (§3's measure).
+
+### Diff size (separate from correctness)
+
+Consecutive raw snapshots differ by 40–143% of one, mostly runtime machinery rather than view state
+(research `snapshot-transfer.md`). The runtime's snapshot writer keeps shared-node ids stable across
+commits; the drawing travels beside the snapshot. Renumbering run objects into reach order before
+diffing (measured to about 2–3.5 KB per small edit) is later work, outside this task.
+
 ## What stays true
 
-- The scenario's transcript (today `test/hosted-app.slow.test.ts`, moving to `scenario/`) is unchanged
-  line for line, in-process and over HTTP.
+- The scenario's story (Sara requests, Ali approves, days left fall, Hana sees the team, a reminder
+  shows, the yearly reset runs) holds in-process and over HTTP. Its transcript was pinned line for
+  line through §3; §4 re-baselines it once, since the wire's lines change.
 - `ista check` passes in `appkit` and `leave`, and `test/examples.slow.test.ts` really checks them (it
   passes trivially today, finding no root manifest).
 - `src/live/browser-bundle.test.ts` is the one browser-bundle check; it covers the entries the client

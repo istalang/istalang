@@ -15,3 +15,11 @@ phases:
   - id: p4
     title: Bridge apart from platform mocks
     needs: [p3a, p3b]
+  - id: p5
+    title: Stable snapshot ids
+    worktree: own
+  - id: p6
+    title: App contract apart from appkit
+  - id: p7
+    title: Snapshot-sync bridge
+    needs: [p6]

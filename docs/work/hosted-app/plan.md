@@ -1,5 +1,5 @@
 ---
-description: plan for one examples package and the full hosted-app example (TypeScript host, Node backend running the workflow, React page) — process, phases, ownership, acceptance; read before forking or examining a hosted-app phase
+description: plan for the examples package and hosted-app (package, TS host, backend, page, bridge apart from platform, app contract and snapshot sync) — process, phases, acceptance; read before forking or examining a hosted-app phase
 owner: tech-lead
 status: active
 applies_to: examples/
@@ -127,3 +127,57 @@ Acceptance:
   and `examples/build.slow.test.ts` pass.
 - A closed view draws inert (no working buttons or inputs); a person in a drawing reads by the
   profile's name, not its id. Each has a test.
+
+## Snapshot sync (P5–P7)
+
+Added at the human's request: the bridge re-implemented by hand, in TS events, what the runtime
+already does by persisting an instance. Builds design §4. Process: P5 (runtime) and P6 (contract)
+in parallel, touching disjoint trees; P7 after P6, since it codes against the contract P6 fixes.
+Reason: the contract split is structural and must land before the behavioural rewrite builds on it;
+the runtime fix is independent. A cold reviewer on each phase; QA on P7 only (P5 and P6 named below);
+the lead reruns the browser story after P7, then a merge review.
+
+## P5 · Stable snapshot ids
+
+The runtime's snapshot writer keeps a shared node's id across commits while the node lives
+(`src/runtime/host/instances/snapshot/`), so equal state gives equal text across commits, not only
+within one.
+
+QA skipped: the snapshot and restore tests pin the format; the phase adds its own property test.
+
+Acceptance:
+- Two consecutive commits of an instance whose shared nodes didn't change write those nodes under
+  the same ids (test).
+- Restore of every snapshot the existing tests write still passes; the format version is bumped.
+
+## P6 · App contract apart from appkit
+
+Structural. The app contract (design §4) becomes its own ista package; appkit and leave import it,
+and the host's TS mirrors only it. No behaviour change.
+
+QA skipped: the scenario's transcript, unchanged line for line, pins behaviour.
+
+Acceptance:
+- The contract package holds `App` and its slots, the component format, the view door and its input
+  type, and every host extern; no implementation an app must replace.
+- No host TS file names a type, key or word that isn't the contract's (a reviewer check; a
+  dependency rule where one can express it).
+- Swapping in a second appkit: a test app built on a stub library over the contract (one page, one
+  action, one view) runs on the unchanged host.
+- The scenario's transcript is unchanged line for line.
+
+## P7 · Snapshot-sync bridge
+
+Behavioural. `bridge/` becomes `sync/`, `mirror/` and `http/` (design §4); every bridge event kind,
+reply kind and TS copy of an ista type goes; views reach the server only through the contract's
+call; platform mocks adapt to the new seam. Needs P6.
+
+Acceptance:
+- `bridge/` is at most 400 counted lines; `sync/` imports nothing of Istalang.
+- A tab's edits apply locally with no post until the view's door call commits; the patch then
+  posts once and other tabs of the view receive it.
+- A patch on a stale base is refused; the tab resyncs and replays its inputs (test with two tabs).
+- A call naming a key the `app` doesn't name, or one whose `who` refuses the session's person, is
+  refused, whatever the view's state says (test with a forged state).
+- The story holds in-process and over HTTP; the transcript is re-baselined once; the lead reruns it
+  in a browser.
