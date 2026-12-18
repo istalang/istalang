@@ -150,6 +150,8 @@ Paths are under the example's mount (`/hosted-app/api/`).
 - `GET /people/:person/views/:view/pushes` → `text/event-stream`, one `event: push` per Push, data its
   JSON.
 - `GET /people/:person/me` → `Me`.
+- Client: `host/http/client.ts` exports `httpTransport(base: string): Transport`; the page passes
+  `"/hosted-app/api"` (relative URLs), a Node test its server's origin plus that path.
 - An unknown person → 404. The backend runs in the hosting's one process (dev server or `start`) on a
   wall clock and a memory store (a restart loses cases).
 
@@ -161,8 +163,10 @@ Paths are under the example's mount (`/hosted-app/api/`).
   interface); the browser never fetches the program.
 - `host/web/`: person picker from the directory, nav of `me.pages`, Inbox (To do, Following), chat
   views, notices, the selected view
-  resumed in a tab and drawn by `appkit/renderer`. Synced states settle after their debounce; pushes
-  redraw; a closed view says so.
+  resumed in a tab and drawn by `appkit/renderer`. Synced states settle after their debounce, a
+  page concern (keystroke timing, not protocol; the tab and scenario stay clock-free of it); pushes
+  redraw; a closed view says so. `me` is re-read on a 5 s poll: the wire pushes per view only, and a
+  person-level stream is not worth its endpoint at this scale.
 - `appkit/renderer/`: the kit's node union is one TS type; its views are a typed table over it
   (`satisfies` a record keyed by node type), so a missing view fails to compile. Input and group sets
   derive from the union. Its own styling; nothing imported from FormBuilder.
