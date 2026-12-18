@@ -21,7 +21,6 @@ import {
   type KeyType,
 } from '../../../../definition/keys/extern-key.ts';
 import { knownTypeKey } from '../../../../definition/keys/native-keys.ts';
-import { holdingPathText } from '../../../../foundation/language/values/constant-data.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -48,11 +47,8 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-import type { StartTarget } from '../entries.ts';
+import { type HeldLambda, heldName } from '../entries.ts';
 import { tableKey } from './names.ts';
-
-/** A lambda a constant holds, which a host starts as a function of its own. */
-type HeldLambda = Extract<StartTarget, { kind: 'heldLambda' }>;
 
 /** A parameter as a key spells it: its type, whether by `&`, and its node when declared. */
 interface KeyedParameter extends Pick<ParameterSlot, 'type' | 'passing'> {
@@ -91,7 +87,7 @@ function keyNameOf(
     return declaredNameOf(checker, named);
   }
   const { module, name } = declaredNameOf(checker, named.constant);
-  return { module, name: `${name}${holdingPathText(named.path)}` };
+  return { module, name: heldName(name, named) };
 }
 
 function passingOf(parameter: KeyedParameter): 'value' | 'reference' | 'rest' {

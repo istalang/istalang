@@ -17,6 +17,9 @@ const page = Page{open: other<Float>}
 const written = Page{open: fn(x: Float) -> Float: x}
 const routes = [fn(x: Float) -> Float: x]
 const byName = ["home": fn(x: Float) -> Float: x]
+const byFlag = [true: fn(x: Float) -> Float: x]
+struct Spot { at: Int }
+const bySpot = [Spot{at: 1}: other<Float>]
 
 # Whether `f`'s key names `place` in this module, whose path the harness decides.
 fn keyedAt(f: fn(Float) -> Float, place: String) -> Bool:
@@ -37,6 +40,17 @@ fn suite() -> Array<Test>: [
         keyedAt(byName["home"], `byName["home"]`)
       ]
       [true, true, true]
+    )
+  )
+  test(
+    "a lambda at a place no key names has none, a named function anywhere has its own"
+    fn(): assertEq(
+      [
+        runtime.keyOf(byFlag[true]) == none
+        runtime.keyOf(bySpot[Spot{at: 1}]) ==
+          runtime.keyOf(page.open)
+      ]
+      [true, true]
     )
   )
   test(

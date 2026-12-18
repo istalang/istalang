@@ -9,7 +9,6 @@
  * to its native by key, beside code computing its defaults for a call leaving them out.
  */
 
-import { holdingPathText } from '../../foundation/language/values/constant-data.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import {
@@ -42,12 +41,13 @@ import {
 } from './synthesized/boundary/program-interface/constant-leaves.ts';
 import { startableOf, startEntry } from './synthesized/boundary/starts/starts.ts';
 import { anyConversionEntry, anyFieldEntry, dispatchEntry } from './synthesized/trait-objects.ts';
-import type {
-  EntryIdentity,
-  EntryKind,
-  EntryOf,
-  LoweredEntry,
-  StartTarget,
+import {
+  type EntryIdentity,
+  type EntryKind,
+  type EntryOf,
+  heldName,
+  type LoweredEntry,
+  type StartTarget,
 } from './tables/entries.ts';
 import type { UnfoldedFunction } from './tables/folding/unfolded.ts';
 import {
@@ -117,7 +117,7 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
     identity: (keys, { target }) =>
       target.kind === 'instance'
         ? instanceKey(keys, target.instance)
-        : `${keys.declaration(target.constant)}${holdingPathText(target.path)}`,
+        : heldName(keys.declaration(target.constant), target),
     entry: (lowering, { target }) => startEntry(lowering, startedBy(lowering, target)),
   },
   constantLeaves: {

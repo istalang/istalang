@@ -27,23 +27,25 @@
  */
 
 import type {
-  DataPath,
-  DataStep,
+  HoldingPath,
+  HoldingStep,
 } from '../../../../../foundation/language/values/constant-data.ts';
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { FunctionCall } from '../../../../checker/surface/calls/resolved-call.ts';
-import type { ConstantForm } from '../../../../checker/surface/declared/constant-form.ts';
+import type {
+  ConstantForm,
+  FunctionForm,
+} from '../../../../checker/surface/declared/constant-form.ts';
 import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { noJsonFormText } from '../../../../checker/surface/declared/json-formless.ts';
 import { namedValues } from '../../../../checker/types/type/fields/field-order.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
-import { arrayElement, wellKnownArguments } from '../../../../checker/types/type/well-known.ts';
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { Lowering } from '../../../context.ts';
 import type { StartTarget } from '../../../tables/entries.ts';
-import { type FunctionForm, heldFunctionsOf, namedStartOf } from '../starts/held-functions.ts';
+import { type Place, placesOf } from '../constant-places.ts';
+import { startTargetAt } from '../starts/held-functions.ts';
 import { startableOf } from '../starts/starts.ts';
 import { pointerToken } from './json-schemas.ts';
 
@@ -68,12 +70,12 @@ export type ExportedJson =
 /** Where a part of a value is written: its JSON pointer (RFC 6901), and its data path. */
 interface ExportedPart {
   readonly pointer: string;
-  readonly path: DataPath;
+  readonly path: HoldingPath;
 }
 
 /** A part of a value the export can't write, and why. */
 export interface ExportProblem {
-  readonly path: DataPath;
+  readonly path: HoldingPath;
   readonly message: string;
 }
 
@@ -134,20 +136,19 @@ class Walk {
   readonly problems: ExportProblem[] = [];
   readonly functions: StartTarget[] = [];
   readonly #lowering: Lowering;
-  /** What a host starts each function the exported constant holds as; none for an annotation. */
-  readonly #held: ReadonlyMap<FunctionForm, StartTarget>;
+  /** The constant whose value is walked, whose lambdas start; none for an annotation's value. */
+  readonly #own: ConstantDeclaration | undefined;
 
   constructor(lowering: Lowering, own: ConstantDeclaration | undefined) {
     this.#lowering = lowering;
-    const held = own === undefined ? [] : heldFunctionsOf(lowering, own);
-    this.#held = new Map(held.map(({ form, target }) => [form, target]));
+    this.#own = own;
   }
 
   part(form: ConstantForm, type: Type, at: ExportedPart): ExportedJson {
     this.parts.push(at);
     switch (form.kind) {
       case 'function':
-        return this.#function(form, at);
+        return this.#function(form, type, at);
       case 'member':
         if (!this.#lowering.checker.json.tellsMembersApart(form.holder)) {
           return this.#refuse(at, `this part needs ${noJsonFormText('union')}`);
@@ -163,9 +164,9 @@ class Walk {
       case 'variant':
         return this.#derived(form, type, at);
       case 'tuple':
-        return this.#array(form.elements, (index) => tupleElement(type, index), at);
+        return this.#array(form, type, at);
       case 'array':
-        return this.#array(form.elements, () => arrayElement(this.#lowering.checker, type), at);
+        return this.#array(form, type, at);
       case 'map':
         return this.#map(form, type, at);
       case 'primitive':
@@ -213,7 +214,7 @@ class Walk {
       }
       const value =
         valueAt(field) ?? unreachable(`A computed value has its field '${field.name}'.`);
-      const step: DataStep =
+      const step: HoldingStep =
         tag === undefined
           ? { kind: 'field', name: field.name }
           : { kind: 'variantField', name: field.name, position };
@@ -228,32 +229,42 @@ class Walk {
     return { kind: 'object', entries };
   }
 
+  /** A tuple or an array, as an array of its items. */
   #array(
-    elements: readonly ConstantForm[],
-    typeAt: (index: number) => Type | undefined,
+    form: Extract<ConstantForm, { kind: 'tuple' | 'array' }>,
+    type: Type,
     at: ExportedPart,
   ): ExportedJson {
-    const items = elements.map((element, index) => {
-      const type = typeAt(index) ?? unreachable('An element of a computed value has a type.');
-      return this.part(element, type, child(at, String(index), { kind: 'item', index }));
-    });
+    const items = placesOf(this.#lowering, form, type).map((place, index) =>
+      this.#place(place, at, String(index)),
+    );
     return { kind: 'array', items };
   }
 
-  /** A map by its keys' text (§17.4), when they are `String`s or `Int`s; a leaf otherwise. */
+  /** A map by its keys' text (§17.4), when each is a place's (../constant-places.ts); a leaf otherwise. */
   #map(form: Extract<ConstantForm, { kind: 'map' }>, type: Type, at: ExportedPart): ExportedJson {
-    const [, valueType] = wellKnownArguments(this.#lowering.checker, wellKnown.map, type) ?? [];
-    const texts = form.entries.map(([key]) => keyText(key));
-    if (valueType === undefined || texts.some((text) => text === undefined)) {
+    const places = placesOf(this.#lowering, form, type);
+    const texts = places.map(({ step }) => (step?.kind === 'entry' ? String(step.key) : undefined));
+    if (
+      places.some(({ type: valueType }) => valueType === undefined) ||
+      texts.includes(undefined)
+    ) {
       return this.#leaf({ form, type }, at);
     }
     return {
       kind: 'object',
-      entries: form.entries.map(([, value], index) => {
+      entries: places.map((place, index) => {
         const text = texts[index] ?? '';
-        return [text, this.part(value, valueType, child(at, text, { kind: 'entry', key: text }))];
+        return [text, this.#place(place, at, text)];
       }),
     };
+  }
+
+  /** `place`, a part of `at`, written at `token` in `at`'s JSON. */
+  #place({ form, type, step }: Place, at: ExportedPart, token: string): ExportedJson {
+    const placed = step ?? unreachable('A part the export writes stands at a place.');
+    const known = type ?? unreachable('A part of a computed value has a type.');
+    return this.part(form, known, child(at, token, placed));
   }
 
   /** A part its codec writes; refused where it has none, as a part holding a function hasn't. */
@@ -264,8 +275,8 @@ class Walk {
   }
 
   /** A function's start key (the banner); refused when it has none. */
-  #function(form: FunctionForm, at: ExportedPart): ExportedJson {
-    const target = this.#held.get(form) ?? namedStartOf(form);
+  #function(form: FunctionForm, type: Type, at: ExportedPart): ExportedJson {
+    const target = startTargetAt(this.#own, form, type, at.path);
     const startable = target === undefined ? undefined : startableOf(this.#lowering, target);
     if (target === undefined || startable === undefined) {
       return this.#refuse(
@@ -296,19 +307,6 @@ function variantFields(form: DerivedForm, name: string): readonly JsonField[] {
 }
 
 /** The part of `at` reached by `step`, its pointer extended by `token`. */
-function child(at: ExportedPart, token: string, step: DataStep): ExportedPart {
+function child(at: ExportedPart, token: string, step: HoldingStep): ExportedPart {
   return { pointer: `${at.pointer}/${pointerToken(token)}`, path: [...at.path, step] };
-}
-
-function tupleElement(type: Type, index: number): Type | undefined {
-  return type.kind === 'tuple' ? type.elements[index] : undefined;
-}
-
-/** A map key's text as its codec writes it (§17.4: its `toString`), for a `String` or an `Int`. */
-function keyText(key: ConstantForm): string | undefined {
-  if (key.kind !== 'primitive') {
-    return undefined;
-  }
-  const { value } = key;
-  return typeof value === 'string' || typeof value === 'bigint' ? String(value) : undefined;
 }

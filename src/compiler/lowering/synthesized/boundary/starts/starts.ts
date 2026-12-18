@@ -54,6 +54,7 @@ import type { Lowering } from '../../../context.ts';
 import type { LoweringChecker } from '../../../declared-types.ts';
 import { constantValue } from '../../../tables/constants.ts';
 import {
+  type HeldLambda,
   type InstanceEntry,
   type StartTarget,
   startDeclarationOf,
@@ -64,7 +65,7 @@ import { SynthesizedCode } from '../../index.ts';
 import { outcomeCodecCall } from '../codec-calls.ts';
 import { jsonOf } from '../host-externs.ts';
 import { emitInbound, inboundOf } from '../inbound.ts';
-import { heldFunctionsOf } from './held-functions.ts';
+import { heldStartsOf } from './held-functions.ts';
 
 /** A function a host may start: what it is, the key it goes by, and its signature. */
 export interface Startable {
@@ -105,7 +106,7 @@ function ownTargetsOf(
 ): readonly StartTarget[] {
   const { checker } = lowering;
   if (item.kind === 'VariableDeclaration') {
-    return heldFunctionsOf(lowering, item).map(({ target }) => target);
+    return heldStartsOf(lowering, item);
   }
   if (item.kind !== 'FunctionDeclaration' || declaresTypeParameters(item)) {
     return [];
@@ -163,10 +164,7 @@ function functionStartable(
 }
 
 /** A lambda a constant holds, started as the function type its place gives it. */
-function lambdaStartable(
-  { checker }: Lowering,
-  held: Extract<StartTarget, { kind: 'heldLambda' }>,
-): Startable | undefined {
+function lambdaStartable({ checker }: Lowering, held: HeldLambda): Startable | undefined {
   // A constant's lambda captures nothing, so it is sendable whatever function type holds it (§6.4).
   const signature = held.type;
   const code = codeOf(checker, signature.mark, signature.result);
@@ -296,7 +294,12 @@ function calledTarget(
   if (target.kind === 'instance') {
     return code.call(targetEntry(code, target), values, given);
   }
-  const closure = code.constant(constantValue(code, target.form), target.type);
+  // A place's type is as written; a value is laid out by its concrete type, as the whole
+  // constant's always was (`constantOf`).
+  const closure = code.constant(
+    constantValue(code, target.form),
+    tables.declared.concrete(target.type),
+  );
   return emitCall(
     code,
     {

@@ -551,6 +551,10 @@
       "src/compiler/lowering/flow=12"
     ],
     "max-exports-for": [
+      // The function table's entry vocabulary: each kind of entry and how the tables tell two
+      // apart, with a start's targets among them (a function's instance, a lambda a constant holds
+      // and its name), which the start entry kind and the key of what a host starts both read.
+      "src/compiler/lowering/tables/entries.ts=12",
       // The compiler's one facade for apps: each result an app asks of a program (diagnostics, a
       // release build's among them, a build's request, formatting, compiled starts and tests,
       // constants, `main`).
