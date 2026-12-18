@@ -88,3 +88,8 @@ Residual question closed: `#waitedAtCommit`, taken at the holder's commit throug
 `Invocation.committed` and restored in `readBack`, is the value the snapshot stands for, so a
 read-back holder resumes from its commit and its replayed inputs redo the rest. Small, local, and
 through the existing invocation seam.
+
+## Recheck (16851d8d2, 7bd917c6c) — VERDICT: approve
+
+Tests only, plus the report held back for QA: nothing structural. Nit: in mocked-takes.test.ista,
+"…leaves the rest posted for the next receive, crashing or not" runs only the crashing case.
