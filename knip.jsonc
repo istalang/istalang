@@ -17,8 +17,10 @@
     "examples": {
       // FormBuilder's renderer API to other packages is a served form's session, its view and the
       // tree it shows, so their modules are entries; a demo's host module is loaded by its path, as
-      // `ista run --host` loads one.
+      // `ista run --host` loads one; an example's backend too, as the hosting loads it
+      // (vite.config.ts).
       "entry": [
+        "*/server.ts",
         "FormBuilder/form-builder/renderer/form-session.ts",
         "FormBuilder/form-builder/renderer/form-view.tsx",
         "FormBuilder/form-builder/renderer/tree.ts",

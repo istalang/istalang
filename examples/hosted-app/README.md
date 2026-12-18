@@ -1,5 +1,5 @@
 ---
-description: hosted-app — a leave app on a host's app library (appkit): Vue-style components, one struct per component, each person's copy of a view a spawned instance resumed in the browser while the server's copy stays the authority (synced states, queries, presses), one post per view; a TypeScript host (server core, tab, wire) plays it in a scenario; read before changing the example or the host API it exercises
+description: hosted-app — a leave app on a host's app library (appkit): Vue-style components, one struct per component, each person's copy of a view a spawned instance resumed in the browser while the server's copy stays the authority (synced states, queries, presses), one post per view; a TypeScript host (server core with its duties on the clock, tab, wire, HTTP) serves it as the example's backend and plays it in a scenario; read before changing the example or the host API it exercises
 status: active
 last_updated: 2026-12-18
 tags: [example, hosted-apps, ui, components, reactivity, sync, query]
@@ -34,22 +34,28 @@ plays the host: one server and a browser per person, each a runtime over its own
 - **Who sees what is ista.** Whether a slot's `Who` admits a person, the audience an Inbox view settles to when
   placed (`TurnsIn` taking turns, the role's members in the directory's order) and whom it reaches then are
   `appkit`'s rules (`App.rules`), which the host starts by key; the host only keeps each audience's turn count.
+- **Duties on the clock.** An Inbox view placed with a `Remind` reminds its audience (notices in `me`) after its
+  wait and every period after, until answered; a schedule runs in a context of its own at each occurrence of its
+  `When`, on the installation's wall clock (Tehran's, so the yearly reset falls on Nowruz). When each falls due is
+  `appkit`'s rules too; the server keeps only what happened, and the backend waits on the wall clock for the next.
 
 ## Layout
 
 - **`appkit/`** (`/lib/appkit`): `computed` (the pull graph), `hooks` (states, computeds, `Reactive`, `Children`,
   `bind`, `query`), `kit/` (the components), `ui` (the kit and the hooks in one import), `drawing` (mount,
   patches, presses), `views` (the copy's loop and the showing code's API), `pages`, `inbox`, `app` (the slots an
-  app fills, with the host's rules), and the stub host's `data`, `lookup`, `people`. `drawing.test.ista` and
-  `rules.test.ista` hold its suites; `renderer/` is its TypeScript side: the kit's nodes as a drawing sends them.
+  app fills, with the host's rules), and the stub host's `data`, `lookup`, `people`. `drawing.test.ista`,
+  `rules.test.ista` and `duties.test.ista` hold its suites; `renderer/` is its TypeScript side: the kit's nodes as a drawing sends them.
 - **`leave/`**: the app. The request on the Leave page and in the chat syncs, and so does the approver's
   comment; the rules toggle is local; HR's page searches as HR types.
 - **`host/`**: the host. `wire.ts` is the contract every transport speaks (`Transport`: post, listen, `me`);
   `world.ts` what a server and every tab share of a build; `server/` the core, the authority, holding the cases
-  and every copy, and the installation's people; `client/` a tab, resuming copies and posting what the server's
-  copy must see.
+  and every copy, the installation's people and the duties; `http/` both ends of HTTP, a post settling once the
+  pushes it caused are handled, as in-process; `client/` a tab, resuming copies and posting what the server's
+  copy must see. **`server.ts`** is the backend the hosting mounts at `/hosted-app/api/`: the server over HTTP, on
+  the wall clock and a memory store, so a restart loses every case.
 - **`scenario/`**: a server and a tab per visit playing the app, its traffic counted by a transport wrapper, and
-  its transcript test. **`prepare.ts`** builds the app into the gitignored `build/`.
+  its transcript test, which holds the tabs to it in-process and over HTTP alike. **`prepare.ts`** builds the app into the gitignored `build/`.
 
 ## Running it
 

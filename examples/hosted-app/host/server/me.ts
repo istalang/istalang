@@ -1,12 +1,14 @@
 /**
  * What a person sees around views (`Me`): the app's pages their roles admit, the Inbox views
- * reaching them (To do apart from Following), and the chat views of the calls they started. Who is
- * admitted is the app's rule (rules.ts), whom a view reaches too; this only lists. A closed Inbox view is done
- * and leaves the Inbox; a chat keeps its closed views, as a chat keeps its history.
+ * reaching them (To do apart from Following), the chat views of the calls they started, and the
+ * reminders raised for the Inbox views reaching them (duties.ts), oldest first. Who is admitted is
+ * the app's rule (rules.ts), whom a view reaches too; this only lists. A closed Inbox view is done
+ * and leaves the Inbox, its reminders with it; a chat keeps its closed views, as a chat keeps its
+ * history.
  */
 
 import type { InboxEntry, Me, PersonId } from '../wire.ts';
-import { type Core, pageView } from './core.ts';
+import { type Core, isoAt, pageView } from './core.ts';
 import { reachesMember } from './rules.ts';
 
 /** Keeps the items `keep` holds of, in order. */
@@ -28,6 +30,13 @@ export async function me(core: Core, person: PersonId): Promise<Me> {
       : [],
   );
   const inbox = await kept(open, (each) => reachesMember(core, each.placed, member));
+  const reminders = state.reminders.flatMap(({ view, at }) => {
+    const waiting = open.find((each) => each.view === view);
+    return waiting === undefined ? [] : [{ at, waiting }];
+  });
+  const reminded = await kept(reminders, ({ waiting }) =>
+    reachesMember(core, waiting.placed, member),
+  );
   const chat = await kept(
     placed.filter(([, each]) => each.place._type === 'Here'),
     ([, each]) => reachesMember(core, each, member),
@@ -44,6 +53,19 @@ export async function me(core: Core, person: PersonId): Promise<Me> {
       }),
     ),
     chat: chat.map(([view, { title }]) => ({ view, title })),
-    notices: [],
+    notices: reminded.map(
+      ({
+        at,
+        waiting: {
+          view,
+          placed: { title },
+        },
+      }) => ({
+        view,
+        title,
+        at: isoAt(at),
+        kind: 'reminder',
+      }),
+    ),
   };
 }

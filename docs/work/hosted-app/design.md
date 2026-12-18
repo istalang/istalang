@@ -147,8 +147,11 @@ Paths are under the example's mount (`/hosted-app/api/`).
 
 - `POST /people/:person/views/:view` → `Reply` as JSON. `Refused` is a 200 with its body: a domain
   outcome, not a transport error. Opened replies are compressed by HTTP (`Content-Encoding`).
-- `GET /people/:person/views/:view/pushes` → `text/event-stream`, one `event: push` per Push, data its
-  JSON.
+- `GET /people/:person/views/:view/pushes?stream=:id` → `text/event-stream`, one `event: push` per Push,
+  data its JSON; 409 for a person who hasn't opened the view.
+- A post settles once the pushes it caused are handled, over HTTP as in-process: the client names each
+  stream it opens (`?stream=`), and a post's reply carries `pushes-sent` (pushes written per named stream
+  once the post was done), which the client waits for on its own streams.
 - `GET /people/:person/me` → `Me`.
 - An unknown person → 404. The backend runs in the hosting's one process (dev server or `start`) on a
   wall clock and a memory store (a restart loses cases).

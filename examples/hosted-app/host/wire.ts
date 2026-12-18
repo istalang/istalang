@@ -147,8 +147,8 @@ export interface Transport {
   readonly post: (person: PersonId, view: ViewKey, body: PostBody) => Promise<Reply>;
   /**
    * Hands `onPush` each push to `view` until the returned function is called, for a person who
-   * opened it: any other listen throws (`NotOpened`, server/index.ts). A push is handled before the
-   * post that caused it settles where the transport can wait for it (in-process).
+   * opened it: any other listen throws (`NotOpened`, server/index.ts). A push to a view this
+   * transport listens to is handled before the post that caused it settles.
    */
   readonly listen: (
     person: PersonId,

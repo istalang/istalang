@@ -14,7 +14,7 @@ import { type ByType, byType } from '../../appkit/renderer/variants.ts';
 import { answerEvents } from '../copy-protocol.ts';
 import type { Event, Json, Outcome, PostBody, Pressed, Refused, Reply, ViewKey } from '../wire.ts';
 import { activate, feed } from './copies.ts';
-import { type Core, copyOf, isoNow, pageOf } from './core.ts';
+import { type Core, copyOf, isoAt, pageOf } from './core.ts';
 import { type Member, viewerOf } from './installation.ts';
 import { reachesMember, startLive } from './rules.ts';
 
@@ -39,7 +39,7 @@ const carriedOut = (
     if (placed === undefined) {
       return { _type: 'Refused', why: 'No code awaits this view' };
     }
-    const respond = { _type: 'Respond', by: member.person, at: isoNow(core.world), value };
+    const respond = { _type: 'Respond', by: member.person, at: isoAt(core.world.clock.now()), value };
     const done = await activate(core, placed.ctx, {
       start: core.world.build.doors.deliver,
       args: [view, respond],
