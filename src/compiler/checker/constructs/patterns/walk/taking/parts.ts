@@ -11,18 +11,12 @@
  * - A part of a value already in error has the error type, so each mistake is reported once.
  */
 
-import type { Diagnostic } from '../../../../../../foundation/diagnostics/diagnostic.ts';
-import type { Identifier } from '../../../../../syntax/tree/node.ts';
-import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { PartStep } from '../../../../surface/patterns/checked-steps.ts';
 import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
-import { typeText } from '../../../../types/text/type-text.ts';
 import { outerLayoutOf } from '../../../../types/type/computed-types.ts';
 import type { Type } from '../../../../types/type/index.ts';
-import type { PatternType } from '../../../../types/written/patterns/pattern-types.ts';
 
 /**
  * A part of a value being taken apart: its type, and the steps to it from the whole value; `Step`
@@ -72,18 +66,4 @@ export function knownAs<Step extends PartStep>(
   own: Type,
 ): ValuePart<Step> {
   return type === own || sameNormalForm(type, own) ? { type: own, path } : { type, path, own };
-}
-
-/**
- * Why a pattern naming `entity`, as `name` at `span`, doesn't name `type`, the value's own: a
- * generic alias names no one type, and anything else names another type than the value's.
- */
-export function otherTypeNamed(
-  named: PatternType,
-  { span, name }: { readonly span: AnchoredSpan; readonly name: Identifier },
-  type: Type,
-): Diagnostic<AnchoredSpan> {
-  return named.kind === 'genericAlias'
-    ? checkerDiagnostics.genericAliasPattern(span, name.text)
-    : checkerDiagnostics.typeMismatch(span, typeText(type), name.text);
 }

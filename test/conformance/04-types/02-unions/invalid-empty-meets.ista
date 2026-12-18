@@ -1,0 +1,16 @@
+# A meet written so that no instantiation fills it is an error where it is written (§4.2): its
+# parts hold no value together, a struct type being exact (§8.5). A meet an instantiation empties
+# keeps its spelling in what a call expects.
+
+fn disjoint(x: Int & String) -> Int: 1
+#~^ 5147 `Int & String`
+
+fn lacking<U: { x: Int }>(u: U & { y: String }) -> Int: 1
+#~^ 5147 `U & { y: String }`
+
+fn holding<U: { x: Int }>(u: U & { x: Int, y: String }) -> Int: u.x
+
+fn emptied<T>(x: T & (Int,), y: T) -> Int: 1
+
+fn callsEmptied() -> Int: emptied<Int>(1, 2)
+#~^ 5001 `1`

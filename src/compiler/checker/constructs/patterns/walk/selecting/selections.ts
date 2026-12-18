@@ -37,7 +37,7 @@ import type { AnyType, Type, UnionType } from '../../../../types/type/index.ts';
 import { isPrimitive } from '../../../../types/type/primitives.ts';
 import { literalMembers, namesOwnType } from '../../../../types/written/patterns/pattern-types.ts';
 import type { Selection } from '../outcomes/pattern-tests.ts';
-import type { JudgedCover, PatternHead } from '../taking/covers.ts';
+import { bareAliasProblem, type JudgedCover, type PatternHead } from '../taking/covers.ts';
 import { narrowedTo, ownTypeOf, type ValuePart } from '../taking/parts.ts';
 import type { Reporting } from '../taking/taking.ts';
 import { downcastType } from './downcasts.ts';
@@ -98,8 +98,13 @@ export function selectionOf(
   part: ValuePart,
 ): Selection | 'ruledOut' | 'refused' | undefined {
   const { node } = head;
-  const { context } = walk;
   const own = ownTypeOf(part);
+  // An `any` value's downcast refuses a generic type named bare, an alias as any (5154).
+  const bareAlias = outerLayoutOf(own).kind === 'any' ? undefined : bareAliasProblem(head.name);
+  if (bareAlias !== undefined) {
+    walk.report(bareAlias);
+    return 'refused';
+  }
   const cover = head.at(own);
   if (cover?.problem !== undefined) {
     walk.report(cover.problem);
@@ -115,19 +120,29 @@ export function selectionOf(
   }
   // The rest of an `any` type is laid out as the `any` type, which a downcast tests (Rule 6).
   const laidOut = outerLayoutOf(own);
-  if (laidOut.kind === 'any' && node.kind === 'LiteralPattern') {
-    return literalThroughAny(context, cover?.covers, part, laidOut);
-  }
-  if (laidOut.kind === 'any' && node.kind === 'AnyPattern') {
-    const judged = cover?.judged();
-    if (judged?.kind === 'met') {
-      return traitsWithin(part, laidOut, judged, context.checker.typeRules);
-    }
-  }
   if (laidOut.kind === 'any') {
-    return isDowncasting(head, laidOut) ? downcastSelection(walk, head, part, laidOut) : undefined;
+    return selectionThroughAny(walk, head, { part, cover }, laidOut);
   }
   return own.kind === 'union' ? memberTaken(walk, head, part, own) : undefined;
+}
+
+/** What `head` selects of `part`, laid out as the `any` type `from`, its `cover` judged undecided. */
+function selectionThroughAny(
+  walk: Reporting,
+  head: PatternHead,
+  { part, cover }: { readonly part: ValuePart; readonly cover: JudgedCover | undefined },
+  from: AnyType,
+): Selection | 'ruledOut' | 'refused' | undefined {
+  const { context } = walk;
+  const { node } = head;
+  if (node.kind === 'LiteralPattern') {
+    return literalThroughAny(context, cover?.covers, part, from);
+  }
+  const judged = node.kind === 'AnyPattern' ? cover?.judged() : undefined;
+  if (judged?.kind === 'met') {
+    return traitsWithin(part, from, judged, context.checker.typeRules);
+  }
+  return isDowncasting(head, from) ? downcastSelection(walk, head, part, from) : undefined;
 }
 
 /**

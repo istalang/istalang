@@ -219,7 +219,8 @@ interface Written {
 /**
  * The union `binder`'s `in` part names, `operand` resolved to `union`: a mapped entry's key's, less
  * every name its braces give a field of their own; the error type where it names one type rather
- * than members to choose from (`namesOneType`), a mistake reported here but for a mapped key, or
+ * than members to choose from (`namesOneType`), a mistake reported here, a mapped key's when it is a
+ * member parameter, or
  * where it writes a condition at a nested position (`{ [_]: Node }`), which no member is: a member
  * union mentions earlier parameters only (§8.1).
  */
@@ -238,7 +239,9 @@ function memberUnionWritten(
     return errorType;
   }
   if (namesOneType(union, checker)) {
-    if (entry?.kind !== 'MappedField') {
+    // A member-bounded associated type keys a mapped struct (§5.2); a member parameter, one key
+    // already, keys none (§8.1).
+    if (entry?.kind !== 'MappedField' || union.kind === 'parameter') {
       const diagnostic = checkerDiagnostics.memberOfMemberParameter(operand.span, binder.name.text);
       checker.report(module, diagnostic);
     }

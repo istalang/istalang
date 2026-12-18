@@ -30,10 +30,13 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import {
   defaultValuesOf,
   type Parameter,
+  parameterNames,
+  parameterSite,
 } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -128,11 +131,18 @@ export class Parameters {
   constructor(unit: ParameterUnit) {
     this.#unit = unit;
     const { checker } = unit;
-    const reportMember = (member: FunctionDeclaration) =>
-      checker.report(
-        checker.moduleOf(member),
-        checkerDiagnostics.defaultCycle(member.name.span, member.name.text),
-      );
+    // A cycle running through a parameter its default types is that parameter's, which
+    // `#defaulted` reports naming it, before or after this member: one cycle, one report.
+    const reportMember = (member: FunctionDeclaration) => {
+      if (
+        !member.parameters.some((each) => each.kind === 'Parameter' && this.#typedOnCycle(each))
+      ) {
+        checker.report(
+          checker.moduleOf(member),
+          checkerDiagnostics.defaultCycle(member.name.span, member.name.text),
+        );
+      }
+    };
     this.#types = checker.entries.table({
       name: 'parameters',
       compute: (declaration) =>
@@ -140,10 +150,11 @@ export class Parameters {
           this.#defaulted.get(node, declaration),
         ),
       equal: sameParameters,
+      // A cycle through a function's parameter types runs through a parameter typed by its default,
+      // its one read that can cycle, which reports it, naming the parameter.
       cyclic: {
         standIn: (declaration) =>
           writtenParameters(checker, checker.moduleOf(declaration), declaration),
-        reportMember,
       },
     });
     // A default reaching its own function's defaults, `retries = o.retries` for a constant `o`
@@ -158,7 +169,16 @@ export class Parameters {
       compute: (parameter, declaration) => this.#defaultedType(declaration, parameter),
       cyclic: {
         standIn: () => errorType,
-        reportMember: (_parameter, declaration) => reportMember(declaration),
+        // Writing the parameter's type ends such a cycle, so the report names the parameter.
+        reportMember: (parameter, declaration) =>
+          checker.report(
+            checker.moduleOf(declaration),
+            checkerDiagnostics.defaultCycle(
+              parameterSite(parameter).span,
+              declaration.name.text,
+              parameter.name?.text,
+            ),
+          ),
       },
     });
     this.#ends = checker.entries.table({
@@ -175,6 +195,16 @@ export class Parameters {
   /** The type `parameter`, writing none, takes from its default (the banner). */
   defaultedTypeOf(declaration: FunctionDeclaration, parameter: Parameter): Type {
     return this.#defaulted.get(parameter, declaration);
+  }
+
+  /** Whether `parameter`'s typing by its default lies on a cycle, still running or done. */
+  #typedOnCycle(parameter: Parameter): boolean {
+    return this.#defaulted.running(parameter) || this.#defaulted.onCycle(parameter);
+  }
+
+  /** Whether `parameter`'s default is being checked now to type it. */
+  typingDefaultOf(parameter: Parameter): boolean {
+    return this.#defaulted.running(parameter);
   }
 
   /** Whether a function's defaults are being checked to type its parameters. */
@@ -261,7 +291,12 @@ export class Parameters {
     const written = declaration.parameters.filter(
       (node): node is Parameter => node.kind === 'Parameter',
     );
-    const before = written.slice(0, written.indexOf(parameter));
+    const before = parametersRead(
+      this.#unit.checker,
+      declaration,
+      defaultValue,
+      written.slice(0, written.indexOf(parameter)),
+    );
     return this.#unit.withDefaults(declaration, (body) => {
       for (const node of before) {
         body.declare(node, this.#typeAlone(declaration, node));
@@ -292,4 +327,26 @@ function nodesRunningUnder(node: SyntaxNode, checked: CheckedBody): readonly Syn
     node,
     ...childrenRunning(node, checked.coreOf).flatMap((child) => nodesRunningUnder(child, checked)),
   ];
+}
+
+/**
+ * Those of `parameters`, the ones before a default of `declaration`, that the default `value` names:
+ * only they are declared to type it, each typed alone, so a default never types a parameter it
+ * doesn't read, one whose own default may be typing now (§6.1).
+ */
+function parametersRead(
+  checker: CheckerContext,
+  declaration: FunctionDeclaration,
+  value: Expression,
+  parameters: readonly Parameter[],
+): readonly Parameter[] {
+  const module = checker.moduleOf(declaration);
+  const named = new Set(
+    nodesUnder(checker.inputs.treeOf(module), value).flatMap((node) => {
+      const entity =
+        node.kind === 'Identifier' ? checker.bindings.entityOf(module, node) : undefined;
+      return entity?.kind === 'variable' ? [entity.name] : [];
+    }),
+  );
+  return parameters.filter((each) => parameterNames(each).some((name) => named.has(name)));
 }

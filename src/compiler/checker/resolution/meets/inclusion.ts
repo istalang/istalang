@@ -18,6 +18,8 @@
  *   fixed members are among the subject's, the rest bound to the members holding variables
  *   (`infer T | None`); a union subject is within a pattern that is no union member by member, each
  *   giving the variables its parts.
+ * - A meet at a position the subject's part must be within is met part by part, each giving the
+ *   variables its part holds, so an `and` case binds from the part holding the variable.
  * - Heads that differ fail it; a subject or pattern only an instantiation decides waits, as for
  *   `exactly` (./relations.ts).
  * - A trait's arguments relate as its variance says, against an instantiation the subject meets
@@ -162,6 +164,11 @@ function collect(relating: Relating, written: Type, given: Type, variance: Varia
   if (variable !== undefined) {
     bound(relating.bounds, variable, variance, subject);
     return yesAnswer;
+  }
+  // Within a meet is within each part: an `and` of patterns, whose `within`s meet, binds a variable
+  // from the part holding it (`Box<infer V> and Box<Int>` is `Box<V & Int>`).
+  if (pattern.kind === 'meet' && variance === 'covariant') {
+    return everyAnswer(pattern.parts, (part) => collect(relating, part, subject, variance));
   }
   if (awaitsInstantiation(subject) || awaitsInstantiation(pattern)) {
     return sameNormalForm(pattern, subject) ? yesAnswer : pendingAnswer;

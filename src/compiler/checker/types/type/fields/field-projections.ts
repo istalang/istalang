@@ -4,14 +4,9 @@
  * behind a shared handle; a stored-value walk reads the shared anonymous struct explicitly.
  */
 import type { Checker } from '../../../check.ts';
-import {
-  type AnonymousStructType,
-  anonymousStructType,
-  type FieldMember,
-  type NominalType,
-  type Type,
-} from '../index.ts';
+import type { AnonymousStructType, FieldMember, NominalType, Type } from '../index.ts';
 import type { NominalParts } from '../type-rules.ts';
+import { anonymousStructType } from './anonymous-structs.ts';
 
 /** A checked field with its interpreted type, carrying its declaration through substitution. */
 export function withFieldType(field: FieldMember, type: Type): FieldMember {

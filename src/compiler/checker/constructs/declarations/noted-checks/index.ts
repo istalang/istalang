@@ -36,12 +36,15 @@ import {
 } from '../../../resolution/conformance/parameter-bounds.ts';
 import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording.ts';
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
+import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
-import type { Substitution } from '../../../types/parts/substitution.ts';
+import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
-import { parameterType } from '../../../types/type/index.ts';
+import { mustHold } from '../../../types/type/answers.ts';
+import { isOpaque } from '../../../types/type/computed-types.ts';
+import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 import { AnyEntries } from './any-entries.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
@@ -164,13 +167,21 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
   },
   witness: ({ module, site, unownedWitnesses }, check) =>
     unownedWitnesses.check(site, module, check),
+  // A written meet no instantiation fills is a mistake where it is written (§8.5).
+  inhabited: ({ checker, site }, { meet, parts }) => {
+    // Only a sure case is a mistake, as for a condition (conditions/checks/emptiness.ts).
+    if (mustHold(isEmpty(meet, checker.typeRules), 'fails') || structMisses(checker, site, parts)) {
+      const text = parts.map((part) => typeText(part)).join(' & ');
+      site.report((at) => checkerDiagnostics.emptyMeet(at, text));
+    }
+  },
 };
 
 /**
  * What a check checks at its site: a parameter's constraints, a declaration's reductions, a trait's
  * object safety, or a requirement's witnesses.
  */
-type Checked = TypeBinder | Instantiable | Trait | FunctionDeclaration;
+type Checked = TypeBinder | Instantiable | Trait | FunctionDeclaration | Type;
 
 /** What each kind of check checks, and the types it checks it with. */
 const checkedBy: Handlers<
@@ -189,6 +200,7 @@ const checkedBy: Handlers<
     checked: required,
     typeArguments: traitBoundSubstitution(traitBound, type),
   }),
+  inhabited: (_, { meet }) => ({ checked: meet, typeArguments: noSubstitution }),
 };
 
 /** Each note's `checkKey`: a note taken over keeps its key in every later revision. */
@@ -216,4 +228,21 @@ function checkKey(note: CheckNote): string {
       ]),
     ]);
   });
+}
+
+/**
+ * Whether a struct type among `parts` misses what an open part is known to meet (§8.5): a struct
+ * value's type is that struct, exactly, so an instantiation holding it holds that type, which must
+ * then meet the open part's condition, its fields, their types and its traits alike. So
+ * `U & { y: String }` and `U & { x: String }` under `U: { x: Int }` hold none.
+ */
+function structMisses(checker: CheckerContext, site: UseSite, parts: readonly Type[]): boolean {
+  const { rootGoals } = checker;
+  const open = parts.filter(isOpaque);
+  return parts.some(
+    (part) =>
+      (part.kind === 'anonymous' ||
+        (part.kind === 'nominal' && checker.fieldNamesOf(part) !== undefined)) &&
+      open.some((each) => !rootGoals.meets(site, part, checker.typeRules.knownOf(each))),
+  );
 }

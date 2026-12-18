@@ -96,7 +96,6 @@
       "src/compiler/checker/types/algebra/index.ts",
       // What the algebra answers, and how a caller deciding now reads a "not yet".
       "src/compiler/checker/types/type/answers.ts",
-      "src/compiler/checker/types/text/type-text.ts",
       // Node, token and entity vocabularies every phase reads; the program's loading seam.
       // Assignment operators, derived from the one table.
       "src/compiler/syntax/expressions/operators/assignments.ts",
@@ -611,7 +610,7 @@
       // The Type union, its variants and their constructors: normalized at construction, in one place;
       // a type parameter read as itself and as what a variable stands for are two questions, two readers;
       // a trait bound's shape over any argument, so a proposed one (`every`) shares its helpers.
-      "src/compiler/checker/types/type/index.ts=50",
+      "src/compiler/checker/types/type/index.ts=49",
       // One rule (§5.2, §5.3): fields read as one function's parameters, beside the written rows
       // they come from, all of them, a struct's one or a variant's by name.
       "src/compiler/syntax/declarations/field-defaults.ts=11",

@@ -1,0 +1,19 @@
+# A case within a union holding an `infer` beside members binding nothing is an error (§4.6): a
+# union subject distributes, so a member meets it only as one of its members. `match (T,)` with the
+# case inside a one-element tuple reads the union whole.
+
+type Opt<T> = match T:
+  case infer V | None: V
+  #~^ 5892 `infer V | None`
+  case _: Never
+
+type Bx<T> = match T:
+  case Array<infer V> | Int: V
+  #~^ 5892 `Array<infer V> | Int`
+  case _: Never
+
+type Item<T> = match (T,):
+  case (infer V | None,): V
+  case _: Never
+
+const item: Item<Int?> = 1

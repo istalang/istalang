@@ -19,7 +19,11 @@
  * subject would pick, as a generic function calling itself is judged by its calls.
  */
 
-import { sameItems, sameProperties } from '../../../../../foundation/structures/equality.ts';
+import {
+  sameItems,
+  sameMembers,
+  sameProperties,
+} from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
@@ -31,10 +35,11 @@ import { variablesOf } from '../../../types/conditions/condition/index.ts';
 import { guaranteedBy, holdingTypeOf } from '../../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { mentions, openKeysIn } from '../../../types/parts/type-parts.ts';
+import type { MatchType } from '../../../types/type/computed-types.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
-import type { TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
+import { matchUsesIn, type TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
 import { type ArgumentEdge, endlessEdgesFrom } from './edges.ts';
 
 interface ReductionEdge extends ArgumentEdge {
@@ -48,6 +53,7 @@ type ExpansionSeams = Pick<CheckerContext, 'entries' | 'report'>;
 export class TypeMatchExpansion {
   readonly #edges: EntryTable<CheckerNote, AliasDeclaration, readonly ReductionEdge[]>;
   readonly #endless: EntryTable<CheckerNote, AliasDeclaration, boolean>;
+  readonly #reached: EntryTable<CheckerNote, AliasDeclaration, ReadonlySet<AliasDeclaration>>;
 
   constructor(
     checker: ExpansionSeams,
@@ -58,6 +64,11 @@ export class TypeMatchExpansion {
       name: 'type match edges',
       compute: (alias) => reductionEdges(matches, alias),
       equal: sameItems(sameProperties),
+    });
+    this.#reached = checker.entries.table({
+      name: 'type match reaches',
+      compute: (alias) => reachedAliases(matches, alias),
+      equal: sameMembers,
     });
     this.#endless = checker.entries.table({
       name: 'endless type matches',
@@ -82,10 +93,48 @@ export class TypeMatchExpansion {
     });
   }
 
+  /** The type `match` aliases the uses in `alias`'s cases' types reach, transitively. */
+  reachedFrom(alias: AliasDeclaration): ReadonlySet<AliasDeclaration> {
+    return this.#reached.get(alias);
+  }
+
   /** Whether `alias`'s reductions never end, reported once at it. */
   isEndless(alias: AliasDeclaration): boolean {
     return this.#endless.get(alias);
   }
+}
+
+/**
+ * The aliases the uses in `from`'s cases' types reach, and those theirs reach, read in one walk
+ * rather than through each reached alias's own entry, so a cycle of aliases is a set, not a cycle
+ * of entries.
+ */
+function reachedAliases(
+  matches: Pick<TypeMatchQueries, 'typeMatchOf' | 'caseTypeOf'>,
+  from: AliasDeclaration,
+): ReadonlySet<AliasDeclaration> {
+  const reached = new Set<AliasDeclaration>();
+  const pending = [from];
+  for (let alias = pending.pop(); alias !== undefined; alias = pending.pop()) {
+    for (const { declaration } of casesUsesOf(matches, alias)) {
+      if (!reached.has(declaration)) {
+        reached.add(declaration);
+        pending.push(declaration);
+      }
+    }
+  }
+  return reached;
+}
+
+/** The uses of type `match` aliases in `alias`'s cases' types. */
+function casesUsesOf(
+  matches: Pick<TypeMatchQueries, 'typeMatchOf' | 'caseTypeOf'>,
+  alias: AliasDeclaration,
+): readonly MatchType[] {
+  const form = matches.typeMatchOf(alias);
+  return form === undefined
+    ? []
+    : form.cases.flatMap(({ node }) => matchUsesIn(matches.caseTypeOf(alias, node)));
 }
 
 /** The edges the uses in `alias`'s cases' types make (the banner). */
@@ -100,7 +149,7 @@ function reductionEdges(
   const own = new Set<OpenKey>(typeParametersOf(form.parameters));
   return form.cases.flatMap(({ node, pattern }) => {
     const reading = caseReading(own, form.subject, pattern);
-    return usesIn(matches.caseTypeOf(alias, node)).flatMap((use) => {
+    return matchUsesIn(matches.caseTypeOf(alias, node)).flatMap((use) => {
       const reached = use.declaration;
       const parameters = typeParametersOf(matches.typeMatchOf(reached)?.parameters ?? []);
       return parameters.flatMap((to, index) => {
@@ -198,10 +247,4 @@ function partsOf(argument: Type, reading: CaseReading, whole: boolean): readonly
     default:
       return typeChildren(argument).flatMap((child) => partsOf(child, reading, false));
   }
-}
-
-/** The uses of type `match` aliases `type` is or is built from, outermost first. */
-function usesIn(type: Type): readonly Extract<Type, { readonly kind: 'match' }>[] {
-  const inner = typeChildren(type).flatMap(usesIn);
-  return type.kind === 'match' ? [type, ...inner] : inner;
 }

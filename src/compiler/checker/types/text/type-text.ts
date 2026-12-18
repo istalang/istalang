@@ -115,21 +115,6 @@ function groupedText(printing: Printing, type: Type, grouped: boolean): string {
 }
 
 /**
- * `type` as written and, when it was written through an alias, an associated type or a struct's
- * keys, what that names, `keyof(Settings) = "region" | "retries"`: what a tool shows of a type, so
- * a spelling never hides what it stands for (§4.6). A spelling naming only itself, an unreduced
- * one, shows once.
- */
-export function writtenAndNamedText(type: Type): string {
-  const written = typeText(type);
-  if (namedSpelling(type) === undefined) {
-    return written;
-  }
-  const named = typeText({ ...type, alias: undefined });
-  return named === written ? written : `${written} = ${named}`;
-}
-
-/**
  * An `any` type as written (§8.3), the traits its traits extend left to them (`through`). One
  * naming a trait twice, the meet of two of its instantiations
  * neither holding the other (proposal 21, Rule 6), can be written only as that meet.
@@ -224,6 +209,13 @@ function textIn(printing: Printing, given: Type): string {
   const alias = namedSpelling(type);
   if (alias !== undefined) {
     return spellingTextIn(printing, alias);
+  }
+  // A written meet no value is of, `T & (Int,)` at `T = Int`, reads as written, never as `Never`.
+  if (type.kind === 'primitive' && type.name === 'Never' && type.alias?.kind === 'operator') {
+    const { operator, operands } = type.alias;
+    if (operator === '&') {
+      return operands.map((part) => operandText(printing, part, 'meet')).join(' & ');
+    }
   }
   return handlerOf(textsOf, type)(printing, type);
 }

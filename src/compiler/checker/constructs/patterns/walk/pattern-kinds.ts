@@ -99,7 +99,9 @@ function tested(
   if (!walk.refutable) {
     return refused(walk, node, part);
   }
-  const leaf = check();
+  // A part in error was reported where it arose (a field's cycle, §5.2): comparing it decides
+  // nothing, so the case covers nothing and the match reports no coverage, as for any refusal.
+  const leaf = part.type.kind === 'error' ? 'refused' : check();
   if (leaf === 'refused') {
     walk.refused = true;
     return shapedTake(guardShape);

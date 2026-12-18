@@ -40,34 +40,26 @@ export function isHandleType(type: Type): type is NominalType {
 }
 
 /**
- * The value behind `handle`: a shared struct's, or behind a union of them, the union of each one's,
- * since a value is one of them (proposal 22 decision 38); undefined for another type.
+ * The value `x->` reads behind `handle`: a shared struct's (`linkedValueOf`), or behind a union of
+ * them, the union of each one's, since a value is one of them (proposal 22 decision 38); an open
+ * handle behind the closed type it stands within (`closedOf`), as `.` reads an open type's bound's
+ * fields. Undefined for another type.
  */
-function valuesBehind(
-  checker: Pick<CheckerContext, 'sharedValueOf' | 'typeRules'>,
+export function valuesThroughLink(
+  checker: Pick<CheckerContext, 'linkedValueOf' | 'typeRules'>,
   handle: Type,
 ): Type | undefined {
-  const members = membersReadPer(handle);
+  const closed = closedOf(handle, checker.typeRules);
+  const members = membersReadPer(closed);
   return members === undefined
-    ? checker.sharedValueOf(handle)
-    : unionOfEach(members, checker.sharedValueOf, checker.typeRules);
+    ? checker.linkedValueOf(closed)
+    : unionOfEach(members, checker.linkedValueOf, checker.typeRules);
 }
 
 /** The members of a union `handle` is laid out as, whose values are read each; else undefined. */
 function membersReadPer(handle: Type): readonly Type[] | undefined {
   const laidOut = outerLayoutOf(handle);
   return laidOut.kind === 'union' ? laidOut.members : undefined;
-}
-
-/**
- * The value `x->` reads behind `handle` (`valuesBehind`), an open handle behind the closed type it
- * stands within (`closedOf`), as `.` reads an open type's bound's fields.
- */
-export function valuesThroughLink(
-  checker: Pick<CheckerContext, 'sharedValueOf' | 'typeRules'>,
-  handle: Type,
-): Type | undefined {
-  return valuesBehind(checker, closedOf(handle, checker.typeRules));
 }
 
 /**

@@ -24,7 +24,6 @@
 import { declarationOrigins } from '../../../compiler/binder/function-names.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
-import { writtenAndNamedText } from '../../../compiler/checker/types/text/type-text.ts';
 import type { Type } from '../../../compiler/checker/types/type/index.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import type { Program } from '../../../compiler/program/program.ts';
@@ -47,6 +46,7 @@ import { identifierAt } from '../reading/identifier-at.ts';
 import { importedModule } from '../reading/namespaces.ts';
 import { signatureCode, typeDeclarationCode } from './hover-code.ts';
 import { type TypeLink, typeLinks } from './type-links.ts';
+import { writtenAndNamedText } from './written-and-named.ts';
 
 interface Hover {
   /** The name or expression hovered over. */

@@ -25,6 +25,10 @@
  *   itself: giving a table one decides what it answers in each of them.
  *   Reaching an entry of a table with no stand-in while it computes is a broken invariant; a table
  *   that can answer such a reach itself asks whether the entry is running first.
+ * - An entry told an entry around it is running (`running`, `anyRunning`) answers for that moment
+ *   only, and so does every entry computing between the two: each answers its reader as computed,
+ *   but none is kept, so asked again it is computed again, in the state it is asked in, and a later
+ *   revision takes none over. An answer depending on what runs never outlives it.
  * - A note belongs to the entry computing when it is made, and is read back by walking what an
  *   entry read; a note made outside every entry is a broken invariant.
  */
@@ -59,6 +63,8 @@ export interface EntryTable<Note, Key, Value, Context = void> {
   readonly running: (key: Key) => boolean;
   /** Whether any of this table's entries is running: among those computing now, outermost first. */
   readonly anyRunning: () => boolean;
+  /** Whether `key`'s entry, done computing, lies on a cycle: answers its stand-in, reported. */
+  readonly onCycle: (key: Key) => boolean;
   /** The notes of `key`'s entry and of every entry it read, transitively. */
   readonly notesFrom: (key: Key) => readonly Note[];
 }
@@ -112,10 +118,19 @@ export class Entries<Note> {
       get: (key, context) => this.#get(table, key, context) as Value,
       computed: (key) => {
         const entry = table.entries.get(key);
-        return entry === undefined ? undefined : (this.#read(entry) as Value);
+        return entry === undefined || (entry.volatile && !entry.running)
+          ? undefined
+          : (this.#read(entry) as Value);
       },
-      running: (key) => table.entries.get(key)?.running === true,
-      anyRunning: () => this.#running.some((entry) => entry.table === table),
+      running: (key) => {
+        const entry = table.entries.get(key);
+        return entry?.running === true && this.#toldRunning(entry);
+      },
+      onCycle: (key) => table.entries.get(key)?.member === true,
+      anyRunning: () => {
+        const outermost = this.#running.find((entry) => entry.table === table);
+        return outermost !== undefined && this.#toldRunning(outermost);
+      },
       notesFrom: (key) => {
         const entry = table.entries.get(key);
         return entry === undefined
@@ -189,7 +204,8 @@ export class Entries<Note> {
 
   #get(table: Table<Note>, key: unknown, context: unknown): unknown {
     const found = table.entries.get(key);
-    if (found !== undefined) {
+    // A volatile entry is read until it is done, as any running one, so a cycle still meets it.
+    if (found !== undefined && (found.running || !found.volatile)) {
       return this.#read(found);
     }
     const started = this.#start(table, key, context);
@@ -231,6 +247,17 @@ export class Entries<Note> {
     return answer;
   }
 
+  /**
+   * Marks every entry computing inside `running`, which is told it runs, as answering for now
+   * only (the banner); true.
+   */
+  #toldRunning(running: Entry<Note>): true {
+    for (const inside of this.#running.slice(this.#running.indexOf(running) + 1)) {
+      inside.volatile = true;
+    }
+    return true;
+  }
+
   /** A new entry of `key`, read by the entry computing now, if any. */
   #start(table: Table<Note>, key: unknown, context: unknown): Entry<Note> {
     const entry: Entry<Note> = {
@@ -248,6 +275,7 @@ export class Entries<Note> {
       open: true,
       reachedRunning: false,
       member: false,
+      volatile: false,
       walk: 0,
     };
     this.#started += 1;
@@ -350,7 +378,7 @@ export class Entries<Note> {
     if (entry === undefined) {
       return this.#previous === undefined ? undefined : this.#previous.#takeable(name, key);
     }
-    return entry.running || entry.member ? undefined : entry;
+    return entry.running || entry.member || entry.volatile ? undefined : entry;
   }
 
   /** Closes the component made of the open entries from `depth` up. */

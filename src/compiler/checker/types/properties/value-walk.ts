@@ -40,6 +40,7 @@ import { isOpaque, type MatchType, unfolded } from '../type/computed-types.ts';
 import { nominalPartsOf } from '../type/fields/field-projections.ts';
 import type { FunctionType, NominalType, Type } from '../type/index.ts';
 import { guaranteedTypesOf } from '../type/value-guarantees.ts';
+import { caseTypesOf } from '../written/matches/type-match.ts';
 
 /** Each view selects which type information establishes a held part for its question. */
 export interface ValueView {
@@ -132,22 +133,6 @@ function writtenFieldTypes(reader: WrittenReader, type: NominalType): readonly T
     field.type !== undefined && !reader.isEndlessField(declaration, field)
       ? [substitute(reader.resolveType(module, field.type), substitution, reader.typeRules)]
       : [],
-  );
-}
-
-/** The types each case of `type`'s `match` gives, as its arguments instantiate them (§4.6). */
-function caseTypesOf(reader: WrittenReader, type: MatchType): readonly Type[] {
-  const form = reader.typeMatches.typeMatchOf(type.declaration);
-  if (form === undefined || reader.typeMatches.isEndless(type.declaration)) {
-    return [];
-  }
-  const substitution = substitutionFor(typeParametersOf(form.parameters), type.arguments);
-  return form.cases.map(({ node }) =>
-    substitute(
-      reader.typeMatches.caseTypeOf(type.declaration, node),
-      substitution,
-      reader.typeRules,
-    ),
   );
 }
 

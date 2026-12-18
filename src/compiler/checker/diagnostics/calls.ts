@@ -21,6 +21,11 @@ export const callTemplates = {
     message: (reason: string, type: string, condition: string) =>
       `${reason[0]?.toUpperCase() ?? ''}${reason.slice(1)}, so ${type} doesn't meet ${condition} (§8.1).`,
   },
+  emptyMeet: {
+    code: 5147,
+    message: (meet: string) =>
+      `${meet} holds no value, whatever its type parameters become: no value is of all of its parts, a struct value being of its own struct type only (§4.2, §8.5).`,
+  },
   untestedDifference: {
     code: 5140,
     message: () =>
@@ -109,7 +114,10 @@ export const callTemplates = {
   },
   defaultCycle: {
     code: 5112,
-    message: (name: string) => `A default of '${name}' depends on '${name}' itself.`,
+    message: (name: string, typedBy?: string) =>
+      typedBy === undefined
+        ? `A default of '${name}' depends on '${name}' itself.`
+        : `A default of '${name}' depends on '${name}' itself: '${typedBy}' takes its type from its default, which needs that type; write its type (\`${typedBy}: …\`) (§5.2).`,
   },
   defaultMissing: {
     code: 5113,

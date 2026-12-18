@@ -76,6 +76,7 @@ import {
   variedParametersOf,
 } from '../../types/variance/variance.ts';
 import { declaredMembers } from '../../types/written/keys/declared-fields.ts';
+import { caseBoundsOf } from '../../types/written/matches/type-match.ts';
 
 /** An associated type asked for: its owner and its name. */
 interface Associated {
@@ -251,6 +252,8 @@ function knownCasesOf(checker: CheckerContext, type: Type): readonly Condition[]
     }
     case 'field':
       return keyMembers(checker, type.key).map((key) => knownOf(checker, { ...type, key }));
+    case 'match':
+      return caseBoundsOf(checker, type, knownBoundsOf(checker, type));
     default:
       return [knownBoundsOf(checker, type)];
   }

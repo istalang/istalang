@@ -4,4 +4,4 @@
 type Tree<T> = T | Array<Tree<T>>
 
 fn bare(x: Tree<Int> | String) -> Bool: x is Tree
-#~^ 5421 `x is Tree`
+#~^ 5416 `Tree`
