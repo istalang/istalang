@@ -139,7 +139,12 @@ yes; the lead reruns the browser story after, then a merge review.
 Plan review (zamane) decided by the human: views are passive and run only in the browser; one
 document per (view, person); one door for every input, respond and close being ista's; calls ride in
 the patch post; a stale post returns the document; stable snapshot ids dropped until a
-measurement asks for it.
+measurement asks for it. Re-review (zamane) decided by the human: results in the accepted reply;
+one `open(view, person)`; `update` carries props, closing is props; `deliver` reaches only
+server-run contexts shown to the person; a stale tab adopts and drops, no replay.
+
+Order inside the phase: the contract package (structural commit), then an in-process passive view
+proved first (restore, door, snapshot diff measured), before HTTP and the platform build on it.
 
 ## P5 · App contract and snapshot-sync bridge
 
@@ -158,10 +163,13 @@ Acceptance:
   view.
 - A tab's edits run locally with no post until a door call commits; the patch then posts once and
   the view's other tabs receive it.
-- A patch on a stale base is refused with the document; the tab replays, and a press replayed after
-  a refusal runs its action once (test with two tabs).
-- A forged document whose view calls a slot its person's `who` refuses, or names a non-contract
-  extern, gets nothing done (test).
+- A call's result reaches the view through the accepted reply (Hana's search draws its rows).
+- A patch on a stale base is refused with the document; the stale tab adopts it and its dropped
+  press runs no action (test with two tabs).
+- A forged `calls` list gets nothing done: a slot whose `who` refuses the session's person, a
+  `deliver` to a view instance, a `deliver` to another person's context (test).
 - A snapshot holding an integer beyond 2^53 round-trips through diff and apply (property test).
+- architecture.md describes the contract, the wire and that the server runs no view; the banner of
+  `src/live/browser-bundle.test.ts` names the real paths.
 - The story holds in-process and over HTTP; the transcript is re-baselined once; the lead reruns it
   in a browser.

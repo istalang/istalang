@@ -231,13 +231,18 @@ The contract holds exactly:
 - **The component format**: the JSON shape of every component's props (today `kit/component.ista`'s
   `Node`) and of an input (which node, what value). The platform's component views render the
   format and send inputs; how a tree of it is built (hooks, computed) is the app's library's.
+- **Open**: `open(view, person)`, the one way a view begins for a person, the same for a page and a
+  placed view (a page is a view its slot places once per person). The server spawns the view's
+  instance there, with the view's latest props.
 - **The door**: the one function the host *calls into an existing instance*,
   `door(input, person) -> Drawing?`, whatever the instance is: a view, or a context awaiting
   something. Every click, edit or delivered value is an input; the host tells none apart. What an
   input means (an edit, a respond that resumes the showing code, a call that starts work, closing)
   is the instance's ista code's; a closed view draws a "closed" node like any other drawing.
-- **The host externs**: what an app's code calls on the host (start a slot, deliver an input to
-  another instance's door, place and release a shown view, the store), declared once. The list is
+- **The host externs**: what an app's code calls on the host, declared once: start a slot; deliver an
+  input to another instance's door; `place(view, props, audience)` and `update(view, props)`, which
+  give the host a shown view's latest props; `release(view)`, which only takes it off the person's
+  listing (closing is props the view draws as closed); the store. The list is
   explicit and closed: each extern is declared in the contract with its contract documented beside
   it (what it does, who may call it, what it refuses), and the host binds exactly these, refusing
   any other extern a build names.
@@ -253,7 +258,8 @@ A view is an instance the server spawns (so its first state is trusted) and then
 passive: its state lives in its context constant and its one execution parks for good; an input is a
 door call that updates the state and returns the drawing. No serve loop, no inbox, no `_report`.
 
-Its synced document, one per (view, person), is `{ version, snapshot, drawing }`: the instance's
+Its synced document, one per (view, person), is `{ snapshot, drawing }` (its version travels in the
+envelope, never inside the diffed value): the instance's
 snapshot exactly as the runtime persists it to resume later, and the drawing the last door call
 returned. Nothing else about a view crosses the wire; no TS reads inside a snapshot or an input.
 appkit keeps no drawing diff of its own: the generic diff carries the drawing.
@@ -262,23 +268,37 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
   no round trip per keystroke. The server never runs a view after spawning it, so it never runs
   state a browser wrote.
 - **One version decides.** The tab posts `{ base, patch, calls }`; the server applies it only on
-  the stored version and refuses a stale base with the current document, on which the tab replays
-  its unacknowledged inputs. A refused post drops its calls, which the replay makes again, so each
-  call runs once.
+  the stored version. The only writers of a document are its one person's tabs, so a stale base
+  means a second tab of that person committed first: the server answers with the current document,
+  and the stale tab adopts it, dropping its unacknowledged inputs and calls. No replay; each call
+  runs at most once, and only from an accepted post. Props and close are idempotent and lose nothing.
+- **Results come back in the reply.** An accepted post answers `{ version, results }`, one per call
+  (a value or refused); the tab feeds each result to the door as an input and posts that commit as
+  usual.
 - **No security in views.** A view's state is untrusted. Its only way to the server is the calls it
   makes, which the tab sends with the post that committed them; the server runs each with the
   session's person, and each target checks that person itself: a slot by its `who`, an instance's
-  door by its own code.
-- **New props** go to a view as an input: fed when a tab opens it, pushed to tabs that have it open.
-  A view nobody has open keeps its last drawing until it is opened.
+  door by its own code. A `deliver` reaches only a context the server runs (never a view) that was
+  shown to the session's person; any other target is refused.
+- **New props** go to a view as an input: the host's latest (from `place`/`update`, or a page's
+  `load`) is fed when a tab opens it and pushed to tabs that have it open. A view nobody has open
+  keeps its last drawing until it is opened.
+
+| Moment | Who runs it | How it reaches the document |
+|---|---|---|
+| a view begins for a person | server: `open(view, person)` spawns it | first document stored |
+| the person types or clicks | tab: door call | `{ base, patch, calls }` post |
+| a call's result | server runs the call; tab feeds the result | reply `results`, then a post |
+| new props, closing | showing code: `update`; tab feeds them | SSE push or on open, then a post |
+| released | showing code: `release` | none: off the listing only |
 
 ### Wire
 
 | Route | |
 |---|---|
 | `GET  .../views/:id` | the document |
-| `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version }`, or stale with the document |
-| `SSE  .../views/:id` | every accepted patch and every input for the view's tabs (props) |
+| `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version, results }`, or stale `{ version, document }` |
+| `SSE  .../views/:id` | every accepted `{ base, patch }`, and the view's latest props |
 
 `:id` names one (view, person). A post settles once this tab reaches the version it was accepted at,
 so versions are the only ordering mechanism.
@@ -288,7 +308,7 @@ so versions are the only ordering mechanism.
 ```
 bridge/
   sync/     JSON documents by version: diff, apply (rfc6902), accept or refuse a base. Knows no Istalang.
-  mirror/   an instance as a document: restore, call the door, take snapshot and drawing, replay on refusal. Browser only.
+  mirror/   an instance as a document: restore, call the door, take snapshot and drawing, adopt on refusal. Browser only.
   http/     the routes above, both ends.
 ```
 
