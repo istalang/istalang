@@ -35,13 +35,13 @@
  */
 
 import { isWithin } from '../../conditions/implication.ts';
-import { tupledFor } from '../../fitting/fit/conversions/one-element-tuples.ts';
 import type { TypedProducer } from '../../fitting/producer.ts';
 import { type Substitution, substitute } from '../../parts/substitution.ts';
 import { errorIn, mentionsAnyOf } from '../../parts/type-parts.ts';
 import type { ErrorType } from '../../type/error-type.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
+import { singleElement, tupleType } from '../../type/tuples.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { givingLower, isAnonymousStruct } from '../shapes.ts';
 import {
@@ -342,20 +342,21 @@ function lowerJoin(
 }
 
 /**
- * An expression's value built through its guide (§4.5): the value tupled where an upper bound is a
- * one-element tuple it goes into only so (`tupledFor`), so a tuple literal holding it is built as
- * one: `(1, 2)` is a `((1,), 2)` where a `((Int,), Int)` is. Its own fit records the conversion
+ * An expression's value built through its guide (§4.5), as each element of a tuple being built is
+ * at the top of its own fit: where an upper bound is a one-element tuple the value goes into only
+ * tupled, the value tupled, its literal kept, so a tuple literal holding it is built as one:
+ * `(1, 2)` is a `((1,), 2)` where a `((Int,), Int)` is. Its own fit records the conversion
  * (constructs/agreement/placeholders.ts `freshPartOf`).
  */
 function tupledInto(joined: Type, upper: readonly Bound[], view: SettlingView): Type | undefined {
-  const fits = (value: Type, expected: Type) => view.fits({ type: value }, expected);
-  for (const { type } of upper) {
-    const tupled = tupledFor(joined, type, fits);
-    if (tupled !== undefined) {
-      return tupled;
-    }
+  if (singleElement(joined) !== undefined) {
+    return undefined;
   }
-  return undefined;
+  const guide = upper.find(({ type }) => {
+    const element = singleElement(type);
+    return element !== undefined && view.fits({ type: joined }, element);
+  });
+  return guide && tupleType([joined]);
 }
 
 /** Rule 4: an upper bound every other bound agrees with. */

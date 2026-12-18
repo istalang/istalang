@@ -3,8 +3,9 @@
  * the argument it is given as. Its methods are found by that argument as the call matches it, so a
  * receiver and its plain call choose alike: `1.m()` beside `m(self: Int)` and `m(self: Int - 0)`
  * takes the second, as `m(1)` does (§4.3). One written of literals, a scalar or a tuple, is looked
- * up alike: a `self` by value sees its literals, and a `&self` its bases, finding the method its
- * receiver is no place for.
+ * up alike, its literals held open in the call's scope as the plain call's argument holds them, and
+ * each `self` judged in a copy of that scope's system: a `self` by value sees its literals, and a
+ * `&self` its bases, finding the method its receiver is no place for.
  */
 
 import { isOptionallyChained } from '../../../../syntax/expressions/access/chains.ts';
@@ -23,7 +24,6 @@ import {
   type NamedMembers,
 } from '../../../resolution/choosing/members/member-meaning.ts';
 import type { LookedUpReceiver } from '../../../resolution/choosing/members/receivers.ts';
-import { widened } from '../../../types/parts/widening.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
@@ -35,8 +35,8 @@ import { writtenArgument } from './call-arguments.ts';
  * the argument it is given to the call as and what `f` means on it, found by that argument as the
  * call matches it. It is read open in the call's scope, as an argument is (§6.2, §8.1), unless it
  * continues an optional chain (`chains.target`). One written of literals alone is looked up as a
- * literal argument is matched, its literals settling as the `self` chosen says, a `self` by value
- * seeing its literals and `&self` the value they build, so `1.m()` chooses as `m(1)` does. Any
+ * literal argument is matched, in the scope its literals are open in (`scope`), so they settle as
+ * the `self` chosen says and `1.m()` and `(1, 0).m()` choose as `m(1)` and `m((1, 0))` do. Any
  * other is looked up and given as it is read, settled first where its open type can't answer
  * (`membersReadNow`).
  */
@@ -76,10 +76,12 @@ export function readReceiver(
   }
   const argument = receiverArgument(context, access.target, context.expression(access.target));
   const { numeric, literal } = argument;
-  const receiver =
-    literals.kind === 'tuple'
-      ? { type: widened(literals, 'built', context.checker.typeRules), writtenTuple: literals }
-      : { type: argument.type ?? literals, numeric, literal };
+  const receiver = {
+    type: argument.type ?? literals,
+    numeric,
+    literal,
+    scope: context.scopes.root,
+  };
   return { receiver, argument, members: named(receiver) };
 }
 

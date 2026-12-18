@@ -453,9 +453,6 @@
       // One feature (§16), checked from many constructs: must-use.ts admits a `drop` dropped.ts's
       // flow follows, and disposal-entries.ts caches disposal.ts.
       "src/compiler/checker/rules/disposal/",
-      // Every file answers through the folder-private usefulness search (`analyze`, `preparedRows`)
-      // over one `Shape` vocabulary that match and the walk read.
-      "src/compiler/checker/constructs/patterns/exhaustiveness/",
       // `checkPattern` is the one writer of the `CheckedPatterns` record lowering and tools read,
       // so the record and its writer stay together.
       "src/compiler/checker/constructs/patterns/matching.ts",

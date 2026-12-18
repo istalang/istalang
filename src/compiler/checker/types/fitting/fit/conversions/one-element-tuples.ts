@@ -10,7 +10,7 @@
 
 import type { Type } from '../../../type/index.ts';
 import { literalBaseOf } from '../../../type/literals.ts';
-import { singleElement, tupleType } from '../../../type/tuples.ts';
+import { singleElement } from '../../../type/tuples.ts';
 
 /**
  * How `found` converts to `expected` between a one-element tuple and its element (§4.5): made one
@@ -31,21 +31,4 @@ export function singleConversion(
   }
   const inside = singleElement(found);
   return inside !== undefined && holds(expected, inside) ? 'untupled' : undefined;
-}
-
-/**
- * What a value of `value` being built is where `guide` is expected (§4.5), as an element of a tuple
- * being built is at the top of its own fit: where `guide` is a one-element tuple the value goes
- * into only tupled, the value tupled, its literal type kept, so `1` where an `(Int,)` is is a `(1,)`;
- * undefined for any other.
- */
-export function tupledFor(
-  value: Type,
-  guide: Type,
-  fits: (value: Type, expected: Type) => boolean,
-): Type | undefined {
-  const element = singleElement(guide);
-  return element !== undefined && singleElement(value) === undefined && fits(value, element)
-    ? tupleType([value])
-    : undefined;
 }

@@ -7,7 +7,7 @@
 
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { Evidence, Proof, Variants } from '../../contexts/narrowing-facts.ts';
+import type { Evidence, NotedTest, Variants } from '../../contexts/narrowing-facts.ts';
 import { cantMatch } from '../../surface/patterns/checked-tests.ts';
 import { meetOf } from '../../types/algebra/index.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
@@ -20,6 +20,9 @@ import type { WalkedPattern } from '../patterns/walk/index.ts';
 import { rowOf } from '../patterns/walk/taking/rows.ts';
 import { meetVariants, normalizedKnown } from './variants.ts';
 
+/** What a test proves of its subject where it holds and where it fails. */
+type TestProof = NonNullable<NotedTest['proven']>['proof'];
+
 /**
  * What testing `subjectNode`, of type `subject`, against a pattern, `walked`, proves of it and
  * whether its types decide it: the one rule of `is` (§11.3), which `==` against a variant with no
@@ -30,7 +33,7 @@ export function patternTestOf(
   context: BodyContext,
   subjectNode: Expression,
   { subject, walked }: { readonly subject: Type; readonly walked: WalkedPattern },
-): { readonly decided: boolean | undefined; readonly proof: Proof } {
+): { readonly decided: boolean | undefined; readonly proof: TestProof } {
   const { tests, surely, take, own, takesAnything } = walked;
   const whole = unfolded(subject);
   const { checker } = context;

@@ -66,21 +66,3 @@ export interface FieldComprehension extends NodeOf<'FieldComprehension'> {
 
 /** What opens a spread, the token a parser and a completion of an item read alike. */
 export const spreadOpener = '...';
-
-/**
- * The items of a collection literal, parentheses seen through already, by the place they take: an
- * array literal's elements, a map literal's keys and its values; none for any other node. Spreads
- * give no item of their own.
- */
-export function itemPlaces(node: Expression): readonly (readonly Expression[])[] {
-  switch (node.kind) {
-    case 'ArrayLiteral':
-      return [node.elements.filter((element) => element.kind !== 'Spread')];
-    case 'MapLiteral': {
-      const entries = node.entries.filter((entry) => entry.kind === 'MapEntry');
-      return [entries.map(({ key }) => key), entries.map(({ value }) => value)];
-    }
-    default:
-      return [];
-  }
-}

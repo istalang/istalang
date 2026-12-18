@@ -25,7 +25,6 @@
  */
 
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
-import { itemPlaces } from '../../../syntax/expressions/collections.ts';
 import { type Expression, unparenthesized } from '../../../syntax/expressions/index.ts';
 import { branchTails } from '../../../syntax/statements/readings.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
@@ -201,6 +200,24 @@ export class SharedInstance {
 function checkedProducer(context: BodyContext, node: Expression): Produced | undefined {
   const type = context.checkedTypeOf(node);
   return type === undefined ? undefined : producedBy(context, node, type);
+}
+
+/**
+ * The items of a collection literal, parentheses seen through already, by the place they take: an
+ * array literal's elements, a map literal's keys and its values; none for any other node. Spreads
+ * give no item of their own.
+ */
+function itemPlaces(node: Expression): readonly (readonly Expression[])[] {
+  switch (node.kind) {
+    case 'ArrayLiteral':
+      return [node.elements.filter((element) => element.kind !== 'Spread')];
+    case 'MapLiteral': {
+      const entries = node.entries.filter((entry) => entry.kind === 'MapEntry');
+      return [entries.map(({ key }) => key), entries.map(({ value }) => value)];
+    }
+    default:
+      return [];
+  }
 }
 
 /** Whether a producer of `type` gives no value beside `none`: `Never`, `None`. */

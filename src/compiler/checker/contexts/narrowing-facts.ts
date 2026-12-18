@@ -56,7 +56,7 @@ export interface Outcomes {
  * What a test proves of the value it tests where it holds (`whenTrue`), and where it fails
  * (`whenFalse`).
  */
-export interface Proof {
+interface Proof {
   readonly whenTrue: Evidence;
   readonly whenFalse: Known;
 }

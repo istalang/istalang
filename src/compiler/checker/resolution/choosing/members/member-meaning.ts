@@ -80,10 +80,10 @@ export function membersOfAccess(
   checker: CheckerContext,
   module: ModuleId,
   access: MemberAccess,
-  { type, variants, literal, writtenTuple }: Omit<Receiver, 'numeric'>,
+  { type, variants, literal, scope }: Omit<Receiver, 'numeric'>,
 ): NamedMembers {
   const producer = checker.producerOf(module, access.target, type);
-  const receiver = { ...producer, literal, writtenTuple, variants };
+  const receiver = { ...producer, literal, scope, variants };
   return membersNamed(checker, module, access.member.text, receiver);
 }
 
