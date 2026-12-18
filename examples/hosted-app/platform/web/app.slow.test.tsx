@@ -32,6 +32,7 @@ const PAST_THE_DEBOUNCE_MS = 2500;
 const PAST_THE_POLL_MS = 7000;
 const SHORT_LEAVE = 3n;
 const HR_RULE = /Requests over 5 days go to HR/u;
+const APPROVAL_BUTTONS = /Approve|Reject/u;
 
 let build: Build;
 beforeAll(async () => {
@@ -214,7 +215,7 @@ describe("presses and pushes in the hosted app page's views", { timeout: longTes
     expect(await screen.findByText('Approved')).toBeTruthy();
   });
 
-  it('says a view is closed once it closes', async () => {
+  it('says a view is closed once it closes, and draws it inert', async () => {
     const stage = staged();
     await leaveRequested(stage);
     show(stage, ali);
@@ -224,5 +225,10 @@ describe("presses and pushes in the hosted app page's views", { timeout: longTes
     expect(screen.queryByRole('status')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect((await screen.findByRole('status')).textContent).toBe('This view is closed.');
+    const drawn = [
+      ...screen.getAllByRole('button', { name: APPROVAL_BUTTONS }),
+      screen.getByLabelText('Comment'),
+    ];
+    expect(drawn.map((control) => control.matches(':disabled'))).toEqual([true, true, true]);
   });
 });

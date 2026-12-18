@@ -1,10 +1,11 @@
 /**
- * The kit's nodes as React elements: one view per node type, in a table keyed by it (bridge/variants.ts),
- * so a node type with no view fails to compile. A drawing is flat, its nodes by path; the tree is
- * its paths' (nodes.ts `childPaths`).
+ * The kit's nodes as React elements: one view per node type, in a table keyed by it
+ * (bridge/variants.ts), so a node type with no view fails to compile. A drawing is flat, its nodes
+ * by path; the tree is its paths' (nodes.ts `childPaths`).
  *
  * - **What a person does goes to `actions`**: an edit with the input it edits, a press with the
- *   button's path. The renderer decides nothing: what an edit or a press does is the copy's.
+ *   button's path. The renderer decides nothing: what an edit or a press does is the copy's. A
+ *   drawing that takes nothing (a closed view's) is given no actions, every control of it disabled.
  * - **Inputs echo what is typed** at once, and take the drawing's value whenever a patch brings a
  *   new one, so the copy stays the authority while an edit's feed is under way. A number field
  *   hands on only whole numbers, and an emptied date field none.
@@ -33,7 +34,7 @@ interface Child {
 interface ViewProps {
   readonly path: string;
   readonly children: readonly Child[];
-  readonly actions: DrawingActions;
+  readonly actions: DrawingActions | undefined;
 }
 
 type ToneName = Extract<Node, { readonly _type: 'Badge' }>['tone']['_type'];
@@ -105,7 +106,7 @@ function TypedField<I extends InputNode>({
   readonly read: (typed: string) => { readonly value: I['value'] } | undefined;
   readonly type: 'text' | 'date' | 'number';
   readonly lines?: number;
-  readonly actions: DrawingActions;
+  readonly actions: DrawingActions | undefined;
 }) {
   const [echo, setEcho] = useEcho(drawn);
   const id = useId();
@@ -113,12 +114,13 @@ function TypedField<I extends InputNode>({
     id,
     'aria-describedby': `${id}-errors`,
     'aria-invalid': input.errors.length > 0,
+    disabled: actions === undefined,
   };
   const onTyped = (typed: string) => {
     setEcho(typed);
     const handed = read(typed);
     if (handed !== undefined) {
-      actions.edit(input, handed.value);
+      actions?.edit(input, handed.value);
     }
   };
   return (
@@ -182,7 +184,8 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
     <label className="flex items-center gap-2 text-sm">
       <input
         checked={node.value}
-        onChange={(event) => actions.edit(node, event.target.checked)}
+        disabled={actions === undefined}
+        onChange={(event) => actions?.edit(node, event.target.checked)}
         type="checkbox"
       />
       <span>{node.label}</span>
@@ -191,7 +194,8 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
   Button: (node, { path, actions }) => (
     <button
       className={`rounded-md px-3 py-1.5 font-medium text-sm ${buttonTones[node.tone._type]}`}
-      onClick={() => actions.press(path)}
+      disabled={actions === undefined}
+      onClick={() => actions?.press(path)}
       type="button"
     >
       {node.label}
@@ -262,7 +266,7 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
 interface Drawn {
   readonly drawing: Drawing;
   readonly children: ReadonlyMap<string, readonly string[]>;
-  readonly actions: DrawingActions;
+  readonly actions: DrawingActions | undefined;
 }
 
 /** The node at `path`, and its children, drawn. */
@@ -284,7 +288,7 @@ export function DrawingView({
   actions,
 }: {
   readonly drawing: Drawing;
-  readonly actions: DrawingActions;
+  readonly actions: DrawingActions | undefined;
 }) {
   return <NodeView drawn={{ drawing, children: childPaths(drawing), actions }} path="" />;
 }

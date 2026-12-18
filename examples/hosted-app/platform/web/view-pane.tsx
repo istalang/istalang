@@ -6,7 +6,8 @@
  *   the tab fetches. Each synced state's edits settle after its own debounce (the input's `syncMs`),
  *   each edit to it restarting it; leaving the view settles what is pending at once. The debounce is
  *   the page's: keystroke timing is the UI's concern, not the protocol's (design.md §2).
- * - **A press** shows its typed outcome, worded here; a `Close` pushed says the view is closed. Both
+ * - **A press** shows its typed outcome, worded here; a `Close` pushed says the view is closed and
+ *   draws it inert, its controls disabled, since its copy on the server takes no more events. Both
  *   tell the page (`onChanged`), whose Inbox they may have changed.
  * - **The drawing is the tab's**, changed in place by its feeds, which announce each change: the
  *   pane redraws on that alone (`useSyncExternalStore`), whatever caused the feed.
@@ -131,11 +132,14 @@ function useOpened(tab: Tab, view: ViewKey, settling: Settling, hearing: Hearing
 function OpenView({
   tab,
   opened,
+  closed,
   settling,
   report,
 }: {
   readonly tab: Tab;
   readonly opened: OpenedView;
+  /** Whether it closed: its last drawing stays, taking nothing. */
+  readonly closed: boolean;
   readonly settling: Settling;
   /** Tells the person what a press did, or what failed. */
   readonly report: (message: string | undefined) => void;
@@ -151,7 +155,7 @@ function OpenView({
   const press = (path: string) => {
     tab.press(opened, path).then((reply) => report(byType(pressMessages, reply)), failed);
   };
-  return <DrawingView actions={{ edit, press }} drawing={opened.drawing} />;
+  return <DrawingView actions={closed ? undefined : { edit, press }} drawing={opened.drawing} />;
 }
 
 export function ViewPane({ tab, view, title, onChanged }: ViewPaneProps) {
@@ -181,6 +185,7 @@ export function ViewPane({ tab, view, title, onChanged }: ViewPaneProps) {
         </p>
       ) : null}
       <OpenView
+        closed={closed}
         opened={showing.opened}
         report={(reported) => {
           setMessage(reported);
