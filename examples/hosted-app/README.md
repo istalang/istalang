@@ -1,5 +1,5 @@
 ---
-description: hosted-app — a leave app on a host's app library (appkit): Vue-style components, one struct per component, each person's copy of a view a spawned instance resumed in the browser while the server's copy stays the authority (synced states, queries, presses), one post per view; a TypeScript host (server core with its duties on the clock, tab, wire, HTTP) serves it as the example's backend and a React page, and plays it in a scenario; read before changing the example or the host API it exercises
+description: hosted-app — a leave app on a host's app library (appkit): Vue-style components, one struct per component, each person's copy of a view a spawned instance resumed in the browser while the server's copy stays the authority (synced states, queries, presses), one post per view; a TypeScript bridge (server, tab, wire, HTTP) wires it between browser and server inside thin platform mocks (people, pages, Inbox, chat, duties, components), served as the example's backend and a React page, and played in a scenario; read before changing the example or the host API it exercises
 status: active
 last_updated: 2026-12-18
 last_verified: 2026-12-18
@@ -10,7 +10,8 @@ tags: [example, hosted-apps, ui, components, reactivity, sync, query]
 
 A host runs many small apps written in Istalang. This example is one: a leave request, over `appkit`, a stub of
 the library such a host gives its apps (`/lib/appkit`). Everything the app does is ista. The JavaScript beside it
-plays the host: one server and a browser per person, each a runtime over its own store, deploying the same build.
+plays the host: a bridge between one server and a browser per person, each a runtime over its own store, deploying
+the same build, inside a mock of the platform around it.
 
 ## How it works
 
@@ -34,7 +35,7 @@ plays the host: one server and a browser per person, each a runtime over its own
 - **Pages** are props types that load (live, on the server) and draw themselves: `Page<Role, PageHomeProps>`.
 - **Who sees what is ista.** Whether a slot's `Who` admits a person, the audience an Inbox view settles to when
   placed (`TurnsIn` taking turns, the role's members in the directory's order) and whom it reaches then are
-  `appkit`'s rules (`App.rules`), which the host starts by key; the host only keeps each audience's turn count.
+  `appkit`'s rules (`App.rules`), which the platform starts by key; it only keeps each audience's turn count.
 - **Duties on the clock.** An Inbox view placed with a `Remind` reminds its audience (notices in `me`) after its
   wait and every period after, until answered; a schedule runs in a context of its own at each occurrence of its
   `When`, on the installation's wall clock (Tehran's, so the yearly reset falls on Nowruz). When each falls due is
@@ -44,22 +45,29 @@ plays the host: one server and a browser per person, each a runtime over its own
 
 - **`appkit/`** (`/lib/appkit`): `computed` (the pull graph), `hooks` (states, computeds, `Reactive`, `Children`,
   `bind`, `query`), `kit/` (the components), `ui` (the kit and the hooks in one import), `drawing` (mount,
-  patches, presses), `views` (the copy's loop and the showing code's API), `pages`, `inbox`, `app` (the slots an
-  app fills, with the host's rules), and the stub host's `data`, `lookup`, `people`. `drawing.test.ista`,
-  `rules.test.ista` and `duties.test.ista` hold its suites; `renderer/` is its TypeScript side: the kit's nodes as
-  a drawing sends them, and a React view per node type.
+  patches, presses), `views` (the copy's loop and the showing code's API: the bridge's seam), `pages`, `inbox`,
+  `app` (the slots an app fills, with its rules: the platform's seams), and the stub host's `data`, `lookup`,
+  `people`. `drawing.test.ista`, `rules.test.ista` and `duties.test.ista` hold its suites.
 - **`leave/`**: the app. The request on the Leave page and in the chat syncs, and so does the approver's
   comment; the rules toggle is local; HR's page searches as HR types.
-- **`host/`**: the host. `wire.ts` is the contract every transport speaks (`Transport`: post, listen, `me`);
-  `world.ts` what a server and every tab share of a build; `server/` the core, the authority, holding the cases
-  and every copy, the installation's people and the duties; `http/` both ends of HTTP, a post settling once the
-  pushes it caused are handled, as in-process; `client/` a tab, resuming copies and posting what the server's
-  copy must see; `web/` the page: a person picker, the nav of their `me` (pages, Inbox, chat, notices), and the
-  picked view open in their tab, its synced edits settling after their debounce. The page bundles the build;
-  `index.html` is its document. **`server.ts`** is the backend the hosting mounts at `/hosted-app/api/`: the
-  server over HTTP, on the wall clock and a memory store, so a restart loses every case.
-- **`scenario/`**: a server and a tab per visit playing the app, its traffic counted by a transport wrapper, and
-  its transcript test, which holds the tabs to it in-process and over HTTP alike. **`prepare.ts`** builds the app into the gitignored `build/`.
+- **`bridge/`**: what an integration keeps, wiring an ista app's views between browser and server, with no
+  person directory, page, Inbox, node type or app rule in it. `wire.ts` is the contract every transport speaks
+  (`Transport`: post, listen); `seam.ts` what it needs of a platform (who a person is, which views reach whom,
+  the platform's externs), which it hears where the app placed each view; `program/` the build, loaded on Node
+  or bundled in a page, and the world deploying it; `server/` the authority, holding the app's contexts and
+  every copy; `http/` both ends of HTTP, a post settling once the pushes it caused are handled, as in-process;
+  `client/` a tab, resuming copies, keeping their drawing current and posting what the server's copy must see.
+  dependency-cruiser keeps it from importing `platform/`.
+- **`platform/`**: thin mocks of what a real platform provides, replaced on integration: the installation's
+  people and roles, pages, an Inbox and a chat (`me`, and its HTTP route), reminders and schedules on the clock,
+  a table store, the components' React views, and the page: a person picker, the nav of their `me`, and the
+  picked view open in their tab, its synced edits settling after their debounce. It runs appkit's rules
+  (`app/rules.ts`); it decides none itself.
+- **`server.ts`**, **`main.tsx`** and **`index.html`** compose the two: the backend the hosting mounts at
+  `/hosted-app/api/`, on the wall clock and a memory store, so a restart loses every case; and the page.
+- **`scenario/`**: the bridge's server in the mock platform and a tab per visit playing the app, its traffic
+  counted by a transport wrapper, and its transcript test, which holds the tabs to it in-process and over HTTP
+  alike. **`prepare.ts`** builds the app into the gitignored `build/`.
 
 ## Running it
 

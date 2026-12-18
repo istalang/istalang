@@ -8,11 +8,11 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../test/timeouts.ts';
-import { httpTransport } from './host/http/client.ts';
-import { prepare } from './host/server/build-folder.test-kit.ts';
-import { buildFolder } from './host/server/build-folder.ts';
-import { pageView } from './host/server/core.ts';
-import { sara } from './host/server/leave.test-kit.ts';
+import { prepare } from './bridge/program/node.test-kit.ts';
+import { buildFolder } from './bridge/program/node.ts';
+import { pageView } from './platform/app/slots.ts';
+import { httpMe } from './platform/http.ts';
+import { sara } from './scenario/leave.test-kit.ts';
 import { startBackend } from './server.ts';
 
 const OK = 200;
@@ -43,7 +43,7 @@ afterAll(() => {
 
 describe('the hosted app backend', () => {
   it('lists a person the pages their roles admit, and 404s an unknown one', async () => {
-    const me = await httpTransport(base).me(sara);
+    const me = await httpMe(base)(sara);
     expect(me.pages.map(({ name }) => name)).toEqual(['leave']);
     expect((await fetch(`${base}/people/nobody/me`)).status).toBe(NOT_FOUND);
   });

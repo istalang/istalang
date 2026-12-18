@@ -2,27 +2,18 @@
  * Running the server's program, and what reaches the copies of its views.
  *
  * - An activation runs one call in a context. Once it ends, what its externs recorded follows, in
- *   the order they recorded it: each copy begun takes its first snapshot, and each view placed for
- *   an Inbox gets its audience settled, its turn counted per audience.
+ *   the order they recorded it: each copy begun takes its first snapshot, and the platform hears of
+ *   each view placed.
  * - A batch of events to a copy is one activation of the copy's door; its reports, merged, are one
  *   reply.
  * - Pushes (new props, a view closing) reach every server copy of the view, then every listener,
- *   one after the other: what reaches a copy, in order, is part of what it draws.
+ *   one after the other: what reaches a copy, in order, is part of what it draws. The platform hears
+ *   of a view closing as its push is delivered.
  */
 
-import { jsonText } from '../../appkit/renderer/json.ts';
 import { mergedReports } from '../copy-protocol.ts';
 import type { CallState, Event, Report } from '../wire.ts';
 import type { Copy, Core } from './core.ts';
-
-/** The snapshot of `instance`, a copy begun in an activation that ended, so stored. */
-function storedCopy(core: Core, instance: string): string {
-  const snapshot = core.store.readSnapshot(instance);
-  if (snapshot === undefined) {
-    throw new Error(`The store holds no snapshot of the copy ${instance}.`);
-  }
-  return snapshot;
-}
 
 /** Runs `f` over `items`, each once the last has finished. */
 async function inOrder<T>(items: Iterable<T>, f: (item: T) => Promise<void>): Promise<void> {
@@ -32,18 +23,22 @@ async function inOrder<T>(items: Iterable<T>, f: (item: T) => Promise<void>): Pr
   }
 }
 
-/** Settles the audience of each view just placed for an Inbox. */
-export async function settlePlaced(core: Core): Promise<void> {
-  const { state, rules } = core;
+const unstored = (instance: string): never => {
+  throw new Error(`The store holds no snapshot of the copy ${instance}.`);
+};
+
+/** What the activation that just ended recorded, followed up. */
+async function ended(core: Core): Promise<void> {
+  const { state, store, platform } = core;
+  for (const copy of state.begunNow.splice(0)) {
+    // Begun in an activation that ended, so stored.
+    copy.first = store.readSnapshot(copy.instance) ?? unstored(copy.instance);
+  }
   await inOrder(state.placedNow.splice(0), async (view) => {
     const placed = state.placed.get(view);
-    if (placed?.place._type !== 'Inbox') {
-      return;
+    if (placed !== undefined) {
+      await platform.placed(view, placed);
     }
-    const audience = jsonText(placed.place.to);
-    const turn = state.turns.get(audience) ?? 0;
-    state.turns.set(audience, turn + 1);
-    placed.settled = await rules.settle(placed.place.to, turn);
   });
 }
 
@@ -53,17 +48,14 @@ export async function activate(
   ctx: string,
   call: { readonly start: string; readonly args: readonly unknown[]; readonly create?: boolean },
 ): Promise<{ readonly state: CallState; readonly value?: unknown }> {
-  const { world, program, state } = core;
+  const { world, program } = core;
   const id = `c${world.nextId()}`;
   const activation = await program.activate(ctx, {
     call: { id, start: call.start, arguments: call.args, create: call.create ?? false },
     externs: core.externs,
     now: world.clock.now(),
   });
-  for (const copy of state.begunNow.splice(0)) {
-    copy.first = storedCopy(core, copy.instance);
-  }
-  await settlePlaced(core);
+  await ended(core);
   const answer = activation.answers.find((each) => each.call === id);
   if (answer === undefined) {
     return { state: 'running' };
@@ -84,6 +76,9 @@ export async function feed(core: Core, copy: Copy, events: readonly Event[]): Pr
 export async function deliverPushes(core: Core): Promise<void> {
   const { state } = core;
   await inOrder(state.pushed.splice(0), async ({ view, push }) => {
+    if (push._type === 'Close') {
+      core.platform.closed(view);
+    }
     await inOrder(state.copies.get(view)?.values() ?? [], async (copy) => {
       await feed(core, copy, [push]);
     });

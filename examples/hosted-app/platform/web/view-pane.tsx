@@ -1,5 +1,5 @@
 /**
- * One view, open in the person's tab (host/client/tab.ts) and drawn by the kit's renderer: what the
+ * One view, open in the person's tab (bridge/client/tab.ts) and drawn by the kit's components: what the
  * page shows of a page, an Inbox entry or a chat view.
  *
  * - **Edits stay in the tab**: an edit only patches the drawing, unless the copy lacks a query, which
@@ -13,11 +13,11 @@
  */
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { InputNode } from '../../appkit/renderer/nodes.ts';
-import { type ByType, byType } from '../../appkit/renderer/variants.ts';
-import { DrawingView } from '../../appkit/renderer/views.tsx';
-import type { OpenedView, Tab } from '../client/tab.ts';
-import type { Outcome, Push, Reply, ViewKey } from '../wire.ts';
+import type { OpenedView, Tab } from '../../bridge/client/tab.ts';
+import { type ByType, byType } from '../../bridge/variants.ts';
+import type { Outcome, Push, Reply, ViewKey } from '../../bridge/wire.ts';
+import type { InputNode } from '../components/nodes.ts';
+import { DrawingView } from '../components/views.tsx';
 import { failure } from './failure.ts';
 
 const outcomeMessages: ByType<Outcome, string> = {

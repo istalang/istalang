@@ -8,8 +8,8 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Build } from '../world.ts';
-import { buildFolder, loadBuild } from './build-folder.ts';
+import { buildFolder, loadBuild } from './node.ts';
+import type { Build } from './world.ts';
 
 const examples = join(import.meta.dirname, '../../..');
 

@@ -38,7 +38,7 @@ none, and one start answering several questions at once, would cut what `me` cos
 
 ## One build for a program and its constants
 
-A host builds the app twice (host/server/build-folder.ts): naming constants (`--const app --const
+A host builds the app twice (prepare.ts): naming constants (`--const app --const
 doors`) keeps only their functions as starts, while the host deploys the whole program, every
 function kept. A build exporting constants beside every start would make it one.
 

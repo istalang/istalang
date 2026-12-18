@@ -1,12 +1,12 @@
 /**
  * The app's build as the page bundles it: what `hosted-app:prepare` wrote into `build/`
- * (host/server/build-folder.ts), imported by Vite at bundle time, so the browser never fetches the
+ * (node.ts), imported by Vite at bundle time, so the browser never fetches the
  * program. Globbed rather than imported by name, so the page type-checks before a build exists; a
  * page bundled without one fails as it loads, naming the script that makes it.
  */
 
 import type { LiveProgram } from 'istalang/live';
-import { type Build, buildOf } from '../world.ts';
+import { type Build, buildOf } from './world.ts';
 
 const programs = import.meta.glob<LiveProgram>('../../build/whole.js', {
   eager: true,

@@ -4,8 +4,8 @@
  * client.ts is the other end; the paths and statuses below are the contract between the two.
  *
  * - `POST /people/:person/views/:view` → the `Reply` as JSON. `Refused` is a 200: an outcome the
- *   app decided, not a failed request. An `Opened` reply, carrying a copy's snapshot, is compressed
- *   when the request accepts it (brotli, else gzip); the other replies are too small to gain.
+ *   app decided, not a failed request. Compressing a reply is whatever serves this one's: a real
+ *   platform's proxy, say.
  * - `GET /people/:person/views/:view/pushes?stream=:id` → an event stream, one `push` event per
  *   `Push`, its data the push's JSON. A person who hasn't opened the view is answered 409: there is
  *   nothing yet to listen to.
@@ -14,18 +14,15 @@
  *   `pushes-sent` header, how many pushes each stream (by the id its client named it) had been
  *   written once the post was done, for the client to wait for its own. Pushes written while a post
  *   waited its turn are counted too: a client then waits for some it would have got anyway.
- * - `GET /people/:person/me` → `Me` as JSON.
  * - An unknown person is a 404. A path not listed here goes to `next`, as every other error does.
  * - The person rides in the path, so the push stream needs no headers: an `EventSource` reads it too.
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { json } from 'node:stream/consumers';
-import { promisify } from 'node:util';
-import { brotliCompress, gzip } from 'node:zlib';
-import { jsonText } from '../../appkit/renderer/json.ts';
+import { jsonText } from '../json.ts';
+import { UnknownPerson } from '../seam.ts';
 import { NotOpened, type Server } from '../server/index.ts';
-import { UnknownPerson } from '../server/installation.ts';
 import type { PostBody, Reply } from '../wire.ts';
 
 /** A Node request handler, as Connect (and so Vite's server) mounts one. */
@@ -35,16 +32,10 @@ export type RequestHandler = (
   next: (error?: unknown) => void,
 ) => void;
 
-/** The encodings an `Opened` reply is compressed in, preferred first. */
-const encoders = [
-  { name: 'br', encode: promisify(brotliCompress) },
-  { name: 'gzip', encode: promisify(gzip) },
-] as const;
-
 /** How many pushes each stream had been written, by the id its client named it. */
 type Sent = Map<string, number>;
 
-interface Call {
+export interface Call {
   readonly request: IncomingMessage;
   readonly response: ServerResponse;
 }
@@ -56,46 +47,28 @@ interface Serving {
 }
 
 // The statuses the API answers with.
-const OK = 200;
+export const OK = 200;
 const NOT_FOUND = 404;
 const CONFLICT = 409;
 
 /** The status each error a request can make is answered with. */
-const errorStatus = (error: unknown): number | undefined => {
-  if (error instanceof UnknownPerson) {
-    return NOT_FOUND;
-  }
-  return error instanceof NotOpened ? CONFLICT : undefined;
-};
+const errorStatus = (error: unknown): number | undefined =>
+  (error instanceof UnknownPerson && NOT_FOUND) ||
+  (error instanceof NotOpened && CONFLICT) ||
+  undefined;
 
-function sendJson(response: ServerResponse, status: number, value: unknown): void {
+export function sendJson(response: ServerResponse, status: number, value: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json' });
   response.end(jsonText(value));
 }
 
-/**
- * Answers `reply` with the pushes `sent` its post made, an `Opened` reply compressed in the first
- * encoding the request accepts.
- */
-async function sendReply({ request, response }: Call, reply: Reply, sent: Sent) {
-  const accepted = request.headers['accept-encoding'] ?? '';
-  const encoder = encoders.find(({ name }) => accepted.includes(name));
-  const headers = {
+/** Answers `reply` with the pushes `sent` its post made. */
+function sendReply(response: ServerResponse, reply: Reply, sent: Sent) {
+  response.writeHead(OK, {
     'content-type': 'application/json',
     'pushes-sent': jsonText(Object.fromEntries(sent)),
-  };
-  if (reply._type !== 'Opened' || encoder === undefined) {
-    response.writeHead(OK, headers);
-    response.end(jsonText(reply));
-    return;
-  }
-  const body = await encoder.encode(jsonText(reply));
-  response.writeHead(OK, {
-    ...headers,
-    'content-encoding': encoder.name,
-    vary: 'accept-encoding',
   });
-  response.end(body);
+  response.end(jsonText(reply));
 }
 
 /** Posts `body` to `view` for `person`, counting the pushes each stream is written meanwhile. */
@@ -110,7 +83,7 @@ async function postCounted(
   counting.add(sent);
   try {
     const reply = await server.post(person, view, body);
-    await sendReply(call, reply, sent);
+    sendReply(call.response, reply, sent);
   } finally {
     counting.delete(sent);
   }
@@ -142,17 +115,13 @@ function streamPushes({ server, counting }: Serving, person: string, view: strin
 
 /** Answers the call if its path is one of the API's; whether it was. */
 async function answered(serving: Serving, call: Call): Promise<boolean> {
-  const { request, response } = call;
+  const { request } = call;
   const { pathname } = new URL(request.url ?? '/', 'http://localhost');
   const [root, people, person, kind, view, pushes, ...rest] = pathname
     .split('/')
     .map(decodeURIComponent);
   if (root !== '' || people !== 'people' || person === undefined || rest.length > 0) {
     return false;
-  }
-  if (kind === 'me' && view === undefined && request.method === 'GET') {
-    sendJson(response, OK, await serving.server.me(person));
-    return true;
   }
   if (kind !== 'views' || view === undefined) {
     return false;
@@ -168,11 +137,13 @@ async function answered(serving: Serving, call: Call): Promise<boolean> {
   return false;
 }
 
-/** `server` served over HTTP. */
-export function httpHandler(server: Server): RequestHandler {
-  const serving: Serving = { server, counting: new Set() };
+/**
+ * A request handler answering what `answer` takes (whether it took the call), any other path left
+ * to `next`; an unknown person answered 404, a listen before an open 409, every other error `next`'s.
+ */
+export function handlerOf(answer: (call: Call) => Promise<boolean>): RequestHandler {
   return (request, response, next) => {
-    answered(serving, { request, response }).then(
+    answer({ request, response }).then(
       (done) => {
         if (!done) {
           next();
@@ -188,4 +159,10 @@ export function httpHandler(server: Server): RequestHandler {
       },
     );
   };
+}
+
+/** `server` served over HTTP. */
+export function httpHandler(server: Server): RequestHandler {
+  const serving: Serving = { server, counting: new Set() };
+  return handlerOf((call) => answered(serving, call));
 }

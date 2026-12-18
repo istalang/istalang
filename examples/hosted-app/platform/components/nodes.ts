@@ -1,15 +1,17 @@
 /**
- * The kit's nodes as a drawing records them (appkit/kit/*.ista, each component's `at.put`, an input's
- * through `drawInput`): one union over `_type`, so whatever handles every node type is a table keyed
- * by it (variants.ts) and a node type left out fails to compile. A drawing is its nodes by path (`/0/2`); a patch
- * replaces one node, and `Hidden`, which a drawing never holds, takes the node's subtree with it.
+ * The kit's nodes as the mock platform's components know them (appkit/kit/*.ista, each component's
+ * `at.put`, an input's through `drawInput`): one union over `_type`, so whatever handles every node
+ * type is a table keyed by it (bridge/variants.ts) and a node type left out fails to compile. The
+ * bridge keeps a drawing current without reading its nodes (bridge/drawing.ts); `nodesOf` reads
+ * them as this union.
  *
- * Integers are `bigint`s: a drawing comes from a runtime's report (json.ts), never off the wire.
- * The root is at `''`; a node's children are the paths one segment below it, in index order.
+ * Integers are `bigint`s: a drawing comes from a runtime's report, never off the wire. A node's
+ * children are the paths one segment below it, in index order.
  */
 
-import { jsonText } from './json.ts';
-import { type ByType, byType } from './variants.ts';
+import type { Drawing } from '../../bridge/client/drawing.ts';
+import { jsonText } from '../../bridge/json.ts';
+import { type ByType, byType } from '../../bridge/variants.ts';
 
 /** The tone a badge or button is drawn in (appkit/kit/tone.ista). */
 interface Tone {
@@ -52,31 +54,9 @@ export type Node =
   | { readonly _type: 'Table'; readonly columns: readonly string[] }
   | { readonly _type: 'Row' | 'Column' | 'TableRow' | 'Fragment' };
 
-/** A node the drawing changed, at its path; `Hidden` when it is gone. */
-export interface Patch {
-  readonly path: string;
-  readonly node: Node | { readonly _type: 'Hidden' };
-}
-
-/** A drawing: its nodes by path. */
-export type Drawing = Map<string, Node>;
-
-/** Whether `node` is an input, whose edits go to its state. */
-export const isInput = (node: Node): node is InputNode => 'key' in node;
-
-/** `drawing` with `patch` applied. */
-export function applyPatch(drawing: Drawing, patch: Patch): void {
-  const { path, node } = patch;
-  if (node._type !== 'Hidden') {
-    drawing.set(path, node);
-    return;
-  }
-  for (const key of drawing.keys()) {
-    if (key === path || key.startsWith(`${path}/`)) {
-      drawing.delete(key);
-    }
-  }
-}
+/** A drawing's nodes, as the kit draws them: every node a copy reports is the kit's. */
+export const nodesOf = (drawing: Drawing): ReadonlyMap<string, Node> =>
+  drawing as ReadonlyMap<string, Node>;
 
 /** Paths in drawing order: by each segment's index, a parent before its children. */
 const inDrawingOrder = (a: string, b: string): number =>
@@ -123,7 +103,7 @@ const lines: ByType<Node, string> = {
 
 /** `drawing` as one line of text, its nodes in path order. */
 export const textOf = (drawing: Drawing): string =>
-  [...drawing]
+  [...nodesOf(drawing)]
     .toSorted(([a], [b]) => inDrawingOrder(a, b))
     .map(([, node]) => byType(lines, node))
     .filter(Boolean)

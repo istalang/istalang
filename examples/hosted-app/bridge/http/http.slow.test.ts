@@ -1,20 +1,16 @@
 /**
- * The HTTP ends over the leave app's build: what each answer's status is, and that a copy's
- * snapshot crosses compressed. The scenario over HTTP (scenario/scenario.slow.test.ts) holds
- * everything else to the in-process transcript.
+ * The HTTP ends over the leave app's build: what each answer's status is. The scenario over HTTP
+ * (scenario/scenario.slow.test.ts) holds everything else to the in-process transcript.
  */
 
-import { ManualClock } from 'istalang/clock';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { scenarioWorld } from '../../scenario/scenario.ts';
+import { pageView } from '../../platform/app/slots.ts';
+import { requestLeave, sara } from '../../scenario/leave.test-kit.ts';
+import { inProcess, scenarioWorld } from '../../scenario/scenario.ts';
 import { visitorOf } from '../../scenario/visitor.ts';
-import { leaveBuild } from '../server/build-folder.test-kit.ts';
-import { pageView } from '../server/core.ts';
-import { createServer } from '../server/index.ts';
-import { leaveInstallation } from '../server/installation.ts';
-import { ali, requestLeave, sara } from '../server/leave.test-kit.ts';
-import type { Build } from '../world.ts';
+import { leaveBuild } from '../program/node.test-kit.ts';
+import type { Build } from '../program/world.ts';
 import { type Served, served } from './served.test-kit.ts';
 
 let build: Build;
@@ -31,7 +27,7 @@ afterEach(async () => {
 
 /** The leave app's server, served over HTTP, push streams taken up `holdPushes` ms late. */
 async function serving(holdPushes?: number): Promise<Served> {
-  http = await served(createServer(scenarioWorld(build), leaveInstallation), holdPushes);
+  http = await served(inProcess(scenarioWorld(build)).server, holdPushes);
   return http;
 }
 
@@ -46,11 +42,10 @@ describe('the HTTP API', () => {
   it('answers 404 for a person the directory lacks', async () => {
     const { base } = await serving();
     const statuses = await Promise.all([
-      fetch(`${base}/people/nobody/me`),
       fetch(`${base}${viewPath('nobody', leavePage)}`, openBody),
       fetch(`${base}${viewPath('nobody', leavePage)}/pushes`),
     ]);
-    expect(statuses.map(({ status }) => status)).toEqual([404, 404, 404]);
+    expect(statuses.map(({ status }) => status)).toEqual([404, 404]);
   });
 
   it("answers a view not the person's to open with a 200 Refused", async () => {
@@ -68,12 +63,12 @@ describe('the HTTP API', () => {
   it("draws a press's push to the view it was pressed in, however late its stream is taken up", {
     timeout: longTestTimeout,
   }, async () => {
-    const world = scenarioWorld(build);
-    const server = createServer(world, leaveInstallation);
-    await requestLeave(world, server);
-    const [followed] = (await server.me(sara)).inbox;
+    const setting = inProcess(scenarioWorld(build));
+    const { world, server, platform } = setting;
+    await requestLeave(setting);
+    const [followed] = (await platform.me(sara)).inbox;
     http = await served(server, 200);
-    const tab = visitorOf(world, http.transport, leaveInstallation.people.memberOf(sara));
+    const tab = visitorOf(world, http.transport, platform.people.memberOf(sara));
     const visit = await tab.open(followed?.view ?? '');
     expect(await tab.press(visit, 'Cancel the request')).toMatch(taken);
     expect(tab.text(visit)).toContain('[Cancelled]');
@@ -81,15 +76,11 @@ describe('the HTTP API', () => {
     tab.close();
   });
 
-  it('sends an opened copy compressed as the request accepts, then lets its person listen', {
+  it('sends an opened copy, then lets its person listen', {
     timeout: longTestTimeout,
   }, async () => {
     const { base } = await serving();
-    const opened = await fetch(`${base}${viewPath(sara, leavePage)}`, {
-      ...openBody,
-      headers: { 'accept-encoding': 'gzip' },
-    });
-    expect(opened.headers.get('content-encoding')).toBe('gzip');
+    const opened = await fetch(`${base}${viewPath(sara, leavePage)}`, openBody);
     expect(await opened.json()).toMatchObject({ _type: 'Opened' });
     const stop = new AbortController();
     const pushes = await fetch(`${base}${viewPath(sara, leavePage)}/pushes`, {
@@ -97,23 +88,5 @@ describe('the HTTP API', () => {
     });
     expect([pushes.status, pushes.headers.get('content-type')]).toEqual([200, 'text/event-stream']);
     stop.abort();
-  });
-
-  it("carries a person's reminder notices as the server lists them", {
-    timeout: longTestTimeout,
-  }, async () => {
-    const clock = new ManualClock(BigInt(Date.parse('2026-12-18T10:00:00Z')));
-    const world = { ...scenarioWorld(build), clock };
-    const server = createServer(world, leaveInstallation);
-    await requestLeave(world, server);
-    clock.set(BigInt(Date.parse('2026-12-20T10:00:00Z')));
-    await server.runDue();
-    http = await served(server);
-    const { notices } = await http.transport.me(ali);
-    expect(notices).toEqual((await server.me(ali)).notices);
-    expect(notices.map(({ at, kind }) => `${kind} ${at}`)).toEqual([
-      'reminder 2026-12-20T10:00:00.000Z',
-    ]);
-    expect((await http.transport.me(sara)).notices).toEqual([]);
   });
 });

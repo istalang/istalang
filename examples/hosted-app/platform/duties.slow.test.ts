@@ -1,5 +1,5 @@
 /**
- * The server's duties on the leave app's build, its clock set by the test: a waiting approval
+ * The mock platform's duties on the leave app's build, its clock set by the test: a waiting approval
  * reminds the approvers after its wait and every day after, until it is answered; the yearly reset
  * runs once on Nowruz, as Tehran's wall clock reads it; and the duty loop waits on the clock for the
  * next of them. When each falls due is appkit's rule, which its own suite holds to every `When`
@@ -8,14 +8,12 @@
 
 import { type Clock, ManualClock } from 'istalang/clock';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { scenarioWorld } from '../../scenario/scenario.ts';
-import { visitorOf } from '../../scenario/visitor.ts';
-import type { Build, World } from '../world.ts';
-import { leaveBuild } from './build-folder.test-kit.ts';
-import { createServer, type Server } from './index.ts';
-import { leaveInstallation } from './installation.ts';
-import { ali, hana, requestLeave, sara } from './leave.test-kit.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
+import { leaveBuild } from '../bridge/program/node.test-kit.ts';
+import type { Build } from '../bridge/program/world.ts';
+import { ali, hana, requestLeave, sara } from '../scenario/leave.test-kit.ts';
+import { inProcess, type Setting, scenarioWorld } from '../scenario/scenario.ts';
+import { visitorOf } from '../scenario/visitor.ts';
 
 let build: Build;
 
@@ -30,59 +28,58 @@ const ASKED = BigInt(Date.parse('2026-12-18T10:00:00Z'));
 /** Nowruz 2027 at midnight in Tehran (+03:30). */
 const NOWRUZ = BigInt(Date.parse('2027-03-20T20:30:00Z'));
 
-/** A server over the leave build in a world on `clock`. */
-function serverOn(clock: Clock): { world: World; server: Server } {
-  const world = { ...scenarioWorld(build), clock };
-  return { world, server: createServer(world, leaveInstallation) };
-}
+/** The leave app in the mock platform, in a world on `clock`. */
+const settingOn = (clock: Clock): Setting => inProcess({ ...scenarioWorld(build), clock });
 
-/** A server where Sara asked for leave at `ASKED`, on a clock the test sets. */
+/** The leave app where Sara asked for leave at `ASKED`, on a clock the test sets. */
 async function asked() {
   const clock = new ManualClock(ASKED);
-  const { world, server } = serverOn(clock);
-  await requestLeave(world, server);
+  const setting = settingOn(clock);
+  await requestLeave(setting);
   /** Sets the clock to `at` and runs every duty due. */
   const at = async (time: bigint) => {
     clock.set(time);
-    await server.runDue();
+    await setting.platform.duties.runDue(setting.server);
   };
-  return { world, server, at };
+  return { ...setting, at };
 }
 
-const reminderTimes = async (server: Server, person: string) =>
-  (await server.me(person)).notices.map(({ at, kind, title }) => `${kind} ${at} ${title}`);
+const reminderTimes = async ({ platform }: Setting, person: string) =>
+  (await platform.me(person)).notices.map(({ at, kind, title }) => `${kind} ${at} ${title}`);
 
 describe('reminders of a waiting approval', () => {
   it('come to its audience after the wait, then every day, none early', {
     timeout: longTestTimeout,
   }, async () => {
-    const { server, at } = await asked();
+    const setting = await asked();
+    const { at } = setting;
     await at(ASKED + 2n * DAY - 1n);
-    expect(await reminderTimes(server, ali)).toEqual([]);
+    expect(await reminderTimes(setting, ali)).toEqual([]);
     await at(ASKED + 2n * DAY);
-    expect(await reminderTimes(server, ali)).toEqual([
+    expect(await reminderTimes(setting, ali)).toEqual([
       'reminder 2026-12-20T10:00:00.000Z Leave for Sara, 2 days',
     ]);
     // A clock that jumped raises each reminder due meanwhile, at its own time.
     await at(ASKED + 4n * DAY + HOUR);
-    expect(await reminderTimes(server, ali)).toEqual([
+    expect(await reminderTimes(setting, ali)).toEqual([
       'reminder 2026-12-20T10:00:00.000Z Leave for Sara, 2 days',
       'reminder 2026-12-21T10:00:00.000Z Leave for Sara, 2 days',
       'reminder 2026-12-22T10:00:00.000Z Leave for Sara, 2 days',
     ]);
-    expect(await reminderTimes(server, sara)).toEqual([]);
-    expect(await reminderTimes(server, hana)).toEqual([]);
+    expect(await reminderTimes(setting, sara)).toEqual([]);
+    expect(await reminderTimes(setting, hana)).toEqual([]);
   });
 
   it('stop once it is answered, and leave with it', { timeout: longTestTimeout }, async () => {
-    const { world, server, at } = await asked();
+    const setting = await asked();
+    const { world, server, platform, at } = setting;
     await at(ASKED + 2n * DAY);
-    const [approval] = (await server.me(ali)).inbox;
-    const tab = visitorOf(world, server, leaveInstallation.people.memberOf(ali));
+    const [approval] = (await platform.me(ali)).inbox;
+    const tab = visitorOf(world, server, platform.people.memberOf(ali));
     await tab.press(await tab.open(approval?.view ?? ''), 'Approve');
     tab.close();
     await at(ASKED + 9n * DAY);
-    expect(await reminderTimes(server, ali)).toEqual([]);
+    expect(await reminderTimes(setting, ali)).toEqual([]);
   });
 });
 
@@ -91,16 +88,16 @@ describe('the yearly reset', () => {
     timeout: longTestTimeout,
   }, async () => {
     const clock = new ManualClock(ASKED);
-    const { server } = serverOn(clock);
-    server.state.rows.push({ id: 'row1', data: { person: sara, left: 3n } });
+    const { server, platform } = settingOn(clock);
+    platform.rows.push({ id: 'row1', data: { person: sara, left: 3n } });
     const leftAt = async (time: bigint) => {
       clock.set(time);
-      await server.runDue();
-      return server.state.rows[0]?.data.left;
+      await platform.duties.runDue(server);
+      return platform.rows[0]?.data.left;
     };
     expect(await leftAt(NOWRUZ - 1n)).toBe(3n);
     expect(await leftAt(NOWRUZ)).toBe(26n);
-    const [row] = server.state.rows;
+    const [row] = platform.rows;
     if (row !== undefined) {
       row.data.left = 5n;
     }
@@ -160,16 +157,17 @@ describe('the duty loop', () => {
     timeout: longTestTimeout,
   }, async () => {
     const held = heldClock(ASKED);
-    const { world, server } = serverOn(held.clock);
-    await requestLeave(world, server);
+    const setting = settingOn(held.clock);
+    const { server, platform } = setting;
+    await requestLeave(setting);
     const stop = new AbortController();
     const waited = held.nextWait();
-    const kept = server.keepDuties(stop.signal);
+    const kept = platform.duties.keep(server, stop.signal);
     expect(await waited).toBe(ASKED + 2n * DAY);
     const next = held.nextWait();
     held.move(ASKED + 2n * DAY);
     expect(await next).toBe(ASKED + 3n * DAY);
-    expect((await server.me(ali)).notices).toHaveLength(1);
+    expect((await platform.me(ali)).notices).toHaveLength(1);
     stop.abort();
     await kept;
   });
@@ -178,18 +176,19 @@ describe('the duty loop', () => {
     timeout: longTestTimeout,
   }, async () => {
     const held = heldClock(ASKED);
-    const { world, server } = serverOn(held.clock);
+    const setting = settingOn(held.clock);
+    const { world, server, platform } = setting;
     const stop = new AbortController();
     const idle = held.waitFor(NOWRUZ);
-    const kept = server.keepDuties(stop.signal);
+    const kept = platform.duties.keep(server, stop.signal);
     expect(await idle).toBe(NOWRUZ);
     // Only the yearly reset is due so far; Sara's request places a reminder due sooner.
     const reminding = held.waitFor(ASKED + 2n * DAY);
-    await requestLeave(world, server);
+    await requestLeave(setting);
     expect(await reminding).toBe(ASKED + 2n * DAY);
     // Answering closes the view, and with it the reminders: the reset is the next due again.
-    const [approval] = (await server.me(ali)).inbox;
-    const tab = visitorOf(world, server, leaveInstallation.people.memberOf(ali));
+    const [approval] = (await platform.me(ali)).inbox;
+    const tab = visitorOf(world, server, platform.people.memberOf(ali));
     const reset = held.waitFor(NOWRUZ);
     await tab.press(await tab.open(approval?.view ?? ''), 'Approve');
     tab.close();

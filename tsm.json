@@ -55,12 +55,9 @@
       // The sources every sample form imports, mocked once for the app and the demos' hosts
       // (examples/FormBuilder/README.md): shared by the forms, so beside their folders, not in one.
       "examples/FormBuilder/src/sources/mocks.ts",
-      // hosted-app's host is parts the page, the backend and the scenario each compose
-      // (examples/hosted-app/README.md): the kit's node union, which a tab draws and the page's views
-      // render; and HTTP's client, which only the page uses yet stays beside HTTP's server, both ends
-      // of one protocol in one folder (design.md §2).
-      "examples/hosted-app/appkit/renderer/nodes.ts",
-      "examples/hosted-app/host/http/client.ts",
+      // hosted-app's bridge is what a platform drives (examples/hosted-app/README.md): the tab a
+      // platform's page opens views in.
+      "examples/hosted-app/bridge/client/tab.ts",
       // The host externs a Definition holds: a reading of the Definition, as its validation and
       // analysis are, which the build's interface lists.
       "src/definition/analysis/host-externs.ts",
@@ -574,7 +571,7 @@
       "examples/FormBuilder/form-builder/renderer/tree.ts=18",
       // The hosted app's wire: one type per message a tab and the server exchange, every transport's
       // contract.
-      "examples/hosted-app/host/wire.ts=16",
+      "examples/hosted-app/bridge/wire.ts=15",
       // The renderer's class recipes, one per kind of surface, so every view draws from one table.
       "examples/FormBuilder/form-builder/renderer/styles.ts=17",
       // The function table's entry vocabulary: each kind of entry and how the tables tell two

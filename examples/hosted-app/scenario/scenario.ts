@@ -1,28 +1,30 @@
 /**
- * The leave app's scenario: one server and a tab per visit, each a runtime over its own store
- * deploying the same build. Everything the app does is ista; this plays Sara, Ali and Hana using it
- * and logs a line per step with the posts and bytes it cost. run.ts prints it;
- * scenario.slow.test.ts holds it to its transcript.
+ * The leave app's scenario: the bridge's server in the mock platform, and a tab per visit, each a
+ * runtime over its own store deploying the same build. Everything the app does is ista; this plays
+ * Sara, Ali and Hana using it and logs a line per step with the posts and bytes it cost. run.ts
+ * prints it; scenario.slow.test.ts holds it to its transcript.
  *
  * - The server runs in-process; the tabs reach it through the transport the caller picks, the
  *   server itself or HTTP, its traffic counted by a transport over that (counting.ts). The steps
- *   that show what reaches whom read the server's state directly.
+ *   that show what reaches whom read the server's and the platform's state directly.
  * - The world stands still: a clock at the epoch that moves only to what it is waited until, ids
  *   counted from one, a seed of zeros, so every run repeats.
  * - Each step takes what an earlier one left it and gives what a later one picks up.
  */
 
 import { ManualClock } from 'istalang/clock';
-import { pageView } from '../host/server/core.ts';
-import { createServer, type Server } from '../host/server/index.ts';
-import type { Member } from '../host/server/installation.ts';
-import { leaveInstallation } from '../host/server/installation.ts';
-import type { Transport, ViewKey } from '../host/wire.ts';
-import { actionRun, type Build, idCounter, type World } from '../host/world.ts';
+import { type Build, idCounter, type World } from '../bridge/program/world.ts';
+import { createServer, type Server } from '../bridge/server/index.ts';
+import type { Transport, ViewKey } from '../bridge/wire.ts';
+import { actionRun, pageView } from '../platform/app/slots.ts';
+import { createPlatform } from '../platform/index.ts';
+import { leaveInstallation, type Member } from '../platform/installation.ts';
 import { counting, type Traffic } from './counting.ts';
 import { shown, type Visit, type Visitor, visitorOf } from './visitor.ts';
 
 const SEED_BYTES = 32;
+
+type MockPlatform = ReturnType<typeof createPlatform>;
 
 // Day counts the steps type in.
 const TOO_MANY_DAYS = 30n;
@@ -41,6 +43,7 @@ export const scenarioWorld = (build: Build): World => ({
 interface Stage {
   readonly log: (...parts: readonly unknown[]) => void;
   readonly server: Server;
+  readonly platform: MockPlatform;
   readonly transport: Transport;
   readonly world: World;
   readonly tabOf: (member: Member) => Visitor;
@@ -134,7 +137,7 @@ async function whatReaches(s: Stage, approvalKey: ViewKey, tab: Visitor, asked: 
 // 7. The case ended: Sara's followed view got its new props pushed, drawn by her own copy.
 function ended(s: Stage, tab: Visitor, followed: Visit) {
   s.log('followed now:', tab.text(followed), `(pushed: ${followed.pushed()} patches)`);
-  s.log('rows:', shown(s.server.state.rows));
+  s.log('rows:', shown(s.platform.rows));
 }
 
 // 8. Hana's Team page: its query answered before it opens; each new search one post; a repeat none.
@@ -176,22 +179,27 @@ async function chat(s: Stage, tab: Visitor, traffic: Traffic) {
   s.log('total:', traffic);
 }
 
-/** What the scenario plays on: a server in `world`, and the transport its tabs reach it over. */
+/**
+ * What the scenario plays on: a server in `world` and the platform it runs in, and the transport
+ * its tabs reach it over.
+ */
 export interface Setting {
   readonly world: World;
+  readonly platform: MockPlatform;
   readonly server: Server;
   readonly transport: Transport;
 }
 
-/** The leave app's server in `world`, its tabs reaching it in-process. */
+/** The leave app's server in `world`, in the mock platform, its tabs reaching it in-process. */
 export function inProcess(world: World): Setting {
-  const server = createServer(world, leaveInstallation);
-  return { world, server, transport: server };
+  const platform = createPlatform(world, leaveInstallation);
+  const server = createServer(world, platform.seam);
+  return { world, platform, server, transport: server };
 }
 
 /** Runs the scenario on `on`, handing `log` each step's line, as console.log's arguments. */
 export async function scenario(on: Setting, log: (...parts: readonly unknown[]) => void) {
-  const { world, server } = on;
+  const { world, server, platform } = on;
   const { transport, traffic } = counting(on.transport);
   const placedView = (title: string) => {
     const [key] = [...server.state.placed].find(([, view]) => view.title.startsWith(title)) ?? [];
@@ -204,6 +212,7 @@ export async function scenario(on: Setting, log: (...parts: readonly unknown[]) 
   const s: Stage = {
     log,
     server,
+    platform,
     transport,
     world,
     tabOf: (member) => {

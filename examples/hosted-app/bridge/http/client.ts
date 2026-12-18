@@ -13,83 +13,64 @@
  * - **A post waits for this transport's streams to be subscribed** (their response's headers, which
  *   the server writes once it listens), as an in-process `listen` subscribes at once: a post
  *   reaching the server first would push to nobody, and its reply would name no stream to wait for.
- * - A request HTTP refused (an unknown person, a listen to a view not opened) throws `HttpError`,
- *   as the in-process server throws. A listen's refusal arrives after `listen` returned, so it is
+ * - A request HTTP refused (an unknown person, a listen to a view not opened) throws, as the
+ *   in-process server throws. A listen's refusal arrives after `listen` returned, so it is
  *   thrown where the stream is read: unhandled, as any other broken app is.
  * - JSON arrives with plain numbers, which the wire allows (wire.ts `Json`).
  */
 
 import { EventSourceParserStream } from 'eventsource-parser/stream';
-import { jsonText } from '../../appkit/renderer/json.ts';
-import type { Me, Push, Reply, Transport } from '../wire.ts';
-
-/** A request HTTP answered with a status other than 2xx. */
-class HttpError extends Error {
-  readonly status: number;
-
-  constructor(url: string, status: number) {
-    super(`${url} was answered ${status}.`);
-    this.name = 'HttpError';
-    this.status = status;
-  }
-}
+import { jsonText } from '../json.ts';
+import type { Push, Reply, Transport } from '../wire.ts';
 
 /** The response to `url`, unless it is no 2xx. */
-async function fetched(url: string, init?: RequestInit): Promise<Response> {
+export async function fetched(url: string, init?: RequestInit): Promise<Response> {
   const response = await fetch(url, init);
   if (!response.ok) {
-    throw new HttpError(url, response.status);
+    throw new Error(`${url} was answered ${response.status}.`);
   }
   return response;
 }
 
-/** A stream this transport opened: whether the server listens yet, the pushes it handled. */
-interface StreamProgress {
-  /** Settles once the server listens for the stream, or the stream ends. */
-  readonly subscribed: Promise<void>;
-  readonly subscribedNow: () => void;
-  /** Settles once `count` pushes are handled, or the stream ends. */
-  readonly handledThrough: (count: number) => Promise<void>;
-  readonly handledOne: () => void;
-  /** Releases every waiter: no more pushes will come. */
-  readonly ended: () => void;
-}
-
-function streamProgress(): StreamProgress {
-  const { promise: subscribed, resolve: subscribedNow } = Promise.withResolvers<void>();
+/** A stream this transport opened: whether the server listens yet, and the pushes it handled. */
+function streamProgress() {
+  const subscribed = Promise.withResolvers<void>();
   let handled = 0;
   let ended = false;
   const waiting = new Set<{ readonly count: number; readonly resolve: () => void }>();
-  const release = (reached: (count: number) => boolean) => {
+  const release = () => {
     for (const waiter of waiting) {
-      if (reached(waiter.count)) {
+      if (ended || handled >= waiter.count) {
         waiting.delete(waiter);
         waiter.resolve();
       }
     }
   };
   return {
-    subscribed,
-    subscribedNow: () => subscribedNow(),
-    handledThrough: (count) => {
-      if (ended || handled >= count) {
-        return Promise.resolve();
-      }
+    /** Settles once the server listens for the stream, or the stream ends. */
+    subscribed: subscribed.promise,
+    subscribedNow: () => subscribed.resolve(),
+    /** Settles once `count` pushes are handled, or the stream ends. */
+    handledThrough: (count: number) => {
       const { promise, resolve } = Promise.withResolvers<void>();
       waiting.add({ count, resolve });
+      release();
       return promise;
     },
     handledOne: () => {
       handled += 1;
-      release((count) => handled >= count);
+      release();
     },
+    /** Releases every waiter: no more pushes will come. */
     ended: () => {
       ended = true;
-      subscribedNow();
-      release(() => true);
+      subscribed.resolve();
+      release();
     },
   };
 }
+
+type StreamProgress = ReturnType<typeof streamProgress>;
 
 /** Hands `onPush` each push the stream at `url` carries, until `stopped` aborts. */
 async function readPushes(
@@ -125,9 +106,6 @@ async function readPushes(
   }
 }
 
-/** How many pushes each stream had been written when a post was done, by its id (server.ts). */
-type Sent = Readonly<Record<string, number>>;
-
 /** Random words naming a transport's streams apart from other clients' (another tab, browser). */
 const PREFIX_WORDS = 2;
 
@@ -147,7 +125,11 @@ export function httpTransport(base: string): Transport {
         body: jsonText(body),
       });
       const reply = (await response.json()) as Reply;
-      const sent = JSON.parse(response.headers.get('pushes-sent') ?? '{}') as Sent;
+      // How many pushes each stream had been written when the post was done (server.ts).
+      const sent = JSON.parse(response.headers.get('pushes-sent') ?? '{}') as Record<
+        string,
+        number
+      >;
       await Promise.all(
         Object.entries(sent).map(([id, count]) => streams.get(id)?.handledThrough(count)),
       );
@@ -166,10 +148,6 @@ export function httpTransport(base: string): Transport {
         streams.delete(id);
         stop.abort();
       };
-    },
-    me: async (person) => {
-      const response = await fetched(`${base}/people/${encodeURIComponent(person)}/me`);
-      return (await response.json()) as Me;
     },
   };
 }

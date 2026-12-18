@@ -1,37 +1,20 @@
 /**
- * An installation of the app: its people, the roles it binds them to, its time zone (where its
- * schedules' wall clock is), and the data the app's externs read of it (its settings, its tables'
- * handles), each by a part of its extern's key. The
- * server takes one whole (index.ts), so configuring an installation edits no part of the core.
+ * A mock installation of the app, as a platform holds one: its people and the roles it binds them
+ * to, its time zone (where its schedules' wall clock is), and the data the app's externs read of it
+ * (its settings, its tables' handles), each by a part of its extern's key.
  *
- * The server resolves a `PersonId` in its directory and nowhere else; the page's person picker and
- * the scenario read the same directory. A person it doesn't hold is `UnknownPerson`, an error,
- * never a reply.
+ * A `PersonId` resolves in its directory and nowhere else; the page's person picker and the
+ * scenario read the same directory. A person it doesn't hold is the bridge's `UnknownPerson`.
  */
 
-import type { Json, Person, PersonId } from '../wire.ts';
-
-/** The person an entry runs for (appkit/people.ista `Viewer`). */
-interface Viewer {
-  readonly person: Person;
-  readonly lang: string;
-}
+import { UnknownPerson } from '../bridge/seam.ts';
+import type { Json, Person, PersonId, Viewer } from '../bridge/wire.ts';
 
 export interface Member {
   readonly person: Person;
   readonly lang: string;
   /** The app's roles, by name (leave/models/Role.ista). */
   readonly roles: readonly string[];
-}
-
-export class UnknownPerson extends Error {
-  readonly person: PersonId;
-
-  constructor(person: PersonId) {
-    super(`No person ${person} is in the directory.`);
-    this.name = 'UnknownPerson';
-    this.person = person;
-  }
 }
 
 export interface Directory {
@@ -57,15 +40,6 @@ export function directoryOf(members: readonly Member[]): Directory {
 
 /** The person an entry runs for. */
 export const viewerOf = ({ person, lang }: Member): Viewer => ({ person, lang });
-
-/** A role by name, as the app's role enum encodes it. */
-export const roleOf = (name: string): Json => ({ _type: name });
-
-/** `member` as the app's rules read a person (appkit/people.ista `PersonRoles`). */
-export const personRolesOf = ({ person, roles }: Member): Json => ({
-  id: person.id,
-  roles: roles.map(roleOf),
-});
 
 export interface Installation {
   readonly people: Directory;

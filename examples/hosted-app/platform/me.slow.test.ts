@@ -8,15 +8,15 @@
  */
 
 import { beforeAll, describe, expect, it } from 'vitest';
-import { longTestTimeout } from '../../../../test/timeouts.ts';
-import { scenarioWorld } from '../../scenario/scenario.ts';
-import { type Build, externKey } from '../world.ts';
-import { leaveBuild } from './build-folder.test-kit.ts';
-import { settlePlaced } from './copies.ts';
-import { createCore, createServer, NotOpened } from './index.ts';
-import { directoryOf, leaveInstallation, UnknownPerson } from './installation.ts';
-import { ali, hana, requestLeave, sara } from './leave.test-kit.ts';
-import { me } from './me.ts';
+import { longTestTimeout } from '../../../test/timeouts.ts';
+import { leaveBuild } from '../bridge/program/node.test-kit.ts';
+import type { Build } from '../bridge/program/world.ts';
+import { UnknownPerson } from '../bridge/seam.ts';
+import { NotOpened } from '../bridge/server/index.ts';
+import { ali, hana, requestLeave, sara } from '../scenario/leave.test-kit.ts';
+import { inProcess, scenarioWorld } from '../scenario/scenario.ts';
+import { createPlatform } from './index.ts';
+import { directoryOf, leaveInstallation } from './installation.ts';
 
 let build: Build;
 
@@ -24,18 +24,17 @@ beforeAll(async () => {
   build = await leaveBuild();
 }, longTestTimeout);
 
-/** A server over the leave build where Sara has asked for leave in the chat. */
+/** The leave app in the mock platform, where Sara has asked for leave in the chat. */
 async function requested() {
-  const world = scenarioWorld(build);
-  const server = createServer(world, leaveInstallation);
-  await requestLeave(world, server);
-  return server;
+  const setting = inProcess(scenarioWorld(build));
+  await requestLeave(setting);
+  return setting;
 }
 
 describe("a person's me", () => {
   it('lists the pages their roles admit', async () => {
-    const server = createServer(scenarioWorld(build), leaveInstallation);
-    const pagesOf = async (person: string) => (await server.me(person)).pages;
+    const { platform } = inProcess(scenarioWorld(build));
+    const pagesOf = async (person: string) => (await platform.me(person)).pages;
     expect(await pagesOf(sara)).toEqual([
       { name: 'leave', title: 'Leave', view: `page:leave:${sara}` },
     ]);
@@ -48,26 +47,26 @@ describe("a person's me", () => {
   it('lists the chat of the calls they started, and the Inbox views reaching them', {
     timeout: longTestTimeout,
   }, async () => {
-    const server = await requested();
-    const saraSees = await server.me(sara);
+    const { platform } = await requested();
+    const saraSees = await platform.me(sara);
     expect(saraSees.chat.map(({ title }) => title)).toEqual(['Request leave']);
     expect(saraSees.inbox).toEqual([
       expect.objectContaining({ title: 'Leave from 2027-01-05, 2 days', following: true }),
     ]);
-    const aliSees = await server.me(ali);
+    const aliSees = await platform.me(ali);
     expect(aliSees.chat).toEqual([]);
     expect(aliSees.inbox).toEqual([
       expect.objectContaining({ title: 'Leave for Sara, 2 days', following: false }),
     ]);
-    const hanaSees = await server.me(hana);
+    const hanaSees = await platform.me(hana);
     expect({ chat: hanaSees.chat, inbox: hanaSees.inbox }).toEqual({ chat: [], inbox: [] });
   });
 
   it("refuses opening a placed view that doesn't reach them", {
     timeout: longTestTimeout,
   }, async () => {
-    const server = await requested();
-    const [asked] = (await server.me(ali)).inbox;
+    const { platform, server } = await requested();
+    const [asked] = (await platform.me(ali)).inbox;
     const reply = await server.post(hana, asked?.view ?? '', { open: true });
     expect(reply).toEqual({ _type: 'Refused', why: 'not yours to open' });
   });
@@ -78,19 +77,25 @@ describe("a person's me", () => {
       { person: { id: 'e1', name: 'E1' }, lang: 'en', roles: ['Employees'] },
       { person: { id: 'p2', name: 'P2' }, lang: 'en', roles: ['Approvers'] },
     ]);
-    const core = createCore(scenarioWorld(build), { ...leaveInstallation, people: approvers });
-    // The extern the app's code places a view through, called as an activation calls it.
-    const place = core.externs[externKey(build, 'views._place(')] as (
-      ...args: readonly unknown[]
-    ) => unknown;
+    const platform = createPlatform(scenarioWorld(build), {
+      ...leaveInstallation,
+      people: approvers,
+    });
     const turns = { _type: 'TurnsIn', role: { _type: 'Approvers' } };
     const audiences = [turns, { _type: 'AnyOf', role: { _type: 'Employees' } }, turns, turns];
     for (const [i, to] of audiences.entries()) {
-      const inbox = { _type: 'Inbox', to, following: false, due: null, remind: null };
-      place(`v${i + 1}`, inbox, true, `v${i + 1}`, { instance: 'case' });
+      const place = { _type: 'Inbox', to, following: false, due: null, remind: null };
+      // biome-ignore lint/performance/noAwaitInLoops: each view is placed after the one before.
+      await platform.seam.placed(`v${i + 1}`, {
+        ctx: 'case',
+        at: 0n,
+        place,
+        title: `v${i + 1}`,
+        closed: false,
+      });
     }
-    await settlePlaced(core);
-    const views = async (person: string) => (await me(core, person)).inbox.map(({ view }) => view);
+    const views = async (person: string) =>
+      (await platform.me(person)).inbox.map(({ view }) => view);
     expect(await views('p1')).toEqual(['v1', 'v4']);
     expect(await views('p2')).toEqual(['v3']);
     expect(await views('e1')).toEqual(['v2']);
@@ -99,8 +104,8 @@ describe("a person's me", () => {
   it("refuses pushes to a view the person hasn't opened", {
     timeout: longTestTimeout,
   }, async () => {
-    const server = await requested();
-    const [asked] = (await server.me(ali)).inbox;
+    const { platform, server } = await requested();
+    const [asked] = (await platform.me(ali)).inbox;
     const view = asked?.view ?? '';
     expect(() => server.listen(hana, view, () => undefined)).toThrow(NotOpened);
     expect(() => server.listen(ali, view, () => undefined)).toThrow(NotOpened);
@@ -109,8 +114,8 @@ describe("a person's me", () => {
   });
 
   it('refuses a person the directory lacks', async () => {
-    const server = createServer(scenarioWorld(build), leaveInstallation);
-    await expect(server.me('nobody')).rejects.toBeInstanceOf(UnknownPerson);
+    const { platform, server } = inProcess(scenarioWorld(build));
+    await expect(platform.me('nobody')).rejects.toBeInstanceOf(UnknownPerson);
     await expect(
       server.post('nobody', `page:leave:${sara}`, { open: true }),
     ).rejects.toBeInstanceOf(UnknownPerson);

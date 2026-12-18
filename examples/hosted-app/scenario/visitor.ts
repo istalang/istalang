@@ -1,16 +1,16 @@
 /**
  * A person at a tab, as the scenario plays them: they find inputs and buttons by the labels they
  * see, and each thing they do comes back as the line the scenario logs. The tab underneath is the
- * one the page runs (host/client/tab.ts).
+ * one the page runs (bridge/client/tab.ts).
  */
 
-import { jsonText } from '../appkit/renderer/json.ts';
-import { type InputNode, isInput, type Node, textOf } from '../appkit/renderer/nodes.ts';
-import { type ByType, byType } from '../appkit/renderer/variants.ts';
-import { createTab, type OpenedView } from '../host/client/tab.ts';
-import type { Member } from '../host/server/installation.ts';
-import type { Outcome, Reply, Transport, ViewKey } from '../host/wire.ts';
-import type { World } from '../host/world.ts';
+import { createTab, type OpenedView } from '../bridge/client/tab.ts';
+import { jsonText } from '../bridge/json.ts';
+import type { World } from '../bridge/program/world.ts';
+import { type ByType, byType } from '../bridge/variants.ts';
+import type { Outcome, Reply, Transport, ViewKey } from '../bridge/wire.ts';
+import { type InputNode, type Node, nodesOf, textOf } from '../platform/components/nodes.ts';
+import type { Member } from '../platform/installation.ts';
 
 /** How much of a value a line shows. */
 const PREVIEW_CHARS = 200;
@@ -37,9 +37,12 @@ const pressLines: ByType<Reply, string | undefined> = {
   Opened: () => 'opened',
 };
 
+/** Whether `node` is an input, whose edits go to its state. */
+const isInput = (node: Node): node is InputNode => 'key' in node;
+
 /** The node at the path of the first `visit` draws that `match` takes. */
 const drawnAt = (visit: Visit, match: (node: Node) => boolean) =>
-  [...visit.opened.drawing].find(([, node]) => match(node));
+  [...nodesOf(visit.opened.drawing)].find(([, node]) => match(node));
 
 const inputOf = (visit: Visit, label: string): InputNode => {
   const [, input] = drawnAt(visit, (node) => isInput(node) && node.label === label) ?? [];

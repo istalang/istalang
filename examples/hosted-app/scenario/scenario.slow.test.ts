@@ -8,9 +8,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import { jsonText } from '../appkit/renderer/json.ts';
-import { served } from '../host/http/served.test-kit.ts';
-import { leaveBuild } from '../host/server/build-folder.test-kit.ts';
+import { served } from '../bridge/http/served.test-kit.ts';
+import { jsonText } from '../bridge/json.ts';
+import { leaveBuild } from '../bridge/program/node.test-kit.ts';
 import { inProcess, type Setting, scenario, scenarioWorld } from './scenario.ts';
 
 /** The byte counts a line shows, which follow the compiler's encodings, not the app. */

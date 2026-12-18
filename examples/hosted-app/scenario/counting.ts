@@ -5,9 +5,9 @@
  */
 
 import { brotliCompressSync } from 'node:zlib';
-import { jsonText } from '../appkit/renderer/json.ts';
-import { type ByType, byType } from '../appkit/renderer/variants.ts';
-import type { Reply, Transport } from '../host/wire.ts';
+import { jsonText } from '../bridge/json.ts';
+import { type ByType, byType } from '../bridge/variants.ts';
+import type { Reply, Transport } from '../bridge/wire.ts';
 
 export interface Traffic {
   up: number;

@@ -8,8 +8,9 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Drawing, InputNode, Node } from './nodes.ts';
-import type { ByType } from './variants.ts';
+import type { Drawing } from '../../bridge/client/drawing.ts';
+import type { ByType } from '../../bridge/variants.ts';
+import type { InputNode, Node } from './nodes.ts';
 import { DrawingView } from './views.tsx';
 
 afterEach(cleanup);

@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  *
- * The page as a person uses it, over the in-process server (host/server/), its posts counted
+ * The page as a person uses it, over the in-process server (bridge/server/), its posts counted
  * (scenario/counting.ts): what a person types, picks and presses, and what the page then shows and
  * posts. What someone else does meanwhile (Ali approving Sara's request) is played by a headless
  * tab (scenario/visitor.ts), as another browser would.
@@ -10,16 +10,15 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
+import { leaveBuild } from '../../bridge/program/node.test-kit.ts';
+import type { Build } from '../../bridge/program/world.ts';
+import type { Server } from '../../bridge/server/index.ts';
+import type { Transport } from '../../bridge/wire.ts';
 import { counting, type Traffic } from '../../scenario/counting.ts';
-import { scenarioWorld } from '../../scenario/scenario.ts';
+import { inProcess, type Setting, scenarioWorld } from '../../scenario/scenario.ts';
 import { visitorOf } from '../../scenario/visitor.ts';
-import { leaveBuild } from '../server/build-folder.test-kit.ts';
-import { pageView } from '../server/core.ts';
-import { createServer, type Server } from '../server/index.ts';
-import type { Member } from '../server/installation.ts';
-import { leaveInstallation } from '../server/installation.ts';
-import type { Transport } from '../wire.ts';
-import type { Build, World } from '../world.ts';
+import { pageView } from '../app/slots.ts';
+import { leaveInstallation, type Member } from '../installation.ts';
 import { App } from './app.tsx';
 
 const { people } = leaveInstallation;
@@ -29,7 +28,7 @@ const hana = people.memberOf('h1');
 
 /** The request's debounce (leave/live/views/requestForm.ista), and a little more. */
 const PAST_THE_DEBOUNCE_MS = 2500;
-/** The page's refresh of `me` (host/web/app.tsx), and a little more. */
+/** The page's refresh of `me` (app.tsx), and a little more. */
 const PAST_THE_POLL_MS = 7000;
 const SHORT_LEAVE = 3n;
 const HR_RULE = /Requests over 5 days go to HR/u;
@@ -40,25 +39,23 @@ beforeAll(async () => {
 }, longTestTimeout);
 afterEach(cleanup);
 
-/** A fresh server, and the posts made to it. */
-interface Stage {
-  readonly world: World;
-  readonly server: Server;
+/** A fresh server in the mock platform, and the posts made to it. */
+interface Stage extends Setting {
   readonly transport: Transport;
   readonly traffic: Traffic;
 }
 
 function staged(): Stage {
-  const world = scenarioWorld(build);
-  const server = createServer(world, leaveInstallation);
-  return { world, server, ...counting(server) };
+  const setting = inProcess(scenarioWorld(build));
+  return { ...setting, ...counting(setting.server) };
 }
 
 /** The page over `stage`'s server, shown as `person`, in place of any page shown before. */
-function show({ world, transport }: Stage, person: Member) {
+function show({ world, transport, platform }: Stage, person: Member) {
   cleanup();
   render(
     <App
+      me={platform.me}
       people={people.members.map((member) => member.person)}
       transport={transport}
       world={world}

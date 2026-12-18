@@ -1,6 +1,6 @@
 /**
- * The hosted app's page: pick a person, then use the app as them. What they see around views is
- * their `me` (host/wire.ts): the pages their roles admit, their Inbox (To do apart from Following),
+ * The mock platform's page: pick a person, then use the app as them. What they see around views is
+ * their `me` (me.ts): the pages their roles admit, their Inbox (To do apart from Following),
  * the chat views their calls placed, and their notices; picking one opens it in their tab.
  *
  * - **One tab per person**, as each person has their own browser: switching person opens a new tab,
@@ -12,9 +12,10 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createTab } from '../client/tab.ts';
-import type { Me, Person, PersonId, Transport, ViewKey } from '../wire.ts';
-import type { World } from '../world.ts';
+import { createTab } from '../../bridge/client/tab.ts';
+import type { World } from '../../bridge/program/world.ts';
+import type { Person, PersonId, Transport, ViewKey } from '../../bridge/wire.ts';
+import type { Me } from '../me.ts';
 import { failure } from './failure.ts';
 import { ViewPane } from './view-pane.tsx';
 
@@ -28,7 +29,6 @@ const texts = {
   following: 'Following',
   chat: 'Chat',
   notices: 'Notices',
-  due: (due: string) => `due ${due}`,
   reminder: (at: string) => `reminder, ${at}`,
 };
 
@@ -44,22 +44,23 @@ interface Picked {
 export interface AppProps {
   readonly world: World;
   readonly transport: Transport;
+  readonly me: (person: PersonId) => Promise<Me>;
   readonly people: readonly Person[];
 }
 
 /** The person's `me`, read again whenever `refresh` is called and every `ME_REFRESH_MS`. */
-function useMe(transport: Transport, person: PersonId) {
+function useMe(read: AppProps['me'], person: PersonId) {
   const [me, setMe] = useState<Me | undefined>(undefined);
   const [failed, setFailed] = useState<string | undefined>(undefined);
   const refresh = useCallback(() => {
-    transport.me(person).then(
-      (read) => {
-        setMe(read);
+    read(person).then(
+      (got) => {
+        setMe(got);
         setFailed(undefined);
       },
       (error: unknown) => setFailed(failure(error)),
     );
-  }, [transport, person]);
+  }, [read, person]);
   useEffect(() => {
     refresh();
     const timer = setInterval(refresh, ME_REFRESH_MS);
@@ -113,14 +114,7 @@ function Nav({
   readonly picked: Picked | undefined;
   readonly pick: (view: Picked) => void;
 }) {
-  const entries = (following: boolean) =>
-    me.inbox
-      .filter((entry) => entry.following === following)
-      .map(({ view, title, due }) => ({
-        view,
-        title,
-        ...(due === undefined ? {} : { detail: texts.due(due) }),
-      }));
+  const entries = (following: boolean) => me.inbox.filter((entry) => entry.following === following);
   return (
     <aside className="flex w-60 shrink-0 flex-col gap-5">
       <ViewList heading={texts.pages} pick={pick} picked={picked} views={me.pages} />
@@ -141,11 +135,11 @@ function Nav({
   );
 }
 
-export function App({ world, transport, people }: AppProps) {
+export function App({ world, transport, me: readMe, people }: AppProps) {
   const [person, setPerson] = useState<PersonId>(people[0]?.id ?? '');
   const [picked, setPicked] = useState<Picked | undefined>(undefined);
   const tab = useMemo(() => createTab(world, transport, person), [world, transport, person]);
-  const { me, failed, refresh } = useMe(transport, person);
+  const { me, failed, refresh } = useMe(readMe, person);
   const shown = picked ?? me?.pages[0];
   return (
     <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">

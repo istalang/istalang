@@ -213,6 +213,14 @@ export default {
         pathNot: `^src/compiler/checker/(${checkerSurface.join('|').replaceAll('.', '\\.')})$`,
       },
     },
+    {
+      // hosted-app's bridge is what an integration keeps; its platform/ is a mock a real platform
+      // replaces, so the bridge reaches it only through the seam the platform implements.
+      name: 'hosted-app-bridge-imports-platform',
+      severity: 'error',
+      from: { path: '^examples/hosted-app/bridge/' },
+      to: { path: '^examples/hosted-app/(platform|scenario)/' },
+    },
   ],
   allowed: [
     ...Object.entries(layers).map(([layer, beneath]) => ({

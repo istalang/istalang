@@ -176,9 +176,13 @@
       "css": { "parser": { "tailwindDirectives": true } }
     },
     {
-      // hosted-app's renderer views and page are React, held to its rules. Handlers are inline, as
+      // hosted-app's components and page are React, held to its rules. Handlers are inline, as
       // React writes them: nothing there is memoized on its props.
-      "includes": ["examples/hosted-app/appkit/renderer/**", "examples/hosted-app/host/web/**"],
+      "includes": [
+        "examples/hosted-app/platform/components/**",
+        "examples/hosted-app/platform/web/**",
+        "examples/hosted-app/main.tsx"
+      ],
       "linter": {
         "domains": { "react": "all" },
         "rules": { "performance": { "noJsxPropsBind": "off" } }
@@ -202,7 +206,7 @@
     {
       // Biome's resolver doesn't find `StrictMode` among react's exports, which @types/react gives
       // through `export =`; TypeScript does (`npm run typecheck`).
-      "includes": ["examples/FormBuilder/src/main.tsx", "examples/hosted-app/host/web/main.tsx"],
+      "includes": ["examples/FormBuilder/src/main.tsx", "examples/hosted-app/main.tsx"],
       "linter": { "rules": { "correctness": { "noUnresolvedImports": "off" } } }
     },
     {

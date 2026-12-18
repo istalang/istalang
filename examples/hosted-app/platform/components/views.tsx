@@ -1,5 +1,5 @@
 /**
- * The kit's nodes as React elements: one view per node type, in a table keyed by it (variants.ts),
+ * The kit's nodes as React elements: one view per node type, in a table keyed by it (bridge/variants.ts),
  * so a node type with no view fails to compile. A drawing is flat, its nodes by path; the tree is
  * its paths' (nodes.ts `childPaths`).
  *
@@ -8,13 +8,14 @@
  * - **Inputs echo what is typed** at once, and take the drawing's value whenever a patch brings a
  *   new one, so the copy stays the authority while an edit's feed is under way. A number field
  *   hands on only whole numbers, and an emptied date field none.
- * - Styling is this example's own (Tailwind; host/web/app.css scans this folder).
+ * - Styling is this example's own (Tailwind; web/app.css scans the example's folder).
  */
 
 import { type ReactNode, useId, useState } from 'react';
 import Markdown from 'react-markdown';
-import { childPaths, type Drawing, type InputNode, type Node } from './nodes.ts';
-import { type ByType, byType } from './variants.ts';
+import type { Drawing } from '../../bridge/client/drawing.ts';
+import { type ByType, byType } from '../../bridge/variants.ts';
+import { childPaths, type InputNode, type Node, nodesOf } from './nodes.ts';
 
 /** What the person does to a drawing: an edit gives an input a value of its own type. */
 export interface DrawingActions {
@@ -266,7 +267,7 @@ interface Drawn {
 
 /** The node at `path`, and its children, drawn. */
 function NodeView({ drawn, path }: { readonly drawn: Drawn; readonly path: string }) {
-  const node = drawn.drawing.get(path);
+  const node = nodesOf(drawn.drawing).get(path);
   if (node === undefined) {
     return null;
   }

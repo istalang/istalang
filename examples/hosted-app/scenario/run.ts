@@ -6,7 +6,7 @@
 
 import { stdout } from 'node:process';
 import { format } from 'node:util';
-import { buildFolder, loadBuild } from '../host/server/build-folder.ts';
+import { buildFolder, loadBuild } from '../bridge/program/node.ts';
 import { inProcess, scenario, scenarioWorld } from './scenario.ts';
 
 await scenario(inProcess(scenarioWorld(await loadBuild(buildFolder))), (...parts) => {

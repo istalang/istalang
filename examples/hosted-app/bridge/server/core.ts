@@ -1,47 +1,21 @@
 /**
- * The server's state, which its parts share (index.ts composes them): the views the app's code
- * placed, each person's copy of a view, what waits to be pushed, and the installation's rows.
+ * The server's state, and the externs of appkit/views.ista that record into it: where the app placed
+ * its views, each person's copy of a view, and what waits to be pushed. Its parts (copies.ts,
+ * door.ts) share it; index.ts composes them.
  *
- * - A placed view belongs to the context that placed it, whose door takes its responses; a view
- *   placed for an Inbox keeps its audience as the rules settled it when placed (rules.ts).
+ * - An extern runs inside an activation, so it records and returns at once; what follows from it
+ *   (the platform hearing of a placed view, a copy's first snapshot, pushes) waits for the activation
+ *   to end (copies.ts). A view's context is the instance placing it, as the runtime's call names it.
  * - A copy is an instance of its own, begun in the showing code's context for one person; its first
  *   snapshot, taken before it mounts, is what tabs resume.
- * - The contexts calls start remember who started them: their chat is that person's.
+ * - The contexts calls start remember who started them, which the platform reads off each view
+ *   placed there (seam.ts `PlacedView.starter`).
  */
 
 import type { InstanceStore } from 'istalang/store';
+import { type deploy, externKey, type HostExterns, type World } from '../program/world.ts';
+import type { PlacedView, Platform } from '../seam.ts';
 import type { Json, PersonId, Push, Report, ViewKey } from '../wire.ts';
-import type { deploy, HostExterns, World } from '../world.ts';
-import type { Directory } from './installation.ts';
-import type { Rules } from './rules.ts';
-
-/** Where the code placed a view (appkit/views.ista `Place`). */
-export type Place =
-  | { readonly _type: 'Here' }
-  | {
-      readonly _type: 'Inbox';
-      readonly to: Json;
-      readonly following: boolean;
-      readonly due: string | null;
-      readonly remind: Json;
-    };
-
-export interface Placed {
-  /** The context that placed it. */
-  readonly ctx: string;
-  /** When it was placed, in milliseconds since the epoch. */
-  readonly at: bigint;
-  readonly place: Place;
-  /** Whether it takes one response only. */
-  readonly once: boolean;
-  title: string;
-  /** Its props once the code gave it new ones. */
-  props?: Json;
-  /** An Inbox view's audience, settled when placed. */
-  settled?: Json;
-  /** The times of the reminders raised for it, in milliseconds since the epoch, in order. */
-  readonly reminders: bigint[];
-}
 
 export interface Copy {
   readonly instance: string;
@@ -56,72 +30,97 @@ export interface Copy {
 /** Hands one push to whoever listens on a view. */
 type Listener = (push: Push) => void | Promise<void>;
 
-/** A row of the installation's one table store (leave/data). */
-interface Row {
-  readonly id: string;
-  readonly data: Record<string, Json>;
-}
-
-export interface CoreState {
-  readonly placed: Map<ViewKey, Placed>;
-  /** The views placed by the activation running, to settle once it ends. */
-  readonly placedNow: ViewKey[];
-  /** The copies begun by the activation running, whose first snapshot it commits. */
-  readonly begunNow: Copy[];
-  /** Each view's copies, by person. */
-  readonly copies: Map<ViewKey, Map<PersonId, Copy>>;
-  /** Pushes waiting for the activation that made them to end. */
-  readonly pushed: { readonly view: ViewKey; readonly push: Push }[];
-  readonly closed: Set<ViewKey>;
-  readonly listeners: Map<ViewKey, Set<Listener>>;
-  /** Who started each context a call made. */
-  readonly starters: Map<string, PersonId>;
-  /** How many views each audience was given before, by its JSON text. */
-  readonly turns: Map<string, number>;
-  readonly rows: Row[];
-  /** The time of each schedule's last run, by name: the next occurs after it. */
-  readonly ranAt: Map<string, bigint>;
-}
-
 export interface Core {
   readonly world: World;
-  readonly people: Directory;
-  /** What the server binds the build's externs to (externs.ts), made once. */
+  readonly platform: Platform;
+  /** What the server binds the build's externs to: the views' and the platform's. */
   readonly externs: HostExterns;
-  readonly rules: Rules;
   readonly store: InstanceStore;
   readonly program: ReturnType<typeof deploy>;
-  readonly state: CoreState;
-  /** When the server started: a schedule's first run is its first occurrence after it. */
-  readonly since: bigint;
+  readonly state: ServerState;
 }
 
-export const emptyState = (): CoreState => ({
-  placed: new Map(),
-  placedNow: [],
-  begunNow: [],
-  copies: new Map(),
-  pushed: [],
-  closed: new Set(),
-  listeners: new Map(),
-  starters: new Map(),
-  turns: new Map(),
-  rows: [],
-  ranAt: new Map(),
+export const emptyState = () => ({
+  placed: new Map<ViewKey, PlacedView>(),
+  /** Each view's copies, by person. */
+  copies: new Map<ViewKey, Map<PersonId, Copy>>(),
+  listeners: new Map<ViewKey, Set<Listener>>(),
+  /** Who started each context a call made. */
+  starters: new Map<string, PersonId>(),
+  // What the activation running recorded, for once it ends: the views it placed, for the platform
+  // to hear of, the copies it began, whose first snapshot it commits, and what it pushed.
+  placedNow: [] as ViewKey[],
+  begunNow: [] as Copy[],
+  pushed: [] as { readonly view: ViewKey; readonly push: Push }[],
 });
+
+export type ServerState = ReturnType<typeof emptyState>;
 
 /** The copy of `view` that `person` opened, if any. */
 export const copyOf = (core: Core, view: ViewKey, person: PersonId): Copy | undefined =>
   core.state.copies.get(view)?.get(person);
 
-/** The key of a page's view for one person: a context of its own. */
-export const pageView = (page: string, person: PersonId): ViewKey => `page:${page}:${person}`;
-
-/** The page `view` is the key of for `person`, if it is one. */
-export function pageOf(view: ViewKey, person: PersonId): string | undefined {
-  const [kind, page, whose] = view.split(':');
-  return kind === 'page' && whose === person ? page : undefined;
+/** The call the runtime passes an extern last: the instance making it. */
+interface Caller {
+  readonly instance: string;
 }
 
-/** A time in milliseconds since the epoch as ISO 8601, which a `Time` decodes. */
-export const isoAt = (at: bigint): string => new Date(Number(at)).toISOString();
+/** The externs of appkit/views.ista, recording into `state`. */
+export function viewExterns(world: World, state: ServerState): HostExterns {
+  const ext = (part: string) => externKey(world.build, part);
+  return {
+    // biome-ignore lint/complexity/useMaxParams: the extern's parameters, then the runtime's call.
+    [ext('views._place(')]: (
+      key: ViewKey,
+      place: Json,
+      _once: boolean,
+      title: string,
+      { instance }: Caller,
+    ) => {
+      const starter = state.starters.get(instance);
+      state.placed.set(key, {
+        ctx: instance,
+        at: world.clock.now(),
+        place,
+        title,
+        closed: false,
+        ...(starter === undefined ? {} : { starter }),
+      });
+      state.placedNow.push(key);
+      return { key };
+    },
+    [ext('views._update(')]: (key: ViewKey, title: string, props: Json) => {
+      const placed = state.placed.get(key);
+      if (placed !== undefined) {
+        placed.title = title;
+        placed.props = props;
+      }
+      state.pushed.push({ view: key, push: { _type: 'Props', props } });
+      return null;
+    },
+    [ext('views.dispose(')]: ({ key }: { readonly key: ViewKey }) => {
+      const placed = state.placed.get(key);
+      if (placed !== undefined) {
+        placed.closed = true;
+      }
+      state.pushed.push({ view: key, push: { _type: 'Close' } });
+      return null;
+    },
+    [ext('views._began(')]: (view: ViewKey, person: PersonId, instance: string) => {
+      const copy = { instance, mounted: false, reports: [] };
+      const copies = state.copies.get(view) ?? new Map();
+      copies.set(person, copy);
+      state.copies.set(view, copies);
+      state.begunNow.push(copy);
+      return null;
+    },
+    [ext('views._report(')]: (view: ViewKey, person: PersonId, report: Report) => {
+      const copy = state.copies.get(view)?.get(person);
+      if (copy !== undefined) {
+        copy.mounted = true;
+        copy.reports.push(report);
+      }
+      return null;
+    },
+  };
+}

@@ -4,7 +4,8 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { applyPatch, childPaths, type Drawing, type Node, textOf } from './nodes.ts';
+import { applyPatch, type Drawing } from '../../bridge/client/drawing.ts';
+import { childPaths, type Node, textOf } from './nodes.ts';
 
 const text = (markdown: string): Node => ({ _type: 'Text', markdown });
 
