@@ -69,7 +69,7 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
   means a second tab of that person committed first: the server answers with the current document,
   and the stale tab adopts it, dropping its unacknowledged inputs and calls. No replay; each call
   runs at most once, and only from an accepted post. Props and close are idempotent and lose nothing.
-- **Results come back in the reply.** An accepted post answers `{ version, seq, results }`, one
+- **Results come back in the reply.** An accepted post answers `{ version, results }`, one
   result per call: the call's outcome when its first activation ends (returned with its value, still
   running, refused, or panicked), a contract type. A query returns at once; an action that starts a
   workflow waiting days is "still running", and the view decides what that draws. The reply never
@@ -99,13 +99,13 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
 | Route | |
 |---|---|
 | `GET  .../views/:id` | the document |
-| `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version, seq, results }`, or stale `{ version, document }` |
+| `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version, results }`, or stale `{ version, document }` |
 | `SSE  .../views/:id` | every accepted `{ base, patch }`, and the view's latest props |
 
-`:id` names one (view, person). Every push carries one host-wide sequence number; an accepted reply
-carries `seq`, the sequence its effects reached (a call's `update` pushes to other views). A post
-settles once every stream the client listens on has handled pushes up to `seq`: one number, no
-per-stream counters or stream names.
+`:id` names one (view, person). A tab listens only to its own person's views, so it needs no
+ordering across streams: pushes reach a stream in the order the server made them, and no number ties
+a post to the pushes it caused elsewhere (decided in P5: the host-wide sequence served only a test
+client playing several people at once).
 
 ## Bridge layers
 

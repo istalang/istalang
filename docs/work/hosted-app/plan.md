@@ -146,6 +146,11 @@ server-run contexts shown to the person; a stale tab adopts and drops, no replay
 Order inside the phase: the contract package (structural commit), then an in-process passive view
 proved first (restore, door, snapshot diff measured), before HTTP and the platform build on it.
 
+Decided mid-phase by the human (the bridge measured 972 lines against 400): opening is one path for
+pages and placed views, as designed; the host-wide push sequence goes; `contract.ts` loses only what
+is removable outright, never a type moved to the platform (the contract's types are the API any
+platform implements). The budget is judged after the review.
+
 ## P5 · App contract and snapshot-sync bridge
 
 The app contract (`sync-design.md`) becomes its own ista package that appkit and leave import; appkit's
