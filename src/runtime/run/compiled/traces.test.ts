@@ -22,6 +22,17 @@ const awaitedChain = running(
   'ista async fn root() -> Int: await caller()',
 );
 
+/** Instance "i" running `root`, which selects on `caller`'s future, which awaits `before`, which panics after a commit. */
+const selectedChain = running(
+  'ista async fn before() -> Int:',
+  '  await runtime.commit()',
+  '  failure()',
+  'ista async fn caller() -> Int: await before()',
+  'ista async fn root() -> Int:',
+  '  await select:',
+  '    case caller() as got: got',
+);
+
 /** Instance "i" running `root`, which starts `before`, awaited by nothing, then commits. */
 const startedAlone = running(
   'ista async fn before() -> Int:',
@@ -146,6 +157,15 @@ describe('a trace after a wait', () => {
       'failure:1',
       'before:5',
       'main:6',
+    ]);
+  });
+
+  it("continues through a `select` waiting on a case's future as through an `await`", async () => {
+    expect(panicFrames(await endOf(selectedChain))).toEqual([
+      'failure:2',
+      'before:5',
+      'caller:6',
+      'root:8',
     ]);
   });
 
