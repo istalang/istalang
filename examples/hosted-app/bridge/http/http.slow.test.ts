@@ -49,7 +49,7 @@ describe('the HTTP API', () => {
     const { base } = await serving();
     const response = await fetch(`${base}${viewPath(sara, pageView('team', sara))}`);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ _type: 'Refused', why: 'not yours to open' });
+    expect(await response.json()).toEqual({ _type: 'Refused', why: 'Not yours to open' });
   });
 
   it('answers 409 to a listen before the person opened the view', async () => {
@@ -68,6 +68,7 @@ describe('the HTTP API', () => {
     const tab = visitorOf(world, http.transport, platform.people.memberOf(sara));
     const visit = await tab.open(followed?.view ?? '');
     expect(await tab.press(visit, 'Cancel the request')).toBe('ok');
+    await tab.until(visit, (drawn) => drawn === '(closed)');
     expect(tab.text(visit)).toBe('(closed)');
     tab.close();
   });

@@ -2,15 +2,14 @@
 # (`PageHomeProps.load`, `PageHomeProps.view`), so a page names its props type once and fills its
 # slot from it (contract/app.ista `Page`: `open: openPage<P>`, `load: P.load`).
 #
-# No code shows a page, so the host opens it in a context of its own per person, once: `openPage`
-# spawns the person's instance of the page's view there. On every visit the host runs the page's
-# `load` (live, on the server) and feeds the props to that instance as they come, so they read as
-# the page's props themselves, never as a placed view's `Given`.
+# No code shows a page, so the host opens it in a context of its own per person: on each visit it
+# runs the page's `load` (live, on the server) and starts `openPage` there with the props, which
+# places the page's view on the first visit and gives it the props on the others (views.ista
+# `showPage`). A person's instance of it then begins as any placed view's does.
 
-import * as json, Decodable, Encodable from '/std/json'
-import * as runtime from '/std/runtime'
 import Viewer from '/lib/contract/people'
-import * as views, Given from './views'
+import Decodable, Encodable from '/std/json'
+import * as views from './views'
 import Node from './ui'
 
 # A page's props type: it loads itself for the viewer, on the server, and draws itself.
@@ -18,10 +17,6 @@ trait PageProps:
   live async fn Self.load(viewer: Viewer) -> Self
   fn Self.view(p: Self) -> Node<Never>
 
-fn _asGiven(props: json.Json) -> Given: Given.Open(props)
-
-# Spawns the person's instance of the page's view, on the props of their first visit.
+# Shows the page's view with the props of this visit.
 ista fn openPage<P: PageProps & Encodable & Decodable & Sendable>(viewer: Viewer, props: P):
-  const view = P.view
-  const key = runtime.id()
-  _ = spawn views.hold<P, Never>(key, view, props, _asGiven)
+  views.showPage(P.view, props)

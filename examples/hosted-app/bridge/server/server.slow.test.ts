@@ -11,7 +11,8 @@ import { pageView } from '../../platform/app/slots.ts';
 import { ali, requestLeave, sara } from '../../scenario/leave.test-kit.ts';
 import { inProcess, scenarioWorld } from '../../scenario/scenario.ts';
 import { visitorOf } from '../../scenario/visitor.ts';
-import type { Call } from '../contract.ts';
+import type { Call, Outcome } from '../contract.ts';
+import { createTab } from '../mirror/index.ts';
 import { leaveBuild } from '../program/node.test-kit.ts';
 import type { Build } from '../program/world.ts';
 import type { Transport } from '../wire.ts';
@@ -38,7 +39,8 @@ describe('a document two tabs of one person post to', { timeout: longTestTimeout
     await first.edit(moved, 'Reason', 'rest');
     expect(await second.press(missed, 'Send')).toBe('The view changed elsewhere first');
     expect(second.text(missed)).toBe(first.text(moved));
-    expect([...server.state.placed.values()]).toEqual([]);
+    // Nothing but the page itself is placed: the dropped press started no case.
+    expect([...server.state.placed.keys()]).toEqual([home]);
   });
 });
 
@@ -69,6 +71,25 @@ describe('the calls a post carries', { timeout: longTestTimeout }, () => {
         { id: 'not-hers', outcome: { _type: 'Refused' } },
       ],
     });
+    expect(platform.rows).toEqual([]);
+  });
+});
+
+describe("a call's outcome", { timeout: longTestTimeout }, () => {
+  it('tells the person a refusal or a failure, as the view refusing their input', async () => {
+    const { world, server, platform } = inProcess(scenarioWorld(build));
+    const opened = await createTab(world, server, sara, (error) => {
+      throw error;
+    }).open(home);
+    if ('why' in opened) {
+      throw new Error(opened.why);
+    }
+    const answer = (outcome: Outcome) => opened.input({ _type: 'Answer', id: 'call#9', outcome });
+    expect(await answer({ _type: 'Refused', why: 'Not yours to start' })).toBe(
+      'Not yours to start',
+    );
+    expect(await answer({ _type: 'Panicked' })).toBe('It failed');
+    expect(await answer({ _type: 'Running' })).toBeNull();
     expect(platform.rows).toEqual([]);
   });
 });

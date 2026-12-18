@@ -68,7 +68,7 @@ describe("a person's me", () => {
     const { platform, server } = await requested();
     const [asked] = (await platform.me(ali)).inbox;
     const reply = await server.open(hana, asked?.view ?? '');
-    expect(reply).toEqual({ _type: 'Refused', why: 'not yours to open' });
+    expect(reply).toEqual({ _type: 'Refused', why: 'Not yours to open' });
   });
 
   it("gives TurnsIn views to the role's members in turn, per audience", async () => {
@@ -92,7 +92,7 @@ describe("a person's me", () => {
         place,
         title: `v${i + 1}`,
         props: null,
-        closed: false,
+        released: false,
       });
     }
     const views = async (person: string) =>

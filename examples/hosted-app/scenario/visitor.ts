@@ -16,6 +16,9 @@ import type { Member } from '../platform/installation.ts';
 /** How much of a value a line shows. */
 const PREVIEW_CHARS = 200;
 
+/** How long a step waits for a push it expects. */
+const PUSH_WAIT_MS = 5000;
+
 /** `value` as the scenario's lines show it. */
 export const shown = (value: unknown): string => text(value).slice(0, PREVIEW_CHARS);
 
@@ -59,8 +62,27 @@ export function visitorOf(world: World, transport: Transport, member: Member) {
       }
     },
     text: (opened: OpenedView) => textOf(opened.drawing()),
-    /** Waits until every push the tab was sent is handled, so what it draws is current. */
-    settled: () => Promise.all(visits.map((opened) => opened.settled())),
+    /**
+     * Waits until `opened` draws what `drawn` takes: a push comes in its own time (over HTTP, after
+     * the post that caused it settles), so a step reading what someone's action pushed waits for it.
+     */
+    until: (opened: OpenedView, drawn: (text: string) => boolean): Promise<void> => {
+      const { promise, resolve, reject } = Promise.withResolvers<void>();
+      const timer = setTimeout(
+        () => reject(new Error(`${textOf(opened.drawing())} never came`)),
+        PUSH_WAIT_MS,
+      );
+      const check = () => {
+        if (drawn(textOf(opened.drawing()))) {
+          clearTimeout(timer);
+          unsubscribe();
+          resolve();
+        }
+      };
+      const unsubscribe = opened.subscribe(check);
+      check();
+      return promise;
+    },
     edit: (opened: OpenedView, label: string, value: string | number | boolean) =>
       act(opened, label, value),
     press: (opened: OpenedView, label: string) => act(opened, label, null),

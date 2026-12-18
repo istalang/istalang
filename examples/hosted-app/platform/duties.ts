@@ -4,7 +4,7 @@
  *
  * - What is kept is what happened: the reminders each view raised, when each schedule last ran.
  *   When the next of each falls due is derived from that by the app's rules (rules.ts) every time
- *   it is asked, never stored, so nothing has to be kept in step with a view placed or closed.
+ *   it is asked, never stored, so nothing has to be kept in step with a view placed or released.
  * - Each duty runs at its own time, however late the clock reached it: a clock that jumped three
  *   days raises each reminder due in them, at its time. They run one at a time, earliest first, and
  *   what is due is asked again after each, since a run may place or close views.
@@ -12,7 +12,7 @@
  *   bridge's server: no person started it. It counts as run once started, so a run that breaks isn't
  *   started again and again.
  * - Kept duties wait on the world's clock, the wait taken up again whenever a view is placed or
- *   closed (`changed`), which changes what is due. Only a real clock is kept: a manual clock jumps
+ *   released (`changed`), which changes what is due. Only a real clock is kept: a manual clock jumps
  *   to whatever it is waited until, so its owner sets it and asks for `runDue` instead.
  */
 
@@ -50,7 +50,7 @@ const abortOf = (signal: AbortSignal): Promise<void> =>
 /** A reminder for each Inbox view waiting with a `remind`, at its next reminder's time, if any. */
 const reminders = ({ rules, inbox }: Duties): Promise<Duty | undefined>[] =>
   [...inbox.shown.values()].map(async ({ place, placed, reminders: sent }) => {
-    if (place._type !== 'Inbox' || place.remind === null || placed.closed) {
+    if (place._type !== 'Inbox' || place.remind === null || placed.released) {
       return;
     }
     const at = await rules.remindAt(place.remind, placed.at, sent.length);
@@ -103,7 +103,7 @@ export function dutiesOf(world: World, rules: Rules, inbox: Inbox) {
   let rearm = new AbortController();
   return {
     runDue: (server: Server) => runDue(duties, server),
-    /** Takes up a kept wait again: a view was placed or closed. */
+    /** Takes up a kept wait again: a view was placed or released. */
     changed: () => rearm.abort(),
     /** Runs each duty as it falls due on the world's clock, until `stopped` aborts, if it ever does. */
     keep: async (server: Server, stopped = new AbortController().signal): Promise<void> => {

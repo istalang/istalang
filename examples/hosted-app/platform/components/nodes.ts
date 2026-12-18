@@ -11,7 +11,7 @@
 import { encodeJson } from 'istalang/json';
 import { type ByType, byType } from './variants.ts';
 
-/** The tone a badge or button is drawn in (appkit/kit/tone.ista). */
+/** The tone a badge or button is drawn in (contract/components.ista). */
 interface Tone {
   readonly _type: 'Neutral' | 'Info' | 'Success' | 'Warning' | 'Danger';
 }

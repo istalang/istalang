@@ -55,16 +55,26 @@ export function buildOf(live: LiveProgram, whole: unknown, wiring: unknown): Bui
 export type HostExterns = NonNullable<LiveStart['externs']>;
 
 /**
- * `byPart`'s answers keyed as `build` names its externs, each by a part of its key no other key has.
- * A part no key of the build has is left out: its app declares no such extern, so it reaches none.
+ * Where an app mounts the contract package: an extern's key names its module by the importing root's
+ * mount (spec §13.2), so the host finds the contract's externs at this mount, and an app mounts the
+ * contract there.
  */
-export function externsByPart(
+const CONTRACT = '/lib/contract/';
+
+/**
+ * `byName`'s answers keyed as `build` names its externs, each by its qualified name: a contract
+ * extern's (`places.place`) under the contract's mount, an app's installation data (`/pkg/…`) as its
+ * whole name. A name the build declares no extern of is left out: its app reaches none.
+ */
+export function externsByName(
   build: Build,
-  byPart: Readonly<Record<string, HostExterns[string]>>,
+  byName: Readonly<Record<string, HostExterns[string]>>,
 ): HostExterns {
+  const named = (key: string, name: string) =>
+    key === name || key.startsWith(`${name.startsWith('/') ? name : CONTRACT + name}(`);
   return Object.fromEntries(
-    Object.entries(byPart).flatMap(([part, answer]) => {
-      const key = build.externs.find((each) => each.includes(part));
+    Object.entries(byName).flatMap(([name, answer]) => {
+      const key = build.externs.find((each) => named(each, name));
       return key === undefined ? [] : [[key, answer]];
     }),
   );

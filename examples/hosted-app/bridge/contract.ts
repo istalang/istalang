@@ -101,7 +101,7 @@ export interface AppSlots {
       }
     >
   >;
-  readonly actions: Readonly<Record<string, Gated & { readonly title: string }>>;
+  readonly actions: Readonly<Record<string, Gated>>;
   readonly queries: Readonly<Record<string, Gated>>;
   readonly schedules: Readonly<Record<string, { readonly when: Json; readonly run: StartKey }>>;
   readonly rules: {

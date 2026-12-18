@@ -6,10 +6,8 @@
  * - `GET /people/:person/views/:view` → `Opened` or `Refused`; `POST` the same path a `Posted` →
  *   its `PostReply`. `Refused` and `Stale` are 200s: outcomes, not failed requests. Bodies are
  *   `istalang/json`'s text both ways (sync/document.ts), so every integer stays exact.
- * - `GET /people/:person/views/:view/pushes` → an event stream: a `push` event per push, and after
- *   every post a `seq` event to every stream, naming the `seq` the server reached, so a client knows a
- *   stream that got no push of that post's has still caught up with it. 409 for a document the person
- *   never opened.
+ * - `GET /people/:person/views/:view/pushes` → an event stream, a `push` event per push. 409 for a
+ *   document the person never opened.
  * - An unknown person is a 404. A path not listed here goes to `next`, as every other error does.
  * - The person rides in the path, so the push stream needs no headers: an `EventSource` reads it too.
  */
@@ -64,11 +62,7 @@ export function matched(
 const viewPath = /^\/people\/(?<person>[^/]+)\/views\/(?<view>[^/]+)(?<pushes>\/pushes)?$/u;
 
 /** Answers the call if its path is one of the API's; whether it was. */
-async function answered(
-  server: Server,
-  streams: Set<ServerResponse>,
-  call: Call,
-): Promise<boolean> {
+async function answered(server: Server, call: Call): Promise<boolean> {
   const { request, response } = call;
   const { person, view, pushes } = matched(viewPath, call) ?? {};
   if (person === undefined || view === undefined) {
@@ -77,24 +71,18 @@ async function answered(
   if (pushes === undefined && request.method === 'GET') {
     sendJson(response, OK, await server.open(person, view));
   } else if (pushes === undefined && request.method === 'POST') {
-    const reply = await server.post(person, view, read(await readBody(request)) as Posted);
-    sendJson(response, OK, reply);
-    if (reply._type === 'Accepted') {
-      for (const stream of streams) {
-        stream.write(`event: seq\ndata: ${reply.seq}\n\n`);
-      }
-    }
+    sendJson(
+      response,
+      OK,
+      await server.post(person, view, read(await readBody(request)) as Posted),
+    );
   } else if (pushes !== undefined && request.method === 'GET') {
     const unlisten = server.listen(person, view, (push) => {
       const { promise, resolve } = Promise.withResolvers<void>();
       response.write(`event: push\ndata: ${text(push)}\n\n`, () => resolve());
       return promise;
     });
-    streams.add(response);
-    request.on('close', () => {
-      unlisten();
-      streams.delete(response);
-    });
+    request.on('close', unlisten);
     response.writeHead(OK, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
     response.flushHeaders();
   } else {
@@ -129,6 +117,5 @@ export function handlerOf(answer: (call: Call) => Promise<boolean>): RequestHand
 
 /** `server` served over HTTP. */
 export function httpHandler(server: Server): RequestHandler {
-  const streams = new Set<ServerResponse>();
-  return handlerOf((call) => answered(server, streams, call));
+  return handlerOf((call) => answered(server, call));
 }

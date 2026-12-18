@@ -5,11 +5,13 @@
  *
  * - **One call at a time**: what runs the program (an open, a post's calls, a call, a start) waits
  *   for the one before it, since an activation's externs record into the state its end reads.
- * - **Opening** a view a person has no instance of spawns one, in the context that placed it or a
- *   page's own context, and keeps its document; every open gives the view's latest props with it.
+ * - **Opening** is one path for every view: a page is run first in its own context, which places its
+ *   view; then the person's instance of the placed view is spawned in the placing context unless they
+ *   have one, and its document kept. Every open gives the view's latest props with it.
  * - **A post** is applied only on the version it was made from (sync/document.ts); its calls then run
  *   for the person (calls.ts). Pushes it made reach their listeners once it is done, before it
  *   settles, outside the turn: a listener (a tab fed new props) may post in turn.
+ * - **`call`** starts a slot as a view's `Call.Start` does, its `who` checked: one way in.
  * - Every call names a person the platform knows, or throws its `UnknownPerson`; a post or a listen
  *   to a document the person never opened throws `NotOpened`.
  */
@@ -21,11 +23,11 @@ import { type Platform, refused } from '../seam.ts';
 import { serially } from '../serially.ts';
 import { accepted, read } from '../sync/document.ts';
 import type { Opened, Posted, PostReply, Refused, Transport } from '../wire.ts';
-import { runCall, startAction } from './calls.ts';
-import { activate, type Core, type Doc, emptyState, queue, serverExterns } from './running.ts';
+import { runCall, startSlot } from './calls.ts';
+import { activate, type Core, type Doc, emptyState, serverExterns } from './running.ts';
 
 export interface Server extends Transport {
-  /** Starts the action `run` over `arg` for `person`, in a new context. */
+  /** Starts the slot `run` over `arg` for `person`, as a view's `Call.Start` does (calls.ts). */
   readonly call: (person: PersonId, run: string, arg: Json) => Promise<Outcome>;
   /** Starts `run` over `args` in the new context `ctx`, which no person started. */
   readonly start: (ctx: string, run: string, args: readonly Json[]) => Promise<Outcome>;
@@ -49,55 +51,47 @@ const docOf = (core: Core, view: ViewKey, person: PersonId): Doc => {
   return doc;
 };
 
-/** The person's instance of `view`, spawned by `start` unless they have one. */
-async function instanceOf(
-  core: Core,
-  view: ViewKey,
-  person: PersonId,
-  spawn: () => Promise<readonly string[]>,
-): Promise<Doc | undefined> {
-  const kept = core.state.docs.get(view)?.get(person);
-  if (kept !== undefined) {
-    return kept;
+/**
+ * Opens `view` for `person`: a page the platform opens is run first (its context placing its view
+ * the first time, giving it this visit's props after); then, as for any view placed, the person's
+ * instance is spawned in the placing context unless they have one.
+ */
+async function open(core: Core, view: ViewKey, person: PersonId): Promise<Opened | Refused> {
+  const { platform, state } = core;
+  const viewer = platform.viewer(person);
+  const opens = await platform.opens(view, person);
+  if (opens !== undefined && 'why' in opens) {
+    return opens;
   }
-  const [instance] = await spawn();
+  if (opens !== undefined) {
+    const args = [viewer, opens.props];
+    await activate(core, view, { start: opens.start, args, create: !state.placed.has(view) });
+  } else if (!(await platform.reaches(view, person))) {
+    return refused('Not yours to open');
+  }
+  const placed = state.placed.get(view);
+  const kept = state.docs.get(view)?.get(person);
+  if (placed === undefined || (kept === undefined && placed.released)) {
+    return refused('The view is closed');
+  }
+  const doc = kept ?? (await spawned(core, view, person, placed.ctx));
+  return { _type: 'Opened', ...doc, props: placed.props };
+}
+
+/** The person's instance of `view`, spawned in the context `ctx` that placed it, and its document. */
+async function spawned(core: Core, view: ViewKey, person: PersonId, ctx: string): Promise<Doc> {
+  const args = [view, core.platform.viewer(person)];
+  const {
+    spawned: [instance],
+  } = await activate(core, ctx, { start: core.world.build.app.views.open, args });
   const snapshot = instance === undefined ? undefined : core.store.readSnapshot(instance);
   if (instance === undefined || snapshot === undefined) {
-    return undefined;
+    throw new Error(`Opening ${view} spawned no instance.`);
   }
   const doc = { instance, version: 1, document: { snapshot: read(snapshot) as Json, drawing: {} } };
   const docs = core.state.docs.get(view) ?? new Map<PersonId, Doc>();
   core.state.docs.set(view, docs.set(person, doc));
   return doc;
-}
-
-async function open(core: Core, view: ViewKey, person: PersonId): Promise<Opened | Refused> {
-  const { platform, world } = core;
-  const viewer = platform.viewer(person);
-  const placed = core.state.placed.get(view);
-  let opening: { readonly props: Json; readonly spawn: () => Promise<readonly string[]> };
-  if (placed === undefined) {
-    const opens = await platform.opens(view, person);
-    if ('why' in opens) {
-      return opens;
-    }
-    const args = [viewer, opens.props];
-    const spawn = async () =>
-      (await activate(core, view, { start: opens.start, args, create: true })).spawned;
-    opening = { props: opens.props, spawn };
-  } else {
-    if (!(await platform.reaches(view, person))) {
-      return refused('not yours to open');
-    }
-    const args = [view, viewer];
-    const spawn = async () =>
-      (await activate(core, placed.ctx, { start: world.build.app.views.open, args })).spawned;
-    opening = { props: placed.props, spawn };
-  }
-  const doc = await instanceOf(core, view, person, opening.spawn);
-  return doc === undefined
-    ? refused('the view is closed')
-    : { _type: 'Opened', ...doc, props: opening.props };
 }
 
 /** A post by `person` to their document of `view`: applied on its base, then its calls run. */
@@ -116,13 +110,13 @@ async function post(
   }
   core.state.docs.get(view)?.set(person, { ...doc, ...moved });
   const { version } = moved;
-  queue(core.state, view, person, (seq) => ({ _type: 'Patch', seq, base, version, patch }));
+  core.state.queued.push({ view, person, push: { _type: 'Patch', base, version, patch } });
   const results: { readonly id: string; readonly outcome: Outcome }[] = [];
   for (const call of calls) {
     // biome-ignore lint/performance/noAwaitInLoops: a view's calls run in the order it made them.
     results.push({ id: call.id, outcome: await runCall(core, person, call) });
   }
-  return { _type: 'Accepted', version, seq: core.state.seq, results };
+  return { _type: 'Accepted', version, results };
 }
 
 export function createServer(world: World, platform: Platform): Server {
@@ -163,7 +157,7 @@ export function createServer(world: World, platform: Platform): Server {
       state.listeners.set(view, listening.set(person, listeners.add(onPush)));
       return () => listeners.delete(onPush);
     },
-    call: (person, action, arg) => running(() => startAction(core, person, action, arg)),
+    call: (person, run, arg) => running(() => startSlot(core, person, run, arg)),
     start: async (ctx, start, args) =>
       (await running(() => activate(core, ctx, { start, args, create: true }))).outcome,
   };

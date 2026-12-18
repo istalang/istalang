@@ -5,7 +5,7 @@
  * - A view placed for an Inbox has its audience settled once, as it is placed, by the app's rule:
  *   `TurnsIn` takes turns between the role's members, counted per audience (rules.ts `settle`).
  * - Each view is kept as the bridge last told of it (bridge/seam.ts `viewChanged`): its title, its
- *   props, whether it is closed.
+ *   props, whether it is released.
  * - A chat view reaches whoever started the context that placed it, which the bridge recorded; a
  *   schedule's run has no starter, so what it places `Here` reaches nobody.
  */

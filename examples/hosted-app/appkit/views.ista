@@ -10,9 +10,11 @@
 # - An input is decided there, as the tree stands: an edit goes to the input drawn at its path, a
 #   press to the button. A button's response goes to the showing code as a `Call.Deliver`, its call
 #   as a `Call.Start`, and each query the drawing lacks as a `Call.Start` of its slot.
-# - The props a placed view's instance is fed are `Given`: the code's props, or `Closed` once the code
-#   released the view, which the instance draws as the contract's `Closed` node from then on. A
-#   page's props come as its `load` gave them (pages.ista).
+# - The props an instance is fed are `Given`: the code's props, or `Closed` once the code released the
+#   view, which the instance draws as the contract's `Closed` node from then on. A page is a view its
+#   context places once per person and gives new props on each visit (`showPage`).
+# - A call's outcome comes back as an input: a query's answer redraws; a refusal or a failure is the
+#   door's `refused`, for the person to read.
 # - The showing code's context takes what a view delivers through the same door: a response, taken
 #   once by a view that takes one only.
 
@@ -20,6 +22,7 @@ import * as drawn from '/lib/contract/components'
 import * as places, Place from '/lib/contract/places'
 import * as json, Decodable, Encodable from '/std/json'
 import * as random from '/std/random'
+import * as runtime from '/std/runtime'
 import * as time, Time from '/std/time'
 import Person, Viewer from '/lib/contract/people'
 import Call, Input, Output, Views from '/lib/contract/views'
@@ -47,20 +50,18 @@ shared struct _Instance<E: Inert>:
   asked: Map<String, Bool> = [:]
   calls: Int = 0
 
-# Spawned for one person: mounts `view` on `props` and parks for good. `reads` says how a `Props`
-# input reads: a placed view's `Given`, a page's props as they come.
-ista async fn hold<P: Encodable & Decodable, E: Inert & Encodable>(
+# Spawned for one person: mounts `view` on `props` and parks for good.
+ista async fn _hold<P: Encodable & Decodable, E: Inert & Encodable>(
   key: String
   esc view: sendable fn(P) -> Node<E>
   esc props: P
-  esc reads: inert fn(json.Json) -> Given
 ):
   const given = json.encode(props)
   const kept = new _Instance<E>:
     key
     mounted: drawing.mount(view, props, [:])
     props: given
-  _held->step = ista fn(input: Input) -> Output: _step(kept, view, reads, input)
+  _held->step = ista fn(input: Input) -> Output: _step(kept, view, input)
   # Never sent to: the instance's one execution parks here, and every input is a door call.
   _ = await Inbox.create<Never>().receive()
 
@@ -101,14 +102,13 @@ ista fn _event<E: Inert & Encodable>(
 ista fn _step<P: Decodable, E: Inert & Encodable>(
   kept: _Instance<E>
   esc view: sendable fn(P) -> Node<E>
-  esc reads: inert fn(json.Json) -> Given
   input: Input
 ) -> Output:
   let calls: Array<Call> = []
   let refused: String? = none
   match input:
     case Props(given):
-      match reads(given):
+      match _given(given):
         case Closed: kept->closed = true
         case Open(props):
           if props != kept->props:
@@ -120,11 +120,13 @@ ista fn _step<P: Decodable, E: Inert & Encodable>(
         case Ok(made): calls = made
         case Err(why): refused = why
     case Answer(id, outcome):
-      if kept->asked.get(id) != none:
-        match outcome:
-          case Returned(value):
+      match outcome:
+        case Returned(value):
+          if kept->asked.get(id) != none:
             kept->mounted.hooks.answer(id, clone(value))
-          case _: ()
+        case Refused(why): refused = clone(why)
+        case Panicked: refused = "It failed"
+        case Running: ()
     case Delivered(...): refused = "A view takes no deliveries"
   if kept->closed:
     return Output:
@@ -154,6 +156,8 @@ shared struct _Door:
   title: String
   props: json.Json
   begin: sendable ista fn(Viewer, json.Json) -> Unit
+  # A page's placing, held for as long as its context lives; a shown view's is its `Shown`'s.
+  placed: places.Placed? = none
 
 shared struct _Open { views: Map<String, _Door> = [:] }
 ista const _open = new _Open{}
@@ -174,19 +178,42 @@ ista fn create<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never
   props: P
 ) -> Shown<P, E>:
   const key = random.uuid()
-  const acts = Inbox.create<_Delivered>()
-  const first = json.encode(props)
+  const door = _doorFor(key, title, view, json.encode(props))
+  _open->views[clone(key)] = door
+  const forget = onExit { _close(key) }
+  new Shown<P, E>{key, title, acts: door->acts, forget}
+
+# A shown view's door in the showing code's context, its instances begun from `first`.
+ista fn _doorFor<P: Decodable & Encodable, E: Inert & Encodable>(
+  key: String
+  title: String
+  esc view: sendable fn(P) -> Node<E>
+  first: json.Json
+) -> _Door:
   ista fn begin(viewer: Viewer, given: json.Json):
     const opened = _decoded<P>(given)
-    _ = spawn hold(key, view, opened, _given)
+    _ = spawn _hold(key, view, opened)
 
-  _open->views[clone(key)] = new _Door:
-    acts
-    title: clone(title)
-    props: clone(first)
-    begin
-  const forget = onExit { _close(key) }
-  new Shown<P, E>{key, title, acts, forget}
+  const acts = Inbox.create<_Delivered>()
+  new _Door{acts, title: clone(title), props: clone(first), begin}
+
+# A page's view, in the page's context for one person (pages.ista): placed under the context's own
+# key on the first visit, which `open` begins the person's instance of; given the props of each
+# visit after.
+ista fn showPage<P: Encodable & Decodable & Sendable>(
+  esc view: sendable fn(P) -> Node<Never>
+  props: P
+):
+  const key = runtime.id()
+  const given = json.encode(props)
+  match _open->views.get(key):
+    case None:
+      const door = _doorFor<P, Never>(key, "", view, clone(given))
+      _open->views[clone(key)] = door
+      door->placed = places.place(key, Place.Here, "", json.encode(Given.Open(given)))
+    case door:
+      door->props = clone(given)
+      places.update(key, "", json.encode(Given.Open(given)))
 
 ista fn _close(key: String):
   match _open->views.get(key):

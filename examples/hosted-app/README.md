@@ -39,8 +39,9 @@ around it.
 - **Calls carry the checks.** A view reaches the server only through its calls: starting a slot the `app` value
   names (an action, a query), for the person whose tab posted it, if its `who` admits them; or delivering a value
   to the context that placed a view reaching them. Each outcome comes back as an input.
-- **Pages** are props types that load (live, on the server) and draw themselves; their slots are filled with
-  appkit's opener (`openPage<P>`), which spawns the person's instance once.
+- **Pages** are props types that load (live, on the server) and draw themselves. Each visit runs the page's
+  opener (appkit's `openPage<P>`) in the person's page context, which places the page's view there the first
+  time and gives it the visit's props after; the person's instance then begins as any placed view's does.
 - **Who sees what is ista.** Whether a slot's `Who` admits a person, the audience an Inbox view settles to when
   placed (`TurnsIn` taking turns) and whom it reaches then are the app's rules (`App.rules`, appkit's here),
   which the platform starts by key; it only keeps each audience's turn count.

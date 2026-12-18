@@ -17,7 +17,7 @@ import type { InstanceStore } from 'istalang/store';
 import type { Json, Outcome, PersonId, ViewKey } from '../contract.ts';
 import {
   type deploy,
-  externsByPart,
+  externsByName,
   type HostExterns,
   refusingExterns,
   type World,
@@ -43,7 +43,6 @@ export const emptyState = () => ({
   changed: [] as ViewKey[],
   /** Pushes made while the server ran, delivered once it is done: to one person, or to all. */
   queued: [] as { readonly view: ViewKey; readonly person?: PersonId; readonly push: Push }[],
-  seq: 0,
 });
 
 export type ServerState = ReturnType<typeof emptyState>;
@@ -55,17 +54,6 @@ export interface Core {
   readonly store: InstanceStore;
   readonly program: ReturnType<typeof deploy>;
   readonly state: ServerState;
-}
-
-/** Queues `push` (its `seq` the next) to `person`'s document of `view`, or to every person's. */
-export function queue(
-  state: ServerState,
-  view: ViewKey,
-  person: PersonId | undefined,
-  push: (seq: number) => Push,
-): void {
-  state.seq += 1;
-  state.queued.push({ view, ...(person === undefined ? {} : { person }), push: push(state.seq) });
 }
 
 /** `view`'s record with `change` made, a new one: what the platform was told stays as it was. */
@@ -93,9 +81,9 @@ export function serverExterns(world: World, state: ServerState, platform: Platfo
 
 /** contract/places.ista's externs, recording into `state`. */
 const placeExterns = (world: World, state: ServerState): HostExterns =>
-  externsByPart(world.build, {
+  externsByName(world.build, {
     // biome-ignore lint/complexity/useMaxParams: the extern's parameters, then the runtime's call.
-    'places.place(': (key: ViewKey, place: Json, title: string, props: Json, by: Caller) => {
+    'places.place': (key: ViewKey, place: Json, title: string, props: Json, by: Caller) => {
       const starter = state.starters.get(by.instance);
       const at = world.clock.now();
       state.placed.set(key, {
@@ -104,19 +92,19 @@ const placeExterns = (world: World, state: ServerState): HostExterns =>
         place,
         title,
         props,
-        closed: false,
+        released: false,
         ...(starter === undefined ? {} : { starter }),
       });
       state.changed.push(key);
       return { key };
     },
-    'places.update(': (key: ViewKey, title: string, props: Json) => {
+    'places.update': (key: ViewKey, title: string, props: Json) => {
       changed(state, key, { title, props });
-      queue(state, key, undefined, (seq) => ({ _type: 'Props', seq, props }));
+      state.queued.push({ view: key, push: { _type: 'Props', props } });
       return null;
     },
-    'places.dispose(': ({ key }: { readonly key: ViewKey }) => {
-      changed(state, key, { closed: true });
+    'places.dispose': ({ key }: { readonly key: ViewKey }) => {
+      changed(state, key, { released: true });
       return null;
     },
   });

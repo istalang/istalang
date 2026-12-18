@@ -10,9 +10,9 @@
  * - **A post** moves the document from `base` by `patch` (sync/document.ts) and carries the calls the
  *   door returned: accepted, the calls run and their outcomes come back; stale, the current document
  *   comes back and the calls never ran.
- * - **Pushes** reach every listener of a document: each patch accepted, and the view's latest props.
- *   Every push carries the host-wide `seq`; an accepted reply carries the `seq` its effects reached,
- *   which is how a client knows its streams have caught up with what its post did.
+ * - **Pushes** reach every listener of a document, in the order the server made them: each patch
+ *   accepted, and the view's latest props. A tab listens to its own person's views only, so nothing
+ *   orders one stream against another.
  * - Who may do what: `open` only for a person the view reaches; `post` and `listen` only to a
  *   document the person opened (server/index.ts `NotOpened`).
  */
@@ -50,7 +50,6 @@ export type PostReply =
   | {
       readonly _type: 'Accepted';
       readonly version: number;
-      readonly seq: number;
       readonly results: readonly { readonly id: string; readonly outcome: Outcome }[];
     }
   | { readonly _type: 'Stale'; readonly version: number; readonly document: ViewDocument };
@@ -58,12 +57,11 @@ export type PostReply =
 export type Push =
   | {
       readonly _type: 'Patch';
-      readonly seq: number;
       readonly base: number;
       readonly version: number;
       readonly patch: Patch;
     }
-  | { readonly _type: 'Props'; readonly seq: number; readonly props: Json };
+  | { readonly _type: 'Props'; readonly props: Json };
 
 export interface Transport {
   readonly open: (person: PersonId, view: ViewKey) => Promise<Opened | Refused>;

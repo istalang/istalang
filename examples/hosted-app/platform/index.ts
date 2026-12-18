@@ -3,14 +3,15 @@
  * store and its duties, implementing what the bridge needs of a platform (bridge/seam.ts) for one
  * app's build. A real platform replaces this folder; the bridge is unchanged.
  *
- * - A page opens for a person its `Who` admits, its props loaded live on each visit, its copy begun
- *   by its `open`, once (contract/app.ista `Page`).
- * - The externs it binds are the installation's data and the table store's, each by the part of its
- *   key that names it.
+ * - A page opens for a person its `Who` admits, its props loaded live on each visit and handed to its
+ *   `open` (contract/app.ista `Page`); any other key is a view the app placed, which the bridge opens.
+ * - A page's view is placed `Here` by a context no person started, so it reaches no one's chat.
+ * - The externs it binds are the table store's (contract/store.ista) and the installation's data, each
+ *   by its qualified name (bridge/program/world.ts `externsByName`).
  */
 
 import type { Json, PersonId } from '../bridge/contract.ts';
-import { externsByPart, refusingExterns, startLive, type World } from '../bridge/program/world.ts';
+import { externsByName, refusingExterns, startLive, type World } from '../bridge/program/world.ts';
 import { type Platform, refused } from '../bridge/seam.ts';
 import { rulesOf } from './app/rules.ts';
 import { pageOf } from './app/slots.ts';
@@ -28,7 +29,7 @@ export function createPlatform(world: World, installation: Installation) {
   const inbox = inboxOf(rules);
   const duties = dutiesOf(world, rules, inbox);
   const store = tableStore(world);
-  const externs = externsByPart(build, { ...store.externs, ...installation.data });
+  const externs = externsByName(build, { ...store.externs, ...installation.data });
   const loadExterns = { ...refusingExterns(build, 'A page load'), ...externs };
   const seam: Platform = {
     viewer: (person) => viewerOf(people.memberOf(person)),
@@ -36,10 +37,10 @@ export function createPlatform(world: World, installation: Installation) {
       const member = people.memberOf(person);
       const slot = app.pages[pageOf(view, person) ?? ''];
       if (slot === undefined) {
-        return refused('no such view');
+        return;
       }
       if (!(await rules.admits(slot.who, member))) {
-        return refused('not yours to open');
+        return refused('Not yours to open');
       }
       const props = (await startLive(world, slot.load, [viewerOf(member)], loadExterns)) as Json;
       return { start: slot.open, props };

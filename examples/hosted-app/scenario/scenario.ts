@@ -146,12 +146,13 @@ async function whatReaches(s: Stage, approvalKey: ViewKey, tab: Visitor, asked: 
   );
   const since = s.mark();
   s.log('approve:', await tab.press(asked, 'Approve'), s.calls(since));
+  await tab.until(asked, (drawn) => drawn === '(closed)');
   s.log('again:', await tab.press(asked, 'Reject'), tab.text(asked));
 }
 
 // 7. The case ended: it released Sara's followed view, which her tab now draws closed.
 async function ended(s: Stage, tab: Visitor, followed: Visit) {
-  await tab.settled();
+  await tab.until(followed, (drawn) => drawn === '(closed)');
   s.log('followed now:', tab.text(followed));
   s.log('rows:', shown(s.platform.rows));
 }
@@ -188,6 +189,7 @@ async function chat(s: Stage, tab: Visitor, traffic: Traffic) {
   s.log('chat reloaded:', tab.text(await s.tabOf(sara).open(formKey)));
   const since = s.mark();
   s.log('send:', await tab.press(form, 'Send'), s.calls(since));
+  await tab.until(form, (drawn) => drawn.includes('Sent'));
   s.log('chat after:', tab.text(form));
   s.log('chat reloaded after:', tab.text(await s.tabOf(sara).open(formKey)));
   s.log('send again:', await tab.press(form, 'Send'));

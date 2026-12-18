@@ -31,12 +31,12 @@ export interface PlacedView {
   /** Its latest props, which the bridge feeds every instance of it and never reads. */
   readonly props: Json;
   /** Whether the app released it: off every listing, delivering to nothing. */
-  readonly closed: boolean;
+  readonly released: boolean;
   /** Who started the call whose context placed it; none for a context no person started. */
   readonly starter?: PersonId;
 }
 
-/** A view the platform opens itself: `start` begins the person's instance, given these props. */
+/** A page the platform opens itself: `start`, given these props, shows its view in its context. */
 interface Opening {
   readonly start: string;
   readonly props: Json;
@@ -45,8 +45,11 @@ interface Opening {
 export interface Platform {
   /** The person an entry runs for; `UnknownPerson` if the platform knows none. */
   readonly viewer: (person: PersonId) => Viewer;
-  /** Opens a view no code placed, for `person`: how, with its props as they are now, or why not. */
-  readonly opens: (view: ViewKey, person: PersonId) => Promise<Opening | Refused>;
+  /**
+   * Opens a page for `person`: how, with its props as they are now, or why not; none for a key that
+   * names no page, a view the app placed.
+   */
+  readonly opens: (view: ViewKey, person: PersonId) => Promise<Opening | Refused | undefined>;
   /** Whether the view the app placed at `view` is `person`'s to open. */
   readonly reaches: (view: ViewKey, person: PersonId) => Promise<boolean>;
   /** Whether a slot's `who` admits `person`. */
@@ -56,8 +59,8 @@ export interface Platform {
   readonly externs: HostExterns;
 }
 
-/** A refusal, as a reply carries it. */
-export const refused = (why: string): Refused => ({ _type: 'Refused', why });
+/** A refusal, as a reply or a call's outcome carries it. */
+export const refused = (why: string) => ({ _type: 'Refused', why }) as const satisfies Refused;
 
 export class UnknownPerson extends Error {
   readonly person: PersonId;

@@ -1,15 +1,16 @@
 /**
- * A view open in a tab (index.ts): its document as last posted (`at`), what the instance holds beyond
- * it until posted (`local`), and the turns its inputs, posts and pushes take.
+ * A view open in a tab (index.ts): its document as the server last acknowledged it (`at`), and as the
+ * instance last drew it (`latest`), ahead of `at` only while a post is in flight; and the turns its
+ * inputs, posts and pushes take.
  *
  * - An input is a door call; what it made is posted, with its calls, as a diff from `at`. Accepted,
- *   each call's outcome is fed back as an input and posted in turn; stale, the server's document is
- *   adopted and what was local dropped.
+ *   each call's outcome is fed back as an input and posted in turn, the first refusal among them
+ *   told to the caller; stale, the server's document is adopted and the input dropped.
  * - A push queues behind every turn before it: a patch on `at`'s version moves it on, any other
  *   version resyncs, a patch of the tab's own post is already behind it; new props are an input.
  */
 
-import type { Call, Input, Json, Output } from '../contract.ts';
+import type { Input, Json, Output } from '../contract.ts';
 import { applied, canonical, diff, type Versioned } from '../sync/document.ts';
 import type { Opened, Posted, PostReply, Push, ViewDocument } from '../wire.ts';
 
@@ -76,42 +77,41 @@ async function fed(link: Link, input: Input, last: ViewDocument) {
 /** The view `opened` describes, its instance restored, open on `link`. */
 export async function openedView(link: Link, opened: Opened): Promise<OpenedView> {
   let at: Versioned<ViewDocument> = opened;
-  let local: { readonly document: ViewDocument; readonly calls: readonly Call[] } | undefined;
+  let latest = opened.document;
   const { changed, version, subscribe } = announcer();
   const adopt = (next: Versioned<ViewDocument>) => {
     at = next;
-    local = undefined;
+    latest = next.document;
     link.restore(next.document.snapshot);
     changed();
   };
-  const feed = async (input: Input): Promise<string | null> => {
-    const made = await fed(link, input, (local ?? at).document);
-    local = { document: made.document, calls: [...(local?.calls ?? []), ...made.calls] };
+  /**
+   * Runs `input` and posts what it made: why the door refused it or, failing that, the first refusal
+   * its calls' outcomes gave; and whether the post was stale.
+   */
+  const run = async (
+    input: Input,
+  ): Promise<{ readonly stale: boolean; readonly refused: string | null }> => {
+    const made = await fed(link, input, latest);
+    latest = made.document;
     changed();
-    return made.refused;
-  };
-  const flush = async (): Promise<string | null> => {
-    if (local === undefined) {
-      return null;
-    }
-    const { document, calls } = local;
-    local = undefined;
-    const reply = await link.post({ base: at.version, patch: diff(at.document, document), calls });
+    const patch = diff(at.document, made.document);
+    const reply = await link.post({ base: at.version, patch, calls: made.calls });
     if (reply._type === 'Stale') {
       adopt(reply);
-      return STALE;
+      return { stale: true, refused: made.refused };
     }
-    at = { version: reply.version, document };
+    at = { version: reply.version, document: made.document };
+    let { refused } = made;
     for (const { id, outcome } of reply.results) {
       // biome-ignore lint/performance/noAwaitInLoops: each outcome is an input, in turn.
-      await step({ _type: 'Answer', id, outcome });
+      refused ??= (await run({ _type: 'Answer', id, outcome })).refused;
     }
-    return null;
+    return { stale: false, refused };
   };
   const step = async (input: Input): Promise<string | null> => {
-    const refused = await feed(input);
-    const stale = await flush();
-    return refused ?? stale;
+    const { stale, refused } = await run(input);
+    return refused ?? (stale ? STALE : null);
   };
   const onPush = async (push: Push): Promise<void> => {
     if (push._type === 'Props') {
@@ -131,7 +131,7 @@ export async function openedView(link: Link, opened: Opened): Promise<OpenedView
   });
   await link.turn(() => step({ _type: 'Props', props: opened.props }));
   return {
-    drawing: () => (local ?? at).document.drawing,
+    drawing: () => latest.drawing,
     version,
     subscribe,
     input: (input) => link.turn(() => step(input)),

@@ -52,7 +52,7 @@ describe('the hosted app backend', () => {
     const response = await fetch(`${base}/people/${sara}/views/${pageView('team', sara)}`);
     expect([response.status, await response.json()]).toEqual([
       OK,
-      { _type: 'Refused', why: 'not yours to open' },
+      { _type: 'Refused', why: 'Not yours to open' },
     ]);
   });
 

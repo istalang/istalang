@@ -13,28 +13,33 @@
 
 import type { Call, Json, Outcome, PersonId } from '../contract.ts';
 import { refusingExterns, startLive } from '../program/world.ts';
+import { refused } from '../seam.ts';
 import { activate, type Core } from './running.ts';
 
-const refusal = (why: string): Outcome => ({ _type: 'Refused', why });
-
-/** Starts `run` over `arg` for `person` in a new context, which remembers who started it. */
-export async function startAction(core: Core, person: PersonId, run: string, arg: Json) {
+/** Starts the action `run` over `arg` for `person` in a new context, which remembers who started it. */
+async function startAction(core: Core, person: PersonId, run: string, arg: Json) {
   const ctx = `call-${core.world.nextId()}`;
   core.state.starters.set(ctx, person);
   const args = [core.platform.viewer(person), arg];
   return (await activate(core, ctx, { start: run, args, create: true })).outcome;
 }
 
-async function start(core: Core, person: PersonId, run: string, arg: Json): Promise<Outcome> {
+/** Starts the slot `run` over `arg` for `person`, if the app names it and its `who` admits them. */
+export async function startSlot(
+  core: Core,
+  person: PersonId,
+  run: string,
+  arg: Json,
+): Promise<Outcome> {
   const { app } = core.world.build;
   const action = Object.values(app.actions).find((each) => each.run === run);
   const query = Object.values(app.queries).find((each) => each.run === run);
   const slot = action ?? query;
   if (slot === undefined) {
-    return refusal('No slot of the app starts it');
+    return refused('No slot of the app starts it');
   }
   if (!(await core.platform.admits(slot.who, person))) {
-    return refusal('Not yours to start');
+    return refused('Not yours to start');
   }
   if (action !== undefined) {
     return startAction(core, person, run, arg);
@@ -53,8 +58,8 @@ async function start(core: Core, person: PersonId, run: string, arg: Json): Prom
 
 async function deliver(core: Core, person: PersonId, view: string, value: Json): Promise<Outcome> {
   const placed = core.state.placed.get(view);
-  if (placed === undefined || placed.closed || !(await core.platform.reaches(view, person))) {
-    return refusal('No code you may reach awaits this view');
+  if (placed === undefined || placed.released || !(await core.platform.reaches(view, person))) {
+    return refused('No code you may reach awaits this view');
   }
   const by = core.platform.viewer(person).person;
   const done = await activate(core, placed.ctx, {
@@ -64,12 +69,12 @@ async function deliver(core: Core, person: PersonId, view: string, value: Json):
   if (done.outcome._type !== 'Returned') {
     return done.outcome;
   }
-  const { refused } = done.outcome.value as { readonly refused: string | null };
-  return refused === null ? { _type: 'Returned', value: null } : refusal(refused);
+  const { refused: why } = done.outcome.value as { readonly refused: string | null };
+  return why === null ? { _type: 'Returned', value: null } : refused(why);
 }
 
 /** `call`'s outcome, run for `person`. */
 export const runCall = (core: Core, person: PersonId, call: Call): Promise<Outcome> =>
   call._type === 'Start'
-    ? start(core, person, call.run, call.arg)
+    ? startSlot(core, person, call.run, call.arg)
     : deliver(core, person, call.view, call.value);

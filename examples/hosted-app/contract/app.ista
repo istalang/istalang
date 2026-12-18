@@ -34,9 +34,11 @@ struct Rules<R>:
   # When a waiting view's reminder falls, placed at the given time, after `Int` earlier ones.
   remindAt: fn(Remind, Time, Int) -> Time?
 
-# A page in the app's section of the host's navigation, its props `P`: on a person's first visit the
-# host starts `open` in a context of its own for them, which spawns their instance of the page's
-# view (views.ista); on every visit it runs `load` (live, on the server) and feeds the props to it.
+# A page in the app's section of the host's navigation, its props `P`: on every visit the host runs
+# `load` (live, on the server) and starts `open` with the props in the page's context for that person
+# (made on the first visit), which places the page's view under the context's own key (places.ista)
+# the first time and gives it the props after; a person's instance of it then begins through
+# `Views.open` (views.ista), as any placed view's does.
 struct Page<R, P>:
   title: String
   who: Who<R> = Everyone
