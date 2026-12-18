@@ -21,7 +21,7 @@ tags: [debts, kit-checker-gaps]
   while the caller's own waiter on it may decide: the answer's standing must read the caller's
   follower, across instances (an arrival), which the cross-instance follower protocol doesn't carry
   yet.
-- [ ] → p2h (p1e review) B550's `handedTo` is a diagnostic string carried in runtime state: a string
+- [x] → p2h (p1e review; paid in p2h: no name carried, the trace names who dropped it) B550's `handedTo` is a diagnostic string carried in runtime state: a string
   constant emitted at every await site and persisted in every pending case resolution
   (`_Decides.Case`), only to name an `onAwait` in a panic that rarely fires. Question for the lead:
   keep it, or name the site through what the Definition already knows (a per-wait-site table

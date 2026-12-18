@@ -162,7 +162,11 @@ export class Run {
     const { site, entries, arities } = program.instantiate(this);
     this.entries = entries;
     this.directArities = arities;
-    this.traces = new Traces({ tables, debug: program.debug }, site);
+    this.traces = new Traces(
+      { tables, debug: program.debug },
+      (unwinding) => this.executions.awaitChain(unwinding),
+      site,
+    );
     this.#guard = new PanicGuard(this.instance, this.traces, () => this.lifetimes.passesPanics);
   }
 

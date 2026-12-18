@@ -12,9 +12,10 @@
  * - `unpark` readies a parked call to resume with its wait's decided position; a wait decided
  *   before its call parks readies it all the same, as awaiting still yields (§15.1), unless the call
  *   goes on without parking (`stayRunning`), as a `select` that doesn't wait does.
- * - A call holds what its wait's cases are registered on (`awaiting`) until the wait is let go of
- *   (`waitEnded`): the run holds it, since a future may reach whatever its callbacks do, so no
- *   value of the program's could hold it without a cycle the analysis of lifetimes would refuse.
+ * - A call holds the futures its wait's cases are registered on (`awaiting`) until the wait is let
+ *   go of (`waitEnded`): the run holds them, since a future may reach whatever its callbacks do, so
+ *   no value of the program's could hold them without a cycle the analysis of lifetimes would
+ *   refuse. A trace reads them too, for the call awaiting a future (executions.ts `awaitChain`).
  */
 
 import type { Value } from '../../definition/values/values.ts';
@@ -71,9 +72,9 @@ function callPrimitives(run: Run) {
       run.queue.call(callback, []);
     },
     unpark: (given: Value, position: Value) => run.executions.unpark(callOf(given), position),
-    awaiting: (given: Value, holding: Value) => {
-      run.lifetimes.hold(holding);
-      callOf(given).awaiting.push(holding);
+    awaiting: (given: Value, future: Value) => {
+      run.lifetimes.hold(future);
+      callOf(given).awaiting.push(future);
     },
     waitEnded: (given: Value) => run.lifetimes.letGo(...callOf(given).awaiting.splice(0)),
     stayRunning: (given: Value) => run.queue.unready(callOf(given)),

@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/codegen
 last_verified: 2026-12-14
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 tags: [codegen, backend, frames, javascript]
 ---
 
@@ -161,7 +161,9 @@ prelude or one it nests, the language's own machinery, so a panic in it stands w
 calling it does) or a `rebound`), each function's name, the offsets
 its entry and instructions stand at, where its body begins, and each module's line starts. The run
 turns a JavaScript stack into the program's trace through it (`run/compiled/traces.ts`), so a panic
-names the program's frames, not the module's.
+names the program's frames, not the module's. After a wait the stack holds only the frames since
+the call resumed; the frames awaiting it follow, each at its `park`, read from what the run keeps
+for each wait (docs/arch/runtime.md, "Waits"), never from code written per call.
 
 ## Release builds
 

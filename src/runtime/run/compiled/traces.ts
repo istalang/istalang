@@ -7,8 +7,9 @@
  *   frames show, and how far their lines moved, comes from `site`, an `Error` made on a known line.
  * - A frame stands in its prologue before its body begins: past the default its last `given`
  *   skips (functions/frame-variables.ts), so a default's trace starts at its caller.
- * - A frame on a frame record shows only from where it last resumed: the stack holds nothing of
- *   what awaited it.
+ * - A frame on a frame record shows only from where it last resumed, so after a wait the stack
+ *   holds nothing of what awaits it: the calls parked on the outermost one's future, then on
+ *   theirs, follow it, each standing at its `park` (`awaiting`, executions.ts `awaitChain`).
  * - A frame standing at its `rebound` handed its call over to the function bound to its slot
  *   (§18), whose frames stand for it, a `wrapping` entry only converts a widened function value's
  *   arguments and result (§8.1), and an `untraced` one is the language's own machinery, a
@@ -33,6 +34,7 @@
  */
 
 import type { ProgramDebug } from '../../../codegen/program-debug.ts';
+import type { Label } from '../../../definition/operands.ts';
 import type { RunTables } from '../../../definition/tables/run-tables.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../foundation/text/line-map.ts';
@@ -51,13 +53,27 @@ export interface Traced {
   readonly debug: ProgramDebug | undefined;
 }
 
+/** A frame parked at a `park`, as a trace reads it: its function and the label it stands at. */
+export interface ParkedFrame {
+  readonly function: number;
+  readonly parkedAt: Label | undefined;
+}
+
+/**
+ * The frames awaiting the outermost call `unwinding` escaped, else the outermost call running now,
+ * innermost first (executions.ts `awaitChain`).
+ */
+export type AwaitChain = (unwinding?: unknown) => readonly ParkedFrame[];
+
 export class Traces {
   readonly #program: Traced;
+  readonly #awaitChain: AwaitChain;
   readonly #where: string | undefined;
   readonly #shift: number;
 
-  constructor(program: Traced, site: Error) {
+  constructor(program: Traced, awaitChain: AwaitChain, site: Error) {
     this.#program = program;
+    this.#awaitChain = awaitChain;
     const [located] = locations(site.stack);
     this.#where = located?.where;
     this.#shift = located === undefined ? 0 : located.line - siteLine;
@@ -76,7 +92,10 @@ export class Traces {
     const located = this.#located(cause.stack);
     const call = exhaustsStack(cause) ? located.findIndex(({ calling }) => calling) : -1;
     const frames = (call < 0 ? located : located.slice(call)).map(({ frame }) => frame);
-    return { message: panic.message, trace: traceText(this.#program, frames) };
+    return {
+      message: panic.message,
+      trace: traceText(this.#program, [...frames, ...this.#awaiting(error)]),
+    };
   }
 
   /** Where every running frame is, innermost first, as an `Error`'s `trace` reads (§12). */
@@ -94,11 +113,25 @@ export class Traces {
     return this.#program.debug?.functions[index]?.name ?? fallback;
   }
 
-  /** The program's running frames, innermost first; none read where the code maps no lines. */
-  #running(): TracedFrame[] {
+  /**
+   * The program's running frames, innermost first, then those awaiting them; none read where the
+   * code maps no lines.
+   */
+  #running(): readonly TracedFrame[] {
     return this.#program.debug === undefined
       ? []
-      : this.#located(wholeStack('the stack, read for a trace')).map(({ frame }) => frame);
+      : [
+          ...this.#located(wholeStack('the stack, read for a trace')).map(({ frame }) => frame),
+          ...this.#awaiting(),
+        ];
+  }
+
+  /**
+   * The frames awaiting the outermost call `unwinding` escaped, or running now, as a trace names
+   * them; none walked where the build keeps no names (§12).
+   */
+  #awaiting(unwinding?: unknown): readonly TracedFrame[] {
+    return parkedFramesOf(this.#program, () => this.#awaitChain(unwinding));
   }
 
   /** The program's frames of `stack`, innermost first, each with whether it stands at a `call`. */
@@ -131,6 +164,29 @@ export function tracedFrameOf(program: Traced, index: number, pc: number): Trace
   return source === undefined || at?.offset === undefined
     ? undefined
     : { name: source.name, ...at, offset: at.offset, inPrologue: pc < source.bodyStart };
+}
+
+/** A frame parked at a `park`, as a trace names it; none before it first parks. */
+export function parkedFrameOf(program: Traced, parked: ParkedFrame): TracedFrame | undefined {
+  return parked.parkedAt === undefined
+    ? undefined
+    : tracedFrameOf(program, parked.function, parked.parkedAt);
+}
+
+/**
+ * The frames `parked` gives, as a trace names them; none, and `parked` never read, where the build
+ * keeps no names (§12).
+ */
+export function parkedFramesOf(
+  program: Traced,
+  parked: () => readonly ParkedFrame[],
+): readonly TracedFrame[] {
+  return program.debug === undefined
+    ? []
+    : parked().flatMap((each) => {
+        const frame = parkedFrameOf(program, each);
+        return frame === undefined ? [] : [frame];
+      });
 }
 
 /** Where instruction `pc` of code entry `index` stands, as `locationOf` says it. */

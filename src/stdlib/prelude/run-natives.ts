@@ -81,8 +81,8 @@ const callNatives = (keys: NativeKeys): RunNatives => ({
     run.unpark(given(parked), given(position));
     return null;
   }),
-  [keys.of('_awaiting', call, action)]: fixed(([waiting, holding], { run }) => {
-    run.awaiting(given(waiting), given(holding));
+  [keys.of('_awaiting', call, future)]: fixed(([waiting, awaited], { run }) => {
+    run.awaiting(given(waiting), given(awaited));
     return null;
   }),
   [keys.of('_waitEnded', call)]: fixed(([waiting], { run }) => {
