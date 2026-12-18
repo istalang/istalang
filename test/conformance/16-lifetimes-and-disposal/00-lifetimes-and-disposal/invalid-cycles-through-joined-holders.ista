@@ -1,0 +1,45 @@
+# A callee writing into what one branch reads out of a part it is given and another out of a call
+# on the whole closes a cycle with what its caller gives where either branch's holder may already
+# reach the value written: its caller judges the write at the types of what it gave, each part as
+# the whole holds it, so writing one part's node behind the other is refused alike (§16).
+
+shared struct Lease { n: Int }
+fn dispose(self: Lease): ()
+shared struct Node { lease: Lease, next: Node? = none }
+shared struct Cell { a: Node, b: Node }
+
+fn bOf(s: Cell) -> Node: s->b
+
+fn writesEither(s: Cell, c: Bool, x: Node):
+  const p = if c: s->a else: bOf(s)
+  p->next = x
+
+fn writesThroughTheCall(s: Cell, x: Node):
+  const p = bOf(s)
+  p->next = x
+
+fn writesTheOtherPart(s: Cell, x: Node):
+  const p = s->a
+  p->next = x
+
+ista fn either():
+  const nb = new Node{lease: new Lease{n: 1}}
+  const s = new Cell{a: new Node{lease: new Lease{n: 0}}, b: nb}
+  writesEither(s, false, nb)
+  #~^ 5721 `writesEither(s, false, nb)`
+
+ista fn throughTheCall():
+  const nb = new Node{lease: new Lease{n: 1}}
+  const s = new Cell{a: new Node{lease: new Lease{n: 0}}, b: nb}
+  writesThroughTheCall(s, nb)
+  #~^ 5721 `writesThroughTheCall(s, nb)`
+
+ista fn theOtherPart():
+  const nb = new Node{lease: new Lease{n: 1}}
+  const s = new Cell{a: new Node{lease: new Lease{n: 0}}, b: nb}
+  writesTheOtherPart(s, nb)
+  #~^ 5721 `writesTheOtherPart(s, nb)`
+
+ista fn aValueOfItsOwn():
+  const s = new Cell{a: new Node{lease: new Lease{n: 0}}, b: new Node{lease: new Lease{n: 1}}}
+  writesEither(s, false, new Node{lease: new Lease{n: 2}})

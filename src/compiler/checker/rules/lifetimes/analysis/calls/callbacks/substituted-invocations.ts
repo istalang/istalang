@@ -122,15 +122,26 @@ function invokedAt(
     runWitness(at, substituted, of, runner);
   } else {
     const passed = bound(of);
-    for (const function_ of passed.known === undefined ? passed.nodes : [passed.known]) {
-      runPassed(at, substituted, function_, runner);
+    const functions = passed.known === undefined ? passed.nodes : [passed.known];
+    for (const function_ of functions) {
+      runPassed(at, substituted, { function_, passed }, runner);
+    }
+    const givenBack = passed.givenBack?.() ?? [];
+    if (functions.length === 0 && givenBack.length > 0) {
+      // A function value holding nothing tracked is no node, yet may give back what it reaches.
+      runner.unknown(at, result, unseenGiven(at, undefined, args, givenBack));
     }
   }
   return result;
 }
 
-/** Runs the function `function_` a call passed over its arguments, giving its result. */
-function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: Runner): void {
+/** Runs the function `function_` a call passed as `passed` over its arguments, giving its result. */
+function runPassed(
+  at: At,
+  substituted: Substituted,
+  { function_, passed }: { readonly function_: NodeId; readonly passed: Bound },
+  runner: Runner,
+): void {
   const { made, result, args } = substituted;
   const { analysis, state } = at;
   const known = state.callees.get(function_);
@@ -154,7 +165,7 @@ function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: 
     const of = { kind: 'parameter', index: known.index } as const;
     invokedOwn(at, { into: result, of, type: substituted.type, args });
   } else {
-    runner.unknown(at, result, unseenGiven(at, function_, args));
+    runner.unknown(at, result, unseenGiven(at, function_, args, passed.givenBack?.()));
   }
 }
 

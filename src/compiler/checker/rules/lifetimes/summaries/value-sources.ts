@@ -15,7 +15,8 @@
  *   knows the cursor's `iterate` (`cursorOf`).
  *
  * - **A walk back** over these steps to what each source names (`stepBack`), its reader choosing
- *   which kinds it steps through (`BackSteps`): a copy always, each other kind by its question.
+ *   which kinds it steps through (`BackSteps`): a copy always, each other kind by its question;
+ *   over every write of a value at any depth, ../analysis/state/flow-writes.ts.
  *
  * Rejected: noting on each pair of the reach state the operation that added it, for blame to read
  * back. A middle temporary's rows go when it dies, long before the copy it blames, so an origin

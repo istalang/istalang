@@ -15,7 +15,6 @@
  *   own, made to be held across what may change state.
  */
 
-import { nodesReachedFrom } from '../../../../../../foundation/structures/graphs/reachable.ts';
 import { memo } from '../../../../../../foundation/structures/memo/index.ts';
 import type { FunctionCall } from '../../../../surface/calls/resolved-call.ts';
 import type {
@@ -24,7 +23,6 @@ import type {
   OperationOf,
   Place,
 } from '../../../../surface/flow/flow-ir.ts';
-import { usesOf } from '../../../../surface/flow/uses.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { isBehindPart } from '../../../flow/behind-parts.ts';
@@ -43,6 +41,7 @@ import { isInputRooted, opened, written } from '../callers/inputs.ts';
 import { namesState } from '../copy-openings/holders.ts';
 import type { At } from '../state/bindings.ts';
 import { holdItemsOf, materialize } from '../state/flow-state/index.ts';
+import { walkedBack } from '../state/flow-writes.ts';
 import type { NodeId } from '../state/node-numbering.ts';
 import { partReadKindOf } from '../state/paths.ts';
 import { placeNodeOf, placeTarget } from '../state/places.ts';
@@ -262,20 +261,6 @@ function copiedFrom(flow: FlowFunction, value: NodeId): ReadonlySet<NodeId> {
     memo(copiedFromOfFlows, flow, () => new Map()),
     value,
     () => walkedBack(flow, value, (operation) => (operation.op === 'copy' ? [operation.from] : [])),
-  );
-}
-
-/** `value` and the values of `flow` its writes step back to, by `back`, at any depth. */
-function walkedBack(
-  flow: FlowFunction,
-  value: NodeId,
-  back: (operation: Operation) => readonly NodeId[],
-): ReadonlySet<NodeId> {
-  return nodesReachedFrom([value], (next: NodeId) =>
-    (usesOf(flow).writes.get(next) ?? []).flatMap(({ block, index }) => {
-      const operation = flow.blocks[block]?.operations[index];
-      return operation === undefined ? [] : back(operation);
-    }),
   );
 }
 

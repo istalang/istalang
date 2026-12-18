@@ -1,0 +1,65 @@
+# What a function value may give back that no caller binds, a weakly watched value (`deref`) and
+# a global, any global, survives a join, a struct's field and a parameter, so a callee writing
+# what calling such a value gives into what it is given closes the cycle a closure passed straight
+# would (§16). An `any` value gives back what the witnesses its conversion put in may. A value
+# whose code gives back neither closes none.
+
+shared struct Node { n: Int = 0, next: Node? = none }
+fn dispose(self: Node): ()
+
+fn install(target: Node, make: fn() -> Node?):
+  const result = make()
+  target->next = result
+
+ista fn joinedProducer(flag: Bool):
+  const target = new Node{}
+  const weak = WeakRef(target)
+  install(target, if flag: fn(): weak.deref() else: fn(): none)
+  #~^ 5721 `install(target, if flag: fn(): weak.deref() else: fn(): none)`
+
+ista fn joinedLocal(flag: Bool):
+  const target = new Node{}
+  const weak = WeakRef(target)
+  const make = if flag: fn(): weak.deref() else: fn(): none
+  install(target, make)
+  #~^ 5721 `install(target, make)`
+
+struct Maker { make: fn() -> Node? }
+
+fn installFrom(target: Node, maker: Maker): install(target, maker.make)
+
+ista fn producerInAField():
+  const target = new Node{}
+  const weak = WeakRef(target)
+  installFrom(target, Maker{make: fn(): weak.deref()})
+  #~^ 5721 `installFrom(target, Maker{make: fn(): weak.deref()})`
+
+ista fn neitherGivesBack(flag: Bool):
+  const target = new Node{}
+  install(target, if flag: fn(): none else: fn(): none)
+
+ista const homes = new Node{n: 1}
+
+trait Homed { ista fn homeOf(self: Self) -> Node }
+
+struct Door { n: Int }
+
+ista fn homeOf(self: Door) -> Node: homes
+
+ista fn settleAny(t: any(Homed), n: Node): t.homeOf()->next = n
+
+ista fn settleCb(f: ista fn() -> Node, n: Node): f()->next = n
+
+ista fn throughAnAny():
+  const n = new Node{n: 2, next: homes}
+  settleAny(Door{n: 1}, n)
+  #~^ 5721 `settleAny(Door{n: 1}, n)`
+
+ista fn joinedGlobals(flag: Bool):
+  const n = new Node{n: 2, next: homes}
+  const f = if flag: ista fn(): homes else: ista fn(): homes
+  settleCb(f, n)
+  #~^ 5721 `settleCb(f, n)`
+
+ista fn aFreshNode():
+  settleAny(Door{n: 1}, new Node{n: 2})

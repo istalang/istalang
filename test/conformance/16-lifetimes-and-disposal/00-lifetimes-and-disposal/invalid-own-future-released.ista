@@ -1,0 +1,30 @@
+#@ known-bug: B910
+# A running call holds its own future until it suspends: one releasing the last holder of its own
+# future runs on, and is stopped at its next `await` (§16). Started from a live `main`, which hands
+# `_main` to code it can't see, every future `releases` makes is taken to hold `/std/testing`'s
+# transient, whose type may reach the keeper: by §16 this checks clean.
+
+import * as runtime from '/std/runtime'
+
+shared struct Keeper:
+  running: Future<Unit, Ista>? = none
+ista fn dispose(self: Keeper): ()
+
+ista async fn releases(keeper: WeakRef<Keeper>, log: Shared<Array<String>>):
+  await runtime.commit()
+  if keeper.deref() is Keeper as k: k->running = none
+  log->value.push("released")
+  await runtime.commit()
+  log->value.push("after its next await")
+
+live async fn main() -> Array<String>:
+  await runtime.run(runtime.id()) _main()
+
+ista async fn _main() -> Array<String>:
+  const log = new Shared<Array<String>>{value: []}
+  const keeper = new Keeper{}
+  keeper->running = releases(WeakRef(keeper), log)
+  #~^ 5720 `keeper->running`
+  for _ in 0..4:
+    await runtime.commit()
+  clone(log->value)

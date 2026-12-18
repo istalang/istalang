@@ -78,9 +78,10 @@ export function summarize(
 
 /**
  * What an async call's future may come to reach: every input its frames hold at a wait, which,
- * since parameters live until the function ends, is every input; what a watching handle gave it,
- * and, where a place is no holder (grains/policy.ts `resultHoldsStorage`), a `&` parameter's
- * value, where something of the frame but the parameter held it as it waited.
+ * since parameters live until the function ends, is every input; and, where a value of the frame
+ * held it as it waited (`heldByFrame`), what a watching handle gave it (§16: a `deref()` result in a
+ * local no `await` outlives is no hold) and, where a place is no holder (grains/policy.ts
+ * `resultHoldsStorage`), a `&` parameter's value, held by something of the frame but the parameter.
  */
 function callReachOf(
   { context, references, nodes }: BodyAnalysis,
@@ -91,11 +92,12 @@ function callReachOf(
     seen.some(({ reach }) =>
       reach.live().some((each) => each !== node && holds(reach, each, node)),
     );
+  const byFrame = heldByFrame(nodes.flow);
   return slots
     .filter((slot) =>
       !context.policy.resultHoldsStorage && references.has(slot.value)
-        ? heldAtWait(slot.value, heldByFrame(nodes.flow))
-        : slot.input.kind !== 'watched' || heldAtWait(slot.node, holdsAny),
+        ? heldAtWait(slot.value, byFrame)
+        : slot.input.kind !== 'watched' || heldAtWait(slot.node, byFrame),
     )
     .map(({ input }) => input);
 }

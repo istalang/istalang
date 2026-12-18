@@ -125,11 +125,7 @@ function accessFrom(
   state: FlowState,
   { given, confined = false }: UnseenCall,
 ): readonly NodeId[] {
-  const globals = confined
-    ? []
-    : analysis.nodes.inputs
-        .filter((slot) => slot.input.kind === 'global')
-        .flatMap((slot) => [slot.node, slot.value]);
+  const globals = confined ? [] : analysis.nodes.globalNodes;
   const reached = new Set<NodeId>();
   const pending = [...given, ...globals, ...(confined ? [] : state.reach.leaked())];
   while (pending.length > 0) {

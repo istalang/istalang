@@ -41,8 +41,8 @@ import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
 import { hasBody } from '../flow/function-code.ts';
 import type { CopyOpening } from './analysis/copy-openings/index.ts';
-import { type CallsMade, callsMadeBy } from './call-graph.ts';
-import { Declared } from './declared.ts';
+import { type CallsMade, callsMadeBy, handedOn } from './call-graph.ts';
+import { constantFlow, Declared } from './declared.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { diagnosticOf, reportedViolations } from './findings/reports.ts';
 import { analyzedForCallers, GrainRun } from './grain-run.ts';
@@ -67,7 +67,9 @@ export class Lifetimes {
       name: 'lifetime calls',
       compute: (caller: FunctionDeclaration) => callsMadeBy(checker, caller),
       equal: (first: CallsMade, second: CallsMade) =>
-        first.unseen === second.unseen && sameItems()(first.callees, second.callees),
+        first.unseen === second.unseen &&
+        sameItems()(first.callees, second.callees) &&
+        sameItems()(first.handed, second.handed),
     });
     this.#callees = checker.entries.table({
       name: 'lifetime callees',
@@ -80,9 +82,20 @@ export class Lifetimes {
       compute: (declaration: FunctionDeclaration) => this.#groupFrom(declaration),
       equal: sameItems(),
     });
+    const handed = checker.entries.table({
+      name: 'lifetime functions handed on',
+      compute: (module: ModuleId) => [
+        ...new Set([
+          ...this.#ownFunctions(module).flatMap((each) => calls.get(each).handed),
+          ...handedOn(checker, this.#constantFlows(module)),
+        ]),
+      ],
+      equal: sameItems(),
+    });
     const transients = transientReach(checker, {
       reachesDisposable: (type) => this.reachesDisposable(type),
       callsOf: (caller) => calls.get(caller),
+      handedIn: (module) => handed.get(module),
     });
     const deps = {
       checker,
@@ -187,6 +200,13 @@ export class Lifetimes {
     for (const violation of this.#violationsOf(declaration)) {
       this.#checker.report(module, diagnosticOf(this.#checker, violation));
     }
+  }
+
+  /** The flows of `module`'s constants' initializers. */
+  #constantFlows(module: ModuleId): readonly FlowFunction[] {
+    return constantsOf(this.#checker.inputs.itemsOf(module)).flatMap(
+      (constant) => constantFlow(this.#checker, constant) ?? [],
+    );
   }
 
   #ownFunctions(module: ModuleId): readonly FunctionDeclaration[] {

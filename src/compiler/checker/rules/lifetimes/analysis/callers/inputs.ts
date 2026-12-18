@@ -12,6 +12,12 @@
  *   with the input (a `share` pair); field labels, not built, would bring parts back there.
  * - **Pairs** are lifted between inputs on different branches: an input and a part of it are one
  *   value's, so neither may come to reach the other but through a cycle.
+ * - **A holder some input names** lifts that input's pair alone (`liftedPairs`), though another
+ *   input only reaching the holder on another branch (`p = if c: s.a else: bOf(s)`) would need a
+ *   share pair: an over-approximation no caller's verdict tells, since a caller binds each part of
+ *   what it gave as the whole holds it, at its types, so the named pair already refuses what the
+ *   share pair would (`invalid-cycles-through-joined-holders.ista`). A caller relating a whole's
+ *   parts apart would need the reaching holders kept beside the named ones.
  * - **Openings and writes** (the `nodes` grain's, proposal 25B, rule 5) are lifted to every input
  *   and part that is, holds or reaches the node opened or the handle written, so a caller finds them
  *   in what it gave; an opening of a handle's state, only to the input path that is it, which a

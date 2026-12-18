@@ -123,17 +123,32 @@ export class Nodes {
     return this.#inputs;
   }
 
-  /** An input named while running: a global, a watched value, or a callback result. */
-  namedInput(input: Extract<Input, { kind: 'global' | 'watched' | 'invocation' }>): InputSlot {
+  /**
+   * An input named while running: a global, a callback result, or what code nobody sees may give
+   * back (a watched value, any global, what an input may give back), which may be any value.
+   */
+  namedInput(
+    input: Extract<
+      Input,
+      { kind: 'global' | 'watched' | 'anyGlobal' | 'givenBack' | 'invocation' }
+    >,
+  ): InputSlot {
     const found = this.#inputs.find((slot) => sameInput(slot.input, input));
     if (found !== undefined) {
       return found;
     }
-    const type = input.kind === 'watched' ? undefined : input.type;
+    const type = input.kind === 'global' || input.kind === 'invocation' ? input.type : undefined;
     const named: InputSlot = { input, node: -1 - this.#globals.length, value: -1, type };
     this.#globals.push(named);
     this.#inputs.push(named);
     return named;
+  }
+
+  /** The nodes of the globals the function names, each as given and as its value. */
+  get globalNodes(): readonly NodeId[] {
+    return this.#inputs
+      .filter((slot) => slot.input.kind === 'global')
+      .flatMap((slot) => [slot.node, slot.value]);
   }
 
   /** Whether `node` stands for what any watching handle may give. */

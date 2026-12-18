@@ -18,6 +18,7 @@ import type { Nodes } from './state/nodes.ts';
 import { endPathsFrom, endPathsThrough } from './state/paths.ts';
 import { throughCell } from './state/reach-state/via.ts';
 import { changeValue } from './state/value-change.ts';
+import { givenBackOf } from './unseen/given-back.ts';
 
 function slotsOf(nodes: Nodes, closure: MadeClosure, root: NodeId) {
   return closure.parts.map((part, index) => {
@@ -103,16 +104,22 @@ export function capturedBindings(
 ): Map<string, Bound> {
   const bindings = new Map<string, Bound>();
   const slots = slotsOf(analysis.nodes, closure, callee);
-  for (const { part, index, cell, slot } of slots.filter((each) => state.reach.isLive(each.slot))) {
+  for (const { part, index, cell, slot } of slots) {
+    const live = state.reach.isLive(slot);
     let value = slot;
-    if (cell) {
+    if (live && cell) {
       bindings.set(inputKey({ kind: 'cell', index }), { nodes: [slot], owner: undefined });
       value = analysis.nodes.path(slot, { kind: 'behind' }, analysis.nodes.typeOf(part));
       if (!state.reach.isLive(value)) {
         materialize(analysis.nodes, state, value);
       }
     }
-    bindings.set(inputKey({ kind: 'capture', index }), { nodes: [value], owner: undefined });
+    // A capture holding nothing tracked is no node, yet what it gives back still binds.
+    bindings.set(inputKey({ kind: 'capture', index }), {
+      nodes: live ? [value] : [],
+      owner: undefined,
+      givenBack: () => givenBackOf({ analysis, state }, part),
+    });
   }
   return bindings;
 }

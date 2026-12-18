@@ -56,18 +56,6 @@ interface DeclaredDeps {
   readonly hasBody: (declaration: FunctionDeclaration) => boolean;
 }
 
-/** The flow of a constant's initializer, a context constant's or a top-level one's. */
-function constantFlow(
-  checker: CheckerContext,
-  declaration: ContextConstantDeclaration | VariableDeclaration,
-): FlowFunction | undefined {
-  const body =
-    declaration.kind === 'ContextConstantDeclaration'
-      ? checker.contextConstants.bodyOf(declaration)
-      : checker.constantBodyOf(declaration);
-  return body?.flowOf(declaration.initializer, checker);
-}
-
 /**
  * What `declaration`'s defaults find, analysed in `context`, as members of a recursive group
  * where `recursive` says, so their findings name inputs whole, as the group's bodies do.
@@ -159,4 +147,16 @@ export class Declared {
         callee: undefined,
       }));
   }
+}
+
+/** The flow of a constant's initializer, a context constant's or a top-level one's. */
+export function constantFlow(
+  checker: CheckerContext,
+  declaration: ContextConstantDeclaration | VariableDeclaration,
+): FlowFunction | undefined {
+  const body =
+    declaration.kind === 'ContextConstantDeclaration'
+      ? checker.contextConstants.bodyOf(declaration)
+      : checker.constantBodyOf(declaration);
+  return body?.flowOf(declaration.initializer, checker);
 }

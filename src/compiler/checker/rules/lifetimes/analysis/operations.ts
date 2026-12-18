@@ -52,6 +52,7 @@ import type { NodeId } from './state/node-numbering.ts';
 import { carryPaths, partReadKindOf } from './state/paths.ts';
 import { placeHolds, placeNodeOf, placeTarget } from './state/places.ts';
 import { changeValue, madeOfParts } from './state/value-change.ts';
+import { anyValuesGivenBack, givenBackOf } from './unseen/given-back.ts';
 
 const handlers: HandlersBy<'op', At, Operation, [], void> = {
   compute: (at, { into }) => fresh(at, into),
@@ -160,7 +161,12 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       if (witnesses === undefined) {
         // Code this body can't see; the witnesses a call gives are checked by types
         // (calls/calls.ts), and a `confined` requirement's reach only what they are given.
-        const given = unseenGiven(at, undefined, givenArguments(at, operation));
+        const given = unseenGiven(
+          at,
+          undefined,
+          givenArguments(at, operation),
+          anyValuesGivenBack(at, operation.arguments),
+        );
         unknownCall(at, into, { ...given, confined: call.function.isConfined });
         if (analysis.recording) {
           requiredEscaping(at, call, site);
@@ -407,7 +413,8 @@ function partsMade(
 
 /** A call of a function value nobody sees the code of, given the value and its arguments. */
 function unknownValueCall(at: At, operation: OperationOf<'callValue'>, unseen = true): void {
-  const given = unseenGiven(at, operation.callee, givenArguments(at, operation));
+  const { callee } = operation;
+  const given = unseenGiven(at, callee, givenArguments(at, operation), givenBackOf(at, callee));
   unknownCall(at, operation.into, given, unseen);
 }
 
