@@ -1,0 +1,30 @@
+#@ modes: -crashEveryAwait (§14: each segment of a caller crashing at every await calls the test's mock again)
+# Disposing a call stops it only at an await, so what it does before its first await is done, seen
+# through the calls a mock records.
+
+import assertEq, calls, mock, Suite, Test, test from '/std/testing'
+import * as time from '/std/time'
+
+extern fn seen(text: String)
+
+fn ignored(text: String): ()
+
+ista async fn stopsAtAwait():
+  seen("before its await")
+  await time.delay(1s)
+  seen("after its await")
+
+ista async fn dropsMidCall():
+  const running = stopsAtAwait()
+  drop running
+  await time.delay(2s)
+
+ista async fn disposedAtAwait():
+  const recorded = mock(seen, ignored)
+  assertEq(await (spawn dropsMidCall()).result(), Ok(()))
+  assertEq(calls(recorded), [("before its await",)])
+
+@Suite{"disposal at an await"}
+fn suite() -> Array<Test>: [
+  test("disposing a call stops it at an await, after what it did before", disposedAtAwait)
+]

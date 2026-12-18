@@ -1,0 +1,22 @@
+# The employee's page: days left, the request, and the rules; Send starts a case (`run`, in a new
+# context). The request syncs, so it is the person's draft; the rules' toggle stays in the browser.
+import Viewer from '/lib/appkit/people'
+import button, card, state from '/lib/appkit/ui'
+import daysLeft from '../../data/balances'
+import run from '../../ista/process'
+import Request from '../../models/Request'
+import requestFields from '../components/requestFields'
+import rules from '../components/rules'
+
+struct PageHomeProps { left: Int }
+
+live async fn PageHomeProps.load(viewer: Viewer):
+  PageHomeProps{left: await daysLeft(viewer.person.id)}
+
+fn PageHomeProps.view(p: PageHomeProps):
+  const request = state(Request{}, sync: 2s)
+  card("Leave") {[
+    requestFields(request, p.left)
+    rules()
+    button("Send", call: run, callArg: request)
+  ]}

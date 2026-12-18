@@ -11,9 +11,11 @@
  *   text, and reads as text only in a darker gold on light and a paler yellow on dark.
  * - Its dark theme keeps the brand blues' lightness and hue but drops almost all their colour
  *   (`oklch(from … l 0.012 h)`), so the yellow is the one brand colour on a dark page.
+ * - Tailwind scans this example's folder only (`source("..")`): the examples share one Vite root,
+ *   and another example's classes have no place in this stylesheet (examples/vite.config.ts).
  */
 
-@import "tailwindcss";
+@import "tailwindcss" source("..");
 @import "@fontsource-variable/inter";
 @import "../form-builder/renderer/renderer.css";
 

@@ -28,6 +28,12 @@ fn pushedValuesJoin() -> Array<Int?>:
   xs.push(none)
   xs
 
+fn pushedInstancesJoinPartByPart() -> Array<Box<Int?>>:
+  let xs = []
+  xs.push(Box{v: none})
+  xs.push(Box{v: 2})
+  xs
+
 fn noneBoundIsNever() -> Int:
   const xs = []
   xs.length()
@@ -193,14 +199,14 @@ fn testBeforeAnythingDecides() -> Int:
 
 fn choiceDisagreeingWithTheBodySettling() -> Int:
   let xs = []
-  xs.push(Box{v: none})
+  xs.push(Box{v: "a"})
   xs.push(Box{v: 2})
   #~^ 5310 `xs.push(Box{v: 2})`
   xs[0].v ?? 0
 
 fn bodySettlingDisagreeing() -> Int:
   let xs = []
-  xs.push(Box{v: none})
+  xs.push(Box{v: "a"})
   xs.push(Box{v: 2})
   #~^ 5310 `xs.push(Box{v: 2})`
   xs.length()

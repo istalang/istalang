@@ -4,8 +4,9 @@
  * (`tracked`); whether a type's values may reach a disposable (relevance, which decides what the
  * `handles` grain reports), which the checker keeps with their sendability
  * (types/traits/derived/sendability.ts); which nodes they may hold, surely or as an instantiation
- * decides, kept here; whether a value is only its parts; a captured `let`'s cell; and a struct's
- * fields' names, in the order its literals make them.
+ * decides, kept here; whether a value is only its parts; a captured `let`'s cell; a struct's
+ * fields' names, in the order its literals make them; and whether two narrowed reads of one value
+ * are never one value (`readsApart`).
  *
  * - **At the `handles` grain** it follows every value that may reach a disposable, since a cycle it
  *   reports passes through such values only, and here exactly those.
@@ -15,8 +16,13 @@
 
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
+import type { MemberStep } from '../../surface/patterns/checked-steps.ts';
+import { areDisjoint } from '../../types/algebra/questions.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { relevanceOf } from '../../types/traits/derived/sendability.ts';
-import type { Type } from '../../types/type/index.ts';
+import { mustHold } from '../../types/type/answers.ts';
+import { membersOf, type Type } from '../../types/type/index.ts';
+import type { TypeRules } from '../../types/type/type-rules.ts';
 import type { AnalysisContext } from './analysis/context.ts';
 import { ReachPairs } from './analysis/cycles/reach-pairs.ts';
 import { isUnboundedSize } from './type-facts/externs.ts';
@@ -63,7 +69,37 @@ export function typeFactsOf(checker: CheckerContext, grain: Grain): AnalysisCont
     isOnlyItsParts: (type) => isOnlyItsParts(type, { grain, isUnbounded }),
     holdsUnbounded,
     cellOf: (type) => checker.cellOf(type),
+    readsApart: (first, second) => readsApart(first, second, checker.typeRules),
     keyOf: typeKey,
     pairs: new ReachPairs(),
   };
+}
+
+/**
+ * Whether two narrowed reads of one value are never one value: of one union, read as members of it
+ * neither takes in common, since narrowing tells a union's members apart as the variants a value is
+ * one of at a time (§4.2, §11.3), so `T` and `Cell<T>` of a `T | Cell<T>` are apart where the
+ * algebra can't say an instantiation's `T` shares no value with `Cell<T>`; else where their types
+ * share no value.
+ */
+function readsApart(first: MemberStep, second: MemberStep, rules: TypeRules): boolean {
+  if (sameNormalForm(first.union, second.union)) {
+    const members = membersOf(first.union);
+    const [one, other] = [first, second].map(({ member }) => takenMembers(members, member));
+    if (one !== undefined && other !== undefined) {
+      return !one.some((each) => other.includes(each));
+    }
+  }
+  return mustHold(areDisjoint(first.member, second.member, rules), 'fails');
+}
+
+/**
+ * The members of a union, `members`, that a read narrowed to `read` takes: each of its members one
+ * of them, or a difference of one; undefined where one is neither (a literal of a member).
+ */
+function takenMembers(members: readonly Type[], read: Type): readonly Type[] | undefined {
+  const taken = membersOf(read).map((each) =>
+    members.find((member) => sameNormalForm(member, each.kind === 'difference' ? each.of : each)),
+  );
+  return taken.every((each) => each !== undefined) ? taken : undefined;
 }

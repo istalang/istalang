@@ -22,12 +22,13 @@ import { signatureOf } from '../choice.ts';
 import { foundMeetBounds } from '../found-bounds.ts';
 
 /**
- * A value a method is looked up through (§6.2). One written as a tuple of literals alone keeps them
- * (`writtenTuple`): a `self` by value takes it as written, as its plain call's argument is matched
- * (§4.3), and `&self` takes its type, the value they build.
+ * A value a method is looked up through (§6.2), and the constraint scope its type is open in: one
+ * written of literals holds them open there as its plain call's argument does, so a `self` is
+ * judged taking it in a copy of that scope's system (`scope`), as the plain call's candidates are,
+ * and a literal its element is built where a one-element tuple goes (§4.3, §4.5).
  */
 export interface LookedUpReceiver extends WrittenProducer {
-  readonly writtenTuple?: Type | undefined;
+  readonly scope?: Inference | undefined;
 }
 
 /**
@@ -89,19 +90,15 @@ export function selfInference(
     declaration,
     requirement?.substitution,
   );
-  const self = parameters.slice(0, 1);
-  const { writtenTuple, ...given } = receiver;
-  const taking =
-    writtenTuple === undefined || self[0]?.passing.kind === 'reference'
-      ? given
-      : { type: writtenTuple };
+  const { scope, ...given } = receiver;
   const taken = takenBy(
     checker,
-    { typeParameters, parameters: self },
+    { typeParameters, parameters: parameters.slice(0, 1) },
     {
-      callArguments: [{ ...taking, passing: 'receiver' }],
+      callArguments: [{ ...given, passing: 'receiver' }],
       written: undefined,
       binder: bindArguments,
+      scope,
     },
   );
   return 'inference' in taken ? { typeParameters, inference: taken.inference } : undefined;

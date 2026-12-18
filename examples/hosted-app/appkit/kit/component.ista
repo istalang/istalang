@@ -1,0 +1,67 @@
+# What every component is: a struct in a file of its own that draws itself at a path, through a
+# `Drawing`, and gives the buttons it shows. A tree is `Node<E>`s, whatever their structs, so
+# nothing walks it case by case: each node draws itself and its children.
+#
+# `E`, what a view's buttons respond, occurs only in what `draw` gives, so `any(Component<E>)` is
+# covariant in it (§8.3): a `Node<Never>`, a component that responds nothing, fits any tree.
+
+import * as json, Encodable from '/std/json'
+import Computed from '../computed'
+
+# What a button does, read when it's pressed: respond to the code awaiting the view, or call `run`
+# (a start key) with `arg` in a new context.
+enum Act<E>:
+  Respond(value: E)
+  Call(run: String, arg: json.Json)
+
+# A shown button, at its path: pressed only while no input shows an error, when it checks.
+struct Pressable<E>:
+  path: String
+  checks: Bool
+  act: inert fn() -> Act<E>
+
+# What one drawing of a tree collects: each node as the host gets it, by path (`/0/2`), its type in
+# `_type`; and whether any input shows an error.
+shared struct Drawing:
+  drawn: Map<String, json.Json> = [:]
+  errors: Bool = false
+
+trait Component<E> extends Inert:
+  fn draw(self: Self, at: Drawing, path: String) -> Array<Pressable<E>>
+
+type Node<E> = any(Component<E>)
+
+# Records the node at `path`: `fields`, a struct of plain values, under its `kind`.
+fn put<T: Encodable>(self: Drawing, path: String, kind: String, fields: T):
+  let drawn: Map<String, json.Json> = ["_type": kind]
+  for (name, value) in _fieldsOf(json.encode(fields)): drawn[name] = value
+  self->drawn[path] = drawn
+
+# Adds `fields`, a struct of plain values, to the node recorded at `path`.
+fn add<T: Encodable>(self: Drawing, path: String, fields: T):
+  let drawn = _fieldsOf(self->drawn.get(path) ?? none)
+  for (name, value) in _fieldsOf(json.encode(fields)): drawn[name] = value
+  self->drawn[path] = drawn
+
+fn _fieldsOf(value: json.Json) -> Map<String, json.Json>:
+  match clone(value):
+    case Map<String, json.Json> as fields: fields
+    case _: [:]
+
+# A node drawn as nothing: a `when` whose children are hidden.
+fn hide(self: Drawing, path: String):
+  self->drawn[path] = ["_type": "Hidden"]
+
+# A container's children, each at its own path below it.
+fn drawAll<E>(self: Drawing, path: String, children: Array<Node<E>>) -> Array<Pressable<E>>:
+  let pressed: Array<Pressable<E>> = []
+  let i = 0
+  for child in children:
+    for one in child.draw(self, `${path}/${i}`): pressed.push(one)
+    i += 1
+  pressed
+
+# A computed of a component is one, drawn as it is when drawn: a part whose shape follows state,
+# its components set up anew when what it read changes, so it may make no state.
+fn draw<C: Component<E>, E>(self: Computed<C>, at: Drawing, path: String) -> Array<Pressable<E>>:
+  self().draw(at, path)

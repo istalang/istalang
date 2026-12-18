@@ -144,6 +144,19 @@ ista async fn runsFirstDeclaredForValue() -> (Int, Int, Int):
       case _: 0
   (sOpt.put(5), sUnion.put(5), found)
 
+# converts a member's receiver into what the witness it meets through variance takes
+trait Gives<E>:
+  fn give(self: Self) -> Array<E>
+struct Leaf {}
+fn give<E>(self: Leaf) -> Array<E>: []
+struct Group<E> { children: Array<any(Gives<E>)> }
+fn give<E>(self: Group<E>) -> Array<E>: self.children[0].give()
+ista async fn convertsMemberReceiverIntoWhat() -> (Int, Int):
+  const direct: any(Gives<Int>) = Group<Never>{children: [Leaf]}
+  const inner: any(Gives<Never>) = Group<Never>{children: [Leaf]}
+  const outer: any(Gives<Int>) = Group<Int>{children: [inner]}
+  (direct.give().length(), outer.give().length())
+
 @Suite{"a type meeting `any` through its own constraints of another trait (§8.3)"}
 fn suite() -> Array<Test>: [
   test(
@@ -197,5 +210,9 @@ fn suite() -> Array<Test>: [
   test(
     "runs the first declared for a value another `any` type brought, and finds it by its type"
     async fn(): assertEq(json.stringify(await runsFirstDeclaredForValue()), "[105,105,1]")
+  )
+  test(
+    "converts a member's receiver into what the witness it meets through variance takes"
+    async fn(): assertEq(json.stringify(await convertsMemberReceiverIntoWhat()), "[0,0]")
   )
 ]

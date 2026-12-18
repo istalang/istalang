@@ -71,7 +71,10 @@ K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
     _awaiting(waiting, holding)
   if _settled(self):
     _ = _decides(done, _valueOf(self))
-  else: _awaitedBy(_registeredOn(self, done))
+  else:
+    const waiters = _registeredOn(self, done)
+    _cameToWait(self, _taken)
+    _awaitedBy(waiters)
 
 # Registers `done` on `future`, dropping those registered that can't decide any more; what waits on
 # `future`.
@@ -217,7 +220,8 @@ K fn _converted<T, U, K in Persistence>(future: Future<T, K>, esc convert: fn(T)
   follower
 
 # Runs what runs as something comes to wait on `waiters`' future (`_whenAwaited`): a resolver is
-# registered on it (`onAwait`), or a follower of it is awaited (`_awaitedNow`).
+# registered on it (`onAwait`), or a follower of it is awaited (`_awaitedNow`). Each tells the run
+# first (`_cameToWait`), which `waiters`' own `awaited` can't, as its future would hold itself.
 K fn _awaitedBy<T, K in Persistence>(waiters: _Waiters<T, K>):
   for awaited in clone(waiters->awaited): awaited()
 
@@ -225,7 +229,9 @@ K fn _awaitedBy<T, K in Persistence>(waiters: _Waiters<T, K>):
 # (`_converted`).
 K fn _awaitedNow<T, K in Persistence>(future: Future<T, K>):
   const found = _waitersOf(future)
-  if found.length() == 1: _awaitedBy(found[0])
+  if found.length() == 1:
+    _cameToWait(future, _taken)
+    _awaitedBy(found[0])
 
 # One wait's one-shot resolver (Rule 5). A second `resolve` panics, and `tryResolve` says whether it
 # decided the wait, for races; once another case decided it, neither decides anything, and it is
@@ -541,9 +547,16 @@ extern K fn _valueOf<T, K in Persistence>(future: Future<T, K>) -> T
 # What waits on `future`, pending, once something came to wait on it (`_wait`): none or one.
 extern K fn _waitersOf<T, K in Persistence>(future: Future<T, K>) -> Array<_Waiters<T, K>>
 
-# Whether the run itself waits on `future`, pending: a caller following what a function another
-# instance holds answers, or a context's call waiting on its invocation.
+# Whether the run itself waits on `future`, pending: a context's call waiting on its invocation, or
+# a caller in another instance following what a function this one holds answers, while that
+# caller's own code waits on what follows it.
 extern K fn _followed<T, K in Persistence>(future: Future<T, K>) -> Bool
+
+# Tells the run something of its own came to wait on `future` (`_awaitedBy`), and how it asks
+# whether that still takes what `future` gives (`_taken`): a future following, across instances,
+# what a function another instance holds answers tells that holder whenever it changes, which a
+# take it gave decides by.
+extern K fn _cameToWait<T, K in Persistence>(future: Future<T, K>, taken: Fn<(Future<T, K>,), Bool, K>)
 
 # Has `future` keep `waiters` until it settles, calling `arrived` with its value then, or `disposed`
 # as it is disposed first, as code its disposal runs: what that lets go of is disposed at once (§16).

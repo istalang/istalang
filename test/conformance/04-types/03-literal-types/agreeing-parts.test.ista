@@ -1,0 +1,38 @@
+# Values of one generic type or one tuple form, none holding the others, join part by part (spec
+# §4.3): a pair of tuples whose parts differ by `None` agrees on `(Int?, Int?)`, and closed
+# `Result<Int, Never>` and `Result<Never, String>` on `Result<Int, String>`, each value converted
+# into the join where its parts need it.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn o() -> Result<Int, Never>: Ok(1)
+fn e() -> Result<Never, String>: Err("x")
+fn s() -> Result<String, Never>: Ok("s")
+
+fn text(r: Result<Int | String, String>) -> String:
+  match r:
+    case Ok(v): if v is Int: `${v}` else: v
+    case Err(x): x
+
+fn tuples() -> String:
+  const pairs = [(1, 20), (none, none)]
+  const typed: Array<(Int?, Int?)> = pairs
+  `${typed[0].0 ?? 0}:${typed[1].1 ?? 0}`
+
+fn closed(c: Bool) -> String:
+  const r = if c: o() else: e()
+  const rs = [o(), e()]
+  const typed: Result<Int, String> = r
+  `${text(typed)}:${text(rs[1])}`
+
+fn converted(c: Bool) -> String:
+  const rs: Array<Result<Int | String, String>> = if c: [o()] else: [s()]
+  const r: Result<Int | String, String> = if c: s() else: o()
+  `${text(rs[0])}:${text(r)}`
+
+@Suite{"agreeing parts"}
+fn suite() -> Array<Test>: [
+  test("tuples whose parts differ by None join part by part", fn(): assertEq(tuples(), "1:0"))
+  test("closed instances of one generic type join pointwise", fn(): assertEq(closed(true), "1:x"))
+  test("a value converts into the join where its parts need it", fn(): assertEq(converted(true), "1:s"))
+]

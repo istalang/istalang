@@ -1,0 +1,15 @@
+import Children, flatten, Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+
+# Its children, set up once, shown while `shown` holds: what they hold survives their hiding.
+struct When<E> { shown: Reactive<Bool>, children: Array<Node<E>> }
+
+fn when<E = Never>(shown: Reactive<Bool>, children: fn() -> Children<Node<E>>) -> Node<E>:
+  When{shown, children: flatten(children())}
+
+fn draw<E>(self: When<E>, at: Drawing, path: String) -> Array<Pressable<E>>:
+  if not valueOf(self.shown):
+    at.hide(path)
+    return []
+  at.put(path, "Fragment", struct{})
+  at.drawAll(path, self.children)

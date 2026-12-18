@@ -1,0 +1,9 @@
+# Days left, as a chat card with a button that calls `requestLeave`.
+import button, card, stat from '/lib/appkit/ui'
+import Nothing, requestLeave from '../../ista/actions'
+
+fn daysLeftCard(p: { left: Int }):
+  card("Days left") {[
+    stat("Days left", `${p.left}`)
+    button("Request leave", call: requestLeave, callArg: Nothing)
+  ]}

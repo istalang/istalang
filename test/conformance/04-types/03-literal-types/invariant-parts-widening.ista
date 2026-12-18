@@ -1,0 +1,12 @@
+# An invariant part, a map's key, widens in a join only in a literal just built, which no alias sees
+# at the narrower type, so its branches agree on `Map<String, Int>`; maps held elsewhere keep the
+# key they were given, and their branches don't agree (spec §4.3).
+
+fn built(c: Bool, k1: "a", k2: "b") -> Map<String, Int>:
+  const m = if c: [k1: 1] else: [k2: 2]
+  m
+
+fn held(c: Bool, m1: Map<"a", Int>, m2: Map<"b", Int>):
+  const m = if c: m1 else: m2
+  #~^ 5005 `m2`
+  _ = m

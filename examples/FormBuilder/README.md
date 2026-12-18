@@ -3,15 +3,16 @@ description: layout and scripts of the FormBuilder example — read before addin
 owner: tech-lead
 status: active
 applies_to: examples/FormBuilder
-last_verified: 2026-12-15
-last_updated: 2026-12-15
+last_verified: 2026-12-18
+last_updated: 2026-12-18
 tags: [form-builder, example]
 ---
 
 # FormBuilder
 
-One Node package and one Istalang package (`package.ista`, so `/pkg/` is this folder, wherever an
-`ista` command runs in it). It has two parts:
+One example of the examples package (`../README.md`), which hosts its page at `/FormBuilder/`, and
+one Istalang package (`package.ista`, so `/pkg/` is this folder, wherever an `ista` command runs in
+it). It has two parts:
 
 - `form-builder/` is the library another package takes. Nothing in it imports from `src/`.
   - `docs/`: the spec (`form-builder-spec.md`), and how far Istalang carries it (`ista-alignment.md`).
@@ -35,15 +36,16 @@ A form's generated module sits beside its JSON, and imports the library by modul
 
 ## Scripts
 
-The scripts run the toolchain from the root's `dist`. Build it (`npm run build` at the root) before
+Its scripts are the examples package's, named `FormBuilder:<script>`, and run from anywhere in it.
+They run the toolchain from the root's `dist`: build it (`npm run build` at the root) before
 `npm install`, which links the `ista` bin only once its file exists.
 
-- `npm run generate` regenerates every `*.gen.ista`.
-- `npm run check` and `npm test` run `ista check` and `ista test`.
-- `npm run build:forms` builds each sample form, from its demo, to `build/<form>.live.js` with the
-  demo's `served` as the one start (the form's browser function with the demo's params and user); `npm run dev` and `npm run build` build them first, then
-  serve or bundle the app (Vite).
-- `npm run typecheck` checks the renderer and the app.
+- `npm run FormBuilder:generate` regenerates every `*.gen.ista`.
+- `npm run FormBuilder:check` and `npm run FormBuilder:test` run `ista check` and `ista test`.
+- `npm run FormBuilder:prepare` builds each sample form, from its demo, to `build/<form>.live.js`
+  with the demo's `served` as the one start (the form's browser function with the demo's params
+  and user). The package's `dev` and `build` run it first, then serve or bundle every example.
+- The package's `typecheck` checks the renderer, the generator and the app.
 
 ## The renderer's styles
 

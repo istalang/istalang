@@ -1,0 +1,12 @@
+import Bind, Reactive, State from '../hooks'
+import Drawing, Node, Pressable from './component'
+import drawInput from './input'
+
+struct Toggle { label: Reactive<String>, value: Bind<Bool> }
+
+fn toggle(label: Reactive<String>, value: State<Bool>) -> Node<Never>:
+  Toggle{label, value: value.bind()}
+
+fn draw<E>(self: Toggle, at: Drawing, path: String) -> Array<Pressable<E>>:
+  drawInput(at, path, "Toggle", self.value, self.label, [], struct{})
+  []

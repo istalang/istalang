@@ -169,7 +169,7 @@ follows.
 
 ## P2a · Lifetimes through joins and cycles
 
-Acceptance: design/p2a-lifetimes.md L0, L1, L2, L4: B202's and B87's still-missed forms (joined
+Acceptance: design/p2a-lifetimes.md L0–L4: a future holds only the transients code handed to unseen calls may reach (L3, D24); B202's and B87's still-missed forms (joined
 argument, joined local, field callback, `any(Homed)` witness, joined callback) report 5720/5721;
 the weak-self `deref()` local (Qp3c-2) checks; the 6.x and 16 conformance cases keep their
 diagnostics otherwise.
@@ -204,7 +204,7 @@ Acceptance: design/p2f-visible-copies.md F1, F2, F3, F5: `b500` gives 5230 at th
 ## P2g · Crash-mode re-runs
 
 Acceptance: design/p2g-crash-mode.md R1–R3: B301's and B805's repros pass under
-`spawnCrashingEveryAwait`; every `#@ modes: -crashEveryAwait` opt-out R3 names is gone; a mocked
+`spawnCrashingEveryAwait`; every `#@ modes: -crashEveryAwait` opt-out R3 names is gone, except tests counting a crashing caller's mock calls, which a re-run calls again (§14); a mocked
 receive losing a `select` consumes nothing (p1e debt).
 
 ## P2h · Async traces

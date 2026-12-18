@@ -1,0 +1,36 @@
+# An assignment of a literal to a `let` whose declared type holds literal members narrows it to that
+# literal, widening it to the base only where the declared type holds the base; and `==` with a
+# variant with no fields decides as `is` testing that variant does (spec §11.3).
+
+type S = "a" | "b" | "c"
+
+enum E { A, B, C }
+
+fn literalAssigned(c: Bool) -> Int:
+  let x: S = "a"
+  if c: x = "b"
+  if x == "c": 1 else: 2
+  #~^ 5421 `x == "c"`
+
+fn literalTested(c: Bool) -> Int:
+  let x: S = "a"
+  if c: x = "b"
+  if x is "c": 1 else: 2
+  #~^ 5421 `x is "c"`
+
+fn variantCompared(c: Bool) -> Int:
+  let y: E = E.A
+  if c: y = E.B
+  if y == E.C: 1 else: 2
+  #~^ 5421 `y == E.C`
+
+fn variantTested(c: Bool) -> Int:
+  let y: E = E.A
+  if c: y = E.B
+  if y is C: 1 else: 2
+  #~^ 5421 `y is C`
+
+fn baseHeld(c: Bool, one: 1) -> Int:
+  let n: Int? = none
+  if c: n = one
+  if n == 2: 1 else: 2

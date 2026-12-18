@@ -41,6 +41,7 @@ import { errorIn, mentionsAnyOf } from '../../parts/type-parts.ts';
 import type { ErrorType } from '../../type/error-type.ts';
 import type { OpenKey, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
+import { singleElement, tupleType } from '../../type/tuples.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { givingLower, isAnonymousStruct } from '../shapes.ts';
 import {
@@ -334,9 +335,28 @@ function lowerJoin(
   const found = view.join(parameter, lower, upper);
   const joined =
     found === undefined ? undefined : (settling.widenJoin?.(parameter, found) ?? found);
-  return joined !== undefined && upper.every((bound) => takes(bound, joined, view))
-    ? joined
-    : undefined;
+  if (joined === undefined || !upper.every((bound) => takes(bound, joined, view))) {
+    return undefined;
+  }
+  return (isPlaceholderKey(parameter) && tupledInto(joined, upper, view)) || joined;
+}
+
+/**
+ * An expression's value built through its guide (§4.5), as each element of a tuple being built is
+ * at the top of its own fit: where an upper bound is a one-element tuple the value goes into only
+ * tupled, the value tupled, its literal kept, so a tuple literal holding it is built as one:
+ * `(1, 2)` is a `((1,), 2)` where a `((Int,), Int)` is. Its own fit records the conversion
+ * (constructs/agreement/placeholders.ts `freshPartOf`).
+ */
+function tupledInto(joined: Type, upper: readonly Bound[], view: SettlingView): Type | undefined {
+  if (singleElement(joined) !== undefined) {
+    return undefined;
+  }
+  const guide = upper.find(({ type }) => {
+    const element = singleElement(type);
+    return element !== undefined && view.fits({ type: joined }, element);
+  });
+  return guide && tupleType([joined]);
 }
 
 /** Rule 4: an upper bound every other bound agrees with. */

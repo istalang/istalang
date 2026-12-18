@@ -1,0 +1,14 @@
+import Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+
+struct Heading { text: Reactive<String> }
+
+fn heading(text: Reactive<String>) -> Node<Never>: Heading{text}
+
+fn draw<E>(self: Heading, at: Drawing, path: String) -> Array<Pressable<E>>:
+  at.put(
+    path
+    "Heading"
+    struct{for key, value in ...self: [key]: valueOf(value)}
+  )
+  []

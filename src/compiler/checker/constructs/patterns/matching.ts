@@ -67,6 +67,19 @@ interface CheckedSubject {
 }
 
 /**
+ * `pattern` walked against its subject as `checkPattern` walks it, declaring and recording nothing:
+ * what a test built of no written pattern proves, as `==` against a variant with no fields (D16).
+ */
+export function walkedAgainst(
+  context: BodyContext,
+  pattern: Pattern,
+  { subject, remaining = subject, declared }: CheckedSubject,
+): WalkedPattern {
+  const whole = knownAs([], unfolded(remaining), unfolded(subject));
+  return walkPattern(context, pattern, { part: whole, declared });
+}
+
+/**
  * Checks `pattern` against a value of `subject`, declaring the names it binds, which a `match` case
  * binds of what earlier cases left of it (`remaining`, exhaustiveness/remaining.ts), its tests
  * still judged against `subject`; its shape is undefined when it acts as a guard for
@@ -76,10 +89,9 @@ interface CheckedSubject {
 export function checkPattern(
   context: BodyContext,
   pattern: Pattern,
-  { subject, remaining = subject, declared }: CheckedSubject,
+  checked: CheckedSubject,
 ): WalkedPattern {
-  const whole = knownAs([], unfolded(remaining), unfolded(subject));
-  const walked = walkPattern(context, pattern, { part: whole, declared });
+  const walked = walkedAgainst(context, pattern, checked);
   for (const { name, type } of namesBound(walked)) {
     context.variables.declare(name, type);
   }

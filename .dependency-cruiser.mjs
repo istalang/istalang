@@ -1,5 +1,6 @@
 /**
- * Layer rules for src/, as an allow-list over resolved paths: a module may import only its own
+ * Layer rules for src/, and the examples' isolation (examples/), as an allow-list over resolved
+ * paths: a module may import only its own
  * layer and the layers listed beneath it. A new layer is therefore rejected until it is listed
  * here (docs/arch/architecture.md, Layers).
  *
@@ -106,7 +107,10 @@ const parserGrammar = '^src/compiler/parser/grammar/';
 
 const parserCategory = `${parserGrammar}(expressions/|statements/|declarations/|types\\.ts$|patterns\\.ts$)`;
 
-/** What only tests run, by its file's suffix: tests, their kits, sweeps run in slices, benchmarks. */
+/**
+ * What only tests run, by its file's suffix: tests, their kits, sweeps run in slices, benchmarks; an
+ * example's React tests are `.tsx`.
+ */
 const testCode = ['test', 'test-kit', 'sweep', 'bench'];
 
 export default {
@@ -209,6 +213,33 @@ export default {
         pathNot: `^src/compiler/checker/(${checkerSurface.join('|').replaceAll('.', '\\.')})$`,
       },
     },
+    {
+      // An example's page (the module its index.html loads) runs in a browser, so nothing it reaches,
+      // however far, is one of Node's built-ins: Vite would externalize it, and the page would fail
+      // as it loads.
+      name: 'example-page-reaches-node',
+      severity: 'error',
+      from: { path: '^examples/[^/]+/(src/)?main\\.tsx$' },
+      to: { path: `^(node:)?(${nodeBuiltins.join('|')})(/|$)`, reachable: true },
+    },
+    {
+      // hosted-app's bridge is what an integration keeps; its platform/ is a mock a real platform
+      // replaces, so the bridge reaches it only through the seam the platform implements.
+      name: 'hosted-app-bridge-imports-platform',
+      severity: 'error',
+      from: { path: '^examples/hosted-app/bridge/' },
+      to: { path: '^examples/hosted-app/(platform|scenario)/' },
+    },
+    {
+      // What hosted-app's bridge keeps to itself: its server's parts and what its two ends share.
+      // Anything else beside it (a platform, the composition roots) uses its public modules.
+      name: 'hosted-app-bridge-internals-imported',
+      severity: 'error',
+      from: { path: '^examples/hosted-app/', pathNot: '^examples/hosted-app/bridge/' },
+      to: {
+        path: '^examples/hosted-app/bridge/(server/(core|copies|door)|copy-protocol|serially)\\.ts$',
+      },
+    },
   ],
   allowed: [
     ...Object.entries(layers).map(([layer, beneath]) => ({
@@ -224,13 +255,25 @@ export default {
       from: { path: layerPath(['editor/vscode-client']) },
       to: { dependencyTypes: ['npm-dev'] },
     },
+    // An example imports only itself, packages and Node: never another example, so each stays
+    // whole on its own (examples/examples.ts). The hosting files at examples/'s top import each
+    // other, packages and Node, and reach an example only through its conventions, never an import.
+    { from: { path: '^examples/([^/]+)/' }, to: { path: '^examples/$1/' } },
+    { from: { path: '^examples/[^/]+\\.ts$' }, to: { path: '^examples/[^/]+\\.ts$' } },
+    { from: { path: '^examples/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
+    // A program an example's preparation builds (`ista build`, into its gitignored build/), which
+    // nothing resolves before it runs.
+    { from: { path: '^examples/' }, to: { couldNotResolve: true, path: '/build/[^/]+\\.js$' } },
   ],
   allowedSeverity: 'error',
   options: {
     parser: 'swc',
     tsConfig: { fileName: 'tsconfig.json' },
-    exclude: { path: `\\.(${testCode.join('|')})\\.ts$` },
+    exclude: { path: `\\.(${testCode.join('|')})\\.tsx?$` },
     doNotFollow: { path: 'node_modules' },
+    // The examples import `istalang`, a link to the root: kept as the package it is, never followed
+    // into the build it resolves to.
+    preserveSymlinks: true,
     // Subpaths resolve through a package's `exports`, as Node resolves them: some exist nowhere
     // else, and only for Node (`vscode-languageserver/node`).
     enhancedResolveOptions: {

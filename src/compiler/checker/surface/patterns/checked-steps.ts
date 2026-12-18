@@ -21,7 +21,7 @@ import type { Type } from '../../types/type/index.ts';
  */
 export type PartStep =
   | number
-  | { readonly kind: 'member'; readonly union: Type; readonly member: Type }
+  | MemberStep
   | {
       readonly kind: 'variantField';
       readonly variant: string;
@@ -32,6 +32,13 @@ export type PartStep =
   | { readonly kind: 'downcast'; readonly to: Type }
   | ArrayStep
   | StructStep;
+
+/** A step into the members of `union` a value narrowed to `member` holds. */
+export interface MemberStep {
+  readonly kind: 'member';
+  readonly union: Type;
+  readonly member: Type;
+}
 
 /**
  * A step into a struct: its field `name`, of the struct type `of`; or a rest (§11.3), the struct

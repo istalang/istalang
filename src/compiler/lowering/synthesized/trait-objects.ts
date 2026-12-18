@@ -43,6 +43,7 @@ import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import { soleTraitBound } from '../../checker/types/type/index.ts';
 import { isLiteralOrNone } from '../../checker/types/type/literals.ts';
 import { isPrimitive } from '../../checker/types/type/primitives.ts';
+import { isMethod } from '../../syntax/declarations/function-roles.ts';
 import {
   closeWitness,
   type Dispatch,
@@ -113,7 +114,10 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
 /**
  * What `type`'s function meeting `dispatch`'s gives, called on `self`, a value of it: what the call
  * through `any` passes fitted into what the witness takes (calls/fitted-calls.ts), whichever
- * instantiation `type` meets the trait at, as what it gives is fitted into what the call gives. A
+ * instantiation `type` meets the trait at, as what it gives is fitted into what the call gives.
+ * A receiver is fitted too, as a call naming the witness fits it: a `Never` argument gives the
+ * witness's type parameter nothing (§8.1), so `Group<Never>` may meet `Gives<Int>` through the
+ * `give<Int>` taking a `Group<Int>`, laid out apart where it holds an `any` type. A
  * future it gives is awaited, since what a member gives converts as the value of the future the
  * call gives (proposal 22, Rule 1): converted here and not by calls/fitted-calls.ts, since the
  * await sits between the call and its conversion, and a plain witness's value is that future's,
@@ -125,7 +129,10 @@ function memberCalled(
   { dispatch, type, self, parameters, givesFuture }: MemberCall,
 ): TypedValue {
   const { checker } = lowering;
-  const passedAs = parameters.map((parameter, index) => (index === 0 ? undefined : parameter.type));
+  const receives = isMethod(dispatch.required);
+  const passedAs = parameters.map((parameter, index) =>
+    receives && index === 0 ? type : parameter.type,
+  );
   const closed = closeWitness(dispatchWitness(lowering, dispatch, type), dispatch, checker);
   const passed = code.parameters.slice(1).map((_, index) => code.passedOn(index + 1));
   const toEmit = { span: code.span, call: closed, arguments: [self, ...passed] };
