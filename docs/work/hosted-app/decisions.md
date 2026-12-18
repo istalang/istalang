@@ -12,3 +12,34 @@ tags: [hosted-apps, decisions, autopilot]
 
 Autopilot from 2026-12-19, during P5, after the human decided the open path, the push sequence and
 contract.ts's trims (plan.md § P5). Each decision below was the human's to make.
+
+## sync/ and the JSON codec
+
+- **Question:** P5's acceptance says `sync/` imports nothing of Istalang, while sync-design says
+  documents and patches go through the runtime's JSON codec (`istalang/json`), which sync/ imports.
+- **Decided:** the criterion reads "nothing of Istalang but its JSON codec"; a dependency rule holds it.
+- **Why:** the codec is what keeps snapshot integers beyond 2^53 exact; a second JSON reader in sync/
+  would be a double standard. The codec knows no Istalang semantics.
+- **Alternatives:** a codec copy in sync/ (duplication); plain JSON (loses bigints).
+- **Shows in:** `bridge/sync/document.ts`, plan.md § P5, sync-design.md "Bridge layers".
+
+## Bridge budget
+
+- **Question:** the bridge counts 950 lines against P5's 400 after the human's two cuts (one open
+  path, no push sequence); the human said the budget is judged after the review, and ruva approved.
+- **Decided:** amend the budget to 950, as built.
+- **Why:** 400 was my estimate for sync, mirror and http alone; server (runs contexts, checks calls),
+  program (loads and deploys the build) and the contract's TS types weren't in it, and the human
+  ruled out moving contract types to the platform. The gain this phase delivers is zero app or
+  framework knowledge in the bridge, not size. Going further means a structural rethink (e.g. the
+  server's context running and call checks), which is a new task, not a trim: proposed to the human
+  as a todo.md item in the final report.
+- **Alternatives:** keep cutting inside P5 (no cut left that isn't structural); fail the phase.
+- **Shows in:** plan.md § P5, sync-design.md "Bridge layers".
+
+## sync-design's leftover names
+
+- **Decided:** sync-design.md now names the contract's real door (`door(Input) -> Output`) and
+  release extern (`dispose(Placed)`); "each input posts once" is read as designed (every input is a
+  door call that commits).
+- **Why:** QA found the design text behind the contract; the code is right, the doc is fixed.

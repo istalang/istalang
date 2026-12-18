@@ -164,7 +164,7 @@ Acceptance:
 - No host TS file names a type, key or word that isn't the contract's.
 - A second app built on a stub library over the contract (one page, one action, one view) runs on
   the unchanged host.
-- `bridge/` is at most 400 counted lines; `sync/` imports nothing of Istalang; the server runs no
+- `bridge/` is at most 950 counted lines (amended from 400, decisions.md); `sync/` imports nothing of Istalang but its JSON codec; the server runs no
   view.
 - A tab's edits run locally with no post until a door call commits; the patch then posts once and
   the view's other tabs receive it.

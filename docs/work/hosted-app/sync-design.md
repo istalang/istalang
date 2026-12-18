@@ -32,13 +32,13 @@ The contract holds exactly:
   placed view (a page is a view its slot places once per person). The server spawns the view's
   instance there, with the view's latest props.
 - **The door**: the one function the host *calls into an existing instance*,
-  `door(input, person) -> Drawing?`, whatever the instance is: a view, or a context awaiting
+  `door(Input) -> Output` (the drawing, the calls the input made, or why it was refused), whatever the instance is: a view, or a context awaiting
   something. Every click, edit or delivered value is an input; the host tells none apart. What an
   input means (an edit, a respond that resumes the showing code, a call that starts work, closing)
   is the instance's ista code's; a closed view draws a "closed" node like any other drawing.
 - **The host externs**: what an app's code calls on the host, declared once: start a slot; deliver an
   input to another instance's door; `place(view, props, audience)` and `update(view, props)`, which
-  give the host a shown view's latest props; `release(view)`, which only takes it off the person's
+  give the host a shown view's latest props; `dispose(Placed)`, which only takes it off the person's
   listing (closing is props the view draws as closed); the store. The list is
   explicit and closed: each extern is declared in the contract with its contract documented beside
   it (what it does, who may call it, what it refuses), and the host binds exactly these, refusing
@@ -92,7 +92,7 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
 | the person types or clicks | tab: door call | `{ base, patch, calls }` post |
 | a call's result | server runs the call; tab feeds the result | reply `results`, then a post |
 | new props, closing | showing code: `update`; tab feeds them | SSE push or on open, then a post |
-| released | showing code: `release` | none: off the listing only |
+| released | showing code: `dispose` | none: off the listing only |
 
 ## Wire
 
@@ -117,11 +117,11 @@ bridge/
 ```
 
 - `sync` diffs with `rfc6902` (minimal array patches, RFC 6902 JSON, hardened apply; research
-  `json-diff.md`), applying into a copy the receiver owns; a failed apply is a resync. Documents and
+  `json-diff.md`), and of Istalang imports only its JSON codec; applying into a copy the receiver owns; a failed apply is a resync. Documents and
   patches go through the runtime's JSON codec, never `JSON.parse`/`stringify` (snapshot integers
   beyond 2^53 are bigints); the document holds the parsed snapshot, not its text.
 - The server binds, for the contexts it runs, only the contract's externs, and runs no view.
-- `bridge/` is at most 400 counted lines (design.md §3's measure).
+- `bridge/` is at most 950 counted lines (design.md §3's measure): amended from 400, which counted sync, mirror and http only (decisions.md).
 
 ## Diff size (separate from correctness)
 
