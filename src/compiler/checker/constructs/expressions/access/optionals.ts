@@ -115,7 +115,7 @@ export class OptionalChains implements Chains {
  * where `operand` never holds `none`, reported as redundant, so the operator gives it as it is.
  * Where it may, its test for `none` is recorded (`testsForNone`).
  */
-export function optionalOperand(
+function optionalOperand(
   context: BodyContext,
   operand: StoppingOperand,
   operator: string,
