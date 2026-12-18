@@ -78,7 +78,6 @@ export interface ContextConstantDeclaration
 /** A top-level `const`: the one kind of variable a module may declare (§5.1). */
 export type ConstantDeclaration = VariableDeclaration & {
   readonly isMutable: false;
-  readonly hold: undefined;
   readonly isTransient: false;
 };
 
