@@ -25,7 +25,10 @@
  * A form's view declared as nodes, built eagerly in one large entry (hosted-apps P11b), with its
  * registers sharing names where they never hold values at once (codegen/registers/names.ts):
  * 505,177 raw and 52,441 brotli bytes, where without the sharing the one entry's hundreds of
- * two-letter names took it to 56,835 brotli bytes.
+ * two-letter names took it to 56,835 brotli bytes. Each wait telling the run it came to wait, with
+ * how to ask whether it still takes what its future gives (kit-checker-gaps p2g, crash-mode re-runs:
+ * a holder hears its cross-instance followers change), instantiated per future type: 507,207 raw and
+ * 52,977 brotli bytes, from 505,682 and 52,791.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -35,7 +38,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 506_000, brotli: 53_000 };
+const limits = { raw: 508_000, brotli: 53_000 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,
