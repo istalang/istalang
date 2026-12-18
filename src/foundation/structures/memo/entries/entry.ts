@@ -75,11 +75,6 @@ export interface Entry<Note> {
   reachedRunning: boolean;
   /** Whether it lies on a cycle, so that it answers its table's stand-in. */
   member: boolean;
-  /**
-   * Whether it, or an entry it was computing for, asked whether an entry running around it is
-   * running and was told so: its answer then holds only while that one runs, so it is not kept.
-   */
-  volatile: boolean;
   /** The last walk of notes that reached it (`notesOfReads`), which counts its walks. */
   walk: number;
 }
