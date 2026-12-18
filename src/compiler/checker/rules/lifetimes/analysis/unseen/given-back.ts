@@ -103,6 +103,8 @@ function givenBackFrom(
 function stepsOf(analysis: BodyAnalysis): (operation: Operation) => readonly ValueId[] {
   const reading = { summaryOf: (call: FunctionCall) => analysis.context.calleeSummary(call) };
   return (operation) => {
+    // Not `BackSteps.made`: `sourcesOf` skips a collection's items, and would step into the
+    // captures of a closure, which give back only as its summary says (`madeAs`).
     if (operation.op === 'make') {
       const { kind } = operation.made;
       return kind === 'closure' || kind === 'function' ? [] : operation.parts;
