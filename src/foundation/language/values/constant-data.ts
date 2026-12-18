@@ -36,8 +36,48 @@ export type ConstantData =
 export type DataStep =
   | { readonly kind: 'field'; readonly name: string }
   | { readonly kind: 'variantField'; readonly name: string; readonly position: number }
-  | { readonly kind: 'entry' | 'key'; readonly key: PrimitiveData }
+  | { readonly kind: 'entry'; readonly key: PrimitiveData }
+  | { readonly kind: 'key'; readonly key: PrimitiveData }
   | { readonly kind: 'item'; readonly index: number };
 
 /** The steps from a constant's root to one of its parts; empty for the constant itself. */
 export type DataPath = readonly DataStep[];
+
+/** A step to a part a value holds: any but a map's key itself, which holds nothing. */
+export type HoldingStep = Exclude<DataStep, { readonly kind: 'key' }>;
+
+/** The steps from a constant's root to a part it holds. */
+export type HoldingPath = readonly HoldingStep[];
+
+/**
+ * `path` as source text reads it, after a constant's name: `.name` for a field, `[0]` for an item,
+ * `["key"]` for a map's value at a key; empty for the constant itself. A start key spells a lambda
+ * a constant holds with it (§17.3).
+ */
+export function holdingPathText(path: HoldingPath): string {
+  return path.map(stepText).join('');
+}
+
+function stepText(step: HoldingStep): string {
+  switch (step.kind) {
+    case 'field':
+    case 'variantField':
+      return `.${step.name}`;
+    case 'item':
+      return `[${step.index}]`;
+    case 'entry':
+      return `[${keyText(step.key)}]`;
+    default: {
+      const unhandled: never = step;
+      return unhandled;
+    }
+  }
+}
+
+/** A map's key as source text writes it. */
+function keyText(key: PrimitiveData): string {
+  if (key === null) {
+    return 'none';
+  }
+  return typeof key === 'string' ? JSON.stringify(key) : String(key);
+}

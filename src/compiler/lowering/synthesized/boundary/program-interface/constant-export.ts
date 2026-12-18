@@ -17,10 +17,10 @@
  *   exactly what its codec writes.
  * - **Types stay as written**, as every key the interface persists spells them and as a codec is
  *   chosen by them; only the leaves' program lays one out, for the register a leaf is read into.
- * - **A function's key** is its start's (§17.3), its target found as a whole build finds a
- *   constant's functions (`startTargetOf`): the instance a named top-level or static function is
- *   referenced at, its type arguments included, or the lambda a top-level constant holds. A lambda
- *   anywhere else, or a function no host may start, has none, which the export refuses at its
+ * - **A function's key** is its start's (§17.3), its target the one a whole build lists for it
+ *   (../held-functions.ts): the instance a named top-level or static function is referenced at,
+ *   its type arguments included, or the lambda the exported constant holds there. A lambda in an
+ *   annotation's value, or a function no host may start, has none, which the export refuses at its
  *   location, where a whole build only leaves it out.
  * - Each walk returns its JSON, its leaves inside it, and what it met; nothing is kept between walks.
  *   Keys are sorted where the JSON is assembled, as every codec sorts them.
@@ -33,10 +33,7 @@ import type {
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { FunctionCall } from '../../../../checker/surface/calls/resolved-call.ts';
-import type {
-  ConstantCode,
-  ConstantForm,
-} from '../../../../checker/surface/declared/constant-form.ts';
+import type { ConstantForm } from '../../../../checker/surface/declared/constant-form.ts';
 import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { noJsonFormText } from '../../../../checker/surface/declared/json-formless.ts';
@@ -46,7 +43,8 @@ import { arrayElement, wellKnownArguments } from '../../../../checker/types/type
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { Lowering } from '../../../context.ts';
 import type { StartTarget } from '../../../tables/entries.ts';
-import { startableOf, startTargetOf } from '../starts.ts';
+import { type FunctionForm, heldFunctionsOf, namedStartOf } from '../held-functions.ts';
+import { startableOf } from '../starts.ts';
 import { pointerToken } from './json-schemas.ts';
 
 /** A part written by a codec at build time: its type's, or its field's own. */
@@ -136,18 +134,20 @@ class Walk {
   readonly problems: ExportProblem[] = [];
   readonly functions: StartTarget[] = [];
   readonly #lowering: Lowering;
-  readonly #own: ConstantDeclaration | undefined;
+  /** What a host starts each function the exported constant holds as; none for an annotation. */
+  readonly #held: ReadonlyMap<FunctionForm, StartTarget>;
 
   constructor(lowering: Lowering, own: ConstantDeclaration | undefined) {
     this.#lowering = lowering;
-    this.#own = own;
+    const held = own === undefined ? [] : heldFunctionsOf(lowering, own);
+    this.#held = new Map(held.map(({ form, target }) => [form, target]));
   }
 
   part(form: ConstantForm, type: Type, at: ExportedPart): ExportedJson {
     this.parts.push(at);
     switch (form.kind) {
       case 'function':
-        return this.#function(form.code, at);
+        return this.#function(form, at);
       case 'member':
         if (!this.#lowering.checker.json.tellsMembersApart(form.holder)) {
           return this.#refuse(at, `this part needs ${noJsonFormText('union')}`);
@@ -264,8 +264,8 @@ class Walk {
   }
 
   /** A function's start key (the banner); refused when it has none. */
-  #function(code: ConstantCode, at: ExportedPart): ExportedJson {
-    const target = startTargetOf(code, at.path.length === 0 ? this.#own : undefined);
+  #function(form: FunctionForm, at: ExportedPart): ExportedJson {
+    const target = this.#held.get(form) ?? namedStartOf(form);
     const startable = target === undefined ? undefined : startableOf(this.#lowering, target);
     if (target === undefined || startable === undefined) {
       return this.#refuse(

@@ -9,6 +9,7 @@
  * to its native by key, beside code computing its defaults for a call leaving them out.
  */
 
+import { holdingPathText } from '../../foundation/language/values/constant-data.ts';
 import { type Handlers, handlerOf } from '../../foundation/structures/kind-table.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import {
@@ -114,7 +115,9 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
   },
   start: {
     identity: (keys, { target }) =>
-      target.kind === 'instance' ? instanceKey(keys, target.instance) : keys.declaration(target),
+      target.kind === 'instance'
+        ? instanceKey(keys, target.instance)
+        : `${keys.declaration(target.constant)}${holdingPathText(target.path)}`,
     entry: (lowering, { target }) => startEntry(lowering, startedBy(lowering, target)),
   },
   constantLeaves: {
