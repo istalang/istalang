@@ -139,3 +139,11 @@ Risk to confirm with the full verify (not blocking): `running()` and `anyRunning
 entries computing inside the running one as volatile. A volatile entry asked again is computed
 again, so a deep resolution that keeps asking `resolving()` re-runs subtrees. Compare the slow tier
 and sweep timings against the base before merging.
+
+## Recheck · bdd9b084f
+
+VERDICT: approve. Whether a meet is a condition's (5834) or a written meet's (5147) is now decided by
+the same joins a condition reads (`bareJoins`, operand-kinds.ts), so the `ista fmt` respelling
+`and` → `&` no longer changes the verdict, and the spec and design say so. Nit: `joinsCondition`
+widens `bareJoins` to `ReadonlySet<string>` to accept a syntax kind; walking up through the joins
+is the inverse of `operandsJoinedIn`, so it could live beside it.
