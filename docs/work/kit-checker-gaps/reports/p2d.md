@@ -74,3 +74,14 @@ REVIEW: (reto, r50) first pass: changes required (reviews/p2d.md, 7 quality find
 RISK: an answer kept before a probe is still served inside it (the other direction of reto's risk);
   volatile entries compute again where a type match resolves or a default types (cost unmeasured). FormBuilder's two tsc slow tests fail in
   worktrees for lack of `node_modules/typescript` (environment).
+
+REOPEN (release verify: test/condition-rewrites.test.ts) — done
+SHIPPED: bdd9b084f. Cause: p2d's empty-meet check (5147) skipped a meet only where a condition part
+  held it directly; `ista fmt` respells `and` as `&`, so `(struct { id: Int }) or Int? and Box<…>`
+  became `struct { id: Int } | Int? & Box<…>`, whose meet, nested in the union, drew a 5147 the
+  input never did. A meet a condition reads part by part (through `&`, `|`, parentheses, `?`:
+  `bareJoins`) is now the condition's, judged whole (5834). Pinned by a case in
+  condition-rewrites.test.ts covering both counterexamples (red before, green after). §4.2 and
+  design/p2d-type-match.md say so.
+QA: dizu (r51) — approve. REVIEW: reto (r50) — approve.
+Checks: condition-rewrites.test.ts, test/conformance, src/compiler/checker: 13850 passed.
