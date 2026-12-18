@@ -40,7 +40,7 @@ import { partTaken, type Reporting, type Taking, takeStructFields } from '../tak
 function isStructNotKnown(context: BodyContext, type: Type): boolean {
   const { checker } = context;
   return (
-    checker.fieldsOf(type) === undefined &&
+    checker.fieldNamesOf(type) === undefined &&
     knownKeys(checker.typeRules.keysOf(type, [])) !== undefined
   );
 }

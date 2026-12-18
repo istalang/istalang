@@ -103,6 +103,14 @@ export class Bodies implements TypeMatchQueries {
     return this.#expansion.isEndless(alias);
   }
 
+  reachedFrom(alias: AliasDeclaration): ReadonlySet<AliasDeclaration> {
+    return this.#expansion.reachedFrom(alias);
+  }
+
+  resolving(): boolean {
+    return this.#matches.anyRunning() || this.#caseTypes.anyRunning();
+  }
+
   aliasedType(alias: AliasDeclaration): Type {
     return this.#types.get(alias);
   }

@@ -1,6 +1,6 @@
-# A field typed by its default is typed alone (§5.2): its default checked after the fields before
-# it, so a later default reading it through its own struct needs no other field typed, its own
-# among them.
+# A field typed by its default is typed alone (§5.2): its default checked with the fields before it
+# that it names, so a default reading one field of its own struct, through `.` or `->`, needs no
+# other field typed, its own among them, and a later default naming no earlier field types none.
 
 import assertEq, Suite, Test, test from '/std/testing'
 
@@ -8,10 +8,29 @@ struct Read:
   x = 1
   f = fn(a: Read) -> Int: a.x + 1
 
+shared struct Linked:
+  x = 1
+  f = fn(a: Linked) -> Int: a->x + 1
+  g = fn(a: Linked?) -> Int: a?->x ?? 0
+
+shared struct Chained:
+  x = 1
+  f = fn(a: Chained) -> Int: a->x
+  g = fn(a: Chained) -> Int: a->f(a) + 1
+  h = fn(a: Chained) -> Int: a->g(a) + 1
+
 @Suite{"field defaults typed alone"}
 fn suite() -> Array<Test>: [
   test("a default reads an earlier field its default types", fn(): {
     const r = Read{}
     assertEq(r.f(r), 2)
+  }),
+  test("a default reads one field behind its own shared struct through a link", fn(): {
+    const l = new Linked{}
+    assertEq(l->f(l) + l->g(l) + l->g(none), 3)
+  }),
+  test("a default reads a field behind a link whose default reads another", fn(): {
+    const c = new Chained{}
+    assertEq(c->h(c), 3)
   })
 ]

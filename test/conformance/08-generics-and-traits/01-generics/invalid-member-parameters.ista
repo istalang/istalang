@@ -47,3 +47,8 @@ struct Own<T = T> { value: T }
 
 struct Later<A = B, B = Int> { a: A }
 #~^ 4002 `B`
+
+# A mapped entry over a member parameter is one too: the parameter is one key already, so the union
+# goes after `in` (§8.1).
+struct Mapped<K in "a" | "b"> { m: { [P in K]: Int } }
+#~^ 5135 `K`

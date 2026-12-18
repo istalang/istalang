@@ -1,12 +1,10 @@
-#@ known-bug: B700
 # A generic alias stands for no one type without its type arguments (§11.3), so a pattern naming one
-# is refused, on a union subject as on any other; the checker instead rules the case out.
+# is refused, on a union subject as on any other, before any member is selected.
 
 type Pair<T> = (T, T)
 
 fn genericAlias(x: (Int, Int) | String) -> Int:
   match x:
     case Pair as p: 1
-    #~^ 5422 `Pair as p`
-    #~?^ 5416 `Pair`
+    #~^ 5416 `Pair`
     case _: 0

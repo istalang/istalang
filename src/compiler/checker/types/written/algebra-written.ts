@@ -4,6 +4,7 @@
  * written (keys/literal-key.ts `operatorSpelling`).
  */
 
+import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { DifferenceType, MeetType, UnionType } from '../../../syntax/types/algebra.ts';
 import type { AnyType as AnyTypeNode } from '../../../syntax/types/any-types.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
@@ -30,7 +31,15 @@ export function unionTypeOf(written: Written, node: UnionType, resolve: Resolve)
 
 /** The meet `node` writes (§4.2): the values of every part, reduced by the algebra. */
 export function meetTypeOf(written: Written, node: MeetType, resolve: Resolve): Type {
-  return writtenMeet(written, node.parts.map(resolve));
+  const { checker, module } = written;
+  const parts = node.parts.map(resolve);
+  const meet = writtenMeet(written, parts);
+  // Whether some instantiation fills it is asked once the module is checked, its parts' conditions
+  // known by then (noted-checks/); one written as a condition is that condition's to judge (5834).
+  if (parentOf(checker.inputs.treeOf(module), node)?.kind !== 'ConditionPart') {
+    checker.noteCheck(module, { kind: 'inhabited', at: node.span, meet, parts });
+  }
+  return meet;
 }
 
 function writtenMeet(written: Written, parts: readonly Type[]): Type {

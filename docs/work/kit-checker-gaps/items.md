@@ -56,7 +56,7 @@ its case first. Debts are `debts.md` lines, paid by the phase named.
   b236b], B238 [case, reachable once B236 checks], B243 [b243], B450 [invalid-invariant-widening],
   B185 [b185], B208 [b208, b208b], B701 [agreeing-tuples-with-none]. Debt: p1c `struct has no field`
   naming no struct [case].
-- **p2d Type match and conditions** (D14, D15, D20, D21): B100 [b100] + B101 [b101] first (T7),
+- **p2d Type match and conditions** (D14, D15, D20, D21, D33): B100 [b100] + B101 [b101] first (T7),
   B139 [b139…b139d], B170 [b170, b170b], B176 [b176], B242 [b242, b242b], B257 [b257], B700
   [invalid-generic-alias-on-union], B902 [infer-beside-fixed-and], B600 [update-copy], Qp4d-1 [inf].
 - **p2f Visible copies** (D26, D30): B500 [b500], B901 [b901], B903 [t-rest-clones], Qk-1 [case].

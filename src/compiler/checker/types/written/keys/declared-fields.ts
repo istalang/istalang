@@ -16,6 +16,7 @@ import type {
   EnumDeclaration,
   TraitDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
+import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -145,8 +146,16 @@ function defaultedType(
   index: number,
   defaults: FunctionDeclaration | undefined,
 ): Type {
-  const parameter = defaults?.parameters.filter((node) => node.kind === 'Parameter')[index];
+  const parameter = defaultParameterOf(defaults, index);
   return defaults === undefined || parameter === undefined
     ? errorType
     : checker.defaultedTypeOf(defaults, parameter);
+}
+
+/** The parameter of `defaults`, the function a struct's fields read as, holding field `index`'s. */
+export function defaultParameterOf(
+  defaults: FunctionDeclaration | undefined,
+  index: number,
+): Parameter | undefined {
+  return defaults?.parameters.filter((node) => node.kind === 'Parameter')[index];
 }

@@ -39,6 +39,7 @@ import { type Identifier, lastName } from '../../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import type { NamedType } from '../../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { comparisonOf } from '../../../../surface/body/equality-fit.ts';
 import { numericType } from '../../../../surface/declared/literal-forms.ts';
 import { type CoverJudged, coverJudged } from '../../../../types/algebra/patterns/coverage.ts';
@@ -103,6 +104,16 @@ export function nameOfHead(
     identifier,
     binding: entity === undefined ? undefined : patternName(context.checker, entity),
   };
+}
+
+/**
+ * Why `name` names no type a pattern can test, wherever it stands: a generic alias named bare
+ * stands for no one type without its type arguments (§11.3); undefined for any other name.
+ */
+export function bareAliasProblem(name: HeadName | undefined): Diagnostic<AnchoredSpan> | undefined {
+  return name?.binding?.type.kind === 'genericAlias' && name.written.typeArguments.length === 0
+    ? checkerDiagnostics.genericAliasPattern(name.written.span, name.identifier.text)
+    : undefined;
 }
 
 /** The head of `node`: its name read now, what it covers read when asked (the banner). */

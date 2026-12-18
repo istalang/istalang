@@ -159,6 +159,13 @@ function openMemberTaken<R extends object>(
   project: ConstructorProjection<R>,
 ): R {
   const base = baseOf(member);
+  // A base made of finitely many literals (`Bool`) is taken as them, as a literal is taken inside
+  // it, so `case true` and `case false` cover a later `case Bool` as over `Int | Bool`.
+  const literals = member === base ? literalsOf(base, rules) : undefined;
+  if (literals !== undefined) {
+    const each = literals.map((literal) => project.member(literal, project.whole(literal)));
+    return project.member(base, project.alternatives(base, each));
+  }
   const inside =
     base === member || mustHold(isBelow(part, base, rules), 'fails')
       ? undefined
@@ -166,6 +173,14 @@ function openMemberTaken<R extends object>(
   return inside === undefined
     ? project.member(member, project.whole(member))
     : project.member(base, inside);
+}
+
+/** The literals `type` splits into where it is finitely many of them (`Bool`); else undefined. */
+function literalsOf(type: Type, rules: AlgebraRules): readonly Type[] | undefined {
+  const split = constructorsOf(type, rules);
+  return split.kind === 'members' && split.members.every((member) => member.kind === 'literal')
+    ? split.members
+    : undefined;
 }
 
 /**

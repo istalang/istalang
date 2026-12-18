@@ -41,7 +41,6 @@ fn case5(x: Int) -> Int:
     case Group(open: true, v, ...c): 0
     #~^ 5107 `Group` #~^ 2050 `v`
     case _: 1
-    #~^ 5401 `_`
 
 # reports "Group(open: true, ...c)" once
 fn case6(x: Int) -> Int:
@@ -49,7 +48,6 @@ fn case6(x: Int) -> Int:
     case Group(open: true, ...c): 0
     #~^ 5107 `Group` #~^ 2050 `...c`
     case _: 1
-    #~^ 5401 `_`
 
 # reports "Ok(v" once
 fn case7(x: Int) -> Int:

@@ -11,8 +11,8 @@ import { unfolded } from '../../../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { namesOwnType } from '../../../../types/written/patterns/pattern-types.ts';
-import type { HeadName } from './covers.ts';
-import { otherTypeNamed, type ValuePart } from './parts.ts';
+import { bareAliasProblem, type HeadName } from './covers.ts';
+import type { ValuePart } from './parts.ts';
 import type { Reporting } from './taking.ts';
 
 /**
@@ -60,9 +60,14 @@ export function structParts(
   if (type.kind === 'error' || (name !== undefined && entity === undefined)) {
     return undefined;
   }
+  const bareAlias = bareAliasProblem(name);
+  if (bareAlias !== undefined) {
+    taking.report(bareAlias);
+    return undefined;
+  }
   if (name !== undefined && resolved !== undefined && !namesOwnType(resolved.type, type)) {
     taking.report(
-      otherTypeNamed(resolved.type, { span: name.written.span, name: name.identifier }, type),
+      checkerDiagnostics.typeMismatch(name.written.span, typeText(type), name.identifier.text),
     );
     return undefined;
   }

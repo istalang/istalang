@@ -144,4 +144,12 @@ describe('messages', () => {
     ]);
     expect(messages).toEqual(["Expected fn(T) -> Int, found fn(T') -> String."]);
   });
+
+  it('spell a meet an instantiation empties as written, never as Never (§4.2)', () => {
+    const messages = messagesOf([
+      'fn f<T>(x: T & (Int,), y: T) -> Int: 1',
+      'fn g() -> Int: f<Int>(1, 2)',
+    ]);
+    expect(messages).toEqual(['Expected Int & (Int,), found Int.']);
+  });
 });

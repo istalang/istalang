@@ -1,8 +1,9 @@
 # A recursive alias's meet at its argument is the one written with it; and a field a struct
-# constraint names, or every part names exactly, is written through a meet (spec §4.2). This module
-# checks clean.
+# constraint names, or every part names exactly, is written through a meet (spec §4.2). A meet no
+# instantiation fills is reported where it is written.
 
 type Q = Int & (Int, Q)?
+#~^ 5147 `Int & (Int, Q)?`
 
 type L<T> = T & (Int, L<T>)?
 

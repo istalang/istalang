@@ -2,7 +2,8 @@
 # instance may narrow it; a part leaving the field open, or parts meeting to a narrower type than
 # an entry requiring it exactly, or a constraint reaching fields a part leaves unnamed, is refused;
 # and a field a trait requires isn't written through an `any`, a type parameter or a difference
-# over one (spec §4.2, §8.1).
+# over one (spec §4.2, §8.1). A meet whose struct part no instantiation of the other holds is
+# refused where it is written.
 # A write goes through a `let` copy, whose never-reassigned warning is marked beside it.
 
 fn unconstrained<T>(x: T - None) -> Int: x.a
@@ -38,11 +39,13 @@ fn narrowerMeet<T>(x: { a: Int? } & T) -> Int:
   0
 
 fn exactOptional<T: { a: exactly Int? }>(x: T & { a: Int }) -> Int:
+  #~^ 5147 `T & { a: Int }`
   setOptional(x)
   #~^ 5134 `setOptional(x)`
   0
 
 fn literalPart<T: { a: exactly Int }>(x: T & { a: 1 }) -> Int:
+  #~^ 5147 `T & { a: 1 }`
   setInt(x)
   #~^ 5134 `setInt(x)`
   0

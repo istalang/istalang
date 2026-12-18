@@ -10,6 +10,7 @@ import type { NamePattern } from '../../../../../syntax/patterns/index.ts';
 import { lastName } from '../../../../../syntax/tree/node.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
 import {
   needsInstance,
@@ -22,7 +23,7 @@ import {
 import { anyShape, guardShape } from '../../exhaustiveness/shape-forms.ts';
 import type { Leaf } from '../outcomes/pattern-tests.ts';
 import type { HeadReading, JudgedCover } from '../taking/covers.ts';
-import { otherTypeNamed, type ValuePart } from '../taking/parts.ts';
+import type { ValuePart } from '../taking/parts.ts';
 import { byHead, shapedTake } from '../taking/takes.ts';
 import { constructed, type Reporting } from '../taking/taking.ts';
 import { matchValue } from './comparisons.ts';
@@ -87,7 +88,7 @@ function typeLeaf(
   if (namesOwnType(name.type, part.type) || (judged?.kind === 'met' && judged.whole)) {
     return { tests: [], take: byHead(() => anyShape) };
   }
-  walk.report(otherTypeNamed(name.type, at, part.type));
+  walk.report(checkerDiagnostics.typeMismatch(at.span, typeText(part.type), at.name.text));
   return 'refused';
 }
 

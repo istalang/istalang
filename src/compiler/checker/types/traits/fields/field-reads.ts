@@ -189,13 +189,13 @@ export function fieldMembersOf(checker: CheckerContext, type: Type): readonly Fi
   if (elements !== undefined) {
     return elements.map((item, index) => ({ name: String(index), type: item }));
   }
-  return [...new Set(fieldNamesOf(checker, type))].flatMap(
+  return [...new Set(findableFieldNames(checker, type))].flatMap(
     (name) => fieldOf(checker, type, name)?.member ?? [],
   );
 }
 
 /** The names `fieldOf` may find on `type`, each part's (Rule 6). */
-function fieldNamesOf(checker: CheckerContext, type: Type): readonly string[] {
+function findableFieldNames(checker: CheckerContext, type: Type): readonly string[] {
   return askLaidOut(
     type,
     (part) => fieldNamesOn(checker, part),
@@ -210,18 +210,18 @@ function fieldNamesOf(checker: CheckerContext, type: Type): readonly string[] {
  * alternative has.
  */
 function fieldNamesOn(checker: CheckerContext, part: LaidOutPart): readonly string[] {
-  const own = checker.fieldsOf(part);
+  const own = checker.fieldNamesOf(part);
   if (own !== undefined) {
-    return own.map((field) => field.name);
+    return own;
   }
   if (part.kind === 'union') {
-    return part.members.flatMap((member) => fieldNamesOf(checker, member));
+    return part.members.flatMap((member) => findableFieldNames(checker, member));
   }
   return alternativesOf(knownOf(checker, part)).flatMap((alternative) => {
     const { shape, traits } = guaranteedBy(alternative);
     const bound = typeBoundOf(alternative);
     return [
-      ...(bound === undefined ? [] : fieldNamesOf(checker, bound)),
+      ...(bound === undefined ? [] : findableFieldNames(checker, bound)),
       ...traits.flatMap(({ trait }) =>
         requirementsOf(checker.traitRecordOf(trait), 'getter').map(({ name }) => name),
       ),
