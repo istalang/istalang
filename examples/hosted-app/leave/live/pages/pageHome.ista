@@ -14,7 +14,7 @@ live async fn PageHomeProps.load(viewer: Viewer):
   PageHomeProps{left: await daysLeft(viewer.person.id)}
 
 fn PageHomeProps.view(p: PageHomeProps):
-  const request = state(Request{}, sync: 2s)
+  const request = state(Request{})
   card("Leave") {[
     requestFields(request, p.left)
     rules()

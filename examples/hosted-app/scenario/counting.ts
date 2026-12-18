@@ -1,44 +1,54 @@
 /**
- * A `Transport` counting what crosses it: posts, and bytes up and down as the JSON text HTTP sends,
- * uncompressed (bridge/http/server.ts). The scenario's instrumentation, so no other transport
- * counts anything.
+ * A `Transport` counting what crosses it: posts, and bytes up and down as the text HTTP sends
+ * (bridge/sync/document.ts `text`), uncompressed; and each call a post carried, with the outcome the
+ * server gave it. The scenario's instrumentation, so no other transport counts anything.
  */
 
-import { jsonText } from '../bridge/json.ts';
-import { type ByType, byType } from '../bridge/variants.ts';
-import type { Reply, Transport } from '../bridge/wire.ts';
+import type { Call, Outcome } from '../bridge/contract.ts';
+import { text } from '../bridge/sync/document.ts';
+import type { Transport } from '../bridge/wire.ts';
 
 export interface Traffic {
   up: number;
   down: number;
   posts: number;
+  /** How many calls posts carried. */
+  calls: number;
 }
 
-const bytes = (value: unknown) => jsonText(value).length;
+/** A call a post carried, and what came of it. */
+export interface Called {
+  readonly call: Call;
+  readonly outcome: Outcome;
+}
 
-const bytesDown: ByType<Reply, number> = {
-  Opened: ({ snapshot, events }) => bytes(snapshot) + bytes(events),
-  Answered: ({ answers }) => bytes(answers),
-  Refused: () => 0,
-};
-
-/** `inner`, counting into `traffic`. */
-export function counting(inner: Transport): {
-  readonly transport: Transport;
-  readonly traffic: Traffic;
-} {
-  const traffic: Traffic = { up: 0, down: 0, posts: 0 };
-  return {
-    traffic,
-    transport: {
-      ...inner,
-      post: async (person, view, body) => {
-        traffic.posts += 1;
-        traffic.up += bytes('events' in body ? body.events : []) + view.length;
-        const reply = await inner.post(person, view, body);
-        traffic.down += byType(bytesDown, reply);
-        return reply;
-      },
+/** `inner`, counting into `traffic` and recording into `called`. */
+export function counting(inner: Transport) {
+  const traffic: Traffic = { up: 0, down: 0, posts: 0, calls: 0 };
+  const called: Called[] = [];
+  const transport: Transport = {
+    ...inner,
+    open: async (person, view) => {
+      const opened = await inner.open(person, view);
+      traffic.down += text(opened).length;
+      return opened;
+    },
+    post: async (person, view, posted) => {
+      traffic.posts += 1;
+      traffic.up += text(posted).length;
+      const reply = await inner.post(person, view, posted);
+      traffic.down += text(reply).length;
+      if (reply._type === 'Accepted') {
+        for (const { id, outcome } of reply.results) {
+          const call = posted.calls.find((each) => each.id === id);
+          if (call !== undefined) {
+            called.push({ call, outcome });
+            traffic.calls += 1;
+          }
+        }
+      }
+      return reply;
     },
   };
+  return { transport, traffic, called };
 }

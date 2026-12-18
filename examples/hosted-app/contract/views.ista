@@ -1,0 +1,56 @@
+# How the host drives a view: an instance the host spawns through `Views.open` and then calls only
+# through `Views.door`, in the browser, its state persisted as any instance's (§14). Every person
+# who opens a view has an instance of their own, which holds the view, its props and its states and
+# nothing else of the code that placed it, so it may go to their browser.
+#
+# - The host tells no input apart: what a person did to a node, the view's latest props, a call's
+#   outcome and a value another view delivered are all inputs, whose meaning is the instance's.
+# - A view reaches the server only through the calls its door returns. The host runs each on the
+#   server for the person whose browser posted it, and hands its outcome back as an input; the
+#   target checks that person itself (a slot by its `who`, a context by its own code).
+
+import * as json from '/std/json'
+import Drawing from './components'
+import Person, Viewer from './people'
+
+enum Input:
+  # What a person did to the node at `node`: an input's new value, or a button pressed (none).
+  Event(node: String, value: json.Json)
+  # The view's latest props, as the code that placed it last gave them (places.ista), or a page's
+  # props as its `load` gave them.
+  Props(props: json.Json)
+  # The outcome of the call the instance returned under `id`.
+  Answer(id: String, outcome: Outcome)
+  # A value the view `view` delivered, for `by`, to the context that placed it.
+  Delivered(view: String, by: Person, value: json.Json)
+
+# What an instance asks of the server, answered as `Input.Answer` under its `id`.
+enum Call:
+  # Starts the slot whose start key is `run` (an action, a query) over `arg`, for the person.
+  Start(id: String, run: String, arg: json.Json)
+  # Hands `value` to the context that placed the view `view`, as `Input.Delivered`.
+  Deliver(id: String, view: String, value: json.Json)
+
+# How far a call got when its first activation ended.
+enum Outcome:
+  Returned(value: json.Json)
+  # A context still running: an action whose workflow waits.
+  Running
+  Refused(why: String)
+  Panicked
+
+# What a door call gives back.
+struct Output:
+  # A view's drawing after the input; none from an instance that draws nothing.
+  drawing: Drawing? = none
+  calls: Array<Call> = []
+  # Why the instance didn't take the input, if it didn't.
+  refused: String? = none
+
+# The two functions the host calls, filled by the app's library.
+struct Views:
+  # In the context that placed the view `key`: begins the person's instance of it, which the host
+  # finds among the instances the activation spawned. The host calls it once per person.
+  open: ista fn(String, Viewer)
+  # In any instance: the input, and what came of it.
+  door: ista fn(Input) -> Output

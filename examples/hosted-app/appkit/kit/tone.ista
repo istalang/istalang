@@ -1,2 +1,0 @@
-# The tone a badge or button is drawn in.
-enum Tone { Neutral, Info, Success, Warning, Danger }

@@ -2,7 +2,7 @@
 # value (§5.1) the host reads from the build's interface (`ista build … --const app`). Each field
 # fills one of the host's extension points; nothing else is declared. Every function a slot holds
 # is a top-level function the host starts or calls by its start key (§17.3); the slots are the only
-# functions the host starts.
+# functions the host starts, and the only ones a view's calls may name (views.ista `Call.Start`).
 #
 # `R` is the app's own role enum. The shapes on `App`'s sections tie every slot's `who` to it, so a
 # gate names only the app's roles, checked where it is written, and `roles` (an exhaustive function
@@ -12,6 +12,7 @@
 import Time, Zone from '/std/time'
 import PersonRoles, Viewer from './people'
 import Audience, Reached, Remind from './places'
+import Views from './views'
 
 # Who may use a slot: everyone the installation serves, or members of the app's roles.
 enum Who<R> { Everyone, Roles(roles: Array<R>) }
@@ -33,12 +34,13 @@ struct Rules<R>:
   # When a waiting view's reminder falls, placed at the given time, after `Int` earlier ones.
   remindAt: fn(Remind, Time, Int) -> Time?
 
-# A page in the app's section of the host's navigation, its props `P`: on each visit the host runs
-# `load` (live, on the server) and, in a context of its own per person, `open` with the props.
+# A page in the app's section of the host's navigation, its props `P`: on a person's first visit the
+# host starts `open` in a context of its own for them, which spawns their instance of the page's
+# view (views.ista); on every visit it runs `load` (live, on the server) and feeds the props to it.
 struct Page<R, P>:
   title: String
   who: Who<R> = Everyone
-  open: ista fn(Viewer, P) -> Bool
+  open: ista fn(Viewer, P)
   load: live async fn(Viewer) -> P
 
 # An action: an ista function run in a new context for a person who meets `who`, by the assistant
@@ -49,6 +51,12 @@ struct Action<A, Res, R>:
   description: String # for the model, English
   who: Who<R> = Everyone
   run: ista async fn(Viewer, A) -> Res
+
+# A read a view runs on the server for a person who meets `who` (views.ista `Call.Start`), live:
+# it commits nothing.
+struct Query<X, Res, R>:
+  who: Who<R> = Everyone
+  run: live async fn(Viewer, X) -> Res
 
 enum Month:
   Jan
@@ -79,11 +87,19 @@ struct Schedule<Res>:
   when: When
   run: ista async fn(Time) -> Res
 
-struct App<R, Pages: { [_]: { who: Who<R> } }, Actions: { [_]: { who: Who<R> } }, Schedules: {}>:
+struct App<
+  R
+  Pages: { [_]: { who: Who<R> } }
+  Actions: { [_]: { who: Who<R> } }
+  Queries: { [_]: { who: Who<R> } }
+  Schedules: {}
+>:
   title: String
   summary: String = ""
   roles: fn(R) -> RoleInfo
   pages: Pages
   actions: Actions
+  queries: Queries
   schedules: Schedules
   rules: Rules<R>
+  views: Views

@@ -2,34 +2,32 @@
  * What a server and every tab share: one build of the app, and how a runtime deploys it.
  *
  * - **A build** is two `ista build`s of the app (node.ts): the whole program, which the server
- *   and every tab deploy alike, and its wiring, whose interface holds the constants a host reads
- *   (views.ista's `doors`, the bridge's; the app's `app`, the platform's) with their start keys.
- *   Read from their interfaces once (`buildOf`), so nothing else reads an interface: a Node host
- *   reads them from disk, a page bundles them.
+ *   and every tab deploy alike, and its wiring, whose interface holds the `app` constant
+ *   (contract/app.ista) with its start keys. Read from their interfaces once (`buildOf`), so nothing
+ *   else reads an interface: a Node host reads them from disk, a page bundles them.
  * - **A world** deploys it over a store, on a clock and numbering its calls from an id source, all
  *   the caller's: the scenario's are fixed so its runs repeat, a page's are its own. Ids never come
  *   from the clock, so a clock standing still still numbers every call apart.
+ * - A build's externs are bound whole: a run binds every extern its program declares, so what binds
+ *   only some starts from `refusingExterns`, every other extern throwing if reached.
  */
 
 import type { Clock } from 'istalang/clock';
+import { decodeJson } from 'istalang/json';
 import type { LiveProgram, LiveStart } from 'istalang/live';
 import { createRuntime } from 'istalang/runtime';
 import { stdNatives } from 'istalang/stdlib';
 import type { InstanceStore } from 'istalang/store';
+import type { AppSlots } from '../contract.ts';
 
-/** The views' doors (appkit/views.ista `Doors`): into the showing code, and into a copy. */
-interface Doors {
-  readonly deliver: string;
-  readonly feed: string;
-}
+/** The qualified name of the app's `app` constant in the wiring's interface. */
+const APP_CONSTANT = '/pkg/app.app';
 
 export interface Build {
   readonly live: LiveProgram;
   /** The key of every extern of the whole program. */
   readonly externs: readonly string[];
-  readonly doors: Doors;
-  /** The wiring's constants, by qualified name. */
-  readonly constants: Readonly<Record<string, unknown>>;
+  readonly app: AppSlots;
 }
 
 /** What `ista build --interface` writes, as far as a host reads it. */
@@ -40,23 +38,16 @@ interface InterfaceFile {
   };
 }
 
-/** The wiring's constant `name`. */
-export function constantOf({ constants }: Pick<Build, 'constants'>, name: string): unknown {
-  if (!(name in constants)) {
-    throw new Error(`The wiring build exports no constant ${name}.`);
-  }
-  return constants[name];
-}
-
 /** The build of `live`, the whole program, from the interfaces its two builds wrote. */
 export function buildOf(live: LiveProgram, whole: unknown, wiring: unknown): Build {
-  const written = Object.entries((wiring as InterfaceFile).body.constants ?? {});
-  const constants = Object.fromEntries(written.map(([name, { value }]) => [name, value]));
+  const app = (wiring as InterfaceFile).body.constants?.[APP_CONSTANT];
+  if (app === undefined) {
+    throw new Error(`The wiring build exports no constant ${APP_CONSTANT}.`);
+  }
   return {
     live,
     externs: (whole as InterfaceFile).body.externs.map(({ key }) => key),
-    doors: constantOf({ constants }, '/lib/appkit/views.doors') as Doors,
-    constants,
+    app: app.value as AppSlots,
   };
 }
 
@@ -72,16 +63,13 @@ export function externKey(build: Build, part: string): string {
 /** What a host binds a program's externs to, by key. */
 export type HostExterns = NonNullable<LiveStart['externs']>;
 
-/**
- * Every extern of `build` throwing if reached: a run binds every extern its program declares, so
- * what may reach none of them (a tab, a pure rule) binds them to this.
- */
+/** Every extern of `build` throwing if reached, naming `who` reached it. */
 export const refusingExterns = (build: Build, who: string): HostExterns =>
   Object.fromEntries(
     build.externs.map((key) => [
       key,
       () => {
-        throw new Error(`${who} reached ${key}, which only the server binds.`);
+        throw new Error(`${who} reached ${key}, which isn't bound for it.`);
       },
     ]),
   );
@@ -109,3 +97,26 @@ export const deploy = (world: World, store: InstanceStore) =>
   createRuntime({ natives: stdNatives, store, clock: world.clock, seed: world.seed }).deploy(
     world.build.live.compiled,
   );
+
+/**
+ * What the function `key` gives `args`, started live on `world`'s clock and seed with `externs`, as
+ * JSON (a query, a page's `load`, a rule). A start that doesn't finish is a broken app, thrown.
+ */
+export async function startLive(
+  world: World,
+  key: string,
+  args: readonly unknown[],
+  externs: HostExterns,
+): Promise<unknown> {
+  const ended = await world.build.live.start({
+    function: key,
+    arguments: args,
+    externs,
+    clock: world.clock,
+    seed: world.seed,
+  });
+  if (ended.kind !== 'finished') {
+    throw new Error(`${key} ended ${ended.kind}.`);
+  }
+  return decodeJson(ended.text);
+}

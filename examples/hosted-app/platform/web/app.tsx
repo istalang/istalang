@@ -4,18 +4,20 @@
  * the chat views their calls placed, and their notices; picking one opens it in their tab.
  *
  * - **One tab per person**, as each person has their own browser: switching person opens a new tab,
- *   which resumes copies from the server, never from another person's.
- * - **`me` is read again** after a press or a push to the open view, and every few seconds, since
- *   what someone else does (Sara sending a request into Ali's Inbox, a reminder coming due) reaches
- *   no open view of this person's: the wire pushes only to views.
+ *   which restores their views' instances from the server, never from another person's.
+ * - **`me` is read again** after each change to the open view, and every few seconds, since what
+ *   someone else does (Sara sending a request into Ali's Inbox, a reminder coming due) reaches no
+ *   open view of this person's: the wire pushes only to views. A queued post that failed is shown
+ *   as `me`'s failure is.
  * - Who may be picked is the installation's directory, which the page is given whole; it is also
  *   the profiles a person in a drawing is named by (components/profiles.ts).
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { createTab } from '../../bridge/client/tab.ts';
+import type { Person, PersonId, ViewKey } from '../../bridge/contract.ts';
+import { createTab } from '../../bridge/mirror/index.ts';
 import type { World } from '../../bridge/program/world.ts';
-import type { Person, PersonId, Transport, ViewKey } from '../../bridge/wire.ts';
+import type { Transport } from '../../bridge/wire.ts';
 import { Profiles } from '../components/profiles.ts';
 import type { Me } from '../me.ts';
 import { failure } from './failure.ts';
@@ -140,8 +142,13 @@ function Nav({
 export function App({ world, transport, me: readMe, people }: AppProps) {
   const [person, setPerson] = useState<PersonId>(people[0]?.id ?? '');
   const [picked, setPicked] = useState<Picked | undefined>(undefined);
-  const tab = useMemo(() => createTab(world, transport, person), [world, transport, person]);
-  const { me, failed, refresh } = useMe(readMe, person);
+  const [lost, setLost] = useState<string | undefined>(undefined);
+  const tab = useMemo(
+    () => createTab(world, transport, person, (error) => setLost(failure(error))),
+    [world, transport, person],
+  );
+  const { me, failed: unread, refresh } = useMe(readMe, person);
+  const failed = unread ?? lost;
   const shown = picked ?? me?.pages[0];
   const names = useMemo(() => new Map(people.map(({ id, name }) => [id, name])), [people]);
   const nameOf = useCallback((id: PersonId) => names.get(id) ?? id, [names]);

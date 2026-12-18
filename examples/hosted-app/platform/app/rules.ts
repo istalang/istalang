@@ -8,11 +8,10 @@
  * every extern refusing.
  */
 
-import { isoAt } from '../../bridge/json.ts';
-import { refusingExterns, type World } from '../../bridge/program/world.ts';
-import type { Json } from '../../bridge/wire.ts';
+import type { Json, Who } from '../../bridge/contract.ts';
+import { refusingExterns, startLive, type World } from '../../bridge/program/world.ts';
 import type { Installation, Member } from '../installation.ts';
-import { appOf, startLive, type Who } from './slots.ts';
+import { isoAt } from '../iso.ts';
 
 export interface Rules {
   readonly admits: (who: Who, member: Member) => Promise<boolean>;
@@ -41,7 +40,7 @@ const timeOf = (value: unknown): bigint | undefined =>
 /** The rules of `world`'s app over `installation`: its members, whose order turns follow, its zone. */
 export function rulesOf(world: World, { people, zone }: Installation): Rules {
   const { members } = people;
-  const { rules } = appOf(world.build);
+  const { rules } = world.build.app;
   const externs = refusingExterns(world.build, 'A rule');
   const run = (key: string, args: readonly unknown[]) => startLive(world, key, args, externs);
   return {

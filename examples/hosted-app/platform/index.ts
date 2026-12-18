@@ -4,16 +4,16 @@
  * app's build. A real platform replaces this folder; the bridge is unchanged.
  *
  * - A page opens for a person its `Who` admits, its props loaded live on each visit, its copy begun
- *   by its `open` (appkit/pages.ista).
+ *   by its `open`, once (contract/app.ista `Page`).
  * - The externs it binds are the installation's data and the table store's, each by the part of its
  *   key that names it.
  */
 
-import { externKey, refusingExterns, type World } from '../bridge/program/world.ts';
+import type { Json, PersonId } from '../bridge/contract.ts';
+import { externKey, refusingExterns, startLive, type World } from '../bridge/program/world.ts';
 import { type Platform, refused } from '../bridge/seam.ts';
-import type { Json, PersonId } from '../bridge/wire.ts';
 import { rulesOf } from './app/rules.ts';
-import { appOf, pageOf, startLive } from './app/slots.ts';
+import { pageOf } from './app/slots.ts';
 import { dutiesOf } from './duties.ts';
 import { inboxOf } from './inbox.ts';
 import { type Installation, viewerOf } from './installation.ts';
@@ -23,7 +23,7 @@ import { tableStore } from './store.ts';
 export function createPlatform(world: World, installation: Installation) {
   const { build } = world;
   const { people } = installation;
-  const app = appOf(build);
+  const { app } = build;
   const rules = rulesOf(world, installation);
   const inbox = inboxOf(rules);
   const duties = dutiesOf(world, rules, inbox);
@@ -50,6 +50,7 @@ export function createPlatform(world: World, installation: Installation) {
       return { start: slot.open, props };
     },
     reaches: (view, person) => inbox.reachesAt(view, people.memberOf(person)),
+    admits: (who, person) => rules.admits(who, people.memberOf(person)),
     viewChanged: async (view, placed) => {
       await inbox.viewChanged(view, placed);
       duties.changed();

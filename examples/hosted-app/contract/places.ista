@@ -1,10 +1,15 @@
-# Where an app's code shows a view, and the host externs that show one. The host keeps each placed
-# view's title and latest props and lists it for whom it reaches; it never reads the props.
+# Where an app's code shows a view, and the host externs that show one, called by a context the host
+# runs. The host keeps each placed view's title and latest props and lists it for whom it reaches;
+# it never reads the props.
 #
-# - `place` puts the view `key` (unique, the app's) where `at` says; a view is placed once. Called by
-#   a context the host runs, whose door then takes the view's responses.
-# - `update` gives it a new title and props, which reach every copy of it.
-# - Disposing the `Placed` holder releases it: the host closes its copies.
+# - `place` puts the view `key` (unique, the app's) where `at` says, with its first props; a view is
+#   placed once. The placing context is the one a person's instance of it begins in
+#   (views.ista `Views.open`) and the one its `Call.Deliver` reaches.
+# - `update` gives it a new title and props, which the host feeds every person's instance of it
+#   (views.ista `Input.Props`): those open in a browser now, and the others when next opened. A key
+#   the host never placed is ignored.
+# - Disposing the `Placed` holder releases it: the host takes it off every listing and no longer
+#   delivers to it. Whether an instance then draws itself closed is the props' business.
 
 import * as json from '/std/json'
 import Duration, Time from '/std/time'
@@ -32,5 +37,5 @@ struct Remind { after: Duration, every: Duration }
 # A placed view, held by the code that placed it; disposing it releases the view.
 extern shared struct Placed
 extern fn dispose(self: Placed)
-extern fn place(key: String, at: Place, once: Bool, title: String) -> Placed
+extern fn place(key: String, at: Place, title: String, props: json.Json) -> Placed
 extern fn update(key: String, title: String, props: json.Json)

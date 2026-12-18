@@ -16,12 +16,11 @@
  *   to whatever it is waited until, so its owner sets it and asks for `runDue` instead.
  */
 
-import { isoAt } from '../bridge/json.ts';
 import type { World } from '../bridge/program/world.ts';
 import type { Server } from '../bridge/server/index.ts';
 import type { Rules } from './app/rules.ts';
-import { appOf } from './app/slots.ts';
 import type { Inbox } from './inbox.ts';
+import { isoAt } from './iso.ts';
 
 interface Duty {
   readonly at: bigint;
@@ -60,7 +59,7 @@ const reminders = ({ rules, inbox }: Duties): Promise<Duty | undefined>[] =>
 
 /** Each schedule's run at its next occurrence, if it has one. */
 const scheduleRuns = (duties: Duties, server: Server): Promise<Duty | undefined>[] =>
-  Object.entries(appOf(duties.world.build).schedules).map(async ([name, { when, run }]) => {
+  Object.entries(duties.world.build.app.schedules).map(async ([name, { when, run }]) => {
     const at = await duties.rules.occursAfter(when, duties.ranAt.get(name) ?? duties.since);
     if (at === undefined) {
       return;

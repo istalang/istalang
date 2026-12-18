@@ -4,9 +4,9 @@
  * enough.
  */
 
-import { isoAt } from '../bridge/json.ts';
+import type { Json } from '../bridge/contract.ts';
 import type { HostExterns, World } from '../bridge/program/world.ts';
-import type { Json } from '../bridge/wire.ts';
+import { isoAt } from './iso.ts';
 
 /** A row of the store. */
 interface Row {

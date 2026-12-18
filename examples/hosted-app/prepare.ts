@@ -4,9 +4,9 @@
  * a test builds its own. Runs the `ista` the package installs, in the app's package.
  *
  * Two builds of `leave/app.ista` (bridge/program/world.ts `buildOf` reads them): the whole
- * program, every function a host may start kept, and its wiring, whose interface exports the constants a host reads
- * with their start keys: views.ista's `doors`, the bridge's, and the app's `app`, the platform's. A
- * build naming constants keeps only their functions as starts, so one build can't be both.
+ * program, every function a host may start kept, and its wiring, whose interface exports the app's
+ * `app` constant (contract/app.ista) with its start keys. A build naming constants keeps only their
+ * functions as starts, so one build can't be both.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -25,7 +25,7 @@ const built = (name: string) => [
 mkdirSync(out, { recursive: true });
 for (const args of [
   ['build', 'app.ista', ...built('whole')],
-  ['build', 'app.ista', ...built('wiring'), '--const', 'app', '--const', 'doors'],
+  ['build', 'app.ista', ...built('wiring'), '--const', 'app'],
 ]) {
   const run = spawnSync('ista', args, {
     cwd: join(import.meta.dirname, 'leave'),

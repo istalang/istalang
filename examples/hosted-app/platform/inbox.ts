@@ -10,9 +10,9 @@
  *   schedule's run has no starter, so what it places `Here` reaches nobody.
  */
 
-import { jsonText } from '../bridge/json.ts';
+import { encodeJson } from 'istalang/json';
+import type { Json, ViewKey } from '../bridge/contract.ts';
 import type { PlacedView } from '../bridge/seam.ts';
-import type { Json, ViewKey } from '../bridge/wire.ts';
 import type { Rules } from './app/rules.ts';
 import type { Member } from './installation.ts';
 
@@ -67,7 +67,7 @@ export function inboxOf(rules: Rules) {
         shown.set(view, { view, placed, place, reminders: [] });
         return;
       }
-      const audience = jsonText(place.to);
+      const audience = encodeJson(place.to);
       const turn = turns.get(audience) ?? 0;
       turns.set(audience, turn + 1);
       const settled = await rules.settle(place.to, turn);

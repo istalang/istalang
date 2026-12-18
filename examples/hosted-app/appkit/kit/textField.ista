@@ -1,6 +1,7 @@
 import Bind, Reactive, State, valueOf from '../hooks'
-import Drawing, Node, Pressable from './component'
-import drawInput from './input'
+import * as drawing from '/lib/contract/components'
+import Canvas, Node, Pressable from './component'
+import input from './input'
 
 struct TextField:
   label: Reactive<String>
@@ -24,16 +25,14 @@ fn textField(
 ) -> Node<Never>:
   TextField{label, value: value.bind(), lines, required}
 
-fn draw<E>(self: TextField, at: Drawing, path: String) -> Array<Pressable<E>>:
+fn draw<E>(self: TextField, at: Canvas, path: String) -> Array<Pressable<E>>:
   const missing = valueOf(self.required) and self.value.value().trim() == ""
   const errors = if missing: ["Required"] else: []
-  drawInput(
-    at
-    path
-    "TextField"
-    self.value
-    self.label
-    errors
-    struct{lines: valueOf(self.lines)}
+  const node = drawing.Node.TextField(
+    label: valueOf(self.label)
+    value: self.value.value()
+    errors: errors
+    lines: valueOf(self.lines)
   )
+  at.input(path, self.value, node, errors)
   []

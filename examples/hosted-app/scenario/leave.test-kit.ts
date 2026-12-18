@@ -18,7 +18,7 @@ export async function requestLeave({ world, platform, server }: Setting): Promis
   const [form] = (await platform.me(sara)).chat;
   const visit = await tab.open(form?.view ?? '');
   await tab.edit(visit, 'From', '2027-01-05');
-  await tab.edit(visit, 'Days', 2n);
+  await tab.edit(visit, 'Days', 2);
   await tab.press(visit, 'Send');
   tab.close();
 }

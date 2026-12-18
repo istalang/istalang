@@ -26,13 +26,10 @@ const sara = people.memberOf('person-sara-7f3');
 const ali = people.memberOf('a1');
 const hana = people.memberOf('h1');
 
-/** The request's debounce (leave/live/views/requestForm.ista), and a little more. */
-const PAST_THE_DEBOUNCE_MS = 2500;
 /** The page's refresh of `me` (app.tsx), and a little more. */
 const PAST_THE_POLL_MS = 7000;
-const SHORT_LEAVE = 3n;
+const SHORT_LEAVE = 3;
 const HR_RULE = /Requests over 5 days go to HR/u;
-const APPROVAL_BUTTONS = /Approve|Reject/u;
 
 let build: Build;
 beforeAll(async () => {
@@ -81,7 +78,7 @@ async function sendRequest() {
   typeInto('Days', '3');
   typeInto('Reason', 'rest');
   fireEvent.click(screen.getByRole('button', { name: 'Send' }));
-  await screen.findByText('Started.');
+  await waitFor(() => expect(listed('Following')).toEqual(['Leave from 2026-12-20, 3 days']));
 }
 
 /** The key of the view placed with a title starting `title`. */
@@ -97,7 +94,7 @@ function placed(server: Server, title: string) {
 async function aliApproves({ world, server }: Stage) {
   const tab = visitorOf(world, server, ali);
   const pressed = await tab.press(await tab.open(placed(server, 'Leave for')), 'Approve');
-  if (!pressed?.includes('taken')) {
+  if (pressed !== 'ok') {
     throw new Error(`Ali's approval was answered ${pressed}.`);
   }
 }
@@ -109,7 +106,7 @@ async function leaveRequested({ world, server }: Stage) {
   await tab.edit(home, 'From', '2026-12-20');
   await tab.edit(home, 'Days', SHORT_LEAVE);
   const sent = await tab.press(home, 'Send');
-  if (!sent?.includes('called')) {
+  if (sent !== 'ok') {
     throw new Error(`Sara's request was answered ${sent}.`);
   }
 }
@@ -126,7 +123,6 @@ describe("the hosted app page's nav", { timeout: longTestTimeout }, () => {
     show(stage, sara);
     await waitFor(() => expect(listed('Pages')).toEqual(['Leave']));
     await sendRequest();
-    await waitFor(() => expect(listed('Following')).toEqual(['Leave from 2026-12-20, 3 days']));
     show(stage, ali);
     await waitFor(() => expect(listed('To do')).toEqual(['Leave for Sara, 3 days']));
     show(stage, hana);
@@ -135,25 +131,14 @@ describe("the hosted app page's nav", { timeout: longTestTimeout }, () => {
 });
 
 describe("edits in the hosted app page's views", { timeout: longTestTimeout }, () => {
-  it('draws a local edit with no post', async () => {
+  it('draws an edit run in the tab, and posts it once', async () => {
     const stage = staged();
     show(stage, sara);
     const rules = await screen.findByLabelText('Show the leave rules');
     const before = stage.traffic.posts;
     fireEvent.click(rules);
     expect(await screen.findByText(HR_RULE)).toBeTruthy();
-    expect(stage.traffic.posts).toBe(before);
-  });
-
-  it('posts a synced edit once, after its debounce', async () => {
-    const stage = staged();
-    show(stage, sara);
-    await screen.findByLabelText('Reason');
-    const before = stage.traffic.posts;
-    typeInto('Reason', 're');
-    typeInto('Reason', 'rest');
-    await new Promise((resolve) => setTimeout(resolve, PAST_THE_DEBOUNCE_MS));
-    expect(stage.traffic.posts).toBe(before + 1);
+    await waitFor(() => expect(stage.traffic.posts).toBe(before + 1));
   });
 
   it("draws a person the app names by id by their profile's name", async () => {
@@ -165,7 +150,7 @@ describe("edits in the hosted app page's views", { timeout: longTestTimeout }, (
     expect(screen.queryByRole('cell', { name: sara.person.id })).toBeNull();
   });
 
-  it('posts for a query the copy lacks, and redraws with its answer', async () => {
+  it('calls a query the view lacks with its post, and redraws with its answer', async () => {
     const stage = staged();
     await leaveTaken(stage);
     show(stage, hana);
@@ -175,24 +160,14 @@ describe("edits in the hosted app page's views", { timeout: longTestTimeout }, (
     const before = stage.traffic.posts;
     typeInto('Search', 'x');
     await waitFor(() => expect(screen.queryByRole('cell', saraCell)).toBeNull());
-    expect(stage.traffic.posts).toBe(before + 1);
+    // The edit's post carries the query's call; its answer is an input, posted in turn.
+    expect(stage.traffic.posts).toBe(before + 2);
   });
 });
 
 describe('leaving and what happens elsewhere in the hosted app page', {
   timeout: longTestTimeout,
 }, () => {
-  it('posts a synced edit at once when its view is left, before its debounce', async () => {
-    const stage = staged();
-    show(stage, sara);
-    await screen.findByLabelText('Reason');
-    const before = stage.traffic.posts;
-    typeInto('Reason', 'rest');
-    expect(stage.traffic.posts).toBe(before);
-    show(stage, ali);
-    await waitFor(() => expect(stage.traffic.posts).toBe(before + 1), { timeout: 1000 });
-  });
-
   it("lists an Inbox entry someone else's action brought, with no view of the person's open", async () => {
     const stage = staged();
     show(stage, ali);
@@ -205,7 +180,7 @@ describe('leaving and what happens elsewhere in the hosted app page', {
 });
 
 describe("presses and pushes in the hosted app page's views", { timeout: longTestTimeout }, () => {
-  it("shows a press's outcome: refused while an input is in error, else what it started", async () => {
+  it('says why a press was refused while an input is in error, and sends once fixed', async () => {
     show(staged(), sara);
     await screen.findByLabelText('Days');
     typeInto('Days', '30');
@@ -215,17 +190,17 @@ describe("presses and pushes in the hosted app page's views", { timeout: longTes
     await sendRequest();
   });
 
-  it('redraws a followed view when a push gives it new props', async () => {
+  it('redraws a followed view when a push gives it new props: closed, once its case ends', async () => {
     const stage = staged();
     show(stage, sara);
     await sendRequest();
     fireEvent.click(await screen.findByRole('button', { name: 'Leave from 2026-12-20, 3 days' }));
     expect(await screen.findByText('Waiting for the approver')).toBeTruthy();
     await aliApproves(stage);
-    expect(await screen.findByText('Approved')).toBeTruthy();
+    expect((await screen.findByRole('status')).textContent).toBe('This view is closed.');
   });
 
-  it('says a view is closed once it closes, and draws it inert', async () => {
+  it('draws a view closed once its code releases it, with none of its controls', async () => {
     const stage = staged();
     await leaveRequested(stage);
     show(stage, ali);
@@ -235,10 +210,7 @@ describe("presses and pushes in the hosted app page's views", { timeout: longTes
     expect(screen.queryByRole('status')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Approve' }));
     expect((await screen.findByRole('status')).textContent).toBe('This view is closed.');
-    const drawn = [
-      ...screen.getAllByRole('button', { name: APPROVAL_BUTTONS }),
-      screen.getByLabelText('Comment'),
-    ];
-    expect(drawn.map((control) => control.matches(':disabled'))).toEqual([true, true, true]);
+    expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull();
+    expect(screen.queryByLabelText('Comment')).toBeNull();
   });
 });

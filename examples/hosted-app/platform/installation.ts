@@ -8,7 +8,7 @@
  */
 
 import { UnknownPerson } from '../bridge/seam.ts';
-import type { Json, Person, PersonId, Viewer } from '../bridge/wire.ts';
+import type { Json, Person, PersonId, Viewer } from '../bridge/contract.ts';
 
 export interface Member {
   readonly person: Person;

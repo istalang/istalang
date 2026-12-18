@@ -40,6 +40,10 @@
     "./clock": {
       "types": "./dist/runtime/clock.d.ts",
       "default": "./dist/runtime/clock.js"
+    },
+    "./json": {
+      "types": "./dist/definition/formats/codec.d.ts",
+      "default": "./dist/definition/formats/codec.js"
     }
   },
   "scripts": {

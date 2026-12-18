@@ -4,7 +4,7 @@
  */
 
 import { fetched } from '../../bridge/http/client.ts';
-import type { PersonId } from '../../bridge/wire.ts';
+import type { PersonId } from '../../bridge/contract.ts';
 import type { Me } from '../me.ts';
 
 /** `me` read from the API at `base`. */

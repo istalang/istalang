@@ -49,10 +49,7 @@ describe('the hosted app backend', () => {
   });
 
   it("answers a page not the person's with a 200 Refused", async () => {
-    const response = await fetch(`${base}/people/${sara}/views/${pageView('team', sara)}`, {
-      method: 'POST',
-      body: JSON.stringify({ open: true }),
-    });
+    const response = await fetch(`${base}/people/${sara}/views/${pageView('team', sara)}`);
     expect([response.status, await response.json()]).toEqual([
       OK,
       { _type: 'Refused', why: 'not yours to open' },

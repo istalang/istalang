@@ -6,8 +6,11 @@
 import admits, occursAfter from '/lib/appkit/app'
 import reaches, remindAt, settle from '/lib/appkit/inbox'
 import openPage from '/lib/appkit/pages'
-import Action, App, Page, Rules, Schedule from '/lib/contract/app'
+import views from '/lib/appkit/views'
+import Action, App, Page, Query, Rules, Schedule from '/lib/contract/app'
+import findBalances from './data/balances'
 import * as actions from './ista/actions'
+import * as process from './ista/process'
 import * as yearlyReset from './ista/schedules/yearlyReset'
 import PageHomeProps from './live/pages/pageHome'
 import PageTeamProps from './live/pages/pageTeam'
@@ -46,6 +49,21 @@ const app = App:
       description: "Sets how many days of leave a person has left, once confirmed"
       who: Roles([Role.Hr])
       run: actions.setLeft
+    sendRequest: Action:
+      title: "Send a leave request"
+      description: "Sends a filled leave request to the approvers"
+      who: Roles([Role.Employees])
+      run: process.run
+    resetDaysLeft: Action:
+      title: "Reset days left"
+      description: "Resets a person's days of leave left to the yearly days"
+      who: Roles([Role.Hr])
+      run: actions.reset
+
+  queries:
+    findBalances: Query:
+      who: Roles([Role.Hr])
+      run: findBalances
 
   schedules:
     yearlyReset: Schedule:
@@ -59,6 +77,8 @@ const app = App:
     reaches: reaches<Role>
     occursAfter
     remindAt
+
+  views: views
 
 # A program built whole keeps every top-level function a host may start, so `runtime.keyOf` gives a
 # key for every form and call the app's trees name, with no list (§17.3); building whole needs a

@@ -34,15 +34,12 @@ async function serving(holdPushes?: number): Promise<Served> {
 const leavePage = pageView('leave', sara);
 const viewPath = (person: string, view: string) =>
   `/people/${encodeURIComponent(person)}/views/${encodeURIComponent(view)}`;
-const openBody = { method: 'POST', body: JSON.stringify({ open: true }) };
-/** A press's line for a response its showing code took. */
-const taken = /^responded .* → taken$/u;
 
 describe('the HTTP API', () => {
   it('answers 404 for a person the directory lacks', async () => {
     const { base } = await serving();
     const statuses = await Promise.all([
-      fetch(`${base}${viewPath('nobody', leavePage)}`, openBody),
+      fetch(`${base}${viewPath('nobody', leavePage)}`),
       fetch(`${base}${viewPath('nobody', leavePage)}/pushes`),
     ]);
     expect(statuses.map(({ status }) => status)).toEqual([404, 404]);
@@ -50,7 +47,7 @@ describe('the HTTP API', () => {
 
   it("answers a view not the person's to open with a 200 Refused", async () => {
     const { base } = await serving();
-    const response = await fetch(`${base}${viewPath(sara, pageView('team', sara))}`, openBody);
+    const response = await fetch(`${base}${viewPath(sara, pageView('team', sara))}`);
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ _type: 'Refused', why: 'not yours to open' });
   });
@@ -70,18 +67,17 @@ describe('the HTTP API', () => {
     http = await served(server, 200);
     const tab = visitorOf(world, http.transport, platform.people.memberOf(sara));
     const visit = await tab.open(followed?.view ?? '');
-    expect(await tab.press(visit, 'Cancel the request')).toMatch(taken);
-    expect(tab.text(visit)).toContain('[Cancelled]');
-    expect(visit.pushed()).toBeGreaterThan(0);
+    expect(await tab.press(visit, 'Cancel the request')).toBe('ok');
+    expect(tab.text(visit)).toBe('(closed)');
     tab.close();
   });
 
-  it('sends an opened copy, then lets its person listen', {
+  it("sends an opened view's document, then lets its person listen", {
     timeout: longTestTimeout,
   }, async () => {
     const { base } = await serving();
-    const opened = await fetch(`${base}${viewPath(sara, leavePage)}`, openBody);
-    expect(await opened.json()).toMatchObject({ _type: 'Opened' });
+    const opened = await fetch(`${base}${viewPath(sara, leavePage)}`);
+    expect(await opened.json()).toMatchObject({ _type: 'Opened', version: 1 });
     const stop = new AbortController();
     const pushes = await fetch(`${base}${viewPath(sara, leavePage)}/pushes`, {
       signal: stop.signal,

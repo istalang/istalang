@@ -28,6 +28,7 @@ export default defineConfig([
       'src/live/program.ts',
       'src/runtime/store.ts',
       'src/runtime/clock.ts',
+      'src/definition/formats/codec.ts',
     ],
     root: 'src',
     outDir: 'dist',
