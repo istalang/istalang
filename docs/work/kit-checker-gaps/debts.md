@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-17
-last_updated: 2026-12-18
+last_updated: 2026-12-19
 tags: [debts, kit-checker-gaps]
 ---
 # Debts
@@ -81,3 +81,4 @@ tags: [debts, kit-checker-gaps]
 - [ ] (p2d review, pre-existing pattern) Checker answers steered by ambient evaluation state (`entries` `running`/`anyRunning`: `typingDefaults()` in expansion/types.ts, p2d's `typingDefaultOf`, `TypeMatchQueries.resolving()`): decide whether the pattern stays, and where it does, keep its answers out of memoized consumers. p2d's share not paid: keeping an answer told something runs out of the cache (volatile entries) made a later, outside recompute of it read the very entries that answer fed, a cycle the next revision replayed (editor-corpus rename sweep, false 5112 on `field-defaults-typed-alone`); reverted. What stays is the probe at each site (`resolving()`, `typingDefaultOf`, `typingDefaults()`) answering as it did.
 - [x] → lead (p2c review, pre-existing root; paid in p2c: a receiver carries its scope, `writtenTuple` gone) A method call's receiver written of literals is matched through its own representation (`LookedUpReceiver.writtenTuple`, `resolution/choosing/members/receivers.ts`), never the per-element placeholders a plain call's argument settles through (`agreement/placeholders.ts`, `settling/settle.ts`), so every §4.3/§4.5 rule on literals in arguments is built twice (p2c: `builtThrough` beside `tupledInto`). `1.m()` and `m(1)` should be one argument path (§6.2: a method call is its plain call).
 - [x] → p2c fix (p2c QA; paid: the part-by-part join stops at the argument's bound) B243b: values of `Box<"draft">` and `Box<"done">` (`struct Box<T: Status>`) join to `Box<String>`, outside the parameter's bound, in an `if` and in `[bD(), bN()]`; §4.3 says an argument widens no further than its bound. Case: `test/conformance/04-types/03-literal-types/invalid-bounded-argument-join.ista` (`known-bug: B243b`).
+- [ ] → p2j U3 (p2h review) A dropped resolver's trace (§16, H4) opens with `at /std/prelude.dispose<_, _> (/std/prelude:381:3)`: `_Resolution`'s `dispose`, the language's own machinery, shows because `untraced` keys on a private *name* (§12 "a function private to the prelude"), and this method is public-named over a private type. The user frame naming the dropping case (`/pkg/main:8:5` in a `select`) comes second. Hide it through U3's hidden-frame reason (machinery = private name *or* receiver of a prelude-private type), then drop `traces.test.ts`'s `preludeDispose` pin; design/p2h-async-traces.md H4 calls it "the awaitable's `dispose`", which it is not.
