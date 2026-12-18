@@ -51,3 +51,16 @@ contract.ts's trims (plan.md § P5). Each decision below was the human's to make
 - **Decided:** told its lead (zona) and killed only the looping vitest worker, not its run or agents.
 - **Why:** a worker at full CPU for 3h on one file is a loop; every task on the machine was blocked.
 - **Alternatives:** wait for zona (unknown delay); build outside the queue (breaks the queue's rule).
+
+## Browser e2e: stale query results and open pages
+
+- **Question:** the browser rerun found (a) a reopened page showing query results cached in the
+  view's state (Sara 23 while her balance was 21), and (b) a page left open keeping its props until
+  reopened. The design said neither.
+- **Decided:** (a) appkit asks a view's queries again on every open; (b) kept: a page's props load
+  on open, as sync-design says ("fed when a tab opens it").
+- **Why:** (a) shows wrong data after a reload, which no one would choose; it's appkit's, not the
+  host's. (b) live refresh of a page would need the host to know when a page's data changed: a new
+  mechanism, outside this task.
+- **Alternatives:** (b) push a page's fresh `load` on every store write (couples the host to data).
+- **Shows in:** appkit's `query`, P5 reopen (r19).
