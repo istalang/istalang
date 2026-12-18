@@ -95,9 +95,6 @@ async function endOf(
 /** The recursion panic (§14). */
 const recursionPanic = 'A call nests deeper than the runtime allows.';
 
-/** The line of a trace standing in the prelude's `dispose`. */
-const preludeDispose = /^at \/std\/prelude\.dispose\b/u;
-
 /** A trace's line: the function it names in `/pkg/main`, and its line there. */
 const frameLine = /^at \/pkg\/main\.(?<name>\S+) \(\/pkg\/main:(?<line>\d+):/u;
 
@@ -115,11 +112,9 @@ function framesOf(trace: string): readonly string[] {
 }
 
 describe('a dropped resolver', () => {
-  it('panics with a trace standing where it was let go: its `dispose`, at the await', async () => {
+  it('panics with a trace standing where it was let go, at the await', async () => {
     const state = await endOf(droppingResolver);
-    const [disposing, ...rest] = state.kind === 'panicked' ? state.trace.split('\n') : [];
-    expect(disposing).toMatch(preludeDispose);
-    expect(framesOf(rest.join('\n'))[0]).toBe('root:5');
+    expect(state.kind === 'panicked' && framesOf(state.trace)[0]).toBe('root:5');
   });
 });
 

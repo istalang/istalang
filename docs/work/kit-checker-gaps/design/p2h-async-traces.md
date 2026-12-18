@@ -27,7 +27,8 @@ last_updated: 2026-12-18
 - **H3.** A release build has no debug information, so its traces stay empty (§12); the chain is
   never walked there.
 - **H4 · p1e debt (`handedTo`).** The dropped-resolver panic names no `onAwait`: its trace stands
-  where the resolver was let go (the prelude's `_Resolution` `dispose`, a leak p2j U3 hides, then the drop site), which names who dropped
+  where the resolver was let go (the drop site; a prelude `dispose`, only the runtime's to call, is
+  machinery as a private function is, so no trace shows it), which names who dropped
   it (§16), so no string sits in runtime state, snapshots or emitted code (lead, 2026-12-18). A
   per-wait-site table was rejected: a program-wide one needs its own renumbering when std entries
   are reused (std-reuse.ts), and a per-function one a merge rule when instances fold.
