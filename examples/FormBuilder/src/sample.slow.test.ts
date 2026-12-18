@@ -1,6 +1,6 @@
 /**
- * FormBuilder's React renderer, end to end without a browser: each sample form is built as the app
- * builds it (`npm run build:forms`), served as the app serves it (its `*.app.ts` sample, the
+ * FormBuilder's React renderer, end to end without a browser: each sample form is built as the
+ * app is (`npm run FormBuilder:prepare`), served as the app serves it (its `*.app.ts` sample, the
  * renderer's `serveForm`), and driven by the events a user's edits send, found in the tree by label.
  * The trees it shows are drawn by the renderer's node component, to markup.
  *
@@ -39,12 +39,16 @@ type Field = Extract<FormNode, { _type: 'Field' }>;
 type Repeat = Extract<FormNode, { _type: 'Repeat' }>;
 type Variant = Extract<FormNode, { _type: 'Variant' }>;
 
-/** The sample forms built as the app's `npm run build:forms` builds them, once for the file. */
+/** The sample forms built as `npm run FormBuilder:prepare` builds them, once for the file. */
 beforeAll(() => {
-  // npm puts the workspace's dependencies' executables, `ista` among them, on the script's PATH.
-  const run = spawnSync('npm', ['run', 'build:forms'], { cwd: formBuilder, encoding: 'utf8' });
+  // npm finds the examples package above FormBuilder's folder, and puts its dependencies'
+  // executables, `ista` among them, on the script's PATH.
+  const run = spawnSync('npm', ['run', 'FormBuilder:prepare'], {
+    cwd: formBuilder,
+    encoding: 'utf8',
+  });
   if (run.status !== 0) {
-    throw new Error(`npm run build:forms ended ${run.status}: ${run.stderr}`);
+    throw new Error(`npm run FormBuilder:prepare ended ${run.status}: ${run.stderr}`);
   }
 }, longTestTimeout);
 

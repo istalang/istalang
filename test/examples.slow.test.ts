@@ -8,7 +8,9 @@
  * through their live functions as their hosts start them (`ista run --host`): a suite's tests are
  * ista code, which calls nothing live. Its generator, run as its users run it (Node's type
  * stripping, the built formatter), gives the generated modules checked in, so they never drift
- * from it, its schema's types pass the type tests beside them, and its renderer and app typecheck.
+ * from it, and its schema's types pass the type tests beside them; the rest of the examples'
+ * TypeScript is the root `typecheck`'s (examples/tsconfig.json). The examples are those
+ * examples/examples.ts finds, as their hosting serves them.
  *
  * Each project is loaded once for the file.
  */
@@ -19,6 +21,7 @@ import { join, relative } from 'node:path';
 import { execPath } from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { exampleFolders } from '../examples/examples.ts';
 import { ista } from '../src/cli/cli.test-kit.ts';
 import { diagnose } from '../src/compiler/compile.ts';
 import { isError } from '../src/foundation/diagnostics/diagnostic.ts';
@@ -35,9 +38,7 @@ import { longTestTimeout } from './timeouts.ts';
 const examples = fileURLToPath(new URL('../examples/', import.meta.url));
 const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.meta.url));
 
-const projects = readdirSync(examples, { withFileTypes: true })
-  .filter((entry) => entry.isDirectory())
-  .map((entry) => entry.name);
+const projects = exampleFolders(examples);
 
 /** A test module of an example, and the package folder `ista test` runs it in. */
 interface ExampleSuite {
@@ -127,10 +128,6 @@ describe('the examples', () => {
         'form-builder/schema/form-spec.test.ts',
       ),
     ).toEqual(cleanRun);
-  });
-
-  it('FormBuilder renderer and app (its tsconfig.json) pass tsc', () => {
-    expect(tscInFormBuilder('-p', '.')).toEqual(cleanRun);
   });
 
   it.each(sampleForms())('FormBuilder generates $generated from its JSON', (form) => {

@@ -1,5 +1,5 @@
 /**
- * Unit tests live beside their code, the scripts' and the FormBuilder example's too; cross-phase
+ * Unit tests live beside their code, the scripts' and the examples' too; cross-phase
  * tests and inputs live under test/. The include globs encode that layout; a test file outside
  * them never runs.
  *
@@ -45,7 +45,7 @@ const tests = [
   'src/**/*.test.ts',
   'test/**/*.test.ts',
   'scripts/**/*.test.ts',
-  'examples/FormBuilder/**/*.test.ts',
+  'examples/**/*.test.ts',
 ];
 
 /**

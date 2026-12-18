@@ -1,0 +1,35 @@
+{
+  // Every example's TypeScript and the hosting files, checked by `npm run typecheck` (the root's
+  // runs it too): Vite bundles the pages, and Node runs the rest by stripping types, so nothing is
+  // emitted and only erasable syntax is allowed.
+  "compilerOptions": {
+    "target": "es2024",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node", "vite/client"]
+  },
+  // The toolchain's ambient declarations: tests of the examples import its test kits, whose modules
+  // embed `.ista` text and read avsc's browser build.
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "../src/stdlib/ista-source.d.ts",
+    "../src/definition/formats/avro/avsc-entry.d.ts"
+  ],
+  // FormBuilder's schema declares its types globally, without the DOM's (`Node`, `Range`), and is
+  // checked on its own (test/examples.slow.test.ts).
+  "exclude": ["**/node_modules", "dist", "*/build", "FormBuilder/form-builder/schema"]
+}

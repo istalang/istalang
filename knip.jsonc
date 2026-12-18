@@ -14,18 +14,21 @@
       // (test/conformance/combinations/generators.ts `modulesIn`), so no module imports them.
       "entry": ["test/conformance/combinations/{equivalences,grids}/*.ts"]
     },
-    "examples/FormBuilder": {
-      // The renderer's API to other packages is a served form's session, its view and the tree it
-      // shows, so their modules are entries; a demo's host module is loaded by its path, as
+    "examples": {
+      // FormBuilder's renderer API to other packages is a served form's session, its view and the
+      // tree it shows, so their modules are entries; a demo's host module is loaded by its path, as
       // `ista run --host` loads one.
       "entry": [
-        "form-builder/renderer/form-session.ts",
-        "form-builder/renderer/form-view.tsx",
-        "form-builder/renderer/tree.ts",
-        "form-builder/schema/*.ts",
-        "src/forms/*/*.app.ts",
-        "src/forms/*/*-demo.host.mjs"
+        "FormBuilder/form-builder/renderer/form-session.ts",
+        "FormBuilder/form-builder/renderer/form-view.tsx",
+        "FormBuilder/form-builder/renderer/tree.ts",
+        "FormBuilder/form-builder/schema/*.ts",
+        "FormBuilder/src/forms/*/*.app.ts",
+        "FormBuilder/src/forms/*/*-demo.host.mjs"
       ],
+      // hosted-app's host is still the JavaScript it came in, loaded by its path (run.mjs, the
+      // scenario test); its TypeScript port (docs/work/hosted-app/plan.md, P2) drops this.
+      "ignore": ["hosted-app/**/*.mjs"],
       // `buffer` and `util` are the browser ports `istalang/live` needs, which vite.config.ts
       // aliases by name: no module imports them.
       "ignoreDependencies": ["buffer", "util"]

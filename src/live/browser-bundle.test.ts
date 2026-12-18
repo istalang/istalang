@@ -4,7 +4,7 @@
  *
  * - Of Node, every import of a built-in it can't resolve to a browser file is one a host must
  *   shim. One resolving to an npm package of the built-in's own name is such a shim, installed
- *   (FormBuilder's app installs `buffer` and `util`, which its workspace hoists), so it counts
+ *   (the examples package installs `buffer` and `util`, which its workspace hoists), so it counts
  *   too. The list is exactly what avsc, the Definition's encoding (definition/formats/avro/),
  *   requires and its own package doesn't map for a browser: `buffer`, whose Buffers it reads and
  *   writes, and `util`, whose `inherits` builds its types. Anything more is a new cost of shipping

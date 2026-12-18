@@ -1,7 +1,7 @@
 /**
  * What the app serves a sample form with. A sample's program is built from its demo with the demo's
- * `served` as its one start (`npm run build:forms`): the form's browser function with the demo's
- * params and user, giving the submitted value as JSON. So a sample states neither, and its start is
+ * `served` as its one start (`npm run FormBuilder:prepare`): the form's browser function with the
+ * demo's params and user, giving the submitted value as JSON. So a sample states neither, and its start is
  * derived from the program, never spelled.
  */
 

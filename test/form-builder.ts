@@ -8,7 +8,7 @@
 import { readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-/** FormBuilder's root, its Node and Istalang package's folder, with a trailing `/`. */
+/** FormBuilder's root, its Istalang package's folder, with a trailing `/`. */
 export const formBuilder = fileURLToPath(new URL('../examples/FormBuilder/', import.meta.url));
 
 /** A sample form, its paths relative to `formBuilder`. */

@@ -1,5 +1,6 @@
 /**
- * Layer rules for src/, as an allow-list over resolved paths: a module may import only its own
+ * Layer rules for src/, and the examples' isolation (examples/), as an allow-list over resolved
+ * paths: a module may import only its own
  * layer and the layers listed beneath it. A new layer is therefore rejected until it is listed
  * here (docs/arch/architecture.md, Layers).
  *
@@ -224,6 +225,15 @@ export default {
       from: { path: layerPath(['editor/vscode-client']) },
       to: { dependencyTypes: ['npm-dev'] },
     },
+    // An example imports only itself, packages and Node: never another example, so each stays
+    // whole on its own (examples/examples.ts). The hosting files at examples/'s top import each
+    // other, packages and Node, and reach an example only through its conventions, never an import.
+    { from: { path: '^examples/([^/]+)/' }, to: { path: '^examples/$1/' } },
+    { from: { path: '^examples/[^/]+\\.ts$' }, to: { path: '^examples/[^/]+\\.ts$' } },
+    { from: { path: '^examples/' }, to: { dependencyTypes: ['npm', 'npm-dev', 'core'] } },
+    // A program an example's preparation builds (`ista build`, into its gitignored build/), which
+    // nothing resolves before it runs.
+    { from: { path: '^examples/' }, to: { couldNotResolve: true, path: '/build/[^/]+\\.js$' } },
   ],
   allowedSeverity: 'error',
   options: {
@@ -231,6 +241,9 @@ export default {
     tsConfig: { fileName: 'tsconfig.json' },
     exclude: { path: `\\.(${testCode.join('|')})\\.ts$` },
     doNotFollow: { path: 'node_modules' },
+    // The examples import `istalang`, a link to the root: kept as the package it is, never followed
+    // into the build it resolves to.
+    preserveSymlinks: true,
     // Subpaths resolve through a package's `exports`, as Node resolves them: some exist nowhere
     // else, and only for Node (`vscode-languageserver/node`).
     enhancedResolveOptions: {

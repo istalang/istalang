@@ -10,6 +10,10 @@
     // `npm run cohesion` (in verify) fails the build on any violation.
     "check": true,
     "exclude": [
+      // FormBuilder's generator and schema types, a prototype written outside the toolchain, held to
+      // none of the lint rules either (biome.jsonc).
+      "examples/FormBuilder/form-builder/generator/**",
+      "examples/FormBuilder/form-builder/schema/**",
       // Tests reach across folders for their inputs; a helper used only by its test is not misplaced.
       "**/*.test.ts",
       "**/*.test-kit.ts",
@@ -44,6 +48,13 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
+      // FormBuilder's renderer is a library another package takes: a served form's session and its
+      // view are its API, used by whichever app serves forms.
+      "examples/FormBuilder/form-builder/renderer/form-session.ts",
+      "examples/FormBuilder/form-builder/renderer/form-view.tsx",
+      // The sources every sample form imports, mocked once for the app and the demos' hosts
+      // (examples/FormBuilder/README.md): shared by the forms, so beside their folders, not in one.
+      "examples/FormBuilder/src/sources/mocks.ts",
       // The host externs a Definition holds: a reading of the Definition, as its validation and
       // analysis are, which the build's interface lists.
       "src/definition/analysis/host-externs.ts",
@@ -515,6 +526,9 @@
       "src/compiler/checker/types/type/functions/words-taken.ts"
     ],
     "max-entries-for": [
+      // FormBuilder's renderer is one feature its consumers take whole: a view per node kind beside
+      // the session and the styles they share.
+      "examples/FormBuilder/form-builder/renderer=18",
       // The Definition's tables: one module per table, and one folder per pass over them (instance
       // keys, key order, the std's reuse, type layouts, folding).
       "src/compiler/lowering/tables=11",
@@ -550,6 +564,10 @@
       "src/compiler/lowering/flow=12"
     ],
     "max-exports-for": [
+      // The tree a served form shows: one type per node kind and event, the renderer's contract.
+      "examples/FormBuilder/form-builder/renderer/tree.ts=18",
+      // The renderer's class recipes, one per kind of surface, so every view draws from one table.
+      "examples/FormBuilder/form-builder/renderer/styles.ts=17",
       // The function table's entry vocabulary: each kind of entry and how the tables tell two
       // apart, with a start's targets among them (a function's instance, a lambda a constant holds
       // and its name), which the start entry kind and the key of what a host starts both read.

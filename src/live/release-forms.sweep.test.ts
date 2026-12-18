@@ -1,10 +1,10 @@
 /**
- * FormBuilder's sample forms built for release (`ista build --release`, as `npm run build:forms`
- * builds them, minified) run as their debug builds do: the same host events and sources give the
- * same outcome. A release build rewrites the module's code (names mangled, dictionaries and
- * constants left out of the run tables' reach), so a form whose closures, generics or traits run
- * through an entry the rewrite broke fails here, in the toolchain's own suite, rather than in the
- * app's.
+ * FormBuilder's sample forms built for release (`ista build --release`, as
+ * `npm run FormBuilder:prepare` builds them, minified) run as their debug builds do: the same host
+ * events and sources give the same outcome. A release build rewrites the module's code (names
+ * mangled, dictionaries and constants left out of the run tables' reach), so a form whose closures,
+ * generics or traits run through an entry the rewrite broke fails here, in the toolchain's own
+ * suite, rather than in the app's.
  *
  * - The forms are the broadest programs in the repository: closures in every entry kind, generic
  *   instances and trait dictionaries, which a small program in `ista build`'s test doesn't reach.

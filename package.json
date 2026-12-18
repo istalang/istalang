@@ -8,7 +8,7 @@
     "node": ">=22.18.0"
   },
   "workspaces": [
-    "examples/FormBuilder"
+    "examples"
   ],
   "files": [
     "dist"
@@ -36,8 +36,8 @@
   },
   "scripts": {
     "build": "tsdown --log-level silent && tsc -p tsconfig.declarations.json",
-    "typecheck": "tsc -p tsconfig.json",
-    "lint": "biome ci && depcruise src",
+    "typecheck": "tsc -p tsconfig.json && tsc -p examples",
+    "lint": "biome ci && depcruise src examples",
     "fix": "biome check --write",
     "test": "vitest run --project quick --bail=1",
     "test:full": "vitest run --project quick && vitest run --project slow",
@@ -51,9 +51,10 @@
     "verify": "npm run typecheck && npm run lint && npm run cohesion && npm run citations && npm run knip && npm run test:full && npm run build && npm run test:std",
     "bench": "vitest bench --run --reporter=verbose",
     "knip": "knip",
-    "cohesion": "if command -v tsm >/dev/null; then tsm cohesion; else echo 'cohesion: skipped, no tsm on PATH'; fi",
+    "cohesion": "if command -v tsm >/dev/null; then tsm -p tsconfig.json -p examples/tsconfig.json cohesion; else echo 'cohesion: skipped, no tsm on PATH'; fi",
     "citations": "if command -v tsm >/dev/null; then stale=$(tsm mentions --stale docs/reuse) && [ -z \"$stale\" ] || { echo \"$stale\"; exit 1; }; else echo 'citations: skipped, no tsm on PATH'; fi",
-    "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts"
+    "rewrite": "node --import ./scripts/ista-text-hook.ts scripts/rewrite/main.ts",
+    "examples": "npm run dev --workspace examples"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.2",

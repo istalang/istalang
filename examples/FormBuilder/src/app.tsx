@@ -46,7 +46,7 @@ const appTexts = {
   submitted: 'Submitted',
   submittedHint: 'The run ended with the form’s whole value:',
   startOver: 'Start over',
-  noneBuilt: 'No sample form is built: run `npm run build:forms`.',
+  noneBuilt: 'No sample form is built: run `npm run FormBuilder:prepare`.',
   footer: 'Built with Istalang, React, Tailwind and Motion.',
 } as const;
 
