@@ -96,7 +96,6 @@
       "src/compiler/checker/types/algebra/index.ts",
       // What the algebra answers, and how a caller deciding now reads a "not yet".
       "src/compiler/checker/types/type/answers.ts",
-      "src/compiler/checker/types/text/type-text.ts",
       // Node, token and entity vocabularies every phase reads; the program's loading seam.
       // Assignment operators, derived from the one table.
       "src/compiler/syntax/expressions/operators/assignments.ts",
