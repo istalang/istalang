@@ -108,4 +108,5 @@ REOPEN (release verify: key-of.test.ts, key-of-wiring.test.ts):
 - Review recheck (vufa, 97f76bd2b): "APPROVE … Your reason for not caching (2) holds. Nit, not
   blocking: 'std has no starts' now lives in two places, `ownItemsIn` (module.isStd) and
   `startTargetAt` (checker.isStd). One shared predicate both read would keep them from drifting."
-  Taken: both now read `holdsStarts`. QA recheck (ribeva, 97f76bd2b): approve.
+  Taken: both now read `holdsStarts`. QA recheck (ribeva, 97f76bd2b, then 5ca83768c): approve. Review
+  recheck (vufa, 5ca83768c): "APPROVE. `holdsStarts` is now the single rule … Nothing else to raise."
