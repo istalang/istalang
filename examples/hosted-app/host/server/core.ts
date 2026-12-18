@@ -29,6 +29,8 @@ export type Place =
 export interface Placed {
   /** The context that placed it. */
   readonly ctx: string;
+  /** When it was placed, in milliseconds since the epoch. */
+  readonly at: bigint;
   readonly place: Place;
   /** Whether it takes one response only. */
   readonly once: boolean;
@@ -37,6 +39,8 @@ export interface Placed {
   props?: Json;
   /** An Inbox view's audience, settled when placed. */
   settled?: Json;
+  /** The times of the reminders raised for it, in milliseconds since the epoch, in order. */
+  readonly reminders: bigint[];
 }
 
 export interface Copy {
@@ -75,6 +79,8 @@ export interface CoreState {
   /** How many views each audience was given before, by its JSON text. */
   readonly turns: Map<string, number>;
   readonly rows: Row[];
+  /** The time of each schedule's last run, by name: the next occurs after it. */
+  readonly ranAt: Map<string, bigint>;
 }
 
 export interface Core {
@@ -86,6 +92,8 @@ export interface Core {
   readonly store: InstanceStore;
   readonly program: ReturnType<typeof deploy>;
   readonly state: CoreState;
+  /** When the server started: a schedule's first run is its first occurrence after it. */
+  readonly since: bigint;
 }
 
 export const emptyState = (): CoreState => ({
@@ -99,6 +107,7 @@ export const emptyState = (): CoreState => ({
   starters: new Map(),
   turns: new Map(),
   rows: [],
+  ranAt: new Map(),
 });
 
 /** The copy of `view` that `person` opened, if any. */
@@ -114,5 +123,5 @@ export function pageOf(view: ViewKey, person: PersonId): string | undefined {
   return kind === 'page' && whose === person ? page : undefined;
 }
 
-/** `world`'s time as ISO 8601, which a `Time` decodes. */
-export const isoNow = (world: World): string => new Date(Number(world.clock.now())).toISOString();
+/** A time in milliseconds since the epoch as ISO 8601, which a `Time` decodes. */
+export const isoAt = (at: bigint): string => new Date(Number(at)).toISOString();

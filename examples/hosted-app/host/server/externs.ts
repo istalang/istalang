@@ -12,7 +12,7 @@
 
 import type { Json, PersonId, Report, ViewKey } from '../wire.ts';
 import { externKey, type HostExterns, type World } from '../world.ts';
-import { type CoreState, isoNow, type Place } from './core.ts';
+import { type CoreState, isoAt, type Place } from './core.ts';
 import type { Installation } from './installation.ts';
 
 /** The call the runtime passes an extern last: the instance making it. */
@@ -29,7 +29,7 @@ function storeExterns(world: World, state: CoreState, ext: (part: string) => str
   const { rows } = state;
   return {
     [ext('_store.findRows')]: () => {
-      const at = isoNow(world);
+      const at = isoAt(world.clock.now());
       return Promise.resolve(rows.map(({ id, data }) => ({ id, created: at, updated: at, data })));
     },
     [ext('_store.insertRow')]: (_op: string, _table: string, data: Record<string, Json>) => {
@@ -49,7 +49,7 @@ function storeExterns(world: World, state: CoreState, ext: (part: string) => str
   };
 }
 
-function viewExterns(state: CoreState, ext: (part: string) => string): HostExterns {
+function viewExterns(world: World, state: CoreState, ext: (part: string) => string): HostExterns {
   return {
     // biome-ignore lint/complexity/useMaxParams: the extern's parameters, then the runtime's call.
     [ext('views._place(')]: (
@@ -59,7 +59,8 @@ function viewExterns(state: CoreState, ext: (part: string) => string): HostExter
       title: string,
       caller: Caller,
     ) => {
-      state.placed.set(key, { ctx: caller.instance, place, once, title });
+      const at = world.clock.now();
+      state.placed.set(key, { ctx: caller.instance, at, place, once, title, reminders: [] });
       state.placedNow.push(key);
       return { key };
     },
@@ -106,7 +107,7 @@ export function serverExterns(
   const data = Object.entries(installation.data).map(([part, read]) => [ext(part), read]);
   return {
     ...storeExterns(world, state, ext),
-    ...viewExterns(state, ext),
+    ...viewExterns(world, state, ext),
     ...Object.fromEntries(data),
   };
 }

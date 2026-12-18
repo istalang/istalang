@@ -4,8 +4,9 @@
  * and logs a line per step with the posts and bytes it cost. run.ts prints it;
  * scenario.slow.test.ts holds it to its transcript.
  *
- * - The server is the in-process one, its traffic counted by a transport over it (counting.ts).
- *   The steps that show what reaches whom read the server's state directly.
+ * - The server runs in-process; the tabs reach it through the transport the caller picks, the
+ *   server itself or HTTP, its traffic counted by a transport over that (counting.ts). The steps
+ *   that show what reaches whom read the server's state directly.
  * - The world stands still: a clock at the epoch that moves only to what it is waited until, ids
  *   counted from one, a seed of zeros, so every run repeats.
  * - Each step takes what an earlier one left it and gives what a later one picks up.
@@ -17,7 +18,7 @@ import { createServer, type Server } from '../host/server/index.ts';
 import type { Member } from '../host/server/installation.ts';
 import { leaveInstallation } from '../host/server/installation.ts';
 import type { Transport, ViewKey } from '../host/wire.ts';
-import { actionRun, type Build, type World } from '../host/world.ts';
+import { actionRun, type Build, idCounter, type World } from '../host/world.ts';
 import { counting, type Traffic } from './counting.ts';
 import { shown, type Visit, type Visitor, visitorOf } from './visitor.ts';
 
@@ -28,20 +29,11 @@ const TOO_MANY_DAYS = 30n;
 const SHORT_LEAVE = 3n;
 const TWO_DAYS = 2n;
 
-/** An id source counting from 1. */
-function counter(): () => number {
-  let last = 0;
-  return () => {
-    last += 1;
-    return last;
-  };
-}
-
 /** The world the scenario runs in, over `build`. */
 export const scenarioWorld = (build: Build): World => ({
   build,
   clock: new ManualClock(),
-  nextId: counter(),
+  nextId: idCounter(),
   seed: new Uint8Array(SEED_BYTES),
 });
 
@@ -184,10 +176,23 @@ async function chat(s: Stage, tab: Visitor, traffic: Traffic) {
   s.log('total:', traffic);
 }
 
-/** Runs the scenario in `world`, handing `log` each step's line, as console.log's arguments. */
-export async function scenario(world: World, log: (...parts: readonly unknown[]) => void) {
+/** What the scenario plays on: a server in `world`, and the transport its tabs reach it over. */
+export interface Setting {
+  readonly world: World;
+  readonly server: Server;
+  readonly transport: Transport;
+}
+
+/** The leave app's server in `world`, its tabs reaching it in-process. */
+export function inProcess(world: World): Setting {
   const server = createServer(world, leaveInstallation);
-  const { transport, traffic } = counting(server);
+  return { world, server, transport: server };
+}
+
+/** Runs the scenario on `on`, handing `log` each step's line, as console.log's arguments. */
+export async function scenario(on: Setting, log: (...parts: readonly unknown[]) => void) {
+  const { world, server } = on;
+  const { transport, traffic } = counting(on.transport);
   const placedView = (title: string) => {
     const [key] = [...server.state.placed].find(([, view]) => view.title.startsWith(title)) ?? [];
     if (key === undefined) {
@@ -195,12 +200,17 @@ export async function scenario(world: World, log: (...parts: readonly unknown[])
     }
     return key;
   };
+  const tabs: Visitor[] = [];
   const s: Stage = {
     log,
     server,
     transport,
     world,
-    tabOf: (member) => visitorOf(world, transport, member),
+    tabOf: (member) => {
+      const tab = visitorOf(world, transport, member);
+      tabs.push(tab);
+      return tab;
+    },
     placedView,
     mark: () => ({ ...traffic }),
     spent: (since) =>
@@ -217,4 +227,7 @@ export async function scenario(world: World, log: (...parts: readonly unknown[])
   ended(s, saraTab, followed);
   await teamPage(s);
   await chat(s, saraTab, traffic);
+  for (const tab of tabs) {
+    tab.close();
+  }
 }

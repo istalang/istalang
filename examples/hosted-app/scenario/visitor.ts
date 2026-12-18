@@ -54,6 +54,7 @@ export type Visitor = ReturnType<typeof visitorOf>;
 /** `member` at a new tab over `transport`. */
 export function visitorOf(world: World, transport: Transport, member: Member) {
   const tab = createTab(world, transport, member.person.id);
+  const visits: Visit[] = [];
   return {
     open: async (view: ViewKey): Promise<Visit> => {
       let pushed = 0;
@@ -63,7 +64,15 @@ export function visitorOf(world: World, transport: Transport, member: Member) {
       if (!('drawing' in opened)) {
         throw new Error(`${member.person.name} may not open ${view}: ${opened.why}`);
       }
-      return { opened, pushed: () => pushed };
+      const visit = { opened, pushed: () => pushed };
+      visits.push(visit);
+      return visit;
+    },
+    /** Closes every view the tab opened: it listens for no more pushes. */
+    close: () => {
+      for (const { opened } of visits) {
+        opened.close();
+      }
     },
     text: (visit: Visit) => textOf(visit.opened.drawing),
     /** What a local edit cost: its patches, their bytes, and the answers it fetched. */
