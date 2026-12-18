@@ -1,0 +1,30 @@
+#@ outcome: "true true true 4 5"
+# A conversion to a function type it fits keeps the body it runs (§6.4): a converted value equals
+# the value it converts, two conversions of one function equal each other, and a plain witness of a
+# live async requirement, named or called through a type parameter or a field default, runs as the
+# requirement's async function.
+
+trait Loads { live async fn Self.load(id: Int) -> Self }
+struct Home: n: Int
+live fn Home.load(id: Int) -> Home: Home{n: id}
+struct Page<P: Loads>:
+  title: String
+  load: live async fn(Int) -> P = P.load
+
+const app = Page<Home>{title: "t"}
+fn built() -> Page<Home>: Page<Home>{title: "t"}
+
+fn convertedEqualsItsSource() -> Bool:
+  const h: live async fn(Int) -> Home = Home.load
+  h == Home.load
+
+fn twoConversionsEqual() -> Bool:
+  const h: live async fn(Int) -> Home = Home.load
+  h == built().load
+
+live async fn loadVia<P: Loads>(id: Int) -> P: await P.load(id)
+live async fn viaGeneric() -> Int: (await loadVia<Home>(4)).n
+live async fn viaField() -> Int: (await built().load(5)).n
+
+live async fn main() -> String:
+  `${convertedEqualsItsSource()} ${twoConversionsEqual()} ${app.load == built().load} ${await viaGeneric()} ${await viaField()}`

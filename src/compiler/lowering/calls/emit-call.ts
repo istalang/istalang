@@ -102,9 +102,22 @@ export function emitFunctionCall(
   toEmit: FunctionCallToEmit,
   narrowed?: Type,
 ): Register {
+  return emitWithBoundParameters(context, toEmit, (parameters) =>
+    emitBoundCall(context, toEmit, parameters, narrowed),
+  );
+}
+
+/**
+ * What `write` gives, passed the parameters `toEmit` passes its function, bound as its binding says
+ * (`emitFunctionCall`): a parameter left out an omitted one, those made for it let go once written.
+ */
+export function emitWithBoundParameters(
+  context: CodeContext,
+  toEmit: FunctionCallToEmit,
+  write: (parameters: readonly (Register | Argument)[]) => Register,
+): Register {
   const made: Register[] = [];
-  const parameters = boundParameters(context, toEmit, made);
-  const given = emitBoundCall(context, toEmit, parameters, narrowed);
+  const given = write(boundParameters(context, toEmit, made));
   context.code.letGo(made, toEmit.span);
   return given;
 }
@@ -113,7 +126,7 @@ export function emitFunctionCall(
 function emitBoundCall(
   context: CodeContext,
   toEmit: FunctionCallToEmit,
-  parameters: (Register | Argument)[],
+  parameters: readonly (Register | Argument)[],
   narrowed: Type | undefined,
 ): Register {
   const { span, call } = toEmit;
@@ -188,7 +201,7 @@ export function emitPrimitive(
 /** A parameter a call leaves out, which the callee computes from its default (§6.1). */
 const omitted: Argument = { kind: 'omitted' };
 
-function isOmitted(parameter: Register | Argument): boolean {
+export function isOmitted(parameter: Register | Argument): boolean {
   return typeof parameter !== 'number' && parameter.kind === 'omitted';
 }
 
