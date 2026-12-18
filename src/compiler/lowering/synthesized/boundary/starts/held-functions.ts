@@ -17,17 +17,20 @@
 import type {
   HoldingPath,
   HoldingStep,
-} from '../../../../foundation/language/values/constant-data.ts';
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { instanceOf } from '../../../checker/surface/calls/witness-closing/index.ts';
-import { type ConstantForm, lambdaRunBy } from '../../../checker/surface/declared/constant-form.ts';
-import type { Type } from '../../../checker/types/type/index.ts';
-import { tupleElements } from '../../../checker/types/type/tuples.ts';
-import { arrayElement, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
-import type { ConstantDeclaration } from '../../../syntax/declarations/index.ts';
-import type { Lowering } from '../../context.ts';
-import type { InstanceEntry, StartTarget } from '../../tables/entries.ts';
+} from '../../../../../foundation/language/values/constant-data.ts';
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { instanceOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
+import {
+  type ConstantForm,
+  lambdaRunBy,
+} from '../../../../checker/surface/declared/constant-form.ts';
+import type { Type } from '../../../../checker/types/type/index.ts';
+import { tupleElements } from '../../../../checker/types/type/tuples.ts';
+import { arrayElement, wellKnownArguments } from '../../../../checker/types/type/well-known.ts';
+import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { Lowering } from '../../../context.ts';
+import type { InstanceEntry, StartTarget } from '../../../tables/entries.ts';
 
 /** A function value computed at compile time. */
 export type FunctionForm = Extract<ConstantForm, { kind: 'function' }>;

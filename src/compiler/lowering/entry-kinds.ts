@@ -40,7 +40,7 @@ import {
   constantLeavesEntry,
   constantLeavesKey,
 } from './synthesized/boundary/program-interface/constant-leaves.ts';
-import { startableOf, startEntry } from './synthesized/boundary/starts.ts';
+import { startableOf, startEntry } from './synthesized/boundary/starts/starts.ts';
 import { anyConversionEntry, anyFieldEntry, dispatchEntry } from './synthesized/trait-objects.ts';
 import type {
   EntryIdentity,

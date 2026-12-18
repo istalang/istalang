@@ -37,7 +37,10 @@ import {
   lowerTests,
   type Suite,
 } from './lowering/lower.ts';
-import type { StartClash, UnnamedStart } from './lowering/synthesized/boundary/start-names.ts';
+import type {
+  StartClash,
+  UnnamedStart,
+} from './lowering/synthesized/boundary/starts/start-names.ts';
 import { optimize } from './optimizer/index.ts';
 import type { ConstantReading } from './program/constant-checks.ts';
 import type { ModuleId } from './program/module-ids.ts';

@@ -46,7 +46,7 @@ import { type AnchoredSpan, spanIn } from '../../../../syntax/tree/positions.ts'
 import type { Lowering } from '../../../context.ts';
 import { type StartTarget, startDeclarationOf } from '../../../tables/entries.ts';
 import { keyOf, keyType } from '../../../tables/keys/extern-keys.ts';
-import { type Startable, startableOf } from '../starts.ts';
+import { type Startable, startableOf } from '../starts/starts.ts';
 import { type ExportedJson, type ExportProblem, exportedValue } from './constant-export.ts';
 import { type JsonSchema, JsonSchemas } from './json-schemas.ts';
 

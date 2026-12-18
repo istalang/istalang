@@ -18,10 +18,10 @@
  * - **Types stay as written**, as every key the interface persists spells them and as a codec is
  *   chosen by them; only the leaves' program lays one out, for the register a leaf is read into.
  * - **A function's key** is its start's (§17.3), its target the one a whole build lists for it
- *   (../held-functions.ts): the instance a named top-level or static function is referenced at,
- *   its type arguments included, or the lambda the exported constant holds there. A lambda in an
- *   annotation's value, or a function no host may start, has none, which the export refuses at its
- *   location, where a whole build only leaves it out.
+ *   (../starts/held-functions.ts): the instance a named top-level or static function is referenced
+ *   at, its type arguments included, or the lambda the exported constant holds there. A lambda in
+ *   an annotation's value, or a function no host may start, has none, which the export refuses at
+ *   its location, where a whole build only leaves it out.
  * - Each walk returns its JSON, its leaves inside it, and what it met; nothing is kept between walks.
  *   Keys are sorted where the JSON is assembled, as every codec sorts them.
  */
@@ -43,8 +43,8 @@ import { arrayElement, wellKnownArguments } from '../../../../checker/types/type
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { Lowering } from '../../../context.ts';
 import type { StartTarget } from '../../../tables/entries.ts';
-import { type FunctionForm, heldFunctionsOf, namedStartOf } from '../held-functions.ts';
-import { startableOf } from '../starts.ts';
+import { type FunctionForm, heldFunctionsOf, namedStartOf } from '../starts/held-functions.ts';
+import { startableOf } from '../starts/starts.ts';
 import { pointerToken } from './json-schemas.ts';
 
 /** A part written by a codec at build time: its type's, or its field's own. */

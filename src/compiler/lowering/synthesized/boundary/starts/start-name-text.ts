@@ -22,16 +22,16 @@
  * - A key's parameters are not read: its instance, once closed, gives its key, which the key must be.
  */
 
-import { casedAsType } from '../../../../foundation/language/names/naming.ts';
-import { createSourceText } from '../../../../foundation/text/source-text.ts';
-import type { QualifiedName } from '../../../checker/surface/calls/start-names.ts';
-import { parseTypeArgumentList } from '../../../parser/parse.ts';
-import { type ModuleId, moduleIdOf } from '../../../program/module-ids.ts';
-import type { Program } from '../../../program/program.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
-import { spanIn } from '../../../syntax/tree/positions.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
+import { casedAsType } from '../../../../../foundation/language/names/naming.ts';
+import { createSourceText } from '../../../../../foundation/text/source-text.ts';
+import type { QualifiedName } from '../../../../checker/surface/calls/start-names.ts';
+import { parseTypeArgumentList } from '../../../../parser/parse.ts';
+import { type ModuleId, moduleIdOf } from '../../../../program/module-ids.ts';
+import type { Program } from '../../../../program/program.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
+import { spanIn } from '../../../../syntax/tree/positions.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
 
 /** A host's name for a start, read (the banner); or why its type arguments can't be. */
 export type ReadStartName =

@@ -13,17 +13,17 @@
  *   the checker refuses gives the name the checker's reasons.
  */
 
-import { namesDeclaration } from '../../../checker/surface/qualified-names.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
+import { namesDeclaration } from '../../../../checker/surface/qualified-names.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
   declaredStartShapeOf,
   declaresTypeParameters,
-} from '../../../syntax/declarations/function-roles.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { bodyOf } from '../../../syntax/tree/index.ts';
-import type { Lowering } from '../../context.ts';
-import type { LoweringChecker } from '../../declared-types.ts';
-import { startDeclarationOf } from '../../tables/entries.ts';
+} from '../../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { bodyOf } from '../../../../syntax/tree/index.ts';
+import type { Lowering } from '../../../context.ts';
+import type { LoweringChecker } from '../../../declared-types.ts';
+import { startDeclarationOf } from '../../../tables/entries.ts';
 import { readStartName } from './start-name-text.ts';
 import { ownItemsIn, type Startable, startableOf } from './starts.ts';
 

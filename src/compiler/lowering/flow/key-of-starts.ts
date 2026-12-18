@@ -20,7 +20,7 @@ import type { Argument, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import { usesOf } from '../../checker/surface/flow/uses.ts';
 import type { ClosedCall } from '../calls/closed-calls.ts';
 import { runtimeFunctionsOf } from '../calls/runtime-functions.ts';
-import { listStart, startableOf } from '../synthesized/boundary/starts.ts';
+import { listStart, startableOf } from '../synthesized/boundary/starts/starts.ts';
 import type { FlowWriter } from './writer.ts';
 
 /** Lists the start a call of `closed`, given `given`, asks for when it calls `keyOf`. */

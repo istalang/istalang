@@ -66,11 +66,11 @@ export function startDeclarationOf(target: StartTarget): FunctionDeclaration | C
 }
 
 /**
- * A function-table entry: a top-level function's instance, the entry of a native extern's
- * instance computing the defaults a call leaves out before calling it (§6.1), a nested instance, an
- * extern a host implements as its native sees it (synthesized/boundary/host-externs.ts), the read
- * of an extern constant, the wrapper a host starts a function through and the one encoding what it
- * gives (synthesized/boundary/starts.ts), a context constant's accessor (§7.1), a conversion of
+ * A function-table entry: a top-level function's instance, the entry of a native extern's instance
+ * computing the defaults a call leaves out before calling it (§6.1), a nested instance, an extern a
+ * host implements as its native sees it (synthesized/boundary/host-externs.ts), the read of an
+ * extern constant, the wrapper a host starts a function through and the one encoding what it gives
+ * (synthesized/boundary/starts/starts.ts), a context constant's accessor (§7.1), a conversion of
  * parts (functions/fits/), or a closing entry.
  */
 export type LoweredEntry =

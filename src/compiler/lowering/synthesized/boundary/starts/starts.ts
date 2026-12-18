@@ -8,7 +8,7 @@
  *   function a constant holds, its lambdas included, found over its value (held-functions.ts),
  *   never by a codec's walk, so a part a codec of its own writes hides none. A start is listed into the tables
  *   (`listStart`), their one list of starts, whatever lists it: a build's names, a constant, or a
- *   `runtime.keyOf` the worklist meets (../../flow/key-of-starts.ts).
+ *   `runtime.keyOf` the worklist meets (../../../flow/key-of-starts.ts).
  *
  * - Startable: a top-level function the rule of what a host may start admits
  *   (foundation/language/starts.ts), or a lambda a top-level constant holds, as its whole value or
@@ -26,41 +26,45 @@
  *   returns, with no wait between that a callback readied meanwhile could run in (§18).
  */
 
-import type { Register } from '../../../../definition/operands.ts';
-import type { FunctionId } from '../../../../definition/table-ids.ts';
-import type { CodeFunction } from '../../../../definition/tables/functions.ts';
-import { isStartable, type StartShape } from '../../../../foundation/language/starts.ts';
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { Persistence } from '../../../../foundation/language/well-known/marks.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
-import { lambdaRunBy } from '../../../checker/surface/declared/constant-form.ts';
-import { noSubstitution, substitute } from '../../../checker/types/parts/substitution.ts';
-import { kindType, persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
-import { awaitedOf, outcomeOf } from '../../../checker/types/type/functions/futures.ts';
-import type { Type } from '../../../checker/types/type/index.ts';
-import { programModule } from '../../../program/modules.ts';
-import type { Program } from '../../../program/program.ts';
+import type { Register } from '../../../../../definition/operands.ts';
+import type { FunctionId } from '../../../../../definition/table-ids.ts';
+import type { CodeFunction } from '../../../../../definition/tables/functions.ts';
+import { isStartable, type StartShape } from '../../../../../foundation/language/starts.ts';
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import type { Persistence } from '../../../../../foundation/language/well-known/marks.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { substitutionOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
+import { lambdaRunBy } from '../../../../checker/surface/declared/constant-form.ts';
+import { noSubstitution, substitute } from '../../../../checker/types/parts/substitution.ts';
+import { kindType, persistenceOf } from '../../../../checker/types/type/functions/code-kinds.ts';
+import { awaitedOf, outcomeOf } from '../../../../checker/types/type/functions/futures.ts';
+import type { Type } from '../../../../checker/types/type/index.ts';
+import { programModule } from '../../../../program/modules.ts';
+import type { Program } from '../../../../program/program.ts';
 import {
   declaredStartShapeOf,
   declaresTypeParameters,
-} from '../../../syntax/declarations/function-roles.ts';
-import type { Declaration } from '../../../syntax/declarations/index.ts';
-import { bodyOf, type SyntaxTree } from '../../../syntax/tree/index.ts';
-import type { Invalid } from '../../../syntax/tree/node.ts';
-import type { ClosedCall } from '../../calls/closed-calls.ts';
-import { emitCall } from '../../calls/emit-call.ts';
-import type { Lowering } from '../../context.ts';
-import type { LoweringChecker } from '../../declared-types.ts';
-import { constantValue } from '../../tables/constants.ts';
-import { type InstanceEntry, type StartTarget, startDeclarationOf } from '../../tables/entries.ts';
-import { rootInstance } from '../../tables/instances/index.ts';
-import { keyOf } from '../../tables/keys/extern-keys.ts';
-import { SynthesizedCode } from '../index.ts';
-import { outcomeCodecCall } from './codec-calls.ts';
+} from '../../../../syntax/declarations/function-roles.ts';
+import type { Declaration } from '../../../../syntax/declarations/index.ts';
+import { bodyOf, type SyntaxTree } from '../../../../syntax/tree/index.ts';
+import type { Invalid } from '../../../../syntax/tree/node.ts';
+import type { ClosedCall } from '../../../calls/closed-calls.ts';
+import { emitCall } from '../../../calls/emit-call.ts';
+import type { Lowering } from '../../../context.ts';
+import type { LoweringChecker } from '../../../declared-types.ts';
+import { constantValue } from '../../../tables/constants.ts';
+import {
+  type InstanceEntry,
+  type StartTarget,
+  startDeclarationOf,
+} from '../../../tables/entries.ts';
+import { rootInstance } from '../../../tables/instances/index.ts';
+import { keyOf } from '../../../tables/keys/extern-keys.ts';
+import { SynthesizedCode } from '../../index.ts';
+import { outcomeCodecCall } from '../codec-calls.ts';
+import { jsonOf } from '../host-externs.ts';
+import { emitInbound, inboundOf } from '../inbound.ts';
 import { heldFunctionsOf } from './held-functions.ts';
-import { jsonOf } from './host-externs.ts';
-import { emitInbound, inboundOf } from './inbound.ts';
 
 /** A function a host may start: what it is, the key it goes by, and its signature. */
 export interface Startable {
