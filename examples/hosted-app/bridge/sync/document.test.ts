@@ -5,8 +5,9 @@
  */
 
 import fc from 'fast-check';
+import { decodeJson, encodeJson } from 'istalang/json';
 import { describe, expect, it } from 'vitest';
-import { accepted, applied, canonical, diff, read, text } from './document.ts';
+import { accepted, applied, canonical, diff } from './document.ts';
 
 /** JSON values whose integers reach past what a double holds exactly. */
 const json = fc.letrec((tie) => ({
@@ -27,9 +28,9 @@ describe('a document kept in step', () => {
     fc.assert(
       fc.property(json, json, (from, to) => {
         const [before, after] = [canonical(from), canonical(to)];
-        const patch = read(text(diff(before, after))) as ReturnType<typeof diff>;
+        const patch = decodeJson(encodeJson(diff(before, after))) as ReturnType<typeof diff>;
         expect(applied(before, patch)).toEqual(after);
-        expect(text(applied(before, patch))).toBe(text(to));
+        expect(encodeJson(applied(before, patch))).toBe(encodeJson(to));
       }),
     );
   });
@@ -37,7 +38,9 @@ describe('a document kept in step', () => {
   it('keeps an integer past 2^53 exact through its text', () => {
     const big = 2n ** 64n + 1n;
     const patch = diff(canonical({ n: 1 }), canonical({ n: big }));
-    expect(applied(canonical({ n: 1 }), read(text(patch)) as typeof patch)).toEqual({ n: big });
+    expect(applied(canonical({ n: 1 }), decodeJson(encodeJson(patch)) as typeof patch)).toEqual({
+      n: big,
+    });
   });
 
   it('accepts a patch only on the version it was made from', () => {

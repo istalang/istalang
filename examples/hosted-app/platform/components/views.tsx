@@ -6,8 +6,8 @@
  * - **What a person does goes to `actions`** by the node's path: an edit with its new value, a press.
  *   The renderer decides nothing: what an edit or a press does is the view's instance's. A view that
  *   takes nothing draws a `Closed` node in place of its nodes.
- * - **Inputs echo what is typed** at once, and take the drawing's value whenever a change brings a
- *   new one, so the instance stays the authority while an edit's door call is under way. A number field
+ * - **Inputs echo what is typed** at once, and take the drawing's value once it catches up with the
+ *   typing or changes otherwise: never an older keystroke's (`useEcho`), so text never goes back. A number field
  *   hands on only whole numbers, and an emptied date field none.
  * - **A person** the app names by id is drawn by the name the platform's profiles give them
  *   (profiles.ts), which the page provides; the app's code never holds the name.
@@ -58,15 +58,28 @@ const buttonTones: Readonly<Record<ToneName, string>> = {
   Danger: 'bg-rose-600 text-white hover:bg-rose-500',
 };
 
-/** The drawn value of an input, and what is typed in it until a patch brings a new one. */
+/**
+ * What an input shows: what is typed in it, and the drawn value once the drawing has caught up with
+ * the typing or changed for another reason. A drawn value of a keystroke older than the last one
+ * typed is passed over, so typing never goes backwards while drawings answer it one by one.
+ */
 function useEcho(drawn: string): readonly [string, (typed: string) => void] {
   const [echo, setEcho] = useState(drawn);
   const [seen, setSeen] = useState(drawn);
+  const [typing, setTyping] = useState<readonly string[]>([]);
   if (seen !== drawn) {
     setSeen(drawn);
-    setEcho(drawn);
+    const older = typing.includes(drawn) && typing.at(-1) !== drawn;
+    if (!older) {
+      setEcho(drawn);
+      setTyping([]);
+    }
   }
-  return [echo, setEcho];
+  const typed = (value: string) => {
+    setEcho(value);
+    setTyping((before) => [...before, value]);
+  };
+  return [echo, typed];
 }
 
 /** An input's label above it, and its errors below, which describe it. */

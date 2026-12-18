@@ -14,7 +14,7 @@
  */
 
 import { EventSourceParserStream } from 'eventsource-parser/stream';
-import { read, text } from '../sync/document.ts';
+import { decodeJson, encodeJson } from 'istalang/json';
 import type { Opened, PostReply, Push, Refused, Transport } from '../wire.ts';
 
 /** The response to `url`, unless it is no 2xx. */
@@ -47,7 +47,7 @@ async function readPushes(
         return;
       }
       if (event.value.event === 'push') {
-        await onPush(read(event.value.data) as Push);
+        await onPush(decodeJson(event.value.data) as Push);
       }
     }
   } catch (error) {
@@ -66,11 +66,11 @@ export function httpTransport(base: string): Transport {
     `${base}/people/${encodeURIComponent(person)}/views/${encodeURIComponent(view)}`;
   return {
     open: async (person, view) =>
-      read(await (await fetched(viewUrl(person, view))).text()) as Opened | Refused,
+      decodeJson(await (await fetched(viewUrl(person, view))).text()) as Opened | Refused,
     post: async (person, view, posted) => {
       await Promise.all(streams);
-      const body = text(posted);
-      return read(
+      const body = encodeJson(posted);
+      return decodeJson(
         await (await fetched(viewUrl(person, view), { method: 'POST', body })).text(),
       ) as PostReply;
     },

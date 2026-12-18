@@ -14,10 +14,10 @@
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { text as readBody } from 'node:stream/consumers';
+import { decodeJson, encodeJson } from 'istalang/json';
 import { UnknownPerson } from '../seam.ts';
 import { NotOpened, type Server } from '../server/index.ts';
 import { Malformed } from '../server/posted.ts';
-import { read, text } from '../sync/document.ts';
 import type { Posted } from '../wire.ts';
 
 /** A Node request handler, as Connect (and so Vite's server) mounts one. */
@@ -47,7 +47,7 @@ const errorStatus = (error: unknown): number | undefined =>
 
 export function sendJson(response: ServerResponse, status: number, value: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json' });
-  response.end(text(value));
+  response.end(encodeJson(value));
 }
 
 /** The named groups `path` matches in the call's path, if it does, decoded; one unmatched left out. */
@@ -60,6 +60,15 @@ export function matched(
   return (
     groups && Object.fromEntries(found.map(([name, value]) => [name, decodeURIComponent(value)]))
   );
+}
+
+/** What a post's body says, decoded, or `Malformed` for text that isn't JSON. */
+function bodyOf(text: string): unknown {
+  try {
+    return decodeJson(text);
+  } catch (cause) {
+    throw new Malformed('A post is JSON text.', { cause });
+  }
 }
 
 const viewPath = /^\/people\/(?<person>[^/]+)\/views\/(?<view>[^/]+)(?<pushes>\/pushes)?$/u;
@@ -77,12 +86,12 @@ async function answered(server: Server, call: Call): Promise<boolean> {
     sendJson(
       response,
       OK,
-      await server.post(person, view, read(await readBody(request)) as Posted),
+      await server.post(person, view, bodyOf(await readBody(request)) as Posted),
     );
   } else if (pushes !== undefined && request.method === 'GET') {
     const unlisten = server.listen(person, view, (push) => {
       const { promise, resolve } = Promise.withResolvers<void>();
-      response.write(`event: push\ndata: ${text(push)}\n\n`, () => resolve());
+      response.write(`event: push\ndata: ${encodeJson(push)}\n\n`, () => resolve());
       return promise;
     });
     request.on('close', unlisten);

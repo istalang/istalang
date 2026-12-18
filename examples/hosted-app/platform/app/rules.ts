@@ -9,7 +9,8 @@
  */
 
 import { isoAt, type Json, type Who } from '../../bridge/contract.ts';
-import { refusingExterns, startLive, type World } from '../../bridge/program/world.ts';
+import { startLive } from '../../bridge/program/calls.ts';
+import { refusingExterns, type World } from '../../bridge/program/world.ts';
 import type { Installation, Member } from '../installation.ts';
 
 export interface Rules {

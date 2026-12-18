@@ -12,7 +12,8 @@
  */
 
 import type { Call, Json, Outcome, PersonId } from '../contract.ts';
-import { refusingExterns, startLive } from '../program/world.ts';
+import { startLive } from '../program/calls.ts';
+import { refusingExterns } from '../program/world.ts';
 import { refused } from '../seam.ts';
 import { activate, type Core } from './running.ts';
 
@@ -25,12 +26,7 @@ async function startAction(core: Core, person: PersonId, run: string, arg: Json)
 }
 
 /** Starts the slot `run` over `arg` for `person`, if the app names it and its `who` admits them. */
-export async function startSlot(
-  core: Core,
-  person: PersonId,
-  run: string,
-  arg: Json,
-): Promise<Outcome> {
+async function startSlot(core: Core, person: PersonId, run: string, arg: Json): Promise<Outcome> {
   const { app } = core.world.build;
   const action = Object.values(app.actions).find((each) => each.run === run);
   const query = Object.values(app.queries).find((each) => each.run === run);
@@ -46,14 +42,10 @@ export async function startSlot(
   }
   const externs = { ...refusingExterns(core.world.build, 'A query'), ...core.platform.externs };
   const viewer = core.platform.viewer(person);
-  try {
-    return {
-      _type: 'Returned',
-      value: (await startLive(core.world, run, [viewer, arg], externs)) as Json,
-    };
-  } catch {
-    return { _type: 'Panicked' };
-  }
+  return {
+    _type: 'Returned',
+    value: (await startLive(core.world, run, [viewer, arg], externs)) as Json,
+  };
 }
 
 async function deliver(core: Core, person: PersonId, view: string, value: Json): Promise<Outcome> {
@@ -73,8 +65,16 @@ async function deliver(core: Core, person: PersonId, view: string, value: Json):
   return why === null ? { _type: 'Returned', value: null } : refused(why);
 }
 
-/** `call`'s outcome, run for `person`. */
-export const runCall = (core: Core, person: PersonId, call: Call): Promise<Outcome> =>
-  call._type === 'Start'
-    ? startSlot(core, person, call.run, call.arg)
-    : deliver(core, person, call.view, call.value);
+/**
+ * `call`'s outcome, run for `person`: a call that throws (a slot that breaks, a host extern failing)
+ * panicked, so the post carrying it still answers every call and nothing it committed is lost.
+ */
+export async function runCall(core: Core, person: PersonId, call: Call): Promise<Outcome> {
+  try {
+    return await (call._type === 'Start'
+      ? startSlot(core, person, call.run, call.arg)
+      : deliver(core, person, call.view, call.value));
+  } catch {
+    return { _type: 'Panicked' };
+  }
+}

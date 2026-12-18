@@ -13,12 +13,12 @@
  *   a post that may have pushed to it awaits `settled()`.
  */
 
-import { decodeJson } from 'istalang/json';
+import { decodeJson, encodeJson } from 'istalang/json';
 import { memoryStore } from 'istalang/store';
 import type { Input, Json, Output, PersonId, ViewKey } from '../contract.ts';
+import { callIn } from '../program/calls.ts';
 import { deploy, refusingExterns, type World } from '../program/world.ts';
 import { serially } from '../serially.ts';
-import { text } from '../sync/document.ts';
 import type { Refused, Transport } from '../wire.ts';
 import { type OpenedView, openedView } from './view.ts';
 
@@ -38,17 +38,12 @@ export function createTab(
 
   /** `instance`'s door given `input`, in this tab's runtime. */
   async function door(instance: string, input: Input): Promise<Output> {
-    const id = `t${world.nextId()}`;
-    const { answers } = await program.activate(instance, {
-      call: { id, start: world.build.app.views.door, arguments: [input] },
-      externs,
-      now: world.clock.now(),
-    });
-    const answer = answers.find((each) => each.call === id);
-    if (answer?.kind !== 'returned') {
-      throw new Error(`A view's door ended ${answer?.kind ?? 'running'}.`);
+    const call = { start: world.build.app.views.door, args: [input] };
+    const { outcome } = await callIn({ world, program, externs }, instance, call);
+    if (outcome._type !== 'Returned') {
+      throw new Error(`A view's door ended ${outcome._type}.`);
     }
-    return answer.value as Output;
+    return outcome.value as unknown as Output;
   }
 
   const open = async (view: ViewKey): Promise<OpenedView | Refused> => {
@@ -61,12 +56,8 @@ export function createTab(
       {
         door: (input) => door(instance, input),
         snapshot: () => decodeJson(store.readSnapshot(instance) ?? 'null') as Json,
-        restore: (snapshot) => store.writeSnapshots(new Map([[instance, text(snapshot)]])),
+        restore: (snapshot) => store.writeSnapshots(new Map([[instance, encodeJson(snapshot)]])),
         post: (posted) => transport.post(person, view, posted),
-        current: async () => {
-          const current = await transport.open(person, view);
-          return current._type === 'Opened' ? current : undefined;
-        },
         listen: (onPush) => transport.listen(person, view, onPush),
         turn,
         onFailed,

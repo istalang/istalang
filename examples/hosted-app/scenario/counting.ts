@@ -4,8 +4,8 @@
  * server gave it. The scenario's instrumentation, so no other transport counts anything.
  */
 
+import { encodeJson } from 'istalang/json';
 import type { Call, Outcome } from '../bridge/contract.ts';
-import { text } from '../bridge/sync/document.ts';
 import type { Transport } from '../bridge/wire.ts';
 
 export interface Traffic {
@@ -30,14 +30,14 @@ export function counting(inner: Transport) {
     ...inner,
     open: async (person, view) => {
       const opened = await inner.open(person, view);
-      traffic.down += text(opened).length;
+      traffic.down += encodeJson(opened).length;
       return opened;
     },
     post: async (person, view, posted) => {
       traffic.posts += 1;
-      traffic.up += text(posted).length;
+      traffic.up += encodeJson(posted).length;
       const reply = await inner.post(person, view, posted);
-      traffic.down += text(reply).length;
+      traffic.down += encodeJson(reply).length;
       if (reply._type === 'Accepted') {
         for (const { id, outcome } of reply.results) {
           const call = posted.calls.find((each) => each.id === id);

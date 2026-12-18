@@ -10,7 +10,7 @@ import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { pageView } from '../../platform/app/slots.ts';
 import { leaveInstallation } from '../../platform/installation.ts';
 import { counting } from '../../scenario/counting.ts';
-import { requestLeave, sara } from '../../scenario/leave.test-kit.ts';
+import { ali, hana, requestLeave, sara } from '../../scenario/leave.test-kit.ts';
 import { inProcess, scenarioWorld } from '../../scenario/scenario.ts';
 import { visitorOf } from '../../scenario/visitor.ts';
 import type { Call } from '../contract.ts';
@@ -141,5 +141,62 @@ describe("the externs a build's contexts reach", { timeout: longTestTimeout }, (
       key.startsWith('/lib/contract/') || key in leaveInstallation.data;
     const refusing = build.externs.filter(unbound);
     expect(build.externs.filter((key) => !given(key))).toEqual(refusing);
+  });
+});
+
+describe('a deliver to a view that takes one response', { timeout: longTestTimeout }, () => {
+  it("is refused, the view still open, when its value isn't one of the view's responses", async () => {
+    const setting = inProcess(scenarioWorld(build));
+    const { server, platform, world } = setting;
+    await requestLeave(setting);
+    const [approval] = (await platform.me(ali)).inbox;
+    const view = approval?.view ?? '';
+    const opened = await server.open(ali, view);
+    if (opened._type !== 'Opened') {
+      throw new Error(opened.why);
+    }
+    const forged: Call = { _type: 'Deliver', id: 'junk', view, value: 42 };
+    const reply = await server.post(ali, view, {
+      base: opened.version,
+      patch: [],
+      calls: [forged],
+    });
+    expect(reply).toMatchObject({
+      results: [
+        {
+          id: 'junk',
+          outcome: { _type: 'Refused', why: "That isn't one of the view's responses" },
+        },
+      ],
+    });
+    const tab = visitorOf(world, server, platform.people.memberOf(ali));
+    expect(await tab.press(await tab.open(view), 'Approve')).toBe('ok');
+    tab.close();
+  });
+});
+
+describe('a call that breaks', { timeout: longTestTimeout }, () => {
+  it('panics alone: the post still answers every call, its document moved on', async () => {
+    const { server } = inProcess(scenarioWorld(build));
+    const team = pageView('team', hana);
+    const opened = await server.open(hana, team);
+    if (opened._type !== 'Opened') {
+      throw new Error(opened.why);
+    }
+    const run = (name: 'findBalances' | 'resetDaysLeft') =>
+      (name === 'findBalances' ? build.app.queries : build.app.actions)[name]?.run ?? '';
+    const calls: Call[] = [
+      { _type: 'Start', id: 'breaks', run: run('findBalances'), arg: 42 },
+      { _type: 'Start', id: 'runs', run: run('resetDaysLeft'), arg: sara },
+    ];
+    const reply = await server.post(hana, team, { base: opened.version, patch: [], calls });
+    expect(reply).toMatchObject({
+      _type: 'Accepted',
+      version: opened.version + 1,
+      results: [
+        { id: 'breaks', outcome: { _type: 'Panicked' } },
+        { id: 'runs', outcome: { _type: 'Returned' } },
+      ],
+    });
   });
 });

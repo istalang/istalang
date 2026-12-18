@@ -11,7 +11,8 @@
  */
 
 import type { Json, PersonId } from '../bridge/contract.ts';
-import { externsByName, refusingExterns, startLive, type World } from '../bridge/program/world.ts';
+import { startLive } from '../bridge/program/calls.ts';
+import { externsByName, refusingExterns, type World } from '../bridge/program/world.ts';
 import { type Platform, refused } from '../bridge/seam.ts';
 import { rulesOf } from './app/rules.ts';
 import { pageOf } from './app/slots.ts';
@@ -43,7 +44,7 @@ export function createPlatform(world: World, installation: Installation) {
         return refused('Not yours to open');
       }
       const props = (await startLive(world, slot.load, [viewerOf(member)], loadExterns)) as Json;
-      return { start: slot.open, props };
+      return { _type: 'Opening', start: slot.open, props };
     },
     reaches: (view, person) => inbox.reachesAt(view, people.memberOf(person)),
     admits: (who, person) => rules.admits(who, people.memberOf(person)),

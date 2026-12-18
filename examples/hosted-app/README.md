@@ -33,9 +33,11 @@ around it.
   in the person's browser. Every edit, press, new props and call outcome is a door call there; what an input
   means (an edit, a response the showing code awaits, a call, closing) is ista's.
 - **Its persisted snapshot is what syncs.** A view's document, one per person, is the instance's snapshot as
-  the runtime persists it to resume later, and its drawing. After each door call the tab posts the diff from the
-  document's version, with the calls the door returned; the server applies it only on that version, so a second
-  tab that missed a change adopts the server's document and drops its input. The server never runs a view.
+  the runtime persists it to resume later, and its drawing. A door call runs in the tab at once, with no round
+  trip; one post is in flight at a time, carrying the diff from the document's version to what the instance holds
+  and every call made since. The server applies it only on that version, so a second tab that missed a change
+  adopts the server's document and drops what was local (the outcomes of calls already run are fed again on it).
+  The server never runs a view.
 - **Calls carry the checks.** A view reaches the server only through its calls: starting a slot the `app` value
   names (an action, a query), for the person whose tab posted it, if its `who` admits them; or delivering a value
   to the context that placed a view reaching them. Each outcome comes back as an input.

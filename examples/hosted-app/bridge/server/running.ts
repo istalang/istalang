@@ -14,7 +14,8 @@
  */
 
 import type { InstanceStore } from 'istalang/store';
-import type { Json, Outcome, PersonId, ViewKey } from '../contract.ts';
+import type { Json, PersonId, ViewKey } from '../contract.ts';
+import { callIn, type InstanceCall } from '../program/calls.ts';
 import {
   type deploy,
   externsByName,
@@ -120,31 +121,9 @@ async function ended({ state, platform }: Core): Promise<void> {
   }
 }
 
-/** One call of `start` over `args` in the context `ctx` (made, if `create`): how far it got. */
-export async function activate(
-  core: Core,
-  ctx: string,
-  call: { readonly start: string; readonly args: readonly unknown[]; readonly create?: boolean },
-): Promise<{ readonly outcome: Outcome; readonly spawned: readonly string[] }> {
-  const id = `c${core.world.nextId()}`;
-  const activation = await core.program.activate(ctx, {
-    call: { id, start: call.start, arguments: call.args, create: call.create ?? false },
-    externs: core.externs,
-    now: core.world.clock.now(),
-  });
+/** One call in the context `ctx`, then what it recorded followed up: how far it got. */
+export async function activate(core: Core, ctx: string, call: InstanceCall) {
+  const done = await callIn(core, ctx, call);
   await ended(core);
-  const answer = activation.answers.find((each) => each.call === id);
-  return { outcome: outcomeOf(answer), spawned: activation.spawned };
-}
-
-/** How far a call got, from the runtime's answer to it; none is a call still running. */
-function outcomeOf(
-  answer: { readonly kind: string; readonly value?: unknown } | undefined,
-): Outcome {
-  if (answer === undefined) {
-    return { _type: 'Running' };
-  }
-  return answer.kind === 'returned'
-    ? { _type: 'Returned', value: answer.value as Json }
-    : { _type: 'Panicked' };
+  return done;
 }

@@ -38,6 +38,7 @@ export interface PlacedView {
 
 /** A page the platform opens itself: `start`, given these props, shows its view in its context. */
 interface Opening {
+  readonly _type: 'Opening';
   readonly start: string;
   readonly props: Json;
 }

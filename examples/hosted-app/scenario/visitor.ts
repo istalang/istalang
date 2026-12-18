@@ -4,11 +4,11 @@
  * one the page runs (bridge/mirror/index.ts).
  */
 
+import { encodeJson } from 'istalang/json';
 import type { Json, ViewKey } from '../bridge/contract.ts';
 import { createTab } from '../bridge/mirror/index.ts';
 import type { OpenedView } from '../bridge/mirror/view.ts';
 import type { World } from '../bridge/program/world.ts';
-import { text } from '../bridge/sync/document.ts';
 import type { Transport } from '../bridge/wire.ts';
 import { type Node, nodesOf, textOf } from '../platform/components/nodes.ts';
 import type { Member } from '../platform/installation.ts';
@@ -20,7 +20,7 @@ const PREVIEW_CHARS = 200;
 const PUSH_WAIT_MS = 5000;
 
 /** `value` as the scenario's lines show it. */
-export const shown = (value: unknown): string => text(value).slice(0, PREVIEW_CHARS);
+export const shown = (value: unknown): string => encodeJson(value).slice(0, PREVIEW_CHARS);
 
 /** The path of the first node `opened` draws that `match` takes. */
 const pathOf = (opened: OpenedView, match: (node: Node) => boolean): string | undefined =>
@@ -49,7 +49,7 @@ export function visitorOf(world: World, transport: Transport, member: Member) {
   return {
     open: async (view: ViewKey): Promise<OpenedView> => {
       const opened = await tab.open(view);
-      if ('why' in opened) {
+      if (opened._type === 'Refused') {
         throw new Error(`${member.person.name} may not open ${view}: ${opened.why}`);
       }
       visits.push(opened);

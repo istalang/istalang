@@ -13,7 +13,6 @@
  */
 
 import type { Clock } from 'istalang/clock';
-import { decodeJson } from 'istalang/json';
 import type { LiveProgram, LiveStart } from 'istalang/live';
 import { createRuntime } from 'istalang/runtime';
 import { stdNatives } from 'istalang/stdlib';
@@ -114,26 +113,3 @@ export const deploy = (world: World, store: InstanceStore) =>
   createRuntime({ natives: stdNatives, store, clock: world.clock, seed: world.seed }).deploy(
     world.build.live.compiled,
   );
-
-/**
- * What the function `key` gives `args`, started live on `world`'s clock and seed with `externs`, as
- * JSON (a query, a page's `load`, a rule). A start that doesn't finish is a broken app, thrown.
- */
-export async function startLive(
-  world: World,
-  key: string,
-  args: readonly unknown[],
-  externs: HostExterns,
-): Promise<unknown> {
-  const ended = await world.build.live.start({
-    function: key,
-    arguments: args,
-    externs,
-    clock: world.clock,
-    seed: world.seed,
-  });
-  if (ended.kind !== 'finished') {
-    throw new Error(`${key} ended ${ended.kind}.`);
-  }
-  return decodeJson(ended.text);
-}

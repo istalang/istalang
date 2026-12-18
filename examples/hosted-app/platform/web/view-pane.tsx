@@ -46,7 +46,7 @@ function useOpened(tab: Tab, view: ViewKey, onFailed: (error: unknown) => void):
     let live = true;
     let open: OpenedView | undefined;
     tab.open(view).then((result) => {
-      if ('why' in result) {
+      if (result._type === 'Refused') {
         setShowing(result);
       } else if (live) {
         open = result;

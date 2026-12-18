@@ -5,8 +5,8 @@
  *
  * - **One form for every document** (`canonical`): as `istalang/json`'s canonical text decodes, so
  *   equal values are equal wherever they were made (a runtime's bigints, a wire's numbers) and every
- *   integer stays exact. Documents and patches cross as that text (`text`, `read`), never through
- *   `JSON.stringify`.
+ *   integer stays exact. Documents and patches cross as that text (`encodeJson`, `decodeJson`),
+ *   never through `JSON.stringify`.
  * - **Diffs are RFC 6902** (rfc6902: minimal array patches with no help from the app, an apply that
  *   refuses prototype keys; docs/work/hosted-app/research/json-diff.md). Its apply mutates in place,
  *   so a patch is applied to a copy, and one that doesn't apply gives none: the receiver resyncs.
@@ -27,12 +27,6 @@ export interface Versioned<D> {
 
 /** `value` as every document is held. */
 export const canonical = <T>(value: T): T => decodeJson(encodeJson(value)) as T;
-
-/** A document or a patch as the text that crosses. */
-export const text = (value: unknown): string => encodeJson(value);
-
-/** What `text` wrote, read back in canonical form. */
-export const read = (written: string): unknown => decodeJson(written);
 
 /** A document one level down, so a patch never replaces the root it is applied to. */
 const boxed = <D>(document: D) => ({ document });

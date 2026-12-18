@@ -71,5 +71,5 @@ ista fn follow<R: Encodable, P: Encodable & Decodable & Sendable, E: Inert & Enc
   shown.place(_inbox(to, true, none, none), false)
   shown
 
-fn _inbox<R: Encodable>(to: Audience<R>, following: Bool, due: Time?, remind: Remind?) -> Place:
-  Place.Inbox(json.encode(to), following, due, json.encode(remind))
+fn _inbox<R: Encodable>(to: Audience<R>, following: Bool, due: Time?, remind: Remind?) -> Place<R>:
+  Place.Inbox(to, following, due, remind)

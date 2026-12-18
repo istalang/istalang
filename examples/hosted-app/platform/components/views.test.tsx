@@ -83,3 +83,24 @@ describe('a drawing drawn', () => {
     expect(partial).toBeDefined();
   });
 });
+
+describe('an input typed into while drawings answer it', () => {
+  it("passes over an older keystroke's drawing, and takes one that caught up or changed otherwise", () => {
+    const field = (value: string): Drawing => ({
+      '': { _type: 'TextField', label: 'Reason', value, errors: [], lines: 1 },
+    });
+    const edit = vi.fn<(path: string, value: Json) => void>();
+    const press = vi.fn<(path: string) => void>();
+    const { rerender } = render(<DrawingView actions={{ edit, press }} drawing={field('')} />);
+    const reason = () => (screen.getByLabelText('Reason') as HTMLInputElement).value;
+    for (const typed of ['h', 'he', 'hel']) {
+      fireEvent.change(screen.getByLabelText('Reason'), { target: { value: typed } });
+    }
+    rerender(<DrawingView actions={{ edit, press }} drawing={field('h')} />);
+    expect(reason()).toBe('hel');
+    rerender(<DrawingView actions={{ edit, press }} drawing={field('hel')} />);
+    expect(reason()).toBe('hel');
+    rerender(<DrawingView actions={{ edit, press }} drawing={field('reset')} />);
+    expect(reason()).toBe('reset');
+  });
+});

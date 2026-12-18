@@ -69,7 +69,8 @@ export type Call =
 
 /** contract/views.ista `Output`: what a door call gives back. */
 export interface Output {
-  readonly drawing: Json;
+  /** A view's whole drawing; none (null) from an instance that draws nothing. */
+  readonly drawing: Json | null;
   readonly calls: readonly Call[];
   readonly refused: string | null;
 }

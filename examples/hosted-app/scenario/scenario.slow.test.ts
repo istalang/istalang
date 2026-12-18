@@ -6,11 +6,11 @@
  * the compiler's and the runtime's encodings, are left out.
  */
 
+import { encodeJson } from 'istalang/json';
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { served } from '../bridge/http/served.test-kit.ts';
 import { leaveBuild } from '../bridge/program/node.test-kit.ts';
-import { text } from '../bridge/sync/document.ts';
 import { inProcess, type Setting, scenario, scenarioWorld } from './scenario.ts';
 
 /** The byte counts a line shows, which follow the compiler's encodings, not the app. */
@@ -20,7 +20,7 @@ const figures = [/, up \d+ B, down \d+ B/gu];
 async function transcript(on: Setting): Promise<readonly string[]> {
   const lines: string[] = [];
   await scenario(on, (...parts) => {
-    lines.push(parts.map((part) => (typeof part === 'string' ? part : text(part))).join(' '));
+    lines.push(parts.map((part) => (typeof part === 'string' ? part : encodeJson(part))).join(' '));
   });
   return lines.map((line) => figures.reduce((shown, figure) => shown.replace(figure, ''), line));
 }

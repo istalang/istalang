@@ -17,14 +17,15 @@
  *   `Malformed` before anything of it is applied: what a tab sends is checked, never trusted.
  */
 
+import { decodeJson } from 'istalang/json';
 import { memoryStore } from 'istalang/store';
 import type { Json, Outcome, PersonId, ViewKey } from '../contract.ts';
 import { deploy, type World } from '../program/world.ts';
 import { type Platform, refused } from '../seam.ts';
 import { serially } from '../serially.ts';
-import { accepted, read } from '../sync/document.ts';
+import { accepted } from '../sync/document.ts';
 import type { Opened, Posted, PostReply, Refused, Transport } from '../wire.ts';
-import { runCall, startSlot } from './calls.ts';
+import { runCall } from './calls.ts';
 import { postedOf } from './posted.ts';
 import { activate, type Core, type Doc, emptyState, serverExterns } from './running.ts';
 
@@ -62,10 +63,10 @@ async function open(core: Core, view: ViewKey, person: PersonId): Promise<Opened
   const { platform, state } = core;
   const viewer = platform.viewer(person);
   const opens = await platform.opens(view, person);
-  if (opens !== undefined && 'why' in opens) {
+  if (opens?._type === 'Refused') {
     return opens;
   }
-  if (opens !== undefined) {
+  if (opens?._type === 'Opening') {
     const args = [viewer, opens.props];
     const create = core.store.readSnapshot(view) === undefined;
     await activate(core, view, { start: opens.start, args, create });
@@ -91,7 +92,11 @@ async function spawned(core: Core, view: ViewKey, person: PersonId, ctx: string)
   if (instance === undefined || snapshot === undefined) {
     throw new Error(`Opening ${view} spawned no instance.`);
   }
-  const doc = { instance, version: 1, document: { snapshot: read(snapshot) as Json, drawing: {} } };
+  const doc = {
+    instance,
+    version: 1,
+    document: { snapshot: decodeJson(snapshot) as Json, drawing: {} },
+  };
   const docs = core.state.docs.get(view) ?? new Map<PersonId, Doc>();
   core.state.docs.set(view, docs.set(person, doc));
   return doc;
@@ -163,7 +168,8 @@ export function createServer(world: World, platform: Platform): Server {
       state.listeners.set(view, listening.set(person, listeners.add(onPush)));
       return () => listeners.delete(onPush);
     },
-    call: (person, run, arg) => running(() => startSlot(core, person, run, arg)),
+    call: (person, run, arg) =>
+      running(() => runCall(core, person, { _type: 'Start', id: 'call', run, arg })),
     start: async (ctx, start, args) =>
       (await running(() => activate(core, ctx, { start, args, create: true }))).outcome,
   };
