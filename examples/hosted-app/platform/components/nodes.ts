@@ -47,6 +47,8 @@ export type Node =
     }
   | { readonly _type: 'Badge'; readonly label: string; readonly tone: Tone }
   | { readonly _type: 'Stat'; readonly label: string; readonly value: string }
+  /** A person by id, which the platform draws as its profile of them. */
+  | { readonly _type: 'PersonName'; readonly id: string }
   | { readonly _type: 'Heading'; readonly text: string }
   | { readonly _type: 'Text'; readonly markdown: string }
   | { readonly _type: 'Card'; readonly title: string }
@@ -90,6 +92,7 @@ const lines: ByType<Node, string> = {
   Button: (node) => `<${node.label}>`,
   Badge: (node) => `[${node.label}]`,
   Stat: (node) => `${node.label}: ${node.value}`,
+  PersonName: (node) => node.id,
   Heading: (node) => node.text,
   Text: (node) => node.markdown,
   Card: titled,

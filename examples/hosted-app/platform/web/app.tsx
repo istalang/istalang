@@ -8,13 +8,15 @@
  * - **`me` is read again** after a press or a push to the open view, and every few seconds, since
  *   what someone else does (Sara sending a request into Ali's Inbox, a reminder coming due) reaches
  *   no open view of this person's: the wire pushes only to views.
- * - Who may be picked is the installation's directory, which the page is given whole.
+ * - Who may be picked is the installation's directory, which the page is given whole; it is also
+ *   the profiles a person in a drawing is named by (components/profiles.ts).
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createTab } from '../../bridge/client/tab.ts';
 import type { World } from '../../bridge/program/world.ts';
 import type { Person, PersonId, Transport, ViewKey } from '../../bridge/wire.ts';
+import { Profiles } from '../components/profiles.ts';
 import type { Me } from '../me.ts';
 import { failure } from './failure.ts';
 import { ViewPane } from './view-pane.tsx';
@@ -141,53 +143,59 @@ export function App({ world, transport, me: readMe, people }: AppProps) {
   const tab = useMemo(() => createTab(world, transport, person), [world, transport, person]);
   const { me, failed, refresh } = useMe(readMe, person);
   const shown = picked ?? me?.pages[0];
+  const nameOf = useCallback(
+    (id: PersonId) => people.find((each) => each.id === id)?.name ?? id,
+    [people],
+  );
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
-      <header className="flex items-center justify-between border-slate-200 border-b bg-white px-6 py-3">
-        <h1 className="font-semibold">{texts.title}</h1>
-        <label className="flex items-center gap-2 text-sm">
-          {texts.person}
-          <select
-            className="rounded-md border border-slate-300 px-2 py-1"
-            onChange={(event) => {
-              setPerson(event.target.value);
-              setPicked(undefined);
-            }}
-            value={person}
-          >
-            {people.map(({ id, name }) => (
-              <option key={id} value={id}>
-                {name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </header>
-      {failed === undefined ? null : (
-        <p className="px-6 pt-4 text-rose-700 text-sm" role="alert">
-          {failed}
-        </p>
-      )}
-      {me === undefined ? (
-        <p className="p-6 text-slate-500">{texts.loading}</p>
-      ) : (
-        <div className="flex gap-8 p-6">
-          <Nav me={me} pick={setPicked} picked={shown} />
-          <main className="min-w-0 flex-1">
-            {shown === undefined ? (
-              <p className="text-slate-500">{texts.nothing}</p>
-            ) : (
-              <ViewPane
-                key={`${person} ${shown.view}`}
-                onChanged={refresh}
-                tab={tab}
-                title={shown.title}
-                view={shown.view}
-              />
-            )}
-          </main>
-        </div>
-      )}
-    </div>
+    <Profiles.Provider value={nameOf}>
+      <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+        <header className="flex items-center justify-between border-slate-200 border-b bg-white px-6 py-3">
+          <h1 className="font-semibold">{texts.title}</h1>
+          <label className="flex items-center gap-2 text-sm">
+            {texts.person}
+            <select
+              className="rounded-md border border-slate-300 px-2 py-1"
+              onChange={(event) => {
+                setPerson(event.target.value);
+                setPicked(undefined);
+              }}
+              value={person}
+            >
+              {people.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </header>
+        {failed === undefined ? null : (
+          <p className="px-6 pt-4 text-rose-700 text-sm" role="alert">
+            {failed}
+          </p>
+        )}
+        {me === undefined ? (
+          <p className="p-6 text-slate-500">{texts.loading}</p>
+        ) : (
+          <div className="flex gap-8 p-6">
+            <Nav me={me} pick={setPicked} picked={shown} />
+            <main className="min-w-0 flex-1">
+              {shown === undefined ? (
+                <p className="text-slate-500">{texts.nothing}</p>
+              ) : (
+                <ViewPane
+                  key={`${person} ${shown.view}`}
+                  onChanged={refresh}
+                  tab={tab}
+                  title={shown.title}
+                  view={shown.view}
+                />
+              )}
+            </main>
+          </div>
+        )}
+      </div>
+    </Profiles.Provider>
   );
 }

@@ -156,15 +156,25 @@ describe("edits in the hosted app page's views", { timeout: longTestTimeout }, (
     expect(stage.traffic.posts).toBe(before + 1);
   });
 
+  it("draws a person the app names by id by their profile's name", async () => {
+    const stage = staged();
+    await leaveTaken(stage);
+    show(stage, hana);
+    fireEvent.click(await screen.findByRole('button', { name: 'Team leave' }));
+    expect(await screen.findByRole('cell', { name: sara.person.name })).toBeTruthy();
+    expect(screen.queryByRole('cell', { name: sara.person.id })).toBeNull();
+  });
+
   it('posts for a query the copy lacks, and redraws with its answer', async () => {
     const stage = staged();
     await leaveTaken(stage);
     show(stage, hana);
     fireEvent.click(await screen.findByRole('button', { name: 'Team leave' }));
-    expect(await screen.findByText('person-sara-7f3')).toBeTruthy();
+    const saraCell = { name: sara.person.name };
+    expect(await screen.findByRole('cell', saraCell)).toBeTruthy();
     const before = stage.traffic.posts;
     typeInto('Search', 'x');
-    await waitFor(() => expect(screen.queryByText('person-sara-7f3')).toBeNull());
+    await waitFor(() => expect(screen.queryByRole('cell', saraCell)).toBeNull());
     expect(stage.traffic.posts).toBe(before + 1);
   });
 });

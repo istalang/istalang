@@ -1,0 +1,17 @@
+# A person, by id, as the host knows them: the app holds only the id, and the host draws the
+# profile it keeps (a name, say), which the app never sees.
+import Reactive, valueOf from '../hooks'
+import PersonId from '../people'
+import Drawing, Node, Pressable from './component'
+
+struct PersonName { id: Reactive<PersonId> }
+
+fn personName(id: Reactive<PersonId>) -> Node<Never>: PersonName{id}
+
+fn draw<E>(self: PersonName, at: Drawing, path: String) -> Array<Pressable<E>>:
+  at.put(
+    path
+    "PersonName"
+    struct{for key, value in ...self: [key]: valueOf(value)}
+  )
+  []

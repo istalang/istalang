@@ -9,14 +9,18 @@
  * - **Inputs echo what is typed** at once, and take the drawing's value whenever a patch brings a
  *   new one, so the copy stays the authority while an edit's feed is under way. A number field
  *   hands on only whole numbers, and an emptied date field none.
+ * - **A person** the app names by id is drawn by the name the platform's profiles give them
+ *   (profiles.ts), which the page provides; the app's code never holds the name.
  * - Styling is this example's own (Tailwind; web/app.css scans the example's folder).
  */
 
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useContext, useId, useState } from 'react';
 import Markdown from 'react-markdown';
 import type { Drawing } from '../../bridge/client/drawing.ts';
 import { type ByType, byType } from '../../bridge/variants.ts';
+import type { PersonId } from '../../bridge/wire.ts';
 import { childPaths, type InputNode, type Node, nodesOf } from './nodes.ts';
+import { Profiles } from './profiles.ts';
 
 /** What the person does to a drawing: an edit gives an input a value of its own type. */
 export interface DrawingActions {
@@ -146,6 +150,10 @@ function TypedField<I extends InputNode>({
   );
 }
 
+function PersonName({ id }: { readonly id: PersonId }) {
+  return <span>{useContext(Profiles)(id)}</span>;
+}
+
 const wholeNumber = /^-?\d+$/u;
 
 /** Children drawn in order. */
@@ -206,6 +214,7 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
       {node.label}
     </span>
   ),
+  PersonName: (node) => <PersonName id={node.id} />,
   Stat: (node) => (
     <div className="flex flex-col">
       <span className="text-slate-500 text-xs uppercase">{node.label}</span>
