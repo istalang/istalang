@@ -47,6 +47,10 @@ export interface Link {
 
 const STALE = 'The view changed elsewhere first';
 
+/** What an input's caller is told: why it was refused, or that its post was stale. */
+const told = (ran: { readonly stale: boolean; readonly refused: string | null }): string | null =>
+  ran.refused ?? (ran.stale ? STALE : null);
+
 /** Counts changes and tells each listener of every one. */
 function announcer() {
   let changes = 0;
@@ -105,14 +109,15 @@ export async function openedView(link: Link, opened: Opened): Promise<OpenedView
     let { refused } = made;
     for (const { id, outcome } of reply.results) {
       // biome-ignore lint/performance/noAwaitInLoops: each outcome is an input, in turn.
-      refused ??= (await run({ _type: 'Answer', id, outcome })).refused;
+      const answered = await run({ _type: 'Answer', id, outcome });
+      refused ??= answered.refused;
+      if (answered.stale) {
+        break; // The server's document is adopted: the rest of these outcomes are dropped with it.
+      }
     }
     return { stale: false, refused };
   };
-  const step = async (input: Input): Promise<string | null> => {
-    const { stale, refused } = await run(input);
-    return refused ?? (stale ? STALE : null);
-  };
+  const step = async (input: Input) => told(await run(input));
   const onPush = async (push: Push): Promise<void> => {
     if (push._type === 'Props') {
       await step({ _type: 'Props', props: push.props });

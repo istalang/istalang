@@ -65,7 +65,8 @@ async function open(core: Core, view: ViewKey, person: PersonId): Promise<Opened
   }
   if (opens !== undefined) {
     const args = [viewer, opens.props];
-    await activate(core, view, { start: opens.start, args, create: !state.placed.has(view) });
+    const create = core.store.readSnapshot(view) === undefined;
+    await activate(core, view, { start: opens.start, args, create });
   } else if (!(await platform.reaches(view, person))) {
     return refused('Not yours to open');
   }
