@@ -90,6 +90,9 @@ export type ConstantForm =
     }
   | { readonly kind: 'function'; readonly code: ConstantCode };
 
+/** A function value computed at compile time. */
+export type FunctionForm = Extract<ConstantForm, { kind: 'function' }>;
+
 /**
  * The types `form`'s value is built of, each a type lowering gives an entry (lowering/tables/
  * constants.ts): a struct's or enum's type, a union or `any` type and its member, and a closure's
@@ -120,18 +123,6 @@ function ownTypesOf(form: ConstantForm): readonly Type[] {
       const unhandled: never = form;
       return unhandled;
     }
-  }
-}
-
-/** The code of each function value `form` holds, at any depth: what the value's starts run. */
-export function functionsIn(form: ConstantForm): readonly ConstantCode[] {
-  switch (form.kind) {
-    case 'function':
-      return [form.code];
-    case 'map':
-      return form.entries.flatMap(([key, value]) => [...functionsIn(key), ...functionsIn(value)]);
-    default:
-      return partsOf(form).flatMap(functionsIn);
   }
 }
 

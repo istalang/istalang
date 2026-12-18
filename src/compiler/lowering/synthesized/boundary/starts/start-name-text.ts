@@ -6,7 +6,8 @@
  *   `wrap<Int>`; a key, `/pkg/views.add(Int)`, or a generic instance's, `/pkg/views.wrap<Int>(Int)`,
  *   as a build lists it. A function's name holds neither `<` nor `(`, so the first of them ends
  *   it: type arguments start at a `<`, and the parameters of a key at the `(` ending the text's
- *   last bracketed group.
+ *   last bracketed group. A key a build lists is matched as written before any of this
+ *   (start-names.ts), since a lambda's place in a constant may hold both (`byName["f<"]`).
  * - A name's type arguments are source syntax: parsed as the language's (`parseTypeArgumentList`)
  *   and read at the entry module's top level, as that module would write them.
  * - A key's are as `keyTypeText` spells them: every one, a mark's implicit one included, each named
@@ -22,16 +23,16 @@
  * - A key's parameters are not read: its instance, once closed, gives its key, which the key must be.
  */
 
-import { casedAsType } from '../../../../foundation/language/names/naming.ts';
-import { createSourceText } from '../../../../foundation/text/source-text.ts';
-import type { QualifiedName } from '../../../checker/surface/calls/start-names.ts';
-import { parseTypeArgumentList } from '../../../parser/parse.ts';
-import { type ModuleId, moduleIdOf } from '../../../program/module-ids.ts';
-import type { Program } from '../../../program/program.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
-import { spanIn } from '../../../syntax/tree/positions.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { TypeNode } from '../../../syntax/types/index.ts';
+import { casedAsType } from '../../../../../foundation/language/names/naming.ts';
+import { createSourceText } from '../../../../../foundation/text/source-text.ts';
+import type { QualifiedName } from '../../../../checker/surface/calls/start-names.ts';
+import { parseTypeArgumentList } from '../../../../parser/parse.ts';
+import { type ModuleId, moduleIdOf } from '../../../../program/module-ids.ts';
+import type { Program } from '../../../../program/program.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
+import { spanIn } from '../../../../syntax/tree/positions.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
+import type { TypeNode } from '../../../../syntax/types/index.ts';
 
 /** A host's name for a start, read (the banner); or why its type arguments can't be. */
 export type ReadStartName =

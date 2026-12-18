@@ -164,7 +164,7 @@ the checker, lowering and the Definition's validation read) gets a start: a whol
 one with no type parameters, and a generic one is listed at the instance a host's name
 (`start-names.ts`, closed by `Checker.startInstance`) or an exported constant gives. Each is
 listed in the Definition's `starts` under its key with two entries
-(`lowering/synthesized/boundary/starts.ts`), its target, and where it `runs`:
+(`lowering/synthesized/boundary/starts/starts.ts`), its target, and where it `runs`:
 
 - `function` decodes each argument from `Json`, a mismatch failing the host's start before anything
   runs, and calls the function, giving what it gives: an async one's future, unawaited.

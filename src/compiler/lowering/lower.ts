@@ -55,13 +55,13 @@ import {
   type StartNames,
   startsNamed,
   type UnnamedStart,
-} from './synthesized/boundary/start-names.ts';
+} from './synthesized/boundary/starts/start-names.ts';
 import {
   listStart,
   type Startable,
   startableOf,
   startables,
-} from './synthesized/boundary/starts.ts';
+} from './synthesized/boundary/starts/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';

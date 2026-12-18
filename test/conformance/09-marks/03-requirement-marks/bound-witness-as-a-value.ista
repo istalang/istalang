@@ -1,0 +1,35 @@
+# A function bound by a trait with a requirement of a kind calls that requirement only where its
+# body does (§9.3): naming its instance as a value of another kind's function type calls nothing
+# of that kind, nor does a body reaching the requirement only through `runtime.delegate` (§14),
+# which runs it as a job. A body calling it directly is of its kind, and refused where it isn't.
+
+import * as runtime from '/std/runtime'
+
+trait Loads { live async fn Self.load(who: String) -> Self }
+
+struct Home { name: String }
+live async fn Home.load(who: String) -> Home: Home{name: who}
+
+ista fn open<P: Loads>(p: P) -> Int: 1
+
+struct Page { open: ista fn(Home) -> Int }
+const page = Page{open: open<Home>}
+
+trait Fetches { live async fn Self.fetch(who: String) -> String }
+
+struct Site { name: String }
+live async fn Site.fetch(who: String) -> String: who
+
+ista async fn delegated<P: Fetches>(p: P) -> Int:
+  _ = await runtime.delegate P.fetch("x")
+  1
+
+struct Delegating { open: ista async fn(Site) -> Int }
+const delegating = Delegating{open: delegated<Site>}
+
+ista async fn direct<P: Loads>(p: P) -> Int:
+  _ = await P.load("x")
+  #~^ 5607 `P.load("x")`
+  #~^^ 5608 `P.load("x")`
+  #~^^^ 5610 `P.load("x")`
+  1

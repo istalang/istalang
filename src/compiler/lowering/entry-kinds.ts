@@ -39,14 +39,15 @@ import {
   constantLeavesEntry,
   constantLeavesKey,
 } from './synthesized/boundary/program-interface/constant-leaves.ts';
-import { startableOf, startEntry } from './synthesized/boundary/starts.ts';
+import { startableOf, startEntry } from './synthesized/boundary/starts/starts.ts';
 import { anyConversionEntry, anyFieldEntry, dispatchEntry } from './synthesized/trait-objects.ts';
-import type {
-  EntryIdentity,
-  EntryKind,
-  EntryOf,
-  LoweredEntry,
-  StartTarget,
+import {
+  type EntryIdentity,
+  type EntryKind,
+  type EntryOf,
+  heldName,
+  type LoweredEntry,
+  type StartTarget,
 } from './tables/entries.ts';
 import type { UnfoldedFunction } from './tables/folding/unfolded.ts';
 import {
@@ -114,7 +115,9 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
   },
   start: {
     identity: (keys, { target }) =>
-      target.kind === 'instance' ? instanceKey(keys, target.instance) : keys.declaration(target),
+      target.kind === 'instance'
+        ? instanceKey(keys, target.instance)
+        : heldName(keys.declaration(target.constant), target),
     entry: (lowering, { target }) => startEntry(lowering, startedBy(lowering, target)),
   },
   constantLeaves: {

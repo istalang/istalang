@@ -1,8 +1,10 @@
 # A test program's starts are a whole build's (§18, §17.3), so runtime.keyOf (§19.2) gives code under
-# test the keys a host's build gives: of a generic instance a top-level constant holds, and of a
-# function keyOf names through a type parameter; none for a function value only a run knows.
+# test the keys a host's build gives: of a generic instance a top-level constant holds, of a lambda
+# anywhere in a constant's value, keyed by its place there, and of a function keyOf names through a
+# type parameter; none for a function value only a run knows.
 
 import * as runtime from '/std/runtime'
+import endsWith from '/std/strings'
 import assertEq, Suite, Test, test from '/std/testing'
 
 fn same<T>(t: T) -> T: t
@@ -12,10 +14,48 @@ fn other<T>(t: T) -> T: t
 
 struct Page { open: fn(Float) -> Float }
 const page = Page{open: other<Float>}
+const written = Page{open: fn(x: Float) -> Float: x}
+const routes = [fn(x: Float) -> Float: x]
+const byName = ["home": fn(x: Float) -> Float: x]
+const byFlag = [true: fn(x: Float) -> Float: x]
+struct Spot { at: Int }
+const bySpot = [Spot{at: 1}: other<Float>]
+
+# Whether `f`'s key names `place` in this module, whose path the harness decides.
+fn keyedAt(f: fn(Float) -> Float, place: String) -> Bool:
+  (runtime.keyOf(f) ?? "").endsWith(`key-of-starts.test.${place}(Float)`)
 
 @Suite{"keyOf in a test program"}
 fn suite() -> Array<Test>: [
-  test("a generic instance a constant holds has a key", fn(): assertEq(runtime.keyOf(page.open) != none, true))
-  test("an instance keyOf names through a type parameter has a key", fn(): assertEq(sameKey<Int>() != none, true))
+  test(
+    "a generic instance a constant holds has a key"
+    fn(): assertEq(runtime.keyOf(page.open) != none, true)
+  )
+  test(
+    "a lambda a constant holds is keyed by its place"
+    fn(): assertEq(
+      [
+        keyedAt(written.open, "written.open")
+        keyedAt(routes[0], "routes[0]")
+        keyedAt(byName["home"], `byName["home"]`)
+      ]
+      [true, true, true]
+    )
+  )
+  test(
+    "a lambda at a place no key names has none, a named function anywhere has its own"
+    fn(): assertEq(
+      [
+        runtime.keyOf(byFlag[true]) == none
+        runtime.keyOf(bySpot[Spot{at: 1}]) ==
+          runtime.keyOf(page.open)
+      ]
+      [true, true]
+    )
+  )
+  test(
+    "an instance keyOf names through a type parameter has a key"
+    fn(): assertEq(sameKey<Int>() != none, true)
+  )
   test("a function value passed in has none", fn(): assertEq(keyOfGiven(other<Bool>), none))
 ]

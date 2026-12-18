@@ -13,17 +13,17 @@
  *   the checker refuses gives the name the checker's reasons.
  */
 
-import { namesDeclaration } from '../../../checker/surface/qualified-names.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
+import { namesDeclaration } from '../../../../checker/surface/qualified-names.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
   declaredStartShapeOf,
   declaresTypeParameters,
-} from '../../../syntax/declarations/function-roles.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { bodyOf } from '../../../syntax/tree/index.ts';
-import type { Lowering } from '../../context.ts';
-import type { LoweringChecker } from '../../declared-types.ts';
-import { startDeclarationOf } from '../../tables/entries.ts';
+} from '../../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { bodyOf } from '../../../../syntax/tree/index.ts';
+import type { Lowering } from '../../../context.ts';
+import type { LoweringChecker } from '../../../declared-types.ts';
+import { startDeclarationOf } from '../../../tables/entries.ts';
 import { readStartName } from './start-name-text.ts';
 import { ownItemsIn, type Startable, startableOf } from './starts.ts';
 
@@ -63,6 +63,12 @@ export function startsNamed(
   text: string,
 ): NamedStarts {
   const { checker } = lowering;
+  // A key a build lists names its start as written, read no further: a lambda's place in a
+  // constant may hold what a name never does (`byName["f<"]`).
+  const listed = every.filter(({ key }) => key === text);
+  if (listed.length > 0) {
+    return { startables: listed, reasons: [] };
+  }
   const read = readStartName(checker.program, text);
   if (read.kind === 'unread') {
     return { startables: [], reasons: read.reasons };
@@ -71,8 +77,7 @@ export function startsNamed(
   const whole =
     typeArguments === undefined
       ? every.filter(
-          ({ key, target }) =>
-            key === text || (!isKey && namesDeclaration(checker, name, startDeclarationOf(target))),
+          ({ target }) => !isKey && namesDeclaration(checker, name, startDeclarationOf(target)),
         )
       : [];
   const closings =

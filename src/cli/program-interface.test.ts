@@ -157,10 +157,22 @@ describe('what an interface tells a host', () => {
     ]);
   });
 
+  it('keys a lambda inside an exported constant by its place, and lists it as a start', async () => {
+    const files = {
+      'main.ista': 'struct Form { run: fn(Int) -> Int }\nconst form = Form{run: fn(n): n + 1}\n',
+    };
+    const written = await built(files, '--const', 'form');
+    if (!('starts' in written)) {
+      throw new Error(written.err);
+    }
+    expect(written.constants['/pkg/main.form']?.value).toEqual({ run: '/pkg/main.form.run(Int)' });
+    expect(written.starts.map(({ key }) => key)).toEqual(['/pkg/main.form.run(Int)']);
+  });
+
   it('refuses a function in an exported constant that no host may start, where it is written', async () => {
     const files = {
       'main.ista':
-        'struct Form { run: fn(Int) -> Int }\nconst form = Form{run: fn(n): n + 1}\nfn other() -> Int: 0\n',
+        'struct Form { run: fn(fn() -> Int) -> Int }\nconst form = Form{run: fn(f): f()}\nfn other() -> Int: 0\n',
     };
     expect(await built(files, '--start', 'other', '--const', 'form')).toEqual({
       code: 1,

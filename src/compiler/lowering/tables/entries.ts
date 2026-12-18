@@ -14,8 +14,13 @@
  *   variants are known, so it is written once.
  */
 
+import {
+  type HoldingPath,
+  holdingPathText,
+} from '../../../foundation/language/values/constant-data.ts';
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing/index.ts';
-import type { AnyType, Type } from '../../checker/types/type/index.ts';
+import type { FunctionForm } from '../../checker/surface/declared/constant-form.ts';
+import type { AnyType, FunctionType, Type } from '../../checker/types/type/index.ts';
 import type { GetterRequirement } from '../../checker/types/type/traits/trait-record.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type {
@@ -35,9 +40,9 @@ export type HostExternDeclaration = FunctionDeclaration | ExternConstantDeclarat
 
 /**
  * What a host may start (§17.3): an instance of a top-level or static function, every type
- * parameter given an argument, or a constant holding a sendable lambda.
+ * parameter given an argument, or a lambda a top-level constant holds, at any place in its value.
  */
-export type StartTarget = InstanceEntry | ConstantDeclaration;
+export type StartTarget = InstanceEntry | HeldLambda;
 
 /** The entry of a top-level function's instance. */
 export interface InstanceEntry {
@@ -45,17 +50,35 @@ export interface InstanceEntry {
   readonly instance: FunctionInstance;
 }
 
+/**
+ * A lambda a top-level constant holds (§17.3): the function value at `path` in its value, of `type`
+ * there, its whole value where `path` is empty. A host starts it by the constant's key, `path`
+ * spelled after its name.
+ */
+export interface HeldLambda {
+  readonly kind: 'heldLambda';
+  readonly constant: ConstantDeclaration;
+  readonly path: HoldingPath;
+  readonly form: FunctionForm;
+  readonly type: FunctionType;
+}
+
+/** `name`, a name of `held`'s constant, followed by its place in the constant's value. */
+export function heldName(name: string, held: HeldLambda): string {
+  return `${name}${holdingPathText(held.path)}`;
+}
+
 /** The declaration `target` stands for. */
 export function startDeclarationOf(target: StartTarget): FunctionDeclaration | ConstantDeclaration {
-  return target.kind === 'instance' ? target.instance.declaration : target;
+  return target.kind === 'instance' ? target.instance.declaration : target.constant;
 }
 
 /**
- * A function-table entry: a top-level function's instance, the entry of a native extern's
- * instance computing the defaults a call leaves out before calling it (§6.1), a nested instance, an
- * extern a host implements as its native sees it (synthesized/boundary/host-externs.ts), the read
- * of an extern constant, the wrapper a host starts a function through and the one encoding what it
- * gives (synthesized/boundary/starts.ts), a context constant's accessor (§7.1), a conversion of
+ * A function-table entry: a top-level function's instance, the entry of a native extern's instance
+ * computing the defaults a call leaves out before calling it (§6.1), a nested instance, an extern a
+ * host implements as its native sees it (synthesized/boundary/host-externs.ts), the read of an
+ * extern constant, the wrapper a host starts a function through and the one encoding what it gives
+ * (synthesized/boundary/starts/starts.ts), a context constant's accessor (§7.1), a conversion of
  * parts (functions/fits/), or a closing entry.
  */
 export type LoweredEntry =

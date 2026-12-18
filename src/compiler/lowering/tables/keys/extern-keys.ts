@@ -47,6 +47,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
+import { type HeldLambda, heldName } from '../entries.ts';
 import { tableKey } from './names.ts';
 
 /** A parameter as a key spells it: its type, whether by `&`, and its node when declared. */
@@ -55,18 +56,19 @@ interface KeyedParameter extends Pick<ParameterSlot, 'type' | 'passing'> {
 }
 
 /**
- * The key binding `declaration`, taking `parameters`, across the host boundary (§17.4): an extern
- * to its native, or a startable function to what a host starts it by. Both are spelled alike:
- * module, name, and the declared parameter types.
+ * The key binding `named`, taking `parameters`, across the host boundary (§17.4): an extern to its
+ * native, or a startable function to what a host starts it by. Both are spelled alike: module,
+ * name, and the declared parameter types; a lambda a constant holds is named by the constant's
+ * name, its place in the value spelled after it (`page.open`).
  */
 export function keyOf(
   checker: LoweringChecker,
-  declaration: FunctionDeclaration | VariableDeclaration,
+  named: FunctionDeclaration | VariableDeclaration | HeldLambda,
   parameters: readonly KeyedParameter[],
   typeArguments: readonly Type[] = [],
 ): string {
   const signature: ExternSignature = {
-    ...declaredNameOf(checker, declaration),
+    ...keyNameOf(checker, named),
     typeArguments: typeArguments.map((type) => keyType(checker, type)),
     parameters: parameters.map((parameter) => ({
       type: keyType(checker, parameter.type),
@@ -74,6 +76,18 @@ export function keyOf(
     })),
   };
   return externKey(signature);
+}
+
+/** The module and name a key spells `named` by. */
+function keyNameOf(
+  checker: LoweringChecker,
+  named: FunctionDeclaration | VariableDeclaration | HeldLambda,
+): Pick<ExternSignature, 'module' | 'name'> {
+  if (named.kind !== 'heldLambda') {
+    return declaredNameOf(checker, named);
+  }
+  const { module, name } = declaredNameOf(checker, named.constant);
+  return { module, name: heldName(name, named) };
 }
 
 function passingOf(parameter: KeyedParameter): 'value' | 'reference' | 'rest' {

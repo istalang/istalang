@@ -46,7 +46,7 @@ import { type AnchoredSpan, spanIn } from '../../../../syntax/tree/positions.ts'
 import type { Lowering } from '../../../context.ts';
 import { type StartTarget, startDeclarationOf } from '../../../tables/entries.ts';
 import { keyOf, keyType } from '../../../tables/keys/extern-keys.ts';
-import { type Startable, startableOf } from '../starts.ts';
+import { type Startable, startableOf } from '../starts/starts.ts';
 import { type ExportedJson, type ExportProblem, exportedValue } from './constant-export.ts';
 import { type JsonSchema, JsonSchemas } from './json-schemas.ts';
 
@@ -249,7 +249,7 @@ function describedBy(typed: Typed): (walked: WalkedValue) => DescribedValue {
 
 function describedStart(lowering: Lowering, startable: Startable, typed: Typed): InterfaceStart {
   const declaration = startDeclarationOf(startable.target);
-  const names = parameterNamesOf(lowering, declaration);
+  const names = parameterNamesOf(startedParameters(startable.target));
   return {
     key: startable.key,
     mark: startable.mark ?? null,
@@ -311,7 +311,7 @@ function externFunction(lowering: Lowering, declaration: FunctionDeclaration, ty
   const { checker, tables } = lowering;
   const { parameters, result } = tables.declared.writtenSignatureOf(declaration);
   const awaited = awaitedOf(checker, result);
-  const names = parameterNamesOf(lowering, declaration);
+  const names = parameterNamesOf(declaration.parameters);
   return {
     key: keyOf(checker, declaration, parameters),
     kind: 'fn' as const,
@@ -371,15 +371,17 @@ function locationIn(lowering: Lowering, module: ModuleId, at: AnchoredSpan): str
   return locationText(module, lineMapOf(tree.source).positionAt(spanIn(tree, at).start));
 }
 
-/** The names of what `target` takes, as its declaration or its constant's lambda writes them. */
+/** What `target` takes, as its declaration or the lambda its constant holds writes it. */
+function startedParameters(target: StartTarget): FunctionDeclaration['parameters'] {
+  return target.kind === 'instance'
+    ? target.instance.declaration.parameters
+    : (lambdaRunBy(target.form)?.lambda.parameters ?? []);
+}
+
+/** The names `parameters` write, none for a parameter written as a pattern. */
 function parameterNamesOf(
-  { tables }: Lowering,
-  target: FunctionDeclaration | ConstantDeclaration,
+  parameters: FunctionDeclaration['parameters'],
 ): readonly (string | undefined)[] {
-  const parameters =
-    target.kind === 'FunctionDeclaration'
-      ? target.parameters
-      : (lambdaRunBy(tables.declared.writtenConstantOf(target)?.form)?.lambda.parameters ?? []);
   return parameters.map((parameter) =>
     parameter.kind === 'Parameter' ? parameter.name?.text : undefined,
   );
