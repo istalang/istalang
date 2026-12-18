@@ -88,3 +88,5 @@ VERIFIED: tsc; biome on every changed file; knip; citations; `ista test src/stdl
   (goldens, sweeps), for the lead's verify.
 RISK: hiding the async machinery's frames changes what traces show for select/await panics
   (none of the quick tests moved); the Never overload choice above.
+
+REOPEN (release verify): combinations `unwrapped` composed `!` over a `Result` case inside an optional (5436 since p2j): its `fits` now leaves `Result` cases out as optional ones. Four ch17 whole programs (`context-call-copies`, `outcome-after-cleanup`, `-defer`, `-constant-disposal`) warned 5411 unmarked once `!` replaced their `unwrap` helpers: marked; every whole program of the tree now fits its markers. Debt filed (lead): a chapter's runner never fits a whole program's markers. Sweeps: combinations-1 + corpus-isolation 2390 passed; slice-1 contexts #12 12 passed.

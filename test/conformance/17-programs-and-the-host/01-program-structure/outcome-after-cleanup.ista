@@ -19,3 +19,4 @@ live async fn main() -> Array<Int>:
 
 ista async fn _main() -> Array<Int>:
   (await (spawn(childWithBackground)).result())!
+  #~^ 5411 `(await (spawn(childWithBackground)).result())!`
