@@ -57,13 +57,8 @@
       "examples/FormBuilder/src/sources/mocks.ts",
       // hosted-app's host is parts the page, the backend and the scenario each compose
       // (examples/hosted-app/README.md): the kit's node union, which a tab draws and the page's views
-      // render; a tab, which the page and the scenario run; the server, which http/ serves and the
-      // scenario calls in-process; the installation, its people and data, which the backend and the
-      // scenario install and the page picks people from; and where the build is, which the backend and the scenario load.
+      // render; and where the build is, which the backend and the scenario load.
       "examples/hosted-app/appkit/renderer/nodes.ts",
-      "examples/hosted-app/host/client/tab.ts",
-      "examples/hosted-app/host/server/index.ts",
-      "examples/hosted-app/host/server/installation.ts",
       "examples/hosted-app/host/server/build-folder.ts",
       // The host externs a Definition holds: a reading of the Definition, as its validation and
       // analysis are, which the build's interface lists.

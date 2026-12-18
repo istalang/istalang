@@ -1,5 +1,6 @@
 # What every input draws, whatever it edits: where its edits go (its state's key and the field's
-# path), whether they sync, its label, its value and its errors, beside its own fields. An error
+# path), how long its edits settle before they sync, in milliseconds (none for a local state, which
+# never syncs), its label, its value and its errors, beside its own fields. An error
 # shown keeps a checking button from being pressed.
 
 import * as json, Encodable from '/std/json'
@@ -22,7 +23,7 @@ fn drawInput<T: Inert & Encodable, F: Encodable>(
     struct{
       key: bind.key
       path: bind.path
-      sync: bind.sync
+      syncMs: bind.sync?.value
       label: valueOf(label)
       value: json.encode(bind.value())
       errors

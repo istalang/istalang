@@ -1,0 +1,12 @@
+/*
+ * The page's stylesheet: Tailwind, scanning this example's folder only (`source("../..")`, the
+ * renderer's views and the page's), since the examples share one Vite root and another example's
+ * classes have no place here (examples/vite.config.ts).
+ */
+
+@import "tailwindcss" source("../..");
+@import "@fontsource-variable/inter";
+
+@theme inline {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+}

@@ -107,7 +107,10 @@ const parserGrammar = '^src/compiler/parser/grammar/';
 
 const parserCategory = `${parserGrammar}(expressions/|statements/|declarations/|types\\.ts$|patterns\\.ts$)`;
 
-/** What only tests run, by its file's suffix: tests, their kits, sweeps run in slices, benchmarks. */
+/**
+ * What only tests run, by its file's suffix: tests, their kits, sweeps run in slices, benchmarks; an
+ * example's React tests are `.tsx`.
+ */
 const testCode = ['test', 'test-kit', 'sweep', 'bench'];
 
 export default {
@@ -239,7 +242,7 @@ export default {
   options: {
     parser: 'swc',
     tsConfig: { fileName: 'tsconfig.json' },
-    exclude: { path: `\\.(${testCode.join('|')})\\.ts$` },
+    exclude: { path: `\\.(${testCode.join('|')})\\.tsx?$` },
     doNotFollow: { path: 'node_modules' },
     // The examples import `istalang`, a link to the root: kept as the package it is, never followed
     // into the build it resolves to.

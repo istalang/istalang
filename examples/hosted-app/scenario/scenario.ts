@@ -17,7 +17,7 @@ import { createServer, type Server } from '../host/server/index.ts';
 import type { Member } from '../host/server/installation.ts';
 import { leaveInstallation } from '../host/server/installation.ts';
 import type { Transport, ViewKey } from '../host/wire.ts';
-import { actionRun, type Build, type World } from '../host/world.ts';
+import { actionRun, type Build, idCounter, type World } from '../host/world.ts';
 import { counting, type Traffic } from './counting.ts';
 import { shown, type Visit, type Visitor, visitorOf } from './visitor.ts';
 
@@ -28,20 +28,11 @@ const TOO_MANY_DAYS = 30n;
 const SHORT_LEAVE = 3n;
 const TWO_DAYS = 2n;
 
-/** An id source counting from 1. */
-function counter(): () => number {
-  let last = 0;
-  return () => {
-    last += 1;
-    return last;
-  };
-}
-
 /** The world the scenario runs in, over `build`. */
 export const scenarioWorld = (build: Build): World => ({
   build,
   clock: new ManualClock(),
-  nextId: counter(),
+  nextId: idCounter(),
   seed: new Uint8Array(SEED_BYTES),
 });
 

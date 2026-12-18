@@ -45,7 +45,8 @@ const tests = [
   'src/**/*.test.ts',
   'test/**/*.test.ts',
   'scripts/**/*.test.ts',
-  'examples/**/*.test.ts',
+  // An example's React views are tested as they are written, in `.tsx`.
+  'examples/**/*.test.{ts,tsx}',
 ];
 
 /**
@@ -54,12 +55,12 @@ const tests = [
  */
 const typeTests = ['examples/FormBuilder/form-builder/schema/**'];
 
-const anyTest = /\*\.test\.ts$/u;
+const anyTest = /\*\.test\.(?<extension>ts|\{ts,tsx\})$/u;
 
 /** What `slow` runs and `quick` leaves out (the banner). */
 const slowTests = [
   'src/editor/**/*.test.ts',
-  ...tests.map((pattern) => pattern.replace(anyTest, '*.{sweep,slow}.test.ts')),
+  ...tests.map((pattern) => pattern.replace(anyTest, '*.{sweep,slow}.test.$<extension>')),
 ];
 
 export default defineConfig({

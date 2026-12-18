@@ -8,11 +8,10 @@
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Build } from '../world.ts';
 import { buildFolder, loadBuild } from './build-folder.ts';
 
-const examples = fileURLToPath(new URL('../../../', import.meta.url));
+const examples = join(import.meta.dirname, '../../..');
 
 async function buildLeave(): Promise<Build> {
   mkdirSync(buildFolder, { recursive: true });

@@ -9,6 +9,8 @@
  *   Pending edits are kept per state and path, the last one winning.
  * - **It reaches no extern** but its copy's reports: everything else is the server's, so reaching
  *   one is a broken app, thrown.
+ * - **Feeds take turns** (serially.ts): a page edits as fast as someone types and a push may land
+ *   while an edit's feed awaits, and the copy's reports are collected per feed.
  */
 
 import { memoryStore } from 'istalang/store';
@@ -19,7 +21,18 @@ import {
   type Patch,
 } from '../../appkit/renderer/nodes.ts';
 import { answerEvents, mergedReports } from '../copy-protocol.ts';
-import type { Event, Json, PersonId, Refused, Reply, Report, Transport, ViewKey } from '../wire.ts';
+import { serially } from '../serially.ts';
+import type {
+  Event,
+  Json,
+  PersonId,
+  Push,
+  Refused,
+  Reply,
+  Report,
+  Transport,
+  ViewKey,
+} from '../wire.ts';
 import { deploy, externKey, type HostExterns, refusingExterns, type World } from '../world.ts';
 
 type Edit = Extract<Event, { readonly _type: 'Edit' }>;
@@ -42,17 +55,17 @@ interface Edited {
 }
 
 export interface Tab {
-  /** Opens `view`; `onPushed` hears the patches each push to it drew. */
-  readonly open: (
-    view: ViewKey,
-    onPushed?: (patches: readonly Patch[]) => void,
-  ) => Promise<OpenedView | Refused>;
+  /** Opens `view`; `onPushed` hears each push to it once fed, with the patches it drew. */
+  readonly open: (view: ViewKey, onPushed?: OnPushed) => Promise<OpenedView | Refused>;
   readonly edit: (opened: OpenedView, input: InputNode, value: Json) => Promise<Edited>;
   /** Posts the synced states' pending edits, as their debounce firing does: the edits sent. */
   readonly settle: (opened: OpenedView) => Promise<readonly Edit[]>;
   /** Presses the button at `path`, posting every pending edit before it. */
   readonly press: (opened: OpenedView, path: string) => Promise<Reply>;
 }
+
+/** What hears a push to an open view, once its copy drew it. */
+type OnPushed = (push: Push, patches: readonly Patch[]) => void;
 
 /** Every extern refusing, but the copy's reports, which go to `onReport`. */
 const tabExterns = (world: World, onReport: (report: Report) => void): HostExterns => ({
@@ -84,19 +97,21 @@ function tabRuntime(world: World) {
   const program = deploy(world, store);
   let reports: Report[] = [];
   const externs = tabExterns(world, (report) => reports.push(report));
-  const feed: Feed = async (opened, events) => {
-    reports = [];
-    await program.activate(opened.instance, {
-      call: { id: `b${world.nextId()}`, start: world.build.doors.feed, arguments: [events] },
-      externs,
-      now: world.clock.now(),
+  const serial = serially();
+  const feed: Feed = (opened, events) =>
+    serial(async () => {
+      reports = [];
+      await program.activate(opened.instance, {
+        call: { id: `b${world.nextId()}`, start: world.build.doors.feed, arguments: [events] },
+        externs,
+        now: world.clock.now(),
+      });
+      const report = mergedReports(reports);
+      for (const patch of report.patches) {
+        applyPatch(opened.drawing, patch);
+      }
+      return report;
     });
-    const report = mergedReports(reports);
-    for (const patch of report.patches) {
-      applyPatch(opened.drawing, patch);
-    }
-    return report;
-  };
   return {
     resume: (instance: string, snapshot: string) => {
       store.writeSnapshots(new Map([[instance, snapshot]]));
@@ -116,7 +131,7 @@ interface TabOf {
 async function opening(
   { runtime, transport, person }: TabOf,
   view: ViewKey,
-  onPushed?: (patches: readonly Patch[]) => void,
+  onPushed?: OnPushed,
 ): Promise<OpenedView | Refused> {
   const reply = await transport.post(person, view, { open: true });
   if (reply._type !== 'Opened') {
@@ -136,7 +151,8 @@ async function opening(
   };
   await runtime.feed(opened, reply.events);
   unlisten = transport.listen(person, view, async (push) => {
-    onPushed?.((await runtime.feed(opened, [push])).patches);
+    const { patches } = await runtime.feed(opened, [push]);
+    onPushed?.(push, patches);
   });
   return opened;
 }
@@ -151,7 +167,7 @@ export function createTab(world: World, transport: Transport, person: PersonId):
 
     edit: async (opened, input, value) => {
       const edit: Edit = { _type: 'Edit', key: input.key, path: input.path, value };
-      opened.pending.set(`${input.key} ${input.path}`, { edit, synced: input.sync !== null });
+      opened.pending.set(`${input.key} ${input.path}`, { edit, synced: input.syncMs !== null });
       const { patches, needs } = await feed(opened, [edit]);
       if (needs.length === 0) {
         return { patches };
