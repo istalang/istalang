@@ -1,0 +1,79 @@
+# A take a mock's replacement gives another instance takes only once that instance has run what it
+# had ready still waiting on it (§15.4, §18): a receive losing a `select` with an `else`, its message
+# already posted, leaves that message to the next receive.
+
+import (
+  assertEq, FakeQueue, handle, idle, mock, spawnCrashingEveryAwait
+  Suite, Test, test
+) from '/std/testing'
+
+extern sendable struct Queue<T: Sendable>
+
+extern fn queueOf(name: String) -> Queue<Int>
+
+ista async fn receive<T: Sendable>(self: Queue<T>) -> T:
+  panic("reached the host")
+
+ista async fn pollsThenWaits() -> Int:
+  const polled: Int = select:
+    case queueOf("q").receive() as n: n
+    else: 0
+  polled + await queueOf("q").receive()
+
+ista async fn postedFirst():
+  const fake = FakeQueue<Queue<Int>, Int>{make: handle}
+  const mockQueueOf = mock(queueOf, fake.open)
+  const mockReceive = mock(receive, fake.receive)
+  fake.post("q", 5)
+  assertEq(await (spawn pollsThenWaits()).result(), Ok(5))
+
+ista async fn receivesOne() -> Int: await queueOf("q").receive()
+
+ista async fn twoReceivers() -> Array<Int>:
+  const fake = FakeQueue<Queue<Int>, Int>{make: handle}
+  const mockQueueOf = mock(queueOf, fake.open)
+  const mockReceive = mock(receive, fake.receive)
+  const first = spawn receivesOne()
+  const second = spawn receivesOne()
+  await first.idle()
+  await second.idle()
+  fake.post("q", 5)
+  fake.post("q", 6)
+  const a = (await first.result())!
+  const b = (await second.result())!
+  [a + b, a * b]
+
+ista async fn losesThenWaitsTwice() -> Array<Int>:
+  const fake = FakeQueue<Queue<Int>, Int>{make: handle}
+  const mockQueueOf = mock(queueOf, fake.open)
+  const mockReceive = mock(receive, fake.receive)
+  fake.post("q", 3)
+  fake.post("q", 4)
+  const polled = (await (spawn pollsThenWaits()).result())!
+  let rest = clone(fake.pending("q"))
+  rest.push(polled)
+  rest
+
+@Suite{"mocked takes"}
+fn suite() -> Array<Test>: [
+  test(
+    "a receive losing a select takes nothing posted before it, which the next receive takes"
+    postedFirst
+  )
+  test(
+    "two instances receiving from one queue take a message each, none twice, none lost"
+    async fn(): assertEq(await twoReceivers(), [11, 30])
+  )
+  test(
+    "two instances receiving from one queue crashing at every await take a message each, none twice, none lost"
+    async fn(): assertEq(await spawnCrashingEveryAwait(twoReceivers).result(), Ok([11, 30]))
+  )
+  test(
+    "a receive losing a select crashing at every await takes nothing posted before it"
+    async fn(): assertEq(await spawnCrashingEveryAwait(postedFirst).result(), Ok(()))
+  )
+  test(
+    "a receive losing a select leaves the rest posted for the next receive, crashing or not"
+    async fn(): assertEq(await spawnCrashingEveryAwait(losesThenWaitsTwice).result(), Ok([4, 3]))
+  )
+]
