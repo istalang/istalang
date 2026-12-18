@@ -58,8 +58,12 @@ export class HeldCall implements Invocation {
   #watched: boolean;
   #told: boolean;
   #released: boolean;
-  /** The holder's side: whether its caller waits, as the last input the holder applied said. */
+  /**
+   * The holder's side: whether its caller waits, as the last input the holder applied said, and as
+   * it said when the holder last committed, which a run read back from that commit resumes from.
+   */
   #waitedHere: boolean;
+  #waitedAtCommit: boolean;
 
   constructor(holder: string, target: number, passed: readonly Value[]) {
     this.#holder = holder;
@@ -69,6 +73,7 @@ export class HeldCall implements Invocation {
     this.#told = false;
     this.#released = false;
     this.#waitedHere = false;
+    this.#waitedAtCommit = false;
   }
 
   /** Answers it in `holder`, a run of the holder's instance: the first answer is the caller's. */
@@ -193,9 +198,18 @@ export class HeldCall implements Invocation {
     return this.#waitedHere;
   }
 
-  /** Answers, from now on, in `run`, read back from the holder's snapshot, its future there. */
+  /**
+   * Answers, from now on, in `run`, read back from the holder's snapshot, its future there, hearing
+   * its caller as the holder did at that commit: what its segment run again heard since, it hears
+   * again as its inputs are applied again.
+   */
   readBack(_run: Run, answer: Future): void {
     this.#answer = answer;
+    this.#waitedHere = this.#waitedAtCommit;
+  }
+
+  committed(): void {
+    this.#waitedAtCommit = this.#waitedHere;
   }
 
   /**

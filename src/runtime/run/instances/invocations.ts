@@ -40,6 +40,8 @@ export interface Invocation {
    * as the run attaches it: a held call's answer follows on in that run (held-calls/).
    */
   readonly readBack?: (run: Run, future: Future) => void;
+  /** Tells it its instance committed while its call runs: what a run read back resumes it from. */
+  readonly committed?: () => void;
   /** A host's call (§17.3), which outlives the runtime making it: what a snapshot keeps of it. */
   readonly host?: HostCallInto;
 }

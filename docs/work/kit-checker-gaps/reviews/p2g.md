@@ -68,3 +68,16 @@ plain call, removes both #1 and #2.
 Paid well: `outcomeJson` with its policy passed in (debt), `World.callIn` / `whenCommitted` over
 the existing resident inputs/effects, `HeldFunction` by name, arrivals dropping turns on objects a
 discarded segment made.
+
+## Recheck (feacadc65) — VERDICT: approve
+
+1. Fixed: `held-calls/within.ts` (`WithinFollow`, an invocation) and `across.ts` (`HeldCall`)
+   apart; crossing and the holder's answer shared (`crossing.ts`, `answering.ts`).
+2. Fixed: waits and releases reach the holder as inputs of its segment (`callIn` at the caller's
+   commit); `answerIn` resets `#waitedHere`. Residual question (no change asked): a holder read back
+   with the answer future kept (`readBack`) starts with `#waitedHere` as the discarded segment left
+   it, until that segment's tell inputs replay; if the holder's ready queue can run before them,
+   reset it in `readBack` or note why it can't.
+3. Fixed (tracker rows gone). 4. Fixed (`reports/p2g.md`, design R1 stated).
+5. Delegated to the lead: plan.md § P2g acceptance still says every opt-out is gone.
+6. Reduced: only across calls never waited on and settled stay in `HeldCalls.#following`; nit.
