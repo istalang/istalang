@@ -225,6 +225,13 @@ describe('ista fmt rewriting a condition', () => {
     expect(refusalsOf(formatted(text) ?? '')).toEqual(refusalsOf(text));
   });
 
+  it('keeps the subjects meeting an `and` no type meets, respelled as a meet', () => {
+    const text = programText('(struct { id: Int }) or Int? and Box<struct { id: Int }>');
+    expect(refusalsOf(formatted(text) ?? '')).toEqual(refusalsOf(text));
+    const cased = caseProgramText('(Int? and Box<Int>) or Named');
+    expect(refusalsOf(formatted(cased) ?? '')).toEqual(refusalsOf(cased));
+  });
+
   it(
     'keeps the subjects meeting it',
     () => {
