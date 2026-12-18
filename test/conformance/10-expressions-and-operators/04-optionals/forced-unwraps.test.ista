@@ -1,0 +1,34 @@
+#@ spec: §10.4
+# `!` gives an optional's value or a `Result`'s `Ok`, and panics on `none` with "Force-unwrapped
+# none.", on an `Err` with its error written as text: an `Error`'s message, another error's
+# `toString`. A `Result` takes its own overload, never the optional's. A test module takes values
+# with `!` unwarned.
+
+import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+
+enum Code { Missing, Gone }
+
+fn toString(self: Code) -> String: if self is Missing: "missing" else: "gone"
+
+fn lookup(found: Bool) -> Result<Int, Code>: if found: Ok(1) else: Err(Missing)
+
+fn maybe(found: Bool) -> Int?: if found: 3 else: none
+
+@Suite{"forced unwraps"}
+fn suite() -> Array<Test>: [
+  test("give an optional's value, or panic on none", async fn(): {
+    assertEq(maybe(true)!, 3)
+    assertEq(await expectPanic(fn(): maybe(false)!), "Force-unwrapped none.")
+  })
+  test("give a Result's Ok, or panic with an Error's message", async fn(): {
+    assertEq(Int.parse("12")!, 12)
+    const failed: Result<Int> = Err(Error{message: "no such thing", code: "missing"})
+    assertEq(await expectPanic(fn(): failed!), "no such thing")
+  })
+  test("panic with another error's text", async fn(): {
+    assertEq(lookup(true)!, 1)
+    assertEq(await expectPanic(fn(): lookup(false)!), "missing")
+    const text: Result<Int, String> = Err("bad")
+    assertEq(await expectPanic(fn(): text!), "bad")
+  })
+]

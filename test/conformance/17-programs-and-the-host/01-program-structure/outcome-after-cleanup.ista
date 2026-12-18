@@ -4,11 +4,6 @@
 
 import * as runtime from '/std/runtime'
 
-fn unwrap(r: Result<Array<Int>>) -> Array<Int>:
-  match r:
-    case Ok(xs): xs
-    case Err(_): []
-
 ista async fn background(onDispose: ista fn() -> Unit):
   const never = Slot.create<Unit>()
   await try { await never.take() } catch fn e: onDispose()
@@ -23,4 +18,4 @@ live async fn main() -> Array<Int>:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> Array<Int>:
-  unwrap(await (spawn(childWithBackground)).result())
+  (await (spawn(childWithBackground)).result())!

@@ -1,4 +1,24 @@
-# `!` panics on `none`, so a forced unwrap is warned of, naming `??`, `is` and `match` (spec §10.4).
+# `!` panics on `none` or an `Err`, so a forced unwrap is warned of, naming what handles them
+# (spec §10.4). An `Err` it panics with is written as text, so an error that can't be is refused,
+# naming `match` (5438), the one report there; an optional holding a `Result` is refused as `?`
+# refuses it (5436); a value never none nor a `Result` is warned of as redundant (5406).
 
 fn forced<T>(x: T?) -> T: x!
 #~^ 5411 `x!`
+
+fn forcedOk(r: Result<Int>) -> Int: r!
+#~^ 5411 `r!`
+
+fn forcedText(r: Result<Int, String>) -> Int: r!
+#~^ 5411 `r!`
+
+enum Code { Missing, Gone }
+
+fn refused(r: Result<Int, Code>) -> Int: r!
+#~^ 5438 `r`
+
+fn ambiguous(r: Result<Int>?) -> Int: r!
+#~^ 5436 `r`
+
+fn redundant(x: Int) -> Int: x!
+#~^ 5406 `x`

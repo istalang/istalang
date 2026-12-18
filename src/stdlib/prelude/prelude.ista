@@ -844,6 +844,20 @@ extern fn includes(self: Range, value: Int) -> Bool
 
 extern fn panic(message: String) -> Never
 
+# What `a!` calls (§10.4): the value inside an optional or the `Ok` of a `Result`, else a panic. A
+# value of any other type comes into the optional overload, which the sugar warns of as redundant;
+# a `Result` whose error can't be written as text comes there too, which the sugar refuses. An
+# operand of no value, a `Never`, decides no type argument, each of which is then `Never` too (§4.1).
+fn _unwrap<T = Never>(value: T?) -> T: value ?? panic("Force-unwrapped none.")
+
+fn _unwrap<T = Never, E: Stringable = Never>(value: Result<T, E>) -> T:
+  match value:
+    case Ok(ok): ok
+    case Err(error): panic(error.toString())
+
+# An error is written as its message, which is what `!` panics with on an `Err` (§12).
+fn toString(self: Error) -> String: self.message
+
 # Stands for code not written yet, in a body of any signature: each use warns, and blocks a release
 # build (§5.5, §17.3).
 @Warn{"not implemented yet"} @BlocksRelease

@@ -1,0 +1,21 @@
+#@ spec: §18
+# A mock's replacement may write a handle the test module declares (proposal 25B rule 5), the test
+# module told by what the program loaded it as, not by its file name.
+
+import assertEq, mock, Suite, test, Test from '/std/testing'
+
+shared struct Box:
+  v: Int
+
+fn read(b: Box) -> Int: b->v
+
+@Suite{"s"}
+fn suite() -> Array<Test>: [
+  test("writes a box the test module declares", async fn(): {
+    const m = mock(read, fn(b: Box): { b->v += 1; 0 })
+    const box = new Box{v: 1}
+    assertEq(read(box), 0)
+    assertEq(box->v, 2)
+    drop m
+  })
+]

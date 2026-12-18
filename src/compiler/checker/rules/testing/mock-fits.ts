@@ -16,10 +16,7 @@
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
 import { isPrivate } from '../../../../foundation/language/names/naming.ts';
 import { languageModules } from '../../../../foundation/language/well-known/index.ts';
-import {
-  isTestModulePath,
-  testingFunctions,
-} from '../../../../foundation/language/well-known/testing.ts';
+import { testingFunctions } from '../../../../foundation/language/well-known/testing.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { stdModuleId } from '../../../program/module-ids.ts';
@@ -216,7 +213,7 @@ function isTestHandle(checker: CheckerContext, type: Type): boolean {
   const { declaration } = type.entity;
   const declaring = checker.moduleOf(declaration);
   return (
-    isTestModulePath(String(declaring)) ||
+    checker.inputs.isTestModule(declaring) ||
     (declaring === stdModuleId(languageModules.testing) && isPrivate(declaration.name.text))
   );
 }

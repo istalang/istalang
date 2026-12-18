@@ -4,9 +4,9 @@
  * release build lacks as a whole (§12), so the run tells the two apart by one check.
  *
  * - **Lines** say which frame each line of the program's body shows: its entry and instruction,
- *   and whether it stands at a call, decided as the code is emitted. A line
- *   no frame shows, a widened function value's (§8.1) or a `rebound` handing its call over (§18),
- *   says none.
+ *   and whether it stands at a call, decided as the code is emitted. A line no frame shows, a
+ *   widened function value's (§8.1), the language's own machinery's (`untraced`, §12) or a
+ *   `rebound` handing its call over (§18), says none.
  * - **Sources** name each function, give the offsets its frames are located at, the entry's, then
  *   each instruction's, and where its body begins; each module's line starts turn an offset into
  *   a line and a column.
@@ -44,7 +44,12 @@ export interface ProgramDebug {
 /** The frame instruction `pc` of `entry`, function `index`, shows on its line; null for none. */
 export function lineFrameOf(entry: CodeFunction, index: number, pc: number): LineFrame | null {
   const instruction = entry.instructions[pc];
-  if (entry.wrapping === true || instruction === undefined || instruction.kind === 'rebound') {
+  if (
+    entry.wrapping === true ||
+    entry.untraced === true ||
+    instruction === undefined ||
+    instruction.kind === 'rebound'
+  ) {
     return null;
   }
   return [index, pc, instruction.kind === 'call' ? 1 : 0];

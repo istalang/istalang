@@ -36,6 +36,7 @@ import { type ModuleId, packageOfModule } from '../../../program/module-ids.ts';
 import {
   importedModules,
   isStdModule,
+  isTestModule,
   mayNamePrivate,
   programModule,
 } from '../../../program/modules.ts';
@@ -226,8 +227,12 @@ const sameFunctions = sameItems<NamedFunction>(
 function packageInputs(
   entries: Entries<CheckerNote>,
   program: Program,
-): Pick<ProgramInputs, 'mayNamePrivate' | 'packageOf'> {
+): Pick<ProgramInputs, 'mayNamePrivate' | 'isTestModule' | 'packageOf'> {
   return {
+    isTestModule: entries.input({
+      name: 'is test module',
+      read: (module: ModuleId) => isTestModule(program, module),
+    }),
     mayNamePrivate: entries.input({
       name: 'private name access',
       read: (reader: ModuleId, owner: ModuleId) => mayNamePrivate(program, reader, owner),

@@ -8,7 +8,7 @@ import * as runtime from '/std/runtime'
 import * as time, Duration, Time from '/std/time'
 import (
   * as testing
-  Marks, assert, assertEq, assertOk, expectPanic, failing, FakeClock, FakeQueue
+  Marks, assert, assertEq, expectPanic, failing, FakeClock, FakeQueue
   FakeReceipts, group, handle, idle, mock, only, Setup, setups
   skip, state, Suite, Test, test, withClock
 ) from '/std/testing'
@@ -138,12 +138,6 @@ fn assertions() -> Array<Test>: [
       "expected \"expired\", found \"approved\""
     )
     assertEq(await expectPanic(fn(): assertEq([1, 2], [1])), "expected [1], found [1,2]")
-  })
-  test("assertOk gives the value of an Ok, and panics with the message of an Err", async fn(): {
-    const ok: Result<Int> = Ok(7)
-    const failed: Result<Int> = Err(Error{message: "no such thing", code: "missing"})
-    assertEq(assertOk(ok), 7)
-    assertEq(await expectPanic(fn(): assertOk(failed)), "no such thing")
   })
   test("expectPanic gives the message of a plain or an async function's panic", async fn(): {
     assertEq(await expectPanic(fn(): panic("now")), "now")
