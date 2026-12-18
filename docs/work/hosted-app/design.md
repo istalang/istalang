@@ -15,27 +15,38 @@ Research behind it: `research/single-examples-package.md`.
 ## 1. One examples package
 
 `examples/` is the root's one workspace package (`examples/package.json`), hosting every example,
-FormBuilder and hosted-app now, more later. Examples share **hosting only**; each keeps its own
-Istalang packages, runtime glue, renderer, styling and design.
+FormBuilder and hosted-app now, more later. **One start shows them all:** `npm run dev` in `examples/`
+(or `npm run examples` at the root) opens a landing page listing the examples; picking one opens it.
+Examples share **hosting only**; each keeps its own Istalang packages, runtime glue, renderer, styling
+and design.
 
 ```
 examples/
-  package.json        every example's deps; scripts namespaced `<example>:<script>`
+  package.json        every example's deps; `dev`, `build`, `start`, and per-example `<example>:<script>`
   tsconfig.json       one TS config for every example
-  vite-config.ts      the Vite config factory: react, tailwind, the browser shims istalang/live needs
+  vite.config.ts      one Vite config: multi-page over every example, the browser shims, backends mounted
+  index.html  landing.tsx   the landing page: the examples, derived from the folders
+  serve.ts            `start`: the built pages and every example's backend, in one Node process
   README.md           how examples are hosted, and how to add one
-  FormBuilder/        as today, minus package.json/tsconfig.json; vite.config.ts calls the factory
-  hosted-app/
+  FormBuilder/        as today, minus package.json/tsconfig.json/vite.config.ts; served at /FormBuilder/
+  hosted-app/         served at /hosted-app/, its backend at /hosted-app/api/
 ```
 
+- **What makes a folder an example:** an `index.html` at its top (its page, served at `/<folder>/`).
+  Optional, by convention: `server.ts` exporting the example's backend as a request handler, which the
+  hosting mounts at `/<folder>/api/` (in Vite's dev server and in `serve.ts` alike); a
+  `<folder>:prepare` script (FormBuilder's form builds, hosted-app's `ista build`), which `dev` and
+  `build` run first. The landing page, Vite's inputs and the mounts are all derived from the folders:
+  no list of examples is kept anywhere. An example's title is its `index.html`'s `<title>`.
+- **Isolation in one server:** each example is its own document (a page load apart, never a route in
+  a shared app), so no CSS, `:root` variable, dark class or global state crosses. Its CSS scans only
+  its folder (`@import "tailwindcss" source("./")`). An import from one example's folder into
+  another's fails lint; an example imports only npm packages (istalang through its exports) and
+  itself. The hosting files import no example except through the conventions above.
 - **Shared:** npm deps (one version each, the React/Vite/Tailwind stack FormBuilder uses), the TS
-  config, the Vite factory, the root's test/lint/typecheck/cohesion/knip wiring. Hosting files are files
-  at `examples/`'s top, never a folder: every top-level folder is an example (`test/examples.slow.test.ts`).
-- **Per example:** its folder, its `package.ista`(s), its `vite.config.ts` (root = its folder, so Vite
-  paths and Tailwind's scanning stay inside it; extras such as a backend proxy are its own), its CSS
-  (`@import "tailwindcss" source("./")`), its scripts in the package's namespace.
-- **Isolation is enforced, not hoped:** an import from one example's folder into another's fails lint.
-  An example imports only npm packages (istalang through its exports), the hosting files, and itself.
+  config, the Vite config and its browser shims, the root's test/lint/typecheck/cohesion/knip wiring.
+  Hosting files are files at `examples/`'s top, never a folder: every top-level folder is an example
+  (`test/examples.slow.test.ts`, which skips `node_modules`).
 - `/pkg/` is still the nearest `package.ista`, so module keys (`/pkg/form-builder/…`) and golden data
   don't move. Tests and scripts that hard-code FormBuilder's path or run its npm scripts from its folder
   follow the namespaced scripts.
@@ -62,7 +73,7 @@ examples/hosted-app/
     client/             a tab: resume a copy, feed it, pending edits, over a Transport
     web/                the page: person picker, pages, Inbox, notices, a view in a tab
   scenario/             the scripted run, a counting Transport, run script, slow tests
-  vite.config.ts  index.html
+  index.html            its page;  server.ts  its backend (host/http's server handler, the core on a wall clock)
 ```
 
 File splits inside a folder are the implementer's; `wire.ts`, `Transport` and the folder owners are
@@ -129,13 +140,15 @@ edge only.
 
 The person rides in the path, so the push stream needs no headers.
 
+Paths are under the example's mount (`/hosted-app/api/`).
+
 - `POST /people/:person/views/:view` → `Reply` as JSON. `Refused` is a 200 with its body: a domain
   outcome, not a transport error. Opened replies are compressed by HTTP (`Content-Encoding`).
 - `GET /people/:person/views/:view/pushes` → `text/event-stream`, one `event: push` per Push, data its
   JSON.
 - `GET /people/:person/me` → `Me`.
-- An unknown person → 404. `npm run hosted-app:serve` starts it on a wall clock and a memory store (a
-  restart loses cases).
+- An unknown person → 404. The backend runs in the hosting's one process (dev server or `start`) on a
+  wall clock and a memory store (a restart loses cases).
 
 ### Client and page
 

@@ -19,13 +19,13 @@ e2e QA and a merge review. Reason: P1 (the package) and P2 (the port) set the sh
 builds on and both touch root wiring, so they run in order; P3a and P3b meet only at `Transport`,
 which P2 fixes.
 
-- **Before P1 (lead):** what is uncommitted on main (bpms-app removed, `hosted-app`,
-  `test/forms-library/`, their test edits) is committed on the task branch as found, then cleaned from
-  main's working tree. `requirement.md` leaves the example: its browser-projection idea becomes a
-  todo.md proposal.
-- **Ownership:** P2 owns `host/wire.ts` and `world.ts`. P3a owns `host/http/` (both ends of HTTP)
-  and the core's duties; P3b owns `host/web/`, `appkit/renderer/`'s React views, `vite.config.ts`,
-  `index.html`. Contract amendments go to the lead.
+- **Before P1 (lead, done):** what was uncommitted on main (bpms-app removed, `hosted-app`,
+  `test/forms-library/`, their test edits) is committed on the task branch as found and cleaned from
+  main's tree. `requirement.md` is now `hosted-app/istalang-wishlist.md`: Istalang features the example
+  would use, not planned work; a phase meeting a new such need appends it there.
+- **Ownership:** P2 owns `host/wire.ts` and `world.ts`. P3a owns `host/http/` (both ends of HTTP),
+  the core's duties and `hosted-app/server.ts`; P3b owns `host/web/`, `appkit/renderer/`'s React
+  views and `hosted-app/index.html`. P1 owns every hosting file at `examples/`'s top. Contract amendments go to the lead.
 - **Interface split:** P3b tests against the in-process Transport and skips e2e; the lead runs e2e
   (own `qa`, in a browser) after both merge.
 - **Examiners:** a cold reviewer on every phase and the merge. QA skipped on P1 and P2, where existing
@@ -33,8 +33,10 @@ which P2 fixes.
 
 ## P1 · One examples package
 
-`examples/` becomes the root's one workspace package (design §1): shared package.json, tsconfig, Vite
-factory, README; FormBuilder moved under it with its scripts namespaced; root wiring (workspaces,
+`examples/` becomes the root's one workspace package (design §1): shared package.json, tsconfig, one
+multi-page Vite config, the landing page, `serve.ts`, the example conventions (`index.html`, optional
+`server.ts` mounted at `/<folder>/api/`, optional `<folder>:prepare`), README; FormBuilder moved under it
+and served at `/FormBuilder/`; root wiring (workspaces,
 vitest, biome, knip, cohesion, typecheck, dependency rules) pointed at `examples/`; the cross-example
 import rule; `test/examples.slow.test.ts` skipping `node_modules` among example folders; tests and scripts that hard-code FormBuilder's folder or scripts updated; AGENTS.md and
 architecture.md say it. hosted-app is not touched.
@@ -44,7 +46,9 @@ QA skipped: FormBuilder's own tests pin it (`src/sample.slow.test.ts`, `src/styl
 
 Acceptance:
 - One `package.json` under `examples/`; root `workspaces` is `["examples"]`; one `npm install`.
-- `npm run form-builder:dev` / `:build` / `:generate` behave as FormBuilder's scripts did.
+- `npm run dev` opens a landing page listing the examples, derived from the folders (a test adds a
+  fixture folder and sees it listed, mounted and prepared); FormBuilder works from it as its own app did.
+- `npm run build` then `npm run start` serves the same, built; `form-builder:generate` behaves as before.
 - An import from one example's folder into another's fails lint.
 - Typecheck, cohesion and knip cover `examples/` (FormBuilder's generator included).
 - `npm run verify` green.
@@ -74,7 +78,7 @@ Acceptance:
 
 `host/http/` both ends (design §2, HTTP mapping); the core's duties on the clock: reminders as
 notices in `me`, schedule occurrences started; `appkit`'s ista `When`/`Remind` time functions;
-`npm run hosted-app:serve`.
+`hosted-app/server.ts` (mounted by the hosting at `/hosted-app/api/`).
 
 Acceptance:
 - The scenario over HTTP against a server started in the test (the scenario given the core for its
@@ -87,18 +91,19 @@ Acceptance:
 ## P3b · Browser page
 
 `appkit/renderer/` React views (a typed table over the node union), `host/web/` (picker, pages,
-Inbox, notices, a view in a tab), sync debounce, `vite.config.ts` from the factory with the backend
-proxy, `npm run hosted-app:dev`. Styling its own.
+Inbox, notices, a view in a tab), sync debounce, `index.html` (so the landing page lists it). Styling
+its own.
 
 Acceptance:
 - A node type with no view fails to compile.
 - Component tests over the in-process Transport: an edit patches with no post; a synced edit posts
   once after its debounce; a missing query posts and redraws; a press shows its typed outcome; a push
   redraws a followed view; a closed view says so; the nav shows `me`.
-- `npm run hosted-app:build` succeeds; `npm run verify` green.
+- `npm run build` builds it with every example; `npm run verify` green.
 
 ## After P3a and P3b
 
-Lead merges both, runs e2e QA in a browser over the real backend through the scenario's story (Sara
+Lead merges both, runs e2e QA in a browser from the landing page (`npm run dev`, then `build`/`start`)
+over the real backend through the scenario's story (Sara
 requests, Ali approves, Hana searches, a reminder shows), merge review, reconciles `architecture.md`,
 READMEs and `docs/reuse/`, settles debts.
