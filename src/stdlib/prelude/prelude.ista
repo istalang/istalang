@@ -65,10 +65,8 @@ trait Awaitable<T>:
 @Keeps{["self": ["done"]]}
 K fn onAwait<T, K in Persistence>(self: Future<T, K>, done: Resolver<T, K>):
   const resolution = done->resolution
-  # Never called: what holds it holds the future.
-  K fn holding(): const retained = self
   if _registered(_decidedBy(resolution)) is _Call as waiting:
-    _awaiting(waiting, holding)
+    _awaiting(waiting, self)
   if _settled(self):
     _ = _decides(done, _valueOf(self))
   else:
@@ -275,7 +273,7 @@ fn _cancellable(state: _ResolverState) -> Bool:
 # `Resolver.at` one decides; a callback; or a future following the one it is registered on, which
 # `standing` tells where it stands, reached weakly (`_converted`).
 enum _Decides<K in Persistence>:
-  Case(wait: WeakRef<_Wait<K>>, call: _Call, handedTo: String)
+  Case(wait: WeakRef<_Wait<K>>, call: _Call)
   At(done: _Resolution<K>)
   Callback
   Follows(standing: Fn<(), _Standing, K>)
@@ -291,7 +289,7 @@ K fn _standing<K in Persistence>(resolution: _Resolution<K>) -> _Standing:
   if resolution->state is Withdrawn: return Withdrawn
   if not (resolution->state is Pending): return Lost
   match resolution->decides:
-    case Case(_, _, _):
+    case Case(_, _):
       if _caseWait(resolution)?->decided is Undecided: MayDecide
       else: Lost
     case At(done): _standing(done)
@@ -301,7 +299,7 @@ K fn _standing<K in Persistence>(resolution: _Resolution<K>) -> _Standing:
 # The wait `resolution`, a case's, decides, while its waiter holds it; none for any other.
 K fn _caseWait<K in Persistence>(resolution: _Resolution<K>) -> _Wait<K>?:
   match resolution->decides:
-    case Case(weak, _, _): _waitOf(weak)
+    case Case(weak, _): _waitOf(weak)
     case _: none
 
 # Notes that `deciding`, what a resolver comes down to deciding (`_decidedBy`), is registered on
@@ -310,7 +308,7 @@ K fn _caseWait<K in Persistence>(resolution: _Resolution<K>) -> _Wait<K>?:
 K fn _registered<K in Persistence>(deciding: _Resolution<K>) -> _Call?:
   deciding->registered = true
   match deciding->decides:
-    case Case(_, call, _): call
+    case Case(_, call): call
     case _: none
 
 # What `resolution` comes down to deciding: itself, or what the resolver a `Resolver.at` one decides
@@ -387,16 +385,17 @@ K fn dispose<T, K in Persistence>(self: Resolver<T, K>):
 K fn dispose<K in Persistence>(self: _Resolution<K>): ()
 
 # A resolver let go of (`dispose`): cancelled, or, a case's never registered while its wait hasn't
-# begun or still waits, a panic: nothing can decide the wait through it any more (§15.2).
+# begun or still waits, a panic: nothing can decide the wait through it any more (§15.2). Its trace
+# stands where the resolver was let go, which names who dropped it (§16).
 K fn _released<K in Persistence>(resolution: _Resolution<K>):
   if (
     resolution->state is Pending
     and not resolution->registered
-    and resolution->decides is Case(weak, _, handedTo)
+    and resolution->decides is Case(weak, _)
     and _stillWaiting(_waitOf(weak))
   ):
     panic(
-      `${handedTo} dropped its resolver unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn.`
+      "An awaitable dropped its resolver unresolved, so the wait it was to decide never can. An awaitable keeps the work it starts alive by registering its resolver, or a Resolver.at of it, on that work; to map a value, await it in an async fn."
     )
   _cancel(resolution)
 
@@ -453,7 +452,6 @@ K fn _caseResolver<T, K in Persistence>(
   wait: _Wait<K>
   position: Int
   into: Shared<Array<T>>
-  handedTo: String
 ) -> Resolver<T, K>:
   const weak = WeakRef(wait)
   K fn decide(esc value: T) -> Bool:
@@ -466,7 +464,7 @@ K fn _caseResolver<T, K in Persistence>(
 
   new Resolver<T, K>{
     decide
-    resolution: _caseResolution(wait, position, handedTo)
+    resolution: _caseResolution(wait)
   }
 
 # Where a case's resolver puts its value (`_caseResolver`), empty until then: an array, never an
@@ -488,15 +486,11 @@ K fn _decide<K in Persistence>(wait: _Wait<K>, position: Int):
   _unpark(wait->call, position)
   if wait->known: _losersCancelled(wait)
 
-# The state of the resolver of `wait`'s case at `position` (`_caseResolver`), which `wait` cancels
-# through a weak reference once another case decides it.
-K fn _caseResolution<K in Persistence>(
-  wait: _Wait<K>
-  position: Int
-  handedTo: String
-) -> _Resolution<K>:
+# The state of the resolver of one of `wait`'s cases (`_caseResolver`), which `wait` cancels through
+# a weak reference once another case decides it.
+K fn _caseResolution<K in Persistence>(wait: _Wait<K>) -> _Resolution<K>:
   const resolution = new _Resolution<K>:
-    decides: Case(WeakRef(wait), wait->call, handedTo)
+    decides: Case(WeakRef(wait), wait->call)
   const weak = WeakRef(resolution)
   K fn cancel(withdrawn: Bool):
     if weak.deref() is _Resolution as pending:
@@ -580,11 +574,12 @@ extern K fn _settleAll<T, K in Persistence>(futures: Array<Future<T, K>>, value:
 
 extern K fn _later<K in Persistence>(callback: Fn<(), Unit, K>)
 extern fn _unpark(call: _Call, position: Int)
-# Has `call` hold `holding` until its wait is let go of (`_waitEnded`): a wait holds the futures its
-# cases' chains are registered on (§16). The run holds it, as a future may reach what its callbacks
-# do, so no value could hold it without a cycle the analysis of lifetimes refuses.
+# Has `call` hold `future` until its wait is let go of (`_waitEnded`): a wait holds the futures its
+# cases' chains are registered on (§16), and a trace after it names `call` as awaiting each (§12).
+# The run holds it, as a future may reach what its callbacks do, so no value could hold it without a
+# cycle the analysis of lifetimes refuses.
 @Keeps{[:]}
-extern K fn _awaiting<K in Persistence>(call: _Call, holding: Fn<(), Unit, K>)
+extern K fn _awaiting<T, K in Persistence>(call: _Call, future: Future<T, K>)
 
 # Lets go of what `call` holds for its wait (`_awaiting`).
 extern fn _waitEnded(call: _Call)

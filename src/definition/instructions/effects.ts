@@ -124,8 +124,11 @@ export function writtenGoingOn(code: CodeFunction, subject: Instruction): readon
  * the call (runtime/run/holders/lifetimes `unwound`): a call, a place's check, a context constant's
  * read or making, a value past a limit of the host (§12, §14). A let-go raises none there: a
  * disposal's panic is passed over where it runs. Nor does a lowering bug's throw, which is no
- * panic. A runtime helper running out of the host's stack mid-line is not modelled: no line's own
- * clears are exact then.
+ * panic. A runtime helper running out of the host's stack mid-line is not modelled: only the
+ * innermost frame of a recursion at the host's limit can be there, and only a termination unwinding
+ * that panic reads its catch, so what that line held may stay undisposed (§14). Modelling it was
+ * rejected: nearly every line calls a helper, so every catch would list nearly every owning
+ * register, and a depth guard at compiled calls costs every call and still trails the host's limit.
  */
 export function mayPanic(code: CodeFunction, subject: Instruction): boolean {
   return handlerOf(effects, subject)(code, subject).mayPanic ?? true;

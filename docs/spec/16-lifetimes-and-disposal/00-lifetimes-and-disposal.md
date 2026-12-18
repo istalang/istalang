@@ -69,7 +69,7 @@ In the common case nothing is stored anywhere else, so a disposable lives exactl
 
 In every case, each `disposed()` future watching the value resolves afterwards.
 
-**Resolvers.** A resolver is one-shot: a second `resolve` panics, and `tryResolve` gives whether it took the value, for races. One its holder lets go of unresolved panics the wait it was to resume, naming who dropped it. One whose future is disposed first is cancelled: its `onCancel` callbacks run once, at once in live code and when the disposing segment commits in a persistent instance, so a disposal a crash discards cancels nothing.
+**Resolvers.** A resolver is one-shot: a second `resolve` panics, and `tryResolve` gives whether it took the value, for races. One its holder lets go of unresolved panics the wait it was to resume, its trace standing where it was let go (§12), which names who dropped it. One whose future is disposed first is cancelled: its `onCancel` callbacks run once, at once in live code and when the disposing segment commits in a persistent instance, so a disposal a crash discards cancels nothing.
 
 **Weak references.** `WeakRef<T: Disposable>` refers to a value without holding it. Its `deref()` returns `T?`, which is `none` once the last holder has released the value. Its `disposed()` returns a `Future<Unit, Ista>` that resolves at that moment, already resolved if it has passed, and waiting on it holds nothing. `WeakRef(x)` gives the one weak reference to `x`, so two weak references are `==` exactly when they refer to the same value, also after it is disposed. Weak references aren't sendable.
 

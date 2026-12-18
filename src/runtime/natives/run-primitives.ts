@@ -31,7 +31,7 @@ export interface RunPrimitives {
   readonly settle: (future: Value, value: Value) => void;
   readonly later: (callback: Value) => void;
   readonly unpark: (call: Value, position: Value) => void;
-  readonly awaiting: (call: Value, holding: Value) => void;
+  readonly awaiting: (call: Value, future: Value) => void;
   readonly waitEnded: (call: Value) => void;
   readonly stayRunning: (call: Value) => void;
 }

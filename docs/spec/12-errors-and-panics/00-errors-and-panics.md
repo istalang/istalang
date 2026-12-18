@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-09
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 tags: [language, spec]
 ---
 
@@ -79,7 +79,7 @@ fn maybe(r: Result<Int, String>) -> Int?:
         case Ok(value): value
 ```
 
-- **Traces.** An `Error` literal may leave out `trace`, whose default (§5.2) is the frames where the `Error` is built, innermost first, one line each: `at function (module:line:column)`, the function qualified by its module's path (§17.3), as `at /pkg/purchase.approve (/pkg/purchase:12:5)`. A `trace` written in the literal, or carried over by a spread as in `Error{...error, message: "retry failed"}`, is kept. A program built for release (§17.3) keeps no function names or source locations, so there every trace the runtime makes, a panic's too, is empty.
+- **Traces.** An `Error` literal may leave out `trace`, whose default (§5.2) is the frames where the `Error` is built, innermost first, one line each: `at function (module:line:column)`, the function qualified by its module's path (§17.3), as `at /pkg/purchase.approve (/pkg/purchase:12:5)`. After a wait, an async call's frames since it resumed are followed by the calls awaiting it, each where it waits: the call waiting on its future, by an `await` or a `select`, then the one waiting on that call's, through one nothing waits on, as a call whose future is only kept. A `trace` written in the literal, or carried over by a spread as in `Error{...error, message: "retry failed"}`, is kept. A program built for release (§17.3) keeps no function names or source locations, so there every trace the runtime makes, a panic's too, is empty.
 - **Results must be used** (§16). A `Result` is also handled with `match` or `?`, or its value taken with `!`, which panics on an `Err` with the error written as text (§10.4). An `Error` is `Stringable`, written as its message.
 - **Results are data.** A `Result` of sendable types is sendable, so a service can reply with one into a `replyTo` inbox.
 - **Bugs panic; expected failures return `Result`.** Network, parsing and business failures return `Result`. Programming errors such as an out-of-range index, a zero divisor in `div`, `floorDiv`, `%` or `mod` or a missing map key panic. The safe variants return optionals: `xs.at(i)` returns `T?`, and `m.get(k)` returns `V?`.

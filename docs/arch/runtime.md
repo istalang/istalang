@@ -85,7 +85,9 @@ Everything above them is Istalang in the prelude:
 - **Waits** (`_Wait`): `_caseResolver` decides the wait and unparks the call, reaching the wait
   weakly; the wait's call holds the futures its cases' chains are registered on until the wait is
   let go of (`_awaiting`, `Execution.awaiting`, spec §16), a hold the run keeps since no value could
-  without a cycle the analysis of lifetimes refuses. `_parking`, emitted before every `park`, marks
+  without a cycle the analysis of lifetimes refuses. A trace reads the same holds for the calls
+  awaiting the outermost one running (`Executions.awaitChain`, spec §12), so no caller link is
+  written per call and a segment run again from its snapshot reads the same chain. `_parking`, emitted before every `park`, marks
   every case known; losers are cancelled once the wait is decided and its
   cases known (`_losersCancelled`). A `select` with `else` (`_decided`) takes back its call's resume
   (`_stayRunning`) and *withdraws* its cases, so it gives up on nothing.

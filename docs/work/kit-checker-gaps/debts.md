@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-17
-last_updated: 2026-12-18
+last_updated: 2026-12-19
 tags: [debts, kit-checker-gaps]
 ---
 # Debts
@@ -21,7 +21,7 @@ tags: [debts, kit-checker-gaps]
   while the caller's own waiter on it may decide: the answer's standing must read the caller's
   follower, across instances (an arrival), which the cross-instance follower protocol doesn't carry
   yet.
-- [ ] → p2h (p1e review) B550's `handedTo` is a diagnostic string carried in runtime state: a string
+- [x] → p2h (p1e review; paid in p2h: no name carried, the trace names who dropped it) B550's `handedTo` is a diagnostic string carried in runtime state: a string
   constant emitted at every await site and persisted in every pending case resolution
   (`_Decides.Case`), only to name an `onAwait` in a panic that rarely fires. Question for the lead:
   keep it, or name the site through what the Definition already knows (a per-wait-site table
@@ -83,3 +83,4 @@ tags: [debts, kit-checker-gaps]
 - [ ] → lead (found by p2a, pre-existing on the task branch 30aa4b6b6) `revisions-2.sweep` over `04-types/06-type-aliases/invalid-recursive-aliases.ista` crashes with seed `659750202`, path `1:0:38:30` (edit `[{"kind":"replace","word":829838696,"by":259901704}]`): "An entry of 'type matches' was reached again while it computed, and the table has no stand-in" (`Bodies.typeMatchOf`). p2d's type-match area; random seeds make it intermittent.
 - [x] → lead (p2c review, pre-existing root; paid in p2c: a receiver carries its scope, `writtenTuple` gone) A method call's receiver written of literals is matched through its own representation (`LookedUpReceiver.writtenTuple`, `resolution/choosing/members/receivers.ts`), never the per-element placeholders a plain call's argument settles through (`agreement/placeholders.ts`, `settling/settle.ts`), so every §4.3/§4.5 rule on literals in arguments is built twice (p2c: `builtThrough` beside `tupledInto`). `1.m()` and `m(1)` should be one argument path (§6.2: a method call is its plain call).
 - [x] → p2c fix (p2c QA; paid: the part-by-part join stops at the argument's bound) B243b: values of `Box<"draft">` and `Box<"done">` (`struct Box<T: Status>`) join to `Box<String>`, outside the parameter's bound, in an `if` and in `[bD(), bN()]`; §4.3 says an argument widens no further than its bound. Case: `test/conformance/04-types/03-literal-types/invalid-bounded-argument-join.ista` (`known-bug: B243b`).
+- [x] → p2h (p2h review; paid in p2h: a prelude `dispose` is untraced) A dropped resolver's trace (§16, H4) opens with `at /std/prelude.dispose<_, _> (/std/prelude:381:3)`: `_Resolution`'s `dispose`, the language's own machinery, shows because `untraced` keys on a private *name* (§12 "a function private to the prelude"), and this method is public-named over a private type. The user frame naming the dropping case (`/pkg/main:8:5` in a `select`) comes second. Hide it through U3's hidden-frame reason (machinery = private name *or* receiver of a prelude-private type), then drop `traces.test.ts`'s `preludeDispose` pin; design/p2h-async-traces.md H4 calls it "the awaitable's `dispose`", which it is not.
