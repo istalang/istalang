@@ -1,5 +1,6 @@
 /**
- * A mock installation of the leave app, as a platform holds one: its people and their roles, its
+ * A mock installation of its apps (leave, the kitchen showing the uikit, and the views test app with
+ * the design kit's example screen), as a platform holds one: its people and their roles, its
  * time zone, its settings, and the externs the app's ista code calls on the platform, by key
  * (contract/people.ista, schedules.ista's `zone`, tables.ista through tables.ts).
  *
@@ -15,7 +16,7 @@ import { type Role, registryOf } from '../slots/registry.ts';
 import { tableStore } from './tables.ts';
 
 /** The apps this installation runs, each named as its package's folder under `ista/` is. */
-export const INSTALLED: readonly string[] = ['leave'];
+export const INSTALLED: readonly string[] = ['leave', 'kitchen', 'views-test-app'];
 
 export interface Member {
   readonly id: string;

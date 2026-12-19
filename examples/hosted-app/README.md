@@ -4,7 +4,7 @@ owner: hosted-app
 status: active
 applies_to: examples/hosted-app
 last_verified: 2026-12-19
-last_updated: 2026-12-19
+last_updated: 2026-12-20
 tags: [example, hosted-app]
 ---
 
@@ -19,6 +19,8 @@ ista/
   contract/   what the host and the platform rely on: registration, messages, the externs, people, tables
   appkit/     the library apps are written with: the app's process, schedules, views, pages, inbox, tables
   leave/      the app: request/ and balances/, by feature
+  kitchen/    every uikit component, live: one page per kit group, each component's variants and
+              states, its inputs bound to states (kitchen.drawing.slow.test.ts holds it to the whole kit)
   views-test-app/  appkit's views' tests' app, a second app installed beside leave, and the
                    design kit's example screen (purchase/: a purchase request to review)
   test-app/   the host's tests' app, with no appkit

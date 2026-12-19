@@ -1,0 +1,81 @@
+# The kit's actions: buttons in every variant, size and state, icon buttons, an actions row that
+# folds into More, and a menu with groups. What a press does is shown in a toast or a confirm.
+
+import confirmed from '/lib/appkit/views/handlers'
+import Viewer from '/lib/contract/people'
+import actions from '/lib/uikit/actions/actions/actions'
+import button from '/lib/uikit/actions/button/button'
+import ButtonVariant from '/lib/uikit/actions/button/button-variant'
+import iconButton from '/lib/uikit/actions/icon-button/icon-button'
+import menuGroup from '/lib/uikit/actions/menu-group/menu-group'
+import menuItem from '/lib/uikit/actions/menu-item/menu-item'
+import menu from '/lib/uikit/actions/menu/menu'
+import Action, runs from '/lib/uikit/kit/action'
+import toast from '/lib/uikit/kit/toast'
+import page from '/lib/uikit/layout/page/page'
+import row from '/lib/uikit/layout/row/row'
+import Icon from '/lib/uikit/values/icon/icon'
+import Size from '/lib/uikit/values/size/size'
+import Tone from '/lib/uikit/values/tone/tone'
+import NoProps, shelf, shelfPage from './shelf'
+
+ista async fn actionsPage(viewer: Viewer):
+  await shelfPage(viewer, "Actions", actionsView)
+
+# A press that says what was pressed.
+fn told(what: String) -> Action<Never>:
+  ista async fn tell(): toast(`Pressed ${what}`, Tone.Success)
+  runs(tell)
+
+fn actionsView(_: NoProps):
+  page("Actions", description: "Buttons, icon buttons, an actions row and a menu") {[
+    shelf("Button") {[
+      row {[
+        button("Primary", told("Primary"), variant: ButtonVariant.Primary)
+        button("Secondary", told("Secondary"))
+        button("Ghost", told("Ghost"), variant: ButtonVariant.Ghost)
+        button("Danger", confirmed("Delete it?", told("Danger")), variant: ButtonVariant.Danger)
+      ]}
+      row {[
+        button("Small", told("Small"), size: Size.Sm)
+        button("Large", told("Large"), size: Size.Lg)
+        button("With icon", told("With icon"), icon: Icon.Download)
+        button("Loading", loading: true)
+        button("Disabled", disabled: true)
+      ]}
+    ]}
+    shelf("IconButton") {[
+      row {[
+        iconButton(Icon.Pencil, "Edit", told("Edit"))
+        iconButton(Icon.Copy, "Copy", told("Copy"), variant: ButtonVariant.Secondary)
+        iconButton(Icon.Trash, "Delete", told("Delete"), variant: ButtonVariant.Danger)
+        iconButton(Icon.Settings, "Settings", size: Size.Sm, disabled: true)
+      ]}
+    ]}
+    shelf("Actions") {[
+      actions {[
+        button("Cancel", told("Cancel"))
+        button("Save draft", told("Save draft"))
+        button("Preview", told("Preview"))
+        button("Archive", told("Archive"))
+        button("Publish", told("Publish"), variant: ButtonVariant.Primary)
+      ]}
+    ]}
+    shelf("Menu, MenuGroup, MenuItem") {[
+      menu(trigger: button("Open menu", icon: Icon.ChevronDown)) {[
+        menuGroup("Edit") {[
+          menuItem("Rename", told("Rename"), icon: Icon.Pencil, shortcut: "R")
+          menuItem("Duplicate", told("Duplicate"), icon: Icon.Copy)
+        ]}
+        menuGroup {[
+          menuItem("Archived", told("Archived"), disabled: true)
+          menuItem(
+            "Delete"
+            confirmed("Delete it?", told("Delete"))
+            icon: Icon.Trash
+            danger: true
+          )
+        ]}
+      ]}
+    ]}
+  ]}

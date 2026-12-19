@@ -1,0 +1,115 @@
+# The kit's inputs, each bound to a live state of the page and echoed beside it: text, numbers,
+# dates, booleans, and a form laying fields out in columns with its own actions and errors. The kit
+# validates nothing; the `error` shown here is the page's own, as an app's would be.
+
+import Viewer from '/lib/contract/people'
+import button from '/lib/uikit/actions/button/button'
+import ButtonVariant from '/lib/uikit/actions/button/button-variant'
+import text from '/lib/uikit/content/text/text'
+import checkbox from '/lib/uikit/inputs/checkbox/checkbox'
+import DateMode from '/lib/uikit/inputs/date-picker/date-mode'
+import datePicker from '/lib/uikit/inputs/date-picker/date-picker'
+import form from '/lib/uikit/inputs/form/form'
+import NumberFormat from '/lib/uikit/inputs/number-input/number-format'
+import numberInput from '/lib/uikit/inputs/number-input/number-input'
+import switch from '/lib/uikit/inputs/switch/switch'
+import textArea from '/lib/uikit/inputs/text-area/text-area'
+import textInput from '/lib/uikit/inputs/text-input/text-input'
+import TextKind from '/lib/uikit/inputs/text-input/text-kind'
+import Node from '/lib/uikit/kit/component'
+import computed, state from '/lib/uikit/kit/state'
+import grid from '/lib/uikit/layout/grid/grid'
+import page from '/lib/uikit/layout/page/page'
+import Span from '/lib/uikit/values/span/span'
+import Tone from '/lib/uikit/values/tone/tone'
+import told from './actions'
+import NoProps, shelf, shelfPage from './shelf'
+
+ista async fn inputsPage(viewer: Viewer):
+  await shelfPage(viewer, "Inputs", inputsView)
+
+# What a sample holds now, under it.
+fn echo<T: Inert & Stringable>(esc value: inert fn() -> T) -> Node<Never>:
+  text(computed { `Value: ${value()}` }, muted: true)
+
+fn inputsView(_: NoProps):
+  const name = state("")
+  const email = state("")
+  const notes = state("")
+  const count = state(3)
+  const price = state(1200)
+  const due = state("")
+  const agreed = state(false)
+  const live = state(true)
+  page(
+    "Inputs"
+    description: "Each input bound to a state of this page, its value echoed below it"
+  ) {[
+    shelf("TextInput") {[
+      grid(columns: 2) {[
+        textInput("Name", name.bind(), help: "Up to 20 characters", maxLength: 20, required: true)
+        textInput(
+          "Email"
+          email.bind()
+          kind: TextKind.Email
+          placeholder: "name@example.com"
+          error: computed {
+            if email() != "" and not email().includes("@"):
+              "Not an email"
+            else: none
+          }
+        )
+        textInput("Search", state("").bind(), search: true)
+        textInput("Read only", state("Set by the system").bind(), readOnly: true)
+        textInput("Disabled", state("").bind(), disabled: true)
+      ]}
+      echo { name() }
+    ]}
+    shelf("TextArea") {[
+      textArea("Notes", notes.bind(), rows: 4, placeholder: "Anything to add", maxLength: 200)
+      echo { notes() }
+    ]}
+    shelf("NumberInput") {[
+      grid(columns: 2) {[
+        numberInput("Count", count.bind(), min: 0, max: 10, help: "0 to 10")
+        numberInput(
+          "Price"
+          price.bind()
+          format: NumberFormat.Currency
+          currency: "EUR"
+          step: 100
+        )
+      ]}
+      echo { count() }
+    ]}
+    shelf("DatePicker") {[
+      grid(columns: 2) {[
+        datePicker("Due", due.bind(), noWeekends: true, help: "No weekends")
+        datePicker("Meeting", state("").bind(), mode: DateMode.DateTime)
+        datePicker("Trip", state("").bind(), mode: DateMode.Range, span: Span.Full)
+      ]}
+      echo { due() }
+    ]}
+    shelf("Checkbox and Switch") {[
+      checkbox("I agree to the terms", agreed.bind(), description: "Required to continue")
+      switch("Live updates", live.bind(), description: "Turns on at once")
+      echo { `${agreed()} / ${live()}` }
+    ]}
+    shelf("Form") {[
+      form(
+        columns: 2
+        errors: computed {
+          if agreed(): [] else: ["Agree to the terms first."]
+        }
+        actions: [
+          button("Cancel", told("Cancel"))
+          button("Submit", told("Submit"), variant: ButtonVariant.Primary)
+        ]
+      ) {[
+        textInput("First name", state("").bind(), required: true)
+        textInput("Last name", state("").bind(), required: true)
+        textArea("Address", state("").bind(), span: Span.Full)
+        checkbox("Agreed", agreed.bind())
+      ]}
+    ]}
+  ]}
