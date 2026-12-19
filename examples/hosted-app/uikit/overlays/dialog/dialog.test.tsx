@@ -34,6 +34,12 @@ describe('a dialog', () => {
     expect(edit.mock.calls).toEqual([['/open', false]]);
   });
 
+  it('hands on false when Escape is pressed, as its close button does', () => {
+    const { edit } = drawn(dialog(true));
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(edit.mock.calls).toEqual([['/open', false]]);
+  });
+
   it('shows nothing while closed', () => {
     drawn(dialog(false));
     expect(screen.queryByRole('dialog')).toBeNull();

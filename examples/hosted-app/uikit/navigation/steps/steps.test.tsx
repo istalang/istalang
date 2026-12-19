@@ -34,6 +34,12 @@ describe('steps', () => {
     expect(textOf(steps(false))).toBe('Step 2 of 3: Items');
   });
 
+  it('keeps the current step marked while failed, and fills the narrow bar to it', () => {
+    const { container } = drawn(steps(false, true));
+    expect(document.querySelector('[aria-current="step"]')?.textContent).toContain('Items');
+    expect(container.innerHTML).toContain('width: 66.');
+  });
+
   it('goes back to a finished step only when it may be revisited', () => {
     drawn(steps(false));
     expect(screen.queryByRole('button')).toBeNull();
