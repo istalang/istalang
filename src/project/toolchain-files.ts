@@ -17,6 +17,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sourceExtension } from '../foundation/language/names/source-files.ts';
 import { type StdModuleName, stdModuleSources } from '../stdlib/std-sources.ts';
+import type { ProjectFiles } from './project-files.ts';
 
 const toolchainRoot = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -43,19 +44,13 @@ function stdModulesUnder(root: string): ReadonlyMap<string, StdModuleName> {
 }
 
 /**
- * The std module whose source is the file at the absolute path `file`; none for any other file,
- * and for one the disk doesn't hold, such as an editor's unsaved buffer.
+ * The std module whose source is the file at the absolute path `file` of `files`; none for any
+ * other file, and for one the disk doesn't hold, such as an editor's unsaved buffer.
  */
-export function stdModuleSourcedAt(file: string): StdModuleName | undefined {
-  const resolved = resolvedOnDisk(file);
+export function stdModuleSourcedAt(
+  file: string,
+  files: Pick<ProjectFiles, 'resolvedPath'>,
+): StdModuleName | undefined {
+  const resolved = files.resolvedPath(file);
   return resolved === undefined ? undefined : stdModulesBySourceOnDisk().get(resolved);
-}
-
-function resolvedOnDisk(file: string): string | undefined {
-  try {
-    return realpathSync.native(file);
-  } catch {
-    // Nothing there to resolve: no std source, which is a file of the checkout.
-    return undefined;
-  }
 }

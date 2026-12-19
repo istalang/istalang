@@ -78,7 +78,11 @@ export function loadProject(
   const loader = fileLoader(place, files);
   const named = paths.map((path) => {
     const file = resolve(cwd, path);
-    return { path, file, stdName: files.isFile(file) ? stdModuleSourcedAt(file) : undefined };
+    return {
+      path,
+      file,
+      stdName: files.isFile(file) ? stdModuleSourcedAt(file, files) : undefined,
+    };
   });
   const stdSources = { ...(std ?? stdModuleSources), ...stdSourcesAmong(named, files) };
   const roots = named.map(({ path, file, stdName }) => ({
