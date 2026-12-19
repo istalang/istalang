@@ -46,7 +46,7 @@ shared struct _Instance<E: Inert>:
   # The props it is mounted on, so the same props fed again (on every open) keep the mount.
   props: json.Json
   closed: Bool = false
-  # The queries asked, by cache key, so each is asked once per mount.
+  # The queries asked since the view was last opened, by cache key: each is asked once per open.
   asked: Map<String, Bool> = [:]
   calls: Int = 0
 
@@ -108,10 +108,13 @@ ista fn _step<P: Decodable, E: Inert & Encodable>(
       match _given(given):
         case Closed: kept->closed = true
         case Open(props):
+          # Fed on every open: the queries are asked again, so a reload never shows stale data,
+          # nor waits for an answer a lost post never brought.
           if props != kept->props:
             kept->mounted = drawing.mount(view, _decoded<P>(props), kept->mounted.hooks.values())
             kept->props = clone(props)
-            kept->asked = [:]
+          kept->mounted.hooks.reask()
+          kept->asked = [:]
     case Event(node, value):
       match _event(kept, node, value):
         case Ok(made): calls = made

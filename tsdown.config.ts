@@ -29,6 +29,7 @@ export default defineConfig([
       'src/runtime/store.ts',
       'src/runtime/clock.ts',
       'src/definition/formats/codec.ts',
+      'src/runtime/refusal.ts',
     ],
     root: 'src',
     outDir: 'dist',

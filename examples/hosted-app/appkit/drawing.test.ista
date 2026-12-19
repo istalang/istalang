@@ -26,6 +26,7 @@ fn drawingSuite() -> Array<Test>: [
   test("edits the input drawn at a path, refusing a path nothing takes", editsAtPath)
   test("decides a press as the tree stands", decidesPress)
   test("draws a query's failure once it is answered", drawsFailure)
+  test("asks a query again once reopened, drawing its last answer meanwhile", asksAgain)
 ]
 
 fn _paths(drawing: drawn.Drawing) -> Array<String>: [for (path, _) in drawing: path]
@@ -68,3 +69,12 @@ ista fn drawsFailure():
   for (cached, _) in mounted.hooks.needs():
     mounted.hooks.answer(cached, Err("Not yours to start"))
   assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "Not yours to start"))
+
+ista fn asksAgain():
+  const mounted = mount<Int, Never>(asking, 1, [:])
+  for (cached, _) in mounted.hooks.needs():
+    mounted.hooks.answer(cached, Ok(json.encode(2)))
+  assertEq(mounted.hooks.needs().size(), 0)
+  mounted.hooks.reask()
+  assertEq(mounted.hooks.needs().size(), 1)
+  assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "2"))

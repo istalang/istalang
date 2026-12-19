@@ -11,9 +11,9 @@
  */
 
 import type { Json, PersonId } from '../bridge/contract.ts';
-import { startLive } from '../bridge/program/calls.ts';
 import { externsByName, refusingExterns, type World } from '../bridge/program/world.ts';
 import { type Platform, refused } from '../bridge/seam.ts';
+import { startLive } from './app/live.ts';
 import { rulesOf } from './app/rules.ts';
 import { pageOf } from './app/slots.ts';
 import { dutiesOf } from './duties.ts';

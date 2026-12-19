@@ -1,34 +1,42 @@
 /**
  * Running a world's program: one call in an instance (`callIn`), as the server runs a context's and a
- * tab a view's door, and a live start (`startLive`), as a query, a page's `load` or a rule runs. One
- * way each, so how far a call got reads alike everywhere (`Outcome`).
+ * tab a view's door, and a live start (`liveOutcome`), as a query, a page's `load` or a rule runs.
+ * One way each, so how far a call got reads alike everywhere (`Outcome`).
  */
 
 import { decodeJson } from 'istalang/json';
+import { Refusal } from 'istalang/refusal';
 import type { Json, Outcome } from '../contract.ts';
 import type { deploy, HostExterns, World } from './world.ts';
 
 /**
- * What the function `key` gives `args`, started live on `world`'s clock and seed with `externs`, as
- * JSON (a query, a page's `load`, a rule). A start that doesn't finish is a broken app, thrown.
+ * What the function `key` gives `args`, started live: how far it got. The app's panic is an outcome,
+ * and so is the runtime refusing what it was given (an argument that doesn't fit, say); a host extern
+ * that throws throws on.
  */
-export async function startLive(
+export async function liveOutcome(
   world: World,
   key: string,
   args: readonly unknown[],
   externs: HostExterns,
-): Promise<unknown> {
-  const ended = await world.build.live.start({
-    function: key,
-    arguments: args,
-    externs,
-    clock: world.clock,
-    seed: world.seed,
-  });
-  if (ended.kind !== 'finished') {
-    throw new Error(`${key} ended ${ended.kind}.`);
+): Promise<Outcome> {
+  try {
+    const ended = await world.build.live.start({
+      function: key,
+      arguments: args,
+      externs,
+      clock: world.clock,
+      seed: world.seed,
+    });
+    return ended.kind === 'finished'
+      ? { _type: 'Returned', value: decodeJson(ended.text) as Json }
+      : { _type: 'Panicked' };
+  } catch (error) {
+    if (error instanceof Refusal) {
+      return { _type: 'Refused', why: error.message };
+    }
+    throw error;
   }
-  return decodeJson(ended.text);
 }
 
 /** One call of `start` over `args` in an instance (made, if `create`). */

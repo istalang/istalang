@@ -27,12 +27,16 @@ import { compareOrdered } from '../foundation/language/values/order.ts';
 
 const live = fileURLToPath(new URL('program.ts', import.meta.url));
 
-/** What a host's tab imports: a host runtime over a store, on the std's natives, and the JSON text. */
+/**
+ * What a host's tab imports: a host runtime over a store, on the std's natives, the JSON text, and
+ * the runtime's refusals.
+ */
 const tab = [
   '../runtime/host/index.ts',
   '../runtime/store.ts',
   '../stdlib/natives.ts',
   '../definition/formats/codec.ts',
+  '../runtime/refusal.ts',
 ].map((entry) => fileURLToPath(new URL(entry, import.meta.url)));
 
 const nodeScheme = /^node:/u;
