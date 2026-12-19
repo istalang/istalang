@@ -1,4 +1,4 @@
-# The inputs and form of p3b as a view uses them, through a mounted tree: a Select's typed search is a
+# The inputs and form as a view uses them, through a mounted tree: a Select's typed search is a
 # bind its view feeds into a query whose answer redraws the options; every picker binds the value it
 # is given (one or none, an array) and refuses what doesn't fit; a Form's fields and actions are found
 # at their paths; an upload binds the string its store gave, never a file.
@@ -7,25 +7,23 @@ import * as json, Json from '/std/json'
 import Viewer from '/lib/contract/people'
 import assertEq, Suite, Test, test from '/std/testing'
 import button from '../actions/button/button'
-import checkboxGroup from '../inputs/choices/checkbox-group/checkbox-group'
-import radioGroup from '../inputs/choices/radio-group/radio-group'
-import segmentedControl from '../inputs/choices/segmented-control/segmented-control'
-import multiSelect from '../inputs/choices/select/multi-select/multi-select'
-import singleSelect from '../inputs/choices/select/single-select/single-select'
-import fileUpload from '../inputs/files/file-upload/file-upload'
-import multiFileUpload from '../inputs/files/multi-file-upload/multi-file-upload'
-import form from '../inputs/form/form'
+import checkboxGroup from './choices/checkbox-group/checkbox-group'
+import radioGroup from './choices/radio-group/radio-group'
+import segmentedControl from './choices/segmented-control/segmented-control'
+import multiSelect from './choices/select/multi-select/multi-select'
+import singleSelect from './choices/select/single-select/single-select'
+import fileUpload from './files/file-upload/file-upload'
+import multiFileUpload from './files/multi-file-upload/multi-file-upload'
+import form from './form/form'
 import Option from '../values/option/option'
-import Act, responds from './action'
-import Node from './component'
-import nodeAt, responded from './drawing-nodes.test'
-import mount from './mount'
-import computed, query, State, state from './state'
+import Act, responds from '../kit/action'
+import Node from '../kit/component'
+import nodeAt, responded, untaken from '../kit/drawing-nodes.test'
+import mount from '../kit/mount'
+import computed, query, State, state from '../kit/state'
 
 enum Picked { Send }
 
-fn _nothing() -> Result<Picked?, String>:
-  Err("Nothing there takes it")
 
 ista async fn vendors(viewer: Viewer, typed: String) -> Array<String>: [
   `${typed}-one`
@@ -154,7 +152,7 @@ ista fn refusesMisfits():
 ista fn formRoutes():
   const mounted = mount(ordering, 0)
   assertEq(responded(mounted.input("/actions/0/press", none)), Ok(Picked.Send))
-  assertEq(responded(mounted.input("/actions/1/press", none)), _nothing())
+  assertEq(responded(mounted.input("/actions/1/press", none)), untaken<Picked>())
   assertEq(nodeAt(mounted.drawing(), ["errors", "0"]), json.encode("Overlap"))
   assertEq(nodeAt(mounted.drawing(), ["columns"]), json.encode(2))
 

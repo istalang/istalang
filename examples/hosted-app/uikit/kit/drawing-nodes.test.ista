@@ -1,10 +1,11 @@
 # Reading a mounted view in tests: the node at a field path of its drawing, a text node as it
-# encodes, and what an input came to as a press's response (an act may hold a handler, which no
-# assertion can print).
+# encodes, what an input came to as a press's response (an act may hold a handler, which no
+# assertion can print), and what an input nothing takes comes to.
 
 import Json from '/std/json'
 import text from '../content/text/text'
 import Act from './action'
+import untakenReason from './component'
 
 # The node at `path` (field names and indices) below `drawing`; none where nothing is.
 fn nodeAt(drawing: Json, path: Array<String>) -> Json:
@@ -29,3 +30,6 @@ fn responded<E>(got: Result<Act<E>?, String>) -> Result<E?, String>:
     case Ok(Respond(value)): Ok(value)
     case Ok(...): panic("A press a test expected to respond did something else")
     case Err(why): Err(why)
+
+# What an input at a path no node takes comes to.
+fn untaken<E>() -> Result<E?, String>: Err(untakenReason)

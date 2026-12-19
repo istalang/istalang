@@ -10,7 +10,7 @@ import avatar from '../content/avatar/avatar'
 import text from '../content/text/text'
 import responds from '../kit/action'
 import Node from '../kit/component'
-import nodeAt, responded from '../kit/drawing-nodes.test'
+import nodeAt, responded, untaken from '../kit/drawing-nodes.test'
 import mount from '../kit/mount'
 import descriptionItem from './description-item/description-item'
 import descriptionList from './description-list/description-list'
@@ -85,12 +85,12 @@ ista fn listEvents():
 
 ista fn listRefusals():
   const mounted = mount(requests, 0)
-  assertEq(responded(mounted.input("/items/1/press", none)), Err("Nothing there takes it"))
+  assertEq(responded(mounted.input("/items/1/press", none)), untaken<Picked>())
   assertEq(
     responded(mounted.input("/items/0/title", json.encode("x")))
-    Err("Nothing there takes it")
+    untaken<Picked>()
   )
-  assertEq(responded(mounted.input("/items/2/press", none)), Err("Nothing there takes it"))
+  assertEq(responded(mounted.input("/items/2/press", none)), untaken<Picked>())
 
 ista fn descriptionDrawing():
   const drawing = mount(record, 0).drawing()

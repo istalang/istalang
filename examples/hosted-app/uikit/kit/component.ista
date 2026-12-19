@@ -14,6 +14,9 @@ import Act, Action from './action'
 import Computed from './computed'
 import Bind, Edits, Reactive, State, valueOf from './state'
 
+# Why an event at a path no node takes does nothing.
+const untakenReason = "Nothing there takes it"
+
 # What a person's input at a path comes to: an edit of a state's field, a press's act, or why
 # nothing takes it.
 enum Handled<E>:
@@ -37,7 +40,7 @@ trait Prop<E> extends Drawn:
   fn handle(self: Self, path: Array<String>, value: Json) -> Handled<E>
 
 fn nothingThere<E>() -> Handled<E>:
-  Handled.Refused("Nothing there takes it")
+  Handled.Refused(untakenReason)
 
 # `self` as its node: `name` in `_type`, then each prop drawn.
 fn encodeComponent<C: { [_]: Drawn }>(name: String, self: C) -> Json:
