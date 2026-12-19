@@ -5,51 +5,15 @@
  *   so they sit inside the control as the design kit draws them; a text area grows with what is
  *   typed up to twice its rows, then scrolls.
  * - **A limit shows its count** (`48 / 60`) at the help line's end once the text reaches 80 % of it.
- * - **It echoes what is typed** at once, and shows the drawn value once every edit typed is settled
- *   (`useEcho`): never an older keystroke's, so text never goes back. Text that is no value (`read`
- *   gives none: a number field's `1.5`) is handed on as nothing and shows until the field is left.
+ * - **It echoes what is typed** (echo.ts): text that is no value (`read` gives none: a number
+ *   field's `1.5`) is handed on as nothing and shows until the field is left.
  */
 
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, useId } from 'react';
 import type { Edited } from '../../kit/ui.ts';
 import { controlFrame, controlStates, controlText } from './control.ts';
+import { useEcho } from './echo.ts';
 import { describedBy, Field, type FieldFrame } from './field.tsx';
-
-/** What was last typed into an input, and whether it was handed on as an edit. */
-interface Typed {
-  readonly value: string;
-  readonly handed: boolean;
-}
-
-/**
- * What an input shows, and what typing into it does (`hand` it on, if it is a value): what was typed
- * while an edit it handed on is unsettled or what was typed was no value (until the field is left);
- * otherwise the drawn value. Which value shows follows the edits' settling, never what the values
- * look like, so a drawing answering an older keystroke never shows mid-typing and a view that
- * normalizes what it draws shows its own value once the typing has settled.
- */
-function useEcho(
-  drawn: string,
-  hand: (typed: string) => Promise<unknown> | undefined,
-): { readonly shown: string; readonly type: (typed: string) => void; readonly leave: () => void } {
-  const [typed, setTyped] = useState<Typed | undefined>(undefined);
-  const [unsettled, setUnsettled] = useState(0);
-  const held = typed !== undefined && (unsettled > 0 || !typed.handed);
-  const type = (value: string) => {
-    const edit = hand(value);
-    setTyped({ value, handed: edit !== undefined });
-    if (edit !== undefined) {
-      setUnsettled((n) => n + 1);
-      edit.finally(() => setUnsettled((n) => n - 1)).catch(() => undefined);
-    }
-  };
-  const leave = () => {
-    if (unsettled === 0) {
-      setTyped(undefined);
-    }
-  };
-  return { shown: held ? typed.value : drawn, type, leave };
-}
 
 /** What a typed field draws beside what is typed. */
 export interface TypedOptions {

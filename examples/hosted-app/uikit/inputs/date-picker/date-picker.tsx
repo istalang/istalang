@@ -6,6 +6,9 @@
  * - **What it hands on is held as a number input holds its bounds**: a day typed before `min` or
  *   after `max` is handed on as that bound (the calendar can't pick one: its days are off), and with
  *   `noWeekends` a weekend day isn't handed on at all (off in the calendar, marked invalid typed).
+ * - **What is typed shows while it is typed** (field/echo.ts): a date with its year not yet typed
+ *   out (under 1000) or refused is no value yet, handed on as nothing, shown until the field is left,
+ *   so the drawn value never comes back mid-typing to reset a segment.
  * - A date and time is minutes, written as the browser's `datetime-local` was (`2026-03-10T09:30`).
  */
 
@@ -45,6 +48,7 @@ import { Overlay } from '../../overlays/overlay.tsx';
 import { clamp } from '../../values/clamp.ts';
 import { Icon } from '../../values/icon/icon.tsx';
 import { controlFrame, controlStates } from '../field/control.ts';
+import { useEcho } from '../field/echo.ts';
 import { describedBy, Field, fixed, inputLine } from '../field/field.tsx';
 import { datePicker } from './date-picker.schema.ts';
 
@@ -78,13 +82,19 @@ const boundOf = (iso: string | null) => (iso === null ? null : parsed(iso, false
 const isoOf = (date: DateValue) =>
   date.toString().slice(0, 'hour' in date ? MINUTE_LENGTH : DAY_LENGTH);
 
-/** What is handed on of a date picked or typed, if anything: within its bounds, none of a weekend's
- * when they're refused. */
+/** The first year typed out in full: a year under it is still being typed. */
+const FULL_YEAR = 1000;
+
+/** What is handed on of a date picked or typed, if anything: within its bounds; nothing of a year
+ * still being typed, nor of a weekend's when they're refused. */
 export const pickedOf =
   ({ noWeekends, min, max }: Pick<Props, 'noWeekends' | 'min' | 'max'>, locale: string) =>
   (date: DateValue | null): string | undefined => {
     if (date === null) {
       return '';
+    }
+    if (date.year < FULL_YEAR) {
+      return undefined;
     }
     const held = clamp(isoOf(date), min, max, dayOf);
     const day = parsed(held, false);
@@ -174,11 +184,35 @@ function Segments({ slot }: { readonly slot?: 'start' | 'end' }) {
   );
 }
 
+/** A range's two ends as typed or drawn (`start/end`), each a date or none. */
+const endsOf = (range: string) => {
+  const [start = '', end = ''] = range.split('/');
+  return [parsed(start, false), parsed(end, false)] as const;
+};
+
+/** A range picked or typed, as its text: both ends, or nothing. */
+const rangeText = (picked: { start: DateValue; end: DateValue } | null) =>
+  picked === null ? '' : `${isoOf(picked.start)}/${isoOf(picked.end)}`;
+
 function DatePickerView(props: Props) {
   const { value, mode, min, max, noWeekends } = props;
   const id = useId();
   const { locale } = useLocale();
   const hand = pickedOf(props, locale);
+  const range = mode._type === 'Range';
+  const withTime = mode._type === 'DateTime';
+  const echo = useEcho(value.value, (typed) => {
+    if (!range) {
+      const iso = hand(parsed(typed, withTime));
+      return iso === undefined ? undefined : value.edit(iso);
+    }
+    const [from, to] = endsOf(typed);
+    const [first, last] = [hand(from), hand(to)];
+    if (first === undefined || last === undefined) {
+      return;
+    }
+    return value.edit(first === '' && last === '' ? '' : `${first}/${last}`);
+  });
   const shared = {
     ...describedBy(id, props),
     'aria-label': props.label,
@@ -187,23 +221,16 @@ function DatePickerView(props: Props) {
     minValue: boundOf(min),
     maxValue: boundOf(max),
     className: 'flex flex-col',
+    onBlur: echo.leave,
     ...(noWeekends ? { isDateUnavailable: (date: DateValue) => isWeekend(date, locale) } : {}),
   };
-  const send = (iso: string | undefined) => (iso === undefined ? undefined : value.edit(iso));
-  if (mode._type === 'Range') {
-    const [start = '', end = ''] = value.value.split('/');
-    const from = parsed(start, false);
-    const to = parsed(end, false);
+  if (range) {
+    const [from, to] = endsOf(echo.shown);
     return (
       <Field frame={props} id={id}>
         <DateRangePicker
           {...shared}
-          onChange={(picked) => {
-            const [first, last] = [hand(picked?.start ?? null), hand(picked?.end ?? null)];
-            if (first !== undefined && last !== undefined) {
-              value.edit(first === '' && last === '' ? '' : `${first}/${last}`);
-            }
-          }}
+          onChange={(picked) => echo.type(rangeText(picked))}
           value={from === null || to === null ? null : { start: from, end: to }}
         >
           <FieldBox props={props}>
@@ -223,14 +250,13 @@ function DatePickerView(props: Props) {
       </Field>
     );
   }
-  const withTime = mode._type === 'DateTime';
   return (
     <Field frame={props} id={id}>
       <DatePicker<CalendarDate | CalendarDateTime>
         {...shared}
         {...(withTime ? { granularity: 'minute' as const } : {})}
-        onChange={(picked) => send(hand(picked))}
-        value={parsed(value.value, withTime) as CalendarDate | CalendarDateTime | null}
+        onChange={(picked) => echo.type(picked === null ? '' : isoOf(picked))}
+        value={parsed(echo.shown, withTime) as CalendarDate | CalendarDateTime | null}
       >
         <FieldBox props={props}>
           <span className="flex flex-1 items-center">
@@ -246,7 +272,7 @@ function DatePickerView(props: Props) {
             <footer className="flex justify-end border-hairline border-t pt-2">
               <Button
                 className={buttonClass('Ghost', 'Sm')}
-                onPress={() => send(hand(today(getLocalTimeZone())))}
+                onPress={() => echo.type(isoOf(today(getLocalTimeZone())))}
                 slot={null}
               >
                 {TODAY}
