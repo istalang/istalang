@@ -31,13 +31,24 @@ export const diskFiles: ProjectFiles = {
   resolvedPath: resolvedOnDisk,
 };
 
+/**
+ * Where the disk keeps `path`, through links; `undefined` for nothing there, as `statOnDisk` reads
+ * it. Any other error is the system refusing, and propagates.
+ */
 function resolvedOnDisk(path: string): string | undefined {
   try {
     return realpathSync.native(path);
-  } catch {
-    // Nothing there to resolve.
-    return undefined;
+  } catch (error) {
+    if (isNothingThere(error)) {
+      return undefined;
+    }
+    throw error;
   }
+}
+
+/** Whether `error` says a path names nothing: no entry, or a path through something no directory. */
+function isNothingThere(error: unknown): boolean {
+  return isSystemError(error) && (error.code === 'ENOENT' || error.code === 'ENOTDIR');
 }
 
 /**
@@ -48,7 +59,7 @@ function statOnDisk(path: string): Stats | undefined {
   try {
     return statSync(path, { throwIfNoEntry: false });
   } catch (error) {
-    if (isSystemError(error) && error.code === 'ENOTDIR') {
+    if (isNothingThere(error)) {
       return undefined;
     }
     throw error;
