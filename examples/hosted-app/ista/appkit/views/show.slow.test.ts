@@ -17,9 +17,9 @@ import {
 } from '../../../host/host.test-kit.ts';
 import { installationOf } from '../../../platform/installation/installation.ts';
 import { INIT } from '../../../platform/slots/slots.ts';
+import { toastsOf } from '../../../platform/web/toasts.ts';
 import type { Node } from '../../../uikit/components.ts';
 import { textOf } from '../../../uikit/drawing.tsx';
-import { toastsOf } from '../../../uikit/kit/toast.ts';
 
 const build = appBuild('views-test-app');
 

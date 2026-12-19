@@ -66,5 +66,5 @@ export type KindOf<P extends Prop> = P extends z.ZodType
     ? K
     : never;
 
-/** Whether `P` may be none: an optional bind or action. */
-export type OptionalOf<P extends Prop> = P extends { readonly optional: true } ? true : false;
+/** `T`, or `null` where `P` may be left out (an optional bind or action). */
+export type MaybeOf<P extends Prop, T> = P extends { readonly optional: true } ? T | null : T;

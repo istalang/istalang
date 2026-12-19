@@ -1,6 +1,6 @@
-# Events find their way through a mounted tree by field path: through nested containers, into a
-# computed component as it stands now, never below a hidden `when` (whose children are not even
-# evaluated), and refused, with the reason, wherever nothing there takes them. What encoding,
+# Events find their way through a mounted tree by field path: through nested containers and slots,
+# into a computed component as it stands now, never below a hidden `when` (whose children are not
+# even evaluated), and refused, with the reason, wherever nothing there takes them. What encoding,
 # edits and queries do once an event lands: mount.test.ista.
 
 import * as json, Json from '/std/json'
@@ -22,10 +22,10 @@ enum Picked { Count(n: Int) }
 fn _nothing() -> Result<Act<Picked>?, String>:
   Err("Nothing there takes it")
 
-# card > [row > [number field, button], text]
+# card(actions: [button]) > [row > [number field, button], text]
 fn nested(start: Int) -> Node<Picked>:
   const count = state(start)
-  card("Nested") {[
+  card("Nested", actions: button("Help", responds(Picked.Count(0)))) {[
     row {[
       numberInput("Count", count.bind())
       button("Pick", responds(computed { Picked.Count(count()) }))
@@ -66,6 +66,7 @@ fn gated(shown: Bool) -> Node<Picked>:
 @Suite{"events through a mounted tree"}
 fn eventsSuite() -> Array<Test>: [
   test("route through nested containers", routesThroughNesting)
+  test("route into a slot as into children", routesIntoSlot)
   test("route into a computed component as it stands", routesIntoComputed)
   test("never reach below a hidden when, whose children are not evaluated", hiddenTakesNothing)
   test("reach below a when once shown, children keeping their states", shownTakesEvents)
@@ -78,6 +79,12 @@ ista fn routesThroughNesting():
   assertEq(mounted.input("/children/0/children/0/value", json.encode(7)), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "children", "0", "value"]), json.encode(7))
   assertEq(mounted.input("/children/0/children/1/press", none), Ok(Act.Respond(Picked.Count(7))))
+
+ista fn routesIntoSlot():
+  const mounted = mount(nested, 2)
+  assertEq(mounted.input("/actions/0/press", none), Ok(Act.Respond(Picked.Count(0))))
+  assertEq(nodeAt(mounted.drawing(), ["actions", "0", "label"]), json.encode("Help"))
+  assertEq(mounted.input("/actions/1/press", none), _nothing())
 
 ista fn routesIntoComputed():
   const mounted = mount(computedPart, 1)

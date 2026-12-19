@@ -5,7 +5,7 @@
  */
 
 import type { z } from 'zod';
-import { type Child, type Drawn, type Edited, uiOf } from '../../kit/ui.ts';
+import { type Drawn, type Edited, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import type { align } from '../../values/align/align.schema.ts';
 import { Icon } from '../../values/icon/icon.tsx';
@@ -106,7 +106,7 @@ function TableView(props: Drawn<typeof table>) {
           </thead>
           <tbody>{elementsOf(rows)}</tbody>
         </table>
-        {rows.length === 0 && !loading ? elementsOf(empty as readonly Child[]) : null}
+        {rows.length === 0 && !loading ? elementsOf(empty) : null}
         {page === null ? null : <Pager page={page} pageSize={pageSize} total={total} />}
       </div>
     </TableContext.Provider>

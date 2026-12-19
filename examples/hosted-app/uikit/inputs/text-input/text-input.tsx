@@ -41,5 +41,5 @@ export const textInputUi = uiOf(textInput, {
       />
     );
   },
-  text: (node) => inputLine(node, node.value),
+  text: inputLine,
 });

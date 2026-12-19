@@ -6,7 +6,7 @@
 import type { z } from 'zod';
 import { uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
-import { inputLine } from '../field.tsx';
+import { fixed, inputLine } from '../field.tsx';
 import { TypedField } from '../typed-field.tsx';
 import { type numberFormat, numberInput } from './number-input.schema.ts';
 
@@ -29,8 +29,8 @@ const clamped = (value: bigint, min: bigint | null, max: bigint | null): bigint 
 
 export const numberInputUi = uiOf(numberInput, {
   view: (props) => {
-    const { value, min, max, step, stepper, unit, currency, format, disabled, readOnly } = props;
-    const fixed = disabled || readOnly;
+    const { value, min, max, step, stepper, unit, currency, format } = props;
+    const unchangeable = fixed(props);
     const by = (delta: bigint) => () => value.edit(clamped(value.value + delta, min, max));
     const suffix = unit ?? suffixes[format._type](currency);
     return (
@@ -44,14 +44,14 @@ export const numberInputUi = uiOf(numberInput, {
           min: min === null ? null : String(min),
           max: max === null ? null : String(max),
           before: stepper ? (
-            <button aria-label="Less" disabled={fixed} onClick={by(-step)} type="button">
+            <button aria-label="Less" disabled={unchangeable} onClick={by(-step)} type="button">
               <Icon name="Minus" />
             </button>
           ) : null,
           after: (
             <>
               {stepper ? (
-                <button aria-label="More" disabled={fixed} onClick={by(step)} type="button">
+                <button aria-label="More" disabled={unchangeable} onClick={by(step)} type="button">
                   <Icon name="Plus" />
                 </button>
               ) : null}
@@ -67,5 +67,5 @@ export const numberInputUi = uiOf(numberInput, {
       />
     );
   },
-  text: (node) => inputLine(node, node.value),
+  text: inputLine,
 });

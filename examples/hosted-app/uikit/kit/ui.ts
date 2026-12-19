@@ -6,7 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
-import type { KindOf, OptionalOf, Prop } from './props.ts';
+import type { KindOf, MaybeOf, Prop } from './props.ts';
 import type { Component } from './schema.ts';
 import type { WireNode, WireOf } from './wire.ts';
 
@@ -21,9 +21,6 @@ export interface Child {
   readonly path: string;
   readonly element: ReactNode;
 }
-
-/** `T`, or `null` where `P` was left out (an optional bind or action). */
-type MaybeOf<P extends Prop, T> = OptionalOf<P> extends true ? T | null : T;
 
 /** How a view is given `prop`, by its kind: what crosses, with what a person does to it. */
 type DrawnOf<P extends Prop> = {

@@ -5,10 +5,10 @@
 
 import { hc } from 'hono/client';
 import { type BrowserOptions, connectBrowser } from '../../host/browser/browser.ts';
-import { toastsOf } from '../../uikit/kit/toast.ts';
 import { SESSION } from '../installation/installation.ts';
 import type { slotRoutes } from '../slots/slots.ts';
 import { screenOf } from './screen.ts';
+import { toastsOf } from './toasts.ts';
 
 /** The platform's routes, as the page's client calls them. */
 type SlotRoutes = ReturnType<typeof slotRoutes>;

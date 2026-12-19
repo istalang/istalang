@@ -19,6 +19,7 @@ import { numberFormat, numberInput } from './inputs/number-input/number-input.sc
 import { switchInput } from './inputs/switch/switch.schema.ts';
 import { textArea } from './inputs/text-area/text-area.schema.ts';
 import { textInput, textKind } from './inputs/text-input/text-input.schema.ts';
+import { toastDuration } from './kit/toast.schema.ts';
 import type { WireNode } from './kit/wire.ts';
 import { card, cardVariant } from './layout/card/card.schema.ts';
 import { justify, row } from './layout/row/row.schema.ts';
@@ -55,6 +56,7 @@ export const TYPES = {
   'inputs/date-picker': [dateMode],
   'layout/card': [cardVariant],
   'layout/row': [justify],
+  kit: [toastDuration],
 } as const;
 
 type Kit = (typeof GROUPS)[keyof typeof GROUPS][number];

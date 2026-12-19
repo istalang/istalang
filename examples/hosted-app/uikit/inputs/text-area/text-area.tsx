@@ -15,5 +15,5 @@ export const textAreaUi = uiOf(textArea, {
       value={props.value}
     />
   ),
-  text: (node) => inputLine(node, node.value),
+  text: inputLine,
 });

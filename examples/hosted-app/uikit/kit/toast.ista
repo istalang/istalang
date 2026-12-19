@@ -1,10 +1,10 @@
-# A short note that something just happened, shown in the person's browser and gone after a while
-# (a danger one stays until closed). The browser's host provides it; nothing is kept in the view's
-# output, so a reconnect shows no note again. A view's instance calls it, which runs only there.
+# A short note that something just happened, shown in the person's browser and gone after its
+# duration (a danger one stays until closed). The browser's host provides it; nothing is kept in
+# the view's output, so a reconnect shows no note again. A view's instance calls it, which runs
+# only there.
 
 import Tone from '/pkg/values/tone/tone'
-
-enum ToastDuration { Short, Long }
+import ToastDuration from './toast-duration'
 
 extern fn showToast(message: String, tone: Tone, duration: ToastDuration)
 
