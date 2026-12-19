@@ -84,7 +84,7 @@ export class BodyScopes implements Scopes {
   here(): InScope {
     const scope = this.#current;
     return (check) => {
-      scope?.includeLocals(this.#seams.locals.held, this.#lender());
+      scope?.includeLocals(this.#lender());
       return this.#current === scope ? check() : this.#within(scope, check);
     };
   }
@@ -160,7 +160,11 @@ export class BodyScopes implements Scopes {
 
   /** A scope of its own, borrowing from what owns the body's open variables (`#lender`). */
   #newScope(): ConstraintScope {
-    return new ConstraintScope(this.#lender(), this.#seams.locals.held, this.#seams.reporting);
+    return new ConstraintScope(
+      this.#lender(),
+      () => this.#seams.locals.held,
+      this.#seams.reporting,
+    );
   }
 
   /**
