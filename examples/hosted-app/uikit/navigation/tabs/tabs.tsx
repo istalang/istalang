@@ -1,0 +1,42 @@
+/**
+ * A tabs view (react-aria's Tabs): its tabs in a row, scrolling sideways when they don't fit, the
+ * selected one marked; under them the panel whose id is the selected tab's value. Selecting a tab
+ * hands its value on.
+ */
+
+import { Tab, TabList, Tabs } from 'react-aria-components';
+import { focusRing } from '../../actions/button/button.tsx';
+import { isNode } from '../../components.ts';
+import { type Child, uiOf } from '../../kit/ui.ts';
+import { tabs } from './tabs.schema.ts';
+
+/** The panel a child draws, if it is one: its id. */
+const panelId = ({ node }: Child): string | null => (isNode(node, 'TabPanel') ? node.id : null);
+
+export const tabsUi = uiOf(tabs, {
+  view: ({ tabs: all, selected, children }) => (
+    <Tabs
+      className="flex flex-col gap-4"
+      onSelectionChange={(key) => selected.edit(String(key))}
+      selectedKey={selected.value}
+    >
+      <TabList
+        aria-label="Tabs"
+        className="flex gap-1 overflow-x-auto border-hairline border-b"
+        items={all.map((each) => ({ ...each, id: each.value }))}
+      >
+        {(each) => (
+          <Tab
+            className={`-mb-px cursor-pointer whitespace-nowrap border-transparent border-b-2 px-3 py-2 text-ink-2 text-sm data-selected:border-ink-1 data-selected:font-semibold data-selected:text-ink-1 data-hovered:text-ink-1 ${focusRing}`}
+            id={each.value}
+          >
+            {each.label}
+          </Tab>
+        )}
+      </TabList>
+      {children.filter((child) => panelId(child) === selected.value).map(({ element }) => element)}
+    </Tabs>
+  ),
+  text: ({ tabs: all, selected }) =>
+    all.map((each) => (each.value === selected ? `[${each.label}]` : each.label)).join(' '),
+});

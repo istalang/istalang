@@ -1,8 +1,7 @@
 /**
  * A table's view: its columns' heads (a sortable one toggles the sort), its rows, which read the
  * columns and the selection from the table (table-context.ts), the selection's actions while rows
- * are selected, its `empty` content when it has no row, and a pager (pagination.tsx) when it is
- * paged.
+ * are selected, then what every collection draws below (collection.tsx): `empty`, a pager.
  *
  * - **It reads the box it sits in** (kit: Table's size classes): wide, every column; regular, a
  *   `Low` column hides; compact, each row is a card, its primary column its title and the others
@@ -13,12 +12,12 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Button } from 'react-aria-components';
 import type { z } from 'zod';
 import { buttonClass, focusRing } from '../../actions/button/button.tsx';
-import type { Node } from '../../components.ts';
+import { isNode } from '../../components.ts';
 import { type Child, type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
-import { Pager } from '../../navigation/pagination/pagination.tsx';
 import type { align } from '../../values/align/align.schema.ts';
 import { textAligns } from '../../values/align/align.ts';
+import { CollectionFoot } from '../collection/collection.tsx';
 import { type column as columnSchema, type sort as sortSchema, table } from './table.schema.ts';
 import { TableContext } from './table-context.ts';
 
@@ -40,8 +39,7 @@ export const shownBy: Readonly<Record<Column['priority']['_type'], string>> = {
 type Sort = z.output<typeof sortSchema>;
 
 /** Whether `row` has actions (a TableRow's tag names its component). */
-const hasActions = ({ node }: Child) =>
-  node._type === 'TableRow' && (node as Extract<Node, { _type: 'TableRow' }>).actions.length > 0;
+const hasActions = ({ node }: Child) => isNode(node, 'TableRow') && node.actions.length > 0;
 
 /** The sort after pressing column `index`'s head: by it ascending, then descending. */
 const sortedBy = (current: Sort | undefined, index: number): Sort => ({
@@ -153,8 +151,14 @@ function TableView(props: Drawn<typeof table>) {
             {elementsOf(rows)}
           </tbody>
         </table>
-        {rows.length === 0 && !loading ? elementsOf(empty) : null}
-        {page === null ? null : <Pager page={page} pageSize={pageSize} total={total} />}
+        <CollectionFoot
+          empty={empty}
+          loading={loading}
+          page={page}
+          pageSize={pageSize}
+          records={rows.length}
+          total={total}
+        />
       </div>
     </TableContext.Provider>
   );

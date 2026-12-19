@@ -10,15 +10,13 @@
 import { Ellipsis } from 'lucide-react';
 import { Button, Dialog, DialogTrigger } from 'react-aria-components';
 import type { z } from 'zod';
-import type { Node } from '../components.ts';
+import { isNode } from '../components.ts';
 import type { Child } from '../kit/ui.ts';
 import { elementsOf } from '../layout/children.ts';
 import { Overlay } from '../overlays/overlay.tsx';
 import type { justify } from '../values/justify/justify.schema.ts';
+import { OVERFLOW } from './actions/actions.schema.ts';
 import { buttonClass } from './button/button.tsx';
-
-/** How many buttons show before the rest fold into More (the kit's default). */
-const OVERFLOW = 3;
 
 type Justify = z.output<typeof justify>['_type'];
 
@@ -29,9 +27,7 @@ const justifies: Readonly<Record<Justify, string>> = {
 };
 
 /** Whether `child` is a primary button, which never folds into More: its tag names its component. */
-const isPrimary = ({ node }: Child) =>
-  node._type === 'Button' &&
-  (node as Extract<Node, { _type: 'Button' }>).variant._type === 'Primary';
+const isPrimary = ({ node }: Child) => isNode(node, 'Button') && node.variant._type === 'Primary';
 
 /** `buttons` split into those shown and those folded into More: the first `overflow` of the
  * non-primary ones show, and every primary. */
@@ -68,7 +64,7 @@ function More({ folded }: { readonly folded: readonly Child[] }) {
 export function ActionsRow({
   buttons,
   justify: justified = 'End',
-  overflow = OVERFLOW,
+  overflow = Number(OVERFLOW),
 }: {
   readonly buttons: readonly Child[];
   readonly justify?: Justify;

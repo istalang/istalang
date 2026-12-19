@@ -1,7 +1,8 @@
 /**
  * Drawings for the renderer's tests (drawing.test.tsx, inputs/inputs.test.tsx, the frames' tests,
- * content/table/table.test.tsx): nodes as they cross, built with the kit's defaults and only what a
- * test means overridden, and a drawing rendered with the edits and presses it hands on recorded.
+ * records/table/table.test.tsx, the data components' tests): nodes as they cross, built with the
+ * kit's defaults and only what a test means overridden, and a drawing rendered with the edits and
+ * presses it hands on recorded.
  */
 
 import { render } from '@testing-library/react';
@@ -89,6 +90,26 @@ export const card = (over: Partial<NodeOf<'Card'>> = {}): Node => ({
   loading: false,
   children: [],
   ...over,
+});
+
+/** Plain text reading `shown`. */
+export const textNode = (shown: string): Node => ({
+  _type: 'Text',
+  text: shown,
+  size: { _type: 'Md' },
+  tone: { _type: 'Neutral' },
+  muted: false,
+  strong: false,
+  lines: null,
+  align: { _type: 'Start' },
+});
+
+/** An avatar of `person`, drawn as the platform's profiles name them. */
+export const avatar = (person: string): Node => ({
+  _type: 'Avatar',
+  person,
+  size: { _type: 'Md' },
+  showName: false,
 });
 
 /** `drawing` rendered, with the edits and presses it hands on. */

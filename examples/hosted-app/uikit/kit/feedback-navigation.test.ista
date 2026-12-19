@@ -1,0 +1,152 @@
+# The feedback and navigation components as a view uses them, through a mounted tree: Tabs select by
+# their bind, Steps move by theirs, a Dialog closes through its `open` bind, an Alert's `dismiss` and
+# a Breadcrumb's `press` are actions found at their paths, and what is not offered (no `dismiss`,
+# a crumb without `press`) takes no press. A closed Dialog and an unselected TabPanel still encode
+# their children and still take events (only `when` gates encoding).
+
+import * as json, Json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+import button from '../actions/button/button'
+import text from '../content/text/text'
+import alert from '../feedback/alert/alert'
+import progress from '../feedback/progress/progress'
+import spinner from '../feedback/spinner/spinner'
+import numberInput from '../inputs/number-input/number-input'
+import breadcrumb from '../navigation/breadcrumb/breadcrumb'
+import breadcrumbs from '../navigation/breadcrumbs/breadcrumbs'
+import steps from '../navigation/steps/steps'
+import tabPanel from '../navigation/tab-panel/tab-panel'
+import tabs from '../navigation/tabs/tabs'
+import dialog from '../overlays/dialog/dialog'
+import Option from '../values/option/option'
+import Act, responds from './action'
+import Node from './component'
+import nodeAt, textNode from './drawing-nodes.test'
+import mount from './mount'
+import computed, state from './state'
+
+enum Picked { Dismissed, Home, Reject }
+
+fn _nothing() -> Result<Act<Picked>?, String>:
+  Err("Nothing there takes it")
+
+# tabs > [panel details > [number field], panel history > [button]]
+fn tabbed(start: String) -> Node<Picked>:
+  const at = state(start)
+  const count = state(1)
+  tabs(
+    [
+      Option{value: "details", label: "Details"}
+      Option{value: "history", label: "History"}
+    ]
+    at.bind()
+  ) {[
+    tabPanel("details") {[
+      numberInput("Count", count.bind())
+    ]}
+    tabPanel("history") {[
+      button("Again", responds(Picked.Reject))
+    ]}
+  ]}
+
+fn stepped(start: Int) -> Node<Picked>:
+  const at = state(start)
+  steps(
+    [
+      Option{value: "a", label: "Cart"}
+      Option{value: "b", label: "Pay"}
+    ]
+    at.bind()
+    revisit: true
+  )
+
+# A dialog over a view whose `open` it shares with a button.
+fn confirming(shown: Bool) -> Node<Picked>:
+  const open = state(shown)
+  dialog("Reject?", open.bind(), actions: button("Reject", responds(Picked.Reject))) {[
+    text("Say why.")
+  ]}
+
+fn alerted(dismissible: Bool) -> Node<Picked>:
+  alert(
+    "Careful"
+    action: button("Look", responds(Picked.Home))
+    dismiss: if dismissible: responds(Picked.Dismissed) else: none
+  ) {[
+    text("It is close.")
+  ]}
+
+fn crumbs(start: Int) -> Node<Picked>:
+  const level = state(start)
+  breadcrumbs {[
+    breadcrumb("Home", responds(Picked.Home))
+    breadcrumb(computed { `Level ${level()}` })
+  ]}
+
+@Suite{"feedback and navigation components in a mounted view"}
+fn suite() -> Array<Test>: [
+  test("tabs select by their bind, every panel kept encoded", tabsSelect)
+  test("steps move by their bind, an int", stepsMove)
+  test("a dialog closes through its bind and still encodes closed", dialogCloses)
+  test("an alert is dismissed only when it can be", alertDismisses)
+  test("a crumb presses only when it has a press", crumbPresses)
+  test("progress and spinner draw and take nothing", readOnly)
+]
+
+ista fn tabsSelect():
+  const mounted = mount(tabbed, "details")
+  assertEq(nodeAt(mounted.drawing(), ["selected"]), json.encode("details"))
+  assertEq(nodeAt(mounted.drawing(), ["children", "1", "id"]), json.encode("history"))
+  assertEq(mounted.input("/selected", json.encode("history")), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["selected"]), json.encode("history"))
+  assertEq(mounted.input("/children/1/children/0/press", none), Ok(Act.Respond(Picked.Reject)))
+  assertEq(mounted.input("/selected", json.encode(2)), Err("The value doesn't fit the input"))
+  assertEq(mounted.input("/children/0/children/0/value", json.encode(5)), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "children", "0", "value"]), json.encode(5))
+
+ista fn stepsMove():
+  const mounted = mount(stepped, 1)
+  assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode(1))
+  assertEq(mounted.input("/current", json.encode(0)), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode(0))
+  assertEq(mounted.input("/current", json.encode("0")), Err("The value doesn't fit the input"))
+  assertEq(mounted.input("/steps", json.encode(0)), _nothing())
+
+ista fn dialogCloses():
+  const mounted = mount(confirming, true)
+  assertEq(nodeAt(mounted.drawing(), ["open"]), json.encode(true))
+  assertEq(mounted.input("/actions/0/press", none), Ok(Act.Respond(Picked.Reject)))
+  assertEq(mounted.input("/open", json.encode(false)), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["open"]), json.encode(false))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("Say why."))
+  assertEq(mounted.input("/actions/0/press", none), Ok(Act.Respond(Picked.Reject)))
+  assertEq(mounted.input("/open", json.encode(true)), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["open"]), json.encode(true))
+
+ista fn alertDismisses():
+  const dismissible = mount(alerted, true)
+  assertEq(nodeAt(dismissible.drawing(), ["dismiss"]), json.encode(true))
+  assertEq(dismissible.input("/dismiss", none), Ok(Act.Respond(Picked.Dismissed)))
+  assertEq(dismissible.input("/action/0/press", none), Ok(Act.Respond(Picked.Home)))
+  const fixed = mount(alerted, false)
+  assertEq(nodeAt(fixed.drawing(), ["dismiss"]), json.encode(none))
+  assertEq(fixed.input("/dismiss", none), _nothing())
+
+ista fn crumbPresses():
+  const mounted = mount(crumbs, 2)
+  assertEq(mounted.input("/children/0/press", none), Ok(Act.Respond(Picked.Home)))
+  assertEq(mounted.input("/children/1/press", none), _nothing())
+  assertEq(nodeAt(mounted.drawing(), ["children", "1", "label"]), json.encode("Level 2"))
+
+# Read-only components, held in a breadcrumbs only to have a parent.
+fn plain(unused: Int) -> Node<Picked>:
+  breadcrumbs {[
+    progress(104, label: "Budget")
+    spinner("Loading")
+  ]}
+
+ista fn readOnly():
+  const mounted = mount(plain, 0)
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(104))
+  assertEq(mounted.input("/children/0/value", json.encode(5)), _nothing())
+  assertEq(mounted.input("/children/1/label", json.encode("x")), _nothing())
