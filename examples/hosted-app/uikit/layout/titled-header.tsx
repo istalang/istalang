@@ -51,7 +51,7 @@ export function TitledHeader({
     >
       <div className="flex flex-col gap-1">
         {title}
-        {description === null ? null : <p className="text-ink-2 text-sm">{description}</p>}
+        {description === null ? null : <p className="text-ink-2 text-row">{description}</p>}
       </div>
       <End actions={actions} buttons={buttons} />
       {close}

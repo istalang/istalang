@@ -15,9 +15,9 @@ import Tone from '/lib/uikit/values/tone/tone'
 # A kitchen page loads nothing: what it shows is its own.
 struct NoProps
 
-ista async fn shelfPage(viewer: Viewer, title: String, view: sendable fn(NoProps) -> Node<Never>):
+ista async fn shelfPage(viewer: Viewer, view: sendable fn(NoProps) -> Node<Never>):
   ista async fn load() -> NoProps: NoProps
-  await page(viewer, title, view, load)
+  await page(viewer, view, load)
 
 # One component's samples, under its name.
 fn shelf(name: String, samples: fn() -> Children<Node<Never>>) -> Node<Never>:

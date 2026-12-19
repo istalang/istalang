@@ -5,7 +5,9 @@ import { caption } from './caption.schema.ts';
 
 export const captionUi = uiOf(caption, {
   view: ({ text }) => (
-    <p className="font-medium font-mono text-ink-2 text-xs uppercase tracking-widest">{text}</p>
+    <p className="font-medium font-mono text-caption text-ink-2 uppercase tracking-[0.14em]">
+      {text}
+    </p>
   ),
   text: ({ text }) => text,
 });

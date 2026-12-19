@@ -15,7 +15,7 @@ export const checkboxGroupUi = uiOf(checkboxGroup, {
         checked: value.value.includes(option.value),
         change: (checked) => value.edit(toggled(value.value, option.value, checked)),
       }))}
-      className={`grid gap-2 ${columns >= 2n ? '@regular:grid-cols-2' : ''}`}
+      arrangement={{ className: `grid gap-2.5 ${columns >= 2n ? '@regular:grid-cols-2' : ''}` }}
       frame={{ ...props, value: value.value }}
       kind="checkbox"
     />

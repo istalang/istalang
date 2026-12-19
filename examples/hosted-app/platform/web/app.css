@@ -2,7 +2,9 @@
  * The page's stylesheet: Tailwind, scanning this example's folder only (`source("../..")`, the
  * renderer's views and the page's), since the examples share one Vite root and another example's
  * classes have no place here (examples/vite.config.ts); then the kit's look (uikit/styles/kit.css).
- * Inter stands in for the Geist face chysta's host sets, which this page doesn't ship.
+ * Inter stands in for the Geist face chysta's host sets, which this page doesn't ship, and the
+ * system's monospace for Geist Mono: left unset, the tokens' mono stack is invalid as a whole and
+ * code, captions and table heads fall back to the body face.
  */
 
 @import "tailwindcss" source("../..");
@@ -11,6 +13,7 @@
 
 :root {
   --font-geist-sans: "Inter Variable";
+  --font-geist-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
 body {

@@ -1,7 +1,9 @@
 /**
  * A steps view: from a regular width, every step in a row, a done one checked, the current one
- * outlined (red when failed), upcoming ones quiet; compact, the current step's name, "Step 3 of 4"
- * and a bar. A finished step is a button back to it only when the view lets steps be revisited.
+ * outlined (red when failed), upcoming ones quiet, each joined to the next by a line (full after a
+ * done step, light after the others), labels only; compact, the current step's name and "Step 3 of
+ * 4" on one line over a bar, red when failed. A finished step is a button back to it only when the
+ * view lets steps be revisited.
  */
 
 import { Check } from 'lucide-react';
@@ -17,15 +19,26 @@ import { steps } from './steps.schema.ts';
 
 type StepState = 'done' | 'current' | 'failed' | 'upcoming';
 
-/** Each step state's mark and label colours. */
-const looks: Readonly<Record<StepState, { readonly mark: string; readonly label: string }>> = {
-  done: { mark: 'bg-ink-1 text-canvas', label: 'text-ink-1' },
-  current: { mark: 'border-2 border-ink-1 text-ink-1', label: 'font-semibold text-ink-1' },
+/** Each step state's mark and label colours, and the line after it. */
+const looks: Readonly<
+  Record<StepState, { readonly mark: string; readonly label: string; readonly line: string }>
+> = {
+  done: { mark: 'bg-ink-1 text-canvas', label: 'text-ink-1', line: 'bg-ink-1' },
+  current: {
+    mark: 'border-2 border-ink-1 text-ink-1',
+    label: 'font-semibold text-ink-1',
+    line: 'bg-hairline-strong',
+  },
   failed: {
     mark: `border-2 ${toneColours.Danger.border} ${toneColours.Danger.text}`,
     label: `font-semibold ${toneColours.Danger.text}`,
+    line: 'bg-hairline-strong',
   },
-  upcoming: { mark: 'border border-hairline-strong text-ink-3', label: 'text-ink-3' },
+  upcoming: {
+    mark: 'border border-hairline-strong text-ink-2',
+    label: 'text-ink-2',
+    line: 'bg-hairline',
+  },
 };
 
 function stateOf(index: number, current: number, failed: boolean): StepState {
@@ -45,31 +58,43 @@ export const stepsUi = uiOf(steps, {
     const step = (index: number, content: ReactNode) =>
       revisit && index < at ? (
         <Button
-          className={`flex items-start gap-2 rounded-(--radius) text-start ${focusRing}`}
+          className={`flex shrink-0 items-center gap-2 rounded-(--radius) text-start ${focusRing}`}
           onPress={() => current.edit(BigInt(index))}
         >
           {content}
         </Button>
       ) : (
-        <div className="flex items-start gap-2">{content}</div>
+        <div className="flex shrink-0 items-center gap-2">{content}</div>
       );
+    const shownLook = looks[stateOf(at, at, failed)];
     return (
       <nav aria-label="Steps" className={SIZE_CLASS}>
-        <div className="flex flex-col gap-1.5 @regular:hidden">
-          <p className="font-semibold text-ink-1 text-sm">{shown?.label}</p>
-          <p className="text-ink-2 text-sm tabular-nums">{`Step ${at + 1} of ${all.length}`}</p>
-          <Track fill="bg-ink-1" percent={((at + 1) / Math.max(all.length, 1)) * WHOLE} />
+        <div className="flex flex-col gap-2 @regular:hidden">
+          <p className="flex items-baseline justify-between gap-3 text-sm">
+            <span className={shownLook.label}>{shown?.label}</span>
+            <span className="text-ink-2 tabular-nums">{`Step ${at + 1} of ${all.length}`}</span>
+          </p>
+          <Track
+            fill={failed ? toneColours.Danger.fill : 'bg-ink-1'}
+            percent={((at + 1) / Math.max(all.length, 1)) * WHOLE}
+          />
         </div>
-        <ol className="hidden gap-4 @regular:flex">
+        <ol className="hidden items-center gap-2.5 @regular:flex">
           {all.map((each, index) => {
             const state = stateOf(index, at, failed);
             const look = looks[state];
             return (
               <li
                 aria-current={state === 'current' || state === 'failed' ? 'step' : undefined}
-                className="flex flex-1 flex-col gap-1"
+                className="flex items-center gap-2.5 [&:not(:first-child)]:flex-1"
                 key={each.value}
               >
+                {index === 0 ? null : (
+                  <span
+                    aria-hidden="true"
+                    className={`h-px min-w-4 flex-1 ${looks[stateOf(index - 1, at, failed)].line}`}
+                  />
+                )}
                 {step(
                   index,
                   <>
@@ -82,8 +107,8 @@ export const stepsUi = uiOf(steps, {
                         String(index + 1)
                       )}
                     </span>
-                    <span className="flex flex-col text-sm">
-                      <OptionLabel labelClass={look.label} option={each} />
+                    <span className="text-sm">
+                      <OptionLabel described={false} labelClass={look.label} option={each} />
                     </span>
                   </>,
                 )}

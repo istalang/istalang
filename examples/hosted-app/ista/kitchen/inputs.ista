@@ -24,7 +24,7 @@ import Tone from '/lib/uikit/values/tone/tone'
 import echo, NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn inputsPage(viewer: Viewer):
-  await shelfPage(viewer, "Inputs", inputsView)
+  await shelfPage(viewer, inputsView)
 
 fn inputsView(_: NoProps):
   const name = state("")

@@ -1,6 +1,7 @@
 /**
- * A heading's view, and the one heading scale every titled container draws with: a page's title
- * (level 1, smaller in a compact pane), a section's (2), a card's or a group's (3), each with the
+ * A heading's view, and the one heading scale every titled container draws with (the kit's type
+ * scale, styles/kit.css): a page's title (level 1) and a section's (2), each smaller in a compact
+ * box, a card's or a group's (3, just above body text), each with the
  * mark it reads as in text (`#` to `###`, `titleText`). Long titles wrap, never truncate. A
  * Heading's level outside 1–3 draws as the nearest of them (kit/steps.ts).
  */
@@ -18,9 +19,17 @@ interface Step {
 
 /** The scale, by what each step titles. */
 export const HEADINGS = {
-  page: { tag: 'h1', size: 'font-display text-xl @regular:text-2xl', mark: '#' },
-  section: { tag: 'h2', size: 'font-display text-lg', mark: '##' },
-  group: { tag: 'h3', size: 'text-row', mark: '###' },
+  page: {
+    tag: 'h1',
+    size: 'font-bold font-display text-heading-1-compact tracking-tight @regular:text-heading-1',
+    mark: '#',
+  },
+  section: {
+    tag: 'h2',
+    size: 'font-bold font-display text-heading-2-compact @regular:text-heading-2',
+    mark: '##',
+  },
+  group: { tag: 'h3', size: 'font-semibold text-heading-3', mark: '###' },
 } as const satisfies Readonly<Record<string, Step>>;
 
 /** The scale in level order. */
@@ -34,7 +43,7 @@ export function HeadingText({
   readonly step: Step;
   readonly children: ReactNode;
 }) {
-  return <Tag className={`text-pretty font-semibold text-ink-1 ${size}`}>{children}</Tag>;
+  return <Tag className={`text-pretty text-ink-1 ${size}`}>{children}</Tag>;
 }
 
 /** A title at `step` read as text: its mark, then the title; nothing when there is no title. */

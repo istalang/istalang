@@ -12,13 +12,13 @@ export const switchUi = uiOf(switchInput, {
         <button
           {...attributes}
           aria-checked={value.value}
-          className={`h-5 w-9 shrink-0 rounded-full border p-0.5 transition-colors ${focusRing} disabled:cursor-not-allowed disabled:opacity-45 ${value.value ? 'border-transparent bg-(--control-accent)' : 'border-switch-border bg-surface-container'}`}
+          className={`h-5.5 w-9.5 shrink-0 rounded-full p-0.5 transition-colors ${focusRing} disabled:cursor-not-allowed disabled:opacity-45 ${value.value ? 'bg-ink-1' : 'bg-hairline-strong'}`}
           onClick={() => value.edit(!value.value)}
           role="switch"
           type="button"
         >
           <span
-            className={`block size-3.5 rounded-full bg-surface-elevated shadow-(--shadow-switch-knob) transition-transform motion-reduce:transition-none ${value.value ? 'translate-x-4' : ''}`}
+            className={`block size-4.5 rounded-full bg-surface-elevated shadow-(--shadow-switch-knob) transition-transform motion-reduce:transition-none ${value.value ? 'translate-x-4 rtl:-translate-x-4' : ''}`}
           />
         </button>
       )}

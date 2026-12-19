@@ -58,6 +58,8 @@ shared struct _Showing:
   views: Map<Int, _View> = [:]
   # Where `Here` shows this process's views: a service's chat, or its page's pane.
   here: Place = Place.Here
+  # The title the app listed this process's page or service under (`Page.title`, `Service.title`).
+  listed: String = ""
   # Told each time the last view shown here retires.
   emptied: Inbox<Unit>
 
@@ -166,15 +168,26 @@ ista async fn _served(message: Message) -> Bool:
     case Said: true
     case Other: false
 
+# The title this process's page or service is listed under, which its view shows under (pages/page.ista):
+# written once, in the app's registration.
+ista fn listedTitle() -> String: clone(_showing->listed)
+
 ista async fn _run(serves: Array<Served>, viewer: Viewer, run: String, arg: Json) -> Result<Json, String>:
   match serves.find(fn served: served.key == run):
     case None: Err("This view can't call that")
     case served: await served.run(viewer, arg)
 
-# A page's or a service's process (app/app.ista `run`): `run` for `viewer`, its `Here` being `here`;
-# then it lives for as long as a view it showed does, which a view's messages need.
-ista async fn process(esc run: sendable ista async fn(Viewer), viewer: Viewer, here: Place):
+# A page's or a service's process (app/app.ista `run`): `run` for `viewer`, its `Here` being `here`
+# and its title the one it is `listed` under; then it lives for as long as a view it showed does,
+# which a view's messages need.
+ista async fn process(
+  esc run: sendable ista async fn(Viewer)
+  viewer: Viewer
+  here: Place
+  listed: String
+):
   _showing->here = here
+  _showing->listed = listed
   await run(viewer)
   while _showing->children.size() > 0:
     await _showing->emptied.receive()

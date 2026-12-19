@@ -20,7 +20,7 @@ const KILOBYTE = 1024;
 const OVER_A_KILOBYTE = 2048;
 const MEGABYTES = 3;
 const THREE_MEGABYTES = MEGABYTES * KILOBYTE * KILOBYTE;
-const NOT_TAKEN = /Not taken: b\.png, c\.pdf/u;
+const NOT_TAKEN = /Not taken: b\.png \(not an allowed type\), c\.pdf \(over 1\.0 KB\)/u;
 
 const upload = {
   accept: ['pdf'],
@@ -68,7 +68,16 @@ describe('a file upload', () => {
     expect(fakeFiles.describe(stored)).toEqual({ name: 'a.pdf', size: 10 });
   });
 
-  it('takes no file of another type or over its size, and names them', async () => {
+  it('reads an extension written with its dot as without it', async () => {
+    const { edit } = drawn({
+      ...(single(null) as Extract<Node, { _type: 'FileUpload' }>),
+      accept: ['.pdf'],
+    });
+    await pick(fileOf('a.pdf', 10));
+    expect(edit).toHaveBeenCalledOnce();
+  });
+
+  it('takes no file of another type or over its size, and names them with why', async () => {
     const { edit } = drawn(single(null));
     await pick(fileOf('b.png', 10), fileOf('c.pdf', OVER_A_KILOBYTE));
     expect(edit).not.toHaveBeenCalled();

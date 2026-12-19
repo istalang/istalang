@@ -23,7 +23,7 @@ import Tone from '/lib/uikit/values/tone/tone'
 import NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn contentPage(viewer: Viewer):
-  await shelfPage(viewer, "Content", contentView)
+  await shelfPage(viewer, contentView)
 
 fn contentView(_: NoProps):
   page("Content", description: "Type, badges, stats, people and the empty state") {[
@@ -31,7 +31,7 @@ fn contentView(_: NoProps):
       heading("Heading level 1", level: 1)
       heading("Heading level 2")
       heading("Heading level 3", level: 3)
-      text("Body text, the default size and tone. **Markdown** is read here.")
+      text("Body text, the default size and tone.")
       text("Small muted text", size: Size.Sm, muted: true)
       row {[
         text("Success", tone: Tone.Success, strong: true)

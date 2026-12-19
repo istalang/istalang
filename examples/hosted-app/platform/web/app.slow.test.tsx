@@ -11,6 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { appBuild, MemoryStorage } from '../../host/host.test-kit.ts';
 import { leaveWorld } from '../../scenario/leave.test-kit.ts';
+import { openCalendar, pressDay } from '../../uikit/inputs/date-picker/date-picker.test-kit.tsx';
 import { members } from '../installation/installation.ts';
 import { App } from './app.tsx';
 
@@ -36,7 +37,8 @@ describe('the page', () => {
       };
       await act(settled);
       await press('Leave');
-      fireEvent.change(await screen.findByLabelText('From'), { target: { value: '2027-01-10' } });
+      await screen.findByRole('group', { name: 'From' });
+      pressDay(await openCalendar('From'), '2027-01-10');
       fireEvent.change(screen.getByLabelText('Days'), { target: { value: '3' } });
       await act(settled);
       await press('Send');

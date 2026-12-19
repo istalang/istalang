@@ -29,7 +29,7 @@ export const tabsUi = uiOf(tabs, {
       >
         {(each) => (
           <Tab
-            className={`-mb-px cursor-pointer whitespace-nowrap border-transparent border-b-2 px-3 py-2 text-ink-2 text-sm data-selected:border-ink-1 data-selected:font-semibold data-selected:text-ink-1 data-hovered:text-ink-1 ${focusRing}`}
+            className={`-mb-px flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-transparent border-b-2 px-3 py-2.5 font-medium text-base text-ink-2 data-selected:border-ink-1 data-selected:font-semibold data-selected:text-ink-1 data-hovered:text-ink-1 ${focusRing} focus-visible:ring-inset`}
             id={each.value}
           >
             <OptionLabel described={false} option={each} />

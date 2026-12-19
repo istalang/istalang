@@ -22,7 +22,7 @@ ista async fn home(viewer: Viewer):
   ista async fn load():
     HomeProps{left: await leftOf(viewer.person.id)}
 
-  await page(viewer, "Leave", homeView, load, serves: [serve(sendRequest)])
+  await page(viewer, homeView, load, serves: [serve(sendRequest)])
 
 fn homeView(p: HomeProps):
   const request = state(Request{})

@@ -17,7 +17,10 @@ export function ChoiceRow({
   readonly htmlFor?: string;
 }) {
   return (
-    <label className="flex items-start gap-2.5 text-row text-ink-1" htmlFor={htmlFor}>
+    <label
+      className="flex w-fit items-start gap-2.5 text-base text-ink-1 leading-[1.3]"
+      htmlFor={htmlFor}
+    >
       {control}
       <OptionLabel option={option} />
     </label>

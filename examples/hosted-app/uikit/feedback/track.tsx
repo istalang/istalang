@@ -8,7 +8,8 @@ import { clamp } from '../values/clamp.ts';
 /** A whole bar, in percent. */
 export const WHOLE = 100;
 
-/** A thin bar filled to `percent` (clamped to 0–100) in `fill`, or pulsing at a third when unknown. */
+/** A thin bar filled to `percent` (clamped to 0–100) in `fill`, or, when unknown, a segment in its
+ * middle (the design's indeterminate bar, from 30 % to 65 %). */
 export function Track({
   percent,
   fill,
@@ -20,7 +21,7 @@ export function Track({
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-surface-container">
       <div
-        className={`h-full rounded-full ${fill} ${filled === null ? 'w-1/3 animate-pulse' : ''}`}
+        className={`h-full rounded-full ${fill} ${filled === null ? 'ms-[30%] w-[35%]' : ''}`}
         style={filled === null ? undefined : { width: `${filled}%` }}
       />
     </div>

@@ -21,7 +21,7 @@ import OptionGroup from '/lib/uikit/values/option/option-group'
 import echo, NoProps, shelf, shelfPage from './shelf'
 
 ista async fn choicesPage(viewer: Viewer):
-  await shelfPage(viewer, "Choices and uploads", choicesView)
+  await shelfPage(viewer, choicesView)
 
 const _sizes = [
   Option{value: "s", label: "Small"}

@@ -32,7 +32,9 @@ const cellsOf = (container: HTMLElement) =>
 describe('a form', () => {
   it('draws its form-wide errors above its fields, as an alert', () => {
     drawn(form({ errors: ['Two requests overlap'] }));
-    expect(screen.getByRole('alert').textContent).toBe('Two requests overlap');
+    expect(screen.getByRole('alert').textContent).toBe(
+      '1 thing needs attentionTwo requests overlap',
+    );
   });
 
   it("reads as its errors, then what it nests in its props' order: actions, then fields", () => {

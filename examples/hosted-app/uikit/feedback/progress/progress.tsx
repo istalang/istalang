@@ -1,6 +1,6 @@
 /**
  * A progress bar's view: its label with the percentage at its end, a thin bar in its tone filled to
- * the percentage (whole past 100), or pulsing while indeterminate.
+ * the percentage (whole past 100), or a segment in its middle while indeterminate (track.tsx).
  */
 
 import { ProgressBar } from 'react-aria-components';
@@ -22,9 +22,11 @@ export const progressUi = uiOf(progress, {
         valueLabel={percent === null ? undefined : `${percent}%`}
       >
         {label === null && percent === null ? null : (
-          <div className="flex justify-between gap-2 text-ink-2 text-sm">
-            <span>{label}</span>
-            {percent === null ? null : <span className="tabular-nums">{`${percent}%`}</span>}
+          <div className="flex justify-between gap-2 text-sm">
+            <span className="font-medium text-ink-1">{label}</span>
+            {percent === null ? null : (
+              <span className="text-ink-2 tabular-nums">{`${percent}%`}</span>
+            )}
           </div>
         )}
         <Track fill={toneColours[tone._type].fill} percent={percent} />

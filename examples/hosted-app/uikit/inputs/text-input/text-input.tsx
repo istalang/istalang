@@ -1,6 +1,6 @@
 /**
  * A text input's view: the browser's input of its kind (`Phone` a `tel`), stopping at `maxLength`;
- * a search one draws the search icon and a clear button.
+ * a search one draws the search icon and, once typed into, a clear inside its box.
  */
 
 import type { z } from 'zod';
@@ -28,10 +28,10 @@ export const textInputUi = uiOf(textInput, {
         options={{
           ...props,
           type: inputTypes[kind._type],
-          before: search ? <Icon name="Search" /> : null,
+          before: search ? <Icon className="size-4 shrink-0 text-ink-2" name="Search" /> : null,
           after:
             search && value.value !== '' ? (
-              <CloseButton label="Clear" press={() => value.edit('')} />
+              <CloseButton compact={true} label="Clear" press={() => value.edit('')} />
             ) : null,
         }}
         read={(typed) => ({ value: typed })}

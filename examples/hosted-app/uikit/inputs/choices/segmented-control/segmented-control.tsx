@@ -1,26 +1,27 @@
 /**
  * A segmented control's view: react-aria's toggle button group, one segment always picked, on a
- * muted track; at its natural width, stretched across a compact box.
+ * muted track; at its natural width, stretched across a compact box, each segment's icon and label
+ * centred together.
  */
 
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { focusRing } from '../../../actions/button/button.tsx';
 import { uiOf } from '../../../kit/ui.ts';
 import { OptionLabel } from '../../../values/option/option.tsx';
-import { inputLine } from '../../field/field.tsx';
+import { inputLine, labelClass } from '../../field/field.tsx';
 import { segmentedControl } from './segmented-control.schema.ts';
 
 export const segmentedControlUi = uiOf(segmentedControl, {
   view: ({ label, value, options, showLabel, disabled }) => (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.75">
       {showLabel ? (
-        <span aria-hidden="true" className="font-medium text-badge text-ink-caption">
+        <span aria-hidden="true" className={labelClass}>
           {label}
         </span>
       ) : null}
       <ToggleButtonGroup
         aria-label={label}
-        className="grid w-full auto-cols-fr grid-flow-col gap-1 rounded-xl bg-surface-container p-1 @regular:inline-grid @regular:w-auto"
+        className="flex w-full gap-0.5 rounded-xl bg-surface-container p-0.75 [&>*]:flex-1 @regular:w-fit @regular:[&>*]:flex-none"
         disallowEmptySelection={true}
         isDisabled={disabled}
         onSelectionChange={(keys) => {
@@ -34,7 +35,7 @@ export const segmentedControlUi = uiOf(segmentedControl, {
       >
         {options.map((option) => (
           <ToggleButton
-            className={`flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 font-medium text-control text-ink-2 data-disabled:opacity-45 data-selected:bg-surface-elevated data-selected:text-ink-1 data-selected:shadow-sm ${focusRing}`}
+            className={`flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 font-medium text-ink-2 text-sm data-disabled:opacity-45 data-selected:bg-surface-elevated data-selected:font-semibold data-selected:text-ink-1 data-selected:shadow-xs data-selected:ring-1 data-selected:ring-hairline ${focusRing}`}
             id={option.value}
             key={option.value}
           >

@@ -1,6 +1,10 @@
 /**
  * An input typed into as text (text, number and date inputs), in the field frame (field.tsx).
  *
+ * - **Its box holds what adorns the text** (`before`, `after`: an icon, a clear, a unit, a stepper),
+ *   so they sit inside the control as the design kit draws them; a text area grows with what is
+ *   typed up to twice its rows, then scrolls.
+ * - **A limit shows its count** (`48 / 60`) at the help line's end once the text reaches 80 % of it.
  * - **It echoes what is typed** at once, and shows the drawn value once every edit typed is settled
  *   (`useEcho`): never an older keystroke's, so text never goes back. Text that is no value (`read`
  *   gives none: a number field's `1.5`) is handed on as nothing and shows until the field is left.
@@ -8,7 +12,7 @@
 
 import { type ReactNode, useId, useState } from 'react';
 import type { Edited } from '../../kit/ui.ts';
-import { controlClass } from './control.ts';
+import { controlFrame, controlStates, controlText } from './control.ts';
 import { describedBy, Field, type FieldFrame } from './field.tsx';
 
 /** What was last typed into an input, and whether it was handed on as an edit. */
@@ -49,15 +53,9 @@ function useEcho(
 
 /** What a typed field draws beside what is typed. */
 export interface TypedOptions {
-  readonly type?:
-    | 'text'
-    | 'email'
-    | 'tel'
-    | 'url'
-    | 'password'
-    | 'date'
-    | 'datetime-local'
-    | 'number';
+  readonly type?: 'text' | 'email' | 'tel' | 'url' | 'password' | 'date' | 'datetime-local';
+  /** The keyboard a phone offers (a number field's digits). */
+  readonly inputMode?: 'numeric';
   readonly lines?: number;
   readonly placeholder?: string | null;
   readonly maxLength?: bigint | null;
@@ -65,10 +63,17 @@ export interface TypedOptions {
   readonly max?: string | null;
   readonly disabled?: boolean;
   readonly readOnly?: boolean;
-  /** Drawn before and after the control, inside the frame: an icon, a unit, a stepper. */
+  /** Drawn before and after the text, inside the control's box: an icon, a unit, a stepper. */
   readonly before?: ReactNode;
   readonly after?: ReactNode;
 }
+
+/** How full a limited text is before its count shows. */
+const COUNT_FROM = 0.8;
+
+/** The count a limited text shows, once it is nearly full. */
+const counterOf = (shown: string, limit: number | undefined) =>
+  limit === undefined || shown.length < limit * COUNT_FROM ? null : `${shown.length} / ${limit}`;
 
 /**
  * A field typed into as text, in its frame: `read` gives what it hands on of the text, if anything.
@@ -106,25 +111,39 @@ export function TypedField<V>({
     return handed === undefined ? undefined : value.edit(handed.value);
   });
   const id = useId();
+  const limit = maxLength === null || maxLength === undefined ? undefined : Number(maxLength);
   const control = {
     ...describedBy(id, frame),
-    className: controlClass,
     disabled,
     readOnly,
     placeholder: placeholder ?? undefined,
-    maxLength: maxLength === null || maxLength === undefined ? undefined : Number(maxLength),
+    maxLength: limit,
     onBlur: leave,
     value: shown,
   };
   return (
-    <Field frame={frame} id={id}>
-      <div className="flex items-center gap-2">
+    <Field counter={counterOf(shown, limit)} frame={frame} id={id}>
+      <div
+        className={`${controlFrame} ${lines > 1 ? 'items-start' : ''}`}
+        {...controlStates(frame)}
+      >
         {options.before}
         {lines > 1 ? (
-          <textarea {...control} onChange={(event) => onTyped(event.target.value)} rows={lines} />
+          <textarea
+            {...control}
+            className={`${controlText} resize-none py-2.5 leading-[1.6] [field-sizing:content]`}
+            onChange={(event) => onTyped(event.target.value)}
+            // biome-ignore lint/style/noInlineStyles: its height is its own rows' (a value per drawing), up to twice them.
+            style={{
+              minHeight: `calc(${lines}lh + 1.25rem)`,
+              maxHeight: `calc(${2 * lines}lh + 1.25rem)`,
+            }}
+          />
         ) : (
           <input
             {...control}
+            className={controlText}
+            inputMode={options.inputMode}
             max={max ?? undefined}
             min={min ?? undefined}
             onChange={(event) => onTyped(event.target.value)}

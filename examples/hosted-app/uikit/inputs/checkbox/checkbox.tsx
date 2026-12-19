@@ -13,7 +13,7 @@ export const checkboxUi = uiOf(checkbox, {
           {...attributes}
           checked={props.value.value}
           onChange={(event) => props.value.edit(event.target.checked)}
-          className={`mt-0.5 ${markClass}`}
+          className={markClass}
           type="checkbox"
         />
       )}

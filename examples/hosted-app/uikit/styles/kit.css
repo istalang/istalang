@@ -1,7 +1,8 @@
 /*
  * The kit's stylesheet: chysta's tokens, motion and theme (copied beside this file, never edited
- * here) and the one thing the kit adds: its size classes as container widths, so a component reads
- * the box it sits in (kit-design.md §2). A box that sets a size class is an `@container`
+ * here) and the two things the kit adds: its size classes as container widths, so a component reads
+ * the box it sits in (kit-design.md §2), and its type scale (the design kit's Foundations: six roles,
+ * sizes chysta's scale lacks), so headings stand above 15 px body text. A box that sets a size class is an `@container`
  * (kit/styling/size-class.ts); `@regular:` applies from 520 px wide, `@wide:` from 840, compact below both.
  * The page imports this after Tailwind.
  */
@@ -10,7 +11,28 @@
 @import "./motion.css";
 @import "./theme.css";
 
+/* A touch screen: controls grow to the design's touch heights (44, 40 small) there, whatever the
+   box, since what they serve is a finger, not a width. */
+@custom-variant touch (@media (pointer: coarse));
+
 @theme {
   --container-regular: 520px;
   --container-wide: 840px;
+
+  /* Headings 1 and 2 step down in a compact box; 3 sits just above body text. */
+  --text-heading-1: 32px;
+  --text-heading-1--line-height: 1.15;
+  --text-heading-1-compact: 26px;
+  --text-heading-1-compact--line-height: 1.15;
+  --text-heading-2: 21px;
+  --text-heading-2--line-height: 1.25;
+  --text-heading-2-compact: 19px;
+  --text-heading-2-compact--line-height: 1.25;
+  --text-heading-3: 15.5px;
+  --text-heading-3--line-height: 1.35;
+  --text-body: 15px;
+  --text-body--line-height: 1.6;
+  /* A caption (mono capitals) and a menu group's title. */
+  --text-caption: 11px;
+  --text-micro: 10.5px;
 }

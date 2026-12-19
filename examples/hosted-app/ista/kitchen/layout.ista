@@ -29,7 +29,7 @@ import Tone from '/lib/uikit/values/tone/tone'
 import NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn layoutPage(viewer: Viewer):
-  await shelfPage(viewer, "Layout", layoutView)
+  await shelfPage(viewer, layoutView)
 
 fn layoutView(_: NoProps):
   const more = state(false)

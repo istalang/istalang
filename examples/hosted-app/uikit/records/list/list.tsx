@@ -14,7 +14,7 @@ function ListView({ page, pageSize, total, loading, empty, items }: Drawn<typeof
       {items.length === 0 ? null : (
         <ul
           aria-busy={loading}
-          className={`divide-y divide-hairline-faint rounded-lg border border-hairline ${loading ? 'animate-pulse motion-reduce:animate-none' : ''}`}
+          className={`divide-y divide-hairline overflow-hidden rounded-lg border border-hairline bg-surface-elevated ${loading ? 'animate-pulse motion-reduce:animate-none' : ''}`}
         >
           {elementsOf(items)}
         </ul>

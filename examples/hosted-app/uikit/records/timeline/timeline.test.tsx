@@ -36,7 +36,9 @@ const timeline = (order: 'Newest' | 'Oldest'): Node => ({
 });
 
 const titles = () =>
-  screen.getAllByRole('listitem').map((each) => each.querySelector('span + div span')?.textContent);
+  screen
+    .getAllByRole('listitem')
+    .map((each) => each.querySelector('span + div span span')?.textContent);
 
 describe('a timeline', () => {
   it('draws its events newest first, or oldest first as given', () => {
@@ -47,7 +49,7 @@ describe('a timeline', () => {
     expect(titles()).toEqual(['Submitted', 'Approved']);
   });
 
-  it("names an event's actor by the platform's profiles, beside its time", () => {
+  it("names an event's actor by the platform's profiles, its time at the end of its title", () => {
     const drawing = {
       _type: 'Timeline',
       order: { _type: 'Oldest' },
@@ -67,7 +69,9 @@ describe('a timeline', () => {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(new Date('2026-05-12T10:20:00Z'));
-    expect(screen.getByText(`Sara Ahmadi · ${when}`)).not.toBeNull();
+    expect(
+      [screen.getByText('Sara Ahmadi'), screen.getByText(when)].map((each) => each.tagName),
+    ).toEqual(['SPAN', 'TIME']);
   });
 
   it('tints its dot by its tone', () => {

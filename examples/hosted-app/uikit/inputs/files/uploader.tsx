@@ -8,14 +8,15 @@
  *   adding to what is attached once the last pick's edit settled, so two picks lose nothing.
  * - **Files not taken** (another type than `accept`, over `maxSize`) aren't uploaded, as a number
  *   input never hands on a number past its bounds; their names show under the zone until the next
- *   pick, so the person knows why.
+ *   pick, each with why.
  * - **`accept`** is read once into the browser's accept types, which both the file picker and what
- *   is dropped are held to.
+ *   is dropped are held to; an extension may be written with its dot or without (`pdf`, `.pdf`).
+ *   Under the zone it reads as a person says it ("PDF or image · up to 10 MB each").
  */
 
 import { type ReactNode, useContext, useId, useRef, useState } from 'react';
 import { Button, DropZone, FileTrigger } from 'react-aria-components';
-import { buttonClass } from '../../actions/button/button.tsx';
+import { buttonClass, focusRing } from '../../actions/button/button.tsx';
 import { CloseButton } from '../../actions/glyph-buttons.tsx';
 import { SpinnerRing } from '../../feedback/spinner/spinner.tsx';
 import type { DrawnProps, Edited } from '../../kit/ui.ts';
@@ -25,16 +26,21 @@ import { describedBy, Field, type FieldFrame, fixed } from '../field/field.tsx';
 import { Files } from './files.ts';
 import type { uploadProps } from './upload-props.ts';
 
-const BROWSE = 'Browse';
+const BROWSE = 'browse';
 const ATTACH = 'Attach file';
 const NO_FILE = 'No file yet';
-const DROP_HERE = 'Drop files here, or';
+const DROP_FILES = 'Drop files or';
+const DROP_A_FILE = 'Drop a file or';
 const NOT_TAKEN = 'Not taken:';
+const NOT_ALLOWED = 'not an allowed type';
 
 /** The kinds `accept` may name whole (`image`: any image). */
 const KINDS = new Set(['image', 'audio', 'video', 'text', 'font']);
 
 const KIBI = 1024;
+
+/** The zone's browse, a link in its sentence. */
+const BROWSE_LINK = `inline cursor-pointer rounded-sm font-medium text-ink-2 underline underline-offset-3 hover:text-ink-1 disabled:cursor-not-allowed ${focusRing}`;
 
 /** Each unit a size is written in, the largest first, with its bytes. */
 const UNITS = [
@@ -49,10 +55,27 @@ export const sizeOf = (bytes: number) => {
   return unit === undefined ? `${bytes} B` : `${(bytes / unit[1]).toFixed(1)} ${unit[0]}`;
 };
 
+const LEADING_DOT = /^\./u;
+
+/** An `accept` entry as a person names it: an extension in capitals, a kind or MIME type as is. */
+const acceptNameOf = (entry: string) => {
+  const bare = entry.replace(LEADING_DOT, '');
+  return bare.includes('/') || KINDS.has(bare.toLowerCase()) ? bare : bare.toUpperCase();
+};
+
+/** What the zone says it takes: its types ("PDF, PNG or image"), then its size limit. */
+const limitsOf = ({ accept, maxSize }: DrawnProps<typeof uploadProps>, multiple: boolean) => {
+  const names = accept.map(acceptNameOf);
+  const types =
+    names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} or ${names.at(-1)}`;
+  const size = maxSize === null ? '' : `up to ${sizeOf(Number(maxSize))}${multiple ? ' each' : ''}`;
+  return [types, size].filter(Boolean).join(' · ');
+};
+
 /** An `accept` entry as the browser's accept type: a MIME type as is, a kind as `kind/*`, an
  * extension as `.ext`. */
 const acceptTypeOf = (entry: string) => {
-  const lower = entry.toLowerCase();
+  const lower = entry.toLowerCase().replace(LEADING_DOT, '');
   if (lower.includes('/')) {
     return lower;
   }
@@ -77,7 +100,8 @@ export interface UploaderProps {
   readonly attached: Edited<string[]>;
 }
 
-const rowClass = 'flex items-center gap-2.5 rounded-lg border border-hairline px-3 py-2 text-row';
+const rowClass =
+  'flex items-center gap-2.5 rounded-(--radius) border border-hairline bg-surface-elevated px-2.5 py-2 text-row';
 
 /** Files being uploaded, then those attached, a row each, removable unless the field is fixed. */
 function Rows({
@@ -104,9 +128,9 @@ function Rows({
           <li className={rowClass} key={stored}>
             <Icon className="size-4 text-ink-3" name="File" />
             <span className="flex-1 truncate text-ink-1">{name}</span>
-            <span className="text-badge text-ink-3">{sizeOf(size)}</span>
+            <span className="text-ink-2 text-sm">{sizeOf(size)}</span>
             {remove === null ? null : (
-              <CloseButton label={`Remove ${name}`} press={() => remove(stored)} />
+              <CloseButton compact={true} label={`Remove ${name}`} press={() => remove(stored)} />
             )}
           </li>
         );
@@ -119,17 +143,19 @@ function Rows({
 function Zone({
   limits,
   disabled,
+  multiple,
   take,
   browse,
 }: {
   readonly limits: string;
   readonly disabled: boolean;
+  readonly multiple: boolean;
   readonly take: (files: readonly File[]) => void;
   readonly browse: ReactNode;
 }) {
   return (
     <DropZone
-      className="flex flex-col items-center gap-2 rounded-xl border border-hairline-strong border-dashed px-4 py-6 text-center text-ink-2 text-row data-drop-target:border-outline-variant data-drop-target:bg-surface-container-low"
+      className="flex flex-col items-center gap-1.5 rounded-lg border-2 border-ink-2/35 border-dashed bg-panel p-5 text-center text-ink-1 text-base data-drop-target:border-ink-2 data-drop-target:bg-surface-container"
       isDisabled={disabled}
       onDrop={async ({ items }) =>
         take(
@@ -139,10 +165,11 @@ function Zone({
         )
       }
     >
-      <Icon className="size-5 text-ink-3" name="Upload" />
-      <span>{DROP_HERE}</span>
-      {browse}
-      {limits === '' ? null : <span className="text-badge text-ink-3">{limits}</span>}
+      <Icon className="size-5 text-ink-2" name="Upload" />
+      <span>
+        {multiple ? DROP_FILES : DROP_A_FILE} {browse}
+      </span>
+      {limits === '' ? null : <span className="text-control text-ink-2">{limits}</span>}
     </DropZone>
   );
 }
@@ -160,8 +187,16 @@ function useTake({ upload, multiple, attached }: Omit<UploaderProps, 'frame'>, t
   const queue = useRef(Promise.resolve());
   const limit = upload.maxSize === null ? Number.POSITIVE_INFINITY : Number(upload.maxSize);
   const takeNow = async (picked: readonly File[]) => {
-    const taken = picked.filter((file) => accepted(types, file) && file.size <= limit);
-    setRefused(picked.filter((file) => !taken.includes(file)).map(({ name }) => name));
+    const why = (file: File) => {
+      if (!accepted(types, file)) {
+        return NOT_ALLOWED;
+      }
+      return file.size > limit ? `over ${sizeOf(limit)}` : null;
+    };
+    const taken = picked.filter((file) => why(file) === null);
+    setRefused(
+      picked.flatMap((file) => (why(file) === null ? [] : [`${file.name} (${why(file)})`])),
+    );
     const chosen = multiple ? taken : taken.slice(0, 1);
     setUploading(chosen.map(({ name }) => name));
     const stored = await Promise.all(chosen.map(files.upload));
@@ -191,34 +226,35 @@ export function Uploader({ frame, upload, multiple, attached }: UploaderProps) {
     >
       <Button
         {...describedBy(id, frame)}
-        className={buttonClass(asButton ? 'Ghost' : 'Secondary', 'Sm')}
+        className={asButton ? buttonClass('Secondary', 'Sm') : BROWSE_LINK}
         isDisabled={off}
       >
-        <Icon name="Paperclip" />
-        {asButton ? ATTACH : BROWSE}
+        {asButton ? (
+          <>
+            <Icon name="Paperclip" />
+            {ATTACH}
+          </>
+        ) : (
+          BROWSE
+        )}
       </Button>
     </FileTrigger>
   );
-  const limits = [
-    upload.accept.join(', '),
-    upload.maxSize === null ? '' : sizeOf(Number(upload.maxSize)),
-  ]
-    .filter(Boolean)
-    .join(' · ');
+  const limits = limitsOf(upload, multiple);
   return (
     <Field frame={frame} id={id}>
       {asButton ? (
         <div className="flex items-center gap-3">
           {browse}
           {attached.value.length === 0 && uploading.length === 0 ? (
-            <span className="text-ink-3 text-row">{NO_FILE}</span>
+            <span className="text-ink-2 text-row">{NO_FILE}</span>
           ) : null}
         </div>
       ) : (
-        <Zone browse={browse} disabled={off} limits={limits} take={take} />
+        <Zone browse={browse} disabled={off} limits={limits} multiple={multiple} take={take} />
       )}
       {refused.length === 0 ? null : (
-        <span className={`text-badge ${toneColours.Danger.text}`}>
+        <span className={`text-control ${toneColours.Danger.text}`}>
           {`${NOT_TAKEN} ${refused.join(', ')}`}
         </span>
       )}

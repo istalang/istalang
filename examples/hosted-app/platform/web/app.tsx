@@ -8,6 +8,10 @@
  * - A pane sends its view `Opened` when it mounts and whenever the browser lists views again, as on
  *   reconnecting, so the view's process gives it fresh props.
  * - A pane draws its view and the modal over it (view-drawing.tsx).
+ * - **A page's pane has no padding of its own**: the kit's Page pads itself by its size class, so
+ *   its body is as wide as the design's (a page 840 wide is wide). The menu is a sidebar from `lg`
+ *   and a row of links above the pane below it, so a tablet's page reads regular, as the design's
+ *   AppShell with its icon rail does.
  */
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
@@ -30,7 +34,7 @@ type Listed = Me['pages'][number];
 function ViewPane({ screen, view }: { readonly screen: Screen; readonly view: MovedView }) {
   return (
     <article className={`flex flex-col gap-1 ${SIZE_CLASS}`}>
-      <h3 className="font-mono font-medium text-badge text-ink-3 uppercase tracking-wider">
+      <h3 className="px-4 font-mono font-medium text-badge text-ink-3 uppercase tracking-wider md:px-8">
         {listingOf(view).title}
       </h3>
       <ViewDrawing listed={view} name={view.name} screen={screen} />
@@ -46,7 +50,7 @@ function Panes(props: { readonly person: Person; readonly views: readonly MovedV
 
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3 px-4 md:px-8 [&_h3]:px-0">
       <h2 className="font-semibold text-ink-1 text-pane-title">{title}</h2>
       {children}
     </section>
@@ -72,8 +76,8 @@ function PersonPage({ person }: { readonly person: Person }) {
     </Button>
   );
   return (
-    <div className="grid min-h-dvh md:grid-cols-[14.5rem_1fr]">
-      <nav className="flex flex-col gap-1 border-hairline bg-inner-nav p-3 max-md:border-b md:border-e">
+    <div className="grid min-h-dvh lg:grid-cols-[14.5rem_1fr]">
+      <nav className="flex gap-1 overflow-x-auto border-hairline bg-inner-nav p-3 max-lg:border-b max-lg:[&>*]:shrink-0 max-lg:[&>hr]:hidden lg:flex-col lg:border-e">
         {me.pages.map((listed) =>
           button(listed.title, () =>
             person.openPage(listed.app, listed.key).then(() => setPage(listed)),
@@ -90,7 +94,7 @@ function PersonPage({ person }: { readonly person: Person }) {
           </p>
         ))}
       </nav>
-      <main className="flex flex-col gap-8 p-4 md:p-8">
+      <main className="flex min-w-0 flex-col gap-8 py-4 md:py-8">
         <Panes person={person} views={page ? pageViews(views, page.app, page.key) : []} />
         <Section title="Chat">
           <Panes person={person} views={placed('Here')} />

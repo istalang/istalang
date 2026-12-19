@@ -1,7 +1,7 @@
 /**
  * A timeline event's view: its dot in its tone (its icon in it, if it has one) on the line joining
- * the events, what happened, who did it (the platform's name for them) and when, in the person's
- * locale, a line on it.
+ * the events, what happened with when at the row's end (in the person's locale), then who did it
+ * (the platform's name for them) and what it said, on the line under.
  */
 
 import { useContext } from 'react';
@@ -33,7 +33,7 @@ function TimelineItemView({
   const when = whenOf(time, locale);
   const colours = toneColours[tone._type];
   return (
-    <li className="relative flex gap-3 pb-5 last:pb-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:start-3 [&:not(:last-child)]:before:top-7 [&:not(:last-child)]:before:bottom-1 [&:not(:last-child)]:before:w-px [&:not(:last-child)]:before:bg-hairline">
+    <li className="relative flex gap-3 pb-4 last:pb-0 [&:not(:last-child)]:before:absolute [&:not(:last-child)]:before:start-2.75 [&:not(:last-child)]:before:top-6 [&:not(:last-child)]:before:bottom-0 [&:not(:last-child)]:before:w-0.5 [&:not(:last-child)]:before:bg-surface-container">
       <span
         className={`flex size-6 shrink-0 items-center justify-center rounded-full ${colours.wash} ${colours.text}`}
       >
@@ -43,12 +43,20 @@ function TimelineItemView({
           <Icon className="size-3.5" name={icon._type} />
         )}
       </span>
-      <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="font-medium text-ink-1 text-row">{title}</span>
-        <span className="text-ink-3 text-sm">
-          {actor === null ? when : `${name(actor)} · ${when}`}
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex flex-wrap items-baseline justify-between gap-x-3">
+          <span className="font-medium text-base text-ink-1">{title}</span>
+          <time className="whitespace-nowrap text-ink-2 text-sm" dateTime={time}>
+            {when}
+          </time>
         </span>
-        {description === null ? null : <span className="text-ink-2 text-sm">{description}</span>}
+        {actor === null && description === null ? null : (
+          <span className="text-ink-2 text-row">
+            {[actor === null ? null : name(actor), description]
+              .filter((part) => part !== null)
+              .join(' · ')}
+          </span>
+        )}
       </div>
     </li>
   );

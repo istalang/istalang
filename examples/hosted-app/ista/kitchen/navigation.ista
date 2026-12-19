@@ -18,7 +18,7 @@ import Option from '/lib/uikit/values/option/option'
 import echo, NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn navigationPage(viewer: Viewer):
-  await shelfPage(viewer, "Navigation", navigationView)
+  await shelfPage(viewer, navigationView)
 
 const _stages = [
   Option{value: "draft", label: "Draft"}

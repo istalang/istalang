@@ -30,7 +30,7 @@ import Tone from '/lib/uikit/values/tone/tone'
 import echo, NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn recordsPage(viewer: Viewer):
-  await shelfPage(viewer, "Records", recordsView)
+  await shelfPage(viewer, recordsView)
 
 struct _Request:
   id: String
@@ -113,7 +113,7 @@ fn recordsView(_: NoProps):
             menuItem("Delete", told(`Delete ${request.id}`), danger: true)
           ]
         ) {[
-          text(`**${request.id}** ${request.title}`)
+          text(`${request.id} ${request.title}`)
           avatar(request.by, showName: true)
           _status(request.approved)
           text(`€${request.amount}`)

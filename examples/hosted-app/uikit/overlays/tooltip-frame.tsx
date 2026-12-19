@@ -29,7 +29,7 @@ export function TooltipFrame({
         </Focusable>
       )}
       <Tooltip
-        className="max-w-60 rounded-sm bg-ink-1 px-2 py-1.5 font-medium text-canvas text-xs shadow-popover data-entering:animate-[appFade_var(--dur)_var(--ease-out)] motion-reduce:animate-none"
+        className="max-w-60 rounded-sm bg-ink-1 px-2.25 py-1.5 font-medium text-canvas text-xs shadow-popover data-entering:animate-[appFade_var(--dur)_var(--ease-out)] motion-reduce:animate-none"
         offset={6}
       >
         {content}

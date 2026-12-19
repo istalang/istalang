@@ -1,5 +1,6 @@
-/** A radio group's view: its options as radios (../field-group.tsx), side by side while they fit
- * (Auto), else stacked. */
+/** A radio group's view: its options as radios (../field-group.tsx); Auto sets them side by side
+ * while they fit in one row, unless one has a description, which only reads under its label
+ * stacked. */
 
 import { uiOf } from '../../../kit/ui.ts';
 import { inputLine } from '../../field/field.tsx';
@@ -14,8 +15,10 @@ export const radioGroupUi = uiOf(radioGroup, {
         checked: option.value === value.value,
         change: () => value.edit(option.value),
       }))}
-      className={
-        layout._type === 'Stacked' ? 'flex flex-col gap-2' : 'flex flex-wrap gap-x-5 gap-y-2'
+      arrangement={
+        layout._type === 'Stacked' || options.some(({ description }) => description !== null)
+          ? { className: 'flex flex-col gap-2.5' }
+          : 'Fit'
       }
       frame={{ ...props, value: value.value }}
       kind="radio"

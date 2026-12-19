@@ -93,12 +93,14 @@ ista fn _taken<R: Encodable, P: { [_]: Page<R> }, S: { [_]: Service<R> }, D: { [
           now.push(visit)
           const here = Place.Page(page)
           const runs = shown.run
-          _ = spawn process(runs, viewer, here)
+          const listed = shown.title
+          _ = spawn process(runs, viewer, here, listed)
     case Ok(Start(service, viewer)):
       for name, started in ...app.services:
         if name == service:
           const here = Place.Here
           const runs = started.run
-          _ = spawn process(runs, viewer, here)
+          const listed = started.title
+          _ = spawn process(runs, viewer, here, listed)
     case Err(...): ()
   now

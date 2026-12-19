@@ -66,7 +66,8 @@ export function ActionsRow({
   const [first, ...rest] = elementsOf(shown);
   return (
     <div
-      className={`flex flex-col-reverse gap-2.5 [&>*]:w-full @regular:flex-row @regular:flex-wrap @regular:items-center @regular:[&>*]:w-auto ${justifiesFromRegular[justified]}`}
+      data-actions={true}
+      className={`flex flex-col-reverse gap-2.5 @max-regular:[&>*]:w-full @regular:flex-row @regular:flex-wrap @regular:items-center ${justifiesFromRegular[justified]}`}
     >
       {justified === 'Between' ? [first, more, ...rest] : [more, first, ...rest]}
     </div>

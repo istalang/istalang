@@ -5,14 +5,16 @@
  * and a tab are one line).
  */
 
+import type { ReactNode } from 'react';
 import type { z } from 'zod';
 import { Icon } from '../icon/icon.tsx';
 import type { option } from './option.schema.ts';
 
 export type Option = z.output<typeof option>;
 
-/** What an option shows, apart from the value it stands for (a lone checkbox's label shows too). */
-export type OptionText = Pick<Option, 'icon' | 'label' | 'description'>;
+/** What an option shows, apart from the value it stands for (a lone checkbox's label shows too): its
+ * label as drawn, which a picker marks what was typed in. */
+export type OptionText = Pick<Option, 'icon' | 'description'> & { readonly label: ReactNode };
 
 export function OptionLabel({
   option: { icon, label, description },
@@ -25,11 +27,11 @@ export function OptionLabel({
 }) {
   return (
     <>
-      {icon === null ? null : <Icon name={icon._type} />}
-      <span className="flex flex-1 flex-col">
+      {icon === null ? null : <Icon className="size-[1.1em] shrink-0" name={icon._type} />}
+      <span className="flex min-w-0 flex-col gap-0.5">
         <span className={labelClass}>{label}</span>
         {!described || description === null ? null : (
-          <span className="text-ink-3 text-sm">{description}</span>
+          <span className="text-control text-ink-2 leading-[1.45]">{description}</span>
         )}
       </span>
     </>

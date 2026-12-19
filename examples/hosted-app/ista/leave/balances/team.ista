@@ -23,7 +23,7 @@ struct TeamProps { yearlyDays: Int }
 ista async fn team(viewer: Viewer):
   ista async fn load(): TeamProps{yearlyDays: settings.yearlyDays}
 
-  await page(viewer, "Team leave", teamView, load, serves: [serve(findBalances), serve(reset)])
+  await page(viewer, teamView, load, serves: [serve(findBalances), serve(reset)])
 
 fn teamView(p: TeamProps):
   const search = state("")

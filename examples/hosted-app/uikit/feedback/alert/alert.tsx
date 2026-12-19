@@ -1,47 +1,40 @@
 /**
- * An alert's view: a box in its tone's wash and border, the tone's icon, its title and text, its
- * action at the end (below the text when compact), a close button when it can be dismissed.
+ * An alert's view: a box in its tone's wash and border, the tone's icon, its title in the tone over
+ * its text in the ink, its action at the end (below the text when compact), a close button at its
+ * top end when it can be dismissed.
+ *
+ * - **Its text is the alert's size** (13.5, under a 14 title), whatever size a Text in it was given:
+ *   the body of an alert reads as one block, as the design draws it.
  */
 
-import { CircleCheck, CircleX, Info, type LucideIcon, TriangleAlert } from 'lucide-react';
 import { CloseButton } from '../../actions/glyph-buttons.tsx';
 import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../../layout/children.ts';
-import { type ToneName, toneColours } from '../../values/tone/tone.ts';
+import { toneColours } from '../../values/tone/tone.ts';
+import { toneIcons } from '../../values/tone/tone-icons.ts';
 import { alert } from './alert.schema.ts';
-
-/** The icon each tone gives an alert (the kit: "icon comes from tone"). */
-const icons: Readonly<Record<ToneName, LucideIcon>> = {
-  Neutral: Info,
-  Info,
-  Success: CircleCheck,
-  Warning: TriangleAlert,
-  Danger: CircleX,
-};
 
 export const alertUi = uiOf(alert, {
   view: ({ title, tone, action, dismiss, children }) => {
     const colours = toneColours[tone._type];
-    const ToneIcon = icons[tone._type];
+    const ToneIcon = toneIcons[tone._type];
     return (
       <div className={SIZE_CLASS}>
         <div
-          className={`flex flex-col gap-3 rounded-lg border p-4 @regular:flex-row @regular:items-start ${colours.wash} ${colours.border}`}
+          className={`flex items-start gap-3 rounded-lg border px-4 py-3.5 ${colours.wash} ${colours.border}`}
           role={tone._type === 'Danger' || tone._type === 'Warning' ? 'alert' : 'status'}
         >
-          <div className="flex flex-1 items-start gap-3">
-            <ToneIcon aria-hidden="true" className={`mt-0.5 size-5 shrink-0 ${colours.text}`} />
-            <div className={`flex flex-col gap-1 text-sm ${colours.text}`}>
-              <p className="font-semibold">{title}</p>
+          <ToneIcon aria-hidden="true" className={`mt-0.5 size-4.5 shrink-0 ${colours.text}`} />
+          <div className="flex min-w-0 flex-1 flex-col gap-3 @regular:flex-row @regular:items-start">
+            <div className="flex min-w-0 flex-1 flex-col gap-1 text-ink-1 [&_p]:text-row!">
+              <span className={`font-semibold text-base ${colours.text}`}>{title}</span>
               {elementsOf(children)}
             </div>
+            {action.length === 0 ? null : <div className="flex gap-2">{elementsOf(action)}</div>}
           </div>
-          {action.length === 0 ? null : (
-            <div className="flex gap-2 ps-8 @regular:ps-0">{elementsOf(action)}</div>
-          )}
           {dismiss === null ? null : (
-            <div className="self-start">
+            <div className="-my-1 -me-1.5">
               <CloseButton label="Dismiss" press={dismiss} />
             </div>
           )}

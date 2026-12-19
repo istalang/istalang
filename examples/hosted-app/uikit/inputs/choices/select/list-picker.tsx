@@ -9,10 +9,14 @@
  *   options it gives, unfiltered; otherwise react-aria filters by label as it is typed.
  * - **Creating:** a creatable list offers `Add "…"` for typed text no option has, which is picked
  *   as a value of its own; a value no option has reads as itself.
+ * - **One box** (the input's, control.ts) holds what is picked: a multi-select's tags sit in it
+ *   before its button or its search, and the list opens as wide as the box (`triggerRef`).
+ * - **Enter takes the first match** when typing has highlighted none (react-aria highlights an
+ *   item only by arrow keys), and an item's label marks what was typed in it.
  */
 
 import { Check, ChevronDown } from 'lucide-react';
-import { type ReactNode, useId, useState } from 'react';
+import { type ReactNode, type RefObject, useId, useRef, useState } from 'react';
 import {
   Button,
   ComboBox,
@@ -29,10 +33,11 @@ import {
 } from 'react-aria-components';
 import { focusRing } from '../../../actions/button/button.tsx';
 import { CloseButton } from '../../../actions/glyph-buttons.tsx';
+import { groupTitleClass } from '../../../actions/menu-group/menu-group.tsx';
 import type { DrawnProps, Edited } from '../../../kit/ui.ts';
 import { Overlay } from '../../../overlays/overlay.tsx';
 import { type Option, OptionLabel } from '../../../values/option/option.tsx';
-import { controlClass } from '../../field/control.ts';
+import { controlFrame, controlStates, controlText } from '../../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
 import type { listProps } from './list-props.ts';
 
@@ -58,15 +63,58 @@ const labelOf = (options: readonly Option[], value: string) =>
   options.find((each) => each.value === value)?.label ?? value;
 
 const itemClass =
-  'flex cursor-default items-start gap-2 rounded-md px-2.5 py-2 text-row text-ink-1 outline-none data-focused:bg-surface-container-low data-disabled:opacity-45 data-selected:font-medium';
+  'flex cursor-default items-start gap-2 rounded-md px-2.5 py-2 text-row text-ink-1 outline-none data-focused:bg-surface-container data-disabled:opacity-45 data-selected:font-medium';
 
-function Item({ option }: { readonly option: Option }) {
+/** Whether `option` matches what was typed, as react-aria's filter reads it: its label holds it. */
+const matches = (option: Option, typed: string) =>
+  option.label.toLocaleLowerCase().includes(typed.toLocaleLowerCase());
+
+/**
+ * What Enter takes when typing highlighted nothing: the first option matching what was typed (the
+ * first the view gave, when it searches), else the item creating it; nothing before typing.
+ */
+const enterTakes = (
+  options: readonly Option[],
+  typed: string | null,
+  searched: boolean,
+  creating: string | null,
+) => {
+  if (typed === null || typed === '') {
+    return null;
+  }
+  const first = options.find((each) => searched || matches(each, typed));
+  return first?.value ?? (creating === null ? null : CREATE);
+};
+
+/** `label` with what was typed in it marked. */
+function Marked({ label, typed }: { readonly label: string; readonly typed: string }) {
+  const at = typed === '' ? -1 : label.toLocaleLowerCase().indexOf(typed.toLocaleLowerCase());
+  if (at < 0) {
+    return label;
+  }
   return (
-    <ListBoxItem className={itemClass} id={option.value} textValue={option.label}>
+    <>
+      {label.slice(0, at)}
+      <b className="font-semibold">{label.slice(at, at + typed.length)}</b>
+      {label.slice(at + typed.length)}
+    </>
+  );
+}
+
+function Item({ option, typed }: { readonly option: Option; readonly typed: string }) {
+  return (
+    <ListBoxItem
+      aria-label={option.label}
+      className={itemClass}
+      id={option.value}
+      textValue={option.label}
+    >
       {({ isSelected }) => (
         <>
-          <OptionLabel option={option} />
-          {isSelected ? <Check aria-hidden="true" className="size-4" /> : null}
+          <OptionLabel
+            option={{ ...option, label: <Marked label={option.label} typed={typed} /> }}
+          />
+          {isSelected ? <Check aria-hidden="true" className="ms-auto size-4 shrink-0" /> : null}
         </>
       )}
     </ListBoxItem>
@@ -74,19 +122,25 @@ function Item({ option }: { readonly option: Option }) {
 }
 
 /** The list's items: its options, then its groups under their titles, then `Add "…"`. */
-function Items({ list, creating }: { readonly list: List; readonly creating: string | null }) {
+function Items({
+  list,
+  creating,
+  typed = '',
+}: {
+  readonly list: List;
+  readonly creating: string | null;
+  readonly typed?: string;
+}) {
   return (
     <ListBox className="flex max-h-72 flex-col outline-none" renderEmptyState={() => <Empty />}>
       {list.options.map((each) => (
-        <Item key={each.value} option={each} />
+        <Item key={each.value} option={each} typed={typed} />
       ))}
       {list.groups.map(({ group, options }) => (
         <ListBoxSection key={group}>
-          <Header className="px-2.5 pt-2 pb-1 font-medium text-badge text-ink-caption uppercase">
-            {group}
-          </Header>
+          <Header className={groupTitleClass}>{group}</Header>
           {options.map((each) => (
-            <Item key={each.value} option={each} />
+            <Item key={each.value} option={each} typed={typed} />
           ))}
         </ListBoxSection>
       ))}
@@ -128,7 +182,7 @@ function Tags({
       <TagList className="flex flex-wrap gap-1.5">
         {picked.map((value) => (
           <Tag
-            className="flex items-center gap-1 rounded-md bg-surface-container px-2 py-0.5 text-badge text-ink-1 outline-none"
+            className="flex h-6.5 items-center gap-1 rounded-sm bg-surface-container ps-2.25 pe-1 font-medium text-ink-1 text-sm outline-none"
             id={value}
             key={value}
             textValue={labelOf(options, value)}
@@ -167,14 +221,32 @@ export function ListPicker(props: PickerProps) {
   const options = everyOption(list);
   const searchable =
     list.search !== null || list.creatable || (list.searchable ?? options.length > SEARCHABLE_PAST);
+  const box = useRef<HTMLDivElement>(null);
+  const tags = multiple ? (
+    <Tags disabled={fixed(frame)} options={options} pick={picked.edit} picked={picked.value} />
+  ) : null;
   return (
     <Field frame={frame} id={id}>
-      {searchable ? <Searched {...props} id={id} /> : <Listed {...props} id={id} />}
-      {multiple ? (
-        <Tags disabled={fixed(frame)} options={options} pick={picked.edit} picked={picked.value} />
-      ) : null}
+      <div
+        className={`${controlFrame} ${multiple ? 'flex-wrap py-0.5 ps-1.5' : ''}`}
+        ref={box}
+        {...controlStates(frame)}
+      >
+        {tags}
+        {searchable ? (
+          <Searched {...props} box={box} id={id} />
+        ) : (
+          <Listed {...props} box={box} id={id} />
+        )}
+      </div>
     </Field>
   );
+}
+
+/** Where a picker draws: its id, and the box its list lines up with. */
+interface Placed {
+  readonly id: string;
+  readonly box: RefObject<HTMLDivElement | null>;
 }
 
 /** What picking `keys` hands on: what was typed, where the create item was picked. */
@@ -183,18 +255,31 @@ const picking =
   (keys: Key | readonly Key[] | null) =>
     edit(valuesOf(keys).map((each) => (each === CREATE ? created : each)));
 
-/** A list opened from a button showing what is picked. */
-function Listed({ frame, list, multiple, picked, id }: PickerProps & { readonly id: string }) {
+/** What a multi-select's button or search says once something is picked. */
+const ADD_MORE = 'Add…';
+
+/** What a control with nothing typed or shown says: that it loads, else, once a multi-select holds
+ * picks, that more can be added, else its placeholder. */
+const promptOf = (list: List, multiple: boolean, picked: readonly string[]) => {
+  if (list.loading) {
+    return LOADING;
+  }
+  return multiple && picked.length > 0 ? ADD_MORE : list.placeholder;
+};
+
+/** A list opened from a button showing what is picked (a multi-select's tags show it instead). */
+function Listed({ frame, list, multiple, picked, id, box }: PickerProps & Placed) {
   const options = everyOption(list);
   const shown: ReactNode =
-    picked.value.length === 0 ? (
-      <span className="text-ink-3">{list.placeholder}</span>
+    list.loading || multiple || picked.value.length === 0 ? (
+      <span className="text-ink-3">{promptOf(list, multiple, picked.value)}</span>
     ) : (
       picked.value.map((each) => labelOf(options, each)).join(', ')
     );
   return (
     <Select
       aria-label={frame.label}
+      className="flex min-w-0 flex-1 self-stretch"
       isDisabled={fixed(frame)}
       onChange={picking(picked, '')}
       selectionMode={multiple ? 'multiple' : 'single'}
@@ -202,12 +287,12 @@ function Listed({ frame, list, multiple, picked, id }: PickerProps & { readonly 
     >
       <Button
         {...describedBy(id, frame)}
-        className={`${controlClass} flex items-center justify-between gap-2 text-start`}
+        className={`flex min-w-0 flex-1 items-center justify-between gap-2 self-stretch text-start outline-none ${multiple ? 'ps-1.5' : ''}`}
       >
-        <span className="truncate">{list.loading ? LOADING : shown}</span>
+        <span className="truncate">{shown}</span>
         {chevron}
       </Button>
-      <Overlay placement="bottom start">
+      <Overlay matchTrigger={true} placement="bottom start" triggerRef={box}>
         <Items creating={null} list={list} />
       </Overlay>
     </Select>
@@ -219,8 +304,8 @@ function Listed({ frame, list, multiple, picked, id }: PickerProps & { readonly 
  * the picked value's label (a select's), drawn from what is picked now, so a view that changes it is
  * shown.
  */
-function Searched(props: PickerProps & { readonly id: string }) {
-  const { frame, list, multiple, picked } = props;
+function Searched(props: PickerProps & Placed) {
+  const { frame, list, multiple, picked, box } = props;
   const options = everyOption(list);
   const [typed, setTyped] = useState<string | null>(null);
   const [first] = picked.value;
@@ -231,6 +316,7 @@ function Searched(props: PickerProps & { readonly id: string }) {
     <ComboBox
       allowsEmptyCollection={true}
       aria-label={frame.label}
+      className="flex min-w-0 flex-1 self-stretch"
       {...(list.search === null ? {} : { defaultFilter: () => true })}
       inputValue={text}
       isDisabled={fixed(frame)}
@@ -247,19 +333,29 @@ function Searched(props: PickerProps & { readonly id: string }) {
       selectionMode={multiple ? 'multiple' : 'single'}
       value={multiple ? picked.value : (picked.value[0] ?? null)}
     >
-      <div
-        className={`${controlClass} flex items-center gap-2 focus-within:ring-3 focus-within:ring-focus-ring`}
-      >
+      <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch">
         <Input
           {...describedBy(props.id, frame)}
-          className="min-w-0 flex-1 bg-transparent outline-none"
+          className={`${controlText} ${multiple ? 'ps-1.5' : ''}`}
           onBlur={() => setTyped(null)}
-          placeholder={list.loading ? LOADING : list.placeholder}
+          onKeyDown={(event) => {
+            const taken = enterTakes(options, typed, list.search !== null, creating);
+            if (
+              event.key !== 'Enter' ||
+              taken === null ||
+              event.currentTarget.hasAttribute('aria-activedescendant')
+            ) {
+              return;
+            }
+            setTyped(null);
+            picking(picked, text)(multiple ? [...picked.value, taken] : taken);
+          }}
+          placeholder={promptOf(list, multiple, picked.value)}
         />
         <Button className={`rounded-sm ${focusRing}`}>{chevron}</Button>
       </div>
-      <Overlay placement="bottom start">
-        <Items creating={creating} list={list} />
+      <Overlay matchTrigger={true} placement="bottom start" triggerRef={box}>
+        <Items creating={creating} list={list} typed={typed ?? ''} />
       </Overlay>
     </ComboBox>
   );

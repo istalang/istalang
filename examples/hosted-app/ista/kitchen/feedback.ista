@@ -29,7 +29,7 @@ import Tone from '/lib/uikit/values/tone/tone'
 import echo, NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn feedbackPage(viewer: Viewer):
-  await shelfPage(viewer, "Feedback and overlays", feedbackView)
+  await shelfPage(viewer, feedbackView)
 
 # The modal a handler opens: a name, answered back to the page.
 fn askName(_: NoProps) -> Node<String>:
