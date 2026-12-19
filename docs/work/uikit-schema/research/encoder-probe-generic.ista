@@ -1,0 +1,76 @@
+import * as json, Encodable, Json from '/std/json'
+
+struct Computed<T: Inert> { f: inert fn() -> T }
+type Reactive<T: Inert> = T | Computed<T>
+struct Bind<T: Inert> { key: String, value: Computed<T> }
+enum Act<E> { Respond(value: E), Call(run: String) }
+struct Action<E> { act: inert fn() -> Act<E> }
+enum Handled<E> { Edited(key: String), Pressed(act: Act<E>), Refused(why: String) }
+enum Tone { Neutral, Danger }
+
+trait Component<E> extends Inert:
+  fn toJson(self: Self) -> Json
+  fn handle(self: Self, path: Array<String>, value: Json) -> Handled<E>
+
+type Node<E> = any(Component<E>)
+
+trait Drawn:
+  fn drawn(self: Self) -> Json
+
+trait Prop<E> extends Drawn:
+  fn handle(self: Self, path: Array<String>, value: Json) -> Handled<E>
+
+fn drawn<T: Inert & Encodable>(self: Reactive<T>) -> Json:
+  match self:
+    case Computed<T> as c: json.encode((c.f)())
+    case v: json.encode(v)
+fn drawn<T: Inert & Encodable>(self: Reactive<T>?) -> Json:
+  match self:
+    case None: json.encode(none)
+    case Computed<T> as c: json.encode((c.f)())
+    case v: json.encode(v)
+fn handle<T: Inert, E>(self: Reactive<T>?, path: Array<String>, value: Json) -> Handled<E>: Handled.Refused("not an input")
+fn handle<T: Inert, E>(self: Reactive<T>, path: Array<String>, value: Json) -> Handled<E>: Handled.Refused("not an input")
+fn drawn<T: Inert & Encodable>(self: Bind<T>) -> Json: json.encode((self.value.f)())
+fn handle<T: Inert, E>(self: Bind<T>, path: Array<String>, value: Json) -> Handled<E>: Handled.Edited(self.key)
+fn drawn<E>(self: Action<E>) -> Json: json.encode(true)
+fn handle<E>(self: Action<E>, path: Array<String>, value: Json) -> Handled<E>: Handled.Pressed((self.act)())
+fn drawn<E>(self: Array<Node<E>>) -> Json: json.encode([for c in self: c.toJson()])
+fn handle<E>(self: Array<Node<E>>, path: Array<String>, value: Json) -> Handled<E>:
+  match Int.parse(path[0]):
+    case Ok(i): self[i].handle(path[1..], value)
+    case Err(_): Handled.Refused("bad index")
+
+fn encodeComponent<C: { [_]: Drawn }>(name: String, self: C) -> Json:
+  let fields: Map<String, Json> = ["_type": json.encode(name)]
+  for k, v in ...self: fields[k] = v.drawn()
+  json.encode(fields)
+
+fn handleComponent<E, C: { [_]: Prop<E> }>(self: C, path: Array<String>, value: Json) -> Handled<E>:
+  for k, v in ...self:
+    if k == path[0]: return v.handle(path[1..], value)
+  Handled.Refused("nothing there")
+
+struct Button<E> { label: Reactive<String>, tone: Reactive<Tone>, press: Action<E> }
+fn toJson<E>(self: Button<E>) -> Json: encodeComponent("Button", self)
+fn handle<E>(self: Button<E>, path: Array<String>, value: Json) -> Handled<E>: handleComponent(self, path, value)
+fn button<E>(label: Reactive<String>, press: Action<E>, tone: Reactive<Tone> = Neutral) -> Node<E>: Button{label, tone, press}
+
+struct NumberField { label: Reactive<String>, value: Bind<Int>, min: Reactive<Int>?, title: Reactive<String>? }
+fn toJson(self: NumberField) -> Json: encodeComponent("NumberField", self)
+fn handle<E>(self: NumberField, path: Array<String>, value: Json) -> Handled<E>: handleComponent(self, path, value)
+fn numberField(label: Reactive<String>, value: Bind<Int>, min: Reactive<Int>? = none, title: Reactive<String>? = none) -> Node<Never>: NumberField{label, value, min, title}
+
+struct Table<E> { columns: Reactive<Array<String>>, children: Array<Node<E>> }
+fn toJson<E>(self: Table<E>) -> Json: encodeComponent("Table", self)
+fn handle<E>(self: Table<E>, path: Array<String>, value: Json) -> Handled<E>: handleComponent(self, path, value)
+
+live async fn main() -> String:
+  const t: Node<String> = Table<String>{columns: ["A", "B"], children: [
+    button("Go", Action{act: fn(): Act.Respond("went")}, tone: Tone.Danger)
+    numberField("n", Bind{key: "k", value: Computed{f: fn(): 4}})
+  ]}
+  const h = match t.handle(["children", "0", "press"], json.encode(none)):
+    case Pressed(Respond(v)): v
+    case _: "?"
+  `${json.stringify(t.toJson())} ${h}`

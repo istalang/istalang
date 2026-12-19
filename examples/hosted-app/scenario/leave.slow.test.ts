@@ -31,8 +31,8 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       await settled();
       expect(sara.shown(home.name)).toContain('Days left: 26');
 
-      await sara.screen.edit(home.name, '/0/1', '2027-01-10');
-      await sara.screen.edit(home.name, '/0/2', 3n);
+      await sara.screen.edit(home.name, '/children/0/children/1/value', '2027-01-10');
+      await sara.screen.edit(home.name, '/children/0/children/2/value', 3n);
       await settled();
       sara.browser.close();
       const reloaded = connect('sara', sarasStorage);
@@ -41,7 +41,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       await settled();
       expect(reloaded.shown(home.name)).toContain('From="2027-01-10" | Days=3');
 
-      reloaded.screen.press(home.name, '/2');
+      reloaded.screen.press(home.name, '/children/2/press');
       await settled();
       const [tracking] = reloaded.placed('Following');
       const ali = connect('ali');
@@ -53,8 +53,8 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       ali.screen.open(approval.name);
       await settled();
       expect(ali.shown(approval.name)).toContain('Sara: 3 days from 2027-01-10');
-      await ali.screen.edit(approval.name, '/1', 'Enjoy');
-      ali.screen.press(approval.name, '/2/0');
+      await ali.screen.edit(approval.name, '/children/1/value', 'Enjoy');
+      ali.screen.press(approval.name, '/children/2/children/0/press');
       await settled();
       expect(ali.placed('Todo')).toEqual([]);
       reloaded.screen.open(tracking.name);
@@ -75,7 +75,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       hana.screen.open(teamView.name);
       await settled();
       expect(hana.shown(teamView.name)).toContain('sara | 23');
-      hana.screen.press(teamView.name, '/2/0/2');
+      hana.screen.press(teamView.name, '/children/2/children/0/children/2/press');
       await settled();
       expect(hana.shown(teamView.name)).toContain('sara | 26');
 

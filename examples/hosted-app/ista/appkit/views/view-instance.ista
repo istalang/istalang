@@ -11,9 +11,10 @@
 import * as json, Decodable, Encodable from '/std/json'
 import Listing, receive, runAt, send from '/lib/contract/mailbox'
 import PersonId from '/lib/contract/people'
-import Input, Output from '/lib/contract/screen'
-import Act, Node from '../components/component'
-import mount from '../components/mount'
+import Act from '/lib/uikit/kit/action'
+import Node from '/lib/uikit/kit/component'
+import mount from '/lib/uikit/kit/mount'
+import Input, Output from '/lib/uikit/kit/screen'
 import Down, Up from './wire'
 
 ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(

@@ -7,3 +7,4 @@ const package = Package:
   license: "UNLICENSED"
   links:
     "/lib/contract": Source.Path(dir: "../contract")
+    "/lib/uikit": Source.Path(dir: "../../uikit")

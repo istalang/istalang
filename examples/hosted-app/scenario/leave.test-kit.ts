@@ -9,9 +9,9 @@ import { memoryStore } from 'istalang/store';
 import type { Build } from '../host/build/build.ts';
 import { MemoryStorage, settle, type World, worldOf } from '../host/host.test-kit.ts';
 import { createBackend } from '../platform/backend.ts';
-import { textOf } from '../platform/components/nodes.ts';
 import { connectPerson } from '../platform/web/connect.ts';
 import { type Place, pageViews, placedAt } from '../platform/web/places.ts';
+import { textOf } from '../uikit/drawing.tsx';
 
 /** 2027-01-01, before the yearly reset falls. */
 const NEW_YEAR = BigInt(Date.parse('2027-01-01T00:00:00Z'));

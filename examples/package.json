@@ -12,9 +12,10 @@
     "FormBuilder:prepare": "cd FormBuilder && mkdir -p build && for dir in src/forms/*/; do form=$(basename \"$dir\"); ista build \"$dir$form-demo.ista\" --start served --out \"build/$form.live.js\" --release || exit 1; done",
     "FormBuilder:check": "cd FormBuilder && ista check",
     "FormBuilder:test": "cd FormBuilder && ista test",
+    "hosted-app:generate": "node hosted-app/uikit/kit/generate.ts",
     "hosted-app:prepare": "node hosted-app/prepare.ts",
-    "hosted-app:check": "cd hosted-app/ista && for package in contract appkit leave test-app views-test-app; do (cd $package && ista check) || exit 1; done",
-    "hosted-app:test": "cd hosted-app/ista && for package in appkit; do (cd $package && ista test) || exit 1; done"
+    "hosted-app:check": "cd hosted-app && for package in ista/contract uikit ista/appkit ista/leave ista/test-app ista/views-test-app; do (cd $package && ista check) || exit 1; done",
+    "hosted-app:test": "cd hosted-app && for package in uikit ista/appkit; do (cd $package && ista test) || exit 1; done"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",

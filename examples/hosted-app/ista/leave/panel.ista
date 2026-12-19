@@ -1,8 +1,8 @@
 # A card with an optional note above what it holds: how leave's views look.
 
-import Children, Node from '/lib/appkit/components/component'
-import card from '/lib/appkit/components/containers'
-import text from '/lib/appkit/components/content'
+import text from '/lib/uikit/content/text/text'
+import Children, Node from '/lib/uikit/kit/component'
+import card from '/lib/uikit/layout/card/card'
 
 fn panel<E: Inert = Never>(
   title: String

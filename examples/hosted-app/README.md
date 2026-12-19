@@ -16,15 +16,17 @@ under `docs/work/done/` once the task is done).
 
 ```
 ista/
-  contract/   what the host and the platform rely on: registration, messages, the screen format, the externs
-  appkit/     the library apps are written with: the app's process, schedules, reactive state,
-              components, views, pages, inbox, tables
+  contract/   what the host and the platform rely on: registration, messages, the externs, people, tables
+  appkit/     the library apps are written with: the app's process, schedules, views, pages, inbox, tables
   leave/      the app: request/ and balances/, by feature
   views-test-app/  appkit's views' tests' app, and a second app installed beside leave
   test-app/   the host's tests' app, with no appkit
+uikit/        the components, each declared once (`<group>/<name>/`: its zod schema, its generated
+              `.ista`, its React view): inputs/, content/, layout/; kit/ holds the generic ista
+              (component, reactive state, mount, the screen format), the schema helpers, the generator
 host/         the execution host: executor/, server/ (hono), browser/ (fetch, localStorage), build/
 platform/     mocks of a platform: installation/ (people, tables), slots/ (listing and starting),
-              components/ (the screen format as React), web/ (the page)
+              web/ (the page)
 scenario/     the leave story and several apps installed, in process and over HTTP
 ```
 
@@ -46,6 +48,8 @@ scenario/     the leave story and several apps installed, in process and over HT
   `build/<app>/`, which the backend loads and the page bundles; `npm run dev` (examples/) runs it,
   the backend mounted at `/hosted-app/api`.
 - `npm run hosted-app:check` and `npm run hosted-app:test` check and test the ista packages.
+- `npm run hosted-app:generate` writes each component's `.ista` from its schema
+  (uikit/kit/generate.ts); `uikit/kit/generate.test.ts` fails when a committed one differs.
 - The story's tests: `scenario/leave.slow.test.ts` (in process and over HTTP),
   `scenario/apps.slow.test.ts` (two apps installed) and `platform/web/app.slow.test.tsx` (the page
   under happy-dom).

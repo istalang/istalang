@@ -1,0 +1,26 @@
+# Its children only while `shown`, hand-written where every other component is generated
+# (kit/generate.ts): hidden, it encodes no child, so no child's computeds or queries are evaluated,
+# and takes no event below it. Its children are set up once, so they keep their states while hidden.
+
+import Reactive, valueOf from '/pkg/kit/state'
+import Json from '/std/json'
+import (
+  Children, encodeComponent, flatten, handleComponent, Handled
+  Node, nothingThere
+) from '/pkg/kit/component'
+
+struct When<E: Inert>:
+  shown: Reactive<Bool>
+  children: Array<Node<E>>
+
+fn toJson<E: Inert>(self: When<E>) -> Json:
+  if valueOf(self.shown): encodeComponent("When", self)
+  else:
+    encodeComponent("When", When<E>{shown: false, children: []})
+
+fn handle<E: Inert>(self: When<E>, path: Array<String>, value: Json) -> Handled<E>:
+  if valueOf(self.shown): handleComponent(self, path, value)
+  else: nothingThere()
+
+fn when<E: Inert = Never>(shown: Reactive<Bool>, children: fn() -> Children<Node<E>>) -> Node<E>:
+  When{shown, children: flatten(children())}

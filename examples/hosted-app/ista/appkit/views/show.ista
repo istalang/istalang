@@ -16,10 +16,11 @@ import * as json, Decodable, Encodable, Json from '/std/json'
 import * as runtime from '/std/runtime'
 import * as time, Time from '/std/time'
 import PersonId, Viewer from '/lib/contract/people'
+import Node from '/lib/uikit/kit/component'
+import wireKey from '/lib/uikit/kit/wire-key'
 import Inbox from '/std/inbox'
-import Node from '../components/component'
 import viewInstance from './view-instance'
-import Down, Up, wireKey from './wire'
+import Down, Up from './wire'
 
 # What a view's buttons responded: who pressed, when, and the value.
 struct Acted<E> { by: PersonId, at: Time, value: E }

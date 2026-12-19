@@ -1,0 +1,106 @@
+# A mounted view encodes its tree as the drawing, an edit sets its bind's state and a press gives
+# its act as the tree stands, and queries are asked as the drawing reads them. How events are
+# routed, a hidden `when` and every refusal: events.test.ista.
+
+import * as json, Json from '/std/json'
+import Viewer from '/lib/contract/people'
+import assertEq, Suite, Test, test from '/std/testing'
+import badge from '../content/badge/badge'
+import text from '../content/text/text'
+import button from '../inputs/button/button'
+import numberField from '../inputs/number-field/number-field'
+import card from '../layout/card/card'
+import when from '../layout/when/when'
+import Act, respond from './action'
+import Node from './component'
+import nodeAt, textNode from './drawing-nodes.test'
+import mount, Mounted from './mount'
+import computed, query, state from './state'
+
+enum Picked { Count(n: Int) }
+
+fn counter(start: Int) -> Node<Picked>:
+  const count = state(start)
+  card("Count") {[
+    text(computed { `${count()}` })
+    when(computed { count() > 1 }) { badge("many") }
+    numberField("Count", count.bind(), max: 3)
+    button("Pick", respond(computed { Picked.Count(count()) }))
+  ]}
+
+@Suite{"a mounted view"}
+fn drawingSuite() -> Array<Test>: [
+  test("encodes its tree as the drawing", encodesTree)
+  test("edits the bind at a path", editsAtPath)
+  test("decides a press as the tree stands", decidesPress)
+  test("draws a query's failure once it is answered", drawsFailure)
+  test("asks a query again once reopened, drawing its last answer meanwhile", asksAgain)
+  test("asks a query once until asked again", asksOnce)
+  test("remounts keeping states and answers, its queries asked again", remountsAsking)
+]
+
+ista fn encodesTree():
+  const mounted = mount(counter, 1)
+  assertEq(nodeAt(mounted.drawing(), ["_type"]), json.encode("Card"))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("1"))
+  assertEq(nodeAt(mounted.drawing(), ["children", "2", "value"]), json.encode(1))
+  assertEq(nodeAt(mounted.drawing(), ["children", "3", "press"]), json.encode(true))
+
+ista fn editsAtPath():
+  const mounted = mount(counter, 1)
+  assertEq(mounted.input("/children/2/value", json.encode(2)), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("2"))
+
+ista fn decidesPress():
+  const mounted = mount(counter, 2)
+  assertEq(mounted.input("/children/3/press", none), Ok(Act.Respond(Picked.Count(2))))
+  _ = mounted.input("/children/2/value", json.encode(5))
+  assertEq(mounted.input("/children/3/press", none), Ok(Act.Respond(Picked.Count(5))))
+
+ista async fn doubled(viewer: Viewer, n: Int) -> Int: n * 2
+
+fn asking(start: Int) -> Node<Never>:
+  const found = query(doubled, start)
+  card("Doubled") {[
+    computed {
+      match found():
+        case Loading: text("…")
+        case Failed(why): text(why)
+        case Ready(n): text(`${n}`)
+    }
+  ]}
+
+fn _shown(mounted: Mounted<Never>) -> Json:
+  nodeAt(mounted.drawing(), ["children", "0"])
+
+ista fn drawsFailure():
+  const mounted = mount<Int, Never>(asking, 1)
+  assertEq(_shown(mounted), textNode("…"))
+  for (cached, _) in mounted.scope.toAsk():
+    mounted.scope.answer(cached, Err("Not yours to start"))
+  assertEq(_shown(mounted), textNode("Not yours to start"))
+
+ista fn asksAgain():
+  const mounted = mount<Int, Never>(asking, 1)
+  for (key, _) in mounted.scope.toAsk():
+    mounted.scope.answer(key, Ok(json.encode(2)))
+  assertEq(mounted.scope.toAsk().size(), 0)
+  mounted.scope.reask()
+  assertEq(mounted.scope.toAsk().size(), 1)
+  assertEq(_shown(mounted), textNode("2"))
+
+ista fn asksOnce():
+  const mounted = mount<Int, Never>(asking, 1)
+  assertEq(mounted.scope.toAsk().size(), 1)
+  assertEq(mounted.scope.toAsk().size(), 0)
+
+ista fn remountsAsking():
+  const mounted = mount(counter, 1)
+  _ = mounted.input("/children/2/value", json.encode(3))
+  const asked = mount<Int, Never>(asking, 1)
+  for (key, _) in asked.scope.toAsk():
+    asked.scope.answer(key, Ok(json.encode(2)))
+  const again = asked.remount(asking, 1)
+  assertEq(_shown(again), textNode("2"))
+  assertEq(again.scope.toAsk().size(), 1)
+  assertEq(nodeAt(mounted.remount(counter, 1).drawing(), ["children", "0"]), textNode("3"))

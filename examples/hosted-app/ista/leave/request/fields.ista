@@ -1,9 +1,14 @@
 # The fields of a request and the leave rules beside them.
 
-import column, when from '/lib/appkit/components/containers'
-import stat, text from '/lib/appkit/components/content'
-import dateField, numberField, textField, toggle from '/lib/appkit/components/inputs'
-import computed, State, state from '/lib/appkit/reactive/state'
+import stat from '/lib/uikit/content/stat/stat'
+import text from '/lib/uikit/content/text/text'
+import dateField from '/lib/uikit/inputs/date-field/date-field'
+import numberField from '/lib/uikit/inputs/number-field/number-field'
+import textField from '/lib/uikit/inputs/text-field/text-field'
+import toggle from '/lib/uikit/inputs/toggle/toggle'
+import computed, State, state from '/lib/uikit/kit/state'
+import column from '/lib/uikit/layout/column/column'
+import when from '/lib/uikit/layout/when/when'
 import Request from './request'
 
 fn requestFields(request: State<Request>, left: Int):

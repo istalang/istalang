@@ -15,9 +15,10 @@ import {
   type World,
   worldOf,
 } from '../../../host/host.test-kit.ts';
-import { textOf } from '../../../platform/components/nodes.ts';
 import { installationOf } from '../../../platform/installation/installation.ts';
 import { INIT } from '../../../platform/slots/slots.ts';
+import type { Node } from '../../../uikit/components.ts';
+import { textOf } from '../../../uikit/drawing.tsx';
 
 const build = appBuild('views-test-app');
 
@@ -40,7 +41,7 @@ async function opened(world: World) {
   await settled();
   const shown = () => {
     const output = sara.screen.findLast(({ from }) => from === VIEW)?.body;
-    return output as { readonly drawing: unknown; readonly refused: string | null } | undefined;
+    return output as { readonly drawing: Node; readonly refused: string | null } | undefined;
   };
   const send = async (body: unknown) => {
     sara.input(VIEW, body);
@@ -57,7 +58,7 @@ describe("a view's process", () => {
     async () => {
       const { open, press } = await opened(probeWorld());
       expect((await open()).text).toContain('sara:2');
-      expect((await press('/1')).text).toContain('sara:3');
+      expect((await press('/children/1/press')).text).toContain('sara:3');
     },
     longTestTimeout,
   );
@@ -68,7 +69,7 @@ describe("a view's process", () => {
       const world = probeWorld();
       const { open, press, sara, settled } = await opened(world);
       await open();
-      expect(await press('/2')).toMatchObject({
+      expect(await press('/children/2/press')).toMatchObject({
         text: expect.stringContaining('sara:2'),
         refused: "This view can't call that",
       });
@@ -79,7 +80,7 @@ describe("a view's process", () => {
         body: { _type: 'Ask', key: 'free', run: free, arg: 100n },
       });
       await settled();
-      expect((await press('/1')).text).toContain('sara:3');
+      expect((await press('/children/1/press')).text).toContain('sara:3');
       expect(world.failures).toEqual([]);
     },
     longTestTimeout,
@@ -91,12 +92,12 @@ describe("a view's process", () => {
       const world = probeWorld();
       const { open, press, server, sara } = await opened(world);
       await open();
-      expect((await press('/3')).text).toContain('sara:4');
+      expect((await press('/children/3/press')).text).toContain('sara:4');
       const fresh = browserOf(world, server, 'sara');
       await settle(server, sara, fresh);
       fresh.input(VIEW, { _type: 'Opened' });
       await settle(server, sara, fresh);
-      expect(textOf((fresh.shown() as { drawing: unknown }).drawing)).toContain('sara:4');
+      expect(textOf((fresh.shown() as { drawing: Node }).drawing)).toContain('sara:4');
     },
     longTestTimeout,
   );

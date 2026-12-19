@@ -2,7 +2,6 @@
 # as the bodies of their messages. The process knows a view by the name its messages come from, once
 # its `Started` named its number.
 
-import * as runtime from '/std/runtime'
 import Json from '/std/json'
 
 # From a view to its process.
@@ -21,7 +20,3 @@ enum Down:
   Props(props: Json)
   Answered(key: String, result: Result<Json, String>)
   Called(result: Result<Json, String>)
-
-# The key a view names `f` by when it calls or queries it, and its process finds it by.
-fn wireKey<F>(f: F) -> String:
-  runtime.keyOf(f) ?? panic("A view calls or queries a top-level function by its key.")
