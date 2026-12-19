@@ -15,7 +15,7 @@ import responds from './action'
 import Node from './component'
 import nodeAt, responded from './drawing-nodes.test'
 import mount from './mount'
-import computed, state from './state'
+import computed, shows, state from './state'
 
 enum Picked { Count(n: Int) }
 
@@ -63,6 +63,14 @@ fn gated(shown: Bool) -> Node<Picked>:
     numberInput("Unpoison", poison.bind())
   ]}
 
+# A number field showing twice `n`, which it never edits, beside the field that edits `n`.
+fn doubled(start: Int) -> Node<Picked>:
+  const n = state(start)
+  card("Shown") {[
+    numberInput("Twice", shows(computed { n() * 2 }))
+    numberInput("N", n.bind())
+  ]}
+
 @Suite{"events through a mounted tree"}
 fn eventsSuite() -> Array<Test>: [
   test("route through nested containers", routesThroughNesting)
@@ -71,6 +79,7 @@ fn eventsSuite() -> Array<Test>: [
   test("never reach below a hidden when, whose children are not evaluated", hiddenTakesNothing)
   test("reach below a when once shown, children keeping their states", shownTakesEvents)
   test("are refused, with the reason, where nothing takes them", refusals)
+  test("are refused by a bind that only shows a value, which follows what it shows", shownRefuses)
 ]
 
 ista fn routesThroughNesting():
@@ -139,3 +148,13 @@ ista fn refusals():
     responded(mounted.input("/children/0/children/0/value", none))
     Err("The value doesn't fit the input")
   )
+
+ista fn shownRefuses():
+  const mounted = mount(doubled, 3)
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(6))
+  assertEq(
+    responded(mounted.input("/children/0/value", json.encode(1)))
+    Err("This value is shown, not edited")
+  )
+  assertEq(responded(mounted.input("/children/1/value", json.encode(5))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(10))

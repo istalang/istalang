@@ -147,14 +147,22 @@ fn _read<T: Inert>(self: State<T>) -> T:
 fn set<T: Inert & Encodable>(self: State<T>, value: T):
   _ = (self._held->set)("", json.encode(value))
 
-# A state, or one field of a struct state, as an input edits it.
+# Where an input's edits go: a state's key, and a field of it (dotted), or the whole state.
+struct Edits { key: String, path: String }
+
+# A state, or one field of a struct state, as an input edits it; or, with no `edits`, a value it
+# shows and refuses to change (`shows`).
 struct Bind<T: Inert>:
-  key: String
-  path: String
+  edits: Edits?
   value: Computed<T>
 
 fn bind<T: Inert>(self: State<T>) -> Bind<T>:
-  Bind{key: self.key, path: "", value: computed { self._read() }}
+  Bind{edits: Edits{key: self.key, path: ""}, value: computed { self._read() }}
+
+# `value` where a component takes a bind, shown and never edited: a stage a process owns, drawn by a
+# component that could also move it (Steps' `current`).
+fn shows<T: Inert>(esc value: Reactive<T>) -> Bind<T>:
+  Bind{edits: none, value: computed { valueOf(value) }}
 
 # `field` is checked against the struct's keys.
 fn bind<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
@@ -163,8 +171,7 @@ fn bind<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
 ) -> Bind<S[K]>:
   const name: String = field
   Bind{
-    key: self.key
-    path: name
+    edits: Edits{key: self.key, path: name}
     value: computed { _field<S[K]>(json.encode(self._read()), name) }
   }
 

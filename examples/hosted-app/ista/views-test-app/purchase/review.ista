@@ -1,0 +1,190 @@
+# The design kit's K7 screen: a purchase request reviewed by its approver, written with kit
+# components only. The request is its process's (request.ista), asked for as a query, so a decision
+# shows once the call that made it has re-asked it; what the approver is choosing is the view's own.
+#
+# - **A rejection asks why first**, in a modal (reason.ista); closing it decides nothing.
+# - **The primary button follows the choice**: "Approve request", "Send back" or a danger "Reject
+#   request", so the one primary action says what it does.
+# - Whatever `decide` refuses is shown as the form's error; what it records is told in a toast.
+
+import call, modal from '/lib/appkit/views/handlers'
+import PersonId from '/lib/contract/people'
+import actions from '/lib/uikit/actions/actions/actions'
+import button from '/lib/uikit/actions/button/button'
+import ButtonVariant from '/lib/uikit/actions/button/button-variant'
+import avatar from '/lib/uikit/content/avatar/avatar'
+import badge from '/lib/uikit/content/badge/badge'
+import text from '/lib/uikit/content/text/text'
+import alert from '/lib/uikit/feedback/alert/alert'
+import spinner from '/lib/uikit/feedback/spinner/spinner'
+import radioGroup from '/lib/uikit/inputs/choices/radio-group/radio-group'
+import multiSelect from '/lib/uikit/inputs/choices/select/multi-select/multi-select'
+import form from '/lib/uikit/inputs/form/form'
+import textArea from '/lib/uikit/inputs/text-area/text-area'
+import Action, runs from '/lib/uikit/kit/action'
+import Children, Node from '/lib/uikit/kit/component'
+import computed, query, shows, state from '/lib/uikit/kit/state'
+import toast from '/lib/uikit/kit/toast'
+import card from '/lib/uikit/layout/card/card'
+import page from '/lib/uikit/layout/page/page'
+import section from '/lib/uikit/layout/section/section'
+import link from '/lib/uikit/navigation/link/link'
+import steps from '/lib/uikit/navigation/steps/steps'
+import descriptionItem from '/lib/uikit/records/description-item/description-item'
+import descriptionList from '/lib/uikit/records/description-list/description-list'
+import Column from '/lib/uikit/records/table/column'
+import Priority from '/lib/uikit/records/table/priority'
+import table from '/lib/uikit/records/table/table'
+import tableRow from '/lib/uikit/records/table-row/table-row'
+import timeline from '/lib/uikit/records/timeline/timeline'
+import TimelineOrder from '/lib/uikit/records/timeline/timeline-order'
+import timelineItem from '/lib/uikit/records/timeline-item/timeline-item'
+import Align from '/lib/uikit/values/align/align'
+import Icon from '/lib/uikit/values/icon/icon'
+import Option from '/lib/uikit/values/option/option'
+import Size from '/lib/uikit/values/size/size'
+import Span from '/lib/uikit/values/span/span'
+import Tone from '/lib/uikit/values/tone/tone'
+import reasonView, ReasonProps from './reason'
+import decide, Decision, Outcome, outcomes, Request, requestOf, stages, Status from './request'
+
+struct ReviewProps { id: String }
+
+# Who the approver may also tell, by id (the platform draws their names).
+const _colleagues: Array<PersonId> = ["ali", "hana"]
+
+fn reviewView(p: ReviewProps):
+  const found = query(requestOf, p.id)
+  const outcome = state<String?>(none)
+  const notify = state<Array<String>>([])
+  const comment = state("")
+  const refused = state<Array<String>>([])
+  ista async fn submit():
+    const chosen = outcome() ?? ""
+    let reason: String? = none
+    if Outcome.parse(chosen) == Outcome.Reject:
+      reason = await modal(reasonView, ReasonProps{requester: "The requester"}, "Reject request")
+      if reason is None: return
+    const decision = Decision{outcome: chosen, notify: notify(), comment: comment(), reason}
+    match await call(decide, decision):
+      case Ok(Ok(status)):
+        refused.set([])
+        toast(_told(status), Tone.Success)
+      case Ok(Err(why)) | Err(why): refused.set([why])
+
+  computed {
+    match found():
+      case Ready(Request as request):
+        _page(request) {[
+          section("Your decision") {[
+            card {[
+              form(
+                columns: 2
+                errors: refused
+                actions: actions {[
+                  button("Save for later")
+                  computed { _decideButton(outcome() ?? "", runs(submit)) }
+                ]}
+              ) {[
+                radioGroup("Decision", outcome.bind(), _outcomeOptions(), required: true)
+                multiSelect("Also notify", notify.bind(), options: _people(), placeholder: "Choose people")
+                textArea("Comment", comment.bind(), span: Span.Full)
+              ]}
+            ]}
+          ]}
+        ]}
+      case Ready(None): text("No such request.")
+      case Failed(why): text(why)
+      case Loading: spinner("Loading the request")
+  }
+
+# The request's page: its summary, items and history around `decision`, the approver's part.
+fn _page(request: Request, decision: fn() -> Children<Node<Never>>) -> Node<Never>:
+  page(
+    request.title
+    description: `${request.id} · submitted on ${request.submitted[0..10]}`
+    back: link("My tasks", href: "/tasks")
+    status: _statusBadge(request.status)
+    actions: button("Download PDF", icon: Icon.Download)
+  ) {[
+    steps(_stageOptions(), shows(request.stage), failed: request.status == Status.Rejected)
+    if request.total > request.budget:
+      alert("Over the team budget", tone: Tone.Warning) {[
+        text(`The total is ${request.total - request.budget} over this quarter's budget.`)
+      ]}
+    else: none
+    card("Summary") {[ _summary(request) ]}
+    section(
+      "Items"
+      actions: button("Quotes (2)", variant: ButtonVariant.Ghost, size: Size.Sm, icon: Icon.Paperclip)
+    ) {[ _items(request) ]}
+    decision()
+    section("History") {[
+      timeline(order: TimelineOrder.Oldest) {[
+        for happened in request.history: timelineItem(
+          happened.title
+          happened.time
+          actor: happened.actor
+          tone: happened.tone
+        )
+      ]}
+    ]}
+  ]}
+
+fn _summary(request: Request) -> Node<Never>:
+  descriptionList(columns: 3) {[
+    descriptionItem("Requester") {[ avatar(request.by, showName: true) ]}
+    descriptionItem("Department") {[ text(request.department) ]}
+    descriptionItem("Needed by") {[ text(request.neededBy) ]}
+    descriptionItem("Vendor") {[ text(request.vendor) ]}
+    descriptionItem("Cost centre") {[ text(request.costCentre) ]}
+    descriptionItem("Total") {[ text(`${request.total}`, strong: true) ]}
+    descriptionItem("Justification", span: Span.Full) {[ text(request.justification) ]}
+  ]}
+
+const _itemColumns = [
+  Column{header: "Item", priority: Priority.Primary}
+  Column{header: "Category", priority: Priority.Low}
+  Column{header: "Qty", align: Align.End}
+  Column{header: "Unit price", align: Align.End, priority: Priority.Low}
+  Column{header: "Total", align: Align.End}
+]
+
+fn _items(request: Request) -> Node<Never>:
+  table(_itemColumns) {[
+    for item in request.items: tableRow(item.name) {[
+      text(item.name)
+      text(item.category)
+      text(`${item.quantity}`)
+      text(`${item.unitPrice}`)
+      text(`${item.total}`)
+    ]}
+  ]}
+
+fn _stageOptions() -> Array<Option>: [for stage in stages: Option{value: stage, label: stage}]
+
+fn _outcomeOptions() -> Array<Option>:
+  [for outcome in outcomes: Option{value: outcome.key, label: outcome.label}]
+
+fn _people() -> Array<Option>: [for person in _colleagues: Option{value: person, label: person}]
+
+fn _statusBadge(status: Status) -> Node<Never>:
+  match status:
+    case InReview: badge("In review", Tone.Info, dot: true)
+    case Approved: badge("Approved", Tone.Success, dot: true)
+    case SentBack: badge("Sent back", Tone.Warning, dot: true)
+    case Rejected: badge("Rejected", Tone.Danger, dot: true)
+
+# The one primary action, named for what the approver chose.
+fn _decideButton(chosen: String, press: Action<Never>) -> Node<Never>:
+  match Outcome.parse(chosen):
+    case Reject: button("Reject request", press, variant: ButtonVariant.Danger)
+    case SendBack: button("Send back", press, variant: ButtonVariant.Primary)
+    case _: button("Approve request", press, variant: ButtonVariant.Primary)
+
+fn _told(status: Status) -> String:
+  match status:
+    case InReview: "Approved; it moves to the next stage."
+    case Approved: "Approved."
+    case SentBack: "Sent back to the requester."
+    case Rejected: "Rejected."

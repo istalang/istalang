@@ -12,7 +12,7 @@
 import * as json, Encodable, Json from '/std/json'
 import Act, Action from './action'
 import Computed from './computed'
-import Bind, Reactive, State, valueOf from './state'
+import Bind, Edits, Reactive, State, valueOf from './state'
 
 # What a person's input at a path comes to: an edit of a state's field, a press's act, or why
 # nothing takes it.
@@ -75,8 +75,10 @@ fn drawn<T: Inert & Encodable>(self: Bind<T>) -> Json:
   json.encode(self.value())
 
 fn handle<T: Inert, E>(self: Bind<T>, path: Array<String>, value: Json) -> Handled<E>:
-  if path.length() > 0: nothingThere()
-  else: Handled.Edit(self.key, self.path)
+  if path.length() > 0: return nothingThere()
+  match self.edits:
+    case Edits as edits: Handled.Edit(edits.key, edits.path)
+    case None: Handled.Refused("This value is shown, not edited")
 
 # An optional prop, whatever it holds (`Reactive<T>?`, never `Reactive<T?>`, which nothing here
 # meets; `Bind<T>?`, `Action<E>?`, …): none draws as nothing and takes nothing.

@@ -25,6 +25,7 @@ enum Icon:
   Lock
   Mail
   Minus
+  Paperclip
   Pencil
   Phone
   Plus

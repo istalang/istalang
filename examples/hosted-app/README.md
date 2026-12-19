@@ -19,7 +19,8 @@ ista/
   contract/   what the host and the platform rely on: registration, messages, the externs, people, tables
   appkit/     the library apps are written with: the app's process, schedules, views, pages, inbox, tables
   leave/      the app: request/ and balances/, by feature
-  views-test-app/  appkit's views' tests' app, and a second app installed beside leave
+  views-test-app/  appkit's views' tests' app, a second app installed beside leave, and the
+                   design kit's example screen (purchase/: a purchase request to review)
   test-app/   the host's tests' app, with no appkit
 uikit/        the components, each declared once (`<group>/<name>/`: its zod schema, its generated
               `.ista`, its React view): actions/, inputs/, content/, records/ (Table, List,
