@@ -10,6 +10,7 @@
  */
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
+import { Button } from 'react-aria-components';
 import type { MovedView } from '../../host/executor/messages.ts';
 import { Profiles } from '../../uikit/content/avatar/profiles.ts';
 import { DrawingView } from '../../uikit/drawing.tsx';
@@ -68,14 +69,13 @@ function PersonPage({ person }: { readonly person: Person }) {
   }, [person]);
   const placed = (place: Place) => placedAt(views, place);
   const button = (label: string, act: () => Promise<unknown>) => (
-    <button
-      className="rounded-(--radius) px-3 py-2 text-start text-row text-ink-2 hover:bg-surface-container-low hover:text-ink-1"
+    <Button
+      className="rounded-(--radius) px-3 py-2 text-start text-row text-ink-2 outline-none hover:bg-surface-container-low hover:text-ink-1 focus-visible:ring-3 focus-visible:ring-focus-ring"
       key={label}
-      onClick={() => act().then(refresh)}
-      type="button"
+      onPress={() => act().then(refresh)}
     >
       {label}
-    </button>
+    </Button>
   );
   return (
     <div className="grid min-h-dvh md:grid-cols-[14.5rem_1fr]">

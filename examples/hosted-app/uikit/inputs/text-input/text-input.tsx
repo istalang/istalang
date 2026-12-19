@@ -3,7 +3,9 @@
  * a search one draws the search icon and a clear button.
  */
 
+import { Button } from 'react-aria-components';
 import type { z } from 'zod';
+import { buttonClass } from '../../actions/button/button.tsx';
 import { uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
 import { inputLine } from '../field/field.tsx';
@@ -30,9 +32,13 @@ export const textInputUi = uiOf(textInput, {
           before: search ? <Icon name="Search" /> : null,
           after:
             search && value.value !== '' ? (
-              <button aria-label="Clear" onClick={() => value.edit('')} type="button">
+              <Button
+                aria-label="Clear"
+                className={`${buttonClass('Ghost', 'Sm')} shrink-0 px-0 aspect-square`}
+                onPress={() => value.edit('')}
+              >
                 <Icon name="X" />
-              </button>
+              </Button>
             ) : null,
         }}
         read={(typed) => ({ value: typed })}

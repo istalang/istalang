@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react';
+import { Button } from 'react-aria-components';
 import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
@@ -23,9 +24,13 @@ function SectionView(props: Drawn<typeof section>) {
           title === null ? null : (
             <h2 className="font-semibold text-ink-1 text-pane-title">
               {collapsible ? (
-                <button aria-expanded={open} onClick={() => setOpen(!open)} type="button">
+                <Button
+                  aria-expanded={open}
+                  className="rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-focus-ring"
+                  onPress={() => setOpen(!open)}
+                >
                   {title}
-                </button>
+                </Button>
               ) : (
                 title
               )}
