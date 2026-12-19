@@ -3,7 +3,8 @@
  *
  * A select and a multi-select as a person meets them: picking hands on the value the field binds
  * (one, or every one picked); a searchable list sends what is typed to its view when `search` is
- * bound, and shows the options the view gives back; a creatable one offers `Add "…"`; a
+ * bound, and shows the options the view gives back; typing matches case- and accent-blind; a
+ * creatable one offers `Add "…"`; a
  * multi-select's tags remove their value.
  */
 
@@ -86,6 +87,15 @@ describe('a single select', () => {
     expect(edit.mock.calls).toEqual([['/value', 'new']]);
   });
 
+  it('lists, marks and takes on Enter an option matching what is typed but for case and accents', () => {
+    const cafe = { ...option('cafe'), label: 'Café' };
+    const { edit } = drawn(single({ options: [cafe], groups: [], creatable: true }));
+    typeIn('CAFE');
+    expect(screen.getByRole('option', { name: 'Café' }).querySelector('b')?.textContent).toBe('Café');
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    expect(edit.mock.calls).toEqual([['/value', 'cafe']]);
+  });
+
   it('offers to create what is typed on a short list left to its default search', () => {
     // 3 options: under the 8 past which a list is searchable unless told, yet creatable asks for typing.
     const { edit } = drawn(single({ creatable: true }));
@@ -113,6 +123,13 @@ describe('a multi select', () => {
     typeIn('new');
     fireEvent.click(screen.getByRole('option', { name: 'Add "new"' }));
     expect(edit.mock.calls).toEqual([['/value', ['a', 'new']]]);
+  });
+
+  it('adds the first match of what is typed on Enter, as pressing it would', () => {
+    const { edit } = drawn(multiple({ value: ['a'], searchable: true }));
+    typeIn('c');
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    expect(edit.mock.calls).toEqual([['/value', ['a', 'c']]]);
   });
 
   it('hands on every value picked', () => {

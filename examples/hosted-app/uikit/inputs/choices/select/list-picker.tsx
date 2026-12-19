@@ -11,15 +11,26 @@
  *   as a value of its own; a value no option has reads as itself.
  * - **One box** (the input's, control.ts) holds what is picked: a multi-select's tags sit in it
  *   before its button or its search, and the list opens as wide as the box (`triggerRef`).
- * - **Enter takes the first match** when typing has highlighted none (react-aria highlights an
+ * - **Enter presses the first match** when typing has highlighted none (react-aria highlights an
  *   item only by arrow keys), and an item's label marks what was typed in it.
+ * - **One match rule** (`Contains`): react-aria's own filter, case- and accent-blind in the locale,
+ *   is what filters the list, what Enter takes and what an item marks, so "cafe" finds "Café".
  */
 
 import { Check, ChevronDown } from 'lucide-react';
-import { type ReactNode, type RefObject, useId, useRef, useState } from 'react';
+import {
+  type ComponentProps,
+  type ReactNode,
+  type RefObject,
+  useContext,
+  useId,
+  useRef,
+  useState,
+} from 'react';
 import {
   Button,
   ComboBox,
+  ComboBoxStateContext,
   Header,
   Input,
   type Key,
@@ -30,6 +41,7 @@ import {
   Tag,
   TagGroup,
   TagList,
+  useFilter,
 } from 'react-aria-components';
 import { focusRing } from '../../../actions/button/button.tsx';
 import { CloseButton } from '../../../actions/glyph-buttons.tsx';
@@ -65,9 +77,11 @@ const labelOf = (options: readonly Option[], value: string) =>
 const itemClass =
   'flex cursor-default items-start gap-2 rounded-md px-2.5 py-2 text-row text-ink-1 outline-none data-focused:bg-surface-container data-disabled:opacity-45 data-selected:font-medium';
 
-/** Whether `option` matches what was typed, as react-aria's filter reads it: its label holds it. */
-const matches = (option: Option, typed: string) =>
-  option.label.toLocaleLowerCase().includes(typed.toLocaleLowerCase());
+/** Whether a text holds what was typed: react-aria's filter, case- and accent-blind. */
+type Contains = (text: string, typed: string) => boolean;
+
+/** The list's one match rule (`Contains`). */
+const useContains = (): Contains => useFilter({ sensitivity: 'base' }).contains;
 
 /**
  * What Enter takes when typing highlighted nothing: the first option matching what was typed (the
@@ -78,17 +92,29 @@ const enterTakes = (
   typed: string | null,
   searched: boolean,
   creating: string | null,
+  contains: Contains,
 ) => {
   if (typed === null || typed === '') {
     return null;
   }
-  const first = options.find((each) => searched || matches(each, typed));
+  const first = options.find((each) => searched || contains(each.label, typed));
   return first?.value ?? (creating === null ? null : CREATE);
 };
 
-/** `label` with what was typed in it marked. */
+/** Where the first stretch of `label` as long as `typed` matches it, or -1. */
+function matchAt(label: string, typed: string, contains: Contains) {
+  for (let at = 0; at + typed.length <= label.length; at += 1) {
+    if (contains(label.slice(at, at + typed.length), typed)) {
+      return at;
+    }
+  }
+  return -1;
+}
+
+/** `label` with the first stretch matching what was typed marked. */
 function Marked({ label, typed }: { readonly label: string; readonly typed: string }) {
-  const at = typed === '' ? -1 : label.toLocaleLowerCase().indexOf(typed.toLocaleLowerCase());
+  const contains = useContains();
+  const at = typed === '' ? -1 : matchAt(label, typed, contains);
   if (at < 0) {
     return label;
   }
@@ -300,6 +326,35 @@ function Listed({ frame, list, multiple, picked, id, box }: PickerProps & Placed
 }
 
 /**
+ * A combo box's input whose Enter, when typing highlighted no item, presses `taken` as a click on
+ * it would, ahead of react-aria's own Enter, which would commit nothing picked.
+ */
+function SearchInput({
+  taken,
+  ...input
+}: ComponentProps<typeof Input> & { readonly taken: string | null }) {
+  const state = useContext(ComboBoxStateContext);
+  return (
+    <Input
+      {...input}
+      onKeyDownCapture={(event) => {
+        if (
+          event.key !== 'Enter' ||
+          taken === null ||
+          state === null ||
+          state.selectionManager.focusedKey !== null
+        ) {
+          return;
+        }
+        event.stopPropagation();
+        event.preventDefault();
+        state.selectionManager.select(taken);
+      }}
+    />
+  );
+}
+
+/**
  * A list searched by what is typed into its control: what was typed while it is being edited, else
  * the picked value's label (a select's), drawn from what is picked now, so a view that changes it is
  * shown.
@@ -310,6 +365,7 @@ function Searched(props: PickerProps & Placed) {
   const [typed, setTyped] = useState<string | null>(null);
   const [first] = picked.value;
   const text = typed ?? (multiple || first === undefined ? '' : labelOf(options, first));
+  const contains = useContains();
   const creating =
     list.creatable && text !== '' && !options.some(({ label }) => label === text) ? text : null;
   return (
@@ -317,7 +373,7 @@ function Searched(props: PickerProps & Placed) {
       allowsEmptyCollection={true}
       aria-label={frame.label}
       className="flex min-w-0 flex-1 self-stretch"
-      {...(list.search === null ? {} : { defaultFilter: () => true })}
+      defaultFilter={list.search === null ? contains : () => true}
       inputValue={text}
       isDisabled={fixed(frame)}
       isReadOnly={frame.readOnly}
@@ -334,23 +390,12 @@ function Searched(props: PickerProps & Placed) {
       value={multiple ? picked.value : (picked.value[0] ?? null)}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch">
-        <Input
+        <SearchInput
           {...describedBy(props.id, frame)}
           className={`${controlText} ${multiple ? 'ps-1.5' : ''}`}
           onBlur={() => setTyped(null)}
-          onKeyDown={(event) => {
-            const taken = enterTakes(options, typed, list.search !== null, creating);
-            if (
-              event.key !== 'Enter' ||
-              taken === null ||
-              event.currentTarget.hasAttribute('aria-activedescendant')
-            ) {
-              return;
-            }
-            setTyped(null);
-            picking(picked, text)(multiple ? [...picked.value, taken] : taken);
-          }}
           placeholder={promptOf(list, multiple, picked.value)}
+          taken={enterTakes(options, typed, list.search !== null, creating, contains)}
         />
         <Button className={`rounded-sm ${focusRing}`}>{chevron}</Button>
       </div>
