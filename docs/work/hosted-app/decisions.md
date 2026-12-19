@@ -63,7 +63,7 @@ contract.ts's trims (plan.md § P5). Each decision below was the human's to make
   host's. (b) live refresh of a page would need the host to know when a page's data changed: a new
   mechanism, outside this task.
 - **Alternatives:** (b) push a page's fresh `load` on every store write (couples the host to data).
-- **Shows in:** appkit's `query`, P5 reopen (r19).
+- **Shows in:** (a) built in ebf5eaee5, test `scenario/reopen.slow.test.ts`.
 
 ## Bridge budget, again
 
@@ -77,6 +77,8 @@ contract.ts's trims (plan.md § P5). Each decision below was the human's to make
 - **Alternatives:** reopen P5 again for cuts with no structural change left to make.
 
 ## Bridge budget dropped as a gate
+
+- **Shows in:** plan.md § P5, sync-design.md "Bridge layers"; final count 1,135 (P5 report).
 
 - **Question:** the reviewer's recheck and a React double-mount found in the browser (two views over
   one instance posting on each other's pushes) took the bridge to 1,124 lines, past the 1,064 just set.
