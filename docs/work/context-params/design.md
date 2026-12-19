@@ -24,7 +24,13 @@ contextual word, recognised only after a parameter list.
 declaration's clause and as `FunctionType.context: Type[]`.
 - The constructor normalizes it: entries are sorted by their normal-form key, and a duplicate is
   an error. So `using(A, B)` and `using(B, A)` are one type.
-- Fitting and inference pair entries by key, not by position.
+- Fitting and inference pair entries by key, not by position. Entries holding unsettled type
+  variables pair as follows:
+  - the concrete entries pair by key first;
+  - a single remaining variable entry then pairs with the single remaining entry;
+  - anything else is ambiguous, a compile error.
+
+  So `using(v, someFn)` binds `T = View`.
 - The context is a new role in `functionSlots`, invariant. The prelude's `Fn<…>` gains a `Context`
   slot, so `formVariance` keeps matching it.
 - Every struct or shape is derived from the list through `contextFields`. None is ever stored.
@@ -34,7 +40,9 @@ declaration's clause and as `FunctionType.context: Type[]`.
   `C`, whose condition is the shape derived from its clause. It also gets a hidden parameter
   `__context: C`.
   - `__context` is the first parameter in IR order, so leaving defaults out by position keeps
-    working.
+    working. One unit in lowering decides the parameter layout: frames, `boundParameters`,
+    `calledValue` and the wrapper's parameters all read it. The checker keeps the receiver at
+    index 0, and only lowering's layout moves `__context`.
   - Named as a value with no expected type, `C` settles to its own clause's struct.
 - A function type, a lambda or a local `fn` (one value, never generic, §6.4) uses the concrete
   anonymous struct of its clause in place of `C`.
@@ -49,7 +57,8 @@ declaration's clause and as `FunctionType.context: Type[]`.
   named as a value instantiates from its expected type (§6.4). So `read` needing `{View?}` fits
   `fn() using(View?, Theme) -> T` with no rule of its own. The clause is a set: order is
   irrelevant.
-- **The implicit wrap.** A non-generic function value fits a function type whose clause differs
+- **The implicit wrap.** A function value (generic only through its hidden `C`, which settles to
+  its own clause's struct first) fits a function type whose clause differs
   from its own by an implicit wrap, as if `fn(): f()` were written:
   - an entry only the expected type has is dropped;
   - an entry only the value needs, of optional type, gets `none` (rule 3's "none found");
@@ -93,10 +102,9 @@ hidden struct. `using(a) { using(b) { … } }` nests.
 - A direct or constrained call (§8.2) to it acts as if wrapped in `using(<the key of the enclosing
   function>) { … }`. This is one rule in the fill helper: at such a call, the call site provides
   `Caller` itself, ahead of any frame.
-- A value call fills it as any context is: from the frames, or `none` through the wrap. This
-  is a deliberate behaviour change. Inside a function that itself reads `__caller`,
-  `const w = who; w()` now passes that function's own caller, where today it passes nothing.
-  §6.1 says so.
+- **A hidden entry never provides.** When the fill helper searches frames, only entries written
+  in a clause count. So a value call reads `none`, as §6.1 says today. Passing the enclosing
+  function's own caller would make two unrelated call sites share one key.
 - **Removed from the language:** handing a caller on by name (`who(__caller: __caller)`). §6.1's
   "Only a name gives it" goes, along with its test.
 - What is deleted: the parser's appended `__caller` parameter, the `namedOnly` slot flag, the

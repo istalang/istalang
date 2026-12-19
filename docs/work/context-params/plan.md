@@ -52,14 +52,13 @@ Examiners: reviewer only. QA is skipped because the existing lambda, formatter, 
 Scope: `design.md` § Context parameters (the record, the hidden pair, `contextFields`, filling at
 declared and value calls, the wrap) and § `__caller`. This phase has no surface syntax. `__caller`
 is its only user, so its existing machinery is deleted. §6.1's caller text is restated over
-context, including both behaviour changes. `docs/reuse` and `docs/arch/architecture.md` gain the
+context, including the dropped hand-on by name. `docs/reuse` and `docs/arch/architecture.md` gain the
 new units and the one-way rule that "implicit arguments are filled only by the fill helper".
 
 Acceptance:
-- Every existing `__caller` and caller-key test passes, except the two §6.1 changes, each of which
-  gets a new test:
-  - handing a caller on by name is gone;
-  - a value call inside a function that reads `__caller` passes that function's own caller.
+- Every existing `__caller` and caller-key test passes, except the hand-on by name, which is gone
+  (its test removed). New tests:
+  - and a value call inside a function that reads `__caller` still reads `none` (hidden entries never provide).
 - `[1].map(readsDirectly)` reads `none`.
 - `src/` shows no `namedOnly` and no `default` binding for `__caller`.
 
