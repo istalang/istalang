@@ -125,7 +125,9 @@ describe('an input typed into while drawings answer it', () => {
 
 describe('a drawing read as text', () => {
   it('reads its nodes in order, slots too, containers as nothing, inputs with their errors', () => {
-    expect(textOf(leave(FEW_DAYS, 'Too few'))).toBe('# Leave | <Help> | Days=3 (Too few) | <Send>');
+    expect(textOf(leave(FEW_DAYS, 'Too few'))).toBe(
+      '### Leave | <Help> | Days=3 (Too few) | <Send>',
+    );
   });
 
   it('reads a hidden when as nothing', () => {

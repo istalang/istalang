@@ -6,6 +6,7 @@
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
 import { focusRing } from '../../actions/button/button.tsx';
+import { HEADINGS, HeadingText, titleText } from '../../content/heading/heading.tsx';
 import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
@@ -23,7 +24,7 @@ function SectionView(props: Drawn<typeof section>) {
         description={description}
         title={
           title === null ? null : (
-            <h2 className="font-semibold text-ink-1 text-pane-title">
+            <HeadingText step={HEADINGS.section}>
               {collapsible ? (
                 <Button
                   aria-expanded={open}
@@ -35,7 +36,7 @@ function SectionView(props: Drawn<typeof section>) {
               ) : (
                 title
               )}
-            </h2>
+            </HeadingText>
           )
         }
       />
@@ -46,5 +47,5 @@ function SectionView(props: Drawn<typeof section>) {
 
 export const sectionUi = uiOf(section, {
   view: (props) => <SectionView {...props} />,
-  text: ({ title }) => (title === null ? '' : `## ${title}`),
+  text: ({ title }) => titleText(HEADINGS.section, title),
 });
