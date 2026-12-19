@@ -5,4 +5,4 @@ last_updated: 2026-12-19
 ---
 # Debts
 
-- [ ] A modal's view instance, once it ended (responded or dismissed), stays in its browser's store until its opener is forgotten (the browser forgets a view with every instance named below it, host/browser/browser.ts). A view opening many modals keeps that many ended snapshots in `localStorage`. Paying it needs the executor to tell an ended instance (or the runtime to drop one no one awaits); found in P2b.
+- [ ] A modal's view instance, once done (responded or dismissed), stays in its browser's store, idle, until its opener is forgotten (the browser forgets a view with every instance named below it, host/browser/browser.ts). A view opening many modals keeps that many done snapshots in `localStorage`. Paying it needs a way for a browser instance to end one it spawned (the server's `retire` isn't bound there); found in P2b.
