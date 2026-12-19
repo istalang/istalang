@@ -27,7 +27,7 @@ export async function leaveWorld(
 ) {
   const world: World = { ...worldOf(build), builds: new Map([['leave', build], ...others]) };
   world.clock.set(NEW_YEAR);
-  const backend = await createBackend({ ...world, store: memoryStore(), views: new Map() });
+  const backend = await createBackend({ ...world, store: memoryStore() });
   const served = transport === 'http' ? await servedOverHttp(backend.app.fetch) : undefined;
   const reach = served ?? {
     api: 'http://backend',
@@ -35,13 +35,7 @@ export async function leaveWorld(
       backend.app.request(input, init)) as typeof fetch,
   };
   const people: ReturnType<typeof personIn>[] = [];
-  const settled = async () => {
-    // Requests over a port take a turn of the event loop each way: rounds until a round ran nothing.
-    for (let round = 0; round < (served === undefined ? 1 : 5); round += 1) {
-      // biome-ignore lint/performance/noAwaitInLoops: each round lets the last one's requests cross.
-      await settle(backend.executor, ...people.map((person) => person.browser.executor));
-    }
-  };
+  const settled = () => settle(backend, ...people.map((person) => person.browser));
   const connect = (id: string, storage: Storage = new MemoryStorage()) => {
     const person = personIn(connectPerson({ ...world, ...reach, storage }, id));
     people.push(person);

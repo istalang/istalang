@@ -12,20 +12,19 @@ import { memoryStore } from 'istalang/store';
 import type { Connect } from 'vite';
 import { loadBuild } from './host/build/on-disk.ts';
 import { createBackend } from './platform/backend.ts';
-import { INSTALLED } from './platform/installation/installed.ts';
+import { INSTALLED } from './platform/installation/installation.ts';
 
 const SEED_BYTES = 32;
 
 async function backend() {
   const builds = await Promise.all(
-    Object.keys(INSTALLED).map(
+    INSTALLED.map(
       async (name) => [name, await loadBuild(join(import.meta.dirname, 'build', name))] as const,
     ),
   );
   const { app } = await createBackend({
     builds: new Map(builds),
     store: memoryStore(),
-    views: new Map(),
     clock: realTime,
     seed: crypto.getRandomValues(new Uint8Array(SEED_BYTES)),
     failed: (instance, reason) => stderr.write(`hosted-app: ${instance}: ${reason}\n`),

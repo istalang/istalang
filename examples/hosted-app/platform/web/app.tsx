@@ -14,23 +14,13 @@ import type { MovedView } from '../../host/executor/messages.ts';
 import { Profiles } from '../components/profiles.ts';
 import { DrawingView } from '../components/views.tsx';
 import type { Member } from '../installation/installation.ts';
-import type { connectPerson } from './connect.ts';
+import type { connectPerson, Me } from './connect.ts';
 import { listingOf, type Place, pageViews, placedAt } from './places.ts';
 import type { Screen } from './screen.ts';
 
 type Person = ReturnType<typeof connectPerson>;
 
-interface Listed {
-  readonly app: string;
-  readonly key: string;
-  readonly title: string;
-}
-
-interface Me {
-  readonly pages: readonly Listed[];
-  readonly services: readonly Listed[];
-  readonly notices: readonly string[];
-}
+type Listed = Me['pages'][number];
 
 function ViewPane({ screen, view }: { readonly screen: Screen; readonly view: MovedView }) {
   useEffect(() => screen.open(view.name), [screen, view]);

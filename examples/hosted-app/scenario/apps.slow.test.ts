@@ -22,9 +22,7 @@ describe('two apps installed', () => {
       );
       const sara = connect('sara');
       await settled();
-      const me = (await sara.me()) as {
-        readonly services: readonly { app: string; key: string }[];
-      };
+      const me = await sara.me();
       expect(me.services.map(({ app, key }) => `${app}.${key}`).sort()).toEqual([
         'leave.daysLeft',
         'leave.requestLeave',

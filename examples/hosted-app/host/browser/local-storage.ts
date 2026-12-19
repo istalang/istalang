@@ -5,20 +5,15 @@
  * It keeps no Definition: a browser deploys a built module, which writes none.
  */
 
-import type { InstanceStore } from 'istalang/store';
+import type { RemovableStore } from 'istalang/store';
 import type { Build } from '../build/build.ts';
-
-/** A store that forgets a view once its parent retired it. */
-export interface BrowserStore extends InstanceStore {
-  readonly forget: (instance: string) => void;
-}
 
 /** `person`'s store of the instances of `builds` in `storage`. */
 export function localStorageStore(
   storage: Storage,
   builds: readonly Build[],
   person: string,
-): BrowserStore {
+): RemovableStore {
   const prefix = `${builds.map(({ program }) => program.compiled.hash).join('+')}:${person}:`;
   const names = () =>
     Array.from({ length: storage.length }, (_, index) => storage.key(index) ?? '').flatMap((key) =>
@@ -36,6 +31,6 @@ export function localStorageStore(
       }
     },
     instances: names,
-    forget: (name) => storage.removeItem(prefix + name),
+    remove: (name) => storage.removeItem(prefix + name),
   };
 }

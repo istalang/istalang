@@ -1,7 +1,7 @@
 /**
  * What wakes an instance an executor runs: its timer, and the end of an instance it awaits. Both are
- * read from the instance's committed state after each activation, and from the store at start, so
- * work persisted before a restart resumes; nothing about them is stored.
+ * read from the instance's committed state after each activation, and from the store at start;
+ * nothing about them is stored.
  */
 
 import type { Clock } from 'istalang/clock';
@@ -20,16 +20,22 @@ export function wakeups({ runtime, clock, moved, wake }: WakeupsOptions) {
   /** Each awaited instance's awaiters, and what each awaiter awaits. */
   const awaiters = new Map<string, Set<string>>();
   const awaiting = new Map<string, readonly string[]>();
+  /** Stops `instance`'s timer and forgets what it awaited. */
+  const disarm = (instance: string): void => {
+    timers.get(instance)?.abort();
+    timers.delete(instance);
+    for (const awaited of awaiting.get(instance) ?? []) {
+      awaiters.get(awaited)?.delete(instance);
+    }
+    awaiting.delete(instance);
+  };
   return {
+    disarm,
     /** Arms `instance`'s timer and notes what it awaits, as its committed state says. */
     arm: (instance: string): void => {
-      timers.get(instance)?.abort();
-      for (const awaited of awaiting.get(instance) ?? []) {
-        awaiters.get(awaited)?.delete(instance);
-      }
+      disarm(instance);
       const { state } = moved(instance) ? { state: undefined } : runtime.inspect(instance);
       if (state?.kind !== 'waiting') {
-        awaiting.delete(instance);
         return;
       }
       awaiting.set(instance, state.watching);

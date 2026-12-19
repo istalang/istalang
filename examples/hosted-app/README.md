@@ -37,11 +37,12 @@ scenario/     the leave story and several apps installed, in process and over HT
 - **The host checks identity only**: a message from a browser comes from a view of the session's
   person, to that view's process, stamped with the person. Roles are checked in ista; the platform
   reads the roles an app registers only to filter what it lists.
-- **A view's state is the browser's** (`localStorage`), so a half-filled form survives a reload.
+- **A view's state is the browser's** (`localStorage`), so a half-filled form survives a reload. The
+  backend keeps everything in memory: persistence across its restart is out of scope.
 
 ## Running it
 
-- `npm run hosted-app:prepare` builds each installed app (`platform/installation/installed.ts`) into
+- `npm run hosted-app:prepare` builds each installed app (`INSTALLED`, platform/installation) into
   `build/<app>/`, which the backend loads and the page bundles; `npm run dev` (examples/) runs it,
   the backend mounted at `/hosted-app/api`.
 - `npm run hosted-app:check` and `npm run hosted-app:test` check and test the ista packages.

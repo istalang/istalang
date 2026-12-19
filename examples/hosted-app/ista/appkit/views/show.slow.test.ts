@@ -31,12 +31,12 @@ const probeWorld = () => ({ ...worldOf(build()), builds: new Map([[APP, build()]
 
 /** The probe app installed, Sara's probe page opened, her browser connected and its view opened. */
 async function opened(world: World) {
-  const server = serverOf(world, { externs: installationOf(world.clock).externsOf(APP) });
+  const server = serverOf(world, installationOf(world.clock).externsOf(APP));
   const tell = (body: unknown) => server.executor.send({ to: APP, from: 'platform', body });
   await server.executor.start(APP, APP, INIT, []);
   tell({ _type: 'Open', page: 'probe', viewer: viewerOf('sara') });
   const sara = browserOf(world, server, 'sara');
-  const settled = () => settle(server.executor, sara.executor);
+  const settled = () => settle(server, sara);
   await settled();
   const shown = () => {
     const output = sara.screen.findLast(({ from }) => from === VIEW)?.body;
@@ -89,13 +89,13 @@ describe("a view's process", () => {
     'gives a view new props, its query asked again, and an opened view the latest',
     async () => {
       const world = probeWorld();
-      const { open, press, server } = await opened(world);
+      const { open, press, server, sara } = await opened(world);
       await open();
       expect((await press('/3')).text).toContain('sara:4');
       const fresh = browserOf(world, server, 'sara');
-      await settle(server.executor, fresh.executor);
+      await settle(server, sara, fresh);
       fresh.input(VIEW, { _type: 'Opened' });
-      await settle(server.executor, fresh.executor);
+      await settle(server, sara, fresh);
       expect(textOf((fresh.shown() as { drawing: unknown }).drawing)).toContain('sara:4');
     },
     longTestTimeout,

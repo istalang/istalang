@@ -1,6 +1,6 @@
 # Messages, the only way instances talk (messaging-design.md §1): a process and the views it shows,
 # a view and the renderer (`"screen"`), wherever each runs. The host routes a message by the name it
-# is sent to and delivers it through the app's `deliver` start (app.ista `App.deliver`), one
+# is sent to and delivers it through `deliver`, a start of every app's build (the contract's), one
 # invocation per message, so a context takes messages for as long as it exists, after the code that
 # began it returned too.
 #

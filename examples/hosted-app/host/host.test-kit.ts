@@ -7,16 +7,15 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Clock } from 'istalang/clock';
-import { type InstanceStore, memoryStore } from 'istalang/store';
+import { memoryStore } from 'istalang/store';
 import { afterAll, beforeAll } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import { type BrowserOptions, connectBrowser } from './browser/browser.ts';
+import { type BrowserOptions, connectBrowser, together } from './browser/browser.ts';
 import type { Build } from './build/build.ts';
 import { buildApp, loadBuild } from './build/on-disk.ts';
-import type { Executor } from './executor/executor.ts';
 import type { HostExterns } from './executor/externs.ts';
+import type { Busy } from './executor/in-sequence.ts';
 import type { Message } from './executor/messages.ts';
-import type { StoredView, ViewStore } from './server/people.ts';
 import { createServer } from './server/server.ts';
 
 /**
@@ -127,24 +126,14 @@ export function worldOf(build: Build): World {
 /** The header standing for a session in the tests: it names the person. */
 export const SESSION = 'x-person';
 
-export interface ServerParts {
-  readonly store?: InstanceStore;
-  readonly views?: ViewStore;
-  readonly externs?: HostExterns;
-}
-
-/** A server over `parts`, as after a restart when they are an earlier server's. */
-export function serverOf(world: World, parts: ServerParts = {}) {
-  const store = parts.store ?? memoryStore();
-  const views = parts.views ?? new Map<string, StoredView>();
-  const server = createServer({
+/** A server binding the platform's `externs`. */
+export function serverOf(world: World, externs: HostExterns = {}) {
+  return createServer({
     ...world,
-    store,
-    views,
-    externs: () => parts.externs ?? {},
+    store: memoryStore(),
+    externs: () => externs,
     personOf: (request) => request.headers.get(SESSION) ?? undefined,
   });
-  return { ...server, store, views };
 }
 
 export type Server = ReturnType<typeof serverOf>;
@@ -179,23 +168,34 @@ export function browserOf(
 }
 
 /**
- * Lets requests cross and executors run, round after round, ten rounds outlasting the longest chain
- * a test makes (a press: browser, server, browser).
+ * Waits until nothing is left to run on `server` or `browsers`: each idle, and every event the server
+ * wrote to their people's browsers read, so nothing is on its way from one side to the other. A
+ * person's open browsers are all given, or the events of those left out are never seen read.
  */
-export async function settle(...executors: readonly Executor[]): Promise<void> {
-  for (let round = 0; round < 10; round += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: each round lets the last one's requests cross.
-    await Promise.all(executors.map((executor) => executor.idle()));
+export async function settle(
+  server: Busy & { readonly sent: (person: string) => number },
+  ...browsers: readonly (Busy & { readonly person: string; readonly received: () => number })[]
+): Promise<void> {
+  const all = together(server, ...browsers);
+  const receivedBy = (person: string) =>
+    browsers.reduce(
+      (sum, browser) => sum + (browser.person === person ? browser.received() : 0),
+      0,
+    );
+  const crossing = () => browsers.some(({ person }) => server.sent(person) !== receivedBy(person));
+  do {
+    // biome-ignore lint/performance/noAwaitInLoops: what crossed in a turn may have run something.
+    await all.idle();
     await new Promise((crossed) => setTimeout(crossed, 0));
-  }
+  } while (all.busy() || crossing());
 }
 
 /** A server with Sara's page started, her browser connected and her view opened. */
 export async function saraOpened(world: World, server = serverOf(world)) {
   await server.executor.start(APP, pageOf('sara'), PAGE_START, [viewerOf('sara')]);
   const browser = browserOf(world, server, 'sara');
-  await settle(server.executor, browser.executor);
+  await settle(server, browser);
   browser.input(viewOf('sara'), 'opened');
-  await settle(server.executor, browser.executor);
+  await settle(server, browser);
   return { server, browser };
 }

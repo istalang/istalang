@@ -6,8 +6,9 @@ import card from '/lib/appkit/components/containers'
 import page from '/lib/appkit/pages/page'
 import state from '/lib/appkit/reactive/state'
 import serve from '/lib/appkit/views/show'
-import Viewer from '/lib/contract/people'
+import holds, Viewer from '/lib/contract/people'
 import leftOf from '../balances/balances'
+import Role from '../roles'
 import leaveRules, requestFields from './fields'
 import sendRequest from './process'
 import Request from './request'
@@ -15,6 +16,7 @@ import Request from './request'
 struct HomeProps { left: Int }
 
 ista async fn home(viewer: Viewer):
+  if not holds(viewer.person.id, Role.Employees): return
   ista async fn load():
     HomeProps{left: await leftOf(viewer.person.id)}
 

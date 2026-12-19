@@ -6,8 +6,7 @@
  *   notices. Roles only filter what is listed: what a person may do, the app's code checks.
  * - `POST /pages/:app/:page` and `POST /services/:app/:service` send the app's process `Open` and
  *   `Start`, which spawns the page's process (once per person) or the service's.
- * - Installing an app starts its `init` in a context named after it, once; every later server start
- *   sends that context `Boot`, so it registers again.
+ * - Installing an app starts its `init` in a context named after it, which registers the app.
  */
 
 import { Hono } from 'hono';
@@ -56,16 +55,7 @@ export function slotRoutes(
     });
 }
 
-/** Installs `apps`: each one's `init` started in its own context, once, then told `Boot`. */
+/** Installs `apps`: each one's `init` started in its own context, registered once it resolves. */
 export async function installApps(executor: Executor, apps: readonly string[]): Promise<void> {
-  for (const app of apps) {
-    if (executor.has(app)) {
-      executor.send({ to: app, from: 'platform', body: { _type: 'Boot' } });
-    } else {
-      // biome-ignore lint/performance/noAwaitInLoops: each app installed in turn.
-      await executor.start(app, app, INIT, []);
-    }
-  }
-  // Registered again before anything is listed.
-  await executor.idle();
+  await Promise.all(apps.map((app) => executor.start(app, app, INIT, [])));
 }

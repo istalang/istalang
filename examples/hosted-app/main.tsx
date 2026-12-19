@@ -7,7 +7,7 @@ import { realTime } from 'istalang/clock';
 import type { LiveProgram } from 'istalang/live';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { members } from './platform/installation/installation.ts';
+import { INSTALLED, members } from './platform/installation/installation.ts';
 import { App } from './platform/web/app.tsx';
 import { connectPerson } from './platform/web/connect.ts';
 import './platform/web/app.css';
@@ -20,11 +20,16 @@ const modules = import.meta.glob<LiveProgram>('./build/*/app.js', {
   import: 'default',
 });
 const builds = new Map(
-  Object.entries(modules).map(([path, program]) => [path.split('/')[2] ?? path, { program }]),
+  INSTALLED.map((app) => {
+    const program = modules[`./build/${app}/app.js`];
+    if (program === undefined) {
+      throw new Error(
+        `The page was bundled with ${app} unbuilt: run \`npm run hosted-app:prepare\`.`,
+      );
+    }
+    return [app, { program }];
+  }),
 );
-if (builds.size === 0) {
-  throw new Error('The page was bundled with no app built: run `npm run hosted-app:prepare`.');
-}
 
 const root = document.querySelector('#root');
 if (root === null) {
