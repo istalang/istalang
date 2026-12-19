@@ -85,7 +85,7 @@ const sends = [
 ] as const;
 const marks = ['Never', 'Live', 'Ista'] as const;
 
-/** A function type written either by its head or as `Fn<Args, Result, Kind, Send>`. */
+/** A function type written either by its head or as `Fn<Args, Result, Mark, Send>`. */
 function renderFunction(
   slots: readonly string[],
   result: string,

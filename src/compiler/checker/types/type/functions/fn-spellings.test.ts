@@ -1,5 +1,5 @@
 /**
- * One function type, `Fn<Args, Result, Kind, Send>` (§6.4, proposal 8, Rule 4): every other
+ * One function type, `Fn<Args, Result, Mark, Send>` (§6.4, proposal 8, Rule 4): every other
  * spelling is its sugar, so each resolves to the type, key and text of its `Fn` spelling; `Args` is
  * a tuple, `(A,)` for one parameter, with `&T` items for parameters taken by reference; a type
  * whose slots are variables is written as `Fn`. What `Fn`s and mark heads check and refuse is a
@@ -62,7 +62,7 @@ function sugar(each: Parts): string {
   return `${[...words, 'fn'].join(' ')}(${slots(each).join(', ')}) -> ${each.result}`;
 }
 
-/** `parts` written as `Fn<Args, Result, Kind, Send>`. */
+/** `parts` written as `Fn<Args, Result, Mark, Send>`. */
 function fnSpelling(each: Parts): string {
   const items = slots(each);
   const args = items.length === 1 ? `(${items[0]},)` : `(${items.join(', ')})`;
