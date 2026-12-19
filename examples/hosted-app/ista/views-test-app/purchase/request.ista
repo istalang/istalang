@@ -2,11 +2,11 @@
 # decides on it: the request lives in its page's process, so a decision shows in the next answer
 # its view asks for.
 #
-# - Amounts are whole euros, and dates ISO 8601 text: the screen formats neither beyond joining.
+# - Amounts are whole euros, and dates ISO 8601 text, the screen showing a date's day part.
 # - A decision moves the request on: approved to the next stage, sent back to the first, rejected
 #   ends it. The history is oldest first, as the Timeline takes it.
 
-import PersonId, Viewer from '/lib/contract/people'
+import notify, PersonId, Viewer from '/lib/contract/people'
 import * as time from '/std/time'
 import Tone from '/lib/uikit/values/tone/tone'
 
@@ -23,6 +23,7 @@ enum Status { InReview, Approved, SentBack, Rejected }
 struct Happened:
   title: String
   time: String
+  description: String? = none
   actor: PersonId? = none
   tone: Tone = Tone.Neutral
 
@@ -53,18 +54,18 @@ fn get total(self: Request) -> Int:
 # The one request this example holds, changed by `decide`.
 shared struct _Held { request: Request }
 
-# What the approver chose, as the review form holds it: `outcome` is an `Outcome`'s key.
+enum Outcome { Approve, SendBack, Reject }
+
+# What the approver decided: the people to tell, their comment, and a rejection's reason.
 struct Decision:
-  outcome: String
+  outcome: Outcome
   notify: Array<PersonId> = []
   comment: String = ""
   reason: String? = none
 
-enum Outcome { Approve, SendBack, Reject }
-
 const outcomes = [Outcome.Approve, Outcome.SendBack, Outcome.Reject]
 
-# How a form names the outcome (its option's value).
+# How a form's option names the outcome; the view parses it back (`Outcome.parse`) before deciding.
 fn get key(self: Outcome) -> String:
   match self:
     case Approve: "Approve"
@@ -82,7 +83,7 @@ fn Outcome.parse(key: String) -> Outcome?:
     if outcome.key == key: return outcome
   none
 
-ista const _held = new _Held{request: _sample}
+ista const _held = new _Held{request: clone(_sample)}
 
 const _sample = Request:
   id: "PR-2041"
@@ -106,28 +107,30 @@ const _sample = Request:
 ista async fn requestOf(viewer: Viewer, id: String) -> Request?:
   if _held->request.id == id: clone(_held->request) else: none
 
-# Records `decision` as `viewer`'s: the request's status afterwards, or why nothing was
-# recorded (a rejection needs its reason, and only a request in review is decided).
+# Records `decision` as `viewer`'s and tells whom it names: the request's status afterwards, or why
+# nothing was recorded (only a request in review is decided, and a rejection needs its reason).
 ista async fn decide(viewer: Viewer, decision: Decision) -> Result<Status, String>:
   if _held->request.status != Status.InReview: return Err("This request was decided already.")
-  match Outcome.parse(decision.outcome):
-    case None: Err("Choose a decision.")
+  const said = if decision.comment == "": none else: decision.comment
+  match decision.outcome:
     case Approve:
       _held->request.stage = _held->request.stage + 1
-      _record(viewer, "Approved", Tone.Success)
       if _held->request.stage >= stages.length(): _held->request.status = Status.Approved
-      Ok(_held->request.status)
+      _record(viewer, "Approved", said, Tone.Success)
     case SendBack:
       _held->request.stage = 0
       _held->request.status = Status.SentBack
-      _record(viewer, "Sent back", Tone.Warning)
-      Ok(_held->request.status)
+      _record(viewer, "Sent back", said, Tone.Warning)
     case Reject:
-      if decision.reason is None: return Err("A rejection needs its reason.")
+      const reason = (decision.reason ?? "").trim()
+      if reason == "": return Err("A rejection needs its reason.")
       _held->request.status = Status.Rejected
-      _record(viewer, `Rejected: ${decision.reason}`, Tone.Danger)
-      Ok(_held->request.status)
+      _record(viewer, `Rejected: ${reason}`, said, Tone.Danger)
+  for person in decision.notify:
+    notify(person, `${_held->request.title}: ${decision.outcome.label}`)
+  Ok(_held->request.status)
 
-ista fn _record(viewer: Viewer, title: String, tone: Tone):
+ista fn _record(viewer: Viewer, title: String, description: String?, tone: Tone):
   const at = time.now().toString()
-  _held->request.history.push(Happened{title, time: at, actor: viewer.person.id, tone})
+  const happened = Happened{title, time: at, description, actor: viewer.person.id, tone}
+  _held->request.history.push(happened)

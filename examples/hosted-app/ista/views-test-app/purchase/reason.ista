@@ -1,5 +1,6 @@
-# The modal a rejection opens (review.ista): it asks why, and responds the reason. Its error is the
-# view's own: the kit validates nothing, so an empty reason is refused here, before it responds.
+# The modal a rejection opens (review.ista): it asks why, and responds the reason. An empty reason
+# is refused here too, as the form's error, so the person fixes it before the modal closes; `decide`
+# keeps the rule itself (request.ista).
 
 import respond from '/lib/appkit/views/handlers'
 import button from '/lib/uikit/actions/button/button'
@@ -7,28 +8,22 @@ import ButtonVariant from '/lib/uikit/actions/button/button-variant'
 import textArea from '/lib/uikit/inputs/text-area/text-area'
 import runs from '/lib/uikit/kit/action'
 import Node from '/lib/uikit/kit/component'
-import computed, state from '/lib/uikit/kit/state'
+import state from '/lib/uikit/kit/state'
 import form from '/lib/uikit/inputs/form/form'
 
-struct ReasonProps { requester: String }
+struct ReasonProps
 
 fn reasonView(p: ReasonProps) -> Node<String>:
   const reason = state("")
-  const refused = state<String?>(none)
+  const refused = state<Array<String>>([])
   ista async fn reject():
     const given = reason().trim()
-    if given == "": refused.set("Say why, so they can fix it.")
+    if given == "": refused.set(["Say why, so they can fix it."])
     else: respond(given)
 
-  form(actions: [button("Reject request", runs(reject), variant: ButtonVariant.Danger)]) {[
-    # Its error is optional, so the field is drawn again whenever the error changes.
-    computed {
-      textArea(
-        "Reason"
-        reason.bind()
-        required: true
-        help: `${p.requester} sees this reason.`
-        error: refused()
-      )
-    }
+  form(
+    errors: refused
+    actions: button("Reject request", runs(reject), variant: ButtonVariant.Danger)
+  ) {[
+    textArea("Reason", reason.bind(), required: true, help: "The requester sees this reason.")
   ]}

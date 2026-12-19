@@ -1,0 +1,24 @@
+# What `decide` records on the request (request.ista): an approval moves it a stage on, a rejection
+# needs a reason that isn't blank, and a decided request takes no second decision.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import Person, Viewer from '/lib/contract/people'
+import decide, Decision, Outcome, requestOf, Status from './request'
+
+const _ali = Viewer{person: Person{id: "ali", name: "Ali"}, lang: "en"}
+
+@Suite{"deciding on a purchase request"}
+fn requestSuite() -> Array<Test>: [
+  test("moves on, refuses a blank reason, then takes no second decision", decides)
+]
+
+ista async fn decides():
+  const approved = await decide(_ali, Decision{outcome: Outcome.Approve, comment: "Fine"})
+  assertEq(approved, Ok(Status.InReview))
+  assertEq((await requestOf(_ali, "PR-2041"))?.stage, 2)
+  assertEq((await requestOf(_ali, "PR-2041"))?.history.at(-1)?.description, "Fine")
+  const blank = Decision{outcome: Outcome.Reject, reason: "  "}
+  assertEq(await decide(_ali, blank), Err("A rejection needs its reason."))
+  const rejected = Decision{outcome: Outcome.Reject, reason: "Over budget"}
+  assertEq(await decide(_ali, rejected), Ok(Status.Rejected))
+  assertEq(await decide(_ali, rejected), Err("This request was decided already."))
