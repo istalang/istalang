@@ -17,6 +17,34 @@ whole. Evidence for every claim about today's code is in `research/runtime-host-
 **The goal that decides every trade-off: the TypeScript outside `platform/` is as small as it can
 be.** Whatever can be ista is ista; whatever the runtime already does, the host does not redo.
 
+## 0. Amendment: apps register themselves (human, 2026-12-19)
+
+Supersedes every part below where the host or platform reads an `app` constant (§3 `app.ista`, §4
+`Host.app`, §7's `const app`, §8's starting and schedules). The sections below are updated as built.
+
+- **An app is one durable process.** Its entry module declares
+  `ista async fn init(): appkit.run(App{title, summary, roles, pages, services, schedules})`. `App`,
+  `Page`, `Service`, `Schedule`, `When` are appkit's; `appkit.run` holds every function by reference.
+- **It registers through contract externs**, data only, with no app argument: `setAppMetadata(title,
+  summary)`, `addRole(role, title)`, `addPage(name, title, roles)`, `addService(name, title,
+  description, roles)`. The platform files each under the calling instance's app (the first segment of
+  `HostCall.instance`) and filters its listings by them; services of all apps are listed together.
+- **Several apps are installed at once**, each its own build and its own `init` context named after
+  the app (`leave`). Its pages and services are children of that context (`leave/7`). The host keeps
+  one deployed program per app and finds each build's `init` and the contract's `deliver` by name.
+- **Starting is a message to the app**: the platform sends `Open{page, viewer}` / `Start{service,
+  viewer}` to the app's context, and appkit spawns the function it holds (one page process per page and
+  person). The platform starts `init` once at install and sends `Boot` on every server start, on which
+  appkit registers again. No ista or TS code runs a page, service or schedule by key.
+- **Schedules** are `appkit.run`'s loop: the soonest run among the declared schedules, `await
+  time.at(next)`, `spawn` that schedule's function, repeat.
+- **Roles are per app**: the directory gives a person `(app, role)` pairs; `holds(person, role)` checks
+  the caller's app.
+- **The build is a plain whole build**: no `--const`, no interface file. A view's record carries its
+  app, so the browser loads the build that restores it.
+- **Costs accepted**: an `init` keeps the code it started with, so stores are wiped on a new build;
+  the host gains about 15 lines for several programs.
+
 ## 1. The model in one page
 
 - **One host.** `host/` runs compiled ista instances over a store. The server and the browser run

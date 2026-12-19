@@ -224,15 +224,15 @@ the platform and page (§8), the scenario, and every outside reference to the ol
 comment, `examples/build.slow.test.ts`), with a new `examples/hosted-app/README.md`.
 
 Acceptance:
-- The contract package holds no schedule types (human, 2026-12-19): it declares one `init` process
-  the platform starts once at install, which appkit provides; appkit's `init` finds the next run
-  among the schedules `app.ista` declares (their `When` is appkit's), delays until then, runs that
-  schedule's code, and repeats. With that, the contract is under 150 code lines and holds only what
-  §3 lists besides; the extern list is
+- Apps register themselves (messaging-design.md §0, human 2026-12-19): the contract holds the
+  registration externs, the `Open`/`Start`/`Boot` messages, mailbox, screen, people and tables, and no
+  `App`, schedule or slot types; several apps install at once; nothing runs a page, service or schedule
+  by key; the contract stays under 150 code lines and holds only that; the extern list is
   closed, every extern documented beside its declaration.
-- `leave/app.ista` fills only `title`, `summary`, `roles`, `pages`, `services`, `schedules`.
+- `leave/app.ista`'s `init` passes appkit's `run` only `title`, `summary`, `roles`, `pages`, `services`, `schedules`.
 - A view's buttons respond and call, and its queries run, all as messages to its process; a call or
   query the view's `serves` lacks runs nothing (test).
+- A second app installed beside leave lists its services with leave's, and each reaches its own app (test).
 - §9's story passes in process, over HTTP and in the page under happy-dom, plus a reload in the
   middle of the form keeping what was typed and the yearly reset fired by a manual clock.
 - No `.ista` file is organized by type (`hooks.ista`, `ui.ista` and the like are gone); appkit and
