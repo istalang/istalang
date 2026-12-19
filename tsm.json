@@ -55,6 +55,9 @@
       // Its shared values' looks (a tone's colours, an alignment's text): beside the value they draw,
       // for whichever group's component takes it.
       "examples/hosted-app/uikit/values/**",
+      // Its floating frames (docs/work/uikit-schema/kit-design.md §4): what every group's floating
+      // part draws in, the parallel partitions' (a select's list, a tooltip, a dialog) among them.
+      "examples/hosted-app/uikit/overlays/**",
       // hosted-app's host is what a platform composes (examples/hosted-app/README.md): a server and
       // a browser of it are its API, whichever platform runs them.
       "examples/hosted-app/host/server/server.ts",
@@ -538,10 +541,10 @@
       // the session and the styles they share.
       "examples/FormBuilder/form-builder/renderer=18",
       // hosted-app's uikit: one folder per group of the kit's catalog (actions, content, inputs,
-      // layout, navigation), beside what every group shares (kit/, values/, overlays/, styles/) and
+      // layout, navigation, records), beside what every group shares (kit/, values/, overlays/, styles/) and
       // what reads every group: the catalog (components.ts) and the renderer with its tests, which
       // in a folder of their own would leave every component's view used only from there.
-      "examples/hosted-app/uikit=12",
+      "examples/hosted-app/uikit=13",
       // The Definition's tables: one module per table, and one folder per pass over them (instance
       // keys, key order, the std's reuse, type layouts, folding).
       "src/compiler/lowering/tables=11",

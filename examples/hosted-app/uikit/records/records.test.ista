@@ -1,0 +1,114 @@
+# The record views through the kernel, written as a view writes them: the drawing a List, a
+# DescriptionList, an AvatarGroup and a Timeline encode (the shape their React views read), and the
+# events their items take, by the paths those views send (`/items/0/press`, `/items/0/trailing/0/press`).
+
+import * as json, Json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+import button from '../actions/button/button'
+import avatarGroup from '../content/avatar-group/avatar-group'
+import avatar from '../content/avatar/avatar'
+import text from '../content/text/text'
+import Act, responds from '../kit/action'
+import Node from '../kit/component'
+import nodeAt from '../kit/drawing-nodes.test'
+import mount from '../kit/mount'
+import descriptionItem from './description-item/description-item'
+import descriptionList from './description-list/description-list'
+import listItem from './list-item/list-item'
+import list from './list/list'
+import timelineItem from './timeline-item/timeline-item'
+import timeline from './timeline/timeline'
+
+enum Picked { Open, Approve }
+
+fn requests(_: Int) -> Node<Picked>:
+  list(pageSize: 10) {[
+    listItem(
+      "Laptop"
+      description: "Two days ago"
+      press: responds(Picked.Open)
+      leading: avatar("p-1")
+      trailing: button("Approve", responds(Picked.Approve))
+    )
+    listItem("Monitor")
+  ]}
+
+fn record(_: Int) -> Node<Picked>:
+  descriptionList(columns: 3) {[
+    descriptionItem("Vendor") { text("Acme") }
+    descriptionItem("Reason") {[
+      text("Team")
+      text("offsite")
+    ]}
+  ]}
+
+fn people(_: Int) -> Node<Picked>:
+  avatarGroup(max: 2) {[
+    avatar("p-1")
+    avatar("p-2")
+    avatar("p-3")
+  ]}
+
+fn trail(_: Int) -> Node<Picked>:
+  timeline {[
+    timelineItem("Submitted", "2026-05-12T10:20:00Z", actor: "p-1")
+    timelineItem("Approved", "2026-05-13T09:00:00Z", description: "By the team")
+  ]}
+
+@Suite{"the record views"}
+fn recordsSuite() -> Array<Test>: [
+  test("a list draws its items, paging and parts as the view reads them", listDrawing)
+  test("a list item is pressed on its own, its trailing button on its own", listEvents)
+  test("a list's drawn parts take no edits", listRefusals)
+  test("a description list nests its pairs and their values", descriptionDrawing)
+  test("an avatar group draws every avatar, the view cuts at max", groupDrawing)
+  test("a timeline draws its events in the order given", timelineDrawing)
+]
+
+ista fn listDrawing():
+  const drawing = mount(requests, 0).drawing()
+  assertEq(nodeAt(drawing, ["_type"]), json.encode("List"))
+  assertEq(nodeAt(drawing, ["pageSize"]), json.encode(10))
+  assertEq(nodeAt(drawing, ["page"]), json.encode(none as Int?))
+  assertEq(nodeAt(drawing, ["loading"]), json.encode(false))
+  assertEq(nodeAt(drawing, ["items", "0", "_type"]), json.encode("ListItem"))
+  assertEq(nodeAt(drawing, ["items", "0", "title"]), json.encode("Laptop"))
+  assertEq(nodeAt(drawing, ["items", "0", "press"]), json.encode(true))
+  assertEq(nodeAt(drawing, ["items", "0", "leading", "0", "_type"]), json.encode("Avatar"))
+  assertEq(nodeAt(drawing, ["items", "0", "trailing", "0", "label"]), json.encode("Approve"))
+  assertEq(nodeAt(drawing, ["items", "1", "press"]), json.encode(none as Bool?))
+
+ista fn listEvents():
+  const mounted = mount(requests, 0)
+  assertEq(mounted.input("/items/0/press", none), Ok(Act.Respond(Picked.Open)))
+  assertEq(mounted.input("/items/0/trailing/0/press", none), Ok(Act.Respond(Picked.Approve)))
+
+ista fn listRefusals():
+  const mounted = mount(requests, 0)
+  assertEq(mounted.input("/items/1/press", none), Err("Nothing there takes it"))
+  assertEq(mounted.input("/items/0/title", json.encode("x")), Err("Nothing there takes it"))
+  assertEq(mounted.input("/items/2/press", none), Err("Nothing there takes it"))
+
+ista fn descriptionDrawing():
+  const drawing = mount(record, 0).drawing()
+  assertEq(nodeAt(drawing, ["_type"]), json.encode("DescriptionList"))
+  assertEq(nodeAt(drawing, ["columns"]), json.encode(3))
+  assertEq(nodeAt(drawing, ["items", "0", "_type"]), json.encode("DescriptionItem"))
+  assertEq(nodeAt(drawing, ["items", "0", "label"]), json.encode("Vendor"))
+  assertEq(nodeAt(drawing, ["items", "0", "span", "_type"]), json.encode("Cell"))
+  assertEq(nodeAt(drawing, ["items", "0", "value", "0", "text"]), json.encode("Acme"))
+  assertEq(nodeAt(drawing, ["items", "1", "value", "1", "text"]), json.encode("offsite"))
+
+ista fn groupDrawing():
+  const drawing = mount(people, 0).drawing()
+  assertEq(nodeAt(drawing, ["max"]), json.encode(2))
+  assertEq(nodeAt(drawing, ["avatars", "2", "person"]), json.encode("p-3"))
+
+ista fn timelineDrawing():
+  const drawing = mount(trail, 0).drawing()
+  assertEq(nodeAt(drawing, ["order", "_type"]), json.encode("Newest"))
+  assertEq(nodeAt(drawing, ["items", "0", "title"]), json.encode("Submitted"))
+  assertEq(nodeAt(drawing, ["items", "0", "actor"]), json.encode("p-1"))
+  assertEq(nodeAt(drawing, ["items", "0", "tone", "_type"]), json.encode("Neutral"))
+  assertEq(nodeAt(drawing, ["items", "1", "description"]), json.encode("By the team"))
+  assertEq(nodeAt(drawing, ["items", "1", "time"]), json.encode("2026-05-13T09:00:00Z"))
