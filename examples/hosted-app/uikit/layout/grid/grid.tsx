@@ -4,6 +4,7 @@
  * which takes one) takes the whole row: the grid reads it off the node as it crossed.
  */
 
+import type { Node } from '../../components.ts';
 import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { stepOf } from '../../kit/steps.ts';
 import { type Child, uiOf } from '../../kit/ui.ts';
@@ -18,9 +19,11 @@ const columns = [
   'grid-cols-1 @regular:grid-cols-2 @wide:grid-cols-4',
 ] as const satisfies readonly [string, ...string[]];
 
-/** Whether `child`'s node takes the whole row. */
-const spansRow = ({ node }: Child) =>
-  (node as { readonly span?: { readonly _type: string } }).span?._type === 'Full';
+/** Whether `child`'s node takes the whole row: one with a span (an input's) that is Full. */
+const spansRow = ({ node }: Child) => {
+  const drawn = node as Node;
+  return 'span' in drawn && drawn.span._type === 'Full';
+};
 
 export const gridUi = uiOf(grid, {
   view: ({ columns: most, gap, children }) => (

@@ -1,6 +1,6 @@
 /**
- * A short hint on hover or focus, never an action (kit: Tooltip), over the one component it holds
- * (an IconButton, a Badge or a Text). An IconButton draws its own from its label.
+ * A short hint on hover or focus, never an action (kit: Tooltip), over the one component it holds:
+ * a Badge or a Text, made focusable for it. An IconButton never sits in one: its label is its hint.
  */
 
 import { z } from 'zod';

@@ -7,7 +7,7 @@
 
 import { ChevronLeft } from 'lucide-react';
 import type { z } from 'zod';
-import { HEADINGS, HeadingText } from '../../content/heading/heading.tsx';
+import { HEADINGS, HeadingText, titleText } from '../../content/heading/heading.tsx';
 import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
@@ -46,5 +46,5 @@ export const pageUi = uiOf(page, {
       <div className={`flex flex-col gap-6 ${SIZE_CLASS}`}>{elementsOf(children)}</div>
     </div>
   ),
-  text: ({ title }) => `# ${title}`,
+  text: ({ title }) => titleText(HEADINGS.page, title),
 });

@@ -8,7 +8,7 @@ import { tooltip } from './tooltip.schema.ts';
 export const tooltipUi = uiOf(tooltip, {
   view: ({ content, children }) => (
     <TooltipFrame content={content}>
-      <span className="contents">{elementsOf(children)}</span>
+      <>{elementsOf(children)}</>
     </TooltipFrame>
   ),
   text: ({ content }) => `(${content})`,
