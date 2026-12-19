@@ -113,3 +113,12 @@ Must-fix 1 of re-review 3 is withdrawn: an `ista const` is one per instance in t
 (context-constants.ts, kept per snapshot), so each page or service process has its own `_showing`
 and `_box`. The spec's "one per context" wording misled the review (filed as debt). Registration
 is now awaited after `Boot`. The struct-over-fields refactor reads fine; one nit filed.
+
+## Re-review 5 (merge-review reopen 2: 11372af4d, dbc84e8a4, ec4a0eac5)
+
+VERDICT: approve with debt
+
+adopt/forget on the executor (one place where the store and wakeups change together), `RemovableStore`
+as a narrow extension, `hasMain` replacing the `hosted` flag, and dropping the persistence nobody
+needs are simplifications. One debt filed: the observable idle across the wire is test-only
+bookkeeping that lives in the host; the test kit's injected `fetch` is the cheaper home for it.
