@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: examples/
 last_verified: 2026-12-18
-last_updated: 2026-12-18
+last_updated: 2026-12-19
 tags: [example, examples-package, hosted-apps, host, wire, react, server]
 ---
 
@@ -58,122 +58,7 @@ examples/
 
 ## 2. hosted-app
 
-A host running small Istalang apps, played for one app (`leave`) over its app library (`appkit`): a
-Node backend that runs the workflows and a React page people use. The browser's copy of a view holds
-only the view, its props and its states; the server holds the cases and every copy and is the
-authority on synced states, queries, presses and who may see what.
-
-```
-examples/hosted-app/
-  appkit/               the app library, ista; its TS side beside it:
-    renderer/           the kit's node union, applyPatch, textOf, one React view per node type
-  leave/                the app, ista
-  host/
-    wire.ts             the wire contract (§3): types only
-    world.ts            deploying a build over a store, clock and id source passed in; extern keys
-    server/             the core: copies, door, externs, people, duties
-    http/               both ends of HTTP, client and server in files apart (the page imports the client)
-    client/             a tab: resume a copy, feed it, pending edits, over a Transport
-    web/                the page: person picker, pages, Inbox, notices, a view in a tab
-  scenario/             the scripted run, a counting Transport, run script, slow tests
-  index.html            its page;  server.ts  its backend (host/http's server handler, the core on a wall clock)
-```
-
-File splits inside a folder are the implementer's; `wire.ts`, `Transport` and the folder owners are
-binding.
-
-### What stays ista
-
-Host duties whose rules are the app library's are ista functions in `appkit`, which the host starts
-(`live.start`, as it starts a page's `load`). No TS re-implements them:
-
-- whether a `Who` admits a person with given roles (today `door.mjs`'s `admits`);
-- whether a placed view's `Place`/`Audience` reaches a person (`Member`, `AnyOf`; `TurnsIn` is assigned
-  when placed, the role's members in directory order taking turns, and then reaches as `Member`): the core keeps each role's turn counter and passes it in, so the ista
-  function picks the member;
-- the next occurrence of a schedule's `When` after a time, in the installation's zone;
-- the next reminder time of a `Remind` for a view placed at a time.
-
-### Server core (`host/server/`)
-
-- `createServer({ world, build, people, clock })`: the Transport (below) plus `activate` and the
-  inspection the scenario reads (store, placed, copies, rows). Transport-free: no HTTP, no compression,
-  no counting.
-- **People directory** (`server/people`): the installation's people, each a `Person` and the app roles
-  it binds them to (Sara, Ali, Hana). The core resolves a `PersonId` to a viewer and roles; nothing
-  else holds them. The page's picker and the scenario read the same directory.
-- **Duties on the clock:** the core asks the clock (`Clock.until`) for the earliest due duty: a
-  reminder (it records a notice for the reached people) or a schedule occurrence (it starts the
-  schedule's run in a new context). Times come from the ista functions above.
-- Ids (contexts, calls) come from a counter, never the clock.
-
-### Transport (`host/wire.ts`)
-
-```ts
-interface Transport {
-  post(person: PersonId, view: ViewKey, body: PostBody): Promise<Reply>;
-  listen(person: PersonId, view: ViewKey, onPush: (push: Push) => void): () => void;
-  me(person: PersonId): Promise<Me>;
-}
-```
-
-Implementations: the core (in-process); `host/http`'s client (fetch, SSE parsed from the response
-stream, so one implementation serves a page and a Node test); the scenario's counting wrapper over
-either (posts, bytes up/down: instrumentation lives there only).
-
-### Wire types (`host/wire.ts`)
-
-Mirrors of the ista types they carry (`appkit/views.ista`, `appkit/drawing.ista`), converted at this
-edge only.
-
-- **Event** to a copy: `Edit{key, path, value}`, `Fetch`, `Press{path}`, `Answer{cached, value}`,
-  `Props{props}`, `Mount`, `Redraw`, `Close`.
-- **Report** from a copy: `{ patches: {path, node}[], needs, answers, draft, pressed }`.
-- **PostBody:** `{ open: true }` | `{ events: Event[] }`.
-- **Reply:** `Opened{snapshot, instance, events}` | `Answered{answers, outcome?}` | `Refused{why}`.
-- **Outcome** of a press: `Refused{why}` | `Responded{value, taken}` | `Called{run, state}`. Typed;
-  the scenario formats its log line from it.
-- **Push:** `Props{props}` | `Close`, per view.
-- **Me:** `{ person, pages: {name, title, view}[], inbox: {view, title, following, due?}[], chat:
-  {view, title}[], notices: Notice[] }`. `following` separates To do from Following
-  (`Place.Inbox.following`); `chat` lists the views placed `Here` by calls the person started;
-  `Notice` is `{ view, title, at, kind: 'reminder' }`.
-
-### HTTP mapping (`host/http`)
-
-The person rides in the path, so the push stream needs no headers.
-
-Paths are under the example's mount (`/hosted-app/api/`).
-
-- `POST /people/:person/views/:view` → `Reply` as JSON. `Refused` is a 200 with its body: a domain
-  outcome, not a transport error. Replies go as plain JSON: compressing them is left to what serves
-  the backend (a platform's proxy), decided in P4 to keep the bridge to its budget.
-- `GET /people/:person/views/:view/pushes?stream=:id` → `text/event-stream`, one `event: push` per Push,
-  data its JSON; 409 for a person who hasn't opened the view.
-- A post settles once the pushes it caused are handled, over HTTP as in-process: the client names each
-  stream it opens (`?stream=`), and a post's reply carries `pushes-sent` (pushes written per named stream
-  once the post was done), which the client waits for on its own streams.
-- `GET /people/:person/me` → `Me`.
-- Client: `host/http/client.ts` exports `httpTransport(base: string): Transport`; the page passes
-  `"/hosted-app/api"` (relative URLs), a Node test its server's origin plus that path.
-- An unknown person → 404. The backend runs in the hosting's one process (dev server or `start`) on a
-  wall clock and a memory store (a restart loses cases).
-
-### Client and page
-
-- `host/client/`: the one tab, used by the scenario's headless browsers and the page. It refuses every
-  extern but its copy's reports.
-- The page loads the build at bundle time (Vite imports `build/whole.js` and the extern keys from its
-  interface); the browser never fetches the program.
-- `host/web/`: person picker from the directory, nav of `me.pages`, Inbox (To do, Following), chat
-  views, notices, the selected view
-  resumed in a tab and drawn by `appkit/renderer`. Synced states settle after their debounce, a
-  page concern (keystroke timing, not protocol; the tab and scenario stay clock-free of it); pushes
-  redraw; a closed view says so. `me` is re-read on a 5 s poll: the wire pushes per view only, and a
-  person-level stream is not worth its endpoint at this scale.
-- `appkit/renderer/`: the kit's node union is one TS type; its views are a typed table over it
-  (`satisfies` a record keyed by node type), so a missing view fails to compile. Input and group sets
-  derive from the union. Its own styling; nothing imported from FormBuilder.
+Superseded with §3 by `messaging-design.md`.
 
 ## 3. Host, link and contract
 
@@ -182,9 +67,8 @@ snapshot sync of P4–P5.
 
 ## What stays true
 
-- The scenario's story (Sara requests, Ali approves, days left fall, Hana sees the team, a reminder
-  shows, the yearly reset runs) holds in-process and over HTTP. Its transcript was pinned line for
-  line through §3; §4 re-baselines it once, since the wire's lines change.
+- The scenario's story (Sara requests, Ali approves, days left fall, Hana sees the team, the yearly
+  reset runs) holds in process, over HTTP and in the page.
 - `ista check` passes in `appkit` and `leave`, and `test/examples.slow.test.ts` really checks them (it
   passes trivially today, finding no root manifest).
 - `src/live/browser-bundle.test.ts` is the one browser-bundle check; it covers the entries the client
