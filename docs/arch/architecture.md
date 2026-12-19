@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-16
-last_updated: 2026-12-18
+last_updated: 2026-12-19
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -14,9 +14,13 @@ tags: [architecture, compiler, runtime, tooling]
 
 - One npm package, `istalang`: ESM, Node ≥ 22, TypeScript 7.0 (stable), vitest + fast-check, Biome 2. M1.1 pins exact versions.
 - Its root is also an npm workspace root holding one more package, `examples/`, which hosts every example (FormBuilder, hosted-app) and depends on `istalang` by path. Examples share only hosting: one Vite server serves each example's page apart from the others, mounts each one's backend, and lists them on one landing page (`npm run examples`); an example imports no other (dependency-cruiser), and is found by its folder's conventions, never listed (`examples/README.md`). One `npm install` installs both packages, and the root's `npm run verify` typechecks, lints and tests the examples too, so no checkout needs a second install. The root lockfile therefore holds the examples' React, Vite and Tailwind.
+- hosted-app is a host of ista apps in miniature (examples/hosted-app/README.md):
+  - **The app contract** (`contract/`, an ista package) is the only API host and apps share: the `App` value's slots, the component format, the door into an instance and its inputs, and the host externs, each declared and documented once. Libraries such as appkit build on it; the host's TypeScript mirrors it alone.
+  - **A view is an instance per person, passive**: the server spawns it in the context that placed it and then only stores it; the browser runs it, every input a call of its one door.
+  - **The wire** syncs a view's document, its persisted snapshot and drawing, by version: `GET` opens it; `POST` sends a diff from a version with the calls the door returned, accepted (the calls run for the posting person, their outcomes in the reply) or stale (the current document back, the input dropped); an event stream pushes accepted patches and new props. The server runs no view.
 - The build is tsdown (JavaScript, mirroring `src`). Std `.ista` sources are imported as text and compiled into the package, so nothing reads them from disk at run time. Each subpath export is a tsdown entry; its declarations come from TypeScript itself (`tsconfig.declarations.json`, docs/arch/boundary.md, Packages), and a test holds every export to shipping both its JavaScript and its declarations.
 - One bin, `ista` (commander), with subcommands `build`, `check`, `fmt`, `init`, `lsp`, `run` and `test`, and the package manager's `add`, `remove`, `update`, `vendor` and `verify` (proposal 18).
-- Host projects import subpath exports: `istalang/runtime` (the host API), `istalang/store` and `istalang/clock` (its store and clock seams, with a store in memory, real time and a manual clock), `istalang/stdlib` (the std natives) and `istalang/live` today, `istalang/compiler` and `istalang/language-service` later. Each export maps to a real module, never a re-exporting barrel.
+- Host projects import subpath exports: `istalang/runtime` (the host API), `istalang/store` and `istalang/clock` (its store and clock seams, with a store in memory, real time and a manual clock), `istalang/json` (the canonical JSON text every persisted form and boundary value uses, exact at any integer size), `istalang/refusal` (the runtime refusing what a host asked, to tell from a bug), `istalang/stdlib` (the std natives) and `istalang/live` today, `istalang/compiler` and `istalang/language-service` later. Each export maps to a real module, never a re-exporting barrel.
 - The VS Code extension lives in `.vscode/extensions/ista/`: its manifest (whose `[ista]` defaults turn word-based suggestions off, so a place the server leaves empty shows nothing), the language configuration (its word pattern held to the scanner's identifiers by completion's VC-03), the TextMate grammar (held to the scanner's reserved words by `test/vscode-grammar.test.ts`), and the client of `ista lsp`, which `npm run build` bundles from `src/editor/vscode-client/` into its `dist/`. It is installed from that folder, with no node_modules, so the bundle holds everything but `vscode`; a dependency only the client imports is a devDependency.
 
 ## Pipeline

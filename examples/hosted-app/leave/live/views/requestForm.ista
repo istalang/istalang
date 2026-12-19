@@ -10,7 +10,7 @@ struct RequestFormProps { left: Int, sent: Request? = none }
 fn requestForm(p: RequestFormProps):
   match p.sent:
     case None:
-      const request = state(Request{}, sync: 1s)
+      const request = state(Request{})
       panel("Request leave") {[
         requestFields(request, p.left)
         button("Send", respond: request)

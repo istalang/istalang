@@ -3,27 +3,22 @@
  * API path (`/hosted-app/api`, server.ts), which the mount strips, so paths here start at `/people`.
  * client.ts is the other end; the paths and statuses below are the contract between the two.
  *
- * - `POST /people/:person/views/:view` → the `Reply` as JSON. `Refused` is a 200: an outcome the
- *   app decided, not a failed request. Compressing a reply is whatever serves this one's: a real
- *   platform's proxy, say.
- * - `GET /people/:person/views/:view/pushes?stream=:id` → an event stream, one `push` event per
- *   `Push`, its data the push's JSON. A person who hasn't opened the view is answered 409: there is
- *   nothing yet to listen to.
- * - **A post's pushes** are written before it is answered (the server awaits its listeners), but on
- *   connections of their own, which a client may read later. So each reply says, in its
- *   `pushes-sent` header, how many pushes each stream (by the id its client named it) had been
- *   written once the post was done, for the client to wait for its own. Pushes written while a post
- *   waited its turn are counted too: a client then waits for some it would have got anyway.
- * - An unknown person is a 404. A path not listed here goes to `next`, as every other error does.
+ * - `GET /people/:person/views/:view` → `Opened` or `Refused`; `POST` the same path a `Posted` →
+ *   its `PostReply`. `Refused` and `Stale` are 200s: outcomes, not failed requests. Bodies are
+ *   `istalang/json`'s text both ways (sync/document.ts), so every integer stays exact.
+ * - `GET /people/:person/views/:view/pushes` → an event stream, a `push` event per push. 409 for a
+ *   document the person never opened.
+ * - An unknown person is a 404; a malformed post a 400. A path not listed here goes to `next`, as every other error does.
  * - The person rides in the path, so the push stream needs no headers: an `EventSource` reads it too.
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { json } from 'node:stream/consumers';
-import { jsonText } from '../json.ts';
+import { text as readBody } from 'node:stream/consumers';
+import { decodeJson, encodeJson } from 'istalang/json';
 import { UnknownPerson } from '../seam.ts';
 import { NotOpened, type Server } from '../server/index.ts';
-import type { PostBody, Reply } from '../wire.ts';
+import { Malformed } from '../server/posted.ts';
+import type { Posted } from '../wire.ts';
 
 /** A Node request handler, as Connect (and so Vite's server) mounts one. */
 export type RequestHandler = (
@@ -32,22 +27,14 @@ export type RequestHandler = (
   next: (error?: unknown) => void,
 ) => void;
 
-/** How many pushes each stream had been written, by the id its client named it. */
-type Sent = Map<string, number>;
-
 export interface Call {
   readonly request: IncomingMessage;
   readonly response: ServerResponse;
 }
 
-/** What every request of one handler reaches: the server, and what each running post counts. */
-interface Serving {
-  readonly server: Server;
-  readonly counting: Set<Sent>;
-}
-
 // The statuses the API answers with.
 export const OK = 200;
+const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
 const CONFLICT = 409;
 
@@ -55,86 +42,65 @@ const CONFLICT = 409;
 const errorStatus = (error: unknown): number | undefined =>
   (error instanceof UnknownPerson && NOT_FOUND) ||
   (error instanceof NotOpened && CONFLICT) ||
+  (error instanceof Malformed && BAD_REQUEST) ||
   undefined;
 
 export function sendJson(response: ServerResponse, status: number, value: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json' });
-  response.end(jsonText(value));
+  response.end(encodeJson(value));
 }
 
-/** Answers `reply` with the pushes `sent` its post made. */
-function sendReply(response: ServerResponse, reply: Reply, sent: Sent) {
-  response.writeHead(OK, {
-    'content-type': 'application/json',
-    'pushes-sent': jsonText(Object.fromEntries(sent)),
-  });
-  response.end(jsonText(reply));
+/** The named groups `path` matches in the call's path, if it does, decoded; one unmatched left out. */
+export function matched(
+  path: RegExp,
+  { request }: Call,
+): Readonly<Record<string, string | undefined>> | undefined {
+  const groups = path.exec(new URL(request.url ?? '/', 'http://localhost').pathname)?.groups;
+  const found = Object.entries(groups ?? {}).filter(([, value]) => value !== undefined);
+  return (
+    groups && Object.fromEntries(found.map(([name, value]) => [name, decodeURIComponent(value)]))
+  );
 }
 
-/** Posts `body` to `view` for `person`, counting the pushes each stream is written meanwhile. */
-async function postCounted(
-  { server, counting }: Serving,
-  person: string,
-  view: string,
-  call: Call,
-) {
-  const body = (await json(call.request)) as PostBody;
-  const sent: Sent = new Map();
-  counting.add(sent);
+/** What a post's body says, decoded, or `Malformed` for text that isn't JSON. */
+function bodyOf(text: string): unknown {
   try {
-    const reply = await server.post(person, view, body);
-    sendReply(call.response, reply, sent);
-  } finally {
-    counting.delete(sent);
+    return decodeJson(text);
+  } catch (cause) {
+    throw new Malformed('A post is JSON text.', { cause });
   }
 }
 
-/** Streams each push to `view` to the call's response, until its request closes. */
-function streamPushes({ server, counting }: Serving, person: string, view: string, call: Call) {
-  const stream = new URL(call.request.url ?? '/', 'http://localhost').searchParams.get('stream');
-  let written = 0;
-  const unlisten = server.listen(person, view, (push) => {
-    const { promise, resolve } = Promise.withResolvers<void>();
-    call.response.write(`event: push\ndata: ${jsonText(push)}\n\n`, () => resolve());
-    written += 1;
-    if (stream !== null) {
-      for (const sent of counting) {
-        sent.set(stream, written);
-      }
-    }
-    return promise;
-  });
-  call.request.on('close', unlisten);
-  call.response.writeHead(OK, {
-    'content-type': 'text/event-stream',
-    'cache-control': 'no-cache',
-    connection: 'keep-alive',
-  });
-  call.response.flushHeaders();
-}
+const viewPath = /^\/people\/(?<person>[^/]+)\/views\/(?<view>[^/]+)(?<pushes>\/pushes)?$/u;
 
 /** Answers the call if its path is one of the API's; whether it was. */
-async function answered(serving: Serving, call: Call): Promise<boolean> {
-  const { request } = call;
-  const { pathname } = new URL(request.url ?? '/', 'http://localhost');
-  const [root, people, person, kind, view, pushes, ...rest] = pathname
-    .split('/')
-    .map(decodeURIComponent);
-  if (root !== '' || people !== 'people' || person === undefined || rest.length > 0) {
+async function answered(server: Server, call: Call): Promise<boolean> {
+  const { request, response } = call;
+  const { person, view, pushes } = matched(viewPath, call) ?? {};
+  if (person === undefined || view === undefined) {
     return false;
   }
-  if (kind !== 'views' || view === undefined) {
+  if (pushes === undefined && request.method === 'GET') {
+    sendJson(response, OK, await server.open(person, view));
+  } else if (pushes === undefined && request.method === 'POST') {
+    sendJson(
+      response,
+      OK,
+      await server.post(person, view, bodyOf(await readBody(request)) as Posted),
+    );
+  } else if (pushes !== undefined && request.method === 'GET') {
+    const unlisten = server.listen(person, view, (push) => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      response.write(`event: push\ndata: ${encodeJson(push)}\n\n`, () => resolve());
+      return promise;
+    });
+    request.on('close', unlisten);
+    response.writeHead(OK, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
+    response.flushHeaders();
+  } else {
     return false;
   }
-  if (pushes === undefined && request.method === 'POST') {
-    await postCounted(serving, person, view, call);
-    return true;
-  }
-  if (pushes === 'pushes' && request.method === 'GET') {
-    streamPushes(serving, person, view, call);
-    return true;
-  }
-  return false;
+  return true;
 }
 
 /**
@@ -163,6 +129,5 @@ export function handlerOf(answer: (call: Call) => Promise<boolean>): RequestHand
 
 /** `server` served over HTTP. */
 export function httpHandler(server: Server): RequestHandler {
-  const serving: Serving = { server, counting: new Set() };
-  return handlerOf((call) => answered(serving, call));
+  return handlerOf((call) => answered(server, call));
 }

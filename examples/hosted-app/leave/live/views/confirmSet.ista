@@ -1,6 +1,6 @@
 # A confirmation in the chat, which shows its outcome once answered (its props, set again).
-import PersonId from '/lib/appkit/people'
 import badge, button, row, stat, Tone from '/lib/appkit/ui'
+import PersonId from '/lib/contract/people'
 import panel from '../components/panel'
 
 enum Confirm { Yes, No }

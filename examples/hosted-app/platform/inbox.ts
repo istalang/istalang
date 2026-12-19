@@ -1,22 +1,22 @@
 /**
- * Where the app's views land in the mock platform (appkit/views.ista `Place`): a person's Inbox, or
+ * Where the app's views land in the mock platform (contract/places.ista `Place`): a person's Inbox, or
  * the chat of whoever started the call that placed it.
  *
  * - A view placed for an Inbox has its audience settled once, as it is placed, by the app's rule:
  *   `TurnsIn` takes turns between the role's members, counted per audience (rules.ts `settle`).
  * - Each view is kept as the bridge last told of it (bridge/seam.ts `viewChanged`): its title, its
- *   props, whether it is closed.
+ *   props, whether it is released.
  * - A chat view reaches whoever started the context that placed it, which the bridge recorded; a
  *   schedule's run has no starter, so what it places `Here` reaches nobody.
  */
 
-import { jsonText } from '../bridge/json.ts';
+import { encodeJson } from 'istalang/json';
+import type { Json, ViewKey } from '../bridge/contract.ts';
 import type { PlacedView } from '../bridge/seam.ts';
-import type { Json, ViewKey } from '../bridge/wire.ts';
 import type { Rules } from './app/rules.ts';
 import type { Member } from './installation.ts';
 
-/** Where the code placed a view (appkit/views.ista `Place`). */
+/** Where the code placed a view (contract/places.ista `Place`). */
 export type Place =
   | { readonly _type: 'Here' }
   | {
@@ -67,7 +67,7 @@ export function inboxOf(rules: Rules) {
         shown.set(view, { view, placed, place, reminders: [] });
         return;
       }
-      const audience = jsonText(place.to);
+      const audience = encodeJson(place.to);
       const turn = turns.get(audience) ?? 0;
       turns.set(audience, turn + 1);
       const settled = await rules.settle(place.to, turn);

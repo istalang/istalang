@@ -1,6 +1,6 @@
 # HR's page: days left, searched as HR types, each row with a reset.
-import Viewer from '/lib/appkit/people'
 import card, computed, query, stat, state, text, textField from '/lib/appkit/ui'
+import Viewer from '/lib/contract/people'
 import findBalances from '../../data/balances'
 import settings from '../../data/settings'
 import teamTable from '../components/teamTable'

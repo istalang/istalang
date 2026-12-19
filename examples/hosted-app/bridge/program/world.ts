@@ -2,13 +2,14 @@
  * What a server and every tab share: one build of the app, and how a runtime deploys it.
  *
  * - **A build** is two `ista build`s of the app (node.ts): the whole program, which the server
- *   and every tab deploy alike, and its wiring, whose interface holds the constants a host reads
- *   (views.ista's `doors`, the bridge's; the app's `app`, the platform's) with their start keys.
- *   Read from their interfaces once (`buildOf`), so nothing else reads an interface: a Node host
- *   reads them from disk, a page bundles them.
+ *   and every tab deploy alike, and its wiring, whose interface holds the `app` constant
+ *   (contract/app.ista) with its start keys. Read from their interfaces once (`buildOf`), so nothing
+ *   else reads an interface: a Node host reads them from disk, a page bundles them.
  * - **A world** deploys it over a store, on a clock and numbering its calls from an id source, all
  *   the caller's: the scenario's are fixed so its runs repeat, a page's are its own. Ids never come
  *   from the clock, so a clock standing still still numbers every call apart.
+ * - A build's externs are bound whole: a run binds every extern its program declares, so what binds
+ *   only some starts from `refusingExterns`, every other extern throwing if reached.
  */
 
 import type { Clock } from 'istalang/clock';
@@ -16,20 +17,16 @@ import type { LiveProgram, LiveStart } from 'istalang/live';
 import { createRuntime } from 'istalang/runtime';
 import { stdNatives } from 'istalang/stdlib';
 import type { InstanceStore } from 'istalang/store';
+import type { AppSlots } from '../contract.ts';
 
-/** The views' doors (appkit/views.ista `Doors`): into the showing code, and into a copy. */
-interface Doors {
-  readonly deliver: string;
-  readonly feed: string;
-}
+/** The qualified name of the app's `app` constant in the wiring's interface. */
+const APP_CONSTANT = '/pkg/app.app';
 
 export interface Build {
   readonly live: LiveProgram;
   /** The key of every extern of the whole program. */
   readonly externs: readonly string[];
-  readonly doors: Doors;
-  /** The wiring's constants, by qualified name. */
-  readonly constants: Readonly<Record<string, unknown>>;
+  readonly app: AppSlots;
 }
 
 /** What `ista build --interface` writes, as far as a host reads it. */
@@ -40,48 +37,55 @@ interface InterfaceFile {
   };
 }
 
-/** The wiring's constant `name`. */
-export function constantOf({ constants }: Pick<Build, 'constants'>, name: string): unknown {
-  if (!(name in constants)) {
-    throw new Error(`The wiring build exports no constant ${name}.`);
-  }
-  return constants[name];
-}
-
 /** The build of `live`, the whole program, from the interfaces its two builds wrote. */
 export function buildOf(live: LiveProgram, whole: unknown, wiring: unknown): Build {
-  const written = Object.entries((wiring as InterfaceFile).body.constants ?? {});
-  const constants = Object.fromEntries(written.map(([name, { value }]) => [name, value]));
+  const app = (wiring as InterfaceFile).body.constants?.[APP_CONSTANT];
+  if (app === undefined) {
+    throw new Error(`The wiring build exports no constant ${APP_CONSTANT}.`);
+  }
   return {
     live,
     externs: (whole as InterfaceFile).body.externs.map(({ key }) => key),
-    doors: constantOf({ constants }, '/lib/appkit/views.doors') as Doors,
-    constants,
+    app: app.value as AppSlots,
   };
-}
-
-/** The key of `build`'s one extern whose key includes `part`. */
-export function externKey(build: Build, part: string): string {
-  const key = build.externs.find((each) => each.includes(part));
-  if (key === undefined) {
-    throw new Error(`The build has no extern ${part}.`);
-  }
-  return key;
 }
 
 /** What a host binds a program's externs to, by key. */
 export type HostExterns = NonNullable<LiveStart['externs']>;
 
 /**
- * Every extern of `build` throwing if reached: a run binds every extern its program declares, so
- * what may reach none of them (a tab, a pure rule) binds them to this.
+ * Where an app mounts the contract package: an extern's key names its module by the importing root's
+ * mount (spec §13.2), so the host finds the contract's externs at this mount, and an app mounts the
+ * contract there.
  */
+const CONTRACT = '/lib/contract/';
+
+/**
+ * `byName`'s answers keyed as `build` names its externs, each by its qualified name: a contract
+ * extern's (`places.place`) under the contract's mount, an app's installation data (`/pkg/…`) as its
+ * whole name. A name the build declares no extern of is left out: its app reaches none.
+ */
+export function externsByName(
+  build: Build,
+  byName: Readonly<Record<string, HostExterns[string]>>,
+): HostExterns {
+  const named = (key: string, name: string) =>
+    key === name || key.startsWith(`${name.startsWith('/') ? name : CONTRACT + name}(`);
+  return Object.fromEntries(
+    Object.entries(byName).flatMap(([name, answer]) => {
+      const key = build.externs.find((each) => named(each, name));
+      return key === undefined ? [] : [[key, answer]];
+    }),
+  );
+}
+
+/** Every extern of `build` throwing if reached, naming `who` reached it. */
 export const refusingExterns = (build: Build, who: string): HostExterns =>
   Object.fromEntries(
     build.externs.map((key) => [
       key,
       () => {
-        throw new Error(`${who} reached ${key}, which only the server binds.`);
+        throw new Error(`${who} reached ${key}, which isn't bound for it.`);
       },
     ]),
   );

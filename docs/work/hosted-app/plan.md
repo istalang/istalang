@@ -146,6 +146,11 @@ server-run contexts shown to the person; a stale tab adopts and drops, no replay
 Order inside the phase: the contract package (structural commit), then an in-process passive view
 proved first (restore, door, snapshot diff measured), before HTTP and the platform build on it.
 
+Decided mid-phase by the human (the bridge measured 972 lines against 400): opening is one path for
+pages and placed views, as designed; the host-wide push sequence goes; `contract.ts` loses only what
+is removable outright, never a type moved to the platform (the contract's types are the API any
+platform implements). The budget is judged after the review.
+
 ## P5 · App contract and snapshot-sync bridge
 
 The app contract (`sync-design.md`) becomes its own ista package that appkit and leave import; appkit's
@@ -159,7 +164,7 @@ Acceptance:
 - No host TS file names a type, key or word that isn't the contract's.
 - A second app built on a stub library over the contract (one page, one action, one view) runs on
   the unchanged host.
-- `bridge/` is at most 400 counted lines; `sync/` imports nothing of Istalang; the server runs no
+- `bridge/` size is measured and reported, not a gate (400 → 950 → 1,064 → dropped; decisions.md); `sync/` imports nothing of Istalang but its JSON codec; the server runs no
   view.
 - A tab's edits run locally with no post until a door call commits; the patch then posts once and
   the view's other tabs receive it.

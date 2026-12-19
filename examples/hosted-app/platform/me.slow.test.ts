@@ -67,8 +67,8 @@ describe("a person's me", () => {
   }, async () => {
     const { platform, server } = await requested();
     const [asked] = (await platform.me(ali)).inbox;
-    const reply = await server.post(hana, asked?.view ?? '', { open: true });
-    expect(reply).toEqual({ _type: 'Refused', why: 'not yours to open' });
+    const reply = await server.open(hana, asked?.view ?? '');
+    expect(reply).toEqual({ _type: 'Refused', why: 'Not yours to open' });
   });
 
   it("gives TurnsIn views to the role's members in turn, per audience", async () => {
@@ -91,7 +91,8 @@ describe("a person's me", () => {
         at: 0n,
         place,
         title: `v${i + 1}`,
-        closed: false,
+        props: null,
+        released: false,
       });
     }
     const views = async (person: string) =>
@@ -109,15 +110,13 @@ describe("a person's me", () => {
     const view = asked?.view ?? '';
     expect(() => server.listen(hana, view, () => undefined)).toThrow(NotOpened);
     expect(() => server.listen(ali, view, () => undefined)).toThrow(NotOpened);
-    await server.post(ali, view, { open: true });
+    await server.open(ali, view);
     expect(server.listen(ali, view, () => undefined)).toBeTypeOf('function');
   });
 
   it('refuses a person the directory lacks', async () => {
     const { platform, server } = inProcess(scenarioWorld(build));
     await expect(platform.me('nobody')).rejects.toBeInstanceOf(UnknownPerson);
-    await expect(
-      server.post('nobody', `page:leave:${sara}`, { open: true }),
-    ).rejects.toBeInstanceOf(UnknownPerson);
+    await expect(server.open('nobody', `page:leave:${sara}`)).rejects.toBeInstanceOf(UnknownPerson);
   });
 });

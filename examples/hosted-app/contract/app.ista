@@ -1,0 +1,103 @@
+# An app's slots: one typed value, `const app = App: …` in the app's `app.ista`, a compile-time
+# value (§5.1) the host reads from the build's interface (`ista build … --const app`). Each field
+# fills one of the host's extension points; nothing else is declared. Every function a slot holds
+# is a top-level function the host starts or calls by its start key (§17.3); the slots are the only
+# functions the host starts, and the only ones a view's calls may name (views.ista `Call.Start`).
+#
+# `R` is the app's own role enum. The shapes on `App`'s sections tie every slot's `who` to it, so a
+# gate names only the app's roles, checked where it is written, and `roles` (an exhaustive function
+# over `R`) gives the host every role and its title. The contract declares shapes only: what fills
+# them (a page's opener, the rules) is the app's library's.
+
+import Time, Zone from '/std/time'
+import PersonRoles, Viewer from './people'
+import Audience, Reached, Remind from './places'
+import Views from './views'
+
+# Who may use a slot: everyone the installation serves, or members of the app's roles.
+enum Who<R> { Everyone, Roles(roles: Array<R>) }
+
+struct RoleInfo { title: String }
+
+# The host's rules over the app's roles and its duties' times, each filled in for `R`: the host
+# starts them by key and decides none of them itself.
+struct Rules<R>:
+  # Whether a slot's `who` admits a person holding these roles.
+  admits: fn(Who<R>, Array<R>) -> Bool
+  # The audience of a view placed now, settled over the installation's people; the `Int` counts
+  # earlier placements for that audience, which `TurnsIn` takes turns by.
+  settle: fn(Audience<R>, Array<PersonRoles<R>>, Int) -> Reached<R>
+  # Whether a settled audience reaches a person.
+  reaches: fn(Reached<R>, PersonRoles<R>) -> Bool
+  # The first time after the given one that `When` falls on, on a wall clock in the zone.
+  occursAfter: fn(When, Zone, Time) -> Time?
+  # When a waiting view's reminder falls, placed at the given time, after `Int` earlier ones.
+  remindAt: fn(Remind, Time, Int) -> Time?
+
+# A page in the app's section of the host's navigation, its props `P`: on every visit the host runs
+# `load` (live, on the server) and starts `open` with the props in the page's context for that person
+# (made on the first visit), which places the page's view under the context's own key (places.ista)
+# the first time and gives it the props after; a person's instance of it then begins through
+# `Views.open` (views.ista), as any placed view's does.
+struct Page<R, P>:
+  title: String
+  who: Who<R> = Everyone
+  open: ista fn(Viewer, P)
+  load: live async fn(Viewer) -> P
+
+# An action: an ista function run in a new context for a person who meets `who`, by the assistant
+# (found by `description`, its arguments the model wrote, decoded against `A`'s schema) or by a
+# control that calls it. Its result is what the caller gets.
+struct Action<A, Res, R>:
+  title: String
+  description: String # for the model, English
+  who: Who<R> = Everyone
+  run: ista async fn(Viewer, A) -> Res
+
+# A read a view runs on the server for a person who meets `who` (views.ista `Call.Start`), live:
+# it commits nothing.
+struct Query<X, Res, R>:
+  who: Who<R> = Everyone
+  run: live async fn(Viewer, X) -> Res
+
+enum Month:
+  Jan
+  Feb
+  Mar
+  Apr
+  May
+  Jun
+  Jul
+  Aug
+  Sep
+  Oct
+  Nov
+  Dec
+
+enum Weekday { Mon, Tue, Wed, Thu, Fri, Sat, Sun }
+struct At { hour: Int = 0, minute: Int = 0 }
+
+# When a schedule runs, in the installation's time zone.
+enum When:
+  Daily(at: At = At{})
+  Weekly(day: Weekday, at: At = At{})
+  Monthly(day: Int, at: At = At{})
+  Yearly(month: Month, day: Int, at: At = At{})
+
+# A context per occurrence of `when`.
+struct Schedule<Res>:
+  when: When
+  run: ista async fn(Time) -> Res
+
+struct App<R, Pages: { [_]: { who: Who<R> } }, Actions: { [_]: { who: Who<R> } }, Queries: {
+  [_]: { who: Who<R> }
+}, Schedules: {}>:
+  title: String
+  summary: String = ""
+  roles: fn(R) -> RoleInfo
+  pages: Pages
+  actions: Actions
+  queries: Queries
+  schedules: Schedules
+  rules: Rules<R>
+  views: Views

@@ -1,104 +1,90 @@
 /**
  * A person at a tab, as the scenario plays them: they find inputs and buttons by the labels they
  * see, and each thing they do comes back as the line the scenario logs. The tab underneath is the
- * one the page runs (bridge/client/tab.ts).
+ * one the page runs (bridge/mirror/index.ts).
  */
 
-import { createTab, type OpenedView } from '../bridge/client/tab.ts';
-import { jsonText } from '../bridge/json.ts';
+import { encodeJson } from 'istalang/json';
+import type { Json, ViewKey } from '../bridge/contract.ts';
+import { createTab } from '../bridge/mirror/index.ts';
+import type { OpenedView } from '../bridge/mirror/view.ts';
 import type { World } from '../bridge/program/world.ts';
-import { type ByType, byType } from '../bridge/variants.ts';
-import type { Outcome, Reply, Transport, ViewKey } from '../bridge/wire.ts';
-import { type InputNode, type Node, nodesOf, textOf } from '../platform/components/nodes.ts';
+import type { Transport } from '../bridge/wire.ts';
+import { type Node, nodesOf, textOf } from '../platform/components/nodes.ts';
 import type { Member } from '../platform/installation.ts';
 
 /** How much of a value a line shows. */
 const PREVIEW_CHARS = 200;
 
+/** How long a step waits for a push it expects. */
+const PUSH_WAIT_MS = 5000;
+
 /** `value` as the scenario's lines show it. */
-export const shown = (value: unknown): string => jsonText(value).slice(0, PREVIEW_CHARS);
+export const shown = (value: unknown): string => encodeJson(value).slice(0, PREVIEW_CHARS);
 
-/** A view open in a person's tab, and the patches pushes to it drew. */
-export interface Visit {
-  readonly opened: OpenedView;
-  readonly pushed: () => number;
-}
+/** The path of the first node `opened` draws that `match` takes. */
+const pathOf = (opened: OpenedView, match: (node: Node) => boolean): string | undefined =>
+  [...nodesOf(opened.drawing())].find(([, node]) => match(node))?.[0];
 
-const outcomeLines: ByType<Outcome, string> = {
-  Refused: ({ why }) => `refused: ${why}`,
-  Responded: ({ value, taken }) => `responded ${shown(value)} → ${taken ? 'taken' : 'refused'}`,
-  Called: ({ run, arg, state }) => `called ${run.split('(')[0]} ${shown(arg)} → ${state}`,
-};
-
-/** What a press's reply says. */
-const pressLines: ByType<Reply, string | undefined> = {
-  Refused: ({ why }) => why,
-  Answered: ({ outcome }) => outcome && byType(outcomeLines, outcome),
-  Opened: () => 'opened',
-};
-
-/** Whether `node` is an input, whose edits go to its state. */
-const isInput = (node: Node): node is InputNode => 'key' in node;
-
-/** The node at the path of the first `visit` draws that `match` takes. */
-const drawnAt = (visit: Visit, match: (node: Node) => boolean) =>
-  [...nodesOf(visit.opened.drawing)].find(([, node]) => match(node));
-
-const inputOf = (visit: Visit, label: string): InputNode => {
-  const [, input] = drawnAt(visit, (node) => isInput(node) && node.label === label) ?? [];
-  if (input === undefined || !isInput(input)) {
-    throw new Error(`No input ${label} is drawn.`);
-  }
-  return input;
-};
+const labelled = (label: string) => (node: Node) => 'label' in node && node.label === label;
 
 export type Visitor = ReturnType<typeof visitorOf>;
 
 /** `member` at a new tab over `transport`. */
 export function visitorOf(world: World, transport: Transport, member: Member) {
-  const tab = createTab(world, transport, member.person.id);
-  const visits: Visit[] = [];
+  const tab = createTab(world, transport, member.person.id, (error) => {
+    throw error;
+  });
+  const visits: OpenedView[] = [];
+  /** What `value` at the node labelled `label` did: nothing to say, or why it was refused. */
+  const act = async (opened: OpenedView, label: string, value: Json): Promise<string> => {
+    const node = pathOf(opened, labelled(label));
+    if (node === undefined) {
+      return `no ${label} here`;
+    }
+    const refused = await opened.input({ _type: 'Event', node, value });
+    await opened.settled();
+    return refused ?? 'ok';
+  };
   return {
-    open: async (view: ViewKey): Promise<Visit> => {
-      let pushed = 0;
-      const opened = await tab.open(view, (_push, patches) => {
-        pushed += patches.length;
-      });
-      if (!('drawing' in opened)) {
+    open: async (view: ViewKey): Promise<OpenedView> => {
+      const opened = await tab.open(view);
+      if (opened._type === 'Refused') {
         throw new Error(`${member.person.name} may not open ${view}: ${opened.why}`);
       }
-      const visit = { opened, pushed: () => pushed };
-      visits.push(visit);
-      return visit;
+      visits.push(opened);
+      return opened;
     },
     /** Closes every view the tab opened: it listens for no more pushes. */
     close: () => {
-      for (const { opened } of visits) {
+      for (const opened of visits) {
         opened.close();
       }
     },
-    text: (visit: Visit) => textOf(visit.opened.drawing),
-    /** What a local edit cost: its patches, their bytes, and the answers it fetched. */
-    edit: async (visit: Visit, label: string, value: string | bigint | boolean) => {
-      const { patches, fetched } = await tab.edit(visit.opened, inputOf(visit, label), value);
-      return {
-        patches: patches.length,
-        bytes: jsonText(patches).length,
-        ...(fetched === undefined ? {} : { fetched }),
+    text: (opened: OpenedView) => textOf(opened.drawing()),
+    /**
+     * Waits until `opened` draws what `drawn` takes: a push comes in its own time (over HTTP, after
+     * the post that caused it settles), so a step reading what someone's action pushed waits for it.
+     */
+    until: (opened: OpenedView, drawn: (text: string) => boolean): Promise<void> => {
+      const { promise, resolve, reject } = Promise.withResolvers<void>();
+      const timer = setTimeout(
+        () => reject(new Error(`${textOf(opened.drawing())} never came`)),
+        PUSH_WAIT_MS,
+      );
+      const check = () => {
+        if (drawn(textOf(opened.drawing()))) {
+          clearTimeout(timer);
+          unsubscribe();
+          resolve();
+        }
       };
+      const unsubscribe = opened.subscribe(check);
+      check();
+      return promise;
     },
-    settle: async (visit: Visit) => {
-      const sent = await tab.settle(visit.opened);
-      return sent.length === 0
-        ? 'nothing to sync'
-        : `synced ${sent.length} edit(s), ${jsonText(sent).length} bytes`;
-    },
-    press: async (visit: Visit, label: string) => {
-      const [path] =
-        drawnAt(visit, (node) => node._type === 'Button' && node.label === label) ?? [];
-      return path === undefined
-        ? 'no such button here'
-        : byType(pressLines, await tab.press(visit.opened, path));
-    },
+    edit: (opened: OpenedView, label: string, value: string | number | boolean) =>
+      act(opened, label, value),
+    press: (opened: OpenedView, label: string) => act(opened, label, null),
   };
 }

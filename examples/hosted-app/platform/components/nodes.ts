@@ -1,40 +1,33 @@
 /**
- * The kit's nodes as the mock platform's components know them (appkit/kit/*.ista, each component's
- * `at.put`, an input's through `drawInput`): one union over `_type`, so whatever handles every node
- * type is a table keyed by it (bridge/variants.ts) and a node type left out fails to compile. The
- * bridge keeps a drawing current without reading its nodes (bridge/drawing.ts); `nodesOf` reads
- * them as this union.
+ * The component format (contract/components.ista `Node`) as the mock platform's components know it:
+ * one union over `_type`, so whatever handles every node type is a table keyed by it (variants.ts)
+ * and a node type left out fails to compile. The bridge carries a view's drawing without reading its
+ * nodes; `nodesOf` reads them as this union.
  *
- * Integers are `bigint`s: a drawing comes from a runtime's report, never off the wire. A node's
- * children are the paths one segment below it, in index order.
+ * A drawing arrives in a document's canonical form (bridge/sync/document.ts), so its integers are
+ * numbers. A node's children are the paths one segment below it, in index order.
  */
 
-import type { Drawing } from '../../bridge/client/drawing.ts';
-import { jsonText } from '../../bridge/json.ts';
-import { type ByType, byType } from '../../bridge/variants.ts';
+import { encodeJson } from 'istalang/json';
+import { type ByType, byType } from './variants.ts';
 
-/** The tone a badge or button is drawn in (appkit/kit/tone.ista). */
+/** The tone a badge or button is drawn in (contract/components.ista). */
 interface Tone {
   readonly _type: 'Neutral' | 'Info' | 'Success' | 'Warning' | 'Danger';
 }
 
-/** What every input draws: where its edits go, whether they sync (a duration), and its value. */
+/** What every input draws: its label, its value and its errors. An edit names its path. */
 interface InputOf<K extends string, V> {
   readonly _type: K;
-  /** Its state's key and the field's path within it, which an `Edit` names. */
-  readonly key: string;
-  readonly path: string;
-  /** How long its edits settle before they sync, in milliseconds; none for a local state. */
-  readonly syncMs: bigint | null;
   readonly label: string;
   readonly value: V;
   readonly errors: readonly string[];
 }
 
 export type InputNode =
-  | (InputOf<'TextField', string> & { readonly lines: bigint })
-  | InputOf<'DateField', string | null>
-  | (InputOf<'NumberField', bigint> & { readonly min: bigint | null; readonly max: bigint | null })
+  | (InputOf<'TextField', string> & { readonly lines: number })
+  | InputOf<'DateField', string>
+  | (InputOf<'NumberField', number> & { readonly min: number | null; readonly max: number | null })
   | InputOf<'Toggle', boolean>;
 
 export type Node =
@@ -54,20 +47,25 @@ export type Node =
   | { readonly _type: 'Card'; readonly title: string }
   | { readonly _type: 'Section'; readonly title: string | null }
   | { readonly _type: 'Table'; readonly columns: readonly string[] }
-  | { readonly _type: 'Row' | 'Column' | 'TableRow' | 'Fragment' };
+  | { readonly _type: 'Row' | 'Column' | 'TableRow' | 'Fragment' | 'Closed' };
 
-/** A drawing's nodes, as the kit draws them: every node a copy reports is the kit's. */
-export const nodesOf = (drawing: Drawing): ReadonlyMap<string, Node> =>
-  drawing as ReadonlyMap<string, Node>;
+/** A drawing, as the component format has it: its nodes by path. The bridge hands it on unread. */
+export type Drawing = Readonly<Record<string, Node>>;
+
+/** A drawing the bridge handed on, its nodes by path. */
+export const nodesOf = (drawing: unknown): ReadonlyMap<string, Node> =>
+  new Map(Object.entries((drawing ?? {}) as Drawing));
 
 /** Paths in drawing order: by each segment's index, a parent before its children. */
 const inDrawingOrder = (a: string, b: string): number =>
   a.localeCompare(b, 'en', { numeric: true });
 
-/** Each path of `drawing` with a node below it, and those nodes' paths, in drawing order. */
-export function childPaths(drawing: Drawing): ReadonlyMap<string, readonly string[]> {
+/** Each path of `nodes` with a node below it, and those nodes' paths, in drawing order. */
+export function childPaths(
+  nodes: ReadonlyMap<string, Node>,
+): ReadonlyMap<string, readonly string[]> {
   const children = new Map<string, string[]>();
-  for (const path of [...drawing.keys()].toSorted(inDrawingOrder)) {
+  for (const path of [...nodes.keys()].toSorted(inDrawingOrder)) {
     if (path !== '') {
       const parent = path.slice(0, path.lastIndexOf('/'));
       const siblings = children.get(parent) ?? [];
@@ -79,7 +77,7 @@ export function childPaths(drawing: Drawing): ReadonlyMap<string, readonly strin
 }
 
 const inputLine = (node: InputNode) =>
-  `${node.label}=${jsonText(node.value)}${node.errors.length > 0 ? ` (${node.errors.join(', ')})` : ''}`;
+  `${node.label}=${encodeJson(node.value)}${node.errors.length > 0 ? ` (${node.errors.join(', ')})` : ''}`;
 const titled = (node: { readonly title: string | null }) => (node.title ? `# ${node.title}` : '');
 const nothing = () => '';
 
@@ -102,10 +100,11 @@ const lines: ByType<Node, string> = {
   Column: nothing,
   TableRow: nothing,
   Fragment: nothing,
+  Closed: () => '(closed)',
 };
 
 /** `drawing` as one line of text, its nodes in path order. */
-export const textOf = (drawing: Drawing): string =>
+export const textOf = (drawing: unknown): string =>
   [...nodesOf(drawing)]
     .toSorted(([a], [b]) => inDrawingOrder(a, b))
     .map(([, node]) => byType(lines, node))

@@ -4,6 +4,6 @@
  */
 
 import { createContext } from 'react';
-import type { PersonId } from '../../bridge/wire.ts';
+import type { PersonId } from '../../bridge/contract.ts';
 
 export const Profiles = createContext<(person: PersonId) => string>((person) => person);

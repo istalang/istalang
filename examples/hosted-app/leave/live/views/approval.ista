@@ -4,7 +4,7 @@ import Decision, Did from '../../models/Did'
 import panel from '../components/panel'
 
 fn approval(p: { requester: String, days: Int, from: String, reason: String }):
-  const comment = state("", sync: 2s)
+  const comment = state("")
   panel(`${p.requester}: ${p.days} days from ${p.from}`, note: p.reason) {[
     textField("Comment", comment, lines: 2)
     row {[

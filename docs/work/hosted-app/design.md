@@ -202,16 +202,15 @@ examples/hosted-app/
   following, chat, notices) and its route, reminders and schedules on the clock, the component views
   and the page shell. Thin: what the story uses, no generality beyond it. appkit's ista rules
   (`admits`, `reaches`, `occursAfter`, `remindAt`) stay ista; the mocks call them.
-- **Rules**: `bridge/` never imports `platform/`. `platform/` uses the bridge as a library through
-  its public modules: `seam.ts`, `wire.ts`, `json.ts`, `variants.ts`, `program/`, `client/`, `http/`
-  (its own routes beside the bridge's, through `handlerOf`) and `server/index.ts`; never the
-  server's internals (`server/core`, `copies`, `door`), `copy-protocol.ts` or `serially.ts`.
-  dependency-cruiser holds both. The seam is a protocol, not shared state: the platform is told of
-  each view the app placed, updated or released as a read-only value, in order (`viewChanged`), so a
-  platform in another process could be sent the same. Swapping the platform is writing another
-  implementation of the seam, with no bridge edit.
-- **Size**: `bridge/` is at most 1,000 non-test lines that are neither blank nor comment (about 1,650
-  before this split).
+- **Rules**: `bridge/` never imports `platform/` or `scenario/`. Outside `bridge/`, code uses it
+  through its public modules: `contract.ts`, `seam.ts`, `wire.ts`, `program/`, `sync/`, `mirror/`,
+  `http/` (its own routes beside the bridge's) and `server/index.ts`; never `server/running`,
+  `server/calls` or `serially`. `sync/` imports nothing of Istalang but its JSON codec.
+  dependency-cruiser holds all three. Swapping the platform is writing another implementation of
+  the seam, with no bridge edit. (Layout as of `sync-design.md`, which superseded this section's
+  wire.)
+- **Size**: counted as non-test lines that are neither blank nor comment; the budget is
+  `sync-design.md`'s.
 
 ## 4. App contract and snapshot sync
 

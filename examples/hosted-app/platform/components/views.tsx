@@ -1,14 +1,15 @@
 /**
  * The kit's nodes as React elements: one view per node type, in a table keyed by it
- * (bridge/variants.ts), so a node type with no view fails to compile. A drawing is flat, its nodes
- * by path; the tree is its paths' (nodes.ts `childPaths`).
+ * (variants.ts), so a node type with no view fails to compile. A drawing is flat, its nodes by path;
+ * the tree is its paths' (nodes.ts `childPaths`).
  *
- * - **What a person does goes to `actions`**: an edit with the input it edits, a press with the
- *   button's path. The renderer decides nothing: what an edit or a press does is the copy's. A
- *   drawing that takes nothing (a closed view's) is given no actions, every control of it disabled.
- * - **Inputs echo what is typed** at once, and take the drawing's value whenever a patch brings a
- *   new one, so the copy stays the authority while an edit's feed is under way. A number field
- *   hands on only whole numbers, and an emptied date field none.
+ * - **What a person does goes to `actions`** by the node's path: an edit with its new value, a press.
+ *   The renderer decides nothing: what an edit or a press does is the view's instance's. A view that
+ *   takes nothing draws a `Closed` node in place of its nodes.
+ * - **Inputs echo what is typed** at once, and show the drawing's value once every edit typed is
+ *   settled (`useEcho`): never an older keystroke's, so text never goes back. A number field hands on
+ *   only whole numbers, and an emptied date field none; text that is no value shows until the field
+ *   is left.
  * - **A person** the app names by id is drawn by the name the platform's profiles give them
  *   (profiles.ts), which the page provides; the app's code never holds the name.
  * - Styling is this example's own (Tailwind; web/app.css scans the example's folder).
@@ -16,15 +17,15 @@
 
 import { type ReactNode, useContext, useId, useState } from 'react';
 import Markdown from 'react-markdown';
-import type { Drawing } from '../../bridge/client/drawing.ts';
-import { type ByType, byType } from '../../bridge/variants.ts';
-import type { PersonId } from '../../bridge/wire.ts';
+import type { Json, PersonId } from '../../bridge/contract.ts';
 import { childPaths, type InputNode, type Node, nodesOf } from './nodes.ts';
 import { Profiles } from './profiles.ts';
+import { type ByType, byType } from './variants.ts';
 
-/** What the person does to a drawing: an edit gives an input a value of its own type. */
+/** What the person does to a drawing, by the node's path: an edit gives an input a new value. */
 export interface DrawingActions {
-  readonly edit: <I extends InputNode>(input: I, value: I['value']) => void;
+  /** Settles once the edit is done with (its view's post answered). */
+  readonly edit: (path: string, value: Json) => Promise<unknown>;
   readonly press: (path: string) => void;
 }
 
@@ -59,15 +60,40 @@ const buttonTones: Readonly<Record<ToneName, string>> = {
   Danger: 'bg-rose-600 text-white hover:bg-rose-500',
 };
 
-/** The drawn value of an input, and what is typed in it until a patch brings a new one. */
-function useEcho(drawn: string): readonly [string, (typed: string) => void] {
-  const [echo, setEcho] = useState(drawn);
-  const [seen, setSeen] = useState(drawn);
-  if (seen !== drawn) {
-    setSeen(drawn);
-    setEcho(drawn);
-  }
-  return [echo, setEcho];
+/** What was last typed into an input, and whether it was handed on as an edit. */
+interface Typed {
+  readonly value: string;
+  readonly handed: boolean;
+}
+
+/**
+ * What an input shows, and what typing into it does (`hand` it on, if it is a value): what was typed
+ * while an edit it handed on is unsettled or what was typed was no value (until the field is left);
+ * otherwise the drawn value. Which value shows follows the edits' settling, never what the values
+ * look like, so a drawing answering an older keystroke never shows mid-typing and a view that
+ * normalizes what it draws shows its own value once the typing has settled.
+ */
+function useEcho(
+  drawn: string,
+  hand: (typed: string) => Promise<unknown> | undefined,
+): { readonly shown: string; readonly type: (typed: string) => void; readonly leave: () => void } {
+  const [typed, setTyped] = useState<Typed | undefined>(undefined);
+  const [unsettled, setUnsettled] = useState(0);
+  const held = typed !== undefined && (unsettled > 0 || !typed.handed);
+  const type = (value: string) => {
+    const edit = hand(value);
+    setTyped({ value, handed: edit !== undefined });
+    if (edit !== undefined) {
+      setUnsettled((n) => n + 1);
+      edit.finally(() => setUnsettled((n) => n - 1)).catch(() => undefined);
+    }
+  };
+  const leave = () => {
+    if (unsettled === 0) {
+      setTyped(undefined);
+    }
+  };
+  return { shown: held ? typed.value : drawn, type, leave };
 }
 
 /** An input's label above it, and its errors below, which describe it. */
@@ -99,6 +125,7 @@ const fieldClass =
 /** A field typed into as text, `lines` high: what it hands on of the text, if anything. */
 function TypedField<I extends InputNode>({
   input,
+  path,
   drawn,
   read,
   type,
@@ -106,13 +133,21 @@ function TypedField<I extends InputNode>({
   actions,
 }: {
   readonly input: I;
+  readonly path: string;
   readonly drawn: string;
   readonly read: (typed: string) => { readonly value: I['value'] } | undefined;
   readonly type: 'text' | 'date' | 'number';
   readonly lines?: number;
   readonly actions: DrawingActions | undefined;
 }) {
-  const [echo, setEcho] = useEcho(drawn);
+  const {
+    shown,
+    type: onTyped,
+    leave,
+  } = useEcho(drawn, (typed) => {
+    const handed = read(typed);
+    return handed === undefined ? undefined : actions?.edit(path, handed.value);
+  });
   const id = useId();
   const described = {
     id,
@@ -120,30 +155,25 @@ function TypedField<I extends InputNode>({
     'aria-invalid': input.errors.length > 0,
     disabled: actions === undefined,
   };
-  const onTyped = (typed: string) => {
-    setEcho(typed);
-    const handed = read(typed);
-    if (handed !== undefined) {
-      actions?.edit(input, handed.value);
-    }
-  };
   return (
     <Field id={id} input={input}>
       {lines > 1 ? (
         <textarea
           {...described}
           className={fieldClass}
+          onBlur={leave}
           onChange={(event) => onTyped(event.target.value)}
           rows={lines}
-          value={echo}
+          value={shown}
         />
       ) : (
         <input
           {...described}
           className={fieldClass}
+          onBlur={leave}
           onChange={(event) => onTyped(event.target.value)}
           type={type}
-          value={echo}
+          value={shown}
         />
       )}
     </Field>
@@ -156,44 +186,49 @@ function PersonName({ id }: { readonly id: PersonId }) {
 
 const wholeNumber = /^-?\d+$/u;
 
+const texts = { closed: 'This view is closed.' };
+
 /** Children drawn in order. */
 const drawnChildren = (children: readonly Child[]) => children.map(({ element }) => element);
 
 const views: ByType<Node, ReactNode, [ViewProps]> = {
-  TextField: (node, { actions }) => (
+  TextField: (node, { path, actions }) => (
     <TypedField
       actions={actions}
       drawn={node.value}
       input={node}
-      lines={Number(node.lines)}
+      lines={node.lines}
+      path={path}
       read={(typed) => ({ value: typed })}
       type="text"
     />
   ),
-  DateField: (node, { actions }) => (
+  DateField: (node, { path, actions }) => (
     <TypedField
       actions={actions}
-      drawn={node.value ?? ''}
+      drawn={node.value}
       input={node}
-      read={(typed) => ({ value: typed === '' ? null : typed })}
+      path={path}
+      read={(typed) => ({ value: typed })}
       type="date"
     />
   ),
-  NumberField: (node, { actions }) => (
+  NumberField: (node, { path, actions }) => (
     <TypedField
       actions={actions}
       drawn={String(node.value)}
       input={node}
-      read={(typed) => (wholeNumber.test(typed) ? { value: BigInt(typed) } : undefined)}
+      path={path}
+      read={(typed) => (wholeNumber.test(typed) ? { value: Number(typed) } : undefined)}
       type="number"
     />
   ),
-  Toggle: (node, { actions }) => (
+  Toggle: (node, { path, actions }) => (
     <label className="flex items-center gap-2 text-sm">
       <input
         checked={node.value}
         disabled={actions === undefined}
-        onChange={(event) => actions?.edit(node, event.target.checked)}
+        onChange={(event) => actions?.edit(path, event.target.checked)}
         type="checkbox"
       />
       <span>{node.label}</span>
@@ -269,18 +304,23 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
     <div className="flex flex-col gap-3">{drawnChildren(children)}</div>
   ),
   Fragment: (_node, { children }) => drawnChildren(children),
+  Closed: () => (
+    <p className="rounded-md bg-slate-100 px-3 py-2 text-slate-600 text-sm" role="status">
+      {texts.closed}
+    </p>
+  ),
 };
 
 /** What every node of one drawing is drawn with. */
 interface Drawn {
-  readonly drawing: Drawing;
+  readonly nodes: ReadonlyMap<string, Node>;
   readonly children: ReadonlyMap<string, readonly string[]>;
   readonly actions: DrawingActions | undefined;
 }
 
 /** The node at `path`, and its children, drawn. */
 function NodeView({ drawn, path }: { readonly drawn: Drawn; readonly path: string }) {
-  const node = nodesOf(drawn.drawing).get(path);
+  const node = drawn.nodes.get(path);
   if (node === undefined) {
     return null;
   }
@@ -296,8 +336,9 @@ export function DrawingView({
   drawing,
   actions,
 }: {
-  readonly drawing: Drawing;
+  readonly drawing: unknown;
   readonly actions: DrawingActions | undefined;
 }) {
-  return <NodeView drawn={{ drawing, children: childPaths(drawing), actions }} path="" />;
+  const nodes = nodesOf(drawing);
+  return <NodeView drawn={{ nodes, children: childPaths(nodes), actions }} path="" />;
 }

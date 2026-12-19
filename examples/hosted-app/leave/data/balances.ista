@@ -1,8 +1,9 @@
 # Days of leave left, per person: the app's one table.
 
-import * as data, Row, Table from '/lib/appkit/data'
+import * as data, eq, patch, query, set from '/lib/appkit/data'
 import * as lookup from '/lib/appkit/lookup'
-import PersonId, Viewer from '/lib/appkit/people'
+import PersonId, Viewer from '/lib/contract/people'
+import Row, Table from '/lib/contract/store'
 import settings from './settings'
 
 struct Balance { person: PersonId, left: Int }

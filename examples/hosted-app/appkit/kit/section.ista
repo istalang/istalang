@@ -1,5 +1,6 @@
+import * as drawing from '/lib/contract/components'
 import Children, flatten, Reactive, valueOf from '../hooks'
-import Drawing, Node, Pressable from './component'
+import Canvas, Node, Pressable from './component'
 
 struct Section<E>:
   title: Reactive<String>?
@@ -11,8 +12,8 @@ fn section<E = Never>(
 ) -> Node<E>:
   Section{title, children: flatten(children())}
 
-fn draw<E>(self: Section<E>, at: Drawing, path: String) -> Array<Pressable<E>>:
+fn draw<E>(self: Section<E>, at: Canvas, path: String) -> Array<Pressable<E>>:
   const title = if self.title is None: none
   else: valueOf(self.title)
-  at.put(path, "Section", struct{title})
+  at.put(path, drawing.Node.Section(title))
   at.drawAll(path, self.children)

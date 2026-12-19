@@ -1,0 +1,79 @@
+# The smallest library over the app contract (contract/), beside appkit, to hold the host to the
+# contract alone: a view here is a counter, drawn as a card with its count and a button adding one,
+# and its `Views` begin and drive it. No hooks, no graph, nothing of appkit's.
+
+import * as drawn, Tone from '/lib/contract/components'
+import * as places, Place from '/lib/contract/places'
+import * as json from '/std/json'
+import * as random from '/std/random'
+import * as runtime from '/std/runtime'
+import Viewer from '/lib/contract/people'
+import Input, Output, Views from '/lib/contract/views'
+import Inbox from '/std/inbox'
+
+# A counter's props.
+struct Counting { title: String }
+
+# A counter's state, in the instance it is; never held in a context.
+shared struct _Counter:
+  title: String = ""
+  count: Int = 0
+  held: Bool = false
+
+ista const _counter = new _Counter{}
+
+# The counters a context placed, by key, with their titles; a page's placing, held while it lives.
+shared struct _Placed:
+  titles: Map<String, String> = [:]
+  pages: Array<places.Placed> = []
+
+ista const _placed = new _Placed{}
+
+fn _drawing(title: String, count: Int) -> drawn.Drawing: [
+  "": drawn.Node.Card(title: title)
+  "/0": drawn.Node.Stat(label: "Count", value: `${count}`)
+  "/1": drawn.Node.Button(label: "Add", tone: Tone.Neutral, checks: false)
+]
+
+# Spawned for one person: holds a counter titled `title` and parks for good.
+ista async fn hold(title: String):
+  _counter->title = title
+  _counter->held = true
+  _ = await Inbox.create<Never>().receive()
+
+# The chat: a place with no audience, so over no roles.
+fn _here() -> Place<Never>: Place.Here
+
+# Places a counter titled `title` in the chat of whoever started the running context.
+ista fn show(title: String) -> places.Placed:
+  const key = random.uuid()
+  _placed->titles[clone(key)] = clone(title)
+  places.place(key, _here(), title, json.encode(Counting{title}))
+
+ista fn open(key: String, viewer: Viewer):
+  match _placed->titles.get(key):
+    case None: ()
+    case title: _beginWith(title)
+
+ista fn _beginWith(title: String): _ = spawn hold(title)
+
+ista fn door(input: Input) -> Output:
+  if not _counter->held:
+    return Output{refused: "Only a counter takes input"}
+  match input:
+    case Event(node, ...):
+      if node == "/1": _counter->count += 1
+    case _: ()
+  Output{
+    drawing: _drawing(clone(_counter->title), _counter->count)
+  }
+
+# A page whose view is a counter, as its props title it: placed under its context's own key on the
+# first visit, as the contract asks.
+ista fn openPage(viewer: Viewer, props: Counting):
+  const key = runtime.id()
+  if _placed->titles.get(key) != none: return
+  _placed->titles[clone(key)] = clone(props.title)
+  _placed->pages.push(places.place(key, _here(), props.title, json.encode(props)))
+
+const views = Views{open, door}

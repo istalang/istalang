@@ -3,8 +3,7 @@
  * approval waits in the approvers' Inbox, reminding them, and her request is followed in hers.
  */
 
-import { actionRun } from '../platform/app/slots.ts';
-import type { Setting } from './scenario.ts';
+import { actionRun, type Setting } from './scenario.ts';
 import { visitorOf } from './visitor.ts';
 
 export const sara = 'person-sara-7f3';
@@ -18,7 +17,7 @@ export async function requestLeave({ world, platform, server }: Setting): Promis
   const [form] = (await platform.me(sara)).chat;
   const visit = await tab.open(form?.view ?? '');
   await tab.edit(visit, 'From', '2027-01-05');
-  await tab.edit(visit, 'Days', 2n);
+  await tab.edit(visit, 'Days', 2);
   await tab.press(visit, 'Send');
   tab.close();
 }

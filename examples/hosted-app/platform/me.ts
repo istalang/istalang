@@ -2,15 +2,20 @@
  * What a person sees around views in the mock platform (`Me`): the app's pages their roles admit,
  * the Inbox views reaching them (To do apart from Following), the chat views of the calls they
  * started, and the reminders raised for the Inbox views reaching them (duties.ts), oldest first.
- * Who is admitted and whom a view reaches are the app's rules; this only lists. A closed Inbox view
- * is done and leaves the Inbox, its reminders with it; a chat keeps its closed views, as a chat keeps
+ * Who is admitted and whom a view reaches are the app's rules; this only lists. A released Inbox view
+ * is done and leaves the Inbox, its reminders with it; a chat keeps its released views, as a chat keeps
  * its history.
  */
 
-import { isoAt } from '../bridge/json.ts';
-import type { Person, PersonId, ViewKey } from '../bridge/wire.ts';
+import {
+  type AppSlots,
+  isoAt,
+  type Person,
+  type PersonId,
+  type ViewKey,
+} from '../bridge/contract.ts';
 import type { Rules } from './app/rules.ts';
-import { type AppSlots, pageView } from './app/slots.ts';
+import { pageView } from './app/slots.ts';
 import type { Inbox, Place, Shown } from './inbox.ts';
 import type { Directory } from './installation.ts';
 
@@ -53,7 +58,7 @@ export async function me({ app, people, rules, inbox }: Sources, person: PersonI
   const pages = await kept(Object.entries(app.pages), ([, slot]) => rules.admits(slot.who, member));
   const shown = [...inbox.shown.values()];
   const reaching = await kept(shown, (view) => inbox.reaches(view, member));
-  const waiting = reaching.filter(isInInbox).filter(({ placed }) => !placed.closed);
+  const waiting = reaching.filter(isInInbox).filter(({ placed }) => !placed.released);
   return {
     person: member.person,
     pages: pages.map(([name, slot]) => ({ name, title: slot.title, view: pageView(name, person) })),

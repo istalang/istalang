@@ -32,13 +32,13 @@ The contract holds exactly:
   placed view (a page is a view its slot places once per person). The server spawns the view's
   instance there, with the view's latest props.
 - **The door**: the one function the host *calls into an existing instance*,
-  `door(input, person) -> Drawing?`, whatever the instance is: a view, or a context awaiting
+  `door(Input) -> Output` (the drawing, the calls the input made, or why it was refused), whatever the instance is: a view, or a context awaiting
   something. Every click, edit or delivered value is an input; the host tells none apart. What an
   input means (an edit, a respond that resumes the showing code, a call that starts work, closing)
   is the instance's ista code's; a closed view draws a "closed" node like any other drawing.
 - **The host externs**: what an app's code calls on the host, declared once: start a slot; deliver an
   input to another instance's door; `place(view, props, audience)` and `update(view, props)`, which
-  give the host a shown view's latest props; `release(view)`, which only takes it off the person's
+  give the host a shown view's latest props; `dispose(Placed)`, which only takes it off the person's
   listing (closing is props the view draws as closed); the store. The list is
   explicit and closed: each extern is declared in the contract with its contract documented beside
   it (what it does, who may call it, what it refuses), and the host binds exactly these, refusing
@@ -67,9 +67,11 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
 - **One version decides.** The tab posts `{ base, patch, calls }`; the server applies it only on
   the stored version. The only writers of a document are its one person's tabs, so a stale base
   means a second tab of that person committed first: the server answers with the current document,
-  and the stale tab adopts it, dropping its unacknowledged inputs and calls. No replay; each call
-  runs at most once, and only from an accepted post. Props and close are idempotent and lose nothing.
-- **Results come back in the reply.** An accepted post answers `{ version, seq, results }`, one
+  and the stale tab adopts it, dropping its unacknowledged inputs and calls, and the outcomes fed
+  since its last accepted post: an outcome belongs to the lineage whose instance made the call, and
+  its id may name another call in the adopted one (appkit asks its queries again on the next open).
+  No replay; each call runs at most once, and only from an accepted post. Props and close are idempotent and lose nothing.
+- **Results come back in the reply.** An accepted post answers `{ version, results }`, one
   result per call: the call's outcome when its first activation ends (returned with its value, still
   running, refused, or panicked), a contract type. A query returns at once; an action that starts a
   workflow waiting days is "still running", and the view decides what that draws. The reply never
@@ -92,20 +94,20 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
 | the person types or clicks | tab: door call | `{ base, patch, calls }` post |
 | a call's result | server runs the call; tab feeds the result | reply `results`, then a post |
 | new props, closing | showing code: `update`; tab feeds them | SSE push or on open, then a post |
-| released | showing code: `release` | none: off the listing only |
+| released | showing code: `dispose` | none: off the listing only |
 
 ## Wire
 
 | Route | |
 |---|---|
 | `GET  .../views/:id` | the document |
-| `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version, seq, results }`, or stale `{ version, document }` |
+| `POST .../views/:id` | `{ base, patch, calls }` → accepted `{ version, results }`, or stale `{ version, document }` |
 | `SSE  .../views/:id` | every accepted `{ base, patch }`, and the view's latest props |
 
-`:id` names one (view, person). Every push carries one host-wide sequence number; an accepted reply
-carries `seq`, the sequence its effects reached (a call's `update` pushes to other views). A post
-settles once every stream the client listens on has handled pushes up to `seq`: one number, no
-per-stream counters or stream names.
+`:id` names one (view, person). A tab listens only to its own person's views, so it needs no
+ordering across streams: pushes reach a stream in the order the server made them, and no number ties
+a post to the pushes it caused elsewhere (decided in P5: the host-wide sequence served only a test
+client playing several people at once).
 
 ## Bridge layers
 
@@ -117,11 +119,11 @@ bridge/
 ```
 
 - `sync` diffs with `rfc6902` (minimal array patches, RFC 6902 JSON, hardened apply; research
-  `json-diff.md`), applying into a copy the receiver owns; a failed apply is a resync. Documents and
+  `json-diff.md`), and of Istalang imports only its JSON codec; applying into a copy the receiver owns; a failed apply is a resync. Documents and
   patches go through the runtime's JSON codec, never `JSON.parse`/`stringify` (snapshot integers
   beyond 2^53 are bigints); the document holds the parsed snapshot, not its text.
 - The server binds, for the contexts it runs, only the contract's externs, and runs no view.
-- `bridge/` is at most 400 counted lines (design.md §3's measure).
+- `bridge/` size is measured and reported (design.md §3's count), not a gate: the 400 estimate counted sync, mirror and http only, and each correctness fix since added lines (decisions.md).
 
 ## Diff size (separate from correctness)
 

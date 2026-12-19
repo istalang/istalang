@@ -1,10 +1,12 @@
 # When the host's duties fall due (app.ista `Rules`): a schedule's next occurrence on the
 # installation's wall clock, and a waiting view's reminders.
 
+import At, Month, Weekday, When from '/lib/contract/app'
+import Remind from '/lib/contract/places'
 import assertEq, Suite, Test, test from '/std/testing'
 import Duration, Time, Zone from '/std/time'
-import At, Month, occursAfter, Weekday, When from './app'
-import Remind, remindAt from './inbox'
+import occursAfter from './app'
+import remindAt from './inbox'
 
 # The occurrence of `when` after `after` (in Tehran), as Tehran's wall clock writes it.
 fn _next(when: When, after: String) -> String?:

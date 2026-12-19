@@ -1,14 +1,11 @@
+import * as drawing from '/lib/contract/components'
 import Reactive, valueOf from '../hooks'
-import Drawing, Node, Pressable from './component'
+import Canvas, Node, Pressable from './component'
 
 struct Heading { text: Reactive<String> }
 
 fn heading(text: Reactive<String>) -> Node<Never>: Heading{text}
 
-fn draw<E>(self: Heading, at: Drawing, path: String) -> Array<Pressable<E>>:
-  at.put(
-    path
-    "Heading"
-    struct{for key, value in ...self: [key]: valueOf(value)}
-  )
+fn draw<E>(self: Heading, at: Canvas, path: String) -> Array<Pressable<E>>:
+  at.put(path, drawing.Node.Heading(text: valueOf(self.text)))
   []

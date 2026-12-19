@@ -1,10 +1,13 @@
-# A mounted view draws every node once, then only what an edit changed; a press is decided as the
-# tree stands, a checking button refused while an input shows an error.
+# A mounted view draws every node it shows, in the contract's format; what a person does at a path
+# goes to the input drawn there, or presses the button there, decided as the tree stands, a checking
+# button refused while an input shows an error.
 
+import * as drawn from '/lib/contract/components'
 import * as json from '/std/json'
+import Viewer from '/lib/contract/people'
 import assertEq, Suite, Test, test from '/std/testing'
-import mount, Patch from './drawing'
-import Act, badge, button, card, computed, Node, numberField, state, text, when from './ui'
+import mount from './drawing'
+import Act, badge, button, card, computed, Node, numberField, query, state, text, when from './ui'
 
 enum Picked { Count(n: Int) }
 
@@ -19,36 +22,59 @@ fn counter(start: Int) -> Node<Picked>:
 
 @Suite{"a mounted view"}
 fn drawingSuite() -> Array<Test>: [
-  test("draws each node once", drawsAll)
-  test("redraws only what an edit changed", redrawsChanged)
+  test("draws each node it shows", drawsShown)
+  test("edits the input drawn at a path, refusing a path nothing takes", editsAtPath)
   test("decides a press as the tree stands", decidesPress)
+  test("draws a query's failure once it is answered", drawsFailure)
+  test("asks a query again once reopened, drawing its last answer meanwhile", asksAgain)
 ]
 
-fn _paths(patches: Array<Patch>) -> Array<String>: [for patch in patches: patch.path]
+fn _paths(drawing: drawn.Drawing) -> Array<String>: [for (path, _) in drawing: path]
 
-fn _kind(patch: Patch) -> json.Json:
-  match patch.node:
-    case Map<String, json.Json> as fields:
-      fields.get("_type") ?? none
-    case _: none
-
-ista fn drawsAll():
+ista fn drawsShown():
   const mounted = mount(counter, 1, [:])
-  const drawn = mounted.patches(all: true)
-  assertEq(_paths(drawn), ["", "/0", "/1", "/2", "/3"])
-  assertEq([for patch in drawn: _kind(patch)], ["Card", "Text", "Hidden", "NumberField", "Button"])
+  assertEq(_paths(mounted.drawing()), ["", "/0", "/2", "/3"])
+  assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "1"))
 
-ista fn redrawsChanged():
+ista fn editsAtPath():
   const mounted = mount(counter, 1, [:])
-  _ = mounted.patches(all: true)
-  assertEq(mounted.hooks.edit("#0", "", json.encode(2)), true)
-  assertEq(_paths(mounted.patches()), ["/0", "/1", "/1/0", "/2"])
-  assertEq(_paths(mounted.patches()), [])
+  assertEq(mounted.input("/2", json.encode(2)), Ok(none))
+  assertEq(_paths(mounted.drawing()), ["", "/0", "/1", "/1/0", "/2", "/3"])
+  assertEq(mounted.input("/0", json.encode(2)), Err("Nothing there takes it"))
+  assertEq(mounted.input("/2", json.encode("two")), Err("The value doesn't fit the input"))
 
 ista fn decidesPress():
   const mounted = mount(counter, 2, [:])
-  _ = mounted.patches(all: true)
-  assertEq(mounted.press("/3"), Ok(Act.Respond(Picked.Count(2))))
-  _ = mounted.hooks.edit("#0", "", json.encode(5))
-  assertEq(mounted.press("/3"), Err("An input shows an error"))
-  assertEq(mounted.press("/9"), Err("No button is there"))
+  assertEq(mounted.input("/3", none), Ok(Act.Respond(Picked.Count(2))))
+  _ = mounted.input("/2", json.encode(5))
+  assertEq(mounted.input("/3", none), Err("An input shows an error"))
+  assertEq(mounted.input("/9", none), Err("Nothing there takes it"))
+
+live async fn doubled(viewer: Viewer, n: Int) -> Int: n * 2
+
+fn asking(start: Int) -> Node<Never>:
+  const found = query(doubled, start)
+  card("Doubled") {[
+    computed {
+      match found():
+        case Loading: text("…")
+        case Failed(why): text(why)
+        case Ready(n): text(`${n}`)
+    }
+  ]}
+
+ista fn drawsFailure():
+  const mounted = mount<Int, Never>(asking, 1, [:])
+  assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "…"))
+  for (cached, _) in mounted.hooks.needs():
+    mounted.hooks.answer(cached, Err("Not yours to start"))
+  assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "Not yours to start"))
+
+ista fn asksAgain():
+  const mounted = mount<Int, Never>(asking, 1, [:])
+  for (cached, _) in mounted.hooks.needs():
+    mounted.hooks.answer(cached, Ok(json.encode(2)))
+  assertEq(mounted.hooks.needs().size(), 0)
+  mounted.hooks.reask()
+  assertEq(mounted.hooks.needs().size(), 1)
+  assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "2"))

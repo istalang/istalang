@@ -1,14 +1,14 @@
 /**
  * A mock installation of the app, as a platform holds one: its people and the roles it binds them
  * to, its time zone (where its schedules' wall clock is), and the data the app's externs read of it
- * (its settings, its tables' handles), each by a part of its extern's key.
+ * (its settings, its tables' handles), each by its extern's qualified name.
  *
  * A `PersonId` resolves in its directory and nowhere else; the page's person picker and the
  * scenario read the same directory. A person it doesn't hold is the bridge's `UnknownPerson`.
  */
 
+import type { Json, Person, PersonId, Viewer } from '../bridge/contract.ts';
 import { UnknownPerson } from '../bridge/seam.ts';
-import type { Json, Person, PersonId, Viewer } from '../bridge/wire.ts';
 
 export interface Member {
   readonly person: Person;
@@ -45,7 +45,7 @@ export interface Installation {
   readonly people: Directory;
   /** An IANA time zone, which a schedule's `When` reads its wall clock in. */
   readonly zone: string;
-  /** What each extern of the installation's data gives, by a part of its key no other key has. */
+  /** What each extern of the installation's data gives, by its qualified name. */
   readonly data: Readonly<Record<string, () => Json>>;
 }
 
@@ -60,8 +60,8 @@ export const leaveInstallation: Installation = {
   zone: 'Asia/Tehran',
   data: {
     // leave/data/settings.ista
-    'settings.settings': () => ({ yearlyDays: 26n, remindAfter: 'P2D' }),
+    '/pkg/data/settings.settings': () => ({ yearlyDays: 26n, remindAfter: 'P2D' }),
     // leave/data/balances.ista: the handle of its table in the store.
-    'balances.balances': () => ({ _key: 'balances' }),
+    '/pkg/data/balances.balances': () => ({ key: 'balances' }),
   },
 };

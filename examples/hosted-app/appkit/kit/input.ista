@@ -1,32 +1,18 @@
-# What every input draws, whatever it edits: where its edits go (its state's key and the field's
-# path), how long its edits settle before they sync, in milliseconds (none for a local state, which
-# never syncs), its label, its value and its errors, beside its own fields. An error
+# What every input does when drawn, whatever it edits: records its node, and where its edits go (its
+# state's key and the field's path) by its path, so an `Input.Event` at that path edits it. An error
 # shown keeps a checking button from being pressed.
 
-import * as json, Encodable from '/std/json'
-import Bind, Reactive, valueOf from '../hooks'
-import Drawing from './component'
+import * as drawing from '/lib/contract/components'
+import Bind from '../hooks'
+import Canvas from './component'
 
-fn drawInput<T: Inert & Encodable, F: Encodable>(
-  at: Drawing
+fn input<T: Inert>(
+  self: Canvas
   path: String
-  kind: String
   bind: Bind<T>
-  label: Reactive<String>
+  esc node: drawing.Node
   errors: Array<String>
-  esc own: F
 ):
-  if errors.length() > 0: at->errors = true
-  at.put(
-    path
-    kind
-    struct{
-      key: bind.key
-      path: bind.path
-      syncMs: bind.sync?.value
-      label: valueOf(label)
-      value: json.encode(bind.value())
-      errors
-    }
-  )
-  at.add(path, own)
+  if errors.length() > 0: self->errors = true
+  self->inputs[path] = (bind.key, bind.path)
+  self.put(path, node)
