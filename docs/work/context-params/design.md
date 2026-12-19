@@ -27,6 +27,11 @@ revision of 2026-12-20 is in `named-rest.md` and `packed-identity.md`).
   It stands on function declarations, on function types (`fn(Int) using{g: Graph} -> R`) and on
   lambdas. `using` is a contextual word, recognised only after a parameter list.
 - In the body, each entry is bound by its field name, immutable, as a parameter is.
+- **`as c`** may follow any clause form (`using Ctx as c`, `using{g: Graph} as c`,
+  `using S as c`). It binds the hidden `__context` itself as `c`, immutable, and then the fields
+  are not bound bare: they are read as `c.g`, as a pattern binds either the whole or its parts
+  (`as`, §11.3). `c` can be handed on explicitly with `body(...c)`. It costs nothing, since `c` is
+  `__context`. On function types `as` is not allowed. A lambda may write it in its own clause.
 - The checker records the clause as a shape: on the declaration, and as `FunctionType.context`.
   The latter is a new role in `functionSlots`, and the prelude's `Fn<…>` gains a `Context` slot,
   so `formVariance` keeps matching it. Field order is irrelevant and duplicate names are an

@@ -93,7 +93,7 @@ Scope: `design.md` § The clause is a shape and § Providing:
 - syntax (`using` followed by an inline or named shape), the formatter and the VS Code grammar;
 - clauses on function types, lambdas and local `fn`s, and type text, `writtenFunctionType`;
 - the diagnostics;
-- the third clause form, `using S`;
+- the third clause form, `using S`, and `as c` on every clause form;
 - a struct spread `...s` at a call filling `__context`, including a value call (an exception to
   §6.4's "no spread but a pack's"). First, the rest-kind decision (`signatures.ts`,
   `nested-functions.ts`, `value-calls.ts`) moves into one place;
@@ -104,6 +104,7 @@ Scope: `design.md` § The clause is a shape and § Providing:
 Acceptance: each item below is a conformance test under its spec section.
 - `Using{g: x} { f() }` reaches `f`'s `g`.
 - The nearest provider wins by name.
+- `using Ctx as c` binds `c` and leaves `g` unbound; `c.g` reads.
 - `body(...s)` fills `body`'s context, and `...s` with a missing required field is an error.
 - The nearest `g` shadows an outer `g`, and a wrong type is an error.
 - A missing optional field gives `none`. A missing required one is a compile error naming it.
