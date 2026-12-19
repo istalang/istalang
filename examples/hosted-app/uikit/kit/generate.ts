@@ -215,10 +215,6 @@ export function componentModule(group: Group, component: Component): Generated {
   }));
   const generic = props.some(({ kind }) => kind === 'action' || kind === 'children');
   const self = `${name}${generic ? '<E>' : ''}`;
-  const params = [
-    ...props.filter(({ kind }) => kind !== 'children'),
-    ...props.filter(({ kind }) => kind === 'children'),
-  ];
   const fields = props.map(({ key, value }) => value(key));
   const text = [
     HEADER,
@@ -234,7 +230,7 @@ export function componentModule(group: Group, component: Component): Generated {
     '  handleComponent(self, path, value)',
     '',
     `fn ${camel(name)}${generic ? '<E: Inert = Never>' : ''}(`,
-    ...params.map(({ key, param }) => `  ${key}: ${param}`),
+    ...props.map(({ key, param }) => `  ${key}: ${param}`),
     `) -> Node<${generic ? 'E' : 'Never'}>:`,
     `  ${name}{${fields.join(', ')}}`,
   ].join('\n');

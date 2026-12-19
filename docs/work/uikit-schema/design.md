@@ -18,7 +18,7 @@ export const button = defineComponent('Button', {
 });
 ```
 
-- **Prop kinds** (`kit/props.ts`): a prop is reactive (`Reactive<T>`) unless marked `bind(T)` (an input's value, `Bind<T>`), `action()` (`Action<E>`) or `children()` (the trailing block, at most one). Props are in the constructor's order, children last.
+- **Prop kinds** (`kit/props.ts`): a prop is reactive (`Reactive<T>`) unless marked `bind(T)` (an input's value, `Bind<T>`), `action()` (`Action<E>`) or `children()` (the trailing block, at most one). Props are in the constructor's order; `defineComponent` refuses children that aren't one prop declared last.
 - **A prop's zod schema is the schema of its JSON as it crosses** (`istalang/json`): an `Int` is `int()` (`z.bigint()`), an enum `{ _type }`, none `null`. So `z.output` of a prop *is* its wire type; no separate mapping exists on the TS side.
 - **ista types beyond the primitives** (`kit/ista-types.ts`, a zod registry): `enumOf(name, values)` for a kit enum, generated where the catalog places it; `istaType(name, module, wireSchema)` for a type of another package (`PersonId`).
 - **The catalog** (`uikit/components.ts`): every component by group (`inputs`, `content`, `layout`) and every kit enum (`ENUMS`). The drawn `Node` union derives from it.
