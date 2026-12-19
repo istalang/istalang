@@ -107,3 +107,13 @@ table, the browser row and `Link`/`Frame` need the same pass.
   Record effects late; decide rules early.
 - **The trust boundary was coded like an internal seam** (3, 4): casts and happy-path promise chains
   are fine between our own units, not where a browser talks to the server.
+
+## Recheck (05169f836)
+
+VERDICT: approve with debt. Findings 1–8 and the four debts are paid: rules decided in the extern,
+the outbox holds thunks, `Moving` is the server's capability only (browser binds `runAt`/`retire`
+refused), the up direction is a zod-parsed envelope with 400 on non-JSON, the post chain survives a
+failure, the `''` sentinel throws, `runAt` once is enforced, the missing tests exist (probe,
+frames, one-at-a-time), `browserOf` takes a transport, and p6.md carries §12 and the count (604 vs
+515; the human's call per the plan). One question filed in debts.md: effects of an activation's
+committed segments are dropped when a later segment panics.

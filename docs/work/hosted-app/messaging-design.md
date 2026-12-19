@@ -285,7 +285,10 @@ decides its rule at the call, refusing (throwing) a broken one there, and *recor
 one does into the activation's outbox, each effect naming its instance; the host runs the outbox
 once the activation's commits are written, but the effects of an instance whose committed state is
 `panicked`: a panicking segment never happened (§14), and the host can't tell that instance's
-committed segments of the activation from the panicking one, so it drops them all.
+committed segments of the activation from the panicking one, so it drops them all. Accepted: a
+panicked instance is frozen for good (spec §12), so what it sent just before is from code already
+broken, and messages are at most once across failures anyway (the crash limit below). Dropping only
+the panicking segment's needs the runtime to say which segment panicked.
 
 | Extern | Refused at the call when | Done after commit |
 |---|---|---|
