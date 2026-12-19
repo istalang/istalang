@@ -3,8 +3,9 @@
 # its view asks for.
 #
 # - Amounts are whole euros, and dates ISO 8601 text, the screen showing a date's day part.
-# - A decision moves the request on: approved to the next stage, sent back to the first, rejected
-#   ends it. The history is oldest first, as the Timeline takes it.
+# - A decision moves the request on: approved to the next stage (at the last one, approved for
+#   good, still at that stage), sent back to the first, rejected ends it. The history is oldest
+#   first, as the Timeline takes it.
 
 import notify, PersonId, Viewer from '/lib/contract/people'
 import * as time from '/std/time'
@@ -114,8 +115,9 @@ ista async fn decide(viewer: Viewer, decision: Decision) -> Result<Status, Strin
   const said = if decision.comment == "": none else: decision.comment
   match decision.outcome:
     case Approve:
-      _held->request.stage = _held->request.stage + 1
-      if _held->request.stage >= stages.length(): _held->request.status = Status.Approved
+      # The last stage's approval ends the review there: the stage stays one of `stages`.
+      if _held->request.stage + 1 < stages.length(): _held->request.stage += 1
+      else: _held->request.status = Status.Approved
       _record(viewer, "Approved", said, Tone.Success)
     case SendBack:
       _held->request.stage = 0
