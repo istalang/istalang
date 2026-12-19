@@ -18,14 +18,13 @@ import { menuGroupUi } from './actions/menu-group/menu-group.tsx';
 import { menuItemUi } from './actions/menu-item/menu-item.tsx';
 import type { COMPONENTS, Node } from './components.ts';
 import { avatarUi } from './content/avatar/avatar.tsx';
+import { avatarGroupUi } from './content/avatar-group/avatar-group.tsx';
 import { badgeUi } from './content/badge/badge.tsx';
 import { captionUi } from './content/caption/caption.tsx';
 import { codeUi } from './content/code/code.tsx';
 import { emptyStateUi } from './content/empty-state/empty-state.tsx';
 import { headingUi } from './content/heading/heading.tsx';
 import { statUi } from './content/stat/stat.tsx';
-import { tableUi } from './content/table/table.tsx';
-import { tableRowUi } from './content/table-row/table-row.tsx';
 import { textUi } from './content/text/text.tsx';
 import { checkboxUi } from './inputs/checkbox/checkbox.tsx';
 import { datePickerUi } from './inputs/date-picker/date-picker.tsx';
@@ -46,6 +45,14 @@ import { stackUi } from './layout/stack/stack.tsx';
 import { whenUi } from './layout/when/when.tsx';
 import { linkUi } from './navigation/link/link.tsx';
 import { paginationUi } from './navigation/pagination/pagination.tsx';
+import { descriptionItemUi } from './records/description-item/description-item.tsx';
+import { descriptionListUi } from './records/description-list/description-list.tsx';
+import { listUi } from './records/list/list.tsx';
+import { listItemUi } from './records/list-item/list-item.tsx';
+import { tableUi } from './records/table/table.tsx';
+import { tableRowUi } from './records/table-row/table-row.tsx';
+import { timelineUi } from './records/timeline/timeline.tsx';
+import { timelineItemUi } from './records/timeline-item/timeline-item.tsx';
 import { tooltipUi } from './overlays/tooltip/tooltip.tsx';
 
 type Kit = (typeof COMPONENTS)[number];
@@ -72,8 +79,15 @@ export const UIS: { readonly [C in Kit as C['name']]: Ui<C> } = {
   Badge: badgeUi,
   Stat: statUi,
   Avatar: avatarUi,
+  AvatarGroup: avatarGroupUi,
   Table: tableUi,
   TableRow: tableRowUi,
+  List: listUi,
+  ListItem: listItemUi,
+  DescriptionList: descriptionListUi,
+  DescriptionItem: descriptionItemUi,
+  Timeline: timelineUi,
+  TimelineItem: timelineItemUi,
   Page: pageUi,
   Card: cardUi,
   Grid: gridUi,
