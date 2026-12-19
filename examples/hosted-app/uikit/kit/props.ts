@@ -1,36 +1,60 @@
 /**
  * A component's prop kinds. A prop is reactive (`Reactive<T>` in ista), given as the zod schema of
  * what it holds as it arrives drawn (`istalang/json`'s JSON: an `Int` a `bigint`, an enum
- * `{ _type }`, none `null`), so `z.output` of a prop is its drawn type with no mapping of its own,
- * unless it is a `bind` (an input's value, which an edit sets), an `action` (what a press does) or
- * `children` (the components below, at most one such prop, the constructor's trailing block).
+ * `{ _type }`, a struct an object, none `null`), so `z.output` of a prop is its drawn type with no
+ * mapping of its own, unless it is a `bind` (an input's value, which an edit sets), an `action` (what
+ * a press does) or `nested` (components below it: a container's children, or a slot such as a card's
+ * `actions`).
+ *
+ * - **One kind holds components,** whatever it is called, so the renderer reaches every node below
+ *   one alike (its text, its events). At most one is `trailing`, declared last: the constructor's
+ *   trailing block (`card("x") {[ … ]}`); the others are named parameters, empty by default.
+ * - A bind or an action may be `optional` (a table's selection, a card that isn't pressable): none in
+ *   ista, `null` drawn.
  */
 
 import { z } from 'zod';
 
 /** An input's value, a `Bind<T>` in ista: drawn as its value, set by an edit at its path. */
-export interface Bound<T extends z.ZodType = z.ZodType> {
+export interface Bound<T extends z.ZodType = z.ZodType, O extends boolean = boolean> {
   readonly kind: 'bind';
   readonly value: T;
+  readonly optional: O;
 }
 
 /** What a press does, an `Action<E>` in ista: drawn as `true`, run by a press at its path. */
-export interface Pressed {
+export interface Pressed<O extends boolean = boolean> {
   readonly kind: 'action';
+  readonly optional: O;
 }
 
-/** The components below, an `Array<Node<E>>` in ista, each drawn as its own node. */
+/** Components below, an `Array<Node<E>>` in ista, each drawn as its own node. */
 export interface Nested {
-  readonly kind: 'children';
+  readonly kind: 'nested';
+  readonly trailing: boolean;
 }
 
-export const bind = <T extends z.ZodType>(value: T): Bound<T> => ({ kind: 'bind', value });
-export const action = (): Pressed => ({ kind: 'action' });
-export const children = (): Nested => ({ kind: 'children' });
+interface Optional<O extends boolean> {
+  readonly optional?: O;
+}
+
+export const bind = <T extends z.ZodType, const O extends boolean = false>(
+  value: T,
+  { optional = false as O }: Optional<O> = {},
+): Bound<T, O> => ({ kind: 'bind', value, optional });
+
+export const action = <const O extends boolean = false>({
+  optional = false as O,
+}: Optional<O> = {}): Pressed<O> => ({ kind: 'action', optional });
+
+export const nested = ({ trailing = false }: { readonly trailing?: boolean } = {}): Nested => ({
+  kind: 'nested',
+  trailing,
+});
 
 export type Prop = z.ZodType | Bound | Pressed | Nested;
 
-export type Kind = 'reactive' | 'bind' | 'action' | 'children';
+export type Kind = 'reactive' | 'bind' | 'action' | 'nested';
 
 /** Which kind `prop` is. */
 export const kindOf = (prop: Prop): Kind => (prop instanceof z.ZodType ? 'reactive' : prop.kind);
@@ -41,3 +65,6 @@ export type KindOf<P extends Prop> = P extends z.ZodType
   : P extends { readonly kind: infer K extends Kind }
     ? K
     : never;
+
+/** Whether `P` may be none: an optional bind or action. */
+export type OptionalOf<P extends Prop> = P extends { readonly optional: true } ? true : false;

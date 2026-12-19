@@ -6,7 +6,7 @@
  *   encodes, `when`), so the generator writes none for it.
  */
 
-import { kindOf, type Prop } from './props.ts';
+import type { Nested, Prop } from './props.ts';
 
 export type Props = Readonly<Record<string, Prop>>;
 
@@ -16,19 +16,21 @@ export interface Component<N extends string = string, P extends Props = Props> {
   readonly handWritten: boolean;
 }
 
+const trails = (prop: Prop) => (prop as Partial<Nested>).trailing === true;
+
 /**
- * Component `name`, its props in the order its ista constructor takes them. Its children, if any,
- * are one prop and the last: the constructor's trailing block, of which a call has one.
+ * Component `name`, its props in the order its ista constructor takes them. At most one nested prop
+ * trails, declared last: the constructor's trailing block, of which a call has one.
  */
 export const defineComponent = <const N extends string, const P extends Props>(
   name: N,
   props: P,
   options: { readonly handWritten?: boolean } = {},
 ): Component<N, P> => {
-  const kinds = Object.values(props).map(kindOf);
-  const nested = kinds.filter((kind) => kind === 'children').length;
-  if (nested > 1 || (nested === 1 && kinds.at(-1) !== 'children')) {
-    throw new Error(`${name}: its children are one prop, declared last (its trailing block)`);
+  const all = Object.values(props);
+  const trailing = all.filter(trails).length;
+  if (trailing > 1 || (trailing === 1 && !trails(all.at(-1) as Prop))) {
+    throw new Error(`${name}: one nested prop at most trails, declared last (its trailing block)`);
   }
   return { name, props, handWritten: options.handWritten ?? false };
 };
