@@ -170,14 +170,11 @@ describe('ista build', () => {
     expect(started(out, "{ function: '/pkg/main.add(Int, Int)', arguments: [2n, 3n] }")).toBe('5');
   });
 
-  it('refuses a build of a whole program with no main, and a start it names that is none', async () => {
+  it('builds a whole program with no main, a host starting it by key, and refuses a start it names that is none', async () => {
     const root = project({ 'main.ista': 'fn add(a: Int, b: Int) -> Int: a + b\n' });
-    const whole = await ista(root, 'build', 'main.ista', '--out', output());
-    expect(whole).toEqual({
-      code: 1,
-      out: '',
-      err: "ista: main.ista declares no 'live async fn main()'.\n",
-    });
+    const out = output();
+    expect(await ista(root, 'build', 'main.ista', '--out', out)).toEqual({ code: 0, out: '', err: '' });
+    expect(started(out, "{ function: '/pkg/main.add(Int, Int)', arguments: [2n, 3n] }")).toBe('5');
     const unnamed = await ista(root, 'build', 'main.ista', '--out', output(), '--start', 'nope');
     expect(unnamed.code).toBe(1);
     expect(unnamed.err).toContain("named 'nope'");

@@ -194,6 +194,8 @@ export interface BuildRequest {
   readonly describe?: { readonly constants: readonly string[] } | undefined;
   /** Built for release: a use of a function marked `@BlocksRelease` refuses it (§17.3). */
   readonly release?: boolean | undefined;
+  /** Built for a host (`ista build`), which starts it by key: it needs no `main` (§17.3). */
+  readonly hosted?: boolean | undefined;
 }
 
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
@@ -217,14 +219,14 @@ export function compileProgram(
 }
 
 function compile(program: Program, entry: ModuleId, build: BuildRequest): Compilation {
-  const { starts, describe, release = false } = build;
+  const { starts, describe, release = false, hosted = false } = build;
   if (hasErrors(release ? diagnoseForRelease(program) : diagnose(program))) {
     return { kind: 'failed' };
   }
   const main = mainOf(program, entry);
-  // A build exporting constants keeps their functions as starts whatever it names, so it needs no
-  // `main`; with no names it keeps every start besides, as a whole build does (§17.3).
-  if (starts === undefined && main === undefined && !describe?.constants.length) {
+  // A host starts a build by key, so it needs no `main`; a build exporting constants keeps their
+  // functions as starts whatever it names, and with no names every start besides (§17.3).
+  if (!hosted && starts === undefined && main === undefined && !describe?.constants.length) {
     return { kind: 'noMain' };
   }
   const names = starts === undefined ? undefined : { entry, written: starts };

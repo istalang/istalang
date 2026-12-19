@@ -19,9 +19,9 @@
  *
  * Nothing is written unless the whole program checks clean. Diagnostics, warnings included, go to
  * the error stream as `check` renders them.
- * Exit codes: 0 when the module is written; 1 when the program has errors, declares no `main` where
- * neither `--start` nor `--const` names its starts, has no start a `--start` names or constant a
- * `--const` names, or a constant can't be exported; 2 when the entry can't be read or a file can't
+ * A host starts what it builds by key, so a build needs no `main`.
+ * Exit codes: 0 when the module is written; 1 when the program has errors, has no start a `--start`
+ * names or constant a `--const` names, or a constant can't be exported; 2 when the entry can't be read or a file can't
  * be written.
  */
 
@@ -92,6 +92,7 @@ async function build(
     starts,
     describe,
     release: options.release === true,
+    hosted: true,
   });
   if ('exit' in compiled) {
     return compiled.exit;
