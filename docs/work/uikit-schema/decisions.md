@@ -16,3 +16,15 @@ last_updated: 2026-12-19
 - **Decided:** P2c pays Q253 (it owns the toast UI and touches platform/web), P2b pays Q254 (it owns kit/component.ista's neighbours). Each ticks its row.
 - **Alternatives:** a cleanup phase at the end (more branch overhead); leaving them in tracker.md (breaks the rule).
 - **Shows in:** P2c and P2b reports.
+
+## Q255: children rules stay untyped
+- **Question:** P3a's reviewer: schemas can't state which components a slot holds, nor Link's `href` xor `press`. Narrow slot types (`nested({ of })`) or leave the rules to apps?
+- **Decided:** leave them to apps, documented in kit-design §1 and each schema's banner (the human dropped all validation logic from the kit; same spirit).
+- **Alternatives:** `nested({ of: [...] })` generating `Array<Button<E>>` etc. — breaks `Computed<C>` children and costs generator code.
+- **Shows in:** kit-design.md §1; tracker row removed.
+
+## Q256: one columns frame, built by P3b
+- **Question:** Grid (P3a), Form (P3b) and DescriptionList (P3c) each restate "columns reduced by size class" and the full-span cell.
+- **Decided:** P3b, still running and owning Form, updates from the task branch and extracts one frame (columns → classes, span read once) that all three draw through.
+- **Alternatives:** a cleanup phase after P3 (branch overhead); P4 (mixes cleanup into the example).
+- **Shows in:** P3b's report.
