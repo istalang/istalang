@@ -335,7 +335,7 @@ describe('binding a trailing lambda (§6.5)', () => {
 });
 
 describe('binding a parameter only a name gives (§6.1, `__caller`)', () => {
-  const caller: BoundSlot = { name: '__caller', hasDefault: true, namedOnly: true };
+  const caller: BoundSlot = { name: '__caller', hasDefault: true, hidden: true };
   const withCaller = (slots: readonly BoundSlot[]) => [...slots, caller];
   /** `binding` with the caller's slot after it as left to its default, as failures stay. */
   const plusDefault = (binding: ReturnType<typeof bindArguments>) =>

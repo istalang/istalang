@@ -34,10 +34,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import { fieldsFunctionOf } from '../../../syntax/declarations/field-defaults.ts';
 import type { DeclaredField } from '../../../syntax/declarations/fields.ts';
-import {
-  type FunctionDeclaration,
-  isCallerParameter,
-} from '../../../syntax/declarations/functions.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type { EnumDeclaration, Variant } from '../../../syntax/declarations/type-declarations.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
@@ -108,7 +105,7 @@ export class CallerKeys implements CallerKeyQueries {
   #functionKey(declaration: FunctionDeclaration): string {
     const taken = this.#checker
       .parametersOf(declaration)
-      .filter(({ node }) => !isCallerParameter(node))
+      .filter(({ hidden }) => !hidden)
       .map(({ type }) => this.#typeKey(type));
     return `${qualifiedNameOf(this.#checker, declaration)}(${taken.join(',')})`;
   }

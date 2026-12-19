@@ -30,6 +30,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import type { MappedType, MatchType } from '../../type/computed/computed-types.ts';
 import type { FieldSource } from '../../type/conditions/conditions.ts';
 import type { UnreducedUse } from '../../type/error-type.ts';
+import { functionSlots } from '../../type/functions/function-slots.ts';
 import { passingText, plainValue } from '../../type/functions/passing.ts';
 import type {
   AnonymousStructType,
@@ -179,14 +180,12 @@ function anonymousStructKeyOf(
  * out.
  */
 function functionKeyOf(type: FunctionType, key: (type: Type) => string): string {
-  const parameters = type.parameters.map(
-    (parameter) => `${passingText(parameter.passing)}${key(parameter.type)}`,
-  );
-  if (type.pack !== undefined) {
-    parameters.push(`...${key(type.pack)}`);
-  }
-  const head = `fn<${key(type.mark)},${key(type.send)}>`;
-  return `${head}(${parameters.join(',')})->${key(type.result)}`;
+  const { parameters, pack, result, qualifiers } = functionSlots(type, (role, child, passing) => {
+    const prefix = role === 'pack' ? '...' : passing === undefined ? '' : passingText(passing);
+    return `${prefix}${key(child)}`;
+  });
+  const listed = pack === undefined ? parameters : [...parameters, pack];
+  return `fn<${qualifiers.join(',')}>(${listed.join(',')})->${result}`;
 }
 
 /** The key of an unreduced use of a type `match` alias (§4.6). */

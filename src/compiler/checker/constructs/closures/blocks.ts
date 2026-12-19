@@ -49,6 +49,7 @@ export function blockParameters(
       implicit?.owner.kind === 'BlockParameter' ? implicit.owner : blockParameter(block, undefined),
     type,
     passing,
+    hidden: false,
     rest: undefined,
   }));
   return { parameters, frame: { implicit, arity: taken.length } };

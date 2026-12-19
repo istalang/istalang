@@ -66,7 +66,7 @@ function ownArguments(
   rules: TypeRules,
 ): readonly CallArgument[] {
   const passing = slot.passing.kind;
-  if (slot.namedOnly) {
+  if (slot.hidden) {
     // A value's call gives arguments by position, which never reach it (§6.1): its default runs.
     return [];
   }

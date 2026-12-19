@@ -30,6 +30,7 @@ import {
 import { errorType } from '../primitives.ts';
 import { tupleElements, tuplePassings } from '../tuples.ts';
 import { sendableSend } from './function-qualifiers.ts';
+import { type FunctionRole, functionSlots } from './function-slots.ts';
 import type { Futures } from './futures.ts';
 import { plainValue, sharedWords } from './passing.ts';
 
@@ -83,6 +84,29 @@ export function namedFunctionType({
  */
 export function functionType({ pack, ...parts }: FunctionParts): FunctionType {
   return { kind: 'function', ...parts, ...packed(parts.parameters, pack) } as FunctionType;
+}
+
+/**
+ * `type` rebuilt with each child replaced by `next`'s, called in `orderedSlots`' order with the
+ * child's role, so a walk rebuilding from `typeChildren` takes its children back in theirs.
+ */
+export function functionTypeMapped(
+  type: FunctionType,
+  next: (role: FunctionRole, child: Type) => Type,
+): FunctionType {
+  const slots = functionSlots(type, next);
+  const [mark = type.mark, send = type.send] = slots.qualifiers;
+  return functionType({
+    ...type,
+    parameters: type.parameters.map((parameter, index) => ({
+      ...parameter,
+      type: slots.parameters[index] ?? parameter.type,
+    })),
+    pack: slots.pack,
+    result: slots.result,
+    mark,
+    send,
+  });
 }
 
 /** The parameters and pack of a function type taking `parameters`, then `pack`. */

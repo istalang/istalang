@@ -22,8 +22,8 @@ import type { ArgumentSlot, BindingFailure } from './binding.ts';
 export interface SignatureSlot extends ArgumentSlot {
   readonly name: string | undefined;
   readonly hasDefault: boolean;
-  /** Whether only a named argument gives it: a function's `__caller` (§6.1). */
-  readonly namedOnly: boolean;
+  /** Whether no text declares it, so only a named argument gives it (`SignatureParameter`). */
+  readonly hidden: boolean;
   readonly rest: RestSlot | undefined;
 }
 

@@ -283,8 +283,8 @@ function shapeOf(checker: CheckerContext, declaration: FunctionDeclaration): Sha
     return undefined;
   }
   const { parameters, typeParameters } = signatureOf(checker, declaration);
-  // A call by position never reaches a `__caller` (§6.1), so two functions apart only in it clash.
-  const slots = parameters.filter((slot) => !slot.namedOnly);
+  // A call by position never reaches a hidden parameter, so two functions apart only in one clash.
+  const slots = parameters.filter((slot) => !slot.hidden);
   const shape = (taken: readonly SignatureSlot[]): Shape => {
     const restAt = taken.findIndex((slot) => slot.rest !== undefined);
     const rest = taken[restAt]?.rest;

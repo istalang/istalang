@@ -48,7 +48,6 @@ import type {
 } from '../checker/types/type/index.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
-import { isCallerParameter } from '../syntax/declarations/functions.ts';
 import type { ExternConstantDeclaration } from '../syntax/declarations/index.ts';
 import type { Expression } from '../syntax/expressions/index.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
@@ -176,8 +175,8 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
     flowOf: (body, root) => body.flowOf(root, checker),
     nestedFlowOf: (body, node) => body.nestedFlowOf(node, checker),
     writtenSignatureOf: (declaration) => ({
-      // Its `__caller` is the parser's (§6.1): a key, a start and the host see none.
-      parameters: checker.parametersOf(declaration).filter(({ node }) => !isCallerParameter(node)),
+      // A start and the host see no hidden parameter.
+      parameters: checker.parametersOf(declaration).filter(({ hidden }) => !hidden),
       result: checker.resultOf(declaration),
     }),
     writtenConstantOf: (declaration) => checker.constantOf(declaration),

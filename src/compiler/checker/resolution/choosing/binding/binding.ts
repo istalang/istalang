@@ -21,7 +21,8 @@
  * - A pack's rest parameter (§8.1) collects as an array's does, by position only, since its
  *   arguments have no names; its type flattens into a function value's parameters, so `bindValue`
  *   collects into it too. Which arguments a pack takes is choosing's to judge (../choice.ts).
- * - A parameter only a name gives (`namedOnly`), a function's `__caller` (§6.1), follows every other:
+ * - A hidden parameter, which no text declares and only a name gives, a function's `__caller`
+ *   (§6.1), follows every other:
  *   positions, a trailing lambda and a function value's arguments reach the ones before it, which
  *   alone decide what is last, and it takes its default where no name gives it.
  */
@@ -44,8 +45,8 @@ import { unfolded } from '../../../types/type/recursive-types.ts';
 export interface BoundSlot {
   readonly name?: string | undefined;
   readonly hasDefault: boolean;
-  /** Whether only a named argument gives it: a function's `__caller`, after the others (§6.1). */
-  readonly namedOnly?: boolean | undefined;
+  /** Whether no text declares it, so only a name gives it, after the others (`SignatureParameter`). */
+  readonly hidden?: boolean | undefined;
   readonly rest?: Pick<RestSlot, 'kind'> | undefined;
   readonly type?: Type | undefined;
 }
@@ -113,7 +114,7 @@ export function positionalCounts(slots: readonly BoundSlot[]): {
 
 /** The slots positions can reach, before the ones only a name gives, which follow them all. */
 function positionedSlots(slots: readonly BoundSlot[]): readonly BoundSlot[] {
-  const named = slots.findIndex((slot) => slot.namedOnly === true);
+  const named = slots.findIndex((slot) => slot.hidden === true);
   return named === -1 ? slots : slots.slice(0, named);
 }
 

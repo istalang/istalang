@@ -171,12 +171,12 @@ export function nestedParameters(
     if (parameter === undefined) {
       const count = slots?.parameters.length;
       context.report(checkerDiagnostics.parameterTypeUnknown(site.span, node.name?.text, count));
-      return [{ node, type: errorType, passing: plainValue, rest: restOf(node) }];
+      return [{ node, type: errorType, passing: plainValue, hidden: false, rest: restOf(node) }];
     }
     for (const misplaced of misplacedWords(node.words, parameter.type)) {
       context.report(misplaced);
     }
-    return [{ node, ...parameter, rest: restOf(node) }];
+    return [{ node, ...parameter, hidden: false, rest: restOf(node) }];
   });
 }
 

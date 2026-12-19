@@ -5,6 +5,7 @@
  */
 
 import type { FunctionType, Type } from '../index.ts';
+import type { Passing } from './passing.ts';
 
 export type FunctionRole = 'parameter' | 'reference' | 'pack' | 'result' | 'mark' | 'send';
 
@@ -16,15 +17,16 @@ export interface FunctionSlots<Slot> {
 }
 
 /**
- * Maps a function's children with their roles, grouped for relations that visit qualifiers first.
+ * Maps a function's children with their roles, grouped for relations that visit qualifiers first,
+ * in `orderedSlots`' order; a parameter's child comes with how it is passed.
  */
 export function functionSlots<Slot>(
   type: FunctionType,
-  read: (role: FunctionRole, child: Type) => Slot,
+  read: (role: FunctionRole, child: Type, passing?: Passing) => Slot,
 ): FunctionSlots<Slot> {
   return {
     parameters: type.parameters.map((slot) =>
-      read(slot.passing.kind === 'reference' ? 'reference' : 'parameter', slot.type),
+      read(slot.passing.kind === 'reference' ? 'reference' : 'parameter', slot.type, slot.passing),
     ),
     pack: type.pack === undefined ? undefined : read('pack', type.pack),
     result: read('result', type.result),

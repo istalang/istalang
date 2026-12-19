@@ -16,7 +16,7 @@ import { type Handlers, handlerOf } from '../../../../foundation/structures/kind
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { functionSlots, orderedSlots } from './functions/function-slots.ts';
-import { functionType } from './functions/function-types.ts';
+import { functionTypeMapped } from './functions/function-types.ts';
 import type { NominalType, ParameterKey, Type } from './index.ts';
 import type { RecursiveGraph } from './recursive-types.ts';
 
@@ -89,18 +89,7 @@ const partsTaken: Handlers<() => Type, Type, [], Type> = {
     ...type,
     fields: type.fields.map((field) => ({ ...field, type: child() })),
   }),
-  function: (child, type) => {
-    const parameters = type.parameters.map((parameter) => ({ ...parameter, type: child() }));
-    const pack = type.pack === undefined ? undefined : child();
-    return functionType({
-      ...type,
-      parameters,
-      pack,
-      result: child(),
-      mark: child(),
-      send: child(),
-    });
-  },
+  function: (child, type) => functionTypeMapped(type, child),
   any: (child, type) => ({
     ...type,
     traitBounds: type.traitBounds.map((traitBound) => ({

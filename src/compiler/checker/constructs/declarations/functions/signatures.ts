@@ -304,7 +304,13 @@ function signatureParameter(
   node: Parameter,
   type: Type,
 ): SignatureParameter {
-  return { node, type, passing: writtenPassing(node), rest: restSlotOf(checker, node, type) };
+  return {
+    node,
+    type,
+    passing: writtenPassing(node),
+    hidden: isCallerParameter(node),
+    rest: restSlotOf(checker, node, type),
+  };
 }
 
 /**
