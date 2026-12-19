@@ -37,8 +37,8 @@ PLAN IMPACT:
 
 DEFERRED: none
 
-DEBT FILED:
-- [ ] (p2f review, pre-existing) `lowering/calls/emit-call.ts` `handedTo` restates the checker's `handsOverParameter` (`surface/flow/hand-overs.ts`: `ownsParameter` and a parameter filled by an argument), so lowering predicts its own moves beside the checker's answer (`docs/reuse/lowering-and-ir.md`). Route it through `handsOverParameter`, or a shared predicate over a closed call.
+DEBT FILED (paid in p2f, fc291645c: `handedTo` reads `handsOverParameter`):
+- [x] (p2f review, pre-existing) `lowering/calls/emit-call.ts` `handedTo` restates the checker's `handsOverParameter` (`surface/flow/hand-overs.ts`: `ownsParameter` and a parameter filled by an argument), so lowering predicts its own moves beside the checker's answer (`docs/reuse/lowering-and-ir.md`). Route it through `handsOverParameter`, or a shared predicate over a closed call.
 
 QA:
 (r76, first run)
@@ -67,7 +67,14 @@ REVIEW:
 (r75, recheck) "p2f re-review: approve. 220acce08 puts the == rule in ValueSemantics seenAs for every representation, builds converted only where the type changes, and pins the const/runtime map case. 265b3b5dc reads closureTypeOf(filled) and adds one argumentPassed. All three must-fix findings resolved; the handedTo debt stays filed."
 (r75, recheck of 1a3f81f64) "p2f re-review of 1a3f81f64: approve. When a closure is made that writes a captured mut parameter, it now opens that parameter, through the existing summary opens (capturesWrittenBy plus the note opened always ran). No new event kind, and the case covers a returned closure and a stored one. This over-reports a closure that is made but never escapes and never runs, which is conservative and in line with the lifetimes rule. Nit, no fix needed: openedLater is named for its caller rather than for what it does (it notes opens without copy openings)."
 
+ADDENDUM (zona #138932):
+- handedTo debt paid (fc291645c).
+- QA item 2 is a real rule, not an accident. Spec §7.2 already counts an async call's frame as a holder until its future is awaited, and a wait as code running meanwhile. So `keeps(held)` followed by a wait while `held` lives gives 5230 inside an async function too; the difference is a wait, not sync versus async.
+  - §7.2 now spells this out (07addc917), and `invalid-kept-trait-objects.ista` pins it with `keepsUnread`, `keepsUnreadThenWaits` and `keepsLaterUnread`.
+  - It was settled as implied by the existing spec, with no new decision: tell the human it was settled that way.
+- REVIEW (r75, recheck of 07addc917, fc291645c, c666b8b8f): "approve. fc291645c pays the handedTo debt: it now calls handsOverParameter, and the debt is closed. 07addc917 adds a §7.2 sentence that follows from rules already there (an async frame keeps holding its argument, and a wait counts as code running), and three cases pin it. It settles the QA open question as implied by the spec rather than through a recorded decision, so tell the human it was settled that way."
+- QA (r76, recheck): "VERDICT: pass. I recorded the approve verdict again with `herd verdict p2f approve`. The two new commits don't change it. 07addc917 (spec §7.2) settles the sync-versus-async ambiguity from my first report: a call keeping its argument needs no `clone` where the caller never reads it again and nothing runs meanwhile, while a wait with two holders remaining needs one, the async call's frame counting as a holder. invalid-kept-trait-objects.ista pins this with keepsUnread, keepsUnreadThenWaits and keepsLaterUnread. fc291645c (lowering refactor): the 06-functions and 07-variables-and-references conformance suites, the lowering and holders tests, and the golden tests all pass (454 tests)."
+
 RISK:
-- Open spec question (QA item 2): a sync call keeping an `any` argument it never reads again gives no diagnostic, while its awaited twin gives 5230 through the disposal-during-wait opening. Is that difference intended? It is for zona or the human to decide.
 - Every static call of a plain witness through an async requirement now makes a wrapper closure and frame. The rejected alternative is recorded beside `emitResolvingCall`.
 - A closure made writing a captured `mut` parameter gives 5230 even when it never escapes and never runs. This over-rejects conservatively; `clone` is the workaround.
