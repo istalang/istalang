@@ -30,6 +30,7 @@ const ICON_NAMES = [
   'Lock',
   'Mail',
   'Minus',
+  'Paperclip',
   'Pencil',
   'Phone',
   'Plus',

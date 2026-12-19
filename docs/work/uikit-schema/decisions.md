@@ -58,3 +58,9 @@ last_updated: 2026-12-19
 - **Decided:** SingleSelect + MultiSelect (one React picker), FileUpload + MultiFileUpload; the single/multiple choice is the component, not a flag.
 - **Alternatives:** rename to `picker(...)` with a `multiple` flag (a flag changing the bind's type).
 - **Shows in:** inputs/choices/select/, inputs/upload/.
+
+## Display-only binds: `shows(reactive)` instead of changing Steps
+- **Question:** P4: Steps.current is a `Bind<Int>`; K7 shows a process stage it doesn't own. Mirror it into a state, or split Steps into `current: Reactive<Int>` + `pick: Bind<Int>?`?
+- **Decided:** a generic read-only bind `shows(value: Reactive<T>) -> Bind<T>` in the kit (edits refused); Steps unchanged.
+- **Alternatives:** mirroring into a state (derive-don't-mirror violation); two props for one value on Steps.
+- **Shows in:** uikit/kit/state.ista, the K7 view.
