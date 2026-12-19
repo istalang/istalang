@@ -81,6 +81,13 @@ export type ConstantDeclaration = VariableDeclaration & {
   readonly isTransient: false;
 };
 
+/** Whether `declaration` is declared as a constant is: neither `let` nor transient. */
+export function isConstantDeclaration(
+  declaration: VariableDeclaration,
+): declaration is ConstantDeclaration {
+  return !(declaration.isMutable || declaration.isTransient);
+}
+
 export type Declaration =
   | ModuleDirective
   | StructDeclaration

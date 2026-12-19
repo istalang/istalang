@@ -122,8 +122,9 @@ export function reachesError(type: Type, reading: SystemReading): boolean {
 /**
  * What `variable`'s bounds, as `bounds` reads them, tell so far: its equality, its lower bounds'
  * join, else its upper bound; where none bounds it, the error type or `Never` it met, which bound
- * nothing but are what settling falls back to (`fallbackOf`), so a candidate reads `E` of
- * `Result<T, E>` given a `Result<Int, Never>` as the `Never` it takes, not as open.
+ * nothing (`fallbackOf`), so a candidate reads `E` of `Result<T, E>` given a `Result<Int, Never>`
+ * as the `Never` it takes, not as open. Settling takes a parameter's default (§8.1) before that
+ * fallback, which no reading so far knows of: `E = String` there settles to `String`.
  */
 export function tentativeOf(
   variable: OpenKey,

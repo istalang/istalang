@@ -112,9 +112,12 @@ function parkedAt(
       readonly frame: TracedFrame | undefined;
     })
   | undefined {
-  const frame = at === undefined ? undefined : frameOf(program.tables, index);
-  const park = frame === undefined || at === undefined ? undefined : parkAt(frame, at);
-  if (park === undefined || at === undefined) {
+  if (at === undefined) {
+    return undefined;
+  }
+  const frame = frameOf(program.tables, index);
+  const park = frame === undefined ? undefined : parkAt(frame, at);
+  if (park === undefined) {
     return undefined;
   }
   const traced = tracedOf(program);

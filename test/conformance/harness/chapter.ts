@@ -52,15 +52,9 @@ export async function registerChapter(file: string): Promise<void> {
   const files = sliceOf(file).of(conformanceFiles.filter((each) => each.chapter === chapter));
   const ofKind = (kind: ConformanceFile['kind']) => files.filter((each) => each.kind === kind);
   const suiteFiles = ofKind('suite');
-  const suiteBatch = batchOf(
-    conformanceModules,
-    suiteFiles.map(({ name }) => moduleKeyOf(name)),
-  );
+  const suiteBatch = batchOfFiles(suiteFiles);
   const wholeFiles = ofKind('whole');
-  const wholeBatch = batchOf(
-    conformanceModules,
-    wholeFiles.map(({ name }) => moduleKeyOf(name)),
-  );
+  const wholeBatch = batchOfFiles(wholeFiles);
   // A suite and a whole program check clean as a checked module does: their warnings are marked
   // (design §2).
   const checked = [
@@ -91,10 +85,7 @@ export async function registerChapter(file: string): Promise<void> {
 export function fitsOf(
   files: readonly ConformanceFile[],
   modules: Readonly<Record<string, string>> = conformanceModules,
-  batch: Batch = batchOf(
-    modules,
-    files.map(({ name }) => moduleKeyOf(name)),
-  ),
+  batch: Batch = batchOfFiles(files, modules),
 ): readonly { name: string; fit: Fit | string }[] {
   return files.map(({ name, text, markers }) => {
     const reported = reportedBy(batch, name);
@@ -108,6 +99,17 @@ export function fitsOf(
     }
     return { name, fit };
   });
+}
+
+/** `files` as one batch, whose imports `modules` serve, the tree's by default. */
+function batchOfFiles(
+  files: readonly ConformanceFile[],
+  modules: Readonly<Record<string, string>> = conformanceModules,
+): Batch {
+  return batchOf(
+    modules,
+    files.map(({ name }) => moduleKeyOf(name)),
+  );
 }
 
 /** What the file `name` reports in `batch`, by marker, or what checking it alone threw. */

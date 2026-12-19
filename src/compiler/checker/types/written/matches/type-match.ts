@@ -85,7 +85,7 @@ export interface TypeMatchQueries {
   readonly reachedFrom: (alias: AliasDeclaration) => ReadonlySet<AliasDeclaration>;
   /**
    * Whether some type `match` is resolving now, its subject and patterns or a case's type: the
-   * entries framework's `anyRunning` exception (entries/index.ts), over every match, as the ones
+   * entries' order-dependent `anyRunning` (entries/index.ts), over every match, as the ones
    * a use's cases reach are known only by reading them, which reaches the running one again.
    * Rejected: answering that reach by the table's stand-in, which every member of the cycle it
    * forms would then answer, losing the match itself (`Picks`/`Picked` in recursive-match-uses):

@@ -25,13 +25,18 @@
  *   itself: giving a table one decides what it answers in each of them.
  *   Reaching an entry of a table with no stand-in while it computes is a broken invariant; a table
  *   that can answer such a reach itself asks whether the entry is running first.
- * - `anyRunning` is the one exception to answering alike whoever asked first: a reader asks
- *   whether any of a table's entries computes, to avoid reaching entries that may lead back into
- *   it, and answers as the cycle would, unknown. A stand-in can't take its place, since it
- *   finalizes and reports every member of a cycle, and recursion legitimate there would be
- *   reported (type `match`es, defaults typing their parameters); keeping such answers out of the
- *   cache made later recomputes read the entries they fed, a cycle of their own. The checker's
- *   revisions and editor sweeps guard what these answers leave cached.
+ * - Reading whether entries run or were computed, from inside another entry, answers by who asked
+ *   first, the one exception to answering alike; a table answering a reach of its own running entry
+ *   as its stand-in (`running(key)`) is not one. Each reader steering an answer so avoids reaching
+ *   entries that may lead back into a running one, and answers as the cycle would: a stand-in
+ *   can't take its place, since it finalizes and reports every member of a cycle where recursion is
+ *   legitimate (type `match`es, defaults typing their parameters), and keeping such answers out of
+ *   the cache made later recomputes read the entries they fed, a cycle of their own. The readers,
+ *   each pointing here: `anyRunning`, by the checker's type `match`es (`resolving`) and endless
+ *   defaulted fields (`isEndless`: defaults typing, a cut walking); `running(key)` steering, by a
+ *   layout typing a field by its default (`typingDefaultOf`) and the defaults cycle's report
+ *   (`#typedOnCycle`); `computed(key)` as "checked already", by the cut's edges (`#checkedEdges`).
+ *   The checker's revisions and editor sweeps guard what these answers leave cached.
  * - A note belongs to the entry computing when it is made, and is read back by walking what an
  *   entry read; a note made outside every entry is a broken invariant.
  */
@@ -66,7 +71,7 @@ export interface EntryTable<Note, Key, Value, Context = void> {
   readonly running: (key: Key) => boolean;
   /**
    * Whether any of this table's entries is running: among those computing now, outermost first.
-   * The one read whose answer depends on who asked first (the banner).
+   * Read inside an entry, its answer depends on who asked first (the banner).
    */
   readonly anyRunning: () => boolean;
   /** Whether `key`'s entry, done computing, lies on a cycle: answers its stand-in, reported. */
