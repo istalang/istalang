@@ -1,0 +1,28 @@
+# The Leave page: a request filled in and sent, with the days left and the leave rules.
+
+import button from '/lib/appkit/components/button'
+import card from '/lib/appkit/components/containers'
+import page from '/lib/appkit/pages/page'
+import state from '/lib/appkit/reactive/state'
+import serve from '/lib/appkit/views/show'
+import Viewer from '/lib/contract/people'
+import leftOf from '../balances/balances'
+import leaveRules, requestFields from './fields'
+import sendRequest from './process'
+import Request from './request'
+
+struct HomeProps { left: Int }
+
+ista async fn home(viewer: Viewer):
+  ista async fn load():
+    HomeProps{left: await leftOf(viewer.person.id)}
+
+  await page(viewer, "Leave", homeView, load, serves: [serve(sendRequest)])
+
+fn homeView(p: HomeProps):
+  const request = state(Request{})
+  card("Leave") {[
+    requestFields(request, p.left)
+    leaveRules()
+    button("Send", call: sendRequest, callArg: request)
+  ]}

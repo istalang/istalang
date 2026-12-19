@@ -1,0 +1,39 @@
+# The Set days left service, HR's: whose and how many, then set.
+
+import button from '/lib/appkit/components/button'
+import badge from '/lib/appkit/components/content'
+import numberField, textField from '/lib/appkit/components/inputs'
+import computed, state from '/lib/appkit/reactive/state'
+import keep, next, show, update from '/lib/appkit/views/show'
+import holds, PersonId, Viewer from '/lib/contract/people'
+import Tone from '/lib/contract/screen'
+import panel from '../panel'
+import Role from '../roles'
+import changeLeft from './balances'
+
+struct SetLeft { person: PersonId = "", left: Int = 0 }
+
+# What was set, once it was.
+struct SetLeftProps { outcome: String? = none }
+
+ista async fn setLeft(viewer: Viewer):
+  if not holds(viewer.person.id, Role.Hr): return
+  const form = show("Set days left", _setLeftForm, SetLeftProps{}, viewer)
+  const set = (await form.next()).value
+  await changeLeft(set.person) fn _: set.left
+  form.update(
+    SetLeftProps{outcome: `${set.person}: ${set.left} days left`}
+  )
+  keep(form)
+
+fn _setLeftForm(p: SetLeftProps):
+  const set = state(SetLeft{})
+  panel("Set days left") {[
+    match p.outcome:
+      case None: [
+        textField("Person", set.bind("person"), required: true)
+        numberField("Days left", set.bind("left"), min: 0)
+        button("Set", respond: computed { set() }, tone: Tone.Warning)
+      ]
+      case done: badge(done)
+  ]}

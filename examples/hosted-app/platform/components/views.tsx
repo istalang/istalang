@@ -4,8 +4,7 @@
  * the tree is its paths' (nodes.ts `childPaths`).
  *
  * - **What a person does goes to `actions`** by the node's path: an edit with its new value, a press.
- *   The renderer decides nothing: what an edit or a press does is the view's instance's. A view that
- *   takes nothing draws a `Closed` node in place of its nodes.
+ *   The renderer decides nothing: what an edit or a press does is the view's instance's.
  * - **Inputs echo what is typed** at once, and show the drawing's value once every edit typed is
  *   settled (`useEcho`): never an older keystroke's, so text never goes back. A number field hands on
  *   only whole numbers, and an emptied date field none; text that is no value shows until the field
@@ -17,15 +16,14 @@
 
 import { type ReactNode, useContext, useId, useState } from 'react';
 import Markdown from 'react-markdown';
-import type { Json, PersonId } from '../../bridge/contract.ts';
 import { childPaths, type InputNode, type Node, nodesOf } from './nodes.ts';
 import { Profiles } from './profiles.ts';
 import { type ByType, byType } from './variants.ts';
 
 /** What the person does to a drawing, by the node's path: an edit gives an input a new value. */
 export interface DrawingActions {
-  /** Settles once the edit is done with (its view's post answered). */
-  readonly edit: (path: string, value: Json) => Promise<unknown>;
+  /** Settles once the edit is done with (its view drew it). */
+  readonly edit: (path: string, value: unknown) => Promise<unknown>;
   readonly press: (path: string) => void;
 }
 
@@ -180,13 +178,11 @@ function TypedField<I extends InputNode>({
   );
 }
 
-function PersonName({ id }: { readonly id: PersonId }) {
+function PersonName({ id }: { readonly id: string }) {
   return <span>{useContext(Profiles)(id)}</span>;
 }
 
 const wholeNumber = /^-?\d+$/u;
-
-const texts = { closed: 'This view is closed.' };
 
 /** Children drawn in order. */
 const drawnChildren = (children: readonly Child[]) => children.map(({ element }) => element);
@@ -197,7 +193,7 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
       actions={actions}
       drawn={node.value}
       input={node}
-      lines={node.lines}
+      lines={Number(node.lines)}
       path={path}
       read={(typed) => ({ value: typed })}
       type="text"
@@ -219,7 +215,7 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
       drawn={String(node.value)}
       input={node}
       path={path}
-      read={(typed) => (wholeNumber.test(typed) ? { value: Number(typed) } : undefined)}
+      read={(typed) => (wholeNumber.test(typed) ? { value: BigInt(typed) } : undefined)}
       type="number"
     />
   ),
@@ -256,7 +252,6 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
       <span className="font-semibold text-2xl">{node.value}</span>
     </div>
   ),
-  Heading: (node) => <h2 className="font-semibold text-lg">{node.text}</h2>,
   Text: (node) => (
     <div className="text-slate-700 text-sm">
       <Markdown>{node.markdown}</Markdown>
@@ -304,11 +299,6 @@ const views: ByType<Node, ReactNode, [ViewProps]> = {
     <div className="flex flex-col gap-3">{drawnChildren(children)}</div>
   ),
   Fragment: (_node, { children }) => drawnChildren(children),
-  Closed: () => (
-    <p className="rounded-md bg-slate-100 px-3 py-2 text-slate-600 text-sm" role="status">
-      {texts.closed}
-    </p>
-  ),
 };
 
 /** What every node of one drawing is drawn with. */

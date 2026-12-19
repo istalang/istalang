@@ -1,0 +1,63 @@
+# Asking people through their Inbox: a view shown in their To do until one of them responds, or in
+# what they follow, as the code awaiting them runs on.
+
+import * as time, Duration, Time from '/std/time'
+import Place from '/lib/contract/mailbox'
+import membersOf, notify, PersonId, Viewer, viewerOf from '/lib/contract/people'
+import Decodable, Encodable from '/std/json'
+import Node from '../components/component'
+import Acted, next, Served, show, Shown, showToEach from '../views/show'
+
+# Who is asked: one person, or everyone holding a role.
+enum Audience<R> { Member(id: PersonId), AnyOf(role: R) }
+
+# Notices sent to everyone still asked, `after` the asking and `every` period after that.
+struct Remind { after: Duration, every: Duration }
+
+# Shows `view` in the To do of everyone `to` names and awaits the first response, which takes the
+# view off all of their lists.
+ista async fn ask<R: Encodable, P: Encodable & Decodable & Sendable, E: Inert & Encodable & Decodable>(
+  to: Audience<R>
+  title: String
+  view: sendable fn(P) -> Node<E>
+  props: P
+  due: Time? = none
+  remind: Remind? = none
+  serves: Array<Served> = []
+) -> Acted<E>:
+  const people = match to:
+    case Member(id): [viewerOf(id)]
+    case AnyOf(role): membersOf(role)
+  const shown = showToEach(title, view, props, clone(people), Place.Todo(due), serves)
+  match remind:
+    case None: await shown.next()
+    case reminds: await _reminding(shown, people, title, reminds)
+
+ista async fn _reminding<P, E: Decodable>(
+  shown: Shown<P, E>
+  people: Array<Viewer>
+  title: String
+  remind: Remind
+) -> Acted<E>:
+  const asked = time.now()
+  let sent = 0
+  while true:
+    const due = asked + remind.after + remind.every * sent
+    const acted: Acted<E>? = await select:
+      case shown.next() as acted: acted
+      case time.at(due): none
+    if acted is Acted<E> as got: return got
+    for one in people:
+      notify(clone(one.person.id), `Waiting for you: ${title}`)
+    sent += 1
+  panic("unreachable")
+
+# Shows `view` among what `viewer` follows, for as long as the returned `Shown` is held.
+ista fn follow<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
+  viewer: Viewer
+  title: String
+  view: sendable fn(P) -> Node<E>
+  props: P
+  serves: Array<Served> = []
+) -> Shown<P, E>:
+  show(title, view, props, viewer, Place.Following, serves)

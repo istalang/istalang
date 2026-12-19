@@ -1,0 +1,34 @@
+# The platform's table store: the shapes of a table, a row, a query and a patch, and the store's
+# operations, live. An app declares each table it owns as a top-level extern constant (`extern
+# balances: Table<Balance>`), which the platform binds at install to the table's handle.
+
+import * as json, Decodable, Encodable from '/std/json'
+import Time from '/std/time'
+
+type RowId = String
+
+struct Table<R> { key: String }
+
+struct Row<R> { id: RowId, created: Time, updated: Time, data: R }
+
+# A field equal to a value, typed by the field when built.
+struct Cond { field: String, value: json.Json }
+
+# Rows of a table whose fields equal every condition's: the table fixes R.
+struct Query<R> { table: String, conds: Array<Cond> = [] }
+
+# Changes to one row: only the fields named change, so a release never clears a field a newer
+# one added.
+struct Change { field: String, value: json.Json }
+
+struct Patch<R>:
+  table: String
+  id: RowId
+  changes: Array<Change> = []
+
+# The rows `query` matches, at most `limit`.
+extern live async fn findRows<R: Decodable>(query: Query<R>, limit: Int) -> Array<Row<R>>
+# Adds `row` to `table`; `op` is the write's key, so a job run twice adds it once (§14).
+extern live async fn insertRow<R: Encodable>(op: String, table: String, row: R) -> RowId
+# Applies `patch`; false when no row has its id. `op` as for `insertRow`.
+extern live async fn updateRow<R>(op: String, patch: Patch<R>) -> Bool

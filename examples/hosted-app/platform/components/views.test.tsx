@@ -8,7 +8,6 @@
 
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Json } from '../../bridge/contract.ts';
 import type { Drawing, InputNode } from './nodes.ts';
 import type { ByType } from './variants.ts';
 import { DrawingView } from './views.tsx';
@@ -18,10 +17,10 @@ afterEach(cleanup);
 const days: InputNode = {
   _type: 'NumberField',
   label: 'Days',
-  value: 1,
+  value: 1n,
   errors: [],
   min: null,
-  max: 26,
+  max: 26n,
 };
 
 const drawing: Drawing = {
@@ -31,10 +30,10 @@ const drawing: Drawing = {
   '/0': days,
 };
 
-const TYPED_DAYS = 12;
+const TYPED_DAYS = 12n;
 
 function drawn() {
-  const edit = vi.fn<(path: string, value: Json) => Promise<unknown>>(() => Promise.resolve());
+  const edit = vi.fn<(path: string, value: unknown) => Promise<unknown>>(() => Promise.resolve());
   const press = vi.fn<(path: string) => void>();
   const { container } = render(<DrawingView actions={{ edit, press }} drawing={drawing} />);
   return { edit, press, container };
@@ -70,7 +69,6 @@ describe('a drawing drawn', () => {
       Button: String,
       Badge: String,
       Stat: String,
-      Heading: String,
       Text: String,
       Card: String,
       Section: String,
@@ -78,7 +76,6 @@ describe('a drawing drawn', () => {
       Row: String,
       Column: String,
       TableRow: String,
-      Closed: String,
     };
     expect(partial).toBeDefined();
   });
@@ -87,10 +84,10 @@ describe('a drawing drawn', () => {
 describe('an input typed into while drawings answer it', () => {
   it('shows what is typed until every edit settles, then the drawn value, whatever it looks like', async () => {
     const field = (value: string): Drawing => ({
-      '': { _type: 'TextField', label: 'Reason', value, errors: [], lines: 1 },
+      '': { _type: 'TextField', label: 'Reason', value, errors: [], lines: 1n },
     });
     const settling: (() => void)[] = [];
-    const edit = vi.fn<(path: string, value: Json) => Promise<unknown>>(() => {
+    const edit = vi.fn<(path: string, value: unknown) => Promise<unknown>>(() => {
       const { promise, resolve } = Promise.withResolvers<void>();
       settling.push(resolve);
       return promise;

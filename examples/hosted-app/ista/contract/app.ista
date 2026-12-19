@@ -5,8 +5,10 @@
 # `R` is the app's role enum. `who` is for listing only: the platform lists a page or a service to
 # the people it admits and enforces nothing with it; code that must refuse a person checks itself.
 
+import Time from '/std/time'
 import deliver, Message from './mailbox'
 import Viewer from './people'
+import keep, When from './schedules'
 
 enum Who<R> { Everyone, Roles(roles: Array<R>) }
 
@@ -27,6 +29,11 @@ struct Service<R>:
   who: Who<R> = Everyone
   run: ista async fn(Viewer)
 
+# A context per time `when` falls on, given that time.
+struct Schedule:
+  when: When
+  run: ista async fn(Time)
+
 struct App<R, Pages, Services, Schedules>:
   title: String
   summary: String
@@ -36,3 +43,4 @@ struct App<R, Pages, Services, Schedules>:
   schedules: Schedules
   # The host's wiring, which an app never writes.
   deliver: ista async fn(esc Message) = deliver
+  keep: ista async fn(String, When) = keep

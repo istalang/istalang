@@ -1,0 +1,17 @@
+# A page: what an app's `Page.run` does with appkit. The platform starts a page's context once per
+# person, on their first visit; it shows the page's view to them for as long as it lives, its props
+# loaded again each time they open it.
+
+import Viewer from '/lib/contract/people'
+import Decodable, Encodable from '/std/json'
+import Node from '../components/component'
+import keep, Served, show from '../views/show'
+
+ista async fn page<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
+  viewer: Viewer
+  title: String
+  view: sendable fn(P) -> Node<E>
+  load: inert ista async fn() -> P
+  serves: Array<Served> = []
+):
+  keep(show(title, view, await load(), viewer, serves: serves, load: load))

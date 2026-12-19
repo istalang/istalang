@@ -1,0 +1,43 @@
+# HR's Team page: everyone's days left, searched as HR types, each with a reset.
+
+import button from '/lib/appkit/components/button'
+import card, table from '/lib/appkit/components/containers'
+import personName, stat, text from '/lib/appkit/components/content'
+import textField from '/lib/appkit/components/inputs'
+import page from '/lib/appkit/pages/page'
+import computed, query, state from '/lib/appkit/reactive/state'
+import serve from '/lib/appkit/views/show'
+import Viewer from '/lib/contract/people'
+import Tone from '/lib/contract/screen'
+import settings from '../settings'
+import Balance, findBalances, reset from './balances'
+
+struct TeamProps { yearlyDays: Int }
+
+ista async fn team(viewer: Viewer):
+  ista async fn load(): TeamProps{yearlyDays: settings.yearlyDays}
+
+  await page(viewer, "Team leave", teamView, load, serves: [serve(findBalances), serve(reset)])
+
+fn teamView(p: TeamProps):
+  const search = state("")
+  const found = query(findBalances, search)
+  card("Days left") {[
+    stat("Yearly days", `${p.yearlyDays}`)
+    textField("Search", search.bind())
+    computed {
+      match found():
+        case Loading: text("Searching…")
+        case Failed(message): text(message)
+        case Ready(lines): _teamTable(lines)
+    }
+  ]}
+
+fn _teamTable(lines: Array<Balance>):
+  table(["Person", "Days left", ""]) {[
+    for line in lines: [
+      personName(line.person)
+      text(`${line.left}`)
+      button("Reset", call: reset, callArg: line.person, tone: Tone.Warning)
+    ]
+  ]}

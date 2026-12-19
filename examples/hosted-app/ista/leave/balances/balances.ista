@@ -1,0 +1,44 @@
+# Each person's days of leave left, one row per person who ever had them changed; a person with no
+# row has the yearly days.
+
+import * as tables, eq, patch, query, set from '/lib/appkit/tables/tables'
+import holds, PersonId, Viewer from '/lib/contract/people'
+import Row, Table from '/lib/contract/tables'
+import Time from '/std/time'
+import Role from '../roles'
+import settings from '../settings'
+
+struct Balance { person: PersonId, left: Int }
+
+extern balances: Table<Balance>
+
+fn _leftOf(row: Row<Balance>?) -> Int:
+  row?.data.left ?? settings.yearlyDays
+
+ista async fn leftOf(person: PersonId) -> Int:
+  _leftOf(await tables.first(balances.eq("person", person)))
+
+ista async fn changeLeft(person: PersonId, to: inert fn(Int) -> Int):
+  const row = await tables.first(balances.eq("person", person))
+  const left = to(_leftOf(row))
+  match row:
+    case None:
+      _ = await tables.insert(balances, Balance{person, left})
+    case row:
+      _ = await tables.update(balances.patch(row.id).set("left", left))
+
+# The balances of the people whose id holds `search`; HR's only.
+ista async fn findBalances(viewer: Viewer, search: String) -> Array<Balance>:
+  if not holds(viewer.person.id, Role.Hr): return []
+  const rows = await tables.find(balances.query(), limit: 500)
+  rows.map(fn row: row.data).filter(fn line: line.person.includes(search))
+
+# Gives `person` the yearly days again; HR's only.
+ista async fn reset(viewer: Viewer, person: PersonId):
+  if holds(viewer.person.id, Role.Hr):
+    await changeLeft(person) fn _: settings.yearlyDays
+
+# Every person's days back to the yearly days: the yearly schedule.
+ista async fn yearlyReset(at: Time):
+  for row in await tables.find(balances.query(), limit: 10_000):
+    _ = await tables.update(balances.patch(row.id).set("left", settings.yearlyDays))

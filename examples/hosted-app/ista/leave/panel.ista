@@ -1,0 +1,15 @@
+# A card with an optional note above what it holds: how leave's views look.
+
+import Children, Node from '/lib/appkit/components/component'
+import card from '/lib/appkit/components/containers'
+import text from '/lib/appkit/components/content'
+
+fn panel<E: Inert = Never>(
+  title: String
+  note: String? = none
+  children: fn() -> Children<Node<E>> = fn(): none
+) -> Node<E>:
+  card(title) {[
+    if note is String as shown: text(shown) else: none
+    children()
+  ]}

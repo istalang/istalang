@@ -1,0 +1,68 @@
+# Components that hold others: each draws its node, then its children one segment below its path.
+# Children are written as a trailing block (`card("Leave") {[ … ]}`), set up once with the view.
+
+import * as screen from '/lib/contract/screen'
+import Reactive, valueOf from '../reactive/state'
+import Canvas, Children, flatten, Node, Pressable from './component'
+
+# A node and the children drawn below it.
+struct _Box<E>:
+  node: inert fn() -> screen.Node
+  children: Array<Node<E>>
+  # Drawn at all: a `when` hides itself and its children.
+  shown: Reactive<Bool> = true
+
+fn card<E = Never>(title: Reactive<String>, children: fn() -> Children<Node<E>>) -> Node<E>:
+  _Box{
+    node: fn(): screen.Node.Card(title: valueOf(title))
+    children: flatten(children())
+  }
+
+fn section<E = Never>(
+  title: Reactive<String>? = none
+  children: fn() -> Children<Node<E>>
+) -> Node<E>:
+  fn node() -> screen.Node:
+    screen.Node.Section(
+      title: if title is None: none else: valueOf(title)
+    )
+
+  _Box{node, children: flatten(children())}
+
+fn row<E = Never>(children: fn() -> Children<Node<E>>) -> Node<E>:
+  _Box{node: fn(): screen.Node.Row, children: flatten(children())}
+
+fn column<E = Never>(children: fn() -> Children<Node<E>>) -> Node<E>:
+  _Box{
+    node: fn(): screen.Node.Column
+    children: flatten(children())
+  }
+
+# Its children only while `shown`; they are set up once, so they keep their states while hidden.
+fn when<E = Never>(shown: Reactive<Bool>, children: fn() -> Children<Node<E>>) -> Node<E>:
+  _Box{
+    node: fn(): screen.Node.Fragment
+    children: flatten(children())
+    shown
+  }
+
+# Rows of cells under `columns`, each row a `TableRow` node.
+fn table<E = Never>(
+  columns: Reactive<Array<String>>
+  rows: fn() -> Array<Children<Node<E>>>
+) -> Node<E>:
+  const drawn: Array<Node<E>> = [
+    for cells in rows(): _Box{
+      node: fn(): screen.Node.TableRow
+      children: flatten(cells)
+    }
+  ]
+  _Box{
+    node: fn(): screen.Node.Table(columns: valueOf(columns))
+    children: drawn
+  }
+
+fn draw<E>(self: _Box<E>, at: Canvas, path: String) -> Array<Pressable<E>>:
+  if not valueOf(self.shown): return []
+  at.put(path, self.node())
+  at.drawAll(path, self.children)

@@ -1,0 +1,10 @@
+# The installation's leave settings, bound by the platform at install.
+
+import Duration from '/std/time'
+
+struct LeaveSettings:
+  yearlyDays: Int = 26
+  # How long an approver may wait before being reminded, and reminded again each day.
+  remindAfter: Duration = 2d
+
+extern settings: LeaveSettings

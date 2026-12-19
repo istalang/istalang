@@ -1,0 +1,29 @@
+# The fields of a request and the leave rules beside them, as both the Leave page and the Request
+# leave form show them.
+
+import column, when from '/lib/appkit/components/containers'
+import stat, text from '/lib/appkit/components/content'
+import dateField, numberField, textField, toggle from '/lib/appkit/components/inputs'
+import computed, State, state from '/lib/appkit/reactive/state'
+import Request from './request'
+
+fn requestFields(request: State<Request>, left: Int):
+  column {[
+    stat("Days left", `${left}`)
+    dateField("From", request.bind("from"), required: true)
+    numberField("Days", request.bind("days"), min: 1, max: left)
+    textField("Reason", request.bind("reason"), lines: 3)
+  ]}
+
+fn leaveRules():
+  const open = state(false)
+  column {[
+    toggle(
+      computed {
+        if open(): "Hide the leave rules"
+        else: "Show the leave rules"
+      }
+      open.bind()
+    )
+    when(open) { text("Requests over 5 days go to HR as well. Unused days end on Nowruz.") }
+  ]}

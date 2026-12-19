@@ -1,0 +1,49 @@
+# What the request process shows: the approver's view and the requester's tracking of it.
+
+import button from '/lib/appkit/components/button'
+import row from '/lib/appkit/components/containers'
+import badge, stat, text from '/lib/appkit/components/content'
+import textField from '/lib/appkit/components/inputs'
+import computed, state from '/lib/appkit/reactive/state'
+import Tone from '/lib/contract/screen'
+import panel from '../panel'
+import Decision, Did, LeaveStatus, Request from './request'
+
+struct ApprovalProps { requester: String, request: Request }
+
+fn approval(p: ApprovalProps):
+  const comment = state("")
+  const request = p.request
+  panel(`${p.requester}: ${request.days} days from ${request.from}`, note: request.reason) {[
+    textField("Comment", comment.bind(), lines: 2)
+    row {[
+      button(
+        "Approve"
+        tone: Tone.Success
+        respond: computed { Did.Decided(Decision.Approve, comment()) }
+      )
+      button(
+        "Reject"
+        tone: Tone.Danger
+        respond: computed { Did.Decided(Decision.Reject, comment()) }
+      )
+    ]}
+  ]}
+
+struct TrackingProps { request: Request, status: LeaveStatus }
+
+fn tracking(p: TrackingProps):
+  panel(`Leave from ${p.request.from}`) {[
+    row {[
+      stat("Days", `${p.request.days}`)
+      stat("From", p.request.from)
+    ]}
+    match p.status:
+      case Waiting:
+        button("Cancel the request", respond: Did.Cancel, tone: Tone.Danger)
+      case Approved(comment): [badge("Approved", Tone.Success), text(comment)]
+      case Rejected(comment): [badge("Rejected", Tone.Danger), text(comment)]
+      case Withdrawn: badge("Cancelled")
+    if p.status == LeaveStatus.Waiting: none
+    else: button("Dismiss", respond: Did.Dismiss)
+  ]}

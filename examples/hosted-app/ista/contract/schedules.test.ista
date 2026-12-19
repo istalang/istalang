@@ -1,0 +1,61 @@
+# When a schedule falls due: its next occurrence on the installation's wall clock.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import Time, Zone from '/std/time'
+import At, Month, occursAfter, Weekday, When from './schedules'
+
+# The occurrence of `when` after `after` (in Tehran), as Tehran's wall clock writes it.
+fn _next(when: When, after: String) -> String?:
+  const tehran = Zone.parse("Asia/Tehran")!
+  occursAfter(when, tehran, Time.parse(after)!)?.format(tehran)
+
+@Suite{"when a schedule falls due"}
+fn schedulesSuite() -> Array<Test>: [
+  test("run a daily schedule later today, else tomorrow", daily)
+  test("run a weekly schedule on its next weekday", weekly)
+  test("skip a month without the day", monthly)
+  test("run a yearly schedule on its date, Feb 29 only in a leap year", yearly)
+  test("never fall on a time no clock reads", never)
+]
+
+ista fn daily():
+  const nine = When.Daily(At{hour: 9})
+  assertEq(_next(nine, "2026-12-18T08:00:00+03:30"), "2026-12-18T09:00:00.000+03:30")
+  assertEq(_next(nine, "2026-12-18T09:00:00+03:30"), "2026-12-19T09:00:00.000+03:30")
+
+ista fn weekly():
+  # 2026-12-18 is a Friday.
+  const monday = When.Weekly(Weekday.Mon, At{hour: 8, minute: 30})
+  assertEq(_next(monday, "2026-12-18T12:00:00+03:30"), "2026-12-21T08:30:00.000+03:30")
+  assertEq(
+    _next(When.Weekly(Weekday.Fri), "2026-12-17T23:00:00+03:30")
+    "2026-12-18T00:00:00.000+03:30"
+  )
+  assertEq(
+    _next(When.Weekly(Weekday.Fri), "2026-12-18T00:00:00+03:30")
+    "2026-12-25T00:00:00.000+03:30"
+  )
+
+ista fn monthly():
+  const last = When.Monthly(31)
+  assertEq(_next(last, "2027-01-31T12:00:00+03:30"), "2027-03-31T00:00:00.000+03:30")
+  assertEq(_next(When.Monthly(15), "2026-12-20T00:00:00+03:30"), "2027-01-15T00:00:00.000+03:30")
+
+ista fn yearly():
+  const nowruz = When.Yearly(Month.Mar, 21)
+  assertEq(_next(nowruz, "2026-12-18T12:00:00+03:30"), "2027-03-21T00:00:00.000+03:30")
+  assertEq(_next(nowruz, "2027-03-21T00:00:00+03:30"), "2028-03-21T00:00:00.000+03:30")
+  assertEq(
+    _next(When.Yearly(Month.Feb, 29), "2097-03-01T00:00:00+03:30")
+    "2104-02-29T00:00:00.000+03:30"
+  )
+
+ista fn never():
+  const after = Time.parse("2026-12-18T12:00:00Z")!
+  const tehran = Zone.parse("Asia/Tehran")!
+  for when in [
+    When.Monthly(32)
+    When.Yearly(Month.Feb, 30)
+    When.Daily(At{hour: 24})
+  ]:
+    assertEq(occursAfter(when, tehran, after), none)

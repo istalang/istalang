@@ -1,0 +1,41 @@
+# What a view and the platform's renderer exchange, as messages between the view and the endpoint
+# named `"screen"` in the person's browser: the renderer sends an `Input`, the view answers each with
+# an `Output`. A drawing is the view's nodes by path (`/0/2`), the root at the empty path, a node's
+# children the paths one segment below it, in index order; each node is a `Node` variant, encoded
+# with its name in `_type`. How a tree of them is built is the app's library's.
+
+import Json from '/std/json'
+import PersonId from './people'
+
+# The tone a badge or button is drawn in.
+enum Tone { Neutral, Info, Success, Warning, Danger }
+
+enum Node:
+  # Inputs: what a person edits, each edit an `Input.Event` at the input's path carrying the new
+  # value; `errors` shown keep a checking button from being pressed.
+  TextField(label: String, value: String, errors: Array<String>, lines: Int)
+  DateField(label: String, value: String, errors: Array<String>)
+  NumberField(label: String, value: Int, errors: Array<String>, min: Int?, max: Int?)
+  Toggle(label: String, value: Bool, errors: Array<String>)
+  # A press is an `Input.Event` at the button's path, its value none.
+  Button(label: String, tone: Tone, checks: Bool)
+  Badge(label: String, tone: Tone)
+  Stat(label: String, value: String)
+  # A person by id, which the platform draws as its profile of them: the app never sees a name.
+  PersonName(id: PersonId)
+  Text(markdown: String)
+  Card(title: String)
+  Section(title: String?)
+  Table(columns: Array<String>)
+  TableRow
+  Row
+  Column
+  Fragment
+
+type Drawing = Map<String, Node>
+
+# `Opened` when a pane shows the view, and again whenever the browser reconnects.
+enum Input { Opened, Event(node: String, value: Json) }
+
+# `refused`: why the last input did nothing, for the person to read.
+struct Output { drawing: Drawing, refused: String? = none }

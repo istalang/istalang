@@ -1,0 +1,77 @@
+# A view's own instance, which its process spawns to show it to one person (show.ista). It moves to
+# their browsers at its first commit and runs only there from then on: it draws for the renderer
+# (`"screen"`), takes the person's edits itself, and sends its process what they press, call and
+# query, taking back props and answers. Its state is the instance's, so a reload keeps a half-filled
+# form.
+#
+# - Its queries are asked again when it is opened and after each of its calls, so what a call
+#   changed is drawn; each is asked once until then.
+# - New props remount it, its states kept by their order; the same props again change nothing.
+
+import * as json, Decodable, Encodable from '/std/json'
+import Listing, receive, runAt, send from '/lib/contract/mailbox'
+import PersonId from '/lib/contract/people'
+import Input, Output from '/lib/contract/screen'
+import Act, Node from '../components/component'
+import mount from '../components/mount'
+import Down, Up from './wire'
+
+ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
+  parent: String
+  view: Int
+  person: PersonId
+  listing: Listing
+  esc draws: sendable fn(P) -> Node<E>
+  esc props: P
+):
+  send(parent, json.encode(Up.Started(view)))
+  runAt(person, listing)
+  let given = json.encode(props)
+  let mounted = mount(draws, props, [:])
+  let asked: Map<String, Bool> = [:]
+  while true:
+    const message = await receive()
+    let refused: String? = none
+    fn tell(up: Up): send(parent, json.encode(up))
+
+    fn askAgain():
+      mounted.scope.reask()
+      asked = [:]
+
+    if message.from == parent:
+      match json.decode<Down>(message.body):
+        case Ok(Props(props)) if props != given:
+          match json.decode<P>(props):
+            case Ok(decoded):
+              mounted = mount(draws, decoded, mounted.scope.values())
+              given = props
+            case Err(e):
+              refused = `Props that don't fit the view: ${e.message}`
+        case Ok(Answered(key, result)):
+          mounted.scope.answer(key, result)
+        case Ok(Called(Err(why))):
+          refused = why
+          askAgain()
+        case Ok(Called(...)): askAgain()
+        case _: ()
+    else:
+      match json.decode<Input>(message.body):
+        case Ok(Opened):
+          askAgain()
+          tell(Up.Opened)
+        case Ok(Event(node, value)):
+          match mounted.input(node, value):
+            case Err(why): refused = why
+            case Ok(Act.Respond(value)):
+              tell(Up.Did(json.encode(value)))
+            case Ok(Act.Call(run, arg)): tell(Up.Call(run, arg))
+            case Ok(None): ()
+        case Err(...): refused = "Nothing here takes it"
+    for (key, ask) in mounted.scope.unanswered():
+      if asked.get(key) == none:
+        asked[key] = true
+        tell(Up.Ask(key, ask.run, ask.arg))
+    send(
+      "screen"
+      json.encode(Output{drawing: mounted.drawing(), refused})
+    )

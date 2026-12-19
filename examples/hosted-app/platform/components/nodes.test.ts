@@ -25,16 +25,12 @@ describe('a drawing', () => {
     const days: Node = {
       _type: 'NumberField',
       label: 'Days',
-      value: 30,
+      value: 30n,
       errors: ['At most 26'],
       min: null,
-      max: 26,
+      max: 26n,
     };
     expect(textOf(drawn([['/0', days]]))).toBe('Days=30 (At most 26)');
-  });
-
-  it('reads a closed view as closed', () => {
-    expect(textOf(drawn([['', { _type: 'Closed' }]]))).toBe('(closed)');
   });
 });
 

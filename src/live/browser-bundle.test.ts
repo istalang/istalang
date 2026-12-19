@@ -1,9 +1,9 @@
 /**
  * What a browser bundle of the runtime library (`istalang/live`, program.ts) holds, bundled by the
- * build's bundler for the browser, and of what a host's tab in a browser imports besides
- * (examples/hosted-app/bridge/mirror/): the host runtime (`istalang/runtime`) over a store
+ * build's bundler for the browser, and of what a host in a browser imports besides
+ * (examples/hosted-app/host/browser/): the host runtime (`istalang/runtime`) over a store
  * (`istalang/store`) on the std's natives (`istalang/stdlib`), and the canonical JSON text its
- * documents cross as (`istalang/json`).
+ * messages cross as (`istalang/json`).
  *
  * - Of Node, every import of a built-in it can't resolve to a browser file is one a host must
  *   shim. One resolving to an npm package of the built-in's own name is such a shim, installed

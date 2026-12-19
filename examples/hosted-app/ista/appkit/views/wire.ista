@@ -1,0 +1,22 @@
+# What a view and the process that showed it say to each other (show.ista and view-instance.ista),
+# as the bodies of their messages. The process knows a view by the name its messages come from, once
+# its `Started` named its number.
+
+import Json from '/std/json'
+
+# From a view to its process.
+enum Up:
+  Started(view: Int)
+  Opened
+  # A button's response.
+  Did(value: Json)
+  # A query, keyed by its function's key and argument.
+  Ask(key: String, run: String, arg: Json)
+  # A button's call.
+  Call(run: String, arg: Json)
+
+# From a process to a view.
+enum Down:
+  Props(props: Json)
+  Answered(key: String, result: Result<Json, String>)
+  Called(result: Result<Json, String>)

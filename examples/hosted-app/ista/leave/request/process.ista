@@ -1,0 +1,47 @@
+# A leave request's process: the requester follows it while the approvers are asked, and it ends once
+# the requester dismisses the outcome, so its views live exactly as long as it does.
+
+import ask, Audience, follow, Remind from '/lib/appkit/inbox/inbox'
+import next, update from '/lib/appkit/views/show'
+import PersonId, Viewer from '/lib/contract/people'
+import changeLeft from '../balances/balances'
+import Role from '../roles'
+import settings from '../settings'
+import Did, LeaveStatus, Request from './request'
+import approval, ApprovalProps, tracking, TrackingProps from './views'
+
+# Sends `request` to the approvers: what the Leave page's Send calls. The process runs on its own.
+ista async fn sendRequest(viewer: Viewer, request: Request):
+  _ = spawn run(viewer, request)
+
+ista async fn run(viewer: Viewer, request: Request) -> LeaveStatus:
+  const by = viewer.person
+  const mine = follow(
+    viewer
+    `Leave from ${request.from}, ${request.days} days`
+    tracking
+    TrackingProps{request, status: LeaveStatus.Waiting}
+  )
+  @Waypoint{"approval"}
+  const did = await select:
+    case ask(
+      to: Audience.AnyOf(Role.Approvers)
+      title: `Leave for ${by.name}, ${request.days} days`
+      view: approval
+      props: ApprovalProps{requester: by.name, request}
+      remind: Remind{after: settings.remindAfter, every: 1d}
+    ) as acted:
+      acted.value
+    case mine.next() as acted: acted.value
+  const status = await _outcome(by.id, request, did)
+  mine.update(TrackingProps{request, status})
+  _ = await mine.next()
+  status
+
+ista async fn _outcome(person: PersonId, request: Request, did: Did) -> LeaveStatus:
+  match did:
+    case Decided(Approve, comment):
+      await changeLeft(person) fn left: left - request.days
+      LeaveStatus.Approved(comment)
+    case Decided(Reject, comment): LeaveStatus.Rejected(comment)
+    case _: LeaveStatus.Withdrawn

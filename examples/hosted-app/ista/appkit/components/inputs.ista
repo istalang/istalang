@@ -1,0 +1,115 @@
+# What a person edits. Every input takes what it edits as a `Bind` (`s.bind()`, or one field,
+# `s.bind("days")`), is optional unless `required`, and draws its errors, which keep a checking
+# button from being pressed. An edit is an `Input.Event` at the input's path, which the mount
+# (mount.ista) hands to the state and field recorded here.
+
+import * as screen from '/lib/contract/screen'
+import Bind, Reactive, valueOf from '../reactive/state'
+import Canvas, Node, Pressable from './component'
+
+struct _TextField:
+  label: Reactive<String>
+  value: Bind<String>
+  lines: Reactive<Int>
+  required: Reactive<Bool>
+
+struct _DateField:
+  label: Reactive<String>
+  value: Bind<String>
+  required: Reactive<Bool>
+
+struct _NumberField:
+  label: Reactive<String>
+  value: Bind<Int>
+  min: Reactive<Int?>
+  max: Reactive<Int?>
+
+struct _Toggle { label: Reactive<String>, value: Bind<Bool> }
+
+fn textField(
+  label: Reactive<String>
+  value: Bind<String>
+  lines: Reactive<Int> = 1
+  required: Reactive<Bool> = false
+) -> Node<Never>:
+  _TextField{label, value, lines, required}
+
+# A date as ISO 8601 text.
+fn dateField(
+  label: Reactive<String>
+  value: Bind<String>
+  required: Reactive<Bool> = false
+) -> Node<Never>:
+  _DateField{label, value, required}
+
+fn numberField(
+  label: Reactive<String>
+  value: Bind<Int>
+  min: Reactive<Int?> = none
+  max: Reactive<Int?> = none
+) -> Node<Never>:
+  _NumberField{label, value, min, max}
+
+fn toggle(label: Reactive<String>, value: Bind<Bool>) -> Node<Never>:
+  _Toggle{label, value}
+
+fn draw<E>(self: _TextField, at: Canvas, path: String) -> Array<Pressable<E>>:
+  const value = self.value.value()
+  const errors = _required(self.required, value)
+  const node = screen.Node.TextField(
+    label: valueOf(self.label)
+    value: value
+    errors: clone(errors)
+    lines: valueOf(self.lines)
+  )
+  at.input(path, self.value, errors, node)
+
+fn draw<E>(self: _DateField, at: Canvas, path: String) -> Array<Pressable<E>>:
+  const value = self.value.value()
+  const errors = _required(self.required, value)
+  const node = screen.Node.DateField(
+    label: valueOf(self.label)
+    value: value
+    errors: clone(errors)
+  )
+  at.input(path, self.value, errors, node)
+
+fn draw<E>(self: _NumberField, at: Canvas, path: String) -> Array<Pressable<E>>:
+  const value = self.value.value()
+  const min = valueOf(self.min)
+  const max = valueOf(self.max)
+  let errors: Array<String> = []
+  if min is Int as low and value < low:
+    errors.push(`At least ${low}`)
+  if max is Int as high and value > high:
+    errors.push(`At most ${high}`)
+  const node = screen.Node.NumberField(
+    label: valueOf(self.label)
+    value: value
+    errors: clone(errors)
+    min: min
+    max: max
+  )
+  at.input(path, self.value, errors, node)
+
+fn draw<E>(self: _Toggle, at: Canvas, path: String) -> Array<Pressable<E>>:
+  const node = screen.Node.Toggle(label: valueOf(self.label), value: self.value.value(), errors: [])
+  at.input(path, self.value, [], node)
+
+fn _required(required: Reactive<Bool>, value: String) -> Array<String>:
+  if valueOf(required) and value.trim() == "": ["Required"]
+  else: []
+
+# Records the input's node, and where its edits go (its state's key and the field's path) by its
+# path; an error shown keeps a checking button from being pressed.
+fn input<T: Inert, E>(
+  self: Canvas
+  path: String
+  bind: Bind<T>
+  errors: Array<String>
+  esc node: screen.Node
+) -> Array<Pressable<E>>:
+  if errors.length() > 0: self->errors = true
+  self->inputs[path] = (bind.key, bind.path)
+  self.put(path, node)
+  []

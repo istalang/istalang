@@ -1,0 +1,68 @@
+# What every component is: a struct that draws itself at a path, onto a `Canvas` in the contract's
+# component format (contract/screen.ista), and gives the buttons it shows. A tree is `Node<E>`s,
+# whatever their structs, so nothing walks it case by case: each node draws itself and its children.
+#
+# `E`, what a view's buttons respond, occurs only in what `draw` gives, so `any(Component<E>)` is
+# covariant in it (§8.3): a `Node<Never>`, a component that responds nothing, fits any tree.
+
+import * as screen from '/lib/contract/screen'
+import * as json from '/std/json'
+import Computed from '../reactive/computed'
+
+# What a button does, read when it's pressed: respond to the code awaiting the view, or have the
+# view's process run the function keyed `run` with `arg`.
+enum Act<E>:
+  Respond(value: E)
+  Call(run: String, arg: json.Json)
+
+# A shown button, at its path: pressed only while no input shows an error, when it checks.
+struct Pressable<E>:
+  path: String
+  checks: Bool
+  act: inert fn() -> Act<E>
+
+# What one drawing of a tree collects: each node by path (`/0/2`); each shown input's state key and
+# field path, by its path, which an edit to it names; and whether any input shows an error.
+shared struct Canvas:
+  drawn: screen.Drawing = [:]
+  inputs: Map<String, (String, String)> = [:]
+  errors: Bool = false
+
+trait Component<E> extends Inert:
+  fn draw(self: Self, at: Canvas, path: String) -> Array<Pressable<E>>
+
+type Node<E> = any(Component<E>)
+
+# Records `node` at `path`.
+fn put(self: Canvas, path: String, esc node: screen.Node):
+  self->drawn[path] = node
+
+# A container's children, each at its own path below it.
+fn drawAll<E>(self: Canvas, path: String, children: Array<Node<E>>) -> Array<Pressable<E>>:
+  let pressed: Array<Pressable<E>> = []
+  let i = 0
+  for child in children:
+    for one in child.draw(self, `${path}/${i}`): pressed.push(one)
+    i += 1
+  pressed
+
+# A computed of a component is one, drawn as it is when drawn: a part whose shape follows state,
+# its components set up anew when what it read changes, so it may make no state.
+fn draw<C: Component<E>, E>(self: Computed<C>, at: Canvas, path: String) -> Array<Pressable<E>>:
+  self().draw(at, path)
+
+# What a container takes as its children: none, one, or arrays of them, nested as written, so a
+# child that is there only sometimes is `none` and a component's own children spread as they are.
+# A child is kept as given, never read: a computed of a component is a component, drawn again when
+# what it reads changes, where reading it here, at setup, would draw it once.
+type Children<T: Inert> = None | T | Array<Children<T>>
+
+fn flatten<T: Inert>(children: Children<T>) -> Array<T>:
+  match children:
+    case None: []
+    case Array<Children<T>> as many:
+      let result: Array<T> = []
+      for item in many:
+        for one in flatten(item): result.push(one)
+      result
+    case one: [one]

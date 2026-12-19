@@ -39,7 +39,10 @@ const tsc = fileURLToPath(new URL('../node_modules/typescript/bin/tsc', import.m
 
 const projects = exampleFolders(examples);
 
-/** A package of an example: the example itself when it has a manifest, else each folder of it that has one. */
+/**
+ * A package of an example: the example itself when it has a manifest, else each folder of it, or of
+ * one of its folders, that has one (hosted-app's `ista/<package>`).
+ */
 interface ExamplePackage {
   readonly project: string;
   readonly folder: string;
@@ -54,12 +57,15 @@ interface ExampleSuite extends ExamplePackage {
 function packagesOf(name: string): readonly ExamplePackage[] {
   const root = `${examples}${name}`;
   const holdsManifest = holdsManifestIn(diskFiles);
+  const foldersIn = (folder: string) =>
+    readdirSync(folder, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => join(folder, entry.name));
   const folders = holdsManifest(root)
     ? [root]
-    : readdirSync(root, { withFileTypes: true })
-        .filter((entry) => entry.isDirectory())
-        .map((entry) => join(root, entry.name))
-        .filter(holdsManifest);
+    : foldersIn(root).flatMap((folder) =>
+        holdsManifest(folder) ? [folder] : foldersIn(folder).filter(holdsManifest),
+      );
   return folders.map((folder) => ({ project: name, folder }));
 }
 

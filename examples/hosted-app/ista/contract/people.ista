@@ -1,5 +1,7 @@
-# Who acts. The person arrives as a value the host supplies, never as authority: app code checks
-# what a person may do itself.
+# Who acts. A person arrives as a value the platform supplies, never as authority: app code checks
+# what a person may do itself, through `holds`.
+
+import Encodable from '/std/json'
 
 type PersonId = String
 
@@ -7,3 +9,14 @@ struct Person { id: PersonId, name: String }
 
 # The person an entry runs for, as the platform's session says.
 struct Viewer { person: Person, lang: String }
+
+# Whether `person` holds `role`, one of the app's roles.
+extern fn holds<R: Encodable>(person: PersonId, role: R) -> Bool
+
+# Everyone holding `role`.
+extern fn membersOf<R: Encodable>(role: R) -> Array<Viewer>
+
+extern fn viewerOf(person: PersonId) -> Viewer
+
+# Adds `text` to the person's notices.
+extern fn notify(person: PersonId, text: String)

@@ -1,0 +1,37 @@
+# The Request leave service: the form in the chat, then the request's process once it is sent.
+
+import button from '/lib/appkit/components/button'
+import state from '/lib/appkit/reactive/state'
+import keep, next, show, update from '/lib/appkit/views/show'
+import Viewer from '/lib/contract/people'
+import leftOf from '../balances/balances'
+import panel from '../panel'
+import requestFields from './fields'
+import run from './process'
+import Request from './request'
+
+struct FormProps { left: Int, sent: Request? = none }
+
+ista async fn requestLeave(viewer: Viewer):
+  const left = await leftOf(viewer.person.id)
+  const form = show(
+    "Request leave"
+    requestForm
+    FormProps{left}
+    viewer
+  )
+  const sent = (await form.next()).value
+  form.update(FormProps{left, sent})
+  keep(form)
+  _ = await run(viewer, sent)
+
+fn requestForm(p: FormProps):
+  match p.sent:
+    case None:
+      const request = state(Request{})
+      panel("Request leave") {[
+        requestFields(request, p.left)
+        button("Send", respond: request)
+      ]}
+    case sent:
+      panel("Request leave", note: `Sent: ${sent.days} days from ${sent.from}`)

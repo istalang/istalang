@@ -1,0 +1,20 @@
+# A leave request, what an approver or the requester did with it, and where it stands.
+
+struct Request:
+  from: String = ""
+  days: Int = 1
+  reason: String = ""
+
+enum Decision { Approve, Reject }
+
+# An approver's decision, or the requester's: cancelling while it waits, dismissing it once decided.
+enum Did:
+  Decided(decision: Decision, comment: String)
+  Cancel
+  Dismiss
+
+enum LeaveStatus:
+  Waiting
+  Approved(comment: String)
+  Rejected(comment: String)
+  Withdrawn

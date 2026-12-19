@@ -1,0 +1,197 @@
+# Showing views, as the code a process runs does it: a view (a component and its props) shown to
+# people, given new props, and awaited for what its buttons respond. Each person gets an instance of
+# the view (view-instance.ista), spawned here and moved to their browsers; this side answers what the
+# view says, for as long as this context lives, whatever its code is doing then, and after it
+# returned.
+#
+# - **What a view may call is listed where it is shown** (`serves`): its calls and queries run here,
+#   as the person it is shown to, only if listed. What such a function permits, it checks itself.
+# - A view is known by the name its messages come from, once its `Started` gave its number: a view
+#   speaks only for itself, whatever it says.
+# - Releasing a `Shown` retires its views, off their people's lists; one released before it started
+#   is retired once it does.
+
+import * as mailbox, Message, Place from '/lib/contract/mailbox'
+import * as json, Decodable, Encodable, Json from '/std/json'
+import * as runtime from '/std/runtime'
+import * as time, Time from '/std/time'
+import PersonId, Viewer from '/lib/contract/people'
+import Inbox from '/std/inbox'
+import Node from '../components/component'
+import viewInstance from './view-instance'
+import Down, Up from './wire'
+
+# What a view's buttons responded: who pressed, when, and the value.
+struct Acted<E> { by: PersonId, at: Time, value: E }
+
+# A function views may call or query, as their process runs it: by its key, on JSON.
+struct Served:
+  key: String
+  run: inert ista async fn(Viewer, Json) -> Result<Json, String>
+
+fn serve<X: Decodable, R: Encodable>(esc run: inert ista async fn(Viewer, X) -> R) -> Served:
+  const key = runtime.keyOf(run) ?? panic("A served function is a top-level function.")
+  ista async fn decoded(viewer: Viewer, arg: Json) -> Result<Json, String>:
+    match json.decode<X>(arg):
+      case Ok(x): Ok(json.encode(await run(viewer, x)))
+      case Err(e): Err(e.message)
+
+  Served{key, run: decoded}
+
+# A view shown to one or several people, each their own instance of it, awaited as one.
+struct Shown<P, E>:
+  views: Array<Int>
+  acted: Inbox<Acted<Json>>
+  _released: Deferred<Ista>
+
+shared struct _View:
+  viewer: Viewer
+  props: Json
+  serves: Array<Served>
+  acted: Inbox<Acted<Json>>
+  # Loads its props again each time it is opened: a page's.
+  reload: (inert ista async fn() -> Json)? = none
+  # The name its messages come from, once it started.
+  name: String? = none
+  released: Bool = false
+  # Shown for as long as the context lives, whatever releases its `Shown`.
+  kept: Bool = false
+
+shared struct _Showing:
+  views: Map<Int, _View> = [:]
+  byName: Map<String, Int> = [:]
+  count: Int = 0
+
+ista const _showing = new _Showing{}
+
+ista fn show<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
+  title: String
+  view: sendable fn(P) -> Node<E>
+  props: P
+  to: Viewer
+  place: Place = Place.Here
+  serves: Array<Served> = []
+  load: (inert ista async fn() -> P)? = none
+) -> Shown<P, E>:
+  showToEach(title, view, props, [to], place, serves, load)
+
+# One instance of the view for each of `people`; `next` gives the first response of any of them.
+# With `load`, its props are loaded again each time a person opens it.
+ista fn showToEach<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
+  title: String
+  view: sendable fn(P) -> Node<E>
+  props: P
+  people: Array<Viewer>
+  place: Place = Place.Here
+  serves: Array<Served> = []
+  load: (inert ista async fn() -> P)? = none
+) -> Shown<P, E>:
+  mailbox.intercept(_served)
+  const reload: (inert ista async fn() -> Json)? = match load:
+    case None: none
+    case loads: ista async fn(): json.encode(await loads())
+  const acted = Inbox.create<Acted<Json>>()
+  const parent = runtime.id()
+  let numbers: Array<Int> = []
+  for viewer in people:
+    _showing->count += 1
+    const number = _showing->count
+    numbers.push(number)
+    _showing->views[number] = new _View:
+      viewer: clone(viewer)
+      props: json.encode(clone(props))
+      serves: clone(serves)
+      acted
+      reload: clone(reload)
+    const person = clone(viewer.person.id)
+    const listing = mailbox.Listing:
+      title: clone(title)
+      place: clone(place)
+    const given = clone(props)
+    _ = spawn viewInstance(parent, number, person, listing, view, given)
+  const released = clone(numbers)
+  Shown{
+    views: numbers
+    acted
+    _released: onExit {
+      for number in released: _release(number)
+    }
+  }
+
+# Gives its views new props, sent to those open now and kept for those opened later.
+ista fn update<P: Encodable, E>(self: Shown<P, E>, props: P):
+  const given = json.encode(props)
+  for number in self.views:
+    if _showing->views.get(number) is _View as kept:
+      kept->props = clone(given)
+      _tell(kept, Down.Props(clone(given)))
+
+# What one of its views' buttons responds next.
+ista async fn next<P, E: Decodable>(self: Shown<P, E>) -> Acted<E>:
+  const acted = await self.acted.receive()
+  match json.decode<E>(acted.value):
+    case Ok(value): Acted{by: acted.by, at: acted.at, value}
+    case Err(e):
+      panic(`A response that doesn't fit the view: ${e.message}`)
+
+# Keeps it shown for as long as the context lives.
+ista fn keep<P, E>(shown: Shown<P, E>):
+  for number in shown.views:
+    if _showing->views.get(number) is _View as kept:
+      kept->kept = true
+
+ista fn _tell(kept: _View, down: Down):
+  if kept->name is String as name:
+    mailbox.send(name, json.encode(down))
+
+ista fn _release(number: Int):
+  if _showing->views.get(number) is _View as kept and not kept->kept:
+    kept->released = true
+    if kept->name is String as name: _retire(number, name)
+
+ista fn _retire(number: Int, name: String):
+  mailbox.retire(name)
+  _ = _showing->views.delete(number)
+  _ = _showing->byName.delete(name)
+
+# Takes what a view says to this process; anything else queues for the app's own `receive`.
+ista async fn _served(message: Message) -> Bool:
+  const from = clone(message.from)
+  match json.decode<Up>(clone(message.body)):
+    case Err(...): return false
+    case Ok(Started(number)):
+      if _showing->views.get(number) is _View as kept:
+        kept->name = clone(from)
+        _showing->byName[clone(from)] = number
+        if kept->released: _retire(number, from)
+    case Ok(up):
+      if _showing->byName.get(from) is Int as number:
+        if _showing->views.get(number) is _View as kept:
+          await _answered(kept, up)
+  true
+
+ista async fn _answered(kept: _View, esc up: Up):
+  match up:
+    case Opened:
+      match kept->reload:
+        case None: ()
+        case reload: kept->props = await reload()
+      _tell(kept, Down.Props(clone(kept->props)))
+    case Did(value):
+      kept->acted.send(
+        Acted{
+          by: clone(kept->viewer.person.id)
+          at: time.now()
+          value
+        }
+      )
+    case Ask(key, run, arg):
+      _tell(kept, Down.Answered(key, await _run(kept, run, arg)))
+    case Call(run, arg):
+      _tell(kept, Down.Called(await _run(kept, run, arg)))
+    case Started(...): ()
+
+ista async fn _run(kept: _View, run: String, arg: Json) -> Result<Json, String>:
+  match clone(kept->serves).find(fn served: served.key == run):
+    case None: Err("This view can't call that")
+    case served: await served.run(clone(kept->viewer), arg)
