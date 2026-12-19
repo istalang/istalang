@@ -33,6 +33,7 @@ import type {
   TypeAliasDeclaration,
   Variant,
 } from '../../../syntax/declarations/type-declarations.ts';
+import { spreadOpener } from '../../../syntax/expressions/collections.ts';
 import { type HeadForm, headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import { spanAcross } from '../../../syntax/tree/positions.ts';
@@ -50,12 +51,26 @@ import {
   declaredFieldRules,
   fieldRules,
   parseField,
-  structFieldRules,
   variantFieldRules,
 } from '../parts/types/structs.ts';
 import { parseFunction } from './functions.ts';
 import { parseAliasBody } from './type-matches.ts';
 import { parseTypeParameters } from './type-parameters.ts';
+
+/**
+ * A struct declaration's members: its fields, and `...S`, spreading a struct type's fields among
+ * them (§5.2); the checker judges `S`.
+ */
+const structFieldRules: ItemRules<DeclaredField | FieldSpread> = {
+  parseItem: (parser) => {
+    const spread = parser.cursor.eat(spreadOpener);
+    return spread === undefined
+      ? declaredFieldRules.parseItem(parser)
+      : { kind: 'FieldSpread', type: parser.type(), span: parser.spanFrom(spread.span.start) };
+  },
+  separator: ',',
+  annotate: attachAnnotations,
+};
 
 /** `struct Name<T>: …`, at its head, which takes no modifier. */
 export function parseStruct(parser: Parser): StructDeclaration {

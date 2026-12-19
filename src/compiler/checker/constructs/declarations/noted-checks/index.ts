@@ -38,7 +38,11 @@ import { unsafetyText } from '../../../resolution/conformance/shortfalls/wording
 import { rootGoalsAt } from '../../../resolution/conformance/witnesses/root-goals.ts';
 import { isEmpty } from '../../../types/algebra/questions.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
-import { noSubstitution, type Substitution } from '../../../types/parts/substitution.ts';
+import {
+  noSubstitution,
+  type Substitution,
+  substitute,
+} from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
@@ -46,7 +50,8 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
-import { spreadClash } from '../layout/spreads.ts';
+import { fieldNamesOfDeclaration } from '../layout/named-fields.ts';
+import { declaredSpreadOf } from '../layout/spreads.ts';
 import { AnyEntries } from './any-entries.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
@@ -251,4 +256,23 @@ function structMisses(checker: CheckerContext, site: UseSite, parts: readonly Ty
         (part.kind === 'nominal' && checker.fieldNamesOf(part) !== undefined)) &&
       open.some((each) => !rootGoals.meets(site, part, checker.typeRules.knownOf(each))),
   );
+}
+
+/**
+ * The first field the spread of `declaration`, instantiated by `typeArguments`, gives that the
+ * struct declares itself; undefined where none is, or the spread isn't known yet.
+ */
+function spreadClash(
+  checker: CheckerContext,
+  declaration: Instantiable,
+  typeArguments: Substitution,
+): string | undefined {
+  if (declaration.kind !== 'StructDeclaration') {
+    return undefined;
+  }
+  const spread = declaredSpreadOf(checker, declaration);
+  const names =
+    spread && checker.fieldNamesOf(substitute(spread, typeArguments, checker.typeRules));
+  const own = fieldNamesOfDeclaration(declaration);
+  return names?.find((name) => own.includes(name));
 }

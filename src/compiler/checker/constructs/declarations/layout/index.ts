@@ -38,7 +38,11 @@ import type { DeclaredStruct } from '../../../../syntax/declarations/structs.ts'
 import type { EnumDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import type { LaidOutField, VariantMember } from '../../../surface/declared/checked-layout.ts';
+import type {
+  LaidOutField,
+  OpenSpread,
+  VariantMember,
+} from '../../../surface/declared/checked-layout.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import {
   noSubstitution,
@@ -63,7 +67,7 @@ import { unfolded } from '../../../types/type/recursive-types.ts';
 import { declaredField, defaultParameterOf } from '../../../types/written/keys/declared-fields.ts';
 import { TypeExpansion } from '../expansion/types.ts';
 import { fieldNamesOfDeclaration, namedFieldsOf, positioned } from './named-fields.ts';
-import { type OpenSpread, openSpread, spreadOf } from './spreads.ts';
+import { openSpread, spreadOf } from './spreads.ts';
 
 /** Whether two fields are named, typed and declared alike. */
 function sameField(first: FieldMember, second: FieldMember): boolean {

@@ -27,7 +27,6 @@ import type { AliasDeclaration } from '../syntax/declarations/type-declarations.
 import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
-import type { OpenSpread } from './constructs/declarations/layout/spreads.ts';
 import type { CheckedBody } from './surface/body/checked-body.ts';
 import type { CallerKeyQueries } from './surface/caller-keys.ts';
 import type { Binding } from './surface/calls/call-bindings.ts';
@@ -35,7 +34,12 @@ import type { FunctionCall, Witness } from './surface/calls/resolved-call.ts';
 import type { StartInstance, StartName } from './surface/calls/start-names.ts';
 import type { FunctionInstance } from './surface/calls/witness-closing/index.ts';
 import type { AnnotationQueries } from './surface/declared/checked-annotation.ts';
-import type { LaidOutField, MetField, VariantMember } from './surface/declared/checked-layout.ts';
+import type {
+  LaidOutField,
+  MetField,
+  OpenSpread,
+  VariantMember,
+} from './surface/declared/checked-layout.ts';
 import type { ConstantForm } from './surface/declared/constant-form.ts';
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { LookupQueries } from './surface/denotation.ts';

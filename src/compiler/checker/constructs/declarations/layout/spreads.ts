@@ -8,22 +8,13 @@
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { DeclaredStruct, StructDeclaration } from '../../../../syntax/declarations/structs.ts';
-import type { CheckerContext, Instantiable } from '../../../contexts/context.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import {
-  type Substitution,
-  substitute,
-  substitutionFor,
-} from '../../../types/parts/substitution.ts';
+import type { OpenSpread } from '../../../surface/declared/checked-layout.ts';
+import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import {
-  type FieldMember,
-  keyParameter,
-  type NominalType,
-  type Type,
-} from '../../../types/type/index.ts';
+import { keyParameter, type NominalType, type Type } from '../../../types/type/index.ts';
 import { keyedFieldType, knownKeys } from '../../../types/type/type-rules.ts';
-import { fieldNamesOfDeclaration } from './named-fields.ts';
 
 /**
  * The struct type `...S` spreads among a struct declaration's own fields, as written in its module;
@@ -53,13 +44,6 @@ export function spreadOf(
       checker.typeRules,
     )
   );
-}
-
-/** A struct type whose spread isn't known yet: its own fields, its spread, and its row. */
-export interface OpenSpread {
-  readonly own: readonly FieldMember[];
-  readonly spread: Type;
-  readonly row: Type;
 }
 
 /** `declaration`'s type whose `spread` isn't known yet, beside its `own` fields. */
@@ -108,23 +92,4 @@ export function checkSpread(checker: CheckerContext, declaration: DeclaredStruct
   } else if (knownKeys(checker.typeRules.keysOf(type, [])) === undefined && type.kind !== 'error') {
     checker.report(module, checkerDiagnostics.spreadNotStruct(spread.type.span, typeText(type)));
   }
-}
-
-/**
- * The first field the spread of `declaration`, instantiated by `typeArguments`, gives that the
- * struct declares itself; undefined where none is, or the spread isn't known yet.
- */
-export function spreadClash(
-  checker: CheckerContext,
-  declaration: Instantiable,
-  typeArguments: Substitution,
-): string | undefined {
-  if (declaration.kind !== 'StructDeclaration') {
-    return undefined;
-  }
-  const spread = declaredSpreadOf(checker, declaration);
-  const names =
-    spread && checker.fieldNamesOf(substitute(spread, typeArguments, checker.typeRules));
-  const own = fieldNamesOfDeclaration(declaration);
-  return names?.find((name) => own.includes(name));
 }
