@@ -184,7 +184,7 @@ function collect(relating: Relating, written: Type, given: Type, variance: Varia
   if (subject.kind === 'union' && variance === 'covariant') {
     return everyAnswer(subject.members, (member) => collect(relating, pattern, member, variance));
   }
-  const pairs = pairedFitParts(pattern, subject, relating.rules);
+  const pairs = pairedFitParts(pattern, subject, relating.rules, 'bindPack');
   if (pairs === undefined) {
     return noAnswer;
   }

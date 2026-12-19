@@ -1,0 +1,33 @@
+# `...infer A` at a function type's parameters binds them all as one tuple, each item with its words.
+
+type ArgsOf<F> = match F:
+  case Fn<...infer A, infer R, infer M, infer S>: A
+  case _: String
+
+type RestOf<F> = match F:
+  case fn(...infer A) -> infer R: A
+  case _: String
+
+fn two(x: ArgsOf<fn(String, Int) -> Bool>) -> (String, Int): x
+
+fn nullary(x: ArgsOf<fn() -> Unit>) -> (): x
+
+fn named(x: ArgsOf<ista fn(Int) -> Int>) -> (Int,): x
+
+fn rest(x: RestOf<fn(Int, Bool) -> Int>) -> (Int, Bool): x
+
+# Each item keeps its words.
+fn worded(
+  esc f: Fn<ArgsOf<fn(mut Array<Int>, esc fn() -> Unit) -> Unit>, Unit>
+) -> fn(mut Array<Int>, esc fn() -> Unit) -> Unit: f
+
+# A borrowed parameter matches no such case.
+fn borrowed(x: ArgsOf<fn(&Int) -> Unit>) -> String: x
+
+# Over a pack, the case binds the pack itself.
+fn intoPack<...A, R>(g: Fn<A, R>, x: ArgsOf<Fn<A, R>>) -> A: x
+
+fn fromPack<...A, R>(g: Fn<A, R>, args: A) -> ArgsOf<Fn<A, R>>: args
+
+fn wrong(x: ArgsOf<fn(Int) -> Unit>) -> (String,): x
+#~^ 5001 `x`

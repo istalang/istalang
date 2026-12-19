@@ -6,18 +6,23 @@
 import { isPrimitiveName } from '../../../../../foundation/language/primitives.ts';
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { Entity } from '../../../../binder/entities/index.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { NominalDeclaration } from '../../../../syntax/declarations/associated-types.ts';
 import { nameDeclaredBy } from '../../../../syntax/declarations/index.ts';
 import {
   declaresCondition,
   type TypeAliasDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import { parentOf } from '../../../../syntax/tree/traversal.ts';
+import { unparenthesizedType } from '../../../../syntax/types/readings.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { aliasedAs, type DeclaredAliasUse } from '../../type/alias-uses.ts';
 import { fnType } from '../../type/functions/function-types.ts';
 import { nominalType, parameterType, type Type } from '../../type/index.ts';
 import { errorType, primitiveType } from '../../type/primitives.ts';
 import { aliasAtArguments, aliasInstance } from '../matches/type-match.ts';
+import { namedPathOf } from './named-paths.ts';
 
 /**
  * The type `entity` names, given the arguments `typeArgumentsOf` finds for a generic declaration: a
@@ -87,6 +92,31 @@ export function isFnType(
   entity: Entity | undefined,
 ): boolean {
   return entity === checker.wellKnownEntity(wellKnown.fn);
+}
+
+/**
+ * Whether `node`, through parentheses, is the `Args` a written `Fn<Args, …>` gives (§6.4): the one
+ * place a tuple's items take words and an `infer` binds a pack.
+ */
+export function isWrittenFnArgs(
+  checker: Pick<CheckerContext, 'wellKnownEntity' | 'bindings' | 'inputs'>,
+  module: ModuleId,
+  node: SyntaxNode,
+): boolean {
+  const tree = checker.inputs.treeOf(module);
+  let named = parentOf(tree, node);
+  while (named?.kind === 'ParenthesizedType') {
+    named = parentOf(tree, named);
+  }
+  if (named?.kind !== 'NamedType') {
+    return false;
+  }
+  const [args] = named.typeArguments;
+  return (
+    args !== undefined &&
+    unparenthesizedType(args) === node &&
+    isFnType(checker, namedPathOf(checker.bindings, module, named.path).entity)
+  );
 }
 
 function declaredType(

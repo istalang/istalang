@@ -43,7 +43,7 @@ import { headAhead, parseHead } from './parts/heads.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
 import { parseCalledAnyType } from './parts/types/any-types.ts';
-import { parseConditionType, parseTypeBinder } from './parts/types/conditions.ts';
+import { type BinderSite, parseConditionType, parseTypeBinder } from './parts/types/conditions.ts';
 import { type LeveledParselet, leveledGrammar } from './parts/types/levels.ts';
 import { parseOperands } from './parts/types/operands.ts';
 import { parseMisplacedReferenceType, parseParameterType } from './parts/types/parameter-types.ts';
@@ -93,8 +93,7 @@ const wordParselets = {
     }
     return next === 'identifier' || next === 'struct' ? parseBareAnyType(parser) : undefined;
   },
-  infer: (parser) =>
-    parser.cursor.kindAt(1) === 'identifier' ? parseInferType(parser) : undefined,
+  infer: (parser) => (inferAhead(parser, 0) ? parseInferType(parser) : undefined),
   typeof: (parser) => (parser.cursor.kindAt(1) === '(' ? parseTypeofType(parser) : undefined),
   extends: parseRelationType,
   within: parseRelationType,
@@ -242,9 +241,33 @@ function parseTypeofType(parser: Parser): TypeNode {
  * Where it may stand is the checker's to judge.
  */
 function parseInferType(parser: Parser): TypeNode {
+  return inferTypeFrom(parser, parser.cursor.token.span.start, inferSite);
+}
+
+/** `...infer A`, at `...`: a pack's variable, `Fn`'s parameters as one tuple (§4.6, §8.1). */
+function parsePackInferType(parser: Parser): TypeNode {
   const { start } = parser.cursor.advance().span;
-  const parameter = parseTypeBinder(parser, { kind: 'plain', named: 'a type variable' });
+  return inferTypeFrom(parser, start, packInferSite);
+}
+
+const inferSite: BinderSite = { kind: 'plain', named: 'a type variable' };
+const packInferSite: BinderSite = { kind: 'pack', named: 'a type variable' };
+
+/** The `infer` at the cursor, its binder `site`'s, its node spanning from `start`. */
+function inferTypeFrom(parser: Parser, start: number, site: BinderSite): TypeNode {
+  parser.cursor.advance();
+  const parameter = parseTypeBinder(parser, site);
   return { kind: 'InferType', span: parser.spanFrom(start), parameter };
+}
+
+/** Whether `infer` and its variable's name stand `ahead` of the cursor. */
+function inferAhead(parser: Parser, ahead: number): boolean {
+  const { cursor } = parser;
+  return (
+    cursor.kindAt(ahead) === 'identifier' &&
+    parser.textOf(cursor.peek(ahead)) === 'infer' &&
+    cursor.kindAt(ahead + 1) === 'identifier'
+  );
 }
 
 /**
@@ -263,7 +286,11 @@ function parseRelationType(parser: Parser): TypeNode | undefined {
  * `Box<None or extends Point>` holds one, and `Array<Int>` its type as written.
  */
 export function parseTypeArguments(parser: Parser): readonly TypeNode[] {
-  return parseDelimited(parser, '<', () => parseConditionType(parser)).items;
+  return parseDelimited(parser, '<', () =>
+    parser.cursor.at(spreadOpener) && inferAhead(parser, 1)
+      ? parsePackInferType(parser)
+      : parseConditionType(parser),
+  ).items;
 }
 
 function parseNamedType(parser: Parser): TypeNode {
@@ -313,7 +340,9 @@ function parseParameterTypes(parser: Parser): FunctionType['parameters'] {
 /** `...A`: the rest of a function type's parameters, an array or a pack (§6.1, §8.1). */
 function parseRestType(parser: Parser): RestType {
   const { start } = parser.cursor.advance().span;
-  const type = parser.type();
+  const type = inferAhead(parser, 0)
+    ? inferTypeFrom(parser, parser.cursor.token.span.start, packInferSite)
+    : parser.type();
   return { kind: 'RestType', span: parser.spanFrom(start), type };
 }
 

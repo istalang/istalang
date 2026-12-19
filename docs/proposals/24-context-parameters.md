@@ -4,7 +4,7 @@ owner: tech-lead
 status: archived
 applies_to: istalang
 last_verified: 2026-12-11
-last_updated: 2026-12-11
+last_updated: 2026-12-19
 tags: [proposal, language, functions, transient, context]
 ---
 
@@ -152,15 +152,6 @@ survives awaits and commits with no rule of its own.
   tables, ownership validation), codegen and runtime (`runtime/run/executions/transients.ts`,
   `objects/transient-scope.ts`, transients in snapshots).
 - Ported: `examples/FormBuilder/form-builder/computed/computed.ista` as in the Example, and its tests.
-
-## Open questions
-
-- **`src/stdlib/testing/testing.ista` `_metCalls` also uses a transient,** and context parameters
-  don't replace it. There, the transient isn't context: it meets a mock's type-erased `_offer`
-  per signature, because `Mock<F>` can't name its calls' type (a struct takes no pack). Removing
-  `transient` needs that fixed first. The likely route is a type `match` naming the arguments
-  (`type ArgsOf<F> = match F: case Fn<infer A, infer _, infer _>: A`), so the mock stores its
-  calls typed. This has not been verified.
 
 ## Decisions (the human's)
 

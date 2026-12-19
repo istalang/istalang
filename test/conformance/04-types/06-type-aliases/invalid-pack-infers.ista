@@ -1,0 +1,18 @@
+# A pack's variable, `...infer A`, stands only where a pack does.
+
+struct Box<T> { value: T }
+
+type InBox<T> = match T:
+  case Box<...infer A>: A
+#~^ 5088 `...infer A`
+  case _: Int
+
+type Unpacked<F> = match F:
+  case Fn<infer A, infer R>: A
+#~^ 5690 `infer A`
+  case _: Int
+
+type Constrained<F> = match F:
+  case fn(...infer A: Int) -> Unit: A
+#~^ 5082 `A`
+  case _: Int

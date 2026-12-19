@@ -73,7 +73,7 @@ function exactly(matching: Matching, pattern: Type, type: Type): Answer {
 }
 
 function exactlyByParts(matching: Matching, pattern: Type, type: Type): Answer {
-  const pairs = pairedParts(pattern, type);
+  const pairs = pairedParts(pattern, type, 'bindPack');
   return pairs === undefined
     ? sameOrFails(pattern, type)
     : everyAnswer(pairs, ({ first, second }) => exactly(matching, first, second));

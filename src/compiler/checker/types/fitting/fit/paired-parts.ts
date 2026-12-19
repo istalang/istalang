@@ -1,7 +1,8 @@
 /**
  * Matching a structural head exposes its children with their roles (§4.6, §8.1).
- * Fixed type cases read function slots in written order. Inference may instead bind a pack
- * to the other's fixed suffix and checks qualifiers first, preserving partial evidence.
+ * Fixed type cases read function slots in written order. Inference, and a case pattern's
+ * `...infer A`, may instead bind a pack to the other's fixed suffix (`FunctionPairing`), inference
+ * checking qualifiers first, preserving partial evidence.
  */
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
@@ -90,14 +91,22 @@ function pairedTraits(
   return pairs;
 }
 
+/**
+ * How two function types pair their parameters: slot by slot at one arity (`fixedSlots`), or a
+ * pack taking the other's remaining parameters as one tuple (`bindPack`), as a call's inference and
+ * a case pattern's `...infer A` bind one (§4.6, §8.1).
+ */
+export type FunctionPairing = 'bindPack' | 'fixedSlots';
+
 /** Fitting uses declaration identity and program variance when comparing nominal arguments. */
 export function pairedFitParts(
   first: Type,
   second: Type,
   rules: Pick<TypeRules, 'varianceOf' | 'awaitedOf'>,
+  functions: FunctionPairing = 'fixedSlots',
 ): readonly TypePair[] | undefined {
   if (first.kind !== 'nominal') {
-    return pairedParts(first, second);
+    return pairedParts(first, second, functions);
   }
   return second.kind === 'nominal' && first.entity.declaration === second.entity.declaration
     ? pairedArguments(first.arguments, second.arguments, argumentVariances(first, rules))
@@ -106,7 +115,7 @@ export function pairedFitParts(
 
 /** How a head of one kind pairs its parts with another type's, or that its kind pairs none. */
 type HeadPairing<Head extends Type> =
-  | ((first: Head, second: Type) => readonly TypePair[] | undefined)
+  | ((first: Head, second: Type, functions: FunctionPairing) => readonly TypePair[] | undefined)
   | 'unpaired';
 
 /** The children of two heads of one form, in written order. */
@@ -128,8 +137,8 @@ const headPairings: {
       : undefined,
   any: (first, second) =>
     second.kind === 'any' ? pairedTraits(first.traitBounds, second.traitBounds) : undefined,
-  function: (first, second) =>
-    second.kind === 'function' ? fixedFunctionPairs(first, second) : undefined,
+  function: (first, second, functions) =>
+    second.kind === 'function' ? functionPairs(first, second, functions) : undefined,
   anonymous: (first, second) =>
     second.kind === 'anonymous' && sameNames(first.fields, second.fields)
       ? pairedForms(first, second)
@@ -162,26 +171,31 @@ export function pairsByHead(type: Type): boolean {
 }
 
 /**
- * Fixed structural children in written order, of two types of one head; undefined where the heads
- * differ, or `first`'s kind pairs by no head (`pairsByHead`). Exact nominal heads share their bound
- * entity.
+ * Structural children in written order, of two types of one head, two function types' paired as
+ * `functions` says; undefined where the heads differ, or `first`'s kind pairs by no head
+ * (`pairsByHead`). Exact nominal heads share their bound entity.
  */
-export function pairedParts(first: Type, second: Type): readonly TypePair[] | undefined {
+export function pairedParts(
+  first: Type,
+  second: Type,
+  functions: FunctionPairing = 'fixedSlots',
+): readonly TypePair[] | undefined {
   const pairing = headPairings[first.kind] as HeadPairing<Type>;
-  return pairing === 'unpaired' ? undefined : pairing(first, second);
+  return pairing === 'unpaired' ? undefined : pairing(first, second, functions);
 }
 
 /** In a fixed match no binding is visible until the two heads agree on passing and arity. */
-function fixedFunctionPairs(
+function functionPairs(
   first: FunctionType,
   second: FunctionType,
+  functions: FunctionPairing,
 ): readonly TypePair[] | undefined {
   const pairs: TypePair[] = [];
   const take = (part: TypePair) => {
     pairs.push(part);
     return true;
   };
-  return matchFunctionParts(first, second, take, 'fixedSlots') ? pairs : undefined;
+  return matchFunctionParts(first, second, take, functions) ? pairs : undefined;
 }
 
 /** Visits function pairs in matching order, aligning a pack with the other's remaining parameters. */
@@ -189,7 +203,7 @@ export function matchFunctionParts(
   first: FunctionType,
   second: FunctionType,
   visit: (part: TypePair) => boolean,
-  policy: 'bindPack' | 'fixedSlots' = 'bindPack',
+  policy: FunctionPairing = 'bindPack',
 ): boolean {
   const one = functionSlots(first, formPosition);
   const other = functionSlots(second, formPosition);

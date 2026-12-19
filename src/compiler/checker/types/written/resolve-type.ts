@@ -72,7 +72,7 @@ import {
   unreducedUse,
 } from './matches/written-matches.ts';
 import { typeofWritten } from './names/declared-values.ts';
-import { isFnType, typeOfEntity } from './names/entity-types.ts';
+import { isFnType, isWrittenFnArgs, typeOfEntity } from './names/entity-types.ts';
 import { namedPathOf } from './names/named-paths.ts';
 import { nestedConditionAt } from './names/nested-conditions.ts';
 import { writtenInOf } from './names/written-in.ts';
@@ -399,22 +399,9 @@ function passedItem(
   item: TypeNode,
 ): Type {
   const { checker, module } = resolution;
-  const tree = checker.inputs.treeOf(module);
-  const holder = parentOf(tree, node);
-  if (holder?.kind === 'TupleType') {
-    let named = parentOf(tree, holder);
-    while (named?.kind === 'ParenthesizedType') {
-      named = parentOf(tree, named);
-    }
-    const [args] = named?.kind === 'NamedType' ? named.typeArguments : [];
-    const isFnItem =
-      named?.kind === 'NamedType' &&
-      args !== undefined &&
-      unparenthesizedType(args) === holder &&
-      isFnType(checker, namedPathOf(checker.bindings, module, named.path).entity);
-    if (!isFnItem) {
-      reportWritten(resolution, checkerDiagnostics.misplacedItemPassing(node.span));
-    }
+  const holder = parentOf(checker.inputs.treeOf(module), node);
+  if (holder?.kind === 'TupleType' && !isWrittenFnArgs(checker, module, holder)) {
+    reportWritten(resolution, checkerDiagnostics.misplacedItemPassing(node.span));
   }
   return withWordsChecked(resolution, node, resolve(resolution, item));
 }

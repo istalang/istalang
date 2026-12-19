@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-17
+last_updated: 2026-12-19
 tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 ---
 
@@ -42,7 +42,7 @@ tags: [reuse, stdlib, natives, ranges, positions, time, decimal]
 - declare `.ista` test suites, cases, groups or setups → `@Suite`, `test`, `group`, `skip`, `only`, `setups` (`src/stdlib/testing/testing.ista`)
 - assert conditions, equality or panics in `.ista` tests → `assert`, `assertEq`, `expectPanic` (`src/stdlib/testing/testing.ista`)
 - take the value out of an optional or a `Result` that must hold one, in `.ista` → `!` (prelude `_unwrap`); never a hand-rolled `match` that panics on `none` or `Err`
-- mock functions or inspect spawned instances in `.ista` tests → `mock`, `calls`, `handle`, `spawnCrashingEveryAwait` (`src/stdlib/testing/testing.ista`); a value typed by a generic function's signature handed through untyped code, recovered without a cast → a per-signature transient the offer enters nested (`_metCalls`, `src/stdlib/testing/testing.ista`)
+- mock functions or inspect spawned instances in `.ista` tests → `mock`, `calls`, `handle`, `spawnCrashingEveryAwait` (`src/stdlib/testing/testing.ista`)
 - use deterministic fake clocks or fake queues in `.ista` tests → `withClock`, `FakeClock`, `FakeQueue` (`src/stdlib/testing/testing.ista`)
 
 ## One-way rules
