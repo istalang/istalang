@@ -4,3 +4,11 @@ phases:
   - id: p2
     title: Visual parity and page titles once
     needs: [p1]
+  - id: p3a
+    title: Platform shell and leave pages
+    needs: [p1]
+    worktree: own
+  - id: p3b
+    title: Showcase pages
+    needs: [p1]
+    worktree: own
