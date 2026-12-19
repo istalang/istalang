@@ -31,10 +31,10 @@ extern fn runAt(person: PersonId, listing: Listing)
 # parent may call it.
 extern fn retire(view: String)
 
-# How the platform lists a moved instance: its title, and where (`Here` is where the process that
-# showed it was started: a service's chat, a page's pane).
+# How the platform lists a moved instance: its title, and where: `Here`, a service's chat; the pane
+# of the app's page `name`; a person's To do or what they follow.
 struct Listing { title: String, place: Place }
-enum Place { Here, Todo(due: Time? = none), Following }
+enum Place { Here, Page(name: String), Todo(due: Time? = none), Following }
 
 shared struct _Box:
   queue: Inbox<Message>

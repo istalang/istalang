@@ -8,10 +8,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Build } from '../build/build.ts';
 import {
+  APP,
   browserOf,
   MemoryStorage,
+  PAGE_START,
   pageOf,
-  pageStart,
   saraOpened,
   serverOf,
   settle,
@@ -37,7 +38,7 @@ describe('the executor', () => {
     const world = worldOf(build);
     const server = serverOf(world);
     const storage = new MemoryStorage();
-    await server.executor.start(pageOf('sara'), pageStart(build), [viewerOf('sara')]);
+    await server.executor.start(APP, pageOf('sara'), PAGE_START, [viewerOf('sara')]);
     // The view's first segment ran in the page's activation: it is moved once `start` resolves.
     expect(server.viewsOf('sara').map(({ name, parent }) => [name, parent])).toEqual([
       [viewOf('sara'), pageOf('sara')],
@@ -95,7 +96,7 @@ describe('the executor', () => {
     browser.input(viewOf('sara'), 'slow');
     // The server waits on the job, so only the browser settles until it is answered.
     await settle(browser.executor);
-    const omid = server.executor.start(pageOf('omid'), pageStart(build), [viewerOf('omid')]);
+    const omid = server.executor.start(APP, pageOf('omid'), PAGE_START, [viewerOf('omid')]);
     await settle(browser.executor);
     expect(server.viewsOf('omid')).toEqual([]);
     job.resolve(5n);
@@ -134,7 +135,7 @@ describe("the host's externs", () => {
   it("refuse retiring another's view, which stays", async () => {
     const world = worldOf(build);
     const { server } = await saraOpened(world);
-    await server.executor.start(pageOf('omid'), pageStart(build), [viewerOf('omid')]);
+    await server.executor.start(APP, pageOf('omid'), PAGE_START, [viewerOf('omid')]);
     server.executor.send({ to: pageOf('sara'), from: 'test', body: { retire: viewOf('omid') } });
     await settle(server.executor);
     expect(world.failures).toEqual([

@@ -22,15 +22,15 @@ export function connectPerson(options: ConnectOptions, person: string) {
     if (!response.ok) {
       throw new Error(`${path} answered ${response.status}.`);
     }
-    return (await response.json()) as unknown;
+    // Only a GET answers with a body; a POST is a message sent, answered with none.
+    return method === 'GET' ? ((await response.json()) as unknown) : undefined;
   };
   return {
     browser,
     screen: screenOf(browser.executor),
     me: () => request('/me') as Promise<never>,
-    /** Starts the page for the person, once; its context's name. */
-    openPage: async (page: string) =>
-      ((await request(`/pages/${page}`, 'POST')) as { readonly context: string }).context,
-    startService: (service: string) => request(`/services/${service}`, 'POST'),
+    /** Has `app` show the person its page `page`, its process started on the first visit. */
+    openPage: (app: string, page: string) => request(`/pages/${app}/${page}`, 'POST'),
+    startService: (app: string, service: string) => request(`/services/${app}/${service}`, 'POST'),
   };
 }

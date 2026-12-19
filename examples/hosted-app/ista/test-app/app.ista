@@ -18,13 +18,8 @@
 import * as mailbox, Listing, Message, Place from '/lib/contract/mailbox'
 import * as runtime from '/std/runtime'
 import * as time from '/std/time'
-import App, Page, RoleInfo from '/lib/contract/app'
 import Viewer from '/lib/contract/people'
 import Json from '/std/json'
-
-enum Role { Everyone }
-
-fn roleInfo(role: Role) -> RoleInfo: RoleInfo{title: "Everyone"}
 
 extern limit: Int
 extern live async fn slowJob() -> Int
@@ -102,12 +97,3 @@ ista async fn counter(page: String, person: String):
         case String as asked: mailbox.send(page, asked)
         case _: ()
     mailbox.send("screen", shown)
-
-const app = App:
-  title: "Counter"
-  summary: "The host's tests' app"
-  roles: roleInfo
-  pages:
-    counter: Page<Role>{title: "Counter", run: counterPage}
-  services: struct{}
-  schedules: struct{}

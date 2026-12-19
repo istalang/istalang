@@ -47,12 +47,14 @@ export interface BindOptions {
   readonly platform: HostExterns;
   readonly send: (message: Message) => void;
   readonly movedViews: MovedViews | undefined;
+  /** The app whose build the externs are bound for. */
+  readonly app: string;
 }
 
 /** The externs of the program `tables` describe (the std's aside), and the outbox their effects wait in. */
 export function bindExterns(
   tables: Deployed['tables'],
-  { platform, send, movedViews }: BindOptions,
+  { platform, send, movedViews, app }: BindOptions,
 ) {
   let outbox: Effect[] = [];
   const movedNow = new Set<string>();
@@ -73,7 +75,9 @@ export function bindExterns(
           throw new Error('An instance runs at a person once.');
         }
         movedNow.add(instance);
-        return later(instance, () => movedViews.add({ name: instance, parent, person, listing }));
+        return later(instance, () =>
+          movedViews.add({ name: instance, app, parent, person, listing }),
+        );
       },
       [RETIRE]: (view: string, { instance }: Caller) => {
         if (parentOf(view) !== instance) {

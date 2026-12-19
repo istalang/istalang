@@ -19,6 +19,8 @@ import {
   worldOf,
 } from '../../../host/host.test-kit.ts';
 import { textOf } from '../../../platform/components/nodes.ts';
+import { installationOf } from '../../../platform/installation/installation.ts';
+import { INIT } from '../../../platform/slots/slots.ts';
 
 let build: Build;
 beforeAll(async () => {
@@ -29,19 +31,20 @@ beforeAll(async () => {
   build = await loadBuild(out);
 }, longTestTimeout);
 
-interface Slots {
-  readonly pages: { readonly probe: { readonly run: string } };
-  readonly services: { readonly fleeting: { readonly run: string } };
-}
-
-const PAGE = 'page:probe:sara';
+const APP = 'probe';
+/** The probe page's process, the app's first spawn, and its view. */
+const PAGE = `${APP}/1`;
 const VIEW = `${PAGE}/1`;
 
-/** Sara's probe page started, her browser connected and its view opened. */
+/** A world with the probe app installed alone. */
+const probeWorld = () => ({ ...worldOf(build), builds: new Map([[APP, build]]) });
+
+/** The probe app installed, Sara's probe page opened, her browser connected and its view opened. */
 async function opened(world: World) {
-  const server = serverOf(world);
-  const slots = world.build.app as unknown as Slots;
-  await server.executor.start(PAGE, slots.pages.probe.run, [viewerOf('sara')]);
+  const server = serverOf(world, { externs: installationOf(world.clock).externsOf(APP) });
+  const tell = (body: unknown) => server.executor.send({ to: APP, from: 'platform', body });
+  await server.executor.start(APP, APP, INIT, []);
+  tell({ _type: 'Open', page: 'probe', viewer: viewerOf('sara') });
   const sara = browserOf(world, server, 'sara');
   const settled = () => settle(server.executor, sara.executor);
   await settled();
@@ -55,14 +58,14 @@ async function opened(world: World) {
     return { text: textOf(shown()?.drawing), refused: shown()?.refused };
   };
   const press = (node: string) => send({ _type: 'Event', node, value: null });
-  return { server, sara, slots, settled, send, press, open: () => send({ _type: 'Opened' }) };
+  return { server, tell, sara, settled, send, press, open: () => send({ _type: 'Opened' }) };
 }
 
 describe("a view's process", () => {
   it(
     'runs what a view is given as the person it is shown to, and its calls ask again',
     async () => {
-      const { open, press } = await opened(worldOf(build));
+      const { open, press } = await opened(probeWorld());
       expect((await open()).text).toContain('sara:2');
       expect((await press('/1')).text).toContain('sara:3');
     },
@@ -72,7 +75,7 @@ describe("a view's process", () => {
   it(
     'runs no call or query a view was not given, and answers it refused',
     async () => {
-      const world = worldOf(build);
+      const world = probeWorld();
       const { open, press, sara, settled } = await opened(world);
       await open();
       expect(await press('/2')).toMatchObject({
@@ -95,7 +98,7 @@ describe("a view's process", () => {
   it(
     'gives a view new props, its query asked again, and an opened view the latest',
     async () => {
-      const world = worldOf(build);
+      const world = probeWorld();
       const { open, press, server } = await opened(world);
       await open();
       expect((await press('/3')).text).toContain('sara:4');
@@ -111,11 +114,9 @@ describe("a view's process", () => {
   it(
     'retires a view let go of before it started',
     async () => {
-      const world = worldOf(build);
-      const { server, slots, sara, settled } = await opened(world);
-      await server.executor.start('service:fleeting', slots.services.fleeting.run, [
-        viewerOf('sara'),
-      ]);
+      const world = probeWorld();
+      const { tell, sara, settled } = await opened(world);
+      tell({ _type: 'Start', service: 'fleeting', viewer: viewerOf('sara') });
       await settled();
       expect(sara.views().map(({ name }) => name)).toEqual([VIEW]);
     },

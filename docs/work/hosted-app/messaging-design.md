@@ -90,9 +90,11 @@ examples/hosted-app/
     contract/           package /lib/contract: what the host and platform rely on (§3)
     appkit/             package /lib/appkit: the library apps are written with (§6)
     leave/              the app (§7)
+    views-test-app/     appkit's views' tests' app, the second app installed in the apps test
+    test-app/           the host's tests' app, with no appkit
   host/                 the execution host: executor, server, browser (§4, §5). No app, appkit or platform word.
   platform/             mocks and the page (§8): people, sessions, tables, listings, React
-  scenario/             the leave story run in process, for tests
+  scenario/             the leave story and several apps installed, run in process and over HTTP
   server.ts  main.tsx  prepare.ts  index.html  README.md
 ```
 
@@ -109,39 +111,23 @@ Everything the host or the platform reads, calls or binds, and nothing else. Tar
 lines for the package, the schedule times (about 70 of them, moved from appkit) included. A type
 only appkit's two halves use between themselves does not belong here.
 
-### `app.ista`: what an app declares
+### `app.ista`: what an app tells the platform, and what it is told
 
 ```ista
-enum Who<R> { Everyone, Roles(roles: Array<R>) }
-struct RoleInfo { title: String }
+extern fn setAppMetadata(title: String, summary: String)
+extern fn addRole<R: Encodable>(role: R, title: String)
+# `roles`: whom it is listed to, everyone when none.
+extern fn addPage<R: Encodable>(name: String, title: String, roles: Array<R>?)
+extern fn addService<R: Encodable>(name: String, title: String, description: String, roles: Array<R>?)
 
-# A page in the app's navigation: a process the platform starts once per person, on their first
-# visit, in the context `page:<app page>:<person>`. It shows its view and serves it for good.
-struct Page<R> { title: String, who: Who<R> = Everyone, run: ista async fn(Viewer) }
+enum ToApp { Open(page: String, viewer: Viewer), Start(service: String, viewer: Viewer), Boot }
 
-# A service a person starts from the platform's list of services, in a new context each time. It
-# takes no arguments: what it needs it asks for in a view.
-struct Service<R> { title: String, description: String, who: Who<R> = Everyone, run: ista async fn(Viewer) }
-
-struct Schedule { when: When, run: ista async fn(Time) }
-
-struct App<R, Pages, Services, Schedules>:
-  title: String
-  summary: String
-  roles: fn(R) -> RoleInfo
-  pages: Pages
-  services: Services
-  schedules: Schedules
-  # Wiring the host starts by key. An app never writes these two: the defaults are the contract's.
-  deliver: ista async fn(Message) = deliver  # mailbox.ista
-  keep: ista async fn(String, When) = keep   # schedules.ista
+extern zone: Zone   # the installation's time zone, which appkit's schedules read
 ```
 
-`who` is for listing only: the platform lists a page or service to the people it admits, and
-enforces nothing with it. A process that must refuse a person checks `holds` (people.ista) itself.
-
-An app's `app.ista` fills `title`, `summary`, `roles`, `pages`, `services`, `schedules` and nothing
-else (§7). `rules`, `views`, `queries`, `Page.open`, `Page.load`, `Action<A, Res>` are gone.
+Data only: no app argument, the platform filing each call under the calling app (its externs are
+bound per app). Roles only filter what is listed; a process that must refuse a person checks `holds`
+(people.ista) itself. `App`, `Page`, `Service`, `Schedule` and `When` are appkit's (§6).
 
 ### `mailbox.ista`: messages
 
@@ -209,25 +195,6 @@ extern fn notify(person: PersonId, text: String)   # a line in the person's noti
 `PersonRoles`, `Audience`, `Reached`, `Remind` leave the contract: audiences and reminders are
 appkit's logic over these three externs.
 
-### `schedules.ista`
-
-`When`, `At`, `Month`, `Weekday` as today, `occursAfter(when, zone, after) -> Time?` and its helpers
-moved here from `appkit/app.ista` (what `When` means is the contract's), an extern constant
-`zone: Zone`, and:
-
-```ista
-struct Due { schedule: String, at: Time }
-# Sleeps to each time `when` falls on and tells the platform, for good.
-ista async fn keep(schedule: String, when: When):
-  while true:
-    const at = occursAfter(when, zone, now()) ?? return
-    await time.at(at)
-    send("schedules", json.encode(Due{schedule, at}))
-```
-
-The platform starts `keep` once per schedule at install and starts the schedule's `run` on every
-`Due` (§8). No TypeScript computes a time.
-
 ### `tables.ista`
 
 Today's `store.ista`, cut to what is used: `Table<R>`, `Row<R>`, `RowId`, `Query<R>` with `Cond {
@@ -240,7 +207,8 @@ field, value }` (equality only), `Patch<R>`, `Change`, and the externs `findRows
 |---|---|---|
 | `send` | host | bound |
 | `runAt`, `retire` | host | refused |
-| `holds`, `membersOf`, `viewerOf`, `notify`, `zone` | platform | refused |
+| `setAppMetadata`, `addRole`, `addPage`, `addService` | platform, per app | refused |
+| `holds`, `membersOf`, `viewerOf`, `notify`, `zone` | platform, per app | refused |
 | `findRows`, `insertRow`, `updateRow` | platform | refused |
 | an app's own extern constants (`balances`, `settings`) | platform | refused (a view takes its data as props; host/probe.slow.test.ts shows a view that reads none runs) |
 
@@ -265,7 +233,7 @@ host/
   browser/    a person's browser: an executor over localStorage, talking to /messages with fetch
     browser.ts    connectBrowser
     local-storage.ts  the store, prefixed by build and person
-  build/      build.ts (Build, read from a build's module and interface), on-disk.ts (Node)
+  build/      build.ts (Build, and the key `init` is started by), on-disk.ts (Node)
   host.test-kit.ts
 ```
 
@@ -277,19 +245,18 @@ Each test file sits beside the code it tests and is named after it (`executor.sl
 
 ```ts
 export interface ExecutorOptions {
-  readonly build: Build;
+  readonly builds: ReadonlyMap<string, Build>;   // each installed app's, by the app's name
   readonly store: InstanceStore;            // istalang/store
   readonly clock: Clock;                    // istalang/clock
   readonly seed: Uint8Array;
-  readonly externs: HostExterns;            // the platform's
+  readonly externs: (app: string) => HostExterns;   // the platform's, bound per app
   readonly forward: (message: Message) => void;   // for an instance this side doesn't run
   readonly movedViews?: MovedViews;         // the server's; a browser moves nothing
   readonly failed: (instance: string, reason: string) => void;
 }
 
 export interface Executor {
-  readonly app: Readonly<Record<string, unknown>>;   // the build's `app`, functions as start keys
-  readonly start: (name: string, key: string, args: readonly unknown[]) => Promise<void>;
+  readonly start: (app: string, name: string, key: string, args: readonly unknown[]) => Promise<void>;
   readonly send: (message: Message) => void;
   readonly listen: (name: string, listener: (message: Message) => void) => () => void;
   readonly has: (name: string) => boolean;
@@ -297,14 +264,15 @@ export interface Executor {
 }
 
 interface Message { to: string; from: string; by?: string; body: unknown }   // JSON, integers bigint
-interface MovedView { name: string; parent: string; person: string; listing: unknown }
+interface MovedView { name: string; app: string; parent: string; person: string; listing: unknown }
 interface MovedViews { add(view: MovedView): void; retire(name: string): void; has(name: string): boolean }
 ```
 
 - **Instances run by activation** (`DeployedProgram.activate`), never a live `Runtime.open`: only an
   activation calls a start in a spawned instance by name, which is how a message reaches a view.
-  A message is a call of the app's `deliver` start (`create: false`); `start` is a call with
-  `create: true`. **One activation at a time**: a parent's activation runs what it spawns, so two
+  A message is a call of the contract's `deliver` start (`create: false`) into the program the
+  instance runs, which the runtime knows (`programOf`); `start` is a call with `create: true` into the
+  named app's program. Every installed app's build is deployed on one runtime over one store. **One activation at a time**: a parent's activation runs what it spawns, so two
   never race over an instance.
 - **Sending** goes to a listener of the name (the page's renderer is `"screen"`), else to an instance
   this side runs and didn't move, else `forward`.
@@ -316,8 +284,8 @@ interface MovedViews { add(view: MovedView): void; retire(name: string): void; h
 - Host types are derived from `istalang/runtime`'s `Runtime` (`ReturnType<Runtime['deploy']>`), not
   exported again: no mirror, and no re-export the codebase's rules forbid. The only toolchain change
   is `istalang/directory-store`, a Node server's disk store.
-- A build is one `ista build app.ista --const app --interface …`: its starts are the constant's
-  functions and what they reach, which is all an executor starts.
+- A build is one plain `ista build app.ista` (`host/build/`): every start of the program, with no
+  `main` (a host starts by key, §17.3). The platform starts an app's `/pkg/app.init()` once.
 
 ### The host's externs
 
@@ -329,7 +297,7 @@ commits are written; the effects of an instance whose committed state is `panick
 | Extern | Refused at the call when | Done after the commit |
 |---|---|---|
 | `send(to, body)` | never | `send({to, from: caller, body})` |
-| `runAt(person, listing)` | no `MovedViews` (a browser); the caller is a context; it already ran at a person | `movedViews.add({name, parent, person, listing})` |
+| `runAt(person, listing)` | no `MovedViews` (a browser); the caller is a context; it already ran at a person | `movedViews.add({name, app, parent, person, listing})` |
 | `retire(view)` | no `MovedViews`; the caller isn't the view's parent | `movedViews.retire(view)` |
 
 A panicking segment never happened (§14), and the host can't tell an instance's committed segments
@@ -340,9 +308,8 @@ effects loses them; keeping them needs the runtime to commit the outbox.
 
 ### Size
 
-About 515 lines designed; built 545 (non-test lines, neither blank nor comment): executor 118,
-externs 79, wakeups 43, messages 20, server 58, people 65, browser 99, local-storage 26, build 37.
-Against the bridge's 1,135.
+About 515 lines designed; built 545 for one app, 559 for several (§0 allowed ~15), non-test lines
+neither blank nor comment. Against the bridge's 1,135.
 
 ## 5. Server and browser
 
@@ -380,6 +347,8 @@ url, session?, fetch? })` gives `{ executor, views(), onViews(listener), close()
 
 ```
 appkit/
+  app/         app.ista (App, Page, Service, Who, and `run`: the app's process)
+  schedules/   schedules.ista (Schedule, When, At, Month, Weekday, occursAfter, dueAfter)
   reactive/    computed.ista (the graph), state.ista (a mount's scope: state, bind, computed,
                Reactive, valueOf, query and Fetched)
   components/  component.ista (Component, Node<E>, Act, Canvas, Children), mount.ista (Mounted),
@@ -395,6 +364,26 @@ What a view author writes is today's: `button(label, respond:)`, `button(label, 
 to the view's process, never a start the host runs. Every input takes a `Bind` and is optional unless
 `required`; widgets are grouped by kind (inputs, containers, content), each family one private struct
 drawn one way. States and queries are made in setup only.
+
+### `app/app.ista`: the app's process
+
+```ista
+struct App<R> { title, summary, roles: Map<R, String>, pages: Map<String, Page<R>> = [:],
+                services: Map<String, Service<R>> = [:], schedules: Map<String, Schedule> = [:] }
+struct Page<R> { title, who: Who<R> = Everyone, run: sendable ista async fn(Viewer) }
+struct Service<R> { title, description, who: Who<R> = Everyone, run: sendable ista async fn(Viewer) }
+ista async fn run<R: Encodable>(app: App<R>)
+```
+
+`run` registers the app (`setAppMetadata`, `addRole`, `addPage`, `addService`), then loops for good: a
+`select` between its next message and the soonest schedule (`dueAfter`). `Open` spawns the person's
+page process once per page and person, `Start` a service's process, `Boot` registers again, and a
+schedule falling due is spawned with its time. Only the platform, on the server, speaks to it (a
+message stamped `by` is ignored). Every function is held by reference; nothing runs by key.
+
+A page's or service's process is `show.ista`'s `process(run, viewer, here)`: it runs `run`, its `Here`
+being `here` (`Place.Page(name)` for a page, the chat for a service), then lives as long as a view it
+showed does (a spawned instance that ended takes no more messages).
 
 ### `views/wire.ista` (private to appkit)
 
@@ -481,25 +470,21 @@ Today's `data.ista` builders (`query`, `eq`, `patch`, `set`) and `find`, `first`
 leave/
   app.ista  roles.ista  settings.ista  panel.ista
   request/    request.ista (Request, Did, LeaveStatus), fields.ista, views.ista (approval, tracking),
-              process.ista (sendRequest, run), home.ista (the Leave page), form.ista (Request leave)
+              process.ista (sendRequest, run), home.ista (the Leave page)
   balances/   balances.ista (the table, leftOf, changeLeft, findBalances, reset, yearlyReset),
               team.ista (the Team page), days-left.ista, set-left.ista
 ```
 
 ```ista
-const app = App:
-  title: "Leave"
-  summary: "Leave requests, the approver's decision, and days left"
-  roles: roleInfo
-  pages:
-    leave: Page{title: "Leave", who: Roles([Role.Employees]), run: home}
-    team: Page{title: "Team leave", who: Roles([Role.Hr]), run: team}
-  services:
-    requestLeave: Service{title: "Request leave", description: "…", who: Roles([Role.Employees]), run: requestLeave}
-    daysLeft: Service{title: "Days left", description: "…", run: daysLeft}
-    setLeft: Service{title: "Set days left", description: "…", who: Roles([Role.Hr]), run: setLeft}
-  schedules:
-    yearlyReset: Schedule{when: Yearly(month: Mar, day: 21), run: yearlyReset}
+ista async fn init():
+  const app = App:
+    title: "Leave"
+    summary: "Leave requests, the approver's decision, and days left"
+    roles: [Role.Employees: "Employees", Role.Approvers: "Approvers", Role.Hr: "HR"]
+    pages: ["leave": Page{title: "Leave", who: Roles([Role.Employees]), run: home}, "team": …]
+    services: ["requestLeave": Service{…, run: home}, "daysLeft": …, "setLeft": …]
+    schedules: ["yearlyReset": Schedule{when: Yearly(month: Mar, day: 21), run: yearlyReset}]
+  await run(app)
 ```
 
 How the old shapes map:
@@ -526,39 +511,46 @@ How the old shapes map:
 Mocks and the page; excluded from the "minimal TypeScript" goal but kept apart from wiring, as
 today. It talks to ista only through the server's and browser's executors (§5).
 
-- **Composition**: `platform/backend.ts` (the host's server with the installation's externs, the
-  platform's routes beside `/messages`, schedules kept), mounted by `server.ts`; `main.tsx` bundles the
-  build and connects the picked person (`platform/web/connect.ts`).
-- **Installation** (`platform/installation/`): people and roles, the session header (`x-person`, the
-  one place deciding who a browser is), notices, settings, the zone, and the table store, as externs.
-- **Slots** (`platform/slots/slots.ts`): `GET /me` lists the pages and services whose `who` admits the
-  person, and their notices; `POST /pages/:page` starts `page:<page>:<person>` once; `POST
-  /services/:service` starts a new context each time; schedules: each `keep` started once, and on a
-  `Due` sent to `"schedules"` the schedule's `run` started in a context of its own.
-- **The page** (`platform/web/`): the picker, the nav, and a pane per view, placed by its listing: a
-  page's views under it, services' `Here` views in the chat, To do, Following. `screen.ts` is the
-  `"screen"` endpoint: each view's latest `Output`, and `Opened`/`Event` sent to a view. The renderer
-  (`platform/components/`) is the screen format as React, integers as `bigint`.
+- **Composition**: `platform/backend.ts` (the host's server over every installed app's build, the
+  installation's externs per app, the platform's routes beside `/messages`, the apps installed),
+  mounted by `server.ts`; `main.tsx` bundles the builds and connects the picked person
+  (`platform/web/connect.ts`). `installation/installed.ts` names the installed apps, which
+  `prepare.ts` builds into `build/<app>/`.
+- **Installation** (`platform/installation/`): people and each app's roles they hold, the session
+  header (`x-person`, the one place deciding who a browser is), notices, each app's data (leave's
+  settings and table), the zone, and the table store, as externs bound per app.
+- **Registry** (`platform/slots/registry.ts`): what each app registered, filed under the app whose
+  externs were called; rebuilt on every server start by `Boot`.
+- **Slots** (`platform/slots/slots.ts`): `GET /me` lists every app's pages and services the person's
+  roles admit, and their notices; `POST /pages/:app/:page` and `POST /services/:app/:service` send the
+  app's process `Open` and `Start`; installing starts each app's `init` once, in a context named after
+  the app, and sends `Boot` on every later start.
+- **The page** (`platform/web/`): the picker, the nav, and a pane per view, placed by its listing
+  (`slots/places.ts`): a page's views (`Place.Page` of that app), the chat (`Here`), To do,
+  Following. `screen.ts` is the `"screen"` endpoint: each view's latest `Output`, and
+  `Opened`/`Event` sent to a view. The renderer (`platform/components/`) is the screen format as
+  React, integers as `bigint`.
 
 ## 9. What a reader should be able to trace: one leave request
 
-1. Sara opens the Leave page. Platform: `server.executor.start('page:leave:sara', home's key, [viewer])`.
-2. `home` calls `page(...)`, which `show`s the form: `spawn live(...)`. The spawned instance sends
-   `Started`, calls `runAt('sara', {Leave, Here})`, mounts, and commits at its first `receive()`.
-3. The server's executor runs the outbox: `Started` is delivered to the page's context (its
-   `intercept` records the address); the moved view is stored and Sara's browsers are sent their
+1. Sara opens the Leave page: the platform sends `leave` (the app's process) `Open{leave, Sara}`,
+   which spawns her page process `leave/N` running `home` by reference.
+2. `home` calls `page(...)`, which `show`s the form: `spawn viewInstance(...)`. The view sends
+   `Started`, calls `runAt('sara', {Leave, Page("leave")})`, mounts, and commits at its first `receive()`.
+3. The server's executor runs the outbox: `Started` is delivered to the page process (its
+   `intercept` records the name); the moved view is stored and Sara's browsers are sent their
    `views` again, the new one with its snapshot.
 4. Her browser writes the snapshot into localStorage. The pane mounts and sends `Opened`;
    the view asks its process (`Up.Opened`), draws, and sends `Output` to `"screen"`. The process
    answers with fresh props; the view redraws.
 5. She types: each edit is an `Event` delivered locally, a commit to localStorage, an `Output`. No
    request leaves the browser. A reload restores the view with what she typed.
-6. She presses Send: the view sends `Ask(view, id, sendRequest's key, request)` up. The server
+6. She presses Send: the view sends `Call(sendRequest's key, request)` up. The server
    checks it comes from Sara's live view to its parent, stamps `by: 'sara'`, delivers it. The page's context finds `sendRequest`
    in the view's `serves`, runs it as Sara (it spawns the request process) and answers.
 7. The process `follow`s a tracking view to Sara and `ask`s the approvers: one view per approver,
-   each moved to its person. Omid's browser gets its `views` again; his To do lists it.
-8. Omid approves: `Did(Decided(Approve, …))` goes up stamped `by: 'omid'`. `ask` returns, releases
+   each moved to its person. Ali's browser gets its `views` again; his To do lists it.
+8. Ali approves: `Did(Decided(Approve, …))` goes up stamped `by: 'ali'`. `ask` returns, releases
    the approvers' views (`retire` each: off their lists), the process updates Sara's tracking view
    with the outcome.
 
@@ -578,14 +570,17 @@ today. It talks to ista only through the server's and browser's executors (§5).
   - `browser.slow.test.ts`: a view keeps its own state across a reload; a view retired while the
     browser was away is forgotten on connecting. `local-storage.test.ts`: no snapshot of another
     build or person is read.
-- **appkit `.test.ista`**: today's mount, edit, press and query tests moved; a call or query of a
-  function the view's `serves` lacks is answered `Err` and runs nothing; a served function runs as
-  the person the view was shown to; a call's answer asks the queries again; `occursAfter` tests moved to
-  the contract; `Started` after release retires; `Opened` answered with the latest props after the
-  showing call has ended.
-- **The leave story** in process (`scenario/`), then over HTTP, then the page under happy-dom: the
-  whole of §9, plus a reload in the middle of the form keeping what was typed, plus the yearly
-  reset fired by a manual clock.
+- **appkit**: `components/mount.test.ista` (mount, edit, press, queries, asking once, a remount
+  keeping states and answers) and `schedules/schedules.test.ista` (`occursAfter`), in ista;
+  `views/show.slow.test.ts` on the host over `ista/views-test-app`: a served query runs as the viewer,
+  a call re-asks the queries, an unserved call or query runs nothing and is refused, new props re-ask
+  the queries, a reopened view gets the latest props, a view let go of before it started is retired.
+- **The leave story** (`scenario/leave.slow.test.ts`) in process and over HTTP, and the page under
+  happy-dom (`platform/web/app.slow.test.tsx`): the whole of §9, plus a reload in the middle of the
+  form keeping what was typed, and the yearly reset fired by a manual clock. `leave.identity.slow.test.ts`:
+  a view claiming another's number takes nothing over; an unserved call is refused on the view.
+- **Several apps** (`scenario/apps.slow.test.ts`): leave and the probe app list their services together,
+  and each page or service started runs in its own app.
 - `examples/build.slow.test.ts` keeps checking that the page bundles.
 
 ## 11. Removed on purpose, for the human to veto

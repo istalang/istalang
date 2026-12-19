@@ -13,15 +13,15 @@ import { buildApp, loadBuild } from '../host/build/on-disk.ts';
 import { MemoryStorage, settle, type World, worldOf } from '../host/host.test-kit.ts';
 import { createBackend } from '../platform/backend.ts';
 import { textOf } from '../platform/components/nodes.ts';
-import { type Place, placedAt } from '../platform/slots/places.ts';
 import { connectPerson } from '../platform/web/connect.ts';
+import { type Place, pageViews, placedAt } from '../platform/web/places.ts';
 
-/** Builds the leave app into the package's `build/`, where a page test's module loader finds it. */
-export function leaveBuild(): Promise<Build> {
+/** Builds the app in `ista/<folder>` into the package's `build/`, where a page test's loader finds it. */
+export function appBuild(folder = 'leave'): Promise<Build> {
   const tests = join(import.meta.dirname, '../build/tests');
   mkdirSync(tests, { recursive: true });
-  const out = mkdtempSync(join(tests, 'leave-'));
-  buildApp(join(import.meta.dirname, '../ista/leave'), out);
+  const out = mkdtempSync(join(tests, `${folder}-`));
+  buildApp(join(import.meta.dirname, '../ista', folder), out);
   return loadBuild(out);
 }
 
@@ -31,8 +31,13 @@ const NEW_YEAR = BigInt(Date.parse('2027-01-01T00:00:00Z'));
 /** How people reach the backend: its hono app called in process, or a server on a port. */
 export type Transport = 'in process' | 'http';
 
-export async function leaveWorld(build: Build, transport: Transport = 'in process') {
-  const world: World = worldOf(build);
+/** The backend with leave installed, and `others` beside it, people reaching it over `transport`. */
+export async function leaveWorld(
+  build: Build,
+  transport: Transport = 'in process',
+  others: ReadonlyMap<string, Build> = new Map(),
+) {
+  const world: World = { ...worldOf(build), builds: new Map([['leave', build], ...others]) };
   world.clock.set(NEW_YEAR);
   const backend = await createBackend({ ...world, store: memoryStore(), views: new Map() });
   const served = transport === 'http' ? await servedOverHttp(backend.app.fetch) : undefined;
@@ -78,6 +83,8 @@ function personIn(person: ReturnType<typeof connectPerson>) {
   return {
     ...person,
     placed,
+    /** The views of `app`'s page `page`. */
+    pageOf: (app: string, page: string) => pageViews(person.browser.views(), app, page),
     /** What the view last drew, as text. */
     shown: (view: string) => textOf(person.screen.output(view)?.drawing),
   };

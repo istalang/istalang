@@ -1,12 +1,14 @@
 /**
- * The executor: runs one app build's ista instances over a store, the same on the server and in a
- * browser (messaging-design.md §4). Instances talk only by messages; a message for an instance this
- * side doesn't run is forwarded to the other side.
+ * The executor: runs the instances of several apps' builds over one store, the same on the server
+ * and in a browser (messaging-design.md §4). Instances talk only by messages; a message for an
+ * instance this side doesn't run is forwarded to the other side.
  *
  * - **Instances run by activation** (`DeployedProgram.activate`), one at a time: only an activation
  *   calls a start in a spawned instance by name, which is how a message reaches a view, and one at a
  *   time means a parent's activation, which runs what it spawns, never races another over a child.
- * - **A message is a call of the app's `deliver` start** (contract/mailbox.ista), one per message.
+ * - **A message is a call of the contract's `deliver` start** (contract/mailbox.ista), one per message,
+ *   into the program the instance runs, which the runtime knows (`programOf`); a new context runs the
+ *   program of the app the caller names.
  * - **What instances do through the host's externs leaves once their activation committed**
  *   (externs.ts), so a failed activation leaves nothing.
  * - **Timers and awaited ends wake instances** (wakeups.ts), read from committed states, so work
@@ -20,18 +22,19 @@ import { createRuntime } from 'istalang/runtime';
 import { stdNatives } from 'istalang/stdlib';
 import type { InstanceStore } from 'istalang/store';
 import type { Build } from '../build/build.ts';
-import { bindExterns, type Deployed, type HostExterns } from './externs.ts';
+import { type BindOptions, bindExterns, type Deployed, type HostExterns } from './externs.ts';
 import type { Message, MovedViews } from './messages.ts';
 import { wakeups } from './wakeups.ts';
 
 export interface ExecutorOptions {
-  readonly build: Build;
+  /** Each installed app's build, by the app's name. */
+  readonly builds: ReadonlyMap<string, Build>;
   readonly store: InstanceStore;
   readonly clock: Clock;
   /** The secret seed of the runtime's random values, 32 bytes. */
   readonly seed: Uint8Array;
-  /** The platform's externs, by key. */
-  readonly externs: HostExterns;
+  /** The platform's externs of each app, by key. */
+  readonly externs: (app: string) => HostExterns;
   /** Takes a message for an instance this side doesn't run. */
   readonly forward: (message: Message) => void;
   /** The server's moved views; a browser moves nothing. */
@@ -41,10 +44,13 @@ export interface ExecutorOptions {
 }
 
 export interface Executor {
-  /** The build's `app` constant, every function in it as its start key. */
-  readonly app: Readonly<Record<string, unknown>>;
-  /** Runs the start `key` in the context `name`, made if new; resolves once it ran. */
-  readonly start: (name: string, key: string, args: readonly unknown[]) => Promise<void>;
+  /** Runs the start `key` of `app`'s build in the context `name`, made if new; resolves once it ran. */
+  readonly start: (
+    app: string,
+    name: string,
+    key: string,
+    args: readonly unknown[],
+  ) => Promise<void>;
   /** Sends a message: to a listener of its name, an instance here, or the other side. */
   readonly send: (message: Message) => void;
   /** Has `listener` take the messages sent to `name`; gives its removal. */
@@ -57,17 +63,18 @@ export interface Executor {
 type Call = NonNullable<NonNullable<Parameters<Deployed['activate']>[1]>['call']>;
 
 export function createExecutor(options: ExecutorOptions): Executor {
-  const { build, store, externs, forward, movedViews, failed } = options;
-  const { runtime, program } = deployed(options);
-  const deliver = deliverKeyOf(build);
+  const { store, forward, movedViews, failed } = options;
+  const runtime = runtimeOf(options);
   const moved = movedViews?.has ?? (() => false);
   const has = (name: string) => store.readSnapshot(name) !== undefined;
-  const bound = bindExterns(program.tables, { platform: externs, send, movedViews });
+  const apps = deployedApps(runtime, options, { send, movedViews });
+  const appNamed = (app: string) => [...apps.values()].find((each) => each.app === app);
+  const appOf = (name: string) => (has(name) ? apps.get(runtime.programOf(name).hash) : undefined);
   const listeners = new Map<string, (message: Message) => void>();
   const queue = inSequence((name, error) => failed(name, String(error)));
-
-  const activate = (name: string, call?: Call): Promise<void> =>
+  const activate = (name: string, call?: Call, app?: InstalledApp): Promise<void> =>
     queue.run(name, async () => {
+      const { program, bound } = installed(app ?? appOf(name), name);
       bound.clearOutbox();
       const ran = await program.activate(name, { externs: bound.externs, ...(call && { call }) });
       const panicked = (instance: string) => runtime.inspect(instance).state.kind === 'panicked';
@@ -75,10 +82,8 @@ export function createExecutor(options: ExecutorOptions): Executor {
         effect();
       }
       // A panic a call hears comes back in its answer; the runtime reports the rest itself.
-      for (const answer of ran.answers) {
-        if (answer.kind === 'panicked') {
-          failed(name, answer.message);
-        }
+      for (const answer of ran.answers.filter((each) => each.kind === 'panicked')) {
+        failed(name, answer.message);
       }
       [name, ...ran.spawned].forEach(wakes.arm);
       wakes.wakeAwaitersOf(ran.ended);
@@ -97,7 +102,7 @@ export function createExecutor(options: ExecutorOptions): Executor {
     if (listener !== undefined) {
       listener(message);
     } else if (has(to) && !moved(to)) {
-      activate(to, { id: crypto.randomUUID(), start: deliver, arguments: [delivered] });
+      activate(to, { id: crypto.randomUUID(), start: DELIVER, arguments: [delivered] });
     } else {
       forward(message);
     }
@@ -105,9 +110,12 @@ export function createExecutor(options: ExecutorOptions): Executor {
 
   store.instances().forEach(wakes.arm);
   return {
-    app: build.app,
-    start: (name, key, args) =>
-      activate(name, { id: crypto.randomUUID(), start: key, arguments: args, create: true }),
+    start: (app, name, key, args) =>
+      activate(
+        name,
+        { id: crypto.randomUUID(), start: key, arguments: args, create: true },
+        appNamed(app),
+      ),
     send,
     listen: (name, listener) => {
       listeners.set(name, listener);
@@ -116,6 +124,32 @@ export function createExecutor(options: ExecutorOptions): Executor {
     has,
     idle: queue.idle,
   };
+}
+
+/** `app`, the installed app `name` runs, or a refusal when it runs none. */
+function installed<App>(app: App | undefined, name: string): App {
+  if (app === undefined) {
+    throw new Error(`${name} runs no installed app's build.`);
+  }
+  return app;
+}
+
+/** An installed app: its build deployed, and its externs bound. */
+type InstalledApp = ReturnType<typeof deployedApps> extends Map<string, infer App> ? App : never;
+
+/** Each app's build deployed to `runtime`, its externs bound, by its program's hash. */
+function deployedApps(
+  runtime: ReturnType<typeof runtimeOf>,
+  { builds, externs }: ExecutorOptions,
+  own: Pick<BindOptions, 'send' | 'movedViews'>,
+) {
+  return new Map(
+    [...builds].map(([app, build]) => {
+      const program = runtime.deploy(build.program.compiled);
+      const bound = bindExterns(program.tables, { ...own, platform: externs(app), app });
+      return [program.hash, { app, program, bound }] as const;
+    }),
+  );
 }
 
 /** Work run one piece at a time, in order; a failure is reported, never thrown on. */
@@ -139,9 +173,9 @@ function inSequence(failed: (name: string, error: unknown) => void) {
   };
 }
 
-/** A runtime over the store, and the build deployed to it. */
-function deployed({ build, store, clock, seed, failed }: ExecutorOptions) {
-  const runtime = createRuntime({
+/** A runtime over the store. */
+function runtimeOf({ store, clock, seed, failed }: ExecutorOptions) {
+  return createRuntime({
     natives: stdNatives,
     store,
     clock,
@@ -151,14 +185,7 @@ function deployed({ build, store, clock, seed, failed }: ExecutorOptions) {
       panicked: (instance, panic) => failed(instance, panic.message),
     },
   });
-  return { runtime, program: runtime.deploy(build.program.compiled) };
 }
 
-/** The key of the start the app delivers messages through (contract/mailbox.ista). */
-function deliverKeyOf(build: Build): string {
-  const { deliver } = build.app as { readonly deliver?: unknown };
-  if (typeof deliver !== 'string') {
-    throw new Error("The build's app has no `deliver` start: is it an App of the contract?");
-  }
-  return deliver;
-}
+/** The start every message is delivered through (contract/mailbox.ista), in every app's build. */
+const DELIVER = '/lib/contract/mailbox.deliver(/lib/contract/mailbox.Message)';

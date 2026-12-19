@@ -9,13 +9,13 @@ import { localStorageStore } from './local-storage.ts';
 const built = (hash: string) => ({ program: { compiled: { hash } } }) as unknown as Build;
 
 describe("a browser's store", () => {
-  it('reads no snapshot of another build, and none of another person', () => {
+  it('reads no snapshot of other builds, and none of another person', () => {
     const storage = new MemoryStorage();
-    localStorageStore(storage, built('one'), 'sara').writeSnapshots(new Map([['v', 'snapshot']]));
+    localStorageStore(storage, [built('one')], 'sara').writeSnapshots(new Map([['v', 'snapshot']]));
     expect([
-      localStorageStore(storage, built('one'), 'sara').readSnapshot('v'),
-      localStorageStore(storage, built('two'), 'sara').instances(),
-      localStorageStore(storage, built('one'), 'omid').instances(),
+      localStorageStore(storage, [built('one')], 'sara').readSnapshot('v'),
+      localStorageStore(storage, [built('two')], 'sara').instances(),
+      localStorageStore(storage, [built('one')], 'omid').instances(),
     ]).toEqual(['snapshot', [], []]);
   });
 });

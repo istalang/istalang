@@ -1,46 +1,29 @@
-# What an app declares: one typed value, `const app = App: …` in its `app.ista`, a compile-time value
-# (§5.1) the host reads from the build's interface (`ista build … --const app`), every function in
-# it as its start key. Its slots are the only functions the platform starts.
-#
-# `R` is the app's role enum. `who` is for listing only: the platform lists a page or a service to
-# the people it admits and enforces nothing with it; code that must refuse a person checks itself.
+# What an app tells the platform, and what the platform tells it (messaging-design.md §0). An app is
+# one durable process, its context named after the app, which the platform starts once at install
+# (its build's `init`). It registers through these externs, data only, each filed under the calling
+# app and listed by it; its functions stay in its process, and the platform starts a page or a
+# service by a message to that context (`ToApp`).
 
-import Time from '/std/time'
-import deliver, Message from './mailbox'
+import Encodable from '/std/json'
+import Zone from '/std/time'
 import Viewer from './people'
-import keep, When from './schedules'
 
-enum Who<R> { Everyone, Roles(roles: Array<R>) }
+extern fn setAppMetadata(title: String, summary: String)
 
-struct RoleInfo { title: String }
+# One of the app's roles, and its title; `holds` checks a person's role in the calling app.
+extern fn addRole<R: Encodable>(role: R, title: String)
 
-# A page in the app's navigation: a process the platform starts once per person, on their first
-# visit, which shows its view and serves it for as long as its context lives.
-struct Page<R>:
-  title: String
-  who: Who<R> = Everyone
-  run: ista async fn(Viewer)
+# `roles`: whom it is listed to, everyone when none. Listing only: the app's code checks what a
+# person may do.
+extern fn addPage<R: Encodable>(name: String, title: String, roles: Array<R>?)
+extern fn addService<R: Encodable>(name: String, title: String, description: String, roles: Array<R>?)
 
-# A service a person starts from the platform's list, in a new context each time. It takes no
-# arguments: what it needs, it asks for in a view.
-struct Service<R>:
-  title: String
-  description: String
-  who: Who<R> = Everyone
-  run: ista async fn(Viewer)
+# What the platform sends the app's context: open a person's page (once per page and person), start
+# a service, or register again (`Boot`, each time the server starts).
+enum ToApp:
+  Open(page: String, viewer: Viewer)
+  Start(service: String, viewer: Viewer)
+  Boot
 
-# A context per time `when` falls on, given that time.
-struct Schedule:
-  when: When
-  run: ista async fn(Time)
-
-struct App<R, Pages, Services, Schedules>:
-  title: String
-  summary: String
-  roles: fn(R) -> RoleInfo
-  pages: Pages
-  services: Services
-  schedules: Schedules
-  # The host's wiring, which an app never writes.
-  deliver: ista async fn(esc Message) = deliver
-  keep: ista async fn(String, When) = keep
+# The installation's time zone, whose wall clock an app's schedules read.
+extern zone: Zone

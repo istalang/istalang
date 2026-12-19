@@ -12,9 +12,10 @@ export interface Message {
   readonly body: unknown;
 }
 
-/** An instance moved to a person's browsers: how it is listed, and the parent it talks to. */
+/** An instance moved to a person's browsers: its app, how it is listed, and the parent it talks to. */
 export interface MovedView {
   readonly name: string;
+  readonly app: string;
   readonly parent: string;
   readonly person: string;
   readonly listing: unknown;

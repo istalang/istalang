@@ -1,12 +1,4 @@
 # Who works with leave. The platform lists each page and service to the roles its `who` names;
 # what a role may do is checked where it is done (`holds`).
 
-import RoleInfo from '/lib/contract/app'
-
 enum Role { Employees, Approvers, Hr }
-
-fn roleInfo(role: Role) -> RoleInfo:
-  match role:
-    case Employees: RoleInfo{title: "Employees"}
-    case Approvers: RoleInfo{title: "Approvers"}
-    case Hr: RoleInfo{title: "HR"}

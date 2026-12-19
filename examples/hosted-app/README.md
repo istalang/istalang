@@ -16,29 +16,35 @@ under `docs/work/done/` once the task is done).
 
 ```
 ista/
-  contract/   what the host and the platform rely on: App, messages, the screen format, the externs
-  appkit/     the library apps are written with: reactive state, components, views, pages, inbox, tables
+  contract/   what the host and the platform rely on: registration, messages, the screen format, the externs
+  appkit/     the library apps are written with: the app's process, schedules, reactive state,
+              components, views, pages, inbox, tables
   leave/      the app: request/ and balances/, by feature
+  views-test-app/  appkit's views' tests' app, and a second app installed beside leave
   test-app/   the host's tests' app, with no appkit
 host/         the execution host: executor/, server/ (hono), browser/ (fetch, localStorage), build/
 platform/     mocks of a platform: installation/ (people, tables), slots/ (listing and starting),
               components/ (the screen format as React), web/ (the page)
-scenario/     the leave story, run in process and over HTTP
+scenario/     the leave story and several apps installed, in process and over HTTP
 ```
 
-- **Processes run on the server, views in browsers.** A page, a service or a schedule's run is a
-  context on the server. A view is an instance its process spawns, which moves to its person's
-  browsers at its first commit; the two talk only by messages, and a view reaches the server only
+- **An app is one process on the server** (its build's `init`, appkit's `run`), which registers its
+  pages, services and roles with the platform and spawns, by reference, a page's process when a
+  person opens it, a service's when started, a schedule's run when due. Several apps install at once.
+- **Processes run on the server, views in browsers.** A view is an instance its process spawns,
+  which moves to its person's browsers at its first commit; the two talk only by messages, and a view reaches the server only
   through its process, which runs what the view calls or queries if it was listed as served.
 - **The host checks identity only**: a message from a browser comes from a view of the session's
   person, to that view's process, stamped with the person. Roles are checked in ista; the platform
-  reads `who` only to filter what it lists.
+  reads the roles an app registers only to filter what it lists.
 - **A view's state is the browser's** (`localStorage`), so a half-filled form survives a reload.
 
 ## Running it
 
-- `npm run hosted-app:prepare` builds `ista/leave` into `build/`, which the backend loads and the page
-  bundles; `npm run dev` (examples/) runs it, the backend mounted at `/hosted-app/api`.
+- `npm run hosted-app:prepare` builds each installed app (`platform/installation/installed.ts`) into
+  `build/<app>/`, which the backend loads and the page bundles; `npm run dev` (examples/) runs it,
+  the backend mounted at `/hosted-app/api`.
 - `npm run hosted-app:check` and `npm run hosted-app:test` check and test the ista packages.
-- The story's tests: `scenario/leave.slow.test.ts` (in process and over HTTP) and
-  `platform/web/app.slow.test.tsx` (the page under happy-dom).
+- The story's tests: `scenario/leave.slow.test.ts` (in process and over HTTP),
+  `scenario/apps.slow.test.ts` (two apps installed) and `platform/web/app.slow.test.tsx` (the page
+  under happy-dom).

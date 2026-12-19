@@ -1,10 +1,8 @@
-# When an app's schedules run (app.ista `Schedule`): a `When` on the installation's wall clock, in
-# its zone. `keep`, which the host starts once per schedule (app.ista `App.keep`), sleeps to each time
-# and tells the platform (`"schedules"`), which runs the schedule then: no host code computes a time.
+# An app's schedules (app/app.ista `App.schedules`): each a `When` on the installation's wall clock,
+# in its zone, and the code it runs then, which the app's process spawns when it falls due.
 
-import * as json from '/std/json'
-import * as time, DateTime, Time, Zone from '/std/time'
-import send from './mailbox'
+import zone from '/lib/contract/app'
+import DateTime, Time, Zone from '/std/time'
 
 enum Month:
   Jan
@@ -29,16 +27,24 @@ enum When:
   Monthly(day: Int, at: At = At{})
   Yearly(month: Month, day: Int, at: At = At{})
 
-# The installation's time zone.
-extern zone: Zone
+# Code an app runs each time `when` falls on, given that time (app/app.ista `run`).
+struct Schedule { when: When, run: sendable ista async fn(Time) }
 
-# What `keep` tells the platform: the schedule named `schedule` is due, at `at`.
-struct Due { schedule: String, at: Time }
+# The schedules' next time after `after`, and the code of every schedule falling on it.
+struct Due { at: Time, runs: Array<sendable ista async fn(Time)> }
 
-ista async fn keep(schedule: String, when: When):
-  while occursAfter(when, zone, time.now()) is Time as at:
-    await time.at(at)
-    send("schedules", json.encode(Due{schedule, at}))
+fn dueAfter(schedules: Map<String, Schedule>, after: Time) -> Due?:
+  let due: Due? = none
+  for (_, schedule) in schedules:
+    if occursAfter(schedule.when, zone, after) is Time as at:
+      due = match due:
+        case None: Due{at, runs: [schedule.run]}
+        case soonest if at < soonest.at:
+          Due{at, runs: [schedule.run]}
+        case soonest if at == soonest.at:
+          Due{at, runs: [...soonest.runs, schedule.run]}
+        case soonest: soonest
+  due
 
 const _months: Array<Month> = [Jan, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec]
 const _weekdays: Array<Weekday> = [Mon, Tue, Wed, Thu, Fri, Sat, Sun]

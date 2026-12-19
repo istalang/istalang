@@ -9,11 +9,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { Build } from '../host/build/build.ts';
 import { MemoryStorage } from '../host/host.test-kit.ts';
-import { leaveBuild, leaveWorld } from './leave.test-kit.ts';
+import { appBuild, leaveWorld } from './leave.test-kit.ts';
 
 let build: Build;
 beforeAll(async () => {
-  build = await leaveBuild();
+  build = await appBuild();
 }, longTestTimeout);
 
 const NOWRUZ = BigInt(Date.parse('2027-03-21T00:00:00+03:30'));
@@ -25,9 +25,9 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       const { connect, settled, world, backend, close } = await leaveWorld(build, transport);
       const sarasStorage = new MemoryStorage();
       const sara = connect('sara', sarasStorage);
-      const context = await sara.openPage('leave');
+      await sara.openPage('leave', 'leave');
       await settled();
-      const [home] = sara.browser.views().filter(({ parent }) => parent === context);
+      const [home] = sara.pageOf('leave', 'leave');
       if (home === undefined) {
         throw new Error('The Leave page showed no view.');
       }
@@ -70,9 +70,9 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       expect(reloaded.shown(home.name)).toContain('Days left: 23');
 
       const hana = connect('hana');
-      const team = await hana.openPage('team');
+      await hana.openPage('leave', 'team');
       await settled();
-      const [teamView] = hana.browser.views().filter(({ parent }) => parent === team);
+      const [teamView] = hana.pageOf('leave', 'team');
       if (teamView === undefined) {
         throw new Error('The Team page showed no view.');
       }
@@ -103,7 +103,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
     async () => {
       const { connect, settled, backend, close } = await leaveWorld(build, transport);
       const sara = connect('sara');
-      const context = await sara.openPage('leave');
+      await sara.openPage('leave', 'leave');
       await settled();
       const [home] = sara.browser.views();
       if (home === undefined) {
@@ -111,7 +111,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       }
       const reset = '/pkg/balances/balances.reset(/lib/contract/people.Viewer, String)';
       sara.browser.executor.send({
-        to: context,
+        to: home.parent,
         from: home.name,
         body: { _type: 'Call', run: reset, arg: 'sara' },
       });

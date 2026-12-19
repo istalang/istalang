@@ -6,10 +6,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Build } from '../build/build.ts';
 import {
+  APP,
   browserOf,
   MemoryStorage,
+  PAGE_START,
   pageOf,
-  pageStart,
   saraOpened,
   serverOf,
   settle,
@@ -45,7 +46,7 @@ describe('a browser', () => {
     const world = worldOf(build);
     const storage = new MemoryStorage();
     const server = serverOf(world);
-    await server.executor.start(pageOf('sara'), pageStart(build), [viewerOf('sara')]);
+    await server.executor.start(APP, pageOf('sara'), PAGE_START, [viewerOf('sara')]);
     const away = browserOf(world, server, 'sara', storage);
     await settle(server.executor, away.executor);
     away.close();

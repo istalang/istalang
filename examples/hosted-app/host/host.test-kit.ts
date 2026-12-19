@@ -33,10 +33,11 @@ export const viewerOf = (person: string) => ({
 export const pageOf = (person: string) => `page:counter:${person}`;
 export const viewOf = (person: string) => `${pageOf(person)}/1`;
 
+/** The test app, as the tests install it. */
+export const APP = 'counter';
+
 /** The start key of the test app's page. */
-export const pageStart = (build: Build): string =>
-  (build.app as { readonly pages: { readonly counter: { readonly run: string } } }).pages.counter
-    .run;
+export const PAGE_START = '/pkg/app.counterPage(/lib/contract/people.Viewer)';
 
 /** A `Storage` in memory, as a browser's `localStorage` is. */
 export class MemoryStorage implements Storage {
@@ -83,7 +84,7 @@ function heldClock() {
 }
 
 export interface World {
-  readonly build: Build;
+  readonly builds: ReadonlyMap<string, Build>;
   readonly clock: ReturnType<typeof heldClock>;
   readonly seed: Uint8Array;
   readonly failures: string[];
@@ -93,7 +94,7 @@ export interface World {
 export function worldOf(build: Build): World {
   const failures: string[] = [];
   return {
-    build,
+    builds: new Map([[APP, build]]),
     clock: heldClock(),
     seed: new Uint8Array(32),
     failures,
@@ -118,7 +119,7 @@ export function serverOf(world: World, parts: ServerParts = {}) {
     ...world,
     store,
     views,
-    externs: parts.externs ?? {},
+    externs: () => parts.externs ?? {},
     personOf: (request) => request.headers.get(SESSION) ?? undefined,
   });
   return { ...server, store, views };
@@ -169,7 +170,7 @@ export async function settle(...executors: readonly Executor[]): Promise<void> {
 
 /** A server with Sara's page started, her browser connected and her view opened. */
 export async function saraOpened(world: World, server = serverOf(world)) {
-  await server.executor.start(pageOf('sara'), pageStart(world.build), [viewerOf('sara')]);
+  await server.executor.start(APP, pageOf('sara'), PAGE_START, [viewerOf('sara')]);
   const browser = browserOf(world, server, 'sara');
   await settle(server.executor, browser.executor);
   browser.input(viewOf('sara'), 'opened');

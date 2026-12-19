@@ -1,60 +1,35 @@
 /**
- * What the platform does with an app's slots (contract/app.ista `App`), reading its value and
- * starting its keys, running no ista of its own:
+ * What the platform does with the installed apps (contract/app.ista), sending each app's process
+ * messages and starting nothing but its `init`:
  *
- * - `GET /me` lists the pages and services whose `who` admits the session's person, and their
- *   notices. `who` only filters what is listed: what a person may do, the app's code checks.
- * - `POST /pages/:page` starts the page's context for the person, once (places.ts);
- *   `POST /services/:service` starts the service in a new context each time. Each answers the
- *   context's name, whose views the page shows.
- * - Schedules: each schedule's `keep` runs in a context of its own, started once, and tells the
- *   platform when it is due (`"schedules"`); the platform starts its `run` then.
+ * - `GET /me` lists every app's pages and services whose roles admit the session's person, and their
+ *   notices. Roles only filter what is listed: what a person may do, the app's code checks.
+ * - `POST /pages/:app/:page` and `POST /services/:app/:service` send the app's process `Open` and
+ *   `Start`, which spawns the page's process (once per person) or the service's.
+ * - Installing an app starts its `init` in a context named after it, once; every later server start
+ *   sends that context `Boot`, so it registers again.
  */
 
 import { Hono } from 'hono';
 import type { Executor } from '../../host/executor/executor.ts';
-import type { Message } from '../../host/executor/messages.ts';
 import { holds, personOf, viewerOf } from '../installation/installation.ts';
-import { pageContext, serviceContext } from './places.ts';
+import type { registryOf, Slot } from './registry.ts';
 
-type Who =
-  | { readonly _type: 'Everyone' }
-  | { readonly _type: 'Roles'; readonly roles: readonly { readonly _type: string }[] };
-
-interface Slot {
-  readonly title: string;
-  readonly description?: string;
-  readonly who: Who;
-  readonly run: string;
-}
-
-interface AppValue {
-  readonly pages: Readonly<Record<string, Slot>>;
-  readonly services: Readonly<Record<string, Slot>>;
-  readonly schedules: Readonly<Record<string, { readonly when: unknown; readonly run: string }>>;
-  readonly keep: string;
-}
-
-const admits = (who: Who, person: string) =>
-  who._type === 'Everyone' || who.roles.some((role) => holds(person, role._type));
-
-const listed = (slots: Readonly<Record<string, Slot>>, person: string) =>
-  Object.entries(slots)
-    .filter(([, slot]) => admits(slot.who, person))
-    .map(([key, { title, description }]) => ({ key, title, description }));
-
-const NOT_FOUND = 404;
 const UNAUTHORIZED = 401;
+const NO_CONTENT = 204;
 
-/** The platform's routes over `executor`'s app, the session's person read by `personOf`. */
-export function slotRoutes(executor: Executor, noticesOf: (person: string) => readonly string[]) {
-  const app = executor.app as unknown as AppValue;
-  const started = async (name: string, slot: Slot | undefined, person: string) => {
-    if (slot !== undefined && !executor.has(name)) {
-      await executor.start(name, slot.run, [viewerOf(person)]);
-    }
-    return slot === undefined ? undefined : name;
-  };
+/** The start an app is installed with: its entry module's `init` (messaging-design.md §0). */
+export const INIT = '/pkg/app.init()';
+
+/** The platform's routes over `executor`'s apps, as `registry` has them. */
+export function slotRoutes(
+  executor: Executor,
+  registry: ReturnType<typeof registryOf>,
+  noticesOf: (person: string) => readonly string[],
+) {
+  const admits = (person: string) => (slot: Slot) =>
+    slot.roles === null || slot.roles.some((role) => holds(person, slot.app, role));
+  const tell = (app: string, body: unknown) => executor.send({ to: app, from: 'platform', body });
   // biome-ignore lint/style/useNamingConvention: hono names a context's values `Variables`.
   return new Hono<{ Variables: { person: string } }>()
     .use((c, next) => {
@@ -67,42 +42,28 @@ export function slotRoutes(executor: Executor, noticesOf: (person: string) => re
     })
     .get('/me', (c) => {
       const person = c.get('person');
-      return c.json({
-        pages: listed(app.pages, person),
-        services: listed(app.services, person),
-        notices: noticesOf(person),
-      });
+      return c.json({ ...registry.listed(admits(person)), notices: noticesOf(person) });
     })
-    .post('/pages/:page', async (c) => {
-      const page = c.req.param('page');
-      const person = c.get('person');
-      const context = await started(pageContext(page, person), app.pages[page], person);
-      return context === undefined ? c.body(null, NOT_FOUND) : c.json({ context });
+    .post('/pages/:app/:page', (c) => {
+      const viewer = viewerOf(c.get('person'));
+      tell(c.req.param('app'), { _type: 'Open', page: c.req.param('page'), viewer });
+      return c.body(null, NO_CONTENT);
     })
-    .post('/services/:service', async (c) => {
-      const service = c.req.param('service');
-      const person = c.get('person');
-      const context = await started(serviceContext(service, person), app.services[service], person);
-      return context === undefined ? c.body(null, NOT_FOUND) : c.json({ context });
+    .post('/services/:app/:service', (c) => {
+      const viewer = viewerOf(c.get('person'));
+      tell(c.req.param('app'), { _type: 'Start', service: c.req.param('service'), viewer });
+      return c.body(null, NO_CONTENT);
     });
 }
 
-/** Keeps `executor`'s app's schedules: each `keep` started once, each run started when due. */
-export async function keepSchedules(executor: Executor): Promise<void> {
-  const app = executor.app as unknown as AppValue;
-  // A start reports its own failure (host/executor), so none is awaited here.
-  executor.listen('schedules', async ({ body }: Message) => {
-    const { schedule, at } = body as { readonly schedule: string; readonly at: string };
-    const run = app.schedules[schedule]?.run;
-    if (run !== undefined) {
-      await executor.start(`schedule:${schedule}:${at}`, run, [at]);
-    }
-  });
-  for (const [schedule, { when }] of Object.entries(app.schedules)) {
-    const name = `schedule:${schedule}`;
-    if (!executor.has(name)) {
-      // biome-ignore lint/performance/noAwaitInLoops: one schedule's keep started at a time.
-      await executor.start(name, app.keep, [schedule, when]);
+/** Installs `apps`: each one's `init` started in its own context, once, then told `Boot`. */
+export async function installApps(executor: Executor, apps: readonly string[]): Promise<void> {
+  for (const app of apps) {
+    if (executor.has(app)) {
+      executor.send({ to: app, from: 'platform', body: { _type: 'Boot' } });
+    } else {
+      // biome-ignore lint/performance/noAwaitInLoops: each app installed in turn.
+      await executor.start(app, app, INIT, []);
     }
   }
 }

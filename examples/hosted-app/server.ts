@@ -1,6 +1,6 @@
 /**
  * hosted-app's backend as the hosting mounts it at `/hosted-app/api` (examples/README.md), over the
- * build `hosted-app:prepare` wrote, on the wall clock and memory stores: a restart loses every case.
+ * builds `hosted-app:prepare` wrote, on the wall clock and memory stores: a restart loses every case.
  * A request that comes before the build is loaded waits for it.
  */
 
@@ -12,12 +12,18 @@ import { memoryStore } from 'istalang/store';
 import type { Connect } from 'vite';
 import { loadBuild } from './host/build/on-disk.ts';
 import { createBackend } from './platform/backend.ts';
+import { INSTALLED } from './platform/installation/installed.ts';
 
 const SEED_BYTES = 32;
 
 async function backend() {
+  const builds = await Promise.all(
+    Object.keys(INSTALLED).map(
+      async (name) => [name, await loadBuild(join(import.meta.dirname, 'build', name))] as const,
+    ),
+  );
   const { app } = await createBackend({
-    build: await loadBuild(join(import.meta.dirname, 'build')),
+    builds: new Map(builds),
     store: memoryStore(),
     views: new Map(),
     clock: realTime,

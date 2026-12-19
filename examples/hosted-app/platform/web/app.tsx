@@ -3,8 +3,8 @@
  * the app's pages and services they are admitted to, and every view moved to them, each in a pane
  * drawing what the view last sent the screen.
  *
- * - **Where a view shows** is its listing's: a page's pane holds the views its context placed `Here`,
- *   the chat those of the services the person started, To do and Following their own.
+ * - **Where a view shows** is its listing's (slots/places.ts): a page's pane, the chat (services'
+ *   views), To do and Following.
  * - A pane sends its view `Opened` when it mounts and whenever the browser lists views again, as on
  *   reconnecting, so the view's process gives it fresh props.
  */
@@ -14,13 +14,14 @@ import type { MovedView } from '../../host/executor/messages.ts';
 import { Profiles } from '../components/profiles.ts';
 import { DrawingView } from '../components/views.tsx';
 import type { Member } from '../installation/installation.ts';
-import { isServiceContext, listingOf, type Place, placedAt } from '../slots/places.ts';
 import type { connectPerson } from './connect.ts';
+import { listingOf, type Place, pageViews, placedAt } from './places.ts';
 import type { Screen } from './screen.ts';
 
 type Person = ReturnType<typeof connectPerson>;
 
 interface Listed {
+  readonly app: string;
   readonly key: string;
   readonly title: string;
 }
@@ -66,7 +67,7 @@ function Section({ title, children }: { readonly title: string; readonly childre
 
 function PersonPage({ person }: { readonly person: Person }) {
   const [me, setMe] = useState<Me>({ pages: [], services: [], notices: [] });
-  const [page, setPage] = useState<string | undefined>(undefined);
+  const [page, setPage] = useState<Listed | undefined>(undefined);
   const views = useSyncExternalStore(person.browser.onViews, person.browser.views);
   const refresh = () => person.me().then(setMe);
   useEffect(() => {
@@ -86,9 +87,15 @@ function PersonPage({ person }: { readonly person: Person }) {
   return (
     <div className="grid grid-cols-[14rem_1fr] gap-6">
       <nav className="flex flex-col gap-2">
-        {me.pages.map(({ key, title }) => button(title, () => person.openPage(key).then(setPage)))}
+        {me.pages.map((listed) =>
+          button(listed.title, () =>
+            person.openPage(listed.app, listed.key).then(() => setPage(listed)),
+          ),
+        )}
         <hr />
-        {me.services.map(({ key, title }) => button(title, () => person.startService(key)))}
+        {me.services.map(({ app, key, title }) =>
+          button(title, () => person.startService(app, key)),
+        )}
         <hr />
         {me.notices.map((notice) => (
           <p className="text-sm" key={notice}>
@@ -97,12 +104,9 @@ function PersonPage({ person }: { readonly person: Person }) {
         ))}
       </nav>
       <main className="flex flex-col gap-6">
-        <Panes person={person} views={placed('Here').filter(({ parent }) => parent === page)} />
+        <Panes person={person} views={page ? pageViews(views, page.app, page.key) : []} />
         <Section title="Chat">
-          <Panes
-            person={person}
-            views={placed('Here').filter(({ parent }) => isServiceContext(parent))}
-          />
+          <Panes person={person} views={placed('Here')} />
         </Section>
         <Section title="To do">
           <Panes person={person} views={placed('Todo')} />

@@ -8,14 +8,14 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { Build } from '../host/build/build.ts';
 import { type Member, members } from '../platform/installation/installation.ts';
-import { leaveBuild, leaveWorld } from './leave.test-kit.ts';
+import { appBuild, leaveWorld } from './leave.test-kit.ts';
 
 let build: Build;
 beforeAll(async () => {
-  build = await leaveBuild();
+  build = await appBuild();
 }, longTestTimeout);
 
-const OMAR: Member = { id: 'omar', name: 'Omar', roles: ['Approvers'] };
+const OMAR: Member = { id: 'omar', name: 'Omar', roles: { leave: ['Approvers'] } };
 
 describe.each(['in process', 'http'] as const)('the views of one process, %s', (transport) => {
   it(
@@ -25,9 +25,9 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
       try {
         const { connect, settled, close, world } = await leaveWorld(build, transport);
         const sara = connect('sara');
-        const context = await sara.openPage('leave');
+        await sara.openPage('leave', 'leave');
         await settled();
-        const [home] = sara.browser.views().filter(({ parent }) => parent === context);
+        const [home] = sara.pageOf('leave', 'leave');
         if (home === undefined) {
           throw new Error('The Leave page showed no view.');
         }
@@ -72,7 +72,7 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
     async () => {
       const { connect, settled, backend, close } = await leaveWorld(build, transport);
       const sara = connect('sara');
-      const context = await sara.openPage('leave');
+      await sara.openPage('leave', 'leave');
       await settled();
       const [home] = sara.browser.views();
       if (home === undefined) {
@@ -81,7 +81,7 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
       sara.screen.open(home.name);
       await settled();
       sara.browser.executor.send({
-        to: context,
+        to: home.parent,
         from: home.name,
         body: {
           _type: 'Call',

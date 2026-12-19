@@ -11,13 +11,13 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { Build } from '../../host/build/build.ts';
 import { MemoryStorage } from '../../host/host.test-kit.ts';
-import { leaveBuild, leaveWorld } from '../../scenario/leave.test-kit.ts';
+import { appBuild, leaveWorld } from '../../scenario/leave.test-kit.ts';
 import { members } from '../installation/installation.ts';
 import { App } from './app.tsx';
 
 let build: Build;
 beforeAll(async () => {
-  build = await leaveBuild();
+  build = await appBuild();
 }, longTestTimeout);
 afterEach(cleanup);
 

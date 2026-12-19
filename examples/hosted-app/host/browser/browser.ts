@@ -31,8 +31,8 @@ export interface BrowserOptions
 const REOPEN_AFTER_MS = 1000;
 
 export function connectBrowser(options: BrowserOptions) {
-  const { build, storage, person, url, session, failed } = options;
-  const store = localStorageStore(storage, build, person);
+  const { builds, storage, person, url, session, failed } = options;
+  const store = localStorageStore(storage, [...builds.values()], person);
   const stopped = new AbortController();
   const request = async (init: RequestInit = {}) => {
     const response = await (options.fetch ?? fetch)(url, {
@@ -51,7 +51,7 @@ export function connectBrowser(options: BrowserOptions) {
   const executor = createExecutor({
     ...options,
     store,
-    externs: {},
+    externs: () => ({}),
     forward: (message: Message) => {
       posted = posted
         .then(async () => {
