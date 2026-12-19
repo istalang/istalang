@@ -77,6 +77,12 @@ describe("a table on the kit's frames", () => {
     expect(press.mock.calls).toEqual([['/rows/0/actions/0/press']]);
   });
 
+  it('has no actions column when no row has actions', () => {
+    const { container } = drawn(table(null));
+    expect(screen.queryByRole('columnheader', { name: 'Actions' })).toBeNull();
+    expect(container.querySelectorAll('tbody tr:first-child td')).toHaveLength(1);
+  });
+
   it('shows its empty state when it has no row', () => {
     drawn(
       table(null, {

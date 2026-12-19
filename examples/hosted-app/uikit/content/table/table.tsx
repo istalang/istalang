@@ -10,12 +10,15 @@
  */
 
 import { ArrowDown, ArrowUp } from 'lucide-react';
+import { Button } from 'react-aria-components';
 import type { z } from 'zod';
 import { buttonClass } from '../../actions/button/button.tsx';
-import { type Drawn, uiOf } from '../../kit/ui.ts';
+import type { Node } from '../../components.ts';
+import { type Child, type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import { Pager } from '../../navigation/pagination/pagination.tsx';
 import type { align } from '../../values/align/align.schema.ts';
+import { textAligns } from '../../values/align/align.ts';
 import { type column as columnSchema, type sort as sortSchema, table } from './table.schema.ts';
 import { TableContext } from './table-context.ts';
 
@@ -23,13 +26,9 @@ type Column = z.output<typeof columnSchema>;
 
 const CLEAR = 'Clear';
 
-export const cellAligns: Readonly<Record<z.output<typeof align>['_type'], string>> = {
-  Start: 'text-start',
-  Center: 'text-center',
-  End: 'text-end tabular-nums',
-  Stretch: 'text-start',
-  Baseline: 'text-start',
-};
+/** How a column lines its cells up: as text does, an end column's figures tabular too. */
+export const cellAlign = (aligned: z.output<typeof align>['_type']) =>
+  aligned === 'End' ? `${textAligns.End} tabular-nums` : textAligns[aligned];
 
 /** Which widths show a column of each priority: a low one hides below wide. */
 export const shownBy: Readonly<Record<Column['priority']['_type'], string>> = {
@@ -39,6 +38,10 @@ export const shownBy: Readonly<Record<Column['priority']['_type'], string>> = {
 };
 
 type Sort = z.output<typeof sortSchema>;
+
+/** Whether `row` has actions (a TableRow's tag names its component). */
+const hasActions = ({ node }: Child) =>
+  node._type === 'TableRow' && (node as Extract<Node, { _type: 'TableRow' }>).actions.length > 0;
 
 /** The sort after pressing column `index`'s head: by it ascending, then descending. */
 const sortedBy = (current: Sort | undefined, index: number): Sort => ({
@@ -89,17 +92,16 @@ function Head({
   return (
     <th
       aria-sort={sortOf(sorted)}
-      className={`border-hairline border-b px-3 py-2 font-mono font-medium text-badge text-ink-3 uppercase tracking-wider ${cellAligns[column.align._type]} ${shownBy[column.priority._type]}`}
+      className={`border-hairline border-b px-3 py-2 font-mono font-medium text-badge text-ink-3 uppercase tracking-wider ${cellAlign(column.align._type)} ${shownBy[column.priority._type]}`}
     >
       {column.sortable && sort !== null ? (
-        <button
-          className="inline-flex items-center gap-1 uppercase hover:text-ink-1"
-          onClick={() => sort.edit(sortedBy(sort.value, index))}
-          type="button"
+        <Button
+          className="inline-flex items-center gap-1 uppercase outline-none hover:text-ink-1 focus-visible:ring-3 focus-visible:ring-focus-ring"
+          onPress={() => sort.edit(sortedBy(sort.value, index))}
         >
           {column.header}
           <SortMark sorted={sorted} />
-        </button>
+        </Button>
       ) : (
         column.header
       )}
@@ -121,20 +123,20 @@ function TableView(props: Drawn<typeof table>) {
     rows,
   } = props;
   const selected = selection !== null && selection.value.length > 0;
+  const rowActions = rows.some(hasActions);
   return (
-    <TableContext.Provider value={{ columns, selection }}>
+    <TableContext.Provider value={{ columns, selection, rowActions }}>
       <div className="flex flex-col gap-3">
         {selected ? (
           <div className="flex items-center gap-3 rounded-(--radius) bg-surface-container-low px-3 py-2 text-row">
             <span className="font-medium">{`${selection.value.length} selected`}</span>
             {elementsOf(selectionActions)}
-            <button
+            <Button
               className={`${buttonClass('Ghost', 'Sm')} ms-auto`}
-              onClick={() => selection.edit([])}
-              type="button"
+              onPress={() => selection.edit([])}
             >
               {CLEAR}
-            </button>
+            </Button>
           </div>
         ) : null}
         <table aria-busy={loading} className={tableClass}>
@@ -144,7 +146,7 @@ function TableView(props: Drawn<typeof table>) {
               {columns.map((column, index) => (
                 <Head column={column} index={index} key={`${index}-${column.header}`} sort={sort} />
               ))}
-              <th aria-label="Actions" className="w-10" />
+              {rowActions ? <th aria-label="Actions" className="w-10" /> : null}
             </tr>
           </thead>
           <tbody className={loading ? 'animate-pulse motion-reduce:animate-none' : ''}>

@@ -7,6 +7,7 @@
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buttonChild } from '../drawing.test-kit.tsx';
 import { SIZE_CLASS } from '../kit/size-class.ts';
 import { DialogFrame } from './dialog-frame.tsx';
 
@@ -18,7 +19,7 @@ const BODY = 'Body';
 const dialog = (open: boolean, onClose = vi.fn()) => {
   render(
     <DialogFrame
-      actions={<button type="button">{ACTION}</button>}
+      actions={[buttonChild(ACTION)]}
       description="Say why."
       onClose={onClose}
       open={open}

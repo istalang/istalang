@@ -1,6 +1,7 @@
 /**
- * A button's view: its variant's colours (chysta's button roles: the accent for the one primary
- * action, the primary ink for a secondary, a hairline for a ghost, the error colour for danger), its
+ * A button's view: its variant's colours (chysta's button roles, its Button's: the accent for the
+ * one primary action, the primary ink for a secondary, a hairline for a ghost, `status-error` for
+ * danger, the solid error colour chysta gives a destructive control rather than a tone's text), its
  * size, a leading icon (a spinner while `loading`, when presses are ignored).
  *
  * - It is react-aria's button, so a menu or a dialog it sits in as the trigger opens on its press

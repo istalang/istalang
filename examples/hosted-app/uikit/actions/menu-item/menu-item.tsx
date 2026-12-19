@@ -1,6 +1,7 @@
 /**
- * A menu item's view: its icon, its label, its shortcut at the end; a danger one in the error's
- * colour. Its id is its own (`useId`), since a drawing's nodes have no key of their own and react-aria
+ * A menu item's view: its icon, its label, its shortcut at the end; a danger one in chysta's
+ * `danger-menu-text`, the role it gives a destructive item on a menu's surface (a tone's text is
+ * for text on a wash). Its id is its own (`useId`), since a drawing's nodes have no key of their own and react-aria
  * keys its items.
  */
 

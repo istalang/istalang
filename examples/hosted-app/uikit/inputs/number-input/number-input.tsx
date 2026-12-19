@@ -3,16 +3,17 @@
  * past one hands on the bound), with − and + when `stepper`, and its unit, currency or `%` after it.
  */
 
+import { Button } from 'react-aria-components';
 import type { z } from 'zod';
+import { buttonClass } from '../../actions/button/button.tsx';
 import { uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
 import { fixed, inputLine } from '../field/field.tsx';
 import { TypedField } from '../field/typed-field.tsx';
 import { type numberFormat, numberInput } from './number-input.schema.ts';
 
-/** A stepper's − and +: small square buttons in the control's row. */
-const stepClass =
-  'inline-flex size-10 shrink-0 items-center justify-center rounded-(--radius) border border-hairline-control text-ink-2 hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-45';
+/** A stepper's − and +: the kit's ghost buttons. */
+const stepClass = `${buttonClass('Ghost', 'Md')} shrink-0 px-0 aspect-square`;
 
 const wholeNumber = /^-?\d+$/u;
 
@@ -48,28 +49,26 @@ export const numberInputUi = uiOf(numberInput, {
           min: min === null ? null : String(min),
           max: max === null ? null : String(max),
           before: stepper ? (
-            <button
+            <Button
               aria-label="Less"
               className={stepClass}
-              disabled={unchangeable}
-              onClick={by(-step)}
-              type="button"
+              isDisabled={unchangeable}
+              onPress={by(-step)}
             >
               <Icon name="Minus" />
-            </button>
+            </Button>
           ) : null,
           after: (
             <>
               {stepper ? (
-                <button
+                <Button
                   aria-label="More"
                   className={stepClass}
-                  disabled={unchangeable}
-                  onClick={by(step)}
-                  type="button"
+                  isDisabled={unchangeable}
+                  onPress={by(step)}
                 >
                   <Icon name="Plus" />
-                </button>
+                </Button>
               ) : null}
               {suffix === null ? null : <span className="text-ink-3">{suffix}</span>}
             </>

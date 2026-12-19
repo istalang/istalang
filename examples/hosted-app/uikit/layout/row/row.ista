@@ -2,8 +2,8 @@
 
 import Children, encodeComponent, flatten, handleComponent, Handled, Node from '/pkg/kit/component'
 import Reactive from '/pkg/kit/state'
-import Justify from '/pkg/layout/row/justify'
 import Align from '/pkg/values/align/align'
+import Justify from '/pkg/values/justify/justify'
 import Size from '/pkg/values/size/size'
 import Json from '/std/json'
 

@@ -6,6 +6,7 @@
 
 import { encodeJson } from 'istalang/json';
 import { type ReactNode, useId } from 'react';
+import { toneColours } from '../../values/tone/tone.ts';
 
 /** The mark beside a required input's label. */
 const REQUIRED_MARK = '*';
@@ -55,7 +56,7 @@ export function Field({
             {label}
           </label>
           {required ? (
-            <span aria-hidden="true" className="text-(--danger-text)">
+            <span aria-hidden="true" className={toneColours.Danger.text}>
               {REQUIRED_MARK}
             </span>
           ) : null}
@@ -63,7 +64,7 @@ export function Field({
       )}
       {children}
       <span
-        className={`text-badge leading-normal ${error === null ? 'text-ink-3' : 'text-(--danger-text)'}`}
+        className={`text-badge leading-normal ${error === null ? 'text-ink-3' : toneColours.Danger.text}`}
         id={`${id}-note`}
       >
         {error ?? help ?? ''}

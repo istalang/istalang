@@ -1,8 +1,9 @@
 /**
  * A tone's colours, in the page's tokens (chysta's status roles, styles/tokens.css): its text, its
  * solid fill (dots, bars), its wash behind a chip or a box, and that box's border. One table, so
- * every toned component draws a tone alike; neutral and info take the page's own inks and surfaces,
- * since the tokens give status roles to success, warning and danger only.
+ * every toned component draws a tone alike. Success, warning and danger take the tokens' status
+ * roles whole; info has a fill, a wash and a border there but no text colour, so its text is the
+ * primary ink; neutral takes the page's own ink and surface.
  */
 
 import type { z } from 'zod';

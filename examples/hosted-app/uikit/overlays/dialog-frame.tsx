@@ -1,6 +1,6 @@
 /**
  * A dialog's frame (kit: Dialog), over a dimmed page: its title and description, a close button, its
- * body scrolling inside while header and actions stay, its actions at the end. The Dialog component
+ * body scrolling inside while header and actions stay, its actions in an actions row at the end. The Dialog component
  * (P3d) and a view's `modal` (P2b) both draw in it, so a dialog looks one way. Escape, the close
  * button and a press outside call `onClose`; the body sets a size class, so its contents read the
  * dialog's width. Below `sm` it is a full-screen sheet, actions at the bottom (the kit's compact
@@ -11,7 +11,9 @@ import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { z } from 'zod';
+import { ActionsRow } from '../actions/actions-row.tsx';
 import { SIZE_CLASS } from '../kit/size-class.ts';
+import type { Child } from '../kit/ui.ts';
 import type { size } from '../values/size/size.schema.ts';
 import { floatingClass } from './overlay.tsx';
 
@@ -36,7 +38,7 @@ export function DialogFrame({
   readonly size: z.output<typeof size>['_type'];
   readonly open: boolean;
   readonly onClose: () => void;
-  readonly actions: ReactNode;
+  readonly actions: readonly Child[];
   readonly children: ReactNode;
 }) {
   return (
@@ -66,7 +68,9 @@ export function DialogFrame({
             </Button>
           </header>
           <div className={`min-h-0 flex-1 overflow-y-auto px-6 ${SIZE_CLASS}`}>{children}</div>
-          <footer className="p-6 pt-4 max-sm:mt-auto">{actions}</footer>
+          <footer className="p-6 pt-4 max-sm:mt-auto">
+            <ActionsRow buttons={actions} />
+          </footer>
         </Dialog>
       </Modal>
     </ModalOverlay>

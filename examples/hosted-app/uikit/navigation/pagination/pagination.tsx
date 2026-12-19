@@ -45,6 +45,7 @@ export function Pager({
 }) {
   const last = total === null ? null : (total + pageSize - 1n) / pageSize;
   const first = (page.value - 1n) * pageSize + 1n;
+  const lastShown = first + pageSize - 1n;
   const to = (target: bigint) => () => page.edit(target);
   const previous = (
     <Button
@@ -73,7 +74,7 @@ export function Pager({
       <span className="hidden tabular-nums @regular:inline">
         {total === null
           ? `Page ${page.value}`
-          : `${first}–${first + pageSize - 1n < total ? first + pageSize - 1n : total} of ${total}`}
+          : `${first}–${lastShown < total ? lastShown : total} of ${total}`}
       </span>
       <div className="flex w-full items-center justify-between gap-1 @regular:w-auto">
         {previous}

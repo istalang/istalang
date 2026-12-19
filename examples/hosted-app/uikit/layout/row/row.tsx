@@ -2,8 +2,9 @@
 
 import type { z } from 'zod';
 import { uiOf } from '../../kit/ui.ts';
+import type { justify } from '../../values/justify/justify.schema.ts';
 import { crossAligns, elementsOf, gaps, readsAsNothing } from '../children.ts';
-import { type justify, row } from './row.schema.ts';
+import { row } from './row.schema.ts';
 
 const justifies: Readonly<Record<z.output<typeof justify>['_type'], string>> = {
   Start: 'justify-start',

@@ -13,7 +13,8 @@ import type { z } from 'zod';
 import { uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import { Overlay } from '../../overlays/overlay.tsx';
-import { menu, type menuAlign } from './menu.schema.ts';
+import type { align as alignSchema } from '../../values/align/align.schema.ts';
+import { menu } from './menu.schema.ts';
 
 export function MenuFrame({
   trigger,
@@ -21,7 +22,8 @@ export function MenuFrame({
   items,
 }: {
   readonly trigger: ReactNode;
-  readonly align?: z.output<typeof menuAlign>['_type'];
+  /** Its trigger's edge it lines up with: Start, else End. */
+  readonly align?: z.output<typeof alignSchema>['_type'];
   readonly items: ReactNode;
 }) {
   return (

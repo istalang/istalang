@@ -6,8 +6,10 @@
 
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
+import { buttonUi } from './actions/button/button.tsx';
 import type { Node } from './components.ts';
 import { DrawingView } from './drawing.tsx';
+import type { Child } from './kit/ui.ts';
 
 /** What every input's frame holds, its label aside. */
 export const frame = {
@@ -48,6 +50,13 @@ export const button = (label: string, over: Partial<NodeOf<'Button'>> = {}): Nod
   disabled: false,
   ...over,
 });
+
+/** A button nested in something, drawn: its node and its element, pressing `press`. */
+export const buttonChild = (label: string, primary = false, press = vi.fn()): Child => {
+  const node = button(label, { variant: { _type: primary ? 'Primary' : 'Secondary' } });
+  const props = { ...(node as NodeOf<'Button'>), press };
+  return { path: `/${label}`, node, element: buttonUi.view(props) };
+};
 
 /** A menu item labelled `label`. */
 export const menuItem = (label: string): Node => ({

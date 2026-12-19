@@ -5,6 +5,8 @@
  */
 
 import type { ReactNode } from 'react';
+import { Button } from 'react-aria-components';
+import { ActionsRow } from '../../actions/actions-row.tsx';
 import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
@@ -27,14 +29,13 @@ function Box({
       {children}
     </section>
   ) : (
-    <button
+    <Button
       aria-busy={loading}
       className={`${panel} ${fill} cursor-pointer transition-colors hover:border-outline-variant focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-ring`}
-      onClick={press}
-      type="button"
+      onPress={press}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
@@ -50,8 +51,8 @@ export const cardUi = uiOf(card, {
       />
       {elementsOf(children)}
       {footer.length === 0 ? null : (
-        <footer className="flex justify-end gap-2 border-hairline border-t pt-4">
-          {elementsOf(footer)}
+        <footer className="border-hairline border-t pt-4">
+          <ActionsRow buttons={footer} />
         </footer>
       )}
     </Box>

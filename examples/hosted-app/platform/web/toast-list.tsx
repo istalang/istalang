@@ -1,11 +1,12 @@
 /**
  * The person's toasts (kit: toast), at the bottom centre, newest on top, full width in a narrow
- * window: the page's ink with canvas text, a danger one marked by its icon, each closed by its
- * button. The page's store keeps them (toasts.ts); a view's `toast` adds one.
+ * window: the page's ink with canvas text, each closed by its button; a danger one is marked by its icon in the danger tone. The page's store keeps them (toasts.ts); a view's `toast` adds one.
  */
 
 import { CircleAlert, X } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
+import { Button } from 'react-aria-components';
+import { toneColours } from '../../uikit/values/tone/tone.ts';
 import type { toastsOf } from './toasts.ts';
 
 export function ToastList({ toasts }: { readonly toasts: ReturnType<typeof toastsOf> }) {
@@ -22,17 +23,19 @@ export function ToastList({ toasts }: { readonly toasts: ReturnType<typeof toast
           role={tone === 'Danger' ? 'alert' : 'status'}
         >
           {tone === 'Danger' ? (
-            <CircleAlert aria-hidden="true" className="size-4 shrink-0 text-(--danger-border)" />
+            <CircleAlert
+              aria-hidden="true"
+              className={`size-5 shrink-0 rounded-full p-0.5 ${toneColours.Danger.wash} ${toneColours.Danger.text}`}
+            />
           ) : null}
           <span className="flex-1">{message}</span>
-          <button
+          <Button
             aria-label="Dismiss"
-            className="rounded-sm p-0.5 opacity-70 hover:opacity-100"
-            onClick={() => toasts.dismiss(id)}
-            type="button"
+            className="rounded-sm p-0.5 opacity-70 outline-none hover:opacity-100 focus-visible:ring-3 focus-visible:ring-focus-ring"
+            onPress={() => toasts.dismiss(id)}
           >
             <X aria-hidden="true" className="size-4" />
-          </button>
+          </Button>
         </li>
       ))}
     </ol>
