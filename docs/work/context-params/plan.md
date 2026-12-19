@@ -16,7 +16,8 @@ ported (no computed module). The final state is `design.md`. The research is in 
 ## Process
 
 **P1 (merged) and P2a, then P2b, run in sequence in the task's worktree. P2c runs in parallel
-with P2a in a worktree of its own. A merge review closes the task.** *Why:* P2c (fields spread
+with P2a in a worktree of its own and shares no code surface with it: P2c is a struct-declaration
+rule, and every call-binding rule stays in P2a or P2b. A merge review closes the task.** *Why:* P2c (fields spread
 from a type parameter, and a struct spread filling a context) is a general struct rule in its own
 area, and it only needs to exist before P2b. P2a and P2b share one subsystem and build on each
 other. Revised 2026-12-20 by the human: a packed shape clause, named entries, and the `Using`
@@ -68,20 +69,14 @@ Acceptance:
   - A value call inside a function that reads `__caller` reads `none`.
   - `[1].map(readsDirectly)` reads `none`.
 - `src/` shows no `namedOnly` and no `default` binding for `__caller`.
-- Caller-key text stays byte-identical.
 
 Examiners: reviewer, then QA.
 
 ## P2c · Fields spread from a type parameter
 
-Scope: `design.md` § Providing, the two general rules:
-- `struct X<S: {}> { ...S }`, with its literal inferring `S`, and its reads, patterns and copies;
-- a struct spread `...s` at a call filling the callee's hidden `__context`. Until P2a merges,
-  this half is coded against `design.md`'s contract: one hidden `__context` whose type is the
-  struct of the callee's shape. Its end-to-end tests run after P2a merges, which the lead does.
-
-The phase merges the existing rest-kind decision (`signatures.ts`, `nested-functions.ts`,
-`value-calls.ts`) into one place before adding to it. Spec: §5.2 and §6.1.
+Scope: `design.md` § Providing, the first rule only: `struct X<S: {}> { ...S }`, with its literal
+inferring `S`, and its reads, patterns and copies. The inference "named items give an open struct
+`S`" is one unit, listed in `docs/reuse` for proposal 12's R4n. Spec: §5.2.
 
 Acceptance: these are conformance tests under §5.2.
 - `X{a: 1, b: "s"}` has type `X<{a: Int, b: String}>`.
@@ -98,6 +93,10 @@ Scope: `design.md` § The clause is a shape and § Providing:
 - syntax (`using` followed by an inline or named shape), the formatter and the VS Code grammar;
 - clauses on function types, lambdas and local `fn`s, and type text, `writtenFunctionType`;
 - the diagnostics;
+- the third clause form, `using S`;
+- a struct spread `...s` at a call filling `__context`, including a value call (an exception to
+  §6.4's "no spread but a pack's"). First, the rest-kind decision (`signatures.ts`,
+  `nested-functions.ts`, `value-calls.ts`) moves into one place;
 - the prelude's `Using` and its `op_call`;
 - spec §6.1, §6.3, §6.4 and §19;
 - the reuse lines.
@@ -105,7 +104,8 @@ Scope: `design.md` § The clause is a shape and § Providing:
 Acceptance: each item below is a conformance test under its spec section.
 - `Using{g: x} { f() }` reaches `f`'s `g`.
 - The nearest provider wins by name.
-- A `View` never fills a `View?`.
+- `body(...s)` fills `body`'s context, and `...s` with a missing required field is an error.
+- The nearest `g` shadows an outer `g`, and a wrong type is an error.
 - A missing optional field gives `none`. A missing required one is a compile error naming it.
 - A function needing `{g}` fits `fn() using{g, x}`.
 - A value typed `fn() -> T` fits `fn() using{g: G} -> T`.

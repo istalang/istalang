@@ -19,7 +19,10 @@ revision of 2026-12-20 is in `named-rest.md` and `packed-identity.md`).
 
 - `using` is followed by a shape (§8.6) after the parameter list and before `->`:
   - inline: `fn f() using{g: Graph, theme: Theme?} -> R`;
-  - named: `shape Ctx { g: Graph }`, then `fn f() using Ctx`.
+  - named: `shape Ctx { g: Graph }`, then `fn f() using Ctx`;
+  - a type parameter whose condition is a struct shape (`S: {}`), as in `fn() using S -> R`. The
+    clause is then the struct `S` is instantiated with, and a lambda of that type binds `S`'s
+    fields by name.
 
   It stands on function declarations, on function types (`fn(Int) using{g: Graph} -> R`) and on
   lambdas. `using` is a contextual word, recognised only after a parameter list.
@@ -44,8 +47,9 @@ revision of 2026-12-20 is in `named-rest.md` and `packed-identity.md`).
   through the shared frame walker:
   - a provider is an enclosing frame's written clause, or an enclosing `Using{…}` block's lambda;
   - a capture is noted through `noteUse` like any local's;
-  - the provider's type must fit the field's type, by exact type for optionals (a `View` never
-    fills a `View?`);
+  - the nearest provider of the name shadows every outer one, as any name does. Its value must
+    fit the field's type by the ordinary fitting rules, and if it doesn't, that is a compile
+    error, never a search further out;
   - if no provider has the name, an optional field gets `none`, and any other field is a
     compile error at the call, naming the field.
 - **Reads.** A context read is a field read of `__context`, which lowering already does.
@@ -56,7 +60,9 @@ revision of 2026-12-20 is in `named-rest.md` and `packed-identity.md`).
   `Conversion` modelled on `asyncFitOf`; lowering builds it with `wrappedClosure`, and
   `changesLayout` is true for it.
 - **Run time.**
-  - Each call to a function that has a clause allocates one struct.
+  - Each call to a function that has a clause allocates one struct. This includes every direct
+    call to a function reading `__caller`. It is an accepted cost, since passing the fields
+    unpacked would shift parameter positions, which the packing exists to prevent.
   - `__context` is an ordinary parameter, so it survives awaits and commits.
   - No persisted format changes.
 - **Overloads.** Hidden parameters take no part in overloads, so two overloads that differ only
@@ -76,7 +82,8 @@ lambda, as `Panel{title: "Leave"} {[ … ]}` does today (§6.5). The prelude's `
 `.ista`, and it needs two general rules:
 - **Fields spread from a type parameter.** `struct X<S: {}> { ...S }` declares one field per
   field of `S`. A literal `X{a: 1}` infers `S = {a: Int}`, and reads, patterns and copies see
-  the fields. This is the same open form as proposal 12's named rest (R4n).
+  the fields. This is the same open form as proposal 12's named rest (R4n). One unit infers an open struct
+  `S` from named items, and R4n will call that unit rather than add a second one.
 - **A struct spread fills a context.** At a call, `...s` with `s` of a struct type whose fields
   meet the callee's clause fills `__context` explicitly. It is the only explicit way to pass
   one.
