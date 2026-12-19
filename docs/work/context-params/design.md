@@ -106,7 +106,8 @@ hidden struct. `using(a) { using(b) { … } }` nests.
   in a clause count. So a value call reads `none`, as §6.1 says today. Passing the enclosing
   function's own caller would make two unrelated call sites share one key.
 - **Removed from the language:** handing a caller on by name (`who(__caller: __caller)`). §6.1's
-  "Only a name gives it" goes, along with its test.
+  "Only a name gives it" goes, along with its test and the `useCounter`/`useState` idiom. The
+  human approved this on 2026-12-19.
 - What is deleted: the parser's appended `__caller` parameter, the `namedOnly` slot flag, the
   `default` binding pun, and the special cases for "a parameter no text declares".
 
