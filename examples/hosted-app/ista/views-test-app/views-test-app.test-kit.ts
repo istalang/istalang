@@ -8,7 +8,12 @@
  */
 
 import type { World } from '../../host/host.test-kit.ts';
-import { appWorld, opened, pageOf, viewOfPage } from '../../platform/installation/opened.test-kit.ts';
+import {
+  appWorld,
+  opened,
+  pageOf,
+  viewOfPage,
+} from '../../platform/installation/opened.test-kit.ts';
 
 const APP = 'probe';
 /** The opened page's process, the app's first spawn, and its view. */

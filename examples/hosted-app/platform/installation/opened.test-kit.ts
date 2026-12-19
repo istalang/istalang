@@ -48,9 +48,7 @@ async function started(world: World, app: string) {
 export async function pagesOf(world: World, app: string): Promise<readonly string[]> {
   const { installation, server } = await started(world, app);
   await settle(server);
-  return installation.registry
-    .listed((slot) => slot.app === app)
-    .pages.map((slot) => slot.key);
+  return installation.registry.listed((slot) => slot.app === app).pages.map((slot) => slot.key);
 }
 
 /** `app` started, Sara's `page` of it opened, her browser connected; `open` opens its view. */
