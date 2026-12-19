@@ -59,7 +59,7 @@ ista fn editsAtPath():
   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("2"))
 
 ista fn drawsComingAndGoingError():
-  const mounted = mount(checked, 1)
+  const mounted = mount<Int, Never>(checked, 1)
   const error = ["children", "0", "error"]
   assertEq(nodeAt(mounted.drawing(), error), none)
   _ = mounted.input("/children/0/value", json.encode(5))
