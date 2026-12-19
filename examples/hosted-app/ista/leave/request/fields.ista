@@ -1,5 +1,4 @@
-# What the Leave page and the Request leave card share: a request's fields, its Send, and the leave
-# rules.
+# A request's fields and its Send (request-card.ista), and the leave rules the Leave page shows.
 
 import actions from '/lib/uikit/actions/actions/actions'
 import button from '/lib/uikit/actions/button/button'

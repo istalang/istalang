@@ -23,6 +23,15 @@ fn _leftOf(row: Row<Balance>?) -> Int:
 ista async fn leftOf(person: PersonId) -> Int:
   _leftOf(await tables.first(balances.eq("person", person)))
 
+# A person's days left, and the yearly days they go back to.
+struct DaysLeft { left: Int, yearly: Int }
+
+ista async fn daysLeftOf(person: PersonId) -> DaysLeft:
+  DaysLeft{
+    left: await leftOf(person)
+    yearly: settings.yearlyDays
+  }
+
 ista async fn changeLeft(person: PersonId, to: inert fn(Int) -> Int):
   const row = await tables.first(balances.eq("person", person))
   const left = to(_leftOf(row))

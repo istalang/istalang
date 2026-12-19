@@ -78,7 +78,7 @@ describe('the page', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Days left' }));
       await act(settled);
       const chat = screen.getByRole('region', { name: 'Chat' });
-      expect(await within(chat).findByText('Left this year')).toBeDefined();
+      expect(await within(chat).findByText('of 26 this year')).toBeDefined();
       close();
     },
     longTestTimeout,

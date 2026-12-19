@@ -40,7 +40,7 @@ describe('two apps installed', () => {
         }
       }
       await settled();
-      expect(sara.shown(daysLeft?.name ?? '')).toContain('Left this year: 26 of 26');
+      expect(sara.shown(daysLeft?.name ?? '')).toContain('Days left: 26');
       expect(sara.shown(probePage?.name ?? '')).toContain('sara:2');
       expect(world.failures).toEqual([]);
       close();

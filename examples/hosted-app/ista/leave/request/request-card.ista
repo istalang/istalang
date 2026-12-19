@@ -1,27 +1,30 @@
-# The Request leave service: the request as a card in the chat, the days left in its description.
+# The request as its card: the Request leave service shows it alone in the chat, the Leave page beside
+# the rules; and the process both run, an employee's.
 
-import page from '/lib/appkit/pages/page'
+import * as pages from '/lib/appkit/pages/page'
 import serve from '/lib/appkit/views/show'
 import holds, Viewer from '/lib/contract/people'
+import Node from '/lib/uikit/kit/component'
 import state from '/lib/uikit/kit/state'
 import card from '/lib/uikit/layout/card/card'
-import leftOf from '../balances/balances'
+import DaysLeft, daysLeftOf from '../balances/balances'
 import Role from '../roles'
 import requestFields, sendButton from './fields'
 import sendRequest from './process'
 import Request from './request'
 
-struct RequestCardProps { left: Int }
+# A request's process: `view` shown to an employee, over their days left, sending what they ask for.
+ista async fn requestPage(viewer: Viewer, view: sendable fn(DaysLeft) -> Node<Never>):
+  if not holds(viewer.person.id, Role.Employees): return
+  ista async fn load(): await daysLeftOf(viewer.person.id)
+
+  await pages.page(viewer, view, load, serves: [serve(sendRequest)])
 
 ista async fn requestLeave(viewer: Viewer):
-  if not holds(viewer.person.id, Role.Employees): return
-  ista async fn load():
-    RequestCardProps{left: await leftOf(viewer.person.id)}
+  await requestPage(viewer, requestCard)
 
-  await page(viewer, requestCard, load, serves: [serve(sendRequest)])
-
-fn requestCard(p: RequestCardProps):
+fn requestCard(days: DaysLeft) -> Node<Never>:
   const request = state(Request{})
-  card("New request", description: `${p.left} days left`, footer: sendButton(request)) {[
-    requestFields(request, p.left)
+  card("New request", description: `${days.left} days left`, footer: sendButton(request)) {[
+    requestFields(request, days.left)
   ]}

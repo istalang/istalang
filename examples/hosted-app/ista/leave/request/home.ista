@@ -1,61 +1,36 @@
-# The Leave page: the person's days at a glance, a request filled in and sent beside the leave rules.
-# The Request leave service shows the request alone, as a card in the chat (request-card.ista).
+# The Leave page: the person's days at a glance, then the request (request-card.ista) beside the
+# leave rules.
 
-import * as pages from '/lib/appkit/pages/page'
-import serve from '/lib/appkit/views/show'
-import holds, Viewer from '/lib/contract/people'
+import Viewer from '/lib/contract/people'
 import stat from '/lib/uikit/content/stat/stat'
-import progress from '/lib/uikit/feedback/progress/progress'
-import state from '/lib/uikit/kit/state'
 import card from '/lib/uikit/layout/card/card'
 import CardVariant from '/lib/uikit/layout/card/card-variant'
 import grid from '/lib/uikit/layout/grid/grid'
 import page from '/lib/uikit/layout/page/page'
-import leftOf, resetsOn from '../balances/balances'
-import Role from '../roles'
-import settings from '../settings'
-import leaveRules, requestFields, sendButton from './fields'
-import sendRequest from './process'
-import Request from './request'
-
-struct HomeProps { left: Int, yearly: Int }
+import DaysLeft, resetsOn from '../balances/balances'
+import daysMeter from '../balances/days-left'
+import leaveRules from './fields'
+import requestCard, requestPage from './request-card'
 
 ista async fn home(viewer: Viewer):
-  if not holds(viewer.person.id, Role.Employees): return
-  ista async fn load():
-    HomeProps{
-      left: await leftOf(viewer.person.id)
-      yearly: settings.yearlyDays
-    }
+  await requestPage(viewer, homeView)
 
-  await pages.page(viewer, homeView, load, serves: [serve(sendRequest)])
-
-fn homeView(p: HomeProps):
-  const request = state(Request{})
+fn homeView(days: DaysLeft):
   page(
     "Leave"
     description: "Ask for time off: your approver decides, and you follow it in the chat"
   ) {[
     grid(columns: 3) {[
+      card(variant: CardVariant.Muted) { daysMeter(days) }
       card(variant: CardVariant.Muted) {[
-        stat("Days left", `${p.left}`, help: `of ${p.yearly} this year`)
-        progress(div(p.left * 100, p.yearly))
+        stat("Taken", `${days.yearly - days.left}`, help: "days this year")
       ]}
       card(variant: CardVariant.Muted) {[
-        stat("Taken", `${p.yearly - p.left}`, help: "days this year")
-      ]}
-      card(variant: CardVariant.Muted) {[
-        stat("Resets", resetsOn, help: `back to ${p.yearly} days`)
+        stat("Resets", resetsOn, help: `back to ${days.yearly} days`)
       ]}
     ]}
     grid {[
-      card(
-        "New request"
-        description: "From when, and for how many days"
-        footer: sendButton(request)
-      ) {[
-        requestFields(request, p.left)
-      ]}
+      requestCard(days)
       card("Leave rules") {[
         leaveRules()
       ]}
