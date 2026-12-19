@@ -259,7 +259,8 @@ export default {
   options: {
     parser: 'swc',
     tsConfig: { fileName: 'tsconfig.json' },
-    exclude: { path: `\\.(${testCode.join('|')})\\.tsx?$` },
+    // Tests, and the examples' gitignored build output (`build/`), which no layer rule is about.
+    exclude: { path: [`\\.(${testCode.join('|')})\\.tsx?$`, '^examples/[^/]+/build/'] },
     doNotFollow: { path: 'node_modules' },
     // The examples import `istalang`, a link to the root: kept as the package it is, never followed
     // into the build it resolves to.

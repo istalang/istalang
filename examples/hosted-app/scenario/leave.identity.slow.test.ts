@@ -4,16 +4,13 @@
  * over, whatever its browser sends. Each view is known by the name its `Started` came from.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import type { Build } from '../host/build/build.ts';
+import { appBuild } from '../host/host.test-kit.ts';
 import { type Member, members } from '../platform/installation/installation.ts';
-import { appBuild, leaveWorld } from './leave.test-kit.ts';
+import { leaveWorld } from './leave.test-kit.ts';
 
-let build: Build;
-beforeAll(async () => {
-  build = await appBuild();
-}, longTestTimeout);
+const build = appBuild('leave');
 
 const OMAR: Member = { id: 'omar', name: 'Omar', roles: { leave: ['Approvers'] } };
 
@@ -23,7 +20,7 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
     async () => {
       (members as Member[]).push(OMAR);
       try {
-        const { connect, settled, close, world } = await leaveWorld(build, transport);
+        const { connect, settled, close, world } = await leaveWorld(build(), transport);
         const sara = connect('sara');
         await sara.openPage('leave', 'leave');
         await settled();
@@ -70,7 +67,7 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
   it(
     'answers a call its view was not given with a refusal on the view, running nothing',
     async () => {
-      const { connect, settled, backend, close } = await leaveWorld(build, transport);
+      const { connect, settled, backend, close } = await leaveWorld(build(), transport);
       const sara = connect('sara');
       await sara.openPage('leave', 'leave');
       await settled();
