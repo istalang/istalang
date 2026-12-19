@@ -104,3 +104,12 @@ CORRECTNESS
 ROOT CAUSE
 The context, the unit `ista const` is scoped to, changed from "one process" (`page:leave:sara`) to
 "one app", and the code that stored per-process state in context constants was not re-audited.
+
+## Re-review 4 (after 543924222)
+
+VERDICT: approve
+
+Must-fix 1 of re-review 3 is withdrawn: an `ista const` is one per instance in the runtime
+(context-constants.ts, kept per snapshot), so each page or service process has its own `_showing`
+and `_box`. The spec's "one per context" wording misled the review (filed as debt). Registration
+is now awaited after `Boot`. The struct-over-fields refactor reads fine; one nit filed.
