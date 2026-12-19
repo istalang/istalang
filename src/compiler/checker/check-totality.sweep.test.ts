@@ -1,26 +1,20 @@
 /**
- * The checker is total: on every spec example, on broken programs, on declarations reading
- * themselves and on the programs that once crashed or hung it, it reports and returns, never
- * throws or runs on, gives the error type only to what it reports, and reports alike in whatever
- * order its entries are asked.
+ * The checker is total: on every spec example, on declarations reading themselves and on the
+ * programs that once crashed or hung it, it reports and returns, never throws or runs on, gives the
+ * error type only to what it reports, and reports alike in whatever order its entries are asked.
+ * Broken programs are a sweep of their own, in slices (broken-programs.sweep.ts).
  */
 
 import { readFileSync } from 'node:fs';
-import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { brokenText } from '../../../test/broken.ts';
-import { conformanceDirectory, runPrograms } from '../../../test/conformance/harness/tree.ts';
+import { conformanceDirectory } from '../../../test/conformance/harness/tree.ts';
 import { specExamples } from '../../../test/spec-examples.ts';
-import { subsetSource } from '../../../test/subset.ts';
-import { longTestTimeout } from '../../../test/timeouts.ts';
 import {
   codesOf,
   reported,
   reportedAskedBackwards,
   unexplainedErrorTypes,
 } from './check.test-kit.ts';
-
-const corpusTexts = runPrograms.map((program) => program.text);
 
 const corpusFile = (path: string) => `${conformanceDirectory}${path}`;
 
@@ -327,15 +321,5 @@ describe('checking is total', () => {
       '  const company: Company = tagged(7)',
     ].join('\n');
     expect(unexplainedErrorTypes(text)).toEqual([]);
-  });
-
-  it('never throws on broken programs', { timeout: longTestTimeout }, () => {
-    fc.assert(
-      fc.property(brokenText([subsetSource, ...corpusTexts, ...modules]), (text) => {
-        expect(unexplainedErrorTypes(text)).toEqual([]);
-      }),
-      { numRuns: 300 },
-    );
-    // Each run checks a program whole, static lifetimes' summaries included.
   });
 });
