@@ -1,7 +1,9 @@
 # A call keeping a variable its caller still reads leaves the caller a holder of its own (§6.1,
 # §7.2): code running unseen, here the trait object's own method, may change it meanwhile, so the
 # copy must be a `clone` where the second holder appears (5230), in every mark alike, an awaited
-# async call keeping it in the handle its future gives as a plain call does in its result.
+# async call keeping it in the handle its future gives as a plain call does in its result. A caller
+# never reading it again needs no `clone` where nothing runs meanwhile; a wait while two holders
+# remain, the async call's frame holding what it was given among them, is code running (§7.2).
 
 trait Named { fn name(self: Self) -> String }
 struct Tag
@@ -25,3 +27,21 @@ ista async fn readsLater() -> String:
   #~^ 5230 `held`
   const item = clone(kept->item)
   item.name() + "|" + held.name()
+
+fn keepsUnread() -> String:
+  const held: any(Named) = Tag
+  const kept = keeps(held)
+  "kept"
+
+ista async fn keepsUnreadThenWaits() -> String:
+  const held: any(Named) = Tag
+  const kept = keeps(held)
+  #~^ 5230 `held`
+  await keepsLater(Tag)
+  "kept"
+
+ista async fn keepsLaterUnread() -> String:
+  const held: any(Named) = Tag
+  const kept = await keepsLater(held)
+  #~^ 5230 `held`
+  "kept"
