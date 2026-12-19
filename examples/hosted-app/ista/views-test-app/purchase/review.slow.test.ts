@@ -18,13 +18,8 @@ const DECIDE = `${FORM}/actions/0/children/1/press`;
 const REASON = '/children/0/value';
 const REJECT = '/actions/0/press';
 
-/** The review page opened, with a way to edit a node of its view. */
-async function reviewing() {
-  const page = await opened(probeWorld(), 'review');
-  const edit = (node: string, value: unknown, view?: string) =>
-    page.send({ _type: 'Event', node, value }, view);
-  return { ...page, edit };
-}
+/** The review page opened. */
+const reviewing = () => opened(probeWorld(), 'review');
 
 describe('the purchase review screen', () => {
   it(

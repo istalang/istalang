@@ -65,6 +65,9 @@ export async function opened(world: World, page = 'probe') {
     return { text: textOf(shown()?.drawing), told: told() };
   };
   const press = (node: string, view = VIEW) => send({ _type: 'Event', node, value: null }, view);
+  /** Sets a bind's `value` at `node` of `view`, as typing or choosing does. */
+  const edit = (node: string, value: unknown, view = VIEW) =>
+    send({ _type: 'Event', node, value }, view);
   return {
     server,
     tell,
@@ -73,6 +76,7 @@ export async function opened(world: World, page = 'probe') {
     settled,
     send,
     press,
+    edit,
     told,
     open: () => send({ _type: 'Opened' }),
   };
