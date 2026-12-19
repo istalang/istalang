@@ -2,8 +2,8 @@
  * A dialog's frame (kit: Dialog), over a dimmed page: its title and description, a close button, its
  * body scrolling inside while header and actions stay, its actions in an actions row at the end. The Dialog component
  * (P3d) and a view's `modal` (P2b) both draw in it, so a dialog looks one way. Escape, the close
- * button and a press outside call `onClose`; the body sets a size class, so its contents read the
- * dialog's width. Below `sm` it is a full-screen sheet, actions at the bottom (the kit's compact
+ * button and a press outside call `onClose`; the dialog sets a size class, so its header, body and
+ * actions read its width (a dialog sits on no page box: nothing else would give them one). Below `sm` it is a full-screen sheet, actions at the bottom (the kit's compact
  * dialog); the window decides that, since a dialog sits on the page, not in a box.
  */
 
@@ -12,6 +12,7 @@ import type { ReactNode } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import type { z } from 'zod';
 import { ActionsRow } from '../actions/actions-row.tsx';
+import { iconButtonClass } from '../actions/button/button.tsx';
 import { SIZE_CLASS } from '../kit/size-class.ts';
 import type { Child } from '../kit/ui.ts';
 import type { size } from '../values/size/size.schema.ts';
@@ -43,7 +44,7 @@ export function DialogFrame({
 }) {
   return (
     <ModalOverlay
-      className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) entering:animate-[appBackdrop_var(--dur)] motion-reduce:animate-none sm:p-6"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-(--scrim) data-entering:animate-[appBackdrop_var(--dur)] motion-reduce:animate-none sm:p-6"
       isDismissable={true}
       isOpen={open}
       onOpenChange={(opened) => (opened ? undefined : onClose())}
@@ -51,7 +52,7 @@ export function DialogFrame({
       <Modal
         className={`${floatingClass} flex size-full flex-col shadow-dialog max-sm:rounded-none sm:h-auto sm:max-h-[85dvh] ${widths[sized]}`}
       >
-        <Dialog className="flex min-h-0 flex-1 flex-col outline-none">
+        <Dialog className={`flex min-h-0 flex-1 flex-col outline-none ${SIZE_CLASS}`}>
           <header className="flex items-start justify-between gap-4 p-6 pb-4">
             <div className="flex flex-col gap-1">
               <Heading className="font-semibold text-ink-1 text-pane-title" slot="title">
@@ -59,15 +60,11 @@ export function DialogFrame({
               </Heading>
               {description === null ? null : <p className="text-ink-2 text-sm">{description}</p>}
             </div>
-            <Button
-              aria-label="Close"
-              className="rounded-(--radius) p-1 text-ink-3 hover:bg-surface-container-low hover:text-ink-1"
-              slot="close"
-            >
+            <Button aria-label="Close" className={iconButtonClass('Ghost', 'Sm')} slot="close">
               <X aria-hidden="true" className="size-5" />
             </Button>
           </header>
-          <div className={`min-h-0 flex-1 overflow-y-auto px-6 ${SIZE_CLASS}`}>{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-6">{children}</div>
           <footer className="p-6 pt-4 max-sm:mt-auto">
             <ActionsRow buttons={actions} />
           </footer>

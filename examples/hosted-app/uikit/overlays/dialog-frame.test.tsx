@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  *
  * The dialog frame as a person meets it: open, it shows its title, body and actions over the page,
- * its body a size-class box; its close button and Escape each call `onClose`; closed, nothing shows.
+ * the dialog a size-class box; its close button and Escape each call `onClose`; closed, nothing shows.
  */
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -33,12 +33,13 @@ const dialog = (open: boolean, onClose = vi.fn()) => {
 };
 
 describe('the dialog frame', () => {
-  it('shows its title, description, body and actions, its body a size-class box', () => {
+  it('shows its title, description, body and actions, the dialog a size-class box', () => {
     dialog(true);
     const shown = screen.getByRole('dialog', { name: 'Reject the request?' });
     expect(shown.textContent).toContain('Say why.');
     expect(screen.getByRole('button', { name: ACTION })).toBeTruthy();
-    expect(screen.getByText(BODY).parentElement?.className).toContain(SIZE_CLASS);
+    expect(shown.classList.contains(SIZE_CLASS)).toBe(true);
+    expect(shown.textContent).toContain(BODY);
   });
 
   it('calls onClose from its close button and from Escape', () => {

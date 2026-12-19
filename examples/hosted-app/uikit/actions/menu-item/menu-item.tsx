@@ -14,7 +14,7 @@ import { menuItem } from './menu-item.schema.ts';
 function MenuItemView({ label, press, icon, danger, disabled, shortcut }: Drawn<typeof menuItem>) {
   return (
     <MenuItem
-      className={`flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 text-row outline-none focused:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-45 ${danger ? 'text-danger-menu-text' : 'text-ink-1'}`}
+      className={`flex cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 text-row outline-none data-focused:bg-surface-container-low data-disabled:cursor-not-allowed data-disabled:opacity-45 ${danger ? 'text-danger-menu-text' : 'text-ink-1'}`}
       id={useId()}
       isDisabled={disabled}
       onAction={press}

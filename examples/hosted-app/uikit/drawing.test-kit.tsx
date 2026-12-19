@@ -55,7 +55,15 @@ export const button = (label: string, over: Partial<NodeOf<'Button'>> = {}): Nod
 export const buttonChild = (label: string, primary = false, press = vi.fn()): Child => {
   const node = button(label, { variant: { _type: primary ? 'Primary' : 'Secondary' } });
   const props = { ...(node as NodeOf<'Button'>), press };
-  return { path: `/${label}`, node, element: buttonUi.view(props) };
+  return {
+    path: `/${label}`,
+    node,
+    element: (
+      <span className="contents" key={label}>
+        {buttonUi.view(props)}
+      </span>
+    ),
+  };
 };
 
 /** A menu item labelled `label`. */

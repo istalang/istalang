@@ -20,6 +20,8 @@ const MOST_PAGES = 60;
 const TOTAL = 196n;
 const PAGE_SIZE = 25n;
 const LAST = 8n;
+/** A range running from 1 to 0, which no pager says. */
+const NOTHING_RANGE = /1–0/u;
 
 describe('the pages a pager offers', () => {
   it('holds the first, the last and the current page in order, a gap standing for the rest', () => {
@@ -66,5 +68,16 @@ describe('a pager', () => {
     cleanup();
     pager(LAST);
     expect(screen.getByRole('button', { name: 'Next page' }).hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('a pager over what a view can hand it', () => {
+  it('draws without throwing when a page holds no item', () => {
+    expect(() => drawn({ _type: 'Pagination', page: 1n, total: 10n, pageSize: 0n })).not.toThrow();
+  });
+
+  it('never reads a range that ends before it starts, even with nothing to page', () => {
+    drawn({ _type: 'Pagination', page: 1n, total: 0n, pageSize: PAGE_SIZE });
+    expect(screen.getByRole('navigation').textContent).not.toMatch(NOTHING_RANGE);
   });
 });

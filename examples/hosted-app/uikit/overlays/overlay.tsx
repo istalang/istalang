@@ -21,7 +21,7 @@ export function Overlay({
 }) {
   return (
     <Popover
-      className={`${floatingClass} min-w-50 overflow-auto p-1.5 entering:animate-[appFade_var(--dur)_var(--ease-out)] motion-reduce:animate-none`}
+      className={`${floatingClass} min-w-50 overflow-auto p-1.5 data-entering:animate-[appFade_var(--dur)_var(--ease-out)] motion-reduce:animate-none`}
       offset={6}
       placement={placement}
     >
