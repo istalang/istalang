@@ -10,15 +10,11 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Node } from '../../components.ts';
 import { drawn, frame } from '../../drawing.test-kit.tsx';
+import { optionOf } from '../../values/option/option.test-kit.ts';
 
 afterEach(cleanup);
 
-const options = ['Low', 'Normal', 'Urgent'].map((label) => ({
-  value: label.toLowerCase(),
-  label,
-  description: null,
-  icon: null,
-}));
+const options = ['Low', 'Normal', 'Urgent'].map((label) => optionOf(label.toLowerCase(), label));
 
 describe('a radio group', () => {
   const radios = (value: string | null): Node => ({

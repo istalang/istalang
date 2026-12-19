@@ -12,18 +12,14 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Node } from '../../../components.ts';
 import { drawn, frame } from '../../../drawing.test-kit.tsx';
+import { optionOf } from '../../../values/option/option.test-kit.ts';
 
 afterEach(cleanup);
 
 const VENDOR = /Vendor/u;
 const TAGS = /Tags/u;
 
-const option = (value: string) => ({
-  value,
-  label: value.toUpperCase(),
-  description: null,
-  icon: null,
-});
+const option = (value: string) => optionOf(value, value.toUpperCase());
 
 const list = {
   options: [option('a'), option('b')],

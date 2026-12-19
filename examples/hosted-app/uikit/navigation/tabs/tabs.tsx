@@ -1,7 +1,7 @@
 /**
  * A tabs view (react-aria's Tabs): its tabs in a row, scrolling sideways when they don't fit, the
- * selected one marked; under them the panel whose id is the selected tab's value. Selecting a tab
- * hands its value on.
+ * selected one marked, each with its count if it has one; under them the panel whose id is the
+ * selected tab's value. Selecting a tab hands its value on.
  */
 
 import { Tab, TabList, Tabs } from 'react-aria-components';
@@ -40,5 +40,10 @@ export const tabsUi = uiOf(tabs, {
     </Tabs>
   ),
   text: ({ tabs: all, selected }) =>
-    all.map((each) => (each.value === selected ? `[${each.label}]` : each.label)).join(' '),
+    all
+      .map(({ value, label, count }) => {
+        const counted = count === null ? label : `${label} (${count})`;
+        return value === selected ? `[${counted}]` : counted;
+      })
+      .join(' '),
 });

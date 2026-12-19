@@ -118,7 +118,7 @@ export function LabelledControl({
       <ChoiceRow
         control={control({ ...describedBy(id, frame), disabled: fixed(frame) })}
         htmlFor={id}
-        option={{ label: frame.label, description, icon: null }}
+        option={{ label: frame.label, description, icon: null, count: null }}
       />
     </Field>
   );

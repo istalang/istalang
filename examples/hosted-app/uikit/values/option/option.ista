@@ -7,3 +7,4 @@ struct Option:
   label: String
   description: String? = none
   icon: Icon? = none
+  count: Int? = none

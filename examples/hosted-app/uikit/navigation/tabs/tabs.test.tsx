@@ -1,7 +1,8 @@
 /**
  * @vitest-environment happy-dom
  *
- * Tabs: the selected tab's panel alone shows, and selecting another hands on its value.
+ * Tabs: the selected tab's panel alone shows, selecting another hands on its value, and a tab's
+ * count shows after its label.
  */
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
@@ -21,7 +22,7 @@ const panel = (id: string, shown: string): Node => ({
 
 const tabs: Node = {
   _type: 'Tabs',
-  tabs: [optionOf('details', 'Details'), optionOf('history', 'History')],
+  tabs: [optionOf('details', 'Details'), { ...optionOf('history', 'History'), count: 3n }],
   selected: 'details',
   children: [panel('details', 'The request'), panel('history', 'Who did what')],
 };
@@ -31,12 +32,12 @@ describe('tabs', () => {
     drawn(tabs);
     expect(screen.getByText('The request')).toBeTruthy();
     expect(screen.queryByText('Who did what')).toBeNull();
-    expect(textOf(tabs)).toContain('[Details] History');
+    expect(textOf(tabs)).toContain('[Details] History (3)');
   });
 
   it('hands on the value of a tab selected', () => {
     const { edit } = drawn(tabs);
-    fireEvent.click(screen.getByRole('tab', { name: 'History' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'History 3' }));
     expect(edit.mock.calls).toEqual([['/selected', 'history']]);
   });
 });

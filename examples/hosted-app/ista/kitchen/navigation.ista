@@ -33,7 +33,7 @@ const _stages = [
 
 const _tabs = [
   Option{value: "details", label: "Details"}
-  Option{value: "items", label: "Items"}
+  Option{value: "items", label: "Items", count: 3}
   Option{value: "history", label: "History"}
 ]
 

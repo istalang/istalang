@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod';
-import { structOf } from '../../kit/ista-types.ts';
+import { int, structOf } from '../../kit/ista-types.ts';
 import { icon } from '../icon/icon.schema.ts';
 
 export const option = structOf('Option', {
@@ -12,6 +12,8 @@ export const option = structOf('Option', {
   label: z.string(),
   description: z.string().nullable(),
   icon: icon.nullable(),
+  /** How many things it holds, shown as a count after its label (a tab's unread items). */
+  count: int().nullable(),
 });
 
 export const optionGroup = structOf('OptionGroup', {
