@@ -28,7 +28,9 @@
  * two-letter names took it to 56,835 brotli bytes. Each wait telling the run it came to wait, with
  * how to ask whether it still takes what its future gives (kit-checker-gaps p2g, crash-mode re-runs:
  * a holder hears its cross-instance followers change), instantiated per future type: 507,207 raw and
- * 52,977 brotli bytes, from 505,682 and 52,791.
+ * 52,977 brotli bytes, from 505,682 and 52,791. A defaulted `mut` or `esc` parameter owning what
+ * its call hands over, its prologue moving that in where it copied (kit-checker-gaps p2f), with the
+ * task's other phases: 506,497 raw and 53,061 brotli bytes, from 506,534 and 52,854.
  */
 
 import { brotliCompressSync } from 'node:zlib';
@@ -38,7 +40,7 @@ import { releaseModule } from '../codegen/build/built-module.ts';
 import { supplierDemo } from './bench-programs.test-kit.ts';
 
 /** The last measured size, rounded up: raw and brotli bytes of `supplierForm`'s release module. */
-const limits = { raw: 508_000, brotli: 53_000 };
+const limits = { raw: 508_000, brotli: 53_100 };
 
 it('the supplier form built for release alone stays within its size budget', {
   timeout: longTestTimeout,

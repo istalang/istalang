@@ -11,7 +11,7 @@ import { escapingCycles } from '../summaries/escaping.ts';
 import { capturesWrittenBy } from '../summaries/summary.ts';
 import type { Conversion } from '../summaries/summary-items.ts';
 import { nodesAreValues } from '../type-facts/reach.ts';
-import { openedLater } from './callers/inputs.ts';
+import { openedThroughAliases } from './callers/inputs.ts';
 import type { At, Bound } from './state/bindings.ts';
 import type { MadeClosure } from './state/flow-state/facts.ts';
 import { materialize } from './state/flow-state/index.ts';
@@ -58,11 +58,12 @@ export function captureClosure(
   const written = capturesWrittenBy(found.summary);
   for (const captured of slotsOf(analysis.nodes, closure, into)) {
     retainSlot({ analysis, state }, into, captured);
-    const type = analysis.nodes.typeOf(captured.part);
-    if (captured.cell && written.includes(captured.index) && type !== undefined) {
-      // The closure may run whenever on, so its write opens the variable's value now (§6.1): a
-      // `mut` parameter's, its caller handing it over.
-      openedLater({ analysis, state }, [captured.part], type);
+    const { part, index, cell } = captured;
+    const type = analysis.nodes.typeOf(part);
+    if (cell && written.includes(index) && type !== undefined) {
+      // The closure may run whenever on, so its write of the variable opens now what the variable
+      // is (§6.1): a `mut` parameter its caller hands over, or a local bound to one.
+      openedThroughAliases({ analysis, state }, part, type);
     }
   }
   const cycles = escapingCycles(analysis.context.facts, found.summary, (input) =>

@@ -44,7 +44,7 @@ fn eq<R: { [_]: Encodable }, K in keyof(R)>(
 ) -> Query<R>:
   self.query().compare(field, Op.Eq, value)
 
-fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Query<R>, field: K, esc value: R[K]) -> Query<R>:
+fn eq<R: { [_]: Encodable }, K in keyof(R)>(mut self: Query<R>, field: K, esc value: R[K]) -> Query<R>:
   self.compare(field, Op.Eq, value)
 
 # Changes to one row: only the fields named change, so a release never clears a field a newer
