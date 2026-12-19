@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Node } from '../../components.ts';
 import { drawn } from '../../drawing.test-kit.tsx';
 import { textOf } from '../../drawing.tsx';
-import { optionOf } from '../navigation.test-kit.ts';
+import { optionOf } from '../../values/option/option.test-kit.ts';
 
 afterEach(cleanup);
 

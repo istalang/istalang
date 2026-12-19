@@ -4,13 +4,12 @@
  */
 
 import { useContext } from 'react';
-import type { z } from 'zod';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
-import type { size } from '../../values/size/size.schema.ts';
+import type { SizeName } from '../../values/size/size.ts';
 import { avatar } from './avatar.schema.ts';
 import { Profiles } from './profiles.ts';
 
-const sizes: Readonly<Record<z.output<typeof size>['_type'], string>> = {
+const sizes: Readonly<Record<SizeName, string>> = {
   Sm: 'size-6 text-[0.625em]',
   Md: 'size-8 text-xs',
   Lg: 'size-11 text-sm',

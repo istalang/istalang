@@ -10,7 +10,7 @@
 import { Ellipsis } from 'lucide-react';
 import { Button, Dialog, DialogTrigger } from 'react-aria-components';
 import type { z } from 'zod';
-import type { Node } from '../components.ts';
+import { isNode } from '../components.ts';
 import type { Child } from '../kit/ui.ts';
 import { elementsOf } from '../layout/children.ts';
 import { Overlay } from '../overlays/overlay.tsx';
@@ -29,9 +29,7 @@ const justifies: Readonly<Record<Justify, string>> = {
 };
 
 /** Whether `child` is a primary button, which never folds into More: its tag names its component. */
-const isPrimary = ({ node }: Child) =>
-  node._type === 'Button' &&
-  (node as Extract<Node, { _type: 'Button' }>).variant._type === 'Primary';
+const isPrimary = ({ node }: Child) => isNode(node, 'Button') && node.variant._type === 'Primary';
 
 /** `buttons` split into those shown and those folded into More: the first `overflow` of the
  * non-primary ones show, and every primary. */

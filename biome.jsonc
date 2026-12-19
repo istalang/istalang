@@ -170,7 +170,7 @@
     {
       // The kit's one bar (Progress, Steps' compact bar): how far it is filled is a value per
       // drawing, which only a style attribute can hold.
-      "includes": ["examples/hosted-app/uikit/feedback/progress/progress.tsx"],
+      "includes": ["examples/hosted-app/uikit/feedback/track.tsx"],
       "linter": { "rules": { "style": { "noInlineStyles": "off" } } }
     },
     {

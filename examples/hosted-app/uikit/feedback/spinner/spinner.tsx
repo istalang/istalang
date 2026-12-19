@@ -1,13 +1,12 @@
 /** A spinner's view: a turning ring in its size, its label beside it (read by screen readers either way). */
 
 import { LoaderCircle } from 'lucide-react';
-import type { z } from 'zod';
 import { uiOf } from '../../kit/ui.ts';
-import type { size } from '../../values/size/size.schema.ts';
+import type { SizeName } from '../../values/size/size.ts';
 import { spinner } from './spinner.schema.ts';
 
 /** The ring's size: 14, 20, 28 (the kit's sm and md, and one step up). */
-const rings: Readonly<Record<z.output<typeof size>['_type'], string>> = {
+const rings: Readonly<Record<SizeName, string>> = {
   Sm: 'size-3.5',
   Md: 'size-5',
   Lg: 'size-7',

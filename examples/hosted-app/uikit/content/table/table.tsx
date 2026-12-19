@@ -13,7 +13,7 @@ import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Button } from 'react-aria-components';
 import type { z } from 'zod';
 import { buttonClass, focusRing } from '../../actions/button/button.tsx';
-import type { Node } from '../../components.ts';
+import { isNode } from '../../components.ts';
 import { type Child, type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import { Pager } from '../../navigation/pagination/pagination.tsx';
@@ -40,8 +40,7 @@ export const shownBy: Readonly<Record<Column['priority']['_type'], string>> = {
 type Sort = z.output<typeof sortSchema>;
 
 /** Whether `row` has actions (a TableRow's tag names its component). */
-const hasActions = ({ node }: Child) =>
-  node._type === 'TableRow' && (node as Extract<Node, { _type: 'TableRow' }>).actions.length > 0;
+const hasActions = ({ node }: Child) => isNode(node, 'TableRow') && node.actions.length > 0;
 
 /** The sort after pressing column `index`'s head: by it ascending, then descending. */
 const sortedBy = (current: Sort | undefined, index: number): Sort => ({

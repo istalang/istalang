@@ -84,5 +84,11 @@ export const COMPONENTS: readonly Kit[] = Object.values(GROUPS).flat();
 /** A drawn node: one of the kit's components, tagged `_type`, its props as they cross. */
 export type Node = { readonly [C in Kit as C['name']]: WireNode<C, Nodes> }[Kit['name']];
 
+/** Whether a nested node is a `type` one, read as it: a container reading its children's kind. */
+export const isNode = <T extends Node['_type']>(
+  node: { readonly _type: string },
+  type: T,
+): node is Extract<Node, { _type: T }> => node._type === type;
+
 /** The nodes below one: an interface, so `Node` may name itself through it. */
 interface Nodes extends ReadonlyArray<Node> {}

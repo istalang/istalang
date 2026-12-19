@@ -6,13 +6,12 @@
 
 import { Tab, TabList, Tabs } from 'react-aria-components';
 import { focusRing } from '../../actions/button/button.tsx';
-import type { Node } from '../../components.ts';
+import { isNode } from '../../components.ts';
 import { type Child, uiOf } from '../../kit/ui.ts';
 import { tabs } from './tabs.schema.ts';
 
 /** The panel a child draws, if it is one: its id. */
-const panelId = ({ node }: Child): string | null =>
-  node._type === 'TabPanel' ? (node as Extract<Node, { _type: 'TabPanel' }>).id : null;
+const panelId = ({ node }: Child): string | null => (isNode(node, 'TabPanel') ? node.id : null);
 
 export const tabsUi = uiOf(tabs, {
   view: ({ tabs: all, selected, children }) => (

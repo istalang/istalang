@@ -13,7 +13,7 @@ import { Button } from 'react-aria-components';
 import type { z } from 'zod';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
-import type { size } from '../../values/size/size.schema.ts';
+import type { SizeName } from '../../values/size/size.ts';
 import { button, type buttonVariant } from './button.schema.ts';
 
 type Variant = z.output<typeof buttonVariant>['_type'];
@@ -25,7 +25,7 @@ const variants: Readonly<Record<Variant, string>> = {
   Danger: 'border border-status-error text-status-error hover:bg-status-error/10',
 };
 
-const sizes: Readonly<Record<z.output<typeof size>['_type'], string>> = {
+const sizes: Readonly<Record<SizeName, string>> = {
   Sm: 'h-8 px-3.5 text-sm',
   Md: 'h-10 px-4.5 text-base',
   Lg: 'h-12 px-5 text-lg',
@@ -38,11 +38,11 @@ export const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-f
 const buttonShape = `inline-flex items-center justify-center gap-2 rounded-(--radius) font-semibold transition-colors ${focusRing} disabled:cursor-not-allowed disabled:opacity-45`;
 
 /** A button's classes, by its variant and size. */
-export const buttonClass = (variant: Variant, sized: z.output<typeof size>['_type']) =>
+export const buttonClass = (variant: Variant, sized: SizeName) =>
   `${buttonShape} ${variants[variant]} ${sizes[sized]}`;
 
 /** A square button holding only an icon (a stepper's − and +, a field's clear; IconButton's look). */
-export const iconButtonClass = (variant: Variant, sized: z.output<typeof size>['_type']) =>
+export const iconButtonClass = (variant: Variant, sized: SizeName) =>
   `${buttonClass(variant, sized)} shrink-0 px-0 aspect-square`;
 
 /** What leads the label: a spinner while loading, else the icon, if any. */
