@@ -20,7 +20,7 @@ import Justify from '/lib/uikit/values/justify/justify'
 import Size from '/lib/uikit/values/size/size'
 import Inbox from '/std/inbox'
 import * as here, Placement from './instance'
-import Child, Outcome from './parent'
+import Opening, Outcome from './parent'
 import openChild from './view-instance'
 
 # Answers the code awaiting the view with `value`.
@@ -57,7 +57,7 @@ ista async fn modal<P: Encodable & Decodable & Sendable, R: Inert & Encodable & 
   const outcomes = Inbox.create<Outcome>()
   const number = openChild(
     here.children()
-    new Child{person: here.person(), props: json.encode(clone(props)), runs: _passedUp, outcomes}
+    Opening{person: here.person(), runs: _passedUp, outcomes}
     Placement.Modal
     view
     props

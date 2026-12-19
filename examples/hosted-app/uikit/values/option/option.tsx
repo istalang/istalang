@@ -11,12 +11,15 @@ import type { option } from './option.schema.ts';
 
 export type Option = z.output<typeof option>;
 
+/** What an option shows, apart from the value it stands for (a lone checkbox's label shows too). */
+export type OptionText = Pick<Option, 'icon' | 'label' | 'description'>;
+
 export function OptionLabel({
   option: { icon, label, description },
   labelClass = '',
   described = true,
 }: {
-  readonly option: Option;
+  readonly option: OptionText;
   readonly labelClass?: string;
   readonly described?: boolean;
 }) {

@@ -24,7 +24,7 @@ import mount, Mounted from '/lib/uikit/kit/mount'
 import Input from '/lib/uikit/kit/input'
 import Output from '/lib/uikit/kit/output'
 import * as runtime from '/std/runtime'
-import Child, Children from './parent'
+import Child, Children, Opening from './parent'
 import * as here, Drawn, Placement from './instance'
 import Down, Up from './wire'
 
@@ -88,18 +88,26 @@ ista fn _mounted<E: Inert>(mounted: Mounted<E>) -> Mounted<E>:
   here.mounted(Drawn{flush, reask})
   mounted
 
-# Opens `child` as an instance of `view` on `props` at `placement`, a child of the running instance:
-# its number in `children`, which its `Started` names. Every parent opens its views so (show.ista, a
-# modal in handlers.ista).
+# Opens `view` on `props` at `placement`, as `opening` says, a child of the running instance: its
+# number in `children`, which its `Started` names. Every parent opens its views so (show.ista, a
+# modal in handlers.ista); the props it keeps are encoded here, once.
 ista fn openChild<P: Encodable & Decodable & Sendable, E: Inert & Encodable>(
   children: Children
-  child: Child
+  opening: Opening
   placement: Placement
   view: sendable fn(P) -> Node<E>
   props: P
 ) -> Int:
-  const person = clone(child->person)
+  const person = clone(opening.person)
   const opener = runtime.id()
-  const number = children.add(child)
+  const number = children.add(
+    new Child{
+      person: clone(opening.person)
+      props: json.encode(clone(props))
+      runs: opening.runs
+      outcomes: opening.outcomes
+      reload: opening.reload
+    }
+  )
   _ = spawn viewInstance(opener, number, person, placement, view, props)
   number

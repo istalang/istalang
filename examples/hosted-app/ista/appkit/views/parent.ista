@@ -4,6 +4,8 @@
 # responds kept in its outcomes, and its queries and calls run as the parent decides (`runs`): a
 # process runs those it serves, a view passes them to its own parent.
 #
+# - A view is opened by `openChild` (view-instance.ista, which spawns it: this module can't import
+#   it) and ended here, by `Children.end`.
 # - A view says it started in its first segment, on its parent's side, before it moves: a `Started`
 #   from a browser (`by` set), or naming a view already named, is another view's claim, taken from
 #   no one.
@@ -20,6 +22,14 @@ enum Outcome { Did(by: PersonId, at: Time, value: Json), Dismissed }
 
 # How a parent runs what a view queries or calls: by its function's key, on JSON.
 type Runs = inert ista async fn(String, Json) -> Result<Json, String>
+
+# What a parent gives a view it opens, but its props, which opening it encodes (view-instance.ista
+# `openChild`): who it is shown to, how its queries and calls run, where its outcomes go.
+struct Opening:
+  person: PersonId
+  runs: Runs
+  outcomes: Inbox<Outcome>
+  reload: (inert ista async fn() -> Json)? = none
 
 # One view a parent opened.
 shared struct Child:

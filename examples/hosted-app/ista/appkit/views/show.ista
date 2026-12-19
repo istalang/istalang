@@ -18,7 +18,7 @@ import PersonId, Viewer from '/lib/contract/people'
 import Node from '/lib/uikit/kit/component'
 import wireKey from '/lib/uikit/kit/wire-key'
 import Inbox from '/std/inbox'
-import * as parent, Child, Children, Outcome from './parent'
+import * as parent, Child, Children, Opening, Outcome from './parent'
 import Placement from './instance'
 import openChild from './view-instance'
 import Down, Up from './wire'
@@ -103,13 +103,7 @@ ista fn showToEach<P: Encodable & Decodable & Sendable, E: Inert & Encodable = N
       else: clone(place)
     const number = openChild(
       _showing->children
-      new Child{
-        person: clone(viewer.person.id)
-        props: json.encode(clone(props))
-        runs
-        outcomes
-        reload: clone(reload)
-      }
+      Opening{person: clone(viewer.person.id), runs, outcomes, reload: clone(reload)}
       Placement.Listed(listing)
       view
       clone(props)

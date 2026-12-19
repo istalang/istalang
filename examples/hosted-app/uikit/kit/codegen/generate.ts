@@ -200,7 +200,7 @@ function structField(key: string, schema: z.ZodType, imports: Imports): string {
 export function typeModule(group: string, schema: z.ZodType): Generated {
   const named = istaNames.get(schema);
   if (named === undefined || named.kind === 'foreign') {
-    throw new Error('a kit type is made by enumOf, variantsOf or structOf');
+    throw new Error('a kit type is made by variantsOf, enumOf or structOf');
   }
   const { path } = typePlace(group, named.name);
   const imports: Imports = new Map();
@@ -210,9 +210,6 @@ export function typeModule(group: string, schema: z.ZodType): Generated {
       .map(([key, field]) => structField(key, field, imports));
   let body: string;
   if (named.kind === 'enum') {
-    const { _type: tag } = def(schema).shape as unknown as { readonly _type: z.ZodEnum };
-    body = `enum ${named.name} { ${tag.options.join(', ')} }`;
-  } else if (named.kind === 'variants') {
     const variants = (def(schema).options as z.ZodObject[]).map((variant) => {
       const { shape } = variant;
       const tag = (shape._type as z.ZodLiteral).value as string;

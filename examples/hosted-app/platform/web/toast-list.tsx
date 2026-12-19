@@ -3,10 +3,9 @@
  * window: the page's ink with canvas text, each closed by its button; a danger one is marked by its icon in the danger tone. The page's store keeps them (toasts.ts); a view's `toast` adds one.
  */
 
-import { CircleAlert, X } from 'lucide-react';
+import { CircleAlert } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
-import { Button } from 'react-aria-components';
-import { focusRing } from '../../uikit/actions/button/button.tsx';
+import { CloseButton } from '../../uikit/actions/glyph-buttons.tsx';
 import { toneColours } from '../../uikit/values/tone/tone.ts';
 import type { toastsOf } from './toasts.ts';
 
@@ -30,13 +29,7 @@ export function ToastList({ toasts }: { readonly toasts: ReturnType<typeof toast
             />
           ) : null}
           <span className="flex-1">{message}</span>
-          <Button
-            aria-label="Dismiss"
-            className={`rounded-sm p-0.5 opacity-70 hover:opacity-100 ${focusRing}`}
-            onPress={() => toasts.dismiss(id)}
-          >
-            <X aria-hidden="true" className="size-4" />
-          </Button>
+          <CloseButton compact={true} label="Dismiss" press={() => toasts.dismiss(id)} />
         </li>
       ))}
     </ol>

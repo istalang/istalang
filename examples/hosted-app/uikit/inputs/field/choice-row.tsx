@@ -4,7 +4,7 @@
  */
 
 import type { ReactNode } from 'react';
-import { type Option, OptionLabel } from '../../values/option/option.tsx';
+import { OptionLabel, type OptionText } from '../../values/option/option.tsx';
 
 export function ChoiceRow({
   control,
@@ -12,7 +12,7 @@ export function ChoiceRow({
   htmlFor,
 }: {
   readonly control: ReactNode;
-  readonly option: Option;
+  readonly option: OptionText;
   /** The control's id, when it isn't inside the label. */
   readonly htmlFor?: string;
 }) {
