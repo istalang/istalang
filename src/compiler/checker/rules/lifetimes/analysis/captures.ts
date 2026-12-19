@@ -8,7 +8,7 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FlowFunction, OperationOf } from '../../../surface/flow/flow-ir.ts';
 import { inputKey } from '../input.ts';
 import { escapingCycles } from '../summaries/escaping.ts';
-import { capturesWrittenBy } from '../summaries/summary.ts';
+import { writtenCaptures } from '../summaries/summary.ts';
 import type { Conversion } from '../summaries/summary-items.ts';
 import { nodesAreValues } from '../type-facts/reach.ts';
 import { openedThroughAliases } from './callers/inputs.ts';
@@ -55,12 +55,12 @@ export function captureClosure(
     state.reach.fresh(into);
   }
   state.callees.set(into, closure);
-  const written = capturesWrittenBy(found.summary);
+  const written = writtenCaptures(found.summary, closure.parts);
   for (const captured of slotsOf(analysis.nodes, closure, into)) {
     retainSlot({ analysis, state }, into, captured);
-    const { part, index, cell } = captured;
+    const { part, cell } = captured;
     const type = analysis.nodes.typeOf(part);
-    if (cell && written.includes(index) && type !== undefined) {
+    if (cell && written.includes(part) && type !== undefined) {
       // The closure may run whenever on, so its write of the variable opens now what the variable
       // is (§6.1): a `mut` parameter its caller hands over, or a local bound to one.
       openedThroughAliases({ analysis, state }, part, type);

@@ -19,7 +19,7 @@
 
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import { exactInputKey } from '../../input.ts';
-import { capturesWrittenBy } from '../../summaries/summary.ts';
+import { writtenCaptures } from '../../summaries/summary.ts';
 import {
   type HandleReach,
   mayHoldOne,
@@ -141,9 +141,8 @@ export function noteGivenBackOpenings(
     if (closure?.kind !== 'closure') {
       return [];
     }
-    const written = capturesWrittenBy(closure.summary);
-    return closure.parts.filter(
-      (part, index) => analysis.nodes.isCell(part) && written.includes(index),
+    return writtenCaptures(closure.summary, closure.parts).filter((part) =>
+      analysis.nodes.isCell(part),
     );
   });
   noteCopyOpenings({ analysis, state }, variables, true);

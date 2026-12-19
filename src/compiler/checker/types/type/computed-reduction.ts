@@ -52,6 +52,6 @@ function mappedParts(type: MappedParts, map: (child: Type) => Type): MappedParts
     parameter: type.parameter,
     keys: map(type.keys),
     value: map(type.value),
-    domainOf: type.domainOf && map(type.domainOf),
+    keySources: type.keySources?.map(map),
   };
 }

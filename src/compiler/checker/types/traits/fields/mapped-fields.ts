@@ -52,17 +52,17 @@ function* namedFields(
  * depth (`S[K]`, `S[K].Data`, `Array<S[K]>`), as navigation finds it, so renaming that field
  * renames the reads of the mapped one; keys written otherwise, with a value reading none, or
  * fields declared apart, are declared nowhere. The value is read as written, `outer` not yet
- * applied, since a read whose key is known reduces to the field's type; the domain is substituted
- * with the keys.
+ * applied, since a read whose key is known reduces to the field's type; the key sources are
+ * substituted with the keys.
  */
 function declaredRead(
   checker: CheckerContext,
-  { parameter, value, domainOf }: MappedParts,
+  { parameter, value, keySources = [] }: MappedParts,
   outer: Substitution,
   name: string,
 ): Pick<FieldMember, 'declared'> {
   const sources = [
-    ...(domainOf === undefined ? [] : [domainOf]),
+    ...keySources,
     ...readsAtKey(value, parameter).map((source) => substitute(source, outer, checker.typeRules)),
   ];
   const declared = sources.flatMap((source) => {

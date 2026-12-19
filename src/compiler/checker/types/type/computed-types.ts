@@ -82,10 +82,11 @@ export interface MappedType extends WrittenThrough {
   readonly keys: Type;
   readonly value: Type;
   /**
-   * The struct type `keys` are the keys of, where they are written so (`keyof(S)`), substituted as
-   * they are: what a field the keys alone name is declared by, once reducing them leaves literals.
+   * The struct types `keys` are the keys of, where written so (`keyof(S)`, `keyof(A) | keyof(B)`),
+   * substituted as they are: what declares a field the keys alone name, once reducing them leaves
+   * literals.
    */
-  readonly domainOf?: Type | undefined;
+  readonly keySources?: readonly Type[] | undefined;
 }
 
 /**

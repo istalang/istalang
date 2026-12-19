@@ -331,4 +331,20 @@ describe("what a read through a mapped type's field denotes", () => {
       expect(read).toBe(declared);
     },
   );
+
+  it('is the field of whichever struct its keys come from, in a union of keys', () => {
+    const { checker, module, named } = checkedMain(
+      'struct A { a: Int }\nstruct B { b: Int }\ntype Both<S: { [_]: Int }, T: { [_]: Int }> = { [F in keyof(S) | keyof(T)]: Int }\nfn read(r: Both<A, B>) -> Int: r.a + r.b\n',
+    );
+    for (const name of ['a', 'b']) {
+      const [declaration, read] = [0, 1].map((nth) => {
+        const [denotation] = checker.lookup.denotationsOf(module, named(name, nth));
+        return denotation?.declared.kind === 'field'
+          ? denotation.declared.field.declared?.node
+          : undefined;
+      });
+      expect(declaration).toBeDefined();
+      expect(read).toBe(declaration);
+    }
+  });
 });

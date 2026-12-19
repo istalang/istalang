@@ -15,7 +15,7 @@
 import type { FlowFunction, Operation, OperationOf, ValueId } from '../../surface/flow/flow-ir.ts';
 import { usesOf } from '../../surface/flow/uses.ts';
 import type { Type } from '../../types/type/index.ts';
-import { capturesWrittenBy, type Summary } from '../lifetimes/summaries/summary.ts';
+import { type Summary, writtenCaptures } from '../lifetimes/summaries/summary.ts';
 
 /** What a closure made in the flow being checked does, by its flow. */
 export type ClosureSummaries = (closure: FlowFunction) => Summary | undefined;
@@ -41,11 +41,8 @@ export function closureWrites(
     if (summary === undefined) {
       return { captured: new Set(parts), handles: 'anything' };
     }
-    for (const index of capturesWrittenBy(summary)) {
-      const part = parts[index];
-      if (part !== undefined) {
-        captured.add(part);
-      }
+    for (const part of writtenCaptures(summary, parts)) {
+      captured.add(part);
     }
     handles.push(...summary.writes.map(({ type }) => type));
   }

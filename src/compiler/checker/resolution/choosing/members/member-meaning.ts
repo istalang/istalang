@@ -145,7 +145,7 @@ function calledTaking(
   candidates: readonly Candidate[],
   receiver: LookedUpReceiver,
 ): Omit<TakingMembers, 'keyed'> {
-  const { methods, getters } = receiverMembers(checker, metThroughTraits(checker, candidates));
+  const { methods, getters } = receiverMembers(metThroughTraits(checker, candidates));
   return {
     methods: taking(checker, methods, receiver),
     getters: taking(checker, getters, receiver),

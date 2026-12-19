@@ -3,7 +3,8 @@
  * lowering and the compiler read one rule:
  * - Methods (§6.2): a function whose first parameter is `self` takes its receiver there. A variant
  *   constructor's field named `self` is a parameter like any other, and telling a constructor apart
- *   takes field-defaults.ts, so this file stands apart from functions.ts.
+ *   takes field-defaults.ts, so this file stands apart from functions.ts. A getter is a method read
+ *   as a field, whose shape a read decides (§5.2).
  * - Starts: a top-level function as the rule of what a host may start reads it
  *   (foundation/language/starts.ts). An extern is the only top-level function with no body; one the
  *   parser found none for is an error, which nothing past checking sees.
@@ -69,6 +70,24 @@ export function isMain(
     declaration.name.text === entryFunction &&
     !declaresTypeParameters(declaration) &&
     isMainShaped(startShapeOf(declaration, bodyOf))
+  );
+}
+
+/**
+ * Whether `getter`, declared `fn get`, reads as a field is (§5.2): it takes nothing beyond `self`,
+ * by value (`&T` is only ever written), not collected, and isn't async, since a read passes it
+ * nothing else and gives a value, not a future. One declared otherwise is refused (5223) and is no
+ * member of anything.
+ */
+export function readsAsGetter(getter: FunctionDeclaration): boolean {
+  const [self, ...others] = getter.parameters;
+  return (
+    isMethod(getter) &&
+    others.length === 0 &&
+    self?.kind === 'Parameter' &&
+    !writtenByReference(self) &&
+    !self.isRest &&
+    !awaits(getter.qualifiers)
   );
 }
 

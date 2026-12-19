@@ -37,12 +37,11 @@ import type { NamedFunction } from '../../../binder/bindings.ts';
 import { directFunction, uniqueFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import { isMethod } from '../../../syntax/declarations/function-roles.ts';
+import { isMethod, readsAsGetter } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { TraitDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import { isPlace } from '../../../syntax/expressions/access/places.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
-import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/parts/type-parts.ts';
 import { keyedCandidates } from '../../types/traits/conditions/common-conditions.ts';
@@ -233,39 +232,16 @@ export interface ReceiverMembers {
 
 /**
  * The methods and the getters among `candidates`; a function without `self` is neither, nor is a
- * getter that doesn't read as one: its declaration's 5223 is its one report, never a read's misfit.
+ * getter that doesn't read as one (`readsAsGetter`): its declaration's 5223 is its one report.
  */
-export function receiverMembers(
-  checker: Pick<CheckerContext, 'parametersOf'>,
-  candidates: readonly Candidate[],
-): ReceiverMembers {
+export function receiverMembers(candidates: readonly Candidate[]): ReceiverMembers {
   const reached = candidates.filter(({ declaration }) => isMethod(declaration));
   return {
     methods: reached.filter(({ declaration }) => !declaration.isGetter),
     getters: reached.filter(
-      ({ declaration }) => declaration.isGetter && readsAsGetter(checker, declaration),
+      ({ declaration }) => declaration.isGetter && readsAsGetter(declaration),
     ),
   };
-}
-
-/**
- * Whether `getter` reads as a field is (§5.2): it takes nothing beyond `self`, by value, and isn't
- * async, since a read passes it nothing else and gives a value, not a future.
- */
-export function readsAsGetter(
-  checker: Pick<CheckerContext, 'parametersOf'>,
-  getter: FunctionDeclaration,
-): boolean {
-  const parameters = checker.parametersOf(getter);
-  const [self] = parameters;
-  return (
-    self !== undefined &&
-    isMethod(getter) &&
-    parameters.length === 1 &&
-    self.passing.kind !== 'reference' &&
-    self.rest === undefined &&
-    !awaits(getter.qualifiers)
-  );
 }
 
 /** The candidates of a static call of `name` through `target`, seen from `module`. */
@@ -313,10 +289,8 @@ export function fieldGetterCandidates(
   type: Type,
   { trait, name }: { readonly trait: Trait; readonly name: string },
 ): readonly Candidate[] {
-  return receiverMembers(
-    checker,
-    besideTypesOrTrait(checker, traitModuleOf(checker, trait), name, [type]),
-  ).getters;
+  return receiverMembers(besideTypesOrTrait(checker, traitModuleOf(checker, trait), name, [type]))
+    .getters;
 }
 
 /**
