@@ -102,13 +102,14 @@ const positions = {
       ],
     }),
   },
-  // §6.1: a `mut` parameter is the callee's own copy, so its write never reaches the caller's.
+  // §6.1: a `mut` parameter is the callee's own copy, so its write never reaches the caller's; a
+  // caller reading its variable after passes a clone, the copy's cause (§7.2).
   mutParameter: {
     words: ['mut'],
     holding: (kind, at) => ({
       body: [
         `let held: ${kind.type} = ${kind.make}`,
-        `const inner = ${at.awaiting}${at.named('changes')}(held)`,
+        `const inner = ${at.awaiting}${at.named('changes')}(clone(held))`,
         `inner + "|" + (${kind.read('held')})`,
       ],
       declarations: [
@@ -143,7 +144,7 @@ const positions = {
     holding: (kind, at) => ({
       body: [
         `let held: ${kind.type} = ${kind.make}`,
-        // A clone, the caller reading its variable after (B901 refuses the variable itself here).
+        // A clone, the caller reading its variable after: the callee's copy's cause (§7.2).
         `const kept = ${at.awaiting}${at.named('keeps')}(clone(held))`,
         'const item = clone(kept->item)',
         `(${kind.read('item')}) + "|" + (${kind.read('held')})`,

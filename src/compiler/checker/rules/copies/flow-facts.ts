@@ -79,7 +79,7 @@ export interface CopyFlow {
   readonly clonedBy: (value: ValueId) => readonly GivingCall[];
   /**
    * Whether `operation` writes a variable a value made there: a literal, or a call's result holding
-   * no input's node itself (fresh at the top); never a `clone`'s, which shares.
+   * no input's node itself, at the top or as its items; never a `clone`'s, which shares.
    */
   readonly givesMade: (operation: Operation) => boolean;
   /**
@@ -247,7 +247,10 @@ function sourceVariable(
     : undefined;
 }
 
-/** Whether `producer` made its value: a literal, or a call whose result is fresh at the top. */
+/**
+ * Whether `producer` made its value: a literal, or a call whose result is fresh at the top and in
+ * its items, none of them a part of what it was given (a rest pattern's, a slice's).
+ */
 function isMade(producer: Operation | undefined, summaryAt: SummaryAt): boolean {
   if (producer?.op === 'make') {
     return producer.made.kind !== 'closure' && producer.made.kind !== 'function';
@@ -255,6 +258,11 @@ function isMade(producer: Operation | undefined, summaryAt: SummaryAt): boolean 
   if (producer?.op !== 'call' || producer.call.kind !== 'function') {
     return false;
   }
-  const summary = summaryAt(producer.call);
-  return summary?.result.relations.every(({ relation }) => relation === 'reaches') === true;
+  const result = summaryAt(producer.call)?.result;
+  return (
+    result !== undefined &&
+    [...result.relations, ...(result.items?.relations ?? [])].every(
+      ({ relation }) => relation === 'reaches',
+    )
+  );
 }

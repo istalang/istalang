@@ -173,7 +173,7 @@ function appearedIn(
     case 'read':
       return readAppeared(copy, producer, from);
     case 'make':
-      for (const source of sourcesOf(producer, { summaryOf: summaryAt })) {
+      for (const source of sourcesOf(producer, { flow: copy.flow, summaryOf: summaryAt })) {
         if (source.kind === 'made') {
           visit(source.from, position);
         }
@@ -307,7 +307,7 @@ function callAppeared(
     }
     return [];
   }
-  const sources = sourcesOf(call, { summaryOf: summaryAt });
+  const sources = sourcesOf(call, { flow: copy.flow, summaryOf: summaryAt });
   if (sources.some(({ kind }) => kind === 'unseen')) {
     return extra;
   }

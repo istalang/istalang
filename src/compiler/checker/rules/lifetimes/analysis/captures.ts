@@ -8,8 +8,10 @@ import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { FlowFunction, OperationOf } from '../../../surface/flow/flow-ir.ts';
 import { inputKey } from '../input.ts';
 import { escapingCycles } from '../summaries/escaping.ts';
+import { capturesWrittenBy } from '../summaries/summary.ts';
 import type { Conversion } from '../summaries/summary-items.ts';
 import { nodesAreValues } from '../type-facts/reach.ts';
+import { openedLater } from './callers/inputs.ts';
 import type { At, Bound } from './state/bindings.ts';
 import type { MadeClosure } from './state/flow-state/facts.ts';
 import { materialize } from './state/flow-state/index.ts';
@@ -53,8 +55,15 @@ export function captureClosure(
     state.reach.fresh(into);
   }
   state.callees.set(into, closure);
+  const written = capturesWrittenBy(found.summary);
   for (const captured of slotsOf(analysis.nodes, closure, into)) {
     retainSlot({ analysis, state }, into, captured);
+    const type = analysis.nodes.typeOf(captured.part);
+    if (captured.cell && written.includes(captured.index) && type !== undefined) {
+      // The closure may run whenever on, so its write opens the variable's value now (§6.1): a
+      // `mut` parameter's, its caller handing it over.
+      openedLater({ analysis, state }, [captured.part], type);
+    }
   }
   const cycles = escapingCycles(analysis.context.facts, found.summary, (input) =>
     found.inputTypes.get(inputKey(input)),
@@ -81,7 +90,9 @@ function retainSlot(
   if (cell) {
     state.canon.set(slot, held);
     const type = analysis.nodes.typeOf(part);
-    const content = analysis.nodes.path(held, { kind: 'behind' }, type);
+    // A cell no write filled yet holds what its variable starts as: a parameter, as given.
+    const written = analysis.nodes.path(held, { kind: 'behind' }, type);
+    const content = state.reach.isLive(written) ? written : part;
     if (state.reach.isLive(content)) {
       const saved = analysis.nodes.path(slot, { kind: 'behind' }, type);
       state.reach.copy(saved, content);

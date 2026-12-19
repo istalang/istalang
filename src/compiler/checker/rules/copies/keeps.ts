@@ -7,7 +7,8 @@
  * - **Into what:** a call whose summary keeps the argument in another argument's value keeps it in
  *   that argument's root, or behind its handles, state the flow doesn't own (`kept`); a write keeps
  *   it in its place's root, or behind a handle; a value made of parts keeps its parts in itself, a
- *   handle in its state, and so does a call giving a handle that keeps its arguments there.
+ *   handle in its state, and so does a call giving a handle that keeps its arguments there, or a
+ *   future settling with one, read out of it.
  * - A value from `clone` is a holder of its own, so keeping one keeps no second holder.
  */
 
@@ -95,6 +96,8 @@ export function keptValuesOf(
     }
     case 'call':
       return [...callKeeps(copy, summaryAt, operation), ...resultKeeps(copy, summaryAt, operation)];
+    case 'read':
+      return resultKeeps(copy, summaryAt, operation);
     default:
       return [];
   }
@@ -126,17 +129,20 @@ function callKeeps(
   });
 }
 
-/** The arguments a call keeps in the state of the handle it gives (`keptInResultState`). */
+/**
+ * The arguments a call keeps in the state of the handle it gives, as its result or as what its
+ * future settles with, read out of it (`keptInResultState`).
+ */
 function resultKeeps(
   copy: CopyFlow,
   summaryAt: SummaryAt,
-  call: OperationOf<'call'>,
+  giving: OperationOf<'call'> | OperationOf<'read'>,
 ): readonly KeptValue[] {
-  const type = copy.flow.values[call.into]?.type;
+  const type = copy.flow.values[giving.into]?.type;
   const handle = type !== undefined && isHandleType(type);
-  return sourcesOf(call, { summaryOf: summaryAt }).flatMap((source) =>
+  return sourcesOf(giving, { flow: copy.flow, summaryOf: summaryAt }).flatMap((source) =>
     source.kind === 'result' && keptInResultState(source, handle) && source.argument !== undefined
-      ? [{ value: source.argument, into: { kind: 'kept', root: call.into } }]
+      ? [{ value: source.argument, into: { kind: 'kept', root: giving.into } }]
       : [],
   );
 }

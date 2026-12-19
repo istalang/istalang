@@ -105,6 +105,8 @@ export class BodyAnalysis {
    * function or a constant's, which may run inside any call.
    */
   readonly running: FunctionDeclaration | undefined;
+  /** Whether what it returns is opened where it lands (index.ts `AnalyzeOptions`). */
+  readonly resultOpened: boolean;
   /** What its recording run notes for the copy demands (copy-openings/index.ts). */
   readonly copies = new CopyRecord();
   /** Analyses a nested function, its closure made at `site`, its findings joining this one's. */
@@ -130,10 +132,12 @@ export class BodyAnalysis {
       running,
       references,
       kept,
+      resultOpened = false,
     }: {
       readonly running?: FunctionDeclaration;
       readonly references: ReadonlySet<ValueId>;
       readonly kept: ReadonlySet<ValueId>;
+      readonly resultOpened?: boolean;
     },
     nesting: {
       readonly analyze: BodyAnalysis['analyzeNested'];
@@ -143,6 +147,7 @@ export class BodyAnalysis {
     this.nodes = nodes;
     this.context = context;
     this.running = running;
+    this.resultOpened = resultOpened;
     this.references = references;
     this.kept = kept;
     this.analyzeNested = nesting.analyze;

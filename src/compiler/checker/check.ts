@@ -29,8 +29,10 @@ import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import type { CheckedBody } from './surface/body/checked-body.ts';
 import type { CallerKeyQueries } from './surface/caller-keys.ts';
+import type { Binding } from './surface/calls/call-bindings.ts';
 import type { FunctionCall, Witness } from './surface/calls/resolved-call.ts';
 import type { StartInstance, StartName } from './surface/calls/start-names.ts';
+import type { FunctionInstance } from './surface/calls/witness-closing/index.ts';
 import type { AnnotationQueries } from './surface/declared/checked-annotation.ts';
 import type { LaidOutField, MetField, VariantMember } from './surface/declared/checked-layout.ts';
 import type { ConstantForm } from './surface/declared/constant-form.ts';
@@ -47,6 +49,7 @@ import type {
   AnonymousStructType,
   AnyType,
   FieldMember,
+  FunctionType,
   NominalType,
   Type,
 } from './types/type/index.ts';
@@ -244,6 +247,14 @@ export interface Checker {
   /** The kind of a function's code (§9.1; types/marks/function-kinds.ts). */
   readonly kindOf: (declaration: FunctionDeclaration) => Type;
   /**
+   * The type of a function's instance named as a value (§6.4), a requirement's witness's among
+   * them, which converts to the requirement's type where the two differ; taking what it `takes`.
+   */
+  readonly closureTypeOf: (
+    closure: { readonly instance: FunctionInstance; readonly binding: Binding },
+    takes?: TakenParameters,
+  ) => FunctionType;
+  /**
    * The instance of a function a host starts by `name` (§17.3), closed as live code's call to it
    * (rules/boundary/start-instances.ts); or why it starts none.
    */
@@ -313,17 +324,6 @@ export interface TraitObjects {
     call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
   ) => Substitution;
   /**
-   * Whether `witness`, the function meeting `required` for `on` (`callSubstitution`'s call), gives
-   * a value where the requirement gives a future of it (§6.4), which only an async entry returning
-   * it makes.
-   */
-  readonly resolvesFuture: (
-    witness: FunctionCall,
-    through: AnyType,
-    on: Type,
-    call: { readonly required: FunctionDeclaration; readonly typeArguments: readonly Type[] },
-  ) => boolean;
-  /**
    * A read of the field `getter` is, which the one trait of `through` requires, on a value of
    * `member`: how `member` meets it, and the types the read converts between, where they differ.
    */
@@ -368,3 +368,10 @@ export interface SignatureParameter<Node extends Parameter | BlockParameter = Pa
 
 /** A parameter of a function nested in a body, a block's among them (§6.4, §6.5). */
 export type NestedParameter = SignatureParameter<Parameter | BlockParameter>;
+
+/**
+ * The parameters a function value takes of those its binding binds: `positional`, as a body naming
+ * it types it, those an argument fills, a pack last; `filled`, as a call it stands in for passes
+ * them, every one the call doesn't leave to its default, an array rest's items as one array.
+ */
+export type TakenParameters = 'positional' | 'filled';

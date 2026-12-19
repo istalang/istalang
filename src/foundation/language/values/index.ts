@@ -49,6 +49,11 @@ type Shape<Value> =
 
 /** How one representation shows its values to `==`. */
 interface ValueView<Value> {
+  /**
+   * The value `==` sees in `value`'s place: a conversion's, the value it converts (§6.4), so every
+   * representation keeps a converted function value equal to its source; `value` if unsaid.
+   */
+  readonly seenAs?: (value: Value) => Value;
   readonly shapeOf: (value: Value) => Shape<Value>;
   /** Whether two composites agree on everything but their parts. */
   readonly sameHead: (first: Value, second: Value) => boolean;
@@ -92,6 +97,10 @@ export class ValueSemantics<Value> {
   /** These semantics, telling `spend` the steps each walk takes, its hashes and tables shared. */
   charging(spend: (steps: number) => void): ValueSemantics<Value> {
     return new ValueSemantics(this.#view, { spend, sharing: this });
+  }
+
+  #seen(value: Value): Value {
+    return this.#view.seenAs?.(value) ?? value;
   }
 
   #newMap(entries: (readonly [Value, Value])[]): MapOf<Value> {
@@ -244,7 +253,8 @@ export class ValueSemantics<Value> {
   }
 
   /** Whether `left` and `right` agree but for their parts, whose steps go onto `steps`. */
-  #agreeAtTop(left: Value, right: Value, steps: EqualStep<Value>[]): boolean {
+  #agreeAtTop(given: Value, otherGiven: Value, steps: EqualStep<Value>[]): boolean {
+    const [left, right] = [this.#seen(given), this.#seen(otherGiven)];
     const [one, other] = [this.#view.shapeOf(left), this.#view.shapeOf(right)];
     if (one.kind === 'primitive' || other.kind === 'primitive') {
       return one.kind === 'primitive' && other.kind === 'primitive' && one.value === other.value;
@@ -300,7 +310,8 @@ export class ValueSemantics<Value> {
     return whole.hash;
   }
 
-  #visitHashValue(value: Value, hashed: Hashed[], steps: HashStep<Value>[]): void {
+  #visitHashValue(given: Value, hashed: Hashed[], steps: HashStep<Value>[]): void {
+    const value = this.#seen(given);
     const known = typeof value === 'object' && value !== null ? this.#hashes.get(value) : undefined;
     if (known !== undefined) {
       hashed.push(known);

@@ -247,12 +247,7 @@ export function closedInside(
   if (witness === undefined) {
     return call;
   }
-  return closedGiven(
-    { met: closedThrough(witness, call, program), call },
-    { ...origin, on },
-    within,
-    program,
-  );
+  return closedThrough(witness, call, program);
 }
 
 /**
@@ -284,33 +279,6 @@ export function memberWitness(
   type: Type,
 ): ResolvedCall | undefined {
   return witnessCallAt(traitObjects.memberWitnesses(origin.through, type), origin.member);
-}
-
-/**
- * `met`, the witness a type argument was given for `origin`, called in place of `call`; `call` a
- * dispatch where `met` is plain and the requirement async, since only an async entry returning its
- * value makes the future it gives (§6.4; lowering/synthesized/trait-objects.ts).
- */
-function closedGiven(
-  { met, call }: { readonly met: ResolvedCall; readonly call: RequirementCall },
-  origin: TraitBoundRequirement & { readonly on: TypeBinder },
-  { substitution }: Closing,
-  program: Closer,
-): ResolvedCall {
-  const type = substitute(parameterType(origin.on), substitution, program.typeRules);
-  const through = traitAsAny(
-    substituteTraitBound(origin.traitBound, substitution, program.typeRules),
-    type,
-  );
-  const resolves =
-    met.kind === 'function' &&
-    program.traitObjects.resolvesFuture(met, through, type, {
-      required: call.function,
-      typeArguments: call.typeArguments,
-    });
-  return resolves
-    ? { ...call, requirement: { kind: 'members', on: type, through, member: origin.member } }
-    : met;
 }
 
 /**

@@ -23,7 +23,7 @@
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NestedParameter } from '../../checker/check.ts';
-import { mayBeLeftOut, ownsParameter } from '../../checker/surface/declared/owned-parameters.ts';
+import { ownsParameter } from '../../checker/surface/declared/owned-parameters.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { packElements } from '../calls/packs.ts';
@@ -184,8 +184,9 @@ function enterParameters(
 }
 
 /**
- * The register owning `parameter`'s value: a copy of `argument` where the call gave it, else what
- * its default's flow computes, its parameters those `before` it (flow/writer.ts).
+ * The register owning `parameter`'s value: `argument` where the call gave it, taken (a holder of its
+ * own where the parameter borrows it), else what its default's flow computes, its parameters those
+ * `before` it (flow/writer.ts).
  */
 function computeLeftOut(
   context: EntryContext,
@@ -212,7 +213,8 @@ function computeLeftOut(
   }
   code.jump(done, span);
   code.place(given);
-  code.emit({ kind: 'copy', span, dst: owned, src: argument });
+  // An owned parameter takes what its call handed over; a borrowed one, a holder of its own.
+  code.emit({ kind: 'move', span, dst: owned, src: code.take(argument, span) });
   code.place(done);
   return owned;
 }
@@ -240,4 +242,15 @@ function declareFilled(
   const register = context.code.borrow(context.tables.types.reference(type));
   context.variables.declare(name, { type }, register);
   context.code.emit(fill(register));
+}
+
+/**
+ * Whether a call may leave `parameter` out, the prologue computing it: one with a default, or an
+ * array's rest parameter, empty without its items (§6.1, §6.4).
+ */
+function mayBeLeftOut(parameter: NestedParameter): boolean {
+  return (
+    parameter.passing.kind === 'value' &&
+    (parameter.node.defaultValue !== undefined || parameter.rest?.kind === 'array')
+  );
 }

@@ -14,13 +14,21 @@ import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
 import type { Binding, RestItem } from '../../checker/surface/calls/call-bindings.ts';
+import { resultConversion } from '../../checker/types/fitting/conversion-parts.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
-import { fittedIn, fittedResult } from '../functions/fits/index.ts';
+import { closureOf, fittedIn, fittedResult, wrappedClosure } from '../functions/fits/index.ts';
+import { argumentPassed } from '../functions/owned-parameters.ts';
 import { calledParameters, resultOfCall } from './closed-calls.ts';
-import { emitFunctionCall, type FunctionCallToEmit } from './emit-call.ts';
+import {
+  emitCall,
+  emitFunctionCall,
+  emitWithBoundParameters,
+  type FunctionCallToEmit,
+  isOmitted,
+} from './emit-call.ts';
 
 /**
  * Writes `toEmit`, a witness's call, each argument passed as the type `passedAs` gives it by
@@ -30,6 +38,42 @@ export function emitWitnessCall(
   context: CodeContext,
   toEmit: FunctionCallToEmit,
   passedAs: readonly (Type | undefined)[],
+): Register {
+  return withFittedArguments(context, { toEmit, passedAs }, (fitted) =>
+    emitFunctionCall(context, fitted),
+  );
+}
+
+/**
+ * `emitWitnessCall`, what the witness gives made `wanted`, what the call through it gives; a plain
+ * value whose future is wanted is made by a wrapper (`emitResolvingCall`).
+ */
+export function emitWitnessCallInto(
+  context: CodeContext,
+  toEmit: FunctionCallToEmit,
+  { passedAs, wanted }: { readonly passedAs: readonly (Type | undefined)[]; readonly wanted: Type },
+): Register {
+  const gives = resultOfCall(context, toEmit.call);
+  if (resultConversion(context.checker, gives, wanted).kind === 'resolved') {
+    return withFittedArguments(context, { toEmit, passedAs }, (fitted) =>
+      emitResolvingCall(context, fitted, wanted),
+    );
+  }
+  const register = emitWitnessCall(context, toEmit, passedAs);
+  return fittedResult(context, { register, type: gives }, wanted, toEmit.span);
+}
+
+/**
+ * What `write` gives, passed `toEmit` with each argument passed as the type `passedAs` gives it by
+ * number fitted into the parameter that takes it; what was converted let go once written.
+ */
+function withFittedArguments(
+  context: CodeContext,
+  {
+    toEmit,
+    passedAs,
+  }: { readonly toEmit: FunctionCallToEmit; readonly passedAs: readonly (Type | undefined)[] },
+  write: (fitted: FunctionCallToEmit) => Register,
 ): Register {
   const { span, call } = toEmit;
   const taken = calledParameters(context, call);
@@ -50,20 +94,61 @@ export function emitWitnessCall(
       }
     }
   }
-  const given = emitFunctionCall(context, { ...toEmit, arguments: arguments_ });
+  const given = write({ ...toEmit, arguments: arguments_ });
   context.code.letGo(converted, span);
   return given;
 }
 
-/** `emitWitnessCall`, what the witness gives made `wanted`, what the call through it gives. */
-export function emitWitnessCallInto(
+/**
+ * Writes `toEmit`, a call of a witness giving a plain value where the call through its requirement
+ * gives `wanted`, a future of it (§6.4): only an async entry returning the value makes that future,
+ * so the call runs as a value of the witness made async runs, a closure of the wrapping entry of
+ * their pair (functions/fits/wrapping.ts) capturing the witness named as a value, so the two are
+ * one mechanism. Each such call pays the wrapper, a closure and a frame more than a call of the
+ * witness; rejected: a shared dispatch entry making the future, a second conversion mechanism whose
+ * closed values `==` told apart from converted ones (§6.4). The value takes the parameters the call
+ * passes (`closureTypeOf`, `filled`); those it leaves to their defaults are computed by the entry
+ * it names (tables/tables.ts `callIndex`), the caller's key among them, as a function named as a
+ * value never knows its caller.
+ */
+function emitResolvingCall(
   context: CodeContext,
   toEmit: FunctionCallToEmit,
-  { passedAs, wanted }: { readonly passedAs: readonly (Type | undefined)[]; readonly wanted: Type },
+  wanted: Type,
 ): Register {
-  const register = emitWitnessCall(context, toEmit, passedAs);
-  const gives = resultOfCall(context, toEmit.call);
-  return fittedResult(context, { register, type: gives }, wanted, toEmit.span);
+  const { span, call } = toEmit;
+  if (call.kind === 'dispatch') {
+    return unreachable("A dispatch's own entry makes the future its call gives.");
+  }
+  const { checker, tables } = context;
+  const from = checker.closureTypeOf(call, 'filled');
+  const to = { ...from, result: wanted };
+  return emitWithBoundParameters(context, { ...toEmit, caller: undefined }, (parameters) => {
+    const passed = parameters.filter((parameter) => !isOmitted(parameter));
+    if (parameters.slice(passed.length).some((parameter) => !isOmitted(parameter))) {
+      unreachable('A witness leaves out only parameters after those its requirement passes.');
+    }
+    const named = { entry: tables.callIndex(call), captures: [] };
+    const witness = closureOf(context, named, tables.types.reference(from), span);
+    const wrapped = wrappedClosure(context, witness, { from, to }, span);
+    const handed = passed.map((bound, index) => {
+      const argument: Argument =
+        typeof bound === 'number' ? { kind: 'value', register: bound } : bound;
+      return argumentPassed(
+        context.code,
+        { argument, passing: to.parameters[index]?.passing },
+        span,
+      );
+    });
+    const callee = { kind: 'value', register: wrapped } as const;
+    const given = emitCall(
+      context,
+      { span, callee, arguments: handed },
+      tables.types.reference(wanted),
+    );
+    context.code.letGo([wrapped], span);
+    return given;
+  });
 }
 
 /**

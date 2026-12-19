@@ -66,7 +66,11 @@ export function readOutOf(
 /** What `value` was read or copied out of, one step back (`readOutOf`). */
 function readFrom(copy: CopyFlow, summaryAt: SummaryAt, value: ValueId): readonly ValueId[] {
   const writes = copy.writersOf(value);
-  const reading = { summaryOf: summaryAt, cursorOf: (callee: ValueId) => originOf(copy, callee) };
+  const reading = {
+    flow: copy.flow,
+    summaryOf: summaryAt,
+    cursorOf: (callee: ValueId) => originOf(copy, callee),
+  };
   // A variable, or a temporary each branch of a choice writes, was read out of each source, but
   // never out of what a cursor or a call gave it.
   const variable = copy.flow.values[value]?.kind === 'variable' || writes.length > 1;

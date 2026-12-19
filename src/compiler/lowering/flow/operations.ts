@@ -32,6 +32,7 @@ import type { SyntaxNode } from '../../syntax/tree/index.ts';
 import type { NodeOf } from '../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { nestedSpanOf } from '../functions/bodies.ts';
+import { closureOf, fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
 import { noneOf } from '../values/optionals.ts';
@@ -165,16 +166,16 @@ function made(
     case 'closure':
       return closureMade(writer, what.function.root, registers, type);
     case 'function': {
-      const dst = code.allocate(tables.types.reference(type));
-      const callee = tables.callIndex(context.closed(what.call));
-      code.emit({
-        kind: 'closure',
-        span,
-        dst,
-        instance: { kind: 'entry', function: callee },
-        captures: [],
-      });
-      return dst;
+      // A requirement's witness converts to the requirement's type: a plain one of an async
+      // requirement is made async by the wrapping entry of their pair (§6.4).
+      const closed = context.closed(what.call);
+      const from =
+        what.call.kind === 'requirement' && closed.kind === 'function'
+          ? context.checker.closureTypeOf(closed)
+          : type;
+      const named = { entry: tables.callIndex(closed), captures: [] };
+      const value = closureOf(context, named, tables.types.reference(from), span);
+      return fittedIn(context, { register: value, type: from }, type, span);
     }
     default: {
       const unhandled: never = what.kind;

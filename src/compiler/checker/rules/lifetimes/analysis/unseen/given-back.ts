@@ -101,7 +101,10 @@ function givenBackFrom(
  * is read out of, an item of a collection among them (value-sources.ts `sourcesOf`).
  */
 function stepsOf(analysis: BodyAnalysis): (operation: Operation) => readonly ValueId[] {
-  const reading = { summaryOf: (call: FunctionCall) => analysis.context.calleeSummary(call) };
+  const reading = {
+    flow: analysis.nodes.flow,
+    summaryOf: (call: FunctionCall) => analysis.context.calleeSummary(call),
+  };
   return (operation) => {
     // Not `BackSteps.made`: `sourcesOf` skips a collection's items, and would step into the
     // captures of a closure, which give back only as its summary says (`madeAs`).

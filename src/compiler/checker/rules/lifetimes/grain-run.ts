@@ -225,7 +225,12 @@ export class GrainRun {
       defaultResult: (callee, index) => this.#defaultResult(callee, index, group),
     };
     const own = this.#ownAnalysis(declaration, context, recursive);
-    const defaults = defaultsFound(this.#deps.checker, context, declaration, recursive);
+    const defaults = defaultsFound(
+      this.#deps.checker,
+      context,
+      { declaration, own: own.summary },
+      recursive,
+    );
     return {
       ...own,
       ...withCode([own, defaults.code]),

@@ -189,21 +189,8 @@ ${cases.map(({ body }, at) => `fn case${at}() -> Array<Int>:${body}\n`).join('\n
 ${cases.map(({ body }, at) => `ista async fn committed${at}() -> Array<Int>:${committing(body)}\n`).join('\n')}`,
 );
 
-/**
- * The ways value semantics must hold in, counts audited without checking each copy for its `clone`:
- * a part a native gives back loses the clone its sharer came from (B903).
- */
-const ways = {
-  ...valueSemanticsWays,
-  counted: { observing: { holderTestMode: { audits: true } } },
-  crashingEveryAwait: {
-    start: { crashEveryAwait: true },
-    observing: { holderTestMode: { audits: true } },
-  },
-};
-
 describe('what natives give back of their arguments', () => {
-  for (const [name, way] of Object.entries(ways)) {
+  for (const [name, way] of Object.entries(valueSemanticsWays)) {
     it(`reads as value semantics say, run ${name}`, { timeout: longTestTimeout }, async () => {
       expect(await programGives(text, {}, way)).toEqual(
         [...cases, ...cases].map(({ gives }) => gives),
