@@ -22,10 +22,11 @@ ista/
   views-test-app/  appkit's views' tests' app, and a second app installed beside leave
   test-app/   the host's tests' app, with no appkit
 uikit/        the components, each declared once (`<group>/<name>/`: its zod schema, its generated
-              `.ista`, its React view): actions/, inputs/, content/, layout/; values/ the kit's shared
-              types (tone, size, span, align, icon, option); kit/ holds the generic ista (component,
-              reactive state, mount, actions and handlers, toasts, the screen format), the schema
-              helpers, the generator
+              `.ista`, its React view): actions/, inputs/, content/, layout/, navigation/; values/ the
+              kit's shared types (tone, size, span, align, icon, option); overlays/ the floating
+              frames (popover, dialog); styles/ chysta's tokens, copied, and the kit's size classes;
+              kit/ holds the generic ista (component, reactive state, mount, actions and handlers,
+              toasts, the screen format), the schema helpers, the generator
 host/         the execution host: executor/, server/ (hono), browser/ (fetch, localStorage), build/
 platform/     mocks of a platform: installation/ (people, tables), slots/ (listing and starting),
               web/ (the page)

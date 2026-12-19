@@ -73,7 +73,7 @@ Proved by `research/encoder-probe.md`; tested by `kit/mount.test.ista`.
 - `kit/wire.ts` `WireOf`/`WireNode`: each prop kind as it crosses (one table keyed by kind). `kit/ui.ts` `DrawnOf`/`Drawn`: each kind as a view is given it, written over `WireOf` (a bind: `{ value, edit }`; an action: a press; children: drawn `Child`ren), an optional bind or action `null` when left out.
 - `<group>/<name>/<name>.tsx` exports its `Ui` (`uiOf(schema, { view, text })`): the view and the node read as a line of text (tests).
 - `uikit/drawing.tsx`: `UIS`, one `Ui` per catalog component (its type requires every one); `DrawingView` gives each prop by its kind (one table) with its field path; `textOf` reads every nested node, slots too.
-- Shared by group: `inputs/field.schema.ts` (`field(value)`, every input's props), `inputs/field.tsx` (the field frame), `inputs/typed-field.tsx` (the typed-text echo), `layout/children.ts`; `kit/style-literals.test.ts` holds every component to no style literal.
+- Shared by group: `inputs/field/field.schema.ts` (`field(value)`, every input's props), `inputs/field/field.tsx` (the field frame), `inputs/field/typed-field.tsx` (the typed-text echo), `layout/children.ts`; `kit/style-literals.test.ts` holds every component to no style literal.
 
 ## 5. Layout
 ```
