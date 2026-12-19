@@ -15,23 +15,26 @@ import { collection } from '../collection/collection.schema.ts';
 
 export const columnWidth = enumOf('ColumnWidth', ['Auto', 'Narrow', 'Wide']);
 
-export const priority = enumOf('Priority', ['Primary', 'High', 'Low']);
+export const columnPriority = enumOf('ColumnPriority', ['Primary', 'High', 'Low']);
 
-export const column = structOf('Column', {
+export const tableColumn = structOf('TableColumn', {
   header: z.string(),
   align: align.default({ _type: 'Start' }),
   width: columnWidth.default({ _type: 'Auto' }),
-  priority: priority.default({ _type: 'High' }),
+  priority: columnPriority.default({ _type: 'High' }),
   sortable: z.boolean().default(false),
 });
 
-export const sort = structOf('Sort', { column: int(), descending: z.boolean().default(false) });
+export const tableSort = structOf('TableSort', {
+  column: int(),
+  descending: z.boolean().default(false),
+});
 
 export const table = defineComponent('Table', {
-  columns: z.array(column),
+  columns: z.array(tableColumn),
   selection: bind(z.array(z.string()), { optional: true }),
   selectionActions: nested(),
-  sort: bind(sort, { optional: true }),
+  sort: bind(tableSort, { optional: true }),
   ...collection,
   rows: nested({ trailing: true }),
 });

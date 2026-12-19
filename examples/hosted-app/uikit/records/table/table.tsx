@@ -18,10 +18,10 @@ import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import type { align } from '../../values/align/align.schema.ts';
 import { textAligns } from '../../values/align/align.ts';
 import { CollectionFoot } from '../collection/collection.tsx';
-import { type column as columnSchema, type sort as sortSchema, table } from './table.schema.ts';
+import { table, type tableColumn, type tableSort } from './table.schema.ts';
 import { TableContext } from './table-context.ts';
 
-type Column = z.output<typeof columnSchema>;
+type Column = z.output<typeof tableColumn>;
 
 const CLEAR = 'Clear';
 
@@ -36,7 +36,15 @@ export const shownBy: Readonly<Record<Column['priority']['_type'], string>> = {
   Low: '@regular:@max-wide:hidden',
 };
 
-type Sort = z.output<typeof sortSchema>;
+/** How wide a column is, relative to the table, never in pixels (the kit's rule): a narrow one
+ * shrinks to its content, a wide one takes the larger share. */
+const widths: Readonly<Record<Column['width']['_type'], string>> = {
+  Auto: '',
+  Narrow: 'w-0 whitespace-nowrap',
+  Wide: 'w-2/5',
+};
+
+type Sort = z.output<typeof tableSort>;
 
 /** Whether `row` has actions (a TableRow's tag names its component). */
 const hasActions = ({ node }: Child) => isNode(node, 'TableRow') && node.actions.length > 0;
@@ -90,7 +98,7 @@ function Head({
   return (
     <th
       aria-sort={sortOf(sorted)}
-      className={`border-hairline border-b px-3 py-2 font-mono font-medium text-badge text-ink-3 uppercase tracking-wider ${cellAlign(column.align._type)} ${shownBy[column.priority._type]}`}
+      className={`border-hairline border-b px-3 py-2 font-mono font-medium text-badge text-ink-3 uppercase tracking-wider ${cellAlign(column.align._type)} ${shownBy[column.priority._type]} ${widths[column.width._type]}`}
     >
       {column.sortable && sort !== null ? (
         <Button

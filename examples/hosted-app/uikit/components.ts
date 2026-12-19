@@ -63,7 +63,13 @@ import { descriptionItem } from './records/description-item/description-item.sch
 import { descriptionList } from './records/description-list/description-list.schema.ts';
 import { list } from './records/list/list.schema.ts';
 import { listItem } from './records/list-item/list-item.schema.ts';
-import { column, columnWidth, priority, sort, table } from './records/table/table.schema.ts';
+import {
+  columnPriority,
+  columnWidth,
+  table,
+  tableColumn,
+  tableSort,
+} from './records/table/table.schema.ts';
 import { tableRow } from './records/table-row/table-row.schema.ts';
 import { timeline, timelineOrder } from './records/timeline/timeline.schema.ts';
 import { timelineItem } from './records/timeline-item/timeline-item.schema.ts';
@@ -109,7 +115,7 @@ export const TYPES = {
   'values/option': [option, optionGroup],
   'actions/button': [buttonVariant],
   'content/stat': [direction, change],
-  'records/table': [columnWidth, priority, column, sort],
+  'records/table': [columnWidth, columnPriority, tableColumn, tableSort],
   'records/timeline': [timelineOrder],
   'inputs/text-input': [textKind],
   'inputs/number-input': [numberFormat],

@@ -107,3 +107,24 @@ describe("a table on the kit's frames", () => {
     expect(edit.mock.calls).toEqual([['/page', 2n]]);
   });
 });
+
+describe("a table's column widths", () => {
+  it('draws each column at its relative width', () => {
+    const column = (header: string, width: 'Auto' | 'Narrow' | 'Wide') => ({
+      header,
+      align: { _type: 'Start' as const },
+      width: { _type: width },
+      priority: { _type: 'High' as const },
+      sortable: false,
+    });
+    drawn(
+      table(null, {
+        columns: [column('Id', 'Narrow'), column('Title', 'Wide'), column('Note', 'Auto')],
+      }),
+    );
+    const [id, title, note] = screen.getAllByRole('columnheader');
+    expect(id?.className).toContain('w-0');
+    expect(title?.className).toContain('w-2/5');
+    expect(note?.className).not.toMatch(/\bw-/u);
+  });
+});

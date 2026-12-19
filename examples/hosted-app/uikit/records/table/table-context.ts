@@ -7,10 +7,10 @@
 import { createContext } from 'react';
 import type { z } from 'zod';
 import type { Edited } from '../../kit/ui.ts';
-import type { column } from './table.schema.ts';
+import type { tableColumn } from './table.schema.ts';
 
 export interface TableRows {
-  readonly columns: readonly z.output<typeof column>[];
+  readonly columns: readonly z.output<typeof tableColumn>[];
   readonly selection: Edited<string[]> | null;
   readonly rowActions: boolean;
 }

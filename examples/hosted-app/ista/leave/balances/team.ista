@@ -6,7 +6,7 @@ import Viewer from '/lib/contract/people'
 import button from '/lib/uikit/actions/button/button'
 import avatar from '/lib/uikit/content/avatar/avatar'
 import stat from '/lib/uikit/content/stat/stat'
-import Column from '/lib/uikit/records/table/column'
+import TableColumn from '/lib/uikit/records/table/table-column'
 import table from '/lib/uikit/records/table/table'
 import tableRow from '/lib/uikit/records/table-row/table-row'
 import text from '/lib/uikit/content/text/text'
@@ -41,9 +41,9 @@ fn teamView(p: TeamProps):
 
 fn _teamTable(lines: Array<Balance>):
   const columns = [
-    Column{header: "Person"}
-    Column{header: "Days left", align: Align.End}
-    Column{header: ""}
+    TableColumn{header: "Person"}
+    TableColumn{header: "Days left", align: Align.End}
+    TableColumn{header: ""}
   ]
   table(columns) {[
     for line in lines: tableRow(line.person) {[
