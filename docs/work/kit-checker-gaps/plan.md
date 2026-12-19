@@ -257,3 +257,15 @@ the `revisions-2` type-matches crash, seed `659750202` (p2a). Runs beside P3 in 
 Acceptance: each line's repro or case passes and the line is ticked with where it was paid;
 `npm run cohesion` passes with `tsm` on `PATH`; the chapter runner fails on an unmarked warning in a
 `whole` program.
+
+## P5 · Last debts
+
+Scope: the open `debts.md` lines left after P4: the mapped field read by no source and its rename
+(was P3's); a borrowed parameter's local alias written by a closure given back (p2f reopen, a test
+build panics); member completion leaving state behind its probe (p2f reopen, `member.test.ts` fails
+on the task branch).
+
+Acceptance: each line's repro is a case that passes, and the line is ticked with where it was paid;
+`aliasOf`'s caller gets its copy demand (no test-build panic); completing `self.n` in
+`invalid-getters.ista` offers the same after any other probe as alone; renaming `S`'s field renames
+a `[F in keyof(S)]` field's reads.
