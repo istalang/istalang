@@ -15,16 +15,23 @@ export interface Clock {
   readonly until: (at: bigint, cancelled?: AbortSignal) => Promise<void>;
 }
 
+/** The longest delay a timer takes, 2³¹ − 1 ms: a longer one fires at once, so a far wait takes steps. */
+const LONGEST_TIMER = 2_147_483_647;
+
 /** Real time: the system clock, and the event loop's timers to wait on it. */
 export const realTime: Clock = {
   now: () => BigInt(Date.now()),
   until: (at, cancelled) =>
     new Promise((resolve) => {
-      if (cancelled?.aborted === true) {
-        resolve();
-        return;
-      }
-      const timer = setTimeout(resolve, Math.max(0, Number(at - BigInt(Date.now()))));
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const wait = () => {
+        const left = Number(at - BigInt(Date.now()));
+        if (left <= 0 || cancelled?.aborted === true) {
+          resolve();
+          return;
+        }
+        timer = setTimeout(wait, Math.min(left, LONGEST_TIMER));
+      };
       cancelled?.addEventListener(
         'abort',
         () => {
@@ -33,6 +40,7 @@ export const realTime: Clock = {
         },
         { once: true },
       );
+      wait();
     }),
 };
 

@@ -1,0 +1,87 @@
+# The Inbox: views a running context puts in front of people, to act on (To do) or to follow
+# (Following). A request its starter follows and a task an approver answers are both Inbox views;
+# what each offers is its tree's controls (ui.ista). Placing is an effect of its segment (§17.2).
+
+import * as json, Decodable, Encodable from '/std/json'
+import Duration, Time from '/std/time'
+import * as views, Acted, Place, Shown from './views'
+import PersonId, PersonRoles from './people'
+import Node from './ui'
+
+# Who a view is for: one person, or the members of one of the app's roles.
+enum Audience<R>:
+  Member(id: PersonId)
+  AnyOf(role: R) # any member claims it
+  TurnsIn(role: R) # the role's members in turn
+
+# Whom a placed view reaches, settled once when it is placed (`settle`).
+enum Reached<R> { One(id: PersonId), AnyOf(role: R) }
+
+# The audience `to` settled for a view placed now: `TurnsIn` gives it to the member of its role whose
+# turn `turn` is, the role's members in `people`'s order; a role with no member reaches nobody.
+fn settle<R>(to: Audience<R>, people: Array<PersonRoles<R>>, turn: Int) -> Reached<R>:
+  match to:
+    case Member(id): Reached.One(id)
+    case AnyOf(role): Reached.AnyOf(role)
+    case TurnsIn(role):
+      const members = [for p in people.filter(fn p: p.roles.contains(role)): p.id]
+      if members.length() == 0: Reached.AnyOf(role)
+      else: Reached.One(members[turn % members.length()])
+
+# Whether a view placed for `reached` is in `person`'s Inbox.
+fn reaches<R>(reached: Reached<R>, person: PersonRoles<R>) -> Bool:
+  match reached:
+    case One(id): id == person.id
+    case AnyOf(role): person.roles.contains(role)
+
+# Reminding the audience while a view waits: first after `after`, then every `every`; the host
+# words and sends the notice.
+struct Remind { after: Duration, every: Duration }
+
+# When the reminder after `sent` earlier ones falls, for a view placed at `placed`; none after the
+# first for a `Remind` whose `every` isn't positive, which reminds once.
+fn remindAt(remind: Remind, placed: Time, sent: Int) -> Time?:
+  if sent > 0 and remind.every <= Duration{value: 0}: return none
+  placed + remind.after + remind.every * sent
+
+# Puts `view` in `to`'s To do and awaits its first response; the host takes only that one (a
+# compare-and-set), reminds the audience as `remind` says while it waits, and withdraws it if the
+# caller lets go first (a lost `select`, §16).
+ista async fn ask<R: Encodable, P: Encodable & Decodable & Sendable, E: Inert & Encodable & Decodable>(
+  to: Audience<R>
+  title: String
+  esc view: sendable fn(P) -> Node<E>
+  props: P
+  due: Time? = none
+  remind: Remind? = none
+) -> Acted<E>:
+  const shown = views.create(title, view, props)
+  shown.place(_inbox(to, false, due, remind), true)
+  await views.show(shown)
+
+# Puts `view` in `to`'s To do, open to every response while the returned holder is held.
+ista fn post<R: Encodable, P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
+  to: Audience<R>
+  title: String
+  esc view: sendable fn(P) -> Node<E>
+  props: P
+  due: Time? = none
+  remind: Remind? = none
+) -> Shown<P, E>:
+  const shown = views.create(title, view, props)
+  shown.place(_inbox(to, false, due, remind), false)
+  shown
+
+# Puts `view` among what `to` follows, open to every response while the returned holder is held.
+ista fn follow<R: Encodable, P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
+  to: Audience<R>
+  title: String
+  esc view: sendable fn(P) -> Node<E>
+  props: P
+) -> Shown<P, E>:
+  const shown = views.create(title, view, props)
+  shown.place(_inbox(to, true, none, none), false)
+  shown
+
+fn _inbox<R: Encodable>(to: Audience<R>, following: Bool, due: Time?, remind: Remind?) -> Place:
+  Place.Inbox(json.encode(to), following, due, json.encode(remind))

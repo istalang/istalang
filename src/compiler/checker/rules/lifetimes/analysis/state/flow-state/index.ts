@@ -7,9 +7,12 @@
  *
  * Paths join where they meet. A path read on one side only is read on the others too, as the
  * read would have found it there, so a part read in a loop's pass and again after the loop stays
- * one value (`materialize`); one whose root isn't there is left out. A cell's value the flow made
- * and never let escape is read again as that value (`madeContentOf`): a share with the cell is then
- * through what that value holds, never with it, whatever its type lets it be.
+ * one value (`materialize`); one whose root isn't there is left out. A union's member read where
+ * a member apart from it was read is no value there and relates to nothing: a value is one member
+ * at a time, so a branch keeping what its own member holds keeps none of another member, which a
+ * read of the whole union would otherwise pass on. A cell's value the flow made and never let
+ * escape is read again as that value (`madeContentOf`): a share with the cell is then through what
+ * that value holds, never with it, whatever its type lets it be.
  */
 
 import { isInputRooted } from '../../callers/inputs.ts';
@@ -36,6 +39,10 @@ export function materialize(nodes: Nodes, state: FlowState, node: NodeId): boole
     return false;
   }
   state.reach.fresh(node);
+  if (nodes.pathsFrom(path.root).some((each) => isLiveExclusive(nodes, state, node, each))) {
+    // The value is another member here, so this one is no value there: it relates to nothing.
+    return true;
+  }
   const inputRooted = isInputRooted(nodes, path.root);
   const siblings = nodes.inputParts && inputRooted ? siblingsOf(nodes, state, node) : undefined;
   readByKind(state.reach, path.kind, {
@@ -52,6 +59,11 @@ export function materialize(nodes: Nodes, state: FlowState, node: NodeId): boole
     }
   }
   return true;
+}
+
+/** Whether `other`, live in `state`, read a member of `node`'s union that `node`'s never is. */
+function isLiveExclusive(nodes: Nodes, state: FlowState, node: NodeId, other: NodeId): boolean {
+  return other !== node && state.reach.isLive(other) && nodes.areExclusiveMembers(node, other);
 }
 
 /**

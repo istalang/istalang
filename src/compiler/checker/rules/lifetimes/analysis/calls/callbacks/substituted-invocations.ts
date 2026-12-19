@@ -24,6 +24,7 @@ import type { Invocation } from '../../../summaries/summary-items.ts';
 import { capturedBindings } from '../../captures.ts';
 import type { At, Bindings, Bound } from '../../state/bindings.ts';
 import type { NodeId } from '../../state/node-numbering.ts';
+import type { GivenBackInput } from '../../unseen/given-back.ts';
 import { boundBy, calledAs, type Instantiation } from '../composition.ts';
 import { giveValue } from '../given.ts';
 import { type GivenArgument, type UnseenGiven, unseenGiven } from '../unseen-given.ts';
@@ -122,15 +123,32 @@ function invokedAt(
     runWitness(at, substituted, of, runner);
   } else {
     const passed = bound(of);
-    for (const function_ of passed.known === undefined ? passed.nodes : [passed.known]) {
-      runPassed(at, substituted, function_, runner);
+    const functions = passed.known === undefined ? passed.nodes : [passed.known];
+    const givenBack = passed.givenBack?.() ?? [];
+    for (const function_ of functions) {
+      runPassed(at, substituted, { function_, givenBack }, runner);
+    }
+    if (functions.length === 0 && givenBack.length > 0) {
+      // A function value holding nothing tracked is no node, yet may give back what it reaches.
+      runner.unknown(at, result, unseenGiven(at, undefined, args, givenBack));
     }
   }
   return result;
 }
 
-/** Runs the function `function_` a call passed over its arguments, giving its result. */
-function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: Runner): void {
+/**
+ * Runs the function `function_` a call passed over its arguments, giving its result; one this body
+ * can't see gives back `givenBack` too (../../unseen/given-back.ts).
+ */
+function runPassed(
+  at: At,
+  substituted: Substituted,
+  {
+    function_,
+    givenBack,
+  }: { readonly function_: NodeId; readonly givenBack: readonly GivenBackInput[] },
+  runner: Runner,
+): void {
   const { made, result, args } = substituted;
   const { analysis, state } = at;
   const known = state.callees.get(function_);
@@ -154,7 +172,7 @@ function runPassed(at: At, substituted: Substituted, function_: NodeId, runner: 
     const of = { kind: 'parameter', index: known.index } as const;
     invokedOwn(at, { into: result, of, type: substituted.type, args });
   } else {
-    runner.unknown(at, result, unseenGiven(at, function_, args));
+    runner.unknown(at, result, unseenGiven(at, function_, args, givenBack));
   }
 }
 

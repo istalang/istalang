@@ -1,0 +1,7 @@
+# A leave request: what the person fills in, and what the case runs on. The request views' state
+# (every field defaulted) and the value they respond with.
+
+struct Request:
+  from: String = ""
+  days: Int = 1
+  reason: String = ""

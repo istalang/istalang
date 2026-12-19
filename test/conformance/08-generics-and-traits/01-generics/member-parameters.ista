@@ -18,15 +18,17 @@ fn showEntry(e: AnyEntry) -> String:
     case Entry<Int, "draft">{value}: `d:${value}`
     case Entry<String, "sent">{value}: `s:${value}`
 
+fn describeSent(status: Status) -> String:
+  match status:
+    case "sent" as d: describe(d)
+    case _: "other"
+
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
   const d1 = describe("draft")
-  const status: Status = "sent"
-  const d2 = match status:
-    case "sent" as d: describe(d)
-    case _: "other"
+  const d2 = describeSent("sent")
   const e1: AnyEntry = Entry{key: "draft", value: 10}
   const e2: AnyEntry = Entry{key: "sent", value: "ok"}
   `${d1}|${d2}|${showEntry(e1)}|${showEntry(e2)}`

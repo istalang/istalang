@@ -12,9 +12,10 @@ tags: [proposal, host, runtime, toolchain, contexts, starts, keys, budgets, chec
 
 A host runs many small apps written in Istalang for many tenants: a BPMS where a **case** waits days for a
 person, an answer resumes it, and a runner that served it a moment ago may be serving another tenant now. The
-reference app is `examples/bpms-app` (a leave request over a stub host library `bpms`; its
-[WALKTHROUGH](../../../examples/bpms-app/WALKTHROUGH.md) follows a request end to end). The host's own design lives
-in the Chysta repository (`docs/work/ista-apps/`).
+reference app was `examples/bpms-app` (a leave request over a stub host library `bpms`), which
+[`examples/hosted-app`](../../../examples/hosted-app/README.md) has since replaced: the same leave request over
+`appkit`, with views run as instances in the browser and on the server. Its keys below are `bpms`'s, as they
+were.
 
 Every item here **extends** the language: no program valid today becomes invalid, except where a checker bug
 accepted an unsound program (§10's `select` fix) or chose a witness the spec doesn't give (§10's inference fixes).

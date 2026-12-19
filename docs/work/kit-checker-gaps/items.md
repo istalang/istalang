@@ -93,3 +93,5 @@ B71, B264. Proposed to the human as a separate task.
 - p1d, p2i, p2k, the revisions sweep fix (e038d61fb), the mapped-field rename fix (f86b5139f) and p2l's plan (91b473c16).
 - p2b (d8c17581e), p2j with its release fixes (d7b9aa907).
 - p2d and p2l with their release fixes (d21835c29).
+- p2c (173004d7d).
+- p2a, p2g, p2h, p2d reopen (D34) and their slow-tier fixes (7a9f57ecb).

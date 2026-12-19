@@ -1,0 +1,16 @@
+import Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+import Tone from './tone'
+
+struct Badge { label: Reactive<String>, tone: Reactive<Tone> }
+
+fn badge(label: Reactive<String>, tone: Reactive<Tone> = Neutral) -> Node<Never>:
+  Badge{label, tone}
+
+fn draw<E>(self: Badge, at: Drawing, path: String) -> Array<Pressable<E>>:
+  at.put(
+    path
+    "Badge"
+    struct{for key, value in ...self: [key]: valueOf(value)}
+  )
+  []

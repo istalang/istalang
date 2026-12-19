@@ -1,0 +1,72 @@
+# A mounted view: its setup run once into a graph, drawn as the nodes that changed since the last
+# drawing, and its buttons decided as the tree stands when one is pressed.
+
+import * as json from '/std/json'
+import * as hooks, Hooks from './hooks'
+import Act, Drawing, Node, Pressable from './kit/component'
+
+# A node the drawing changed, by its path in the tree (`/0/2`); a node gone is `Hidden`.
+struct Patch { path: String, node: json.Json }
+
+struct Mounted<E: Inert>:
+  hooks: Hooks
+  # The tree its setup gave.
+  _root: Shared<Node<E>?>
+  # The last drawing, by path, to send only what changed.
+  _drawn: Shared<Map<String, json.Json>>
+
+# Runs `view(props)`'s setup once, each state starting at `given`'s value for its key if it has one.
+fn mount<P, E: Inert>(
+  esc view: fn(P) -> Node<E>
+  esc props: P
+  given: Map<String, json.Json>
+) -> Mounted<E>:
+  const mounted = Mounted:
+    hooks: hooks.hooks(clone(given))
+    _root: new Shared<Node<E>?>{value: none}
+    _drawn: new Shared<Map<String, json.Json>>{value: [:]}
+  const root = mounted._root
+  fn setup(): root->value = view(props)
+  mounted.hooks.setUp(setup)
+  mounted
+
+# What the tree shows now, by path, with each shown button's action and whether any input shows
+# an error. Only the computeds whose sources changed evaluate again.
+struct _Now<E: Inert>:
+  drawn: Map<String, json.Json> = [:]
+  buttons: Map<String, (Bool, inert fn() -> Act<E>)> = [:]
+  errors: Bool = false
+
+fn _now<E: Inert>(self: Mounted<E>) -> _Now<E>:
+  const at = new Drawing{}
+  const pressed = new Shared<Array<Pressable<E>>>{value: []}
+  const root = clone(self._root->value) ?? panic("unmounted")
+  fn draw(): pressed->value = root.draw(at, "")
+  self.hooks.drawIn(draw)
+  let buttons: Map<String, (Bool, inert fn() -> Act<E>)> = [:]
+  for one in clone(pressed->value):
+    buttons[one.path] = (one.checks, one.act)
+  _Now{drawn: clone(at->drawn), buttons, errors: at->errors}
+
+# The nodes changed since the last drawing; `all` gives every node, for a copy just mounted.
+fn patches<E: Inert>(self: Mounted<E>, all: Bool = false) -> Array<Patch>:
+  const now = self._now().drawn
+  let out: Array<Patch> = []
+  for (path, node) in now:
+    if all or self._drawn->value.get(path) != node:
+      out.push(Patch{path, node: clone(node)})
+  for (path, _) in clone(self._drawn->value):
+    if now.get(path) == none:
+      out.push(Patch{path, node: ["_type": "Hidden"]})
+  self._drawn->value = now
+  out
+
+# What pressing the button at `path` does, as the tree stands: none when no button is there, or
+# an input shows an error and the button checks.
+fn press<E: Inert>(self: Mounted<E>, path: String) -> Result<Act<E>, String>:
+  const now = self._now()
+  match now.buttons.get(path):
+    case None: Err("No button is there")
+    case (checks, act):
+      if checks and now.errors: Err("An input shows an error")
+      else: Ok(act())

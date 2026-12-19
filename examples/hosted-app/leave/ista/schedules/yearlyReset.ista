@@ -1,0 +1,13 @@
+# Every Nowruz, everyone's balance starts again from the yearly days. The host calls it once per
+# occurrence, in a context keyed by the occurrence.
+
+import * as data from '/lib/appkit/data'
+import Time from '/std/time'
+import balances from '../../data/balances'
+import settings from '../../data/settings'
+
+ista async fn yearlyReset(at: Time) -> Int:
+  const rows = await data.find(balances.query(), limit: 10_000)
+  for row in rows:
+    _ = await data.update(balances.patch(row.id).set("left", settings.yearlyDays))
+  rows.length()

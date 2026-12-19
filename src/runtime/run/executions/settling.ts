@@ -4,7 +4,7 @@
  * widened follows its call's from the prelude (`_converted`), settling within that call's event.
  * Then the run's own listeners hear each value, such as a call into a context waiting on its
  * invocation's future; what they settle meanwhile settles together after them, as the answer of a
- * function another instance holds does (../instances/remote-calls.ts).
+ * function another instance holds does (../instances/held-calls/).
  * - A future holds the value it settles with, a hold its settler gives it: compiled code `hold`s
  *   what it holds already, and what arrives from outside the run is adopted as it settles
  *   (`Run.settleArrived`, ../holders/lifetimes/).

@@ -83,6 +83,12 @@ export const boundJoins: ReadonlySet<TypeNode['kind']> = new Set([
   'ParenthesizedType',
 ]);
 
+/** What a union is read member by member through: `|` and parentheses. */
+export const unionJoins: ReadonlySet<TypeNode['kind']> = new Set([
+  'UnionType',
+  'ParenthesizedType',
+]);
+
 /** What a bare type is read through to tell what it names: `extends`'s joins and `?`. */
 export const bareJoins: ReadonlySet<TypeNode['kind']> = new Set([...boundJoins, 'OptionalType']);
 

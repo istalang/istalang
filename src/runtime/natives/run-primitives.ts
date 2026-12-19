@@ -15,10 +15,15 @@ export interface RunPrimitives {
   /** The prelude's record of what waits on `future`, once something came to; none before. */
   readonly waitersOf: (future: Value) => Value | undefined;
   /**
-   * Whether the run itself waits on `future` (its `listeners`): a caller following what a function
-   * another instance holds answers, or a context's call waiting on its invocation.
+   * Whether the run itself waits on `future` (an invocation it answers): a context's call, or a
+   * caller following what a function another instance holds answers while its code waits on that.
    */
   readonly followed: (future: Value) => boolean;
+  /**
+   * Hears that something of the run came to wait on `future`, `taken` asking whether that still
+   * takes what it gives (prelude `_cameToWait`).
+   */
+  readonly cameToWait: (future: Value, taken: Value) => void;
   readonly wait: (future: Value, waiting: Waiting) => void;
   /** Settles each of `futures` with `value`, together. */
   readonly settleAll: (futures: readonly Value[], value: Value) => void;
@@ -26,7 +31,7 @@ export interface RunPrimitives {
   readonly settle: (future: Value, value: Value) => void;
   readonly later: (callback: Value) => void;
   readonly unpark: (call: Value, position: Value) => void;
-  readonly awaiting: (call: Value, holding: Value) => void;
+  readonly awaiting: (call: Value, future: Value) => void;
   readonly waitEnded: (call: Value) => void;
   readonly stayRunning: (call: Value) => void;
 }

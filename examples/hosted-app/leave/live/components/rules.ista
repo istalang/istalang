@@ -1,0 +1,18 @@
+# The leave rules, behind a toggle of its own: a component's own state, which no parent declares,
+# and the browser's alone.
+import column, computed, state, text, toggle, when from '/lib/appkit/ui'
+
+fn rules():
+  const open = state(false)
+  column {[
+    toggle(
+      computed {
+        if open(): "Hide the leave rules"
+        else: "Show the leave rules"
+      }
+      open
+    )
+    when(open) { text(rulesText) }
+  ]}
+
+const rulesText = "Requests over 5 days go to HR as well. Unused days end on Nowruz."

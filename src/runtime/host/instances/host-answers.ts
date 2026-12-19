@@ -19,7 +19,7 @@ import type { Value } from '../../../definition/values/values.ts';
 import type { Answer } from '../../instance-state.ts';
 import type { InvocationEnd } from '../../run/instances/instances.ts';
 import type { HostCallInto, Invocation } from '../../run/instances/invocations.ts';
-import { invocationOf, outcomeJson, unheardInvocation } from './answering.ts';
+import { invocationOf, outcomeJson, panicking, unheardInvocation } from './answering.ts';
 import type { Resident } from './resident.ts';
 import type { Snapshot } from './snapshot/format.ts';
 
@@ -79,7 +79,7 @@ function answerOf(resident: Resident, call: string, encode: () => unknown): Answ
     return {
       call,
       kind: 'returned',
-      value: outcomeJson(program.tables, copied(encode() as Value)),
+      value: outcomeJson(program.tables, copied(encode() as Value), panicking),
     };
   } catch (error) {
     return { call, kind: 'panicked', ...run.traces.panicOf(error) };

@@ -10,7 +10,9 @@
  *   named past the statement making the call; handed over to a parameter its callee owns, it is the
  *   callee's own holder too (`handed`), apart from what it names.
  * - **A global the callee names** binds to the caller's own node for it, given as it was, so the
- *   caller's summary names it in turn; so does what a watching handle may give.
+ *   caller's summary names it in turn; so does what a watching handle may give, and any global,
+ *   each global the caller names too. What a callee's input may give back (`givenBack`) binds to
+ *   what the value given for it gives back (../unseen/given-back.ts), in the caller's own inputs.
  */
 
 import { argumentsOf } from '../../../../surface/calls/call-bindings.ts';
@@ -20,9 +22,11 @@ import { handsOverParameter, handsOverToValue } from '../../../../surface/flow/h
 import { type Input, inputKey } from '../../input.ts';
 import type { BodyAnalysis } from '../body.ts';
 import { capturedBindings } from '../captures.ts';
+import { type GivenBackInput, givenBackOf } from '../unseen/given-back.ts';
 import type { FlowState, MadeClosure } from './flow-state/facts.ts';
 import { materialize } from './flow-state/index.ts';
 import type { NodeId } from './node-numbering.ts';
+import type { Nodes } from './nodes.ts';
 import { type Owner, placeTarget } from './places.ts';
 
 /** Where a call is made: the analysis making it, and its state there. */
@@ -49,6 +53,8 @@ export interface Bound {
    * caller still reading that variable holds a second time (§6.1, §7.2).
    */
   readonly handed?: NodeId;
+  /** What the value it is may give back, a function's or an `any`'s (../unseen/given-back.ts). */
+  readonly givenBack?: () => readonly GivenBackInput[];
 }
 
 /** What a call gives each input of its callee, by `inputKey`. */
@@ -56,7 +62,7 @@ export type Bindings = ReadonlyMap<string, Bound>;
 
 const unbound: Bound = { nodes: [], owner: undefined };
 
-/** Binds the arguments by parameter, naming value operands as `valueNode` says, canonically by default. */
+/** Binds the arguments by parameter, value operands canonically. */
 export function functionBindings(
   at: At,
   call: Pick<ResolvedCall, 'kind' | 'binding' | 'function'>,
@@ -119,7 +125,7 @@ export function boundIn(at: At, bindings: Bindings, input: Input): Bound {
     });
     return { nodes: parts, owner: undefined };
   }
-  return bindings.get(inputKey(input)) ?? globalBound(at, input);
+  return bindings.get(inputKey(input)) ?? namedBound(at, bindings, input);
 }
 
 function argumentBound(at: At, argument: Argument | undefined, handed: boolean): Bound {
@@ -127,10 +133,12 @@ function argumentBound(at: At, argument: Argument | undefined, handed: boolean):
     return unbound;
   }
   if (argument.kind === 'value') {
-    const named = at.analysis.canonOf(at.state, argument.value) ?? argument.value;
+    const { value } = argument;
+    const named = at.analysis.canonOf(at.state, value) ?? value;
     const bound = {
       ...nodesBound(at.state, [named]),
-      ...(handed && at.state.reach.isLive(argument.value) ? { handed: argument.value } : {}),
+      givenBack: () => givenBackOf(at.analysis, value),
+      ...(handed && at.state.reach.isLive(value) ? { handed: value } : {}),
     };
     return at.state.callees.has(named) ? { ...bound, known: named } : bound;
   }
@@ -142,17 +150,48 @@ function nodesBound(state: FlowState, nodes: readonly NodeId[]): Bound {
   return { nodes: nodes.filter((node) => state.reach.isLive(node)), owner: undefined };
 }
 
-function globalBound(at: At, input: Input): Bound {
-  const { nodes } = at.analysis;
-  if (input.kind !== 'global' && input.kind !== 'watched') {
-    return unbound;
+/**
+ * What an input the caller names itself is bound to: a global, a watched value or any global, its
+ * own; what a callee's input gives back, what the value given for it gives back.
+ */
+function namedBound(at: At, bindings: Bindings, input: Input): Bound {
+  switch (input.kind) {
+    case 'global':
+    case 'watched':
+    case 'anyGlobal':
+      return { nodes: namedInputNodes(at, [input]), owner: undefined };
+    case 'givenBack': {
+      const given = boundIn(at, bindings, input.of).givenBack?.() ?? [];
+      return { nodes: namedInputNodes(at, given), owner: undefined };
+    }
+    default:
+      return unbound;
   }
-  const slot = nodes.namedInput(input);
+}
+
+/** An input named while running, as `Nodes.namedInput` takes it. */
+type NamedInput = Parameters<Nodes['namedInput']>[0];
+
+/**
+ * The nodes standing for this body's inputs `inputs`, each named as it is first met: any global's,
+ * each live global it names besides.
+ */
+export function namedInputNodes(at: At, inputs: readonly NamedInput[]): readonly NodeId[] {
+  const globals = at.analysis.nodes.globalNodes.filter((node) => at.state.reach.isLive(node));
+  const nodes = inputs.flatMap((input) =>
+    input.kind === 'anyGlobal' ? [namedNode(at, input), ...globals] : [namedNode(at, input)],
+  );
+  return [...new Set(nodes)];
+}
+
+/** The node standing for `input`, escaped from where the body first names it. */
+function namedNode(at: At, input: NamedInput): NodeId {
+  const slot = at.analysis.nodes.namedInput(input);
   if (!at.state.reach.isLive(slot.node)) {
     at.state.reach.fresh(slot.node);
     at.state.reach.markEscaped(slot.node);
   }
-  return { nodes: [slot.node], owner: undefined };
+  return slot.node;
 }
 
 /** The nodes `args` give: values, and places by their values and owners. */

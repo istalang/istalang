@@ -1,0 +1,269 @@
+# Showing views. The code shows a view (a component and its props) somewhere: in the chat, where
+# its action runs, or in people's Inbox (inbox.ista); a page shows its own (pages.ista). It may give
+# the view new props, and awaits what its buttons respond with. Created once (`create`), placed once.
+#
+# Each person who opens a view gets a copy of it: a loop, spawned as an instance of its own by the
+# code that showed the view, so it holds the view, its props and its states, and nothing else of
+# that code. It may therefore go to the person's browser:
+# - The host keeps the copy's first snapshot, taken before it mounts, for browsers: a browser
+#   resumes the same loop from it and mounts the view itself, so local edits never leave it.
+# - The server's copy is the authority. It gets synced states once they settle, the edits a query
+#   or a press rests on, and presses; it alone runs queries, for its own viewer, and decides presses
+#   from its own drawing.
+# - Each event gives a `Report`: the nodes that changed, the queries the drawing lacks, the answers
+#   it fetched, the person's draft when asked, and what a press did. A response goes back to the
+#   showing code through its door (`deliver`); a call starts its own context.
+#
+# Releasing a shown view closes it (§16): the host closes its copies and refuses its events, keeps
+# its last drawing, its calls usable.
+
+import * as json, Decodable, Encodable from '/std/json'
+import * as random from '/std/random'
+import * as runtime from '/std/runtime'
+import Inbox from '/std/inbox'
+import Time from '/std/time'
+import * as drawing, Patch from './drawing'
+import Person, PersonId, Viewer from './people'
+import Act, Node from './ui'
+
+# ---- a copy: the view's loop
+
+# What the host hands a copy, in order.
+enum Event:
+  # New props: the view is set up again, each state keeping its value.
+  Props(props: json.Json)
+  # Sets the view up: a copy waits for it, so its first snapshot holds no graph.
+  Mount
+  Edit(key: String, path: String, value: json.Json)
+  Answer(cached: String, value: json.Json)
+  # On the server's copy: runs what the drawing asks for.
+  Fetch
+  # On the server's copy: presses the button at `path`, as the tree stands.
+  Press(path: String)
+  # Every node again, and the person's draft: for a copy just resumed.
+  Redraw
+  Close
+
+# What a press did, as the server's copy decided it.
+enum Pressed:
+  Respond(value: json.Json)
+  Call(run: String, arg: json.Json)
+  Refused(why: String)
+
+struct Report:
+  patches: Array<Patch> = []
+  # The queries the drawing lacks, by their cache key: a `Fetch` runs them.
+  needs: Array<String> = []
+  answers: Map<String, json.Json> = [:]
+  # The synced states' values, on `Redraw`: the person's draft.
+  draft: Map<String, json.Json> = [:]
+  pressed: Pressed? = none
+
+# The events of the copy this instance is.
+shared struct _Copy { events: Inbox<Event>? = none }
+ista const _copy = new _Copy{}
+
+# A copy of `view` for `person` began, as `instance`: where the host sends its events.
+extern fn _began(view: String, person: PersonId, instance: String)
+extern fn _report(view: String, person: PersonId, report: Report)
+
+ista async fn serve<P: Decodable, E: Inert & Encodable>(
+  key: String
+  viewer: Viewer
+  esc view: fn(P) -> Node<E>
+  props: P
+):
+  const events = Inbox.create<Event>()
+  _copy->events = events
+  _began(key, viewer.person.id, runtime.id())
+  let current = props
+  while true:
+    match await events.receive():
+      case Props(given): current = _decoded<P>(given)
+      case Mount: break
+      case _: ()
+  let mounted = drawing.mount(view, clone(current), [:])
+  let report = Report{patches: mounted.patches(all: true)}
+  while true:
+    report.needs = [for (cached, _) in mounted.hooks.needs(): cached]
+    _report(key, viewer.person.id, report)
+    report = Report{}
+    match await events.receive():
+      case Props(given):
+        mounted = drawing.mount(view, _decoded<P>(given), mounted.hooks.values())
+        report.patches = mounted.patches(all: true)
+      case Mount: ()
+      case Edit(state, path, value):
+        _ = mounted.hooks.edit(state, path, value)
+        report.patches = mounted.patches()
+      case Answer(cached, value):
+        mounted.hooks.answer(cached, value)
+        report.patches = mounted.patches()
+      case Fetch:
+        for (cached, need) in mounted.hooks.needs():
+          match mounted.hooks.runner(need.run):
+            case None: ()
+            case run:
+              const arg = clone(need.arg)
+              const answer = await runtime.delegate(
+                live async fn() -> json.Json: await run(viewer, arg)
+              )
+              mounted.hooks.answer(cached, clone(answer))
+              report.answers[cached] = answer
+        report.patches = mounted.patches()
+      case Press(path):
+        report.pressed = match mounted.press(path):
+          case Err(why): Pressed.Refused(why)
+          case Ok(Respond(value)):
+            Pressed.Respond(json.encode(value))
+          case Ok(Call(run, arg)): Pressed.Call(run, arg)
+      case Redraw:
+        report.patches = mounted.patches(all: true)
+        report.draft = mounted.hooks.synced()
+      case Close: return
+
+fn _decoded<P: Decodable>(given: json.Json) -> P:
+  match json.decode<P>(given):
+    case Ok(props): props
+    case Err(e):
+      panic(`Props that don't fit the view: ${e.message}`)
+
+# A copy's door, called in its instance: the host's events, in order.
+ista fn feed(events: Array<Event>) -> Bool:
+  match _copy->events:
+    case None: false
+    case inbox:
+      for event in events: inbox.send(clone(event))
+      true
+
+# ---- the showing code's side
+
+# Something a person did with a view: the value its button responded with.
+struct Acted<E> { by: Person, at: Time, value: E }
+
+# Where a view is placed: the chat of the running action, or someone's Inbox.
+enum Place:
+  Here
+  Inbox(to: json.Json, following: Bool, due: Time?, remind: json.Json)
+
+struct _Delivered { by: Person, at: Time, value: json.Json }
+
+# A shown view, in the showing code's context: its responses, whether it takes one only, and how
+# to start a copy for a person, with the props as they stand.
+shared struct _Door:
+  acts: Inbox<_Delivered>
+  once: Bool = false
+  taken: Bool = false
+  props: json.Json
+  begin: sendable ista fn(Viewer, json.Json) -> Unit
+  copies: Map<PersonId, Bool> = [:]
+
+shared struct _Open { views: Map<String, _Door> = [:] }
+ista const _open = new _Open{}
+
+extern shared struct _Placed
+extern fn dispose(self: _Placed)
+extern fn _place(key: String, place: Place, once: Bool, title: String) -> _Placed
+extern fn _update(key: String, title: String, props: json.Json)
+
+# A view being shown, its props `P` and its responses `E`; holding it keeps it open.
+shared struct Shown<P, E>:
+  key: String
+  title: String
+  acts: Inbox<_Delivered>
+  placed: _Placed? = none
+  forget: Deferred<Ista> # takes it out of `_open` when released
+
+# Prepares `view` to be shown with `props`; a copy begins when a person opens it.
+ista fn create<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
+  title: String
+  esc view: sendable fn(P) -> Node<E>
+  props: P
+) -> Shown<P, E>:
+  const key = random.uuid()
+  const acts = Inbox.create<_Delivered>()
+  const first = json.encode(props)
+  ista fn begin(viewer: Viewer, given: json.Json):
+    const opened = _decoded<P>(given)
+    _ = spawn serve(key, viewer, view, opened)
+
+  _open->views[clone(key)] = new _Door:
+    acts
+    props: clone(first)
+    begin
+  const forget = onExit { _ = _open->views.delete(key) }
+  new Shown<P, E>{key, title, acts, forget}
+
+# Places it; a view is placed once.
+ista fn place<P, E>(self: Shown<P, E>, at: Place, once: Bool):
+  if self->placed != none: panic("A view is placed once.")
+  match _open->views.get(self->key):
+    case None: ()
+    case open: open->once = once
+  self->placed = _place(self->key, at, once, self->title)
+
+# Draws it in the chat, awaiting nothing.
+ista fn display<P, E>(shown: Shown<P, E>):
+  shown.place(Place.Here, true)
+
+# Draws it in the chat (unless placed already) and awaits its one response; a view whose buttons
+# only call (`Never`) has none to await, which `E: Decodable` refuses.
+ista async fn show<P, E: Decodable>(shown: Shown<P, E>) -> Acted<E>:
+  if shown->placed == none: shown.place(Place.Here, true)
+  await shown.next()
+
+ista async fn show<P: Encodable & Decodable & Sendable, E: Inert & Encodable & Decodable>(
+  title: String
+  esc view: sendable fn(P) -> Node<E>
+  props: P
+) -> Acted<E>:
+  await show(create(title, view, props))
+
+# Gives it new props: every copy sets the view up again, each person's states kept.
+ista fn update<P: Encodable, E>(self: Shown<P, E>, title: String, props: P):
+  self->title = title
+  const given = json.encode(props)
+  match _open->views.get(self->key):
+    case None: ()
+    case open: open->props = clone(given)
+  if self->placed != none: _update(self->key, title, given)
+
+# The next response to it.
+ista async fn next<P, E: Decodable>(self: Shown<P, E>) -> Acted<E>:
+  while true:
+    const got = await self->acts.receive()
+    match json.decode<E>(got.value):
+      case Ok(value): return Acted{by: got.by, at: got.at, value}
+      case Err(...): ()
+  panic("unreachable")
+
+# What the host hands the showing code about one of its views.
+enum Delivery:
+  # A person opens it: their copy begins, unless it has.
+  Open(viewer: Viewer)
+  # A response, as the server's copy decided the press.
+  Respond(by: Person, at: Time, value: json.Json)
+
+# The showing code's door, called in its context. True when the view took it.
+ista fn deliver(key: String, delivery: Delivery) -> Bool:
+  match _open->views.get(key):
+    case None: false
+    case open:
+      match delivery:
+        case Open(viewer):
+          if open->copies.get(viewer.person.id) == none:
+            open->copies[viewer.person.id] = true
+            open->begin(viewer, clone(open->props))
+          true
+        case Respond(by, at, value):
+          if open->once and open->taken: return false
+          open->taken = true
+          open->acts.send(_Delivered{by, at, value: clone(value)})
+          true
+
+# The two doors, as the host finds them in the build's interface.
+struct Doors:
+  deliver: ista fn(String, Delivery) -> Bool
+  feed: ista fn(Array<Event>) -> Bool
+
+const doors = Doors{deliver, feed}

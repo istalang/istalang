@@ -19,7 +19,7 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { utf8Length } from '../../../foundation/text/code-points.ts';
-import { traceText } from '../../run/compiled/traces.ts';
+import { parkedFramesOf, traceText } from '../../run/compiled/traces.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
@@ -28,7 +28,7 @@ import type { Resident } from './resident.ts';
 import { auditCounts } from './snapshot/count-audit.ts';
 import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';
 import { snapshotOf, Unpersistable } from './snapshot/write.ts';
-import { parkedAt, tracedOf } from './waiting.ts';
+import { tracedOf } from './waiting.ts';
 
 /** What committing needs of the world. */
 export interface CommitSeams {
@@ -36,8 +36,11 @@ export interface CommitSeams {
   readonly reports: HostReports | undefined;
   /** The UTF-8 bytes a committed snapshot may take (§14, *Budgets*); unlimited without. */
   readonly snapshotBytes: number | undefined;
-  /** A fresh run of `resident`, read back as it last committed if it did. */
-  readonly committedRun: (resident: Resident) => Run;
+  /**
+   * A fresh run of `resident`, read back as it last committed if it did: one `replacing` a run
+   * takes over what that run asked of the world, any other asks again.
+   */
+  readonly committedRun: (resident: Resident, replacing?: Run) => Run;
 }
 
 /**
@@ -83,10 +86,12 @@ export function commit(resident: Resident, seams: CommitSeams): boolean {
   resident.committed = snapshot;
   resident.replay = undefined;
   resident.run.executions.parkedSinceCommit = false;
+  const running = resident.run.invocations.persisted();
+  for (const { invocation } of running) {
+    invocation.committed?.();
+  }
   resident.callsAtCommit = new Map(
-    resident.run.invocations
-      .persisted()
-      .map(({ future, invocation }) => [future.object, invocation]),
+    running.map(({ future, invocation }) => [future.object, invocation]),
   );
   return letOut(resident, before, seams.reports);
 }
@@ -137,11 +142,17 @@ function withinBudget(text: string, limit: number | undefined): string {
   return text;
 }
 
-/** Where the await an unpersistable commit panics at stands, as a trace. */
+/** Where the await an unpersistable commit panics at stands, then what awaits it, as a trace. */
 function committingAwaitTrace(resident: Resident): string {
-  const parked = resident.run.executions.lastParked;
-  const at = parked === undefined ? undefined : parkedAt(resident.program, parked.frame);
-  return traceText(tracedOf(resident.program), at?.frame === undefined ? [] : [at.frame]);
+  const { executions } = resident.run;
+  const parked = executions.lastParked;
+  const traced = tracedOf(resident.program);
+  return traceText(
+    traced,
+    parkedFramesOf(traced, () =>
+      parked === undefined ? [] : [parked.frame, ...executions.awaitersOf(parked)],
+    ),
+  );
 }
 
 /** What every snapshot of `resident` states besides its run: its program, status and options. */
@@ -232,9 +243,7 @@ function backToLastCommit(resident: Resident, seams: CommitSeams): void {
   resident.effects = [];
   resident.logs = [];
   resident.endings = [];
-  const replaced = resident.run;
-  resident.run = seams.committedRun(resident);
-  replaced.arrivals.succeededBy(resident.run.arrivals);
+  resident.run = seams.committedRun(resident, resident.run);
 }
 
 /**

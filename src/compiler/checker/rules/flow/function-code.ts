@@ -1,9 +1,9 @@
 /**
  * A function's code, as the rules reading what it runs see it: its body and the defaults its
  * parameters compute (§6.1), each checked as a body of its own, so a call leaving an argument out
- * runs what that default does. A rule asking what a function's code does reads both, here. An
- * extern or a fields function has no body of its own, told by its declaration, so asking never
- * reads a body entry for it.
+ * runs what that default does. A rule asking what a function's code does reads both, here, and
+ * the closures a flow makes, whose code it runs or hands on. An extern or a fields function has no
+ * body of its own, told by its declaration, so asking never reads a body entry for it.
  */
 
 import { isFieldsFunction } from '../../../syntax/declarations/field-defaults.ts';
@@ -76,5 +76,16 @@ export function defaultsFlows(
     parameter.kind === 'Parameter' && parameter.defaultValue !== undefined
       ? [{ index, flow: defaults.flowOf(parameter.defaultValue, checker) }]
       : [],
+  );
+}
+
+/** The flows of the closures `flow` makes, at any depth. */
+export function nestedFlowsOf(flow: FlowFunction): readonly FlowFunction[] {
+  return flow.blocks.flatMap(({ operations }) =>
+    operations.flatMap((operation) =>
+      operation.op === 'make' && operation.made.kind === 'closure'
+        ? [operation.made.function, ...nestedFlowsOf(operation.made.function)]
+        : [],
+    ),
   );
 }

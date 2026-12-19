@@ -174,3 +174,28 @@ VERDICT: changes required.
 VERDICT: approve. A stand-in's suppressed input reads are now scoped to the entry on top when it
 started (a stack, so nested stand-ins each keep their own frame). An entry the stand-in computes logs
 its own reads. The reproduction from the last recheck is now in entries.test.ts and passes.
+
+## Recheck · c93ab1419, cedafa579
+
+VERDICT: changes required (small, both in `resolve.ts` `oneTypeNamedIn`).
+
+- c93ab1419 (splitting `namesMemberParameter` out of `namesOneType`): fine.
+- **DRY: a second walk of written joins.** `oneTypeNamedIn` takes apart a written union by
+  hand (`unparenthesizedType`, `UnionType`, recursing into members). operand-kinds.ts's
+  `operandsJoinedIn(node, joins)` is the walk every reader of written joins takes. Call it with a
+  union-and-parentheses join set beside `boundJoins`/`bareJoins`, then `.find(...)`. That needs no
+  recursion of its own.
+- **The located member and the reported reason can disagree.** For a mapped key, 5135 is reported
+  because a member is a *member parameter* (`namesMemberParameter`). The locator finds the first
+  member that `namesOneType`, which also accepts an associated type. In
+  `{ [P in Self.Mode | K]: Int }` it points at `Self.Mode`, which a mapped key may name (§5.2).
+  Pass the predicate that decided the report (`namesMemberParameter` for a mapped key,
+  `namesOneType` otherwise) into the locator.
+- Spec §8.1 and the conformance case for the `K | "c"` form: fine.
+
+## Recheck · 43b5d33b7
+
+VERDICT: approve. 5135 is located through `operandsJoinedIn` with a new `unionJoins`, and the
+locator gets the same predicate that decided the report. The conformance case pins the associated
+key standing before `K`. Nit: `boundJoins` could be built as `[...unionJoins, 'MeetType']`, as
+`bareJoins` builds on `boundJoins`.

@@ -1,0 +1,69 @@
+# What the assistant or a button runs: each action in a new context, where a view shown in the chat
+# awaits the person's response, or the assistant's.
+
+import * as views from '/lib/appkit/views'
+import PersonId, Viewer from '/lib/appkit/people'
+import changeLeft, leftOf from '../data/balances'
+import settings from '../data/settings'
+import confirmSet from '../live/views/confirmSet'
+import daysLeftCard from '../live/views/daysLeftCard'
+import requestForm from '../live/views/requestForm'
+import LeaveStatus from '../models/LeaveStatus'
+import * as process from './process'
+
+struct Nothing
+
+# Shows the request form in the chat; once sent, the card says so and this context is the case.
+ista async fn requestLeave(viewer: Viewer, args: Nothing) -> LeaveStatus:
+  const left = await leftOf(viewer.person.id)
+  const form = views.create(
+    "Request leave"
+    requestForm
+    struct{left}
+  )
+  const sent = await views.show(form)
+  form.update("Request leave", struct{left, sent: sent.value})
+  await process.run(viewer, sent.value)
+
+# Answers with the days left, drawn in the chat as a card.
+ista async fn daysLeft(viewer: Viewer, args: Nothing):
+  const days = struct{left: await leftOf(viewer.person.id)}
+  views.display(views.create("Days left", daysLeftCard, days))
+  days
+
+struct SetLeft { person: PersonId, left: Int }
+
+# HR sets someone's days left once confirmed in the chat.
+ista async fn setLeft(by: Viewer, args: SetLeft) -> Result<Int, String>:
+  if args.left < 0: return Err("Days left can't be negative")
+  const confirm = views.create(
+    "Set days left"
+    confirmSet
+    struct{person: args.person, left: args.left}
+  )
+  match (await views.show(confirm)).value:
+    case No:
+      confirm.update(
+        "Set days left"
+        struct{
+          person: args.person
+          left: args.left
+          outcome: "Kept as it was"
+        }
+      )
+      Err("Kept as it was")
+    case Yes:
+      await changeLeft(args.person) fn _: args.left
+      confirm.update(
+        "Set days left"
+        struct{
+          person: args.person
+          left: args.left
+          outcome: "Set"
+        }
+      )
+      Ok(args.left)
+
+# HR resets someone's days left to the yearly days (PageTeam's Reset).
+ista async fn reset(by: Viewer, person: PersonId):
+  await changeLeft(person) fn _: settings.yearlyDays

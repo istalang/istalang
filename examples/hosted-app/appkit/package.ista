@@ -1,0 +1,7 @@
+import Package from '/std/package'
+
+const package = Package:
+  name: "github.com/istalang/istalang/examples/hosted-app/appkit"
+  version: "0.1.0"
+  ista: "^0.0"
+  license: "UNLICENSED"

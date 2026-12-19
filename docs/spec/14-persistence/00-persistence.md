@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-15
+last_updated: 2026-12-18
 tags: [language, spec]
 ---
 
@@ -12,7 +12,7 @@ tags: [language, spec]
 
 `await` is the only persistence point, and it is allowed only inside an `async fn`, where it waits in its code's kind (§9.1): live code waits in memory, never committing or reaching the store, and ista code, the only code an instance runs, commits. The compiler checks only those rules; persistence itself is the runtime's job. The runtime executes the compiled program over an instance's memory snapshot. **Every `await` in ista code commits**, whether or not its future has already resolved: the snapshot is persisted (locals, call frames, position in the code and pending futures), and only then does the instance wait. The code alone therefore tells you what is durable: the code between two `await`s is one atomic segment, and every `await` ends one. The one `await` that doesn't end a segment is an async callee's first, reached inside its caller's segment: it hands control back to the caller, whose next `await` commits both (§6.1). The runtime may skip a physical write that would change nothing observable. To commit without waiting, write `await runtime.commit()`.
 
-- **Frames are data.** A call suspended at an `await` keeps its frame in the snapshot, not on the host's stack, so an `await` at any depth in a call chain can be persisted and resumed. Calls running within a segment nest as deep as the implementation allows, at least 1,000 calls; a call nesting deeper panics with `A call nests deeper than the runtime allows.` (§12).
+- **Frames are data.** A call suspended at an `await` keeps its frame in the snapshot, not on the host's stack, so an `await` at any depth in a call chain can be persisted and resumed. Calls running within a segment nest as deep as the implementation allows, at least 1,000 calls; a call nesting deeper panics with `A call nests deeper than the runtime allows.` (§12). Terminating an instance past that panic may leave undisposed what the innermost call was building as the host's stack ran out.
 - **Atomic segments.** The code between two `await`s runs in memory. Its effects (state changes, slot operations and disposals) commit atomically at the next `await`. If the segment is interrupted before it commits, by a crash or a panic, it never happened.
 - **Disposal points.** Since segments are atomic, disposing a running execution can only stop it at an `await`.
 - **Determinism.** In ista code, `now()` returns the time its segment started (in live code, the clock), so every call within one segment sees the same time, and so does a re-run of that segment; so do the values it draws from `random` (§19.2).

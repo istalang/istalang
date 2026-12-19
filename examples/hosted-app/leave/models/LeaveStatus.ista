@@ -1,0 +1,7 @@
+# Where a leave request stands: the case's outcome, and what the requester's view shows.
+
+enum LeaveStatus:
+  Waiting
+  Approved(comment: String)
+  Rejected(comment: String)
+  Withdrawn

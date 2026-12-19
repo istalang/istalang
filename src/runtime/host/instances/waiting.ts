@@ -4,15 +4,15 @@
  * a commit that fails names the await it would have committed at.
  */
 
-import type { Label } from '../../../definition/operands.ts';
 import { parkAt } from '../../../definition/tables/functions.ts';
 import { frameOf } from '../../../definition/tables/run-tables.ts';
 import type { WaitingPoint } from '../../instance-state.ts';
 import {
   instructionLocation,
+  type ParkedFrame,
+  parkedFrameOf,
   type Traced,
   type TracedFrame,
-  tracedFrameOf,
 } from '../../run/compiled/traces.ts';
 import type { WorldProgram } from '../program.ts';
 
@@ -24,10 +24,7 @@ export function tracedOf({ tables, code }: WorldProgram): Traced {
 /** Where a frame parked at the `park` labeled `at` waits; undefined before it first parks. */
 export function parkedAt(
   program: WorldProgram,
-  {
-    function: index,
-    parkedAt: at,
-  }: { readonly function: number; readonly parkedAt: Label | undefined },
+  { function: index, parkedAt: at }: ParkedFrame,
 ):
   | (WaitingPoint & {
       /** The frame as a trace names it, where the build keeps names. */
@@ -43,6 +40,6 @@ export function parkedAt(
   return {
     waypoint: park.waypoint,
     location: instructionLocation(traced, index, at),
-    frame: tracedFrameOf(traced, index, at),
+    frame: parkedFrameOf(traced, { function: index, parkedAt: at }),
   };
 }

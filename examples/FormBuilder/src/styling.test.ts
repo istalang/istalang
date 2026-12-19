@@ -15,6 +15,7 @@ import { fileURLToPath } from 'node:url';
 import { build, type Rollup } from 'vite';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
+import { browserConfig } from '../../vite.config.ts';
 
 const app = fileURLToPath(new URL('..', import.meta.url));
 const path = (relative: string): string => `${app}${relative}`;
@@ -33,12 +34,14 @@ function filesUnder(folder: string): readonly string[] {
 /** What `app.css` emits, unminified so selectors stay as written. */
 async function emittedCss(): Promise<string> {
   const output = await build({
+    ...browserConfig,
+    configFile: false,
     root: app,
     logLevel: 'silent',
     build: {
       write: false,
       cssMinify: false,
-      rollupOptions: { input: path('src/app.css') },
+      rolldownOptions: { input: path('src/app.css') },
     },
   });
   const outputs = (Array.isArray(output) ? output : [output]) as Rollup.RollupOutput[];

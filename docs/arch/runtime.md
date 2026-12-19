@@ -4,7 +4,7 @@ owner: toolchain
 status: active
 applies_to: src/runtime, src/stdlib/prelude (async section)
 last_verified: 2026-12-09
-last_updated: 2026-12-17
+last_updated: 2026-12-18
 tags: [runtime, run, snapshot, durability, lifetimes, futures]
 ---
 
@@ -85,7 +85,9 @@ Everything above them is Istalang in the prelude:
 - **Waits** (`_Wait`): `_caseResolver` decides the wait and unparks the call, reaching the wait
   weakly; the wait's call holds the futures its cases' chains are registered on until the wait is
   let go of (`_awaiting`, `Execution.awaiting`, spec §16), a hold the run keeps since no value could
-  without a cycle the analysis of lifetimes refuses. `_parking`, emitted before every `park`, marks
+  without a cycle the analysis of lifetimes refuses. A trace reads the same holds for the calls
+  awaiting the outermost one running (`Executions.awaitChain`, spec §12), so no caller link is
+  written per call and a segment run again from its snapshot reads the same chain. `_parking`, emitted before every `park`, marks
   every case known; losers are cancelled once the wait is decided and its
   cases known (`_losersCancelled`). A `select` with `else` (`_decided`) takes back its call's resume
   (`_stayRunning`) and *withdraws* its cases, so it gives up on nothing.
@@ -95,7 +97,8 @@ Everything above them is Istalang in the prelude:
   so the value goes as the put settles or is let go of, a `select`'s loser included (spec §16, §15.4);
   one given up on (every case awaiting it lost) is passed over, and served where it stands once
   awaited again (`_whenAwaited`). A take is served only while something waiting on it may still
-  take its value (`_taken`: a resolver that may decide, or the run itself waiting on it, `_followed`), so a
+  take its value (`_taken`: a resolver that may decide, or a call into the instance waiting on it,
+  `_followed`), so a
   take nothing waits on keeps its place, and one only a losing case waited on consumes nothing
   (§15.4), whichever operation serves the slot meanwhile.
   Reads at the head are one event and a take after them the next, so a `select` the reads decide
@@ -234,7 +237,7 @@ check costs the same either way. A host's `Budget` also caps a committed snapsho
   await that would commit it, named by the call that parked last.
 - Extern constants are read once per instance and kept as its context constants (spec §17.2).
 
-## Function slots (`run/instances/slots.ts`, `run/instances/remote-calls.ts`)
+## Function slots (`run/instances/slots.ts`, `run/instances/held-calls/`)
 
 In a Definition built to run tests (spec §18), the run's one mocking primitive: a function value
 bound to a function-table entry's slot runs in place of the entry's calls. The testing library
@@ -249,11 +252,19 @@ makes its mocks of it (testing.ista): `mock` binds a replacement recording its c
   every parameter's value; a native is asked as its extern is called. The function an invocation
   starts with is never rebound; a widened one is the function its `wrapping` entry wraps.
 - The holder runs the bound function, as a call of its own when another instance asks
-  (`calledIn`, `Executions.asCall`). A host value crosses as its host's JSON and arrives as the
+  (`calledIn`, `Executions.asCall`): an input of the holder's segment (`World.callIn`), so its
+  segment run again answers it again. The caller's segment run again calls again, as a host's
+  extern is called again (spec §14). A host value crosses as its host's JSON and arrives as the
   caller's resource, which the caller alone disposes; other values pass as they are within one
-  instance, and only sendable ones cross between two, copied. An async replacement's future is
-  followed by one of the caller's, which the holder lets go of once it settles or once the caller
-  lets go of its own, so a mocked receive losing a `select` takes nothing.
+  instance, and only sendable ones cross between two, copied.
+- An async replacement's future is answered as a call into the holder is (`Invocation`), so the
+  holder's run read back from a snapshot answers it alike (`Invocation.readBack`); one of the
+  caller's follows it, which a run of the caller read back in its stead takes over
+  (`HeldCalls.succeededBy`). Across instances the holder serves a take it gave only while the
+  caller's code waits on its follower so that it may take (`_taken`, read by the caller's run once
+  it has run what it had ready, and sent, whenever it changes, as an input of the holder's segment
+  leaving at the caller's commit, `World.whenCommitted`); it lets go of its future once it settles
+  or once the caller lets go of its own, so a mocked receive losing a `select` takes nothing.
 
 ## Snapshots (`host/instances/snapshot/`)
 

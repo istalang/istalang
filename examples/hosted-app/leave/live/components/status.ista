@@ -1,0 +1,22 @@
+# Where a request stands, and the requester's cancel while it waits.
+import badge, button, section, text, Tone from '/lib/appkit/ui'
+import Did from '../../models/Did'
+import LeaveStatus from '../../models/LeaveStatus'
+
+fn status(of: LeaveStatus):
+  match of:
+    case Waiting:
+      section("Waiting for the approver") {
+        button("Cancel the request", respond: Did.Cancel, tone: Tone.Danger)
+      }
+    case Approved(comment):
+      section {[
+        badge("Approved", Tone.Success)
+        text(comment)
+      ]}
+    case Rejected(comment):
+      section {[
+        badge("Rejected", Tone.Danger)
+        text(comment)
+      ]}
+    case Withdrawn: section { badge("Cancelled") }

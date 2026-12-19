@@ -82,7 +82,7 @@ export type ClosedCall =
   | { readonly kind: 'dispatch'; readonly dispatch: Dispatch; readonly binding: Binding };
 
 /** The function `called` runs: its instance's declaration, or the required one a dispatch runs. */
-export function calledDeclaration(called: ClosedCall): FunctionDeclaration {
+function calledDeclaration(called: ClosedCall): FunctionDeclaration {
   return called.kind === 'dispatch' ? called.dispatch.required : called.instance.declaration;
 }
 

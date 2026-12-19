@@ -31,6 +31,7 @@ import type { Relevance } from '../../../../contexts/context.ts';
 import type { FlowFunction, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { namedReadEndsOf } from '../../../../surface/flow/releases.ts';
 import { lastUsesOf } from '../../../../surface/flow/uses.ts';
+import type { MemberStep } from '../../../../surface/patterns/checked-steps.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { entryValuesOf } from '../../../flow/entry-values.ts';
 import { type Input, sameInput } from '../../input.ts';
@@ -53,6 +54,8 @@ export interface TypeFacts {
   /** Whether a value of `type` may hold an unbounded node by value (type-facts/relations.ts). */
   readonly holdsUnbounded: (type: Type) => boolean;
   readonly cellOf: (type: Type) => Type;
+  /** Whether two narrowed reads of one value are never one value (../../facts.ts). */
+  readonly readsApart: (first: MemberStep, second: MemberStep) => boolean;
 }
 
 /**
@@ -123,17 +126,32 @@ export class Nodes {
     return this.#inputs;
   }
 
-  /** An input named while running: a global, a watched value, or a callback result. */
-  namedInput(input: Extract<Input, { kind: 'global' | 'watched' | 'invocation' }>): InputSlot {
+  /**
+   * An input named while running: a global, a callback result, or what code nobody sees may give
+   * back (a watched value, any global, what an input may give back), which may be any value.
+   */
+  namedInput(
+    input: Extract<
+      Input,
+      { kind: 'global' | 'watched' | 'anyGlobal' | 'givenBack' | 'invocation' }
+    >,
+  ): InputSlot {
     const found = this.#inputs.find((slot) => sameInput(slot.input, input));
     if (found !== undefined) {
       return found;
     }
-    const type = input.kind === 'watched' ? undefined : input.type;
+    const type = input.kind === 'global' || input.kind === 'invocation' ? input.type : undefined;
     const named: InputSlot = { input, node: -1 - this.#globals.length, value: -1, type };
     this.#globals.push(named);
     this.#inputs.push(named);
     return named;
+  }
+
+  /** The nodes of the globals the function names, each as given and as its value. */
+  get globalNodes(): readonly NodeId[] {
+    return this.#inputs
+      .filter((slot) => slot.input.kind === 'global')
+      .flatMap((slot) => [slot.node, slot.value]);
   }
 
   /** Whether `node` stands for what any watching handle may give. */
@@ -319,6 +337,19 @@ export class Nodes {
     });
   }
 
+  /**
+   * Whether `node` and `other` read members of one union value that share no value (§4.2): a value
+   * is one member at a time, so where one was read the other is no value at all.
+   */
+  areExclusiveMembers(node: NodeId, other: NodeId): boolean {
+    const [first, second] = [this.pathOf(node), this.pathOf(other)];
+    if (first === undefined || second === undefined || first.root !== second.root) {
+      return false;
+    }
+    const [one, another] = [memberStepOf(first.part), memberStepOf(second.part)];
+    return one !== undefined && another !== undefined && this.#facts.readsApart(one, another);
+  }
+
   /** Whether `node`'s value is no node itself, only its parts': a struct of handles is. */
   isOnlyItsParts(node: NodeId): boolean {
     const type = this.typeOf(node);
@@ -406,4 +437,11 @@ function inputSlots(
       : [],
   );
   return [...own, ...cells, ...transients];
+}
+
+/** The narrowing step `part` reads, if it reads one. */
+function memberStepOf(part: NodePart): MemberStep | undefined {
+  return part.kind === 'step' && typeof part.step !== 'number' && part.step.kind === 'member'
+    ? part.step
+    : undefined;
 }

@@ -1,0 +1,25 @@
+import Children, flatten, Reactive, valueOf from '../hooks'
+import Drawing, Node, Pressable from './component'
+
+# Rows of cells under `columns`, each row's cells its children: each row is drawn at its index, its
+# cells below it.
+struct Table<E>:
+  columns: Reactive<Array<String>>
+  rows: Array<Array<Node<E>>>
+
+fn table<E = Never>(
+  columns: Reactive<Array<String>>
+  rows: fn() -> Array<Children<Node<E>>>
+) -> Node<E>:
+  Table{columns, rows: [for cells in rows(): flatten(cells)]}
+
+fn draw<E>(self: Table<E>, at: Drawing, path: String) -> Array<Pressable<E>>:
+  at.put(path, "Table", struct{columns: valueOf(self.columns)})
+  let pressed: Array<Pressable<E>> = []
+  let i = 0
+  for cells in self.rows:
+    const row = `${path}/${i}`
+    at.put(row, "TableRow", struct{})
+    for one in at.drawAll(row, cells): pressed.push(one)
+    i += 1
+  pressed
