@@ -210,11 +210,6 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
   for (const rest of misplaced) {
     reportWritten(resolution, checkerDiagnostics.packNotLast(rest.span));
   }
-  // A rest before the last parameter leaves no function type to read (or match: its `...infer`
-  // would bind nothing), so the type is the error type its report stands for.
-  if (misplaced.length > 0) {
-    return errorType;
-  }
   const rest = last?.kind === 'RestType' ? last : undefined;
   const written = node.returnType === undefined ? unitType : resolve(resolution, node.returnType);
   // An unmarked function type is simple (proposal 8, Rule 4), but its future must be of a kind.
@@ -222,7 +217,7 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
   if (awaits(node.qualifiers) && isSimpleMark(kind)) {
     reportWritten(resolution, checkerDiagnostics.unkindedFuture(node.span, 'type'));
   }
-  return functionType({
+  const type = functionType({
     send: sendSlotOf(resolution.checker.typeRules, node.qualifiers),
     mark: kind,
     parameters: fixed.map((parameter) => ({
@@ -232,6 +227,13 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
     pack: rest === undefined ? undefined : packOf(resolution, rest),
     result: headResult(resolution.checker.fitting, node.qualifiers, kind, written),
   });
+  // A rest before the last parameter leaves no function type to read (or match: its `...infer`
+  // would bind nothing), so the type is the error type its report stands for, every other part
+  // resolved first for its own reports.
+  for (const each of misplaced) {
+    resolve(resolution, each.type);
+  }
+  return misplaced.length > 0 ? errorType : type;
 }
 
 /** The pack a function type's rest names (§8.1); the error type, reported, for anything else. */

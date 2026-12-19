@@ -14,3 +14,10 @@ type BesideRest<F> = match F:
 type UsedBefore = BeforeParameter<fn(Int) -> Int>
 
 type UsedBeside = BesideRest<fn(Int) -> Int>
+
+# The function type's other parts are still checked.
+type Unknown<F> = match F:
+  case fn(...infer A, Int) -> Array<Int, Int>: A
+#~^ 5087 `...infer A`
+#~^^ 5020 `Array<Int, Int>`
+  case _: String
