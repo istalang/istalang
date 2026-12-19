@@ -9,10 +9,7 @@ import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { isNode, type Node } from '../../../uikit/components.ts';
 import { UIS } from '../../../uikit/drawing.tsx';
 import { lastOutput, opened, probeWorld, VIEW } from '../views-test-app.test-kit.ts';
-
-const FORM = '/children/4/children/0/children/0';
-const OUTCOME = `${FORM}/children/0/value`;
-const DECIDE = `${FORM}/actions/0/children/1/press`;
+import { DECIDE, OUTCOME } from './review.test-kit.ts';
 
 /** A node as its kind and, in parentheses, its nested nodes by slot; equal siblings fold to `X*`. */
 function outline(node: unknown): string {

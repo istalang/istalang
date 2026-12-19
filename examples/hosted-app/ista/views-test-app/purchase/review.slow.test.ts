@@ -8,15 +8,7 @@ import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { isNode } from '../../../uikit/components.ts';
 import { textOf } from '../../../uikit/drawing.tsx';
 import { lastOutput, MODAL, opened, probeWorld, VIEW } from '../views-test-app.test-kit.ts';
-
-/** The decision form, inside the "Your decision" section's card (review.ista `reviewView`). */
-const FORM = '/children/4/children/0/children/0';
-const OUTCOME = `${FORM}/children/0/value`;
-const COMMENT = `${FORM}/children/2/value`;
-const DECIDE = `${FORM}/actions/0/children/1/press`;
-/** The reason modal's field and its button (reason.ista). */
-const REASON = '/children/0/value';
-const REJECT = '/actions/0/press';
+import { COMMENT, DECIDE, OUTCOME, REASON, REJECT } from './review.test-kit.ts';
 
 /** The review page opened. */
 const reviewing = () => opened(probeWorld(), 'review');
