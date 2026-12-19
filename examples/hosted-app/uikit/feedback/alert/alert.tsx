@@ -26,7 +26,13 @@ interface AlertFrameProps {
 }
 
 /** An alert's box, which Alert and every other alert-shaped box (a form's errors) draw through. */
-export function AlertFrame({ tone, title, action = null, dismiss = null, children }: AlertFrameProps) {
+export function AlertFrame({
+  tone,
+  title,
+  action = null,
+  dismiss = null,
+  children,
+}: AlertFrameProps) {
   const colours = toneColours[tone];
   const ToneIcon = toneIcons[tone];
   return (

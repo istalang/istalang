@@ -84,20 +84,19 @@ type Contains = (text: string, typed: string) => boolean;
 const useContains = (): Contains => useFilter({ sensitivity: 'base' }).contains;
 
 /**
- * What Enter takes when typing highlighted nothing: the first option matching what was typed (the
+ * What Enter takes when typing highlighted nothing: the first option the list's filter keeps (the
  * first the view gave, when it searches), else the item creating it; nothing before typing.
  */
 const enterTakes = (
   options: readonly Option[],
   typed: string | null,
-  searched: boolean,
   creating: string | null,
-  contains: Contains,
+  filter: Contains,
 ) => {
   if (typed === null || typed === '') {
     return null;
   }
-  const first = options.find((each) => searched || contains(each.label, typed));
+  const first = options.find((each) => filter(each.label, typed));
   return first?.value ?? (creating === null ? null : CREATE);
 };
 
@@ -366,6 +365,8 @@ function Searched(props: PickerProps & Placed) {
   const [first] = picked.value;
   const text = typed ?? (multiple || first === undefined ? '' : labelOf(options, first));
   const contains = useContains();
+  /** What the list keeps of its options: those matching, unless its view searched them. */
+  const filter: Contains = list.search === null ? contains : () => true;
   const creating =
     list.creatable && text !== '' && !options.some(({ label }) => label === text) ? text : null;
   return (
@@ -373,7 +374,7 @@ function Searched(props: PickerProps & Placed) {
       allowsEmptyCollection={true}
       aria-label={frame.label}
       className="flex min-w-0 flex-1 self-stretch"
-      defaultFilter={list.search === null ? contains : () => true}
+      defaultFilter={filter}
       inputValue={text}
       isDisabled={fixed(frame)}
       isReadOnly={frame.readOnly}
@@ -395,7 +396,7 @@ function Searched(props: PickerProps & Placed) {
           className={`${controlText} ${multiple ? 'ps-1.5' : ''}`}
           onBlur={() => setTyped(null)}
           placeholder={promptOf(list, multiple, picked.value)}
-          taken={enterTakes(options, typed, list.search !== null, creating, contains)}
+          taken={enterTakes(options, typed, creating, filter)}
         />
         <Button className={`rounded-sm ${focusRing}`}>{chevron}</Button>
       </div>

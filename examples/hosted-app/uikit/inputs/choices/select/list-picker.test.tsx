@@ -91,7 +91,9 @@ describe('a single select', () => {
     const cafe = { ...option('cafe'), label: 'Café' };
     const { edit } = drawn(single({ options: [cafe], groups: [], creatable: true }));
     typeIn('CAFE');
-    expect(screen.getByRole('option', { name: 'Café' }).querySelector('b')?.textContent).toBe('Café');
+    expect(screen.getByRole('option', { name: 'Café' }).querySelector('b')?.textContent).toBe(
+      'Café',
+    );
     fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
     expect(edit.mock.calls).toEqual([['/value', 'cafe']]);
   });

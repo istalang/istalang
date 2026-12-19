@@ -59,7 +59,9 @@ function ListItemView({
         {description === null ? null : <span className="text-ink-2 text-row">{description}</span>}
       </div>
       {trailing.length === 0 ? null : (
-        <span className={`${aboveStretchedPress} col-start-3 ms-3 flex items-center gap-2 @max-regular:col-start-2 @max-regular:ms-0`}>
+        <span
+          className={`${aboveStretchedPress} col-start-3 ms-3 flex items-center gap-2 @max-regular:col-start-2 @max-regular:ms-0`}
+        >
           {elementsOf(trailing)}
         </span>
       )}

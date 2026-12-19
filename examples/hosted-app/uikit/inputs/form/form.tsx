@@ -6,9 +6,9 @@
  */
 
 import { ActionsRow } from '../../actions/actions-row.tsx';
+import { AlertFrame } from '../../feedback/alert/alert.tsx';
 import { uiOf } from '../../kit/ui.ts';
 import { Columns } from '../../layout/grid/columns.tsx';
-import { AlertFrame } from '../../feedback/alert/alert.tsx';
 import { form } from './form.schema.ts';
 
 /** The summary's title, by how many errors it holds. */

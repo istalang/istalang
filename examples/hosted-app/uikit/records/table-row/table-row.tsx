@@ -17,13 +17,14 @@ import { markClass } from '../../inputs/field/control.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import { toggled } from '../../values/toggled.ts';
-import { cellAlign, shownBy } from '../table/table.tsx';
 import { aboveStretchedPress, StretchedPress } from '../stretched-press.tsx';
+import { cellAlign, shownBy } from '../table/table.tsx';
 import { TableContext } from '../table/table-context.ts';
 import { tableRow } from './table-row.schema.ts';
 
 /** A row as a card when compact, a table row from regular. */
-const rowClass = `relative @max-regular:flex @max-regular:flex-col @max-regular:gap-1.5 @max-regular:rounded-lg @max-regular:border @max-regular:border-hairline @max-regular:bg-surface-elevated @max-regular:px-3.5 @max-regular:py-3`;
+const rowClass =
+  'relative @max-regular:flex @max-regular:flex-col @max-regular:gap-1.5 @max-regular:rounded-lg @max-regular:border @max-regular:border-hairline @max-regular:bg-surface-elevated @max-regular:px-3.5 @max-regular:py-3';
 
 /** A cell compact: a label and value pair on one baseline, the label its column's header; the
  * primary one a title. */
@@ -46,7 +47,9 @@ function TableRowView({ id, press, actions, cells }: Drawn<typeof tableRow>) {
       data-selected={selected}
     >
       {selection === null ? null : (
-        <td className={`${aboveStretchedPress} w-11 px-3.5 py-3 @max-regular:absolute @max-regular:start-3.5 @max-regular:top-3.5 @max-regular:w-auto @max-regular:p-0`}>
+        <td
+          className={`${aboveStretchedPress} w-11 px-3.5 py-3 @max-regular:absolute @max-regular:start-3.5 @max-regular:top-3.5 @max-regular:w-auto @max-regular:p-0`}
+        >
           <input
             aria-label={`Select ${id}`}
             checked={selected}
@@ -66,9 +69,7 @@ function TableRowView({ id, press, actions, cells }: Drawn<typeof tableRow>) {
             key={path}
           >
             {primary && press !== null ? (
-              <StretchedPress press={press}>
-                {element}
-              </StretchedPress>
+              <StretchedPress press={press}>{element}</StretchedPress>
             ) : (
               element
             )}
