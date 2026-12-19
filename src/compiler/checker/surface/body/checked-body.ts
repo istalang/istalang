@@ -327,4 +327,7 @@ export interface CheckedBody extends BodyFacts {
  * What an instantiation of a body reads of the program: a field by name, the rules types are built
  * by, and how a value fits, its fits being fitted again at its own types (`FitStep`).
  */
-export type InstantiationReads = Pick<Checker, 'fieldNamed' | 'fitOf' | 'typeRules'>;
+export type InstantiationReads = Pick<
+  Checker,
+  'fieldNamed' | 'fitOf' | 'openSpreadOf' | 'typeRules'
+>;

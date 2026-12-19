@@ -65,6 +65,7 @@ import { checkImplementsClause } from './conditions/head-clauses/implements-clau
 import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
+import { checkSpread } from './layout/spreads.ts';
 import { checkFiniteBody, checkFiniteFields } from './layout/struct-rules.ts';
 import { checkDefault } from './type-parameters/defaults.ts';
 import { checkStatedTypeParameters } from './type-parameters/stated-type-parameters.ts';
@@ -265,8 +266,12 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
   StructDeclaration: (checker, node, module) => {
     checkStruct(checker, node, module);
     checkFiniteFields(checker, node);
+    checkSpread(checker, node);
   },
-  SharedStructDeclaration: checkStruct,
+  SharedStructDeclaration: (checker, node, module) => {
+    checkStruct(checker, node, module);
+    checkSpread(checker, node);
+  },
   EnumDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, declarationPlace(node));
     checkTypeParameters(checker, node);

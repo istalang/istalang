@@ -29,7 +29,7 @@ import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { TypeNode } from '../types/index.ts';
 import type { AssociatedType, RequiredAssociatedType } from './associated-types.ts';
 import type { TypeBinder } from './binders.ts';
-import type { DeclaredField, DeclaringField } from './fields.ts';
+import type { DeclaredField, DeclaringField, FieldSpread } from './fields.ts';
 import type { FunctionDeclaration } from './functions.ts';
 import type { ImportItem, ModuleDirective } from './module-directives.ts';
 import type {
@@ -113,6 +113,7 @@ export type DeclarationPart =
   | TypeBinder
   | Variant
   | DeclaredField
+  | FieldSpread
   | AssociatedType
   | RequiredAssociatedType
   | Docstring;

@@ -232,7 +232,7 @@ function mappedStructStep(step: StructStep, substituted: FactSubstitution): Stru
  * field's trait bound substituted alike.
  */
 function mappedRead(
-  checker: Pick<InstantiationReads, 'fieldNamed' | 'typeRules'>,
+  checker: Pick<InstantiationReads, 'fieldNamed' | 'openSpreadOf' | 'typeRules'>,
   read: FieldRead,
   concrete: (type: Type) => Type,
   substituted: FactSubstitution,

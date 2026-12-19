@@ -22,7 +22,7 @@
  */
 
 import { isUnnamed } from '../../../../../foundation/language/names/naming.ts';
-import type { DeclaredField } from '../../../../syntax/declarations/fields.ts';
+import type { DeclaredField, FieldSpread } from '../../../../syntax/declarations/fields.ts';
 import { spreadOpener } from '../../../../syntax/expressions/collections.ts';
 import type { Missing } from '../../../../syntax/tree/node.ts';
 import type { ConditionNode, FieldEntry, FieldsNode } from '../../../../syntax/types/conditions.ts';
@@ -162,6 +162,21 @@ export const fieldRules: ItemRules<FieldsNode['entries'][number]> = {
 /** The fields of a struct's declaration, which may have defaults. */
 export const declaredFieldRules: ItemRules<DeclaredField> = {
   parseItem: (parser) => nested(parser, () => parseDeclaredField(parser, structFieldType)),
+  separator: ',',
+  annotate: attachAnnotations,
+};
+
+/**
+ * A struct declaration's members: its fields, and `...S`, spreading a struct type's fields among
+ * them (§5.2); the checker judges `S`.
+ */
+export const structFieldRules: ItemRules<DeclaredField | FieldSpread> = {
+  parseItem: (parser) => {
+    const spread = parser.cursor.eat(spreadOpener);
+    return spread === undefined
+      ? declaredFieldRules.parseItem(parser)
+      : { kind: 'FieldSpread', type: parser.type(), span: parser.spanFrom(spread.span.start) };
+  },
   separator: ',',
   annotate: attachAnnotations,
 };

@@ -52,7 +52,7 @@ export function fieldOf(
 ): FoundField | undefined {
   const laidOut = outerLayoutOf(type);
   if (laidOut.kind === 'nominal' || laidOut.kind === 'anonymous') {
-    return structFieldOf(checker, laidOut, name);
+    return structFieldOf(checker, laidOut, name) ?? openSpreadFieldOf(checker, type, name);
   }
   const stored =
     storedFieldOf(checker, type, name) === undefined
@@ -113,6 +113,20 @@ export function fieldOf(
 }
 
 /**
+ * The field `name` of a struct spreading a type not known yet, `type` laid out as one, stored by
+ * name as its row's are (§5.2).
+ */
+function openSpreadFieldOf(
+  checker: CheckerContext,
+  type: Type,
+  name: string,
+): FoundField | undefined {
+  const open = checker.openSpreadOf(outerLayoutOf(type));
+  const found = open && fieldOf(checker, open.row, name);
+  return found && { member: found.member, read: { kind: 'named', on: type, name } };
+}
+
+/**
  * Where the field `name`, of type `stored`, that the shape `type` is known by names was declared
  * (`ShapeEntry.declared`), as a member's `declared`: structural, as each instantiation lays it out.
  */
@@ -145,13 +159,14 @@ function boundFieldOf(checker: CheckerContext, type: Type, name: string): FoundF
  * read; by position on a struct.
  */
 export function namedFieldRead(
-  checker: Pick<Checker, 'fieldNamed'>,
+  checker: Pick<Checker, 'fieldNamed' | 'openSpreadOf'>,
   type: Type,
   name: string,
 ): FieldRead {
   const laidOut = outerLayoutOf(type);
   if (
     isOpaque(laidOut) ||
+    checker.openSpreadOf(laidOut) !== undefined ||
     laidOut.kind === 'meet' ||
     laidOut.kind === 'union' ||
     isPrimitive(laidOut, 'Never')
@@ -171,7 +186,7 @@ export function namedFieldRead(
  * when the key is one name; by the key's value, when it may be several or isn't known yet.
  */
 export function keyedFieldRead(
-  checker: Pick<Checker, 'fieldNamed'>,
+  checker: Pick<Checker, 'fieldNamed' | 'openSpreadOf'>,
   type: Type,
   key: Type,
 ): FieldRead {
@@ -214,6 +229,10 @@ function fieldNamesOn(checker: CheckerContext, part: LaidOutPart): readonly stri
   const own = checker.fieldNamesOf(part);
   if (own !== undefined) {
     return own;
+  }
+  const open = checker.openSpreadOf(part);
+  if (open !== undefined) {
+    return findableFieldNames(checker, open.row);
   }
   if (part.kind === 'union') {
     return part.members.flatMap((member) => findableFieldNames(checker, member));

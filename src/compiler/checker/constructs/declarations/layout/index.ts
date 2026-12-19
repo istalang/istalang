@@ -23,6 +23,7 @@
  * ProgramChecker composes this unit and answers the layout queries through it.
  */
 
+import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
 import { mappedItems, sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
@@ -49,6 +50,7 @@ import {
   anonymousStructType,
   structuralField,
 } from '../../../types/type/fields/anonymous-structs.ts';
+import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import { mapRowFields, withFieldType } from '../../../types/type/fields/field-projections.ts';
 import type {
   AnonymousStructType,
@@ -61,6 +63,7 @@ import { unfolded } from '../../../types/type/recursive-types.ts';
 import { declaredField, defaultParameterOf } from '../../../types/written/keys/declared-fields.ts';
 import { TypeExpansion } from '../expansion/types.ts';
 import { fieldNamesOfDeclaration, namedFieldsOf, positioned } from './named-fields.ts';
+import { type OpenSpread, openSpread, spreadOf } from './spreads.ts';
 
 /** Whether two fields are named, typed and declared alike. */
 function sameField(first: FieldMember, second: FieldMember): boolean {
@@ -149,7 +152,32 @@ export class Layouts {
         ({ declared }) => typed[declared] ?? unreachable('A struct types each field it declares.'),
       ),
     );
-    return this.#instantiated(declaration, laidOut, substitutionOf(type));
+    const own = this.#instantiated(declaration, laidOut, substitutionOf(type));
+    const spread = spreadOf(this.#checker, type);
+    if (spread === undefined) {
+      return own;
+    }
+    const spreadFields = this.fieldsOf(spread);
+    return spreadFields && inFieldOrder([...own, ...spreadFields]);
+  }
+
+  /**
+   * A struct type whose spread isn't known yet (spreads.ts): its own fields and its row, whose
+   * fields are read by name; undefined for any other type, whose fields `fieldsOf` lists.
+   */
+  openSpreadOf(type: Type): OpenSpread | undefined {
+    if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'StructDeclaration') {
+      return undefined;
+    }
+    const { declaration } = type.entity;
+    const spread = spreadOf(this.#checker, type);
+    if (spread === undefined || this.fieldNamesOf(spread) !== undefined) {
+      return undefined;
+    }
+    const own = namedFieldsOf(declaration).map(({ field }) =>
+      this.#member(declaration, this.#typed.get(field, declaration), substitutionOf(type)),
+    );
+    return openSpread(this.#checker, { own, spread, declaration });
   }
 
   /**
@@ -167,9 +195,21 @@ export class Layouts {
       return undefined;
     }
     const { declaration } = type.entity;
-    return positioned(namedFieldsOf(declaration), name, ({ field }) =>
-      this.#member(declaration, this.#typed.get(field, declaration), substitutionOf(type)),
-    );
+    const spread = spreadOf(this.#checker, type);
+    if (spread === undefined) {
+      return positioned(namedFieldsOf(declaration), name, ({ field }) =>
+        this.#member(declaration, this.#typed.get(field, declaration), substitutionOf(type)),
+      );
+    }
+    // A spread's fields sit among the struct's own in name order, so a field's position is its
+    // place among both; an own field is still typed alone.
+    const index = this.fieldNamesOf(type)?.indexOf(name) ?? -1;
+    const own = namedFieldsOf(declaration).find((each) => each.name === name);
+    const member =
+      own === undefined
+        ? this.fieldNamed(spread, name)?.member
+        : this.#member(declaration, this.#typed.get(own.field, declaration), substitutionOf(type));
+    return index < 0 || member === undefined ? undefined : { member, index };
   }
 
   /**
@@ -184,9 +224,16 @@ export class Layouts {
     if (type.kind === 'recursive') {
       return this.fieldNamesOf(unfolded(type));
     }
-    return type.kind === 'nominal' && type.entity.declaration.kind === 'StructDeclaration'
-      ? fieldNamesOfDeclaration(type.entity.declaration)
-      : undefined;
+    if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'StructDeclaration') {
+      return undefined;
+    }
+    const own = fieldNamesOfDeclaration(type.entity.declaration);
+    const spread = spreadOf(this.#checker, type);
+    if (spread === undefined) {
+      return own;
+    }
+    const spreadNames = this.fieldNamesOf(spread);
+    return spreadNames && [...own, ...spreadNames].toSorted(compareOrdered);
   }
 
   /**
@@ -253,7 +300,10 @@ export class Layouts {
     if (type.kind !== 'nominal' || type.entity.declaration.kind !== 'StructDeclaration') {
       return undefined;
     }
-    const fields = this.fieldsOf(type) ?? [];
+    const fields = this.fieldsOf(type);
+    if (fields === undefined) {
+      return undefined;
+    }
     const annotated = fields.some((field) => (field.declared?.node.annotations?.length ?? 0) > 0);
     return annotated
       ? undefined

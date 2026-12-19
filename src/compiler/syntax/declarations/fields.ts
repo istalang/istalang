@@ -1,5 +1,6 @@
 /**
- * Declared field nodes: a field, its default, and a rest field.
+ * Declared field nodes: a field, its default, a rest field, and a struct's spread of a type's
+ * fields.
  */
 
 import type { Parameter } from '../expressions/closures/parameters.ts';
@@ -25,6 +26,16 @@ export interface DeclaredField extends NodeOf<'DeclaredField'>, Annotatable {
   /** Undefined only beside a default, which gives the type. */
   readonly type: TypeNode | undefined;
   readonly defaultValue: Expression | undefined;
+}
+
+/**
+ * `...S` in a struct's declaration (§5.2): one field for each of the struct type `S`'s, `S` most
+ * often a type parameter, so a literal's further fields give it. A kind of its own beside the
+ * fields, never a nameless `DeclaredField`: it declares no field itself, and a variant's rest is
+ * another meaning of `...`.
+ */
+export interface FieldSpread extends NodeOf<'FieldSpread'> {
+  readonly type: TypeNode;
 }
 
 /** A declared field: of a struct's or a variant's declaration, or a trait's. */

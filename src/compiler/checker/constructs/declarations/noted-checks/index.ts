@@ -46,6 +46,7 @@ import { mustHold } from '../../../types/type/answers.ts';
 import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
+import { spreadClash } from '../layout/spreads.ts';
 import { AnyEntries } from './any-entries.ts';
 import { failureDiagnostic, ReductionRequirements } from './reduction-requirements.ts';
 import { UnownedWitnesses } from './unowned-witnesses.ts';
@@ -143,6 +144,11 @@ const checkRuns: Handlers<Checking, NotedCheck, [], void> = {
     const failure = requirements.failure(declaration, typeArguments);
     if (failure !== undefined) {
       site.report((at) => failureDiagnostic(checker.typeMatches, at, failure));
+      return;
+    }
+    const clash = spreadClash(checker, declaration, typeArguments);
+    if (clash !== undefined) {
+      site.report((at) => checkerDiagnostics.spreadFieldClash(at, declaration.name.text, clash));
       return;
     }
     const misfit = anyEntries.misfit(declaration, typeArguments);

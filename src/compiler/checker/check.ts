@@ -27,6 +27,7 @@ import type { AliasDeclaration } from '../syntax/declarations/type-declarations.
 import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
+import type { OpenSpread } from './constructs/declarations/layout/spreads.ts';
 import type { CheckedBody } from './surface/body/checked-body.ts';
 import type { CallerKeyQueries } from './surface/caller-keys.ts';
 import type { Binding } from './surface/calls/call-bindings.ts';
@@ -160,6 +161,12 @@ export interface Checker {
    * undefined for another type.
    */
   readonly fieldNamesOf: (type: Type) => readonly string[] | undefined;
+  /**
+   * A struct type whose spread isn't known yet (§5.2): its own fields, its spread, and its row, a
+   * mapped struct type whose fields are read by name; undefined for another type, whose fields
+   * `fieldsOf` lists.
+   */
+  readonly openSpreadOf: (type: Type) => OpenSpread | undefined;
   /**
    * The variants of an enum type, substituted for its type arguments; undefined for another type.
    */

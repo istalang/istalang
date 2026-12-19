@@ -35,6 +35,10 @@ type FieldSource = FieldDomain & { readonly provided: KeyRead };
 
 /** The row of a single part, with its projections evaluated on demand. */
 function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined {
+  const open = checker.openSpreadOf(of);
+  if (open !== undefined) {
+    return fieldSource(checker, open.row);
+  }
   if (isStructType(of)) {
     const entries = () => checker.fieldsOf(of) ?? [];
     const keys = (without: readonly string[]) => {

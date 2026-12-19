@@ -43,6 +43,7 @@ import { literalType } from '../../../types/type/literals.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { knownKeys } from '../../../types/type/type-rules.ts';
 import { placeholderOf } from '../../agreement/placeholders.ts';
+import { declaredSpreadOf } from '../../declarations/layout/spreads.ts';
 import { checkLiteralFields } from './literal-fields/index.ts';
 import { checkRefused, type LiteralShape, type LiteralSpread } from './literal-fields/items.ts';
 import { builtThrough } from './literal-types.ts';
@@ -126,7 +127,11 @@ function namedLiteralType(
     ...declaredShape(context, built.entity, built.known),
     expected: unionHolding(expected, built.entity),
   };
-  if (shape.fields.length === 0 && built.struct.kind === 'StructDeclaration') {
+  if (
+    shape.fields.length === 0 &&
+    shape.spread === undefined &&
+    built.struct.kind === 'StructDeclaration'
+  ) {
     context.report(checkerDiagnostics.bareStruct(node.span, name.text));
     checkValuesAlone(context, node);
     return bareType(shape, built.struct);
@@ -263,6 +268,7 @@ function declaredShape(
     defaults: struct === undefined ? undefined : fieldsFunctionOf(struct),
     known,
     fields: struct === undefined ? [] : context.checker.declaredFieldsOf(struct),
+    spread: struct && declaredSpreadOf(context.checker, struct),
     typeOf,
     spreadOf: (typeArguments) => {
       const type = typeOf(typeArguments);

@@ -53,7 +53,10 @@ export interface ValueView {
 }
 
 /** What reading a declared type's checked fields reads of the checker. */
-type FieldReader = Pick<CheckerContext, 'fieldsOf' | 'variantsOf' | 'sharedValueOf'>;
+type FieldReader = Pick<
+  CheckerContext,
+  'fieldsOf' | 'openSpreadOf' | 'variantsOf' | 'sharedValueOf'
+>;
 
 /** What reading what values keep reads of the checker. */
 export type HeldReader = FieldReader & Pick<CheckerContext, 'externHeldOf'>;
@@ -130,8 +133,10 @@ function writtenFieldTypes(reader: WrittenReader, type: NominalType): readonly T
     typeParametersOf(declaration.typeParameters),
     type.arguments,
   );
-  return fields.flatMap((field) =>
-    field.type !== undefined && !reader.isEndlessField(declaration, field)
+  const spread = declaration.kind === 'EnumDeclaration' ? undefined : declaration.spread;
+  return [...fields, ...(spread === undefined ? [] : [spread])].flatMap((field) =>
+    field.type !== undefined &&
+    (field.kind === 'FieldSpread' || !reader.isEndlessField(declaration, field))
       ? [substitute(reader.resolveType(module, field.type), substitution, reader.typeRules)]
       : [],
   );

@@ -6,7 +6,7 @@
 import type { Annotatable } from '../items.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { TypeBinder } from './binders.ts';
-import type { DeclaredField } from './fields.ts';
+import type { DeclaredField, FieldSpread } from './fields.ts';
 import type { DeclaredStruct, ExternStructDeclaration } from './structs.ts';
 import type { AliasBody, EnumDeclaration, Variant } from './type-declarations.ts';
 
@@ -52,13 +52,15 @@ export function isNominalDeclaration(node: NodeOf<string>): node is NominalDecla
 }
 
 /**
- * A struct's or an enum's members as written: its fields or variants and its associated types,
- * in source order, which only reading the text back (formatting, outlines) needs.
+ * A struct's or an enum's members as written: its fields or variants, its spread and its associated
+ * types, in source order, which only reading the text back (formatting, outlines) needs.
  */
 export function membersAsWritten(
   declaration: NominalDeclaration,
-): readonly (DeclaredField | Variant | AssociatedType | Invalid)[] {
-  return [...listedMembers(declaration), ...declaration.associatedTypes].toSorted(
+): readonly (DeclaredField | FieldSpread | Variant | AssociatedType | Invalid)[] {
+  const spread =
+    'spread' in declaration && declaration.spread !== undefined ? [declaration.spread] : [];
+  return [...listedMembers(declaration), ...spread, ...declaration.associatedTypes].toSorted(
     (first, second) => first.span.from - second.span.from,
   );
 }

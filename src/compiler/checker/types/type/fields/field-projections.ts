@@ -24,7 +24,7 @@ export function mapRowFields<Row extends { readonly fields: readonly FieldMember
 
 /** The public constructor parts used by the algebra, each variant retaining its own row. */
 export function nominalPartsOf(
-  reader: Pick<Checker, 'fieldsOf' | 'variantsOf'>,
+  reader: Pick<Checker, 'fieldsOf' | 'openSpreadOf' | 'variantsOf'>,
   type: NominalType,
 ): NominalParts {
   const types = (fields: readonly FieldMember[]) => fields.map((field) => field.type);
@@ -39,8 +39,17 @@ export function nominalPartsOf(
           fields: types(fields),
         })),
       };
-    default:
-      return { kind: 'fields', fields: types(reader.fieldsOf(type) ?? []) };
+    default: {
+      // A struct spreading a type not known yet holds its own fields and that type (§5.2).
+      const open = reader.openSpreadOf(type);
+      return {
+        kind: 'fields',
+        fields:
+          open === undefined
+            ? types(reader.fieldsOf(type) ?? [])
+            : [...types(open.own), open.spread],
+      };
+    }
   }
 }
 

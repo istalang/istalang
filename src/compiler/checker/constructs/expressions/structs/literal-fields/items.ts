@@ -46,6 +46,8 @@ export interface LiteralShape {
   readonly expected?: Type | undefined;
   readonly fields: readonly FieldMember[];
   readonly typeOf: (typeArguments: readonly Type[]) => Type;
+  /** The struct type a struct's `...S` spreads, in its type parameters (§5.2); none without. */
+  readonly spread?: Type | undefined;
   /** The type a spread gives when not the literal's own: a shared struct's value (§5.4). */
   readonly spreadOf?: (typeArguments: readonly Type[]) => Type;
 }

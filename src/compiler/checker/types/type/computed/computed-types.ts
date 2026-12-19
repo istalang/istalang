@@ -7,6 +7,7 @@
 
 import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import type { FieldSpread } from '../../../../syntax/declarations/fields.ts';
 import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
 import type { RestPattern } from '../../../../syntax/patterns/index.ts';
 import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
@@ -73,9 +74,9 @@ export interface KeysType extends WrittenThrough {
  */
 export interface MappedType extends WrittenThrough {
   readonly kind: 'mapped';
-  readonly origin: FieldsNode | RestPattern;
+  readonly origin: FieldsNode | RestPattern | FieldSpread;
   readonly named: readonly FieldMember[];
-  readonly parameter: TypeBinder | RestPattern;
+  readonly parameter: TypeBinder | RestPattern | FieldSpread;
   readonly keys: Type;
   readonly value: Type;
 }

@@ -18,7 +18,7 @@ import type {
   AssociatedType,
   RequiredAssociatedType,
 } from '../../../syntax/declarations/associated-types.ts';
-import type { DeclaredField } from '../../../syntax/declarations/fields.ts';
+import type { DeclaredField, FieldSpread } from '../../../syntax/declarations/fields.ts';
 import type {
   DeclaredStruct,
   ExternStructDeclaration,
@@ -50,6 +50,7 @@ import {
   declaredFieldRules,
   fieldRules,
   parseField,
+  structFieldRules,
   variantFieldRules,
 } from '../parts/types/structs.ts';
 import { parseFunction } from './functions.ts';
@@ -73,12 +74,27 @@ function parseStructFrom(parser: Parser, form: HeadForm): Omit<DeclaredStruct, '
   const head = parseNominalName(parser);
   const { value: members, doc } = parseMembers(
     parser,
-    withAssociatedTypes(declaredFieldRules),
+    withAssociatedTypes(structFieldRules),
     start,
   );
-  const { associatedTypes, others: fields } = associatedTypesApart(members);
+  const { associatedTypes, others } = associatedTypesApart(members);
+  const spreads = others.filter((member) => member.kind === 'FieldSpread');
+  for (const extra of spreads.slice(1)) {
+    parser.report(parserDiagnostics.secondFieldSpread(parser.textSpanOf(extra.span)));
+  }
+  const fields = others.filter(
+    (member): member is DeclaredField | Invalid => member.kind !== 'FieldSpread',
+  );
   const span = parser.spanFrom(start);
-  return { span, ...head, fields, associatedTypes, ...documentedBy(doc) };
+  const [spread] = spreads;
+  return {
+    span,
+    ...head,
+    fields,
+    ...(spread === undefined ? {} : { spread }),
+    associatedTypes,
+    ...documentedBy(doc),
+  };
 }
 
 export function parseEnum(parser: Parser): EnumDeclaration {
@@ -98,7 +114,7 @@ export function parseEnum(parser: Parser): EnumDeclaration {
 }
 
 /** `rules` for a struct's or an enum's members, which may be associated types too. */
-function withAssociatedTypes<Item extends DeclaredField | Variant>(
+function withAssociatedTypes<Item extends DeclaredField | FieldSpread | Variant>(
   rules: ItemRules<Item>,
 ): ItemRules<Item | AssociatedType> {
   return {
@@ -110,7 +126,7 @@ function withAssociatedTypes<Item extends DeclaredField | Variant>(
 }
 
 /** A struct's or an enum's members split into its associated types and the rest, each in order. */
-function associatedTypesApart<Item extends DeclaredField | Variant>(
+function associatedTypesApart<Item extends DeclaredField | FieldSpread | Variant>(
   members: readonly (Item | AssociatedType | Invalid)[],
 ): { readonly associatedTypes: AssociatedType[]; readonly others: (Item | Invalid)[] } {
   const associatedTypes: AssociatedType[] = [];
@@ -283,6 +299,7 @@ function parseHeadClause(
 function parseMembers<
   Item extends
     | DeclaredField
+    | FieldSpread
     | Variant
     | AssociatedType
     | TraitMember
