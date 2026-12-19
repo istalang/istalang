@@ -127,7 +127,8 @@ fn _at(whole: json.Json, path: String, value: json.Json) -> json.Json:
     case _: whole
 
 # `s()` reads it, inside a computed or a handler, in the current mount: a handler waiting across a
-# remount reads what the new mount draws. A setup runs once, so a read there would never be read
+# remount reads what the new mount draws. It goes through the state's handle, as JSON, a decode per
+# read: a view's own reads are few, and the kit's many (`_read`) skip it. A setup runs once, so a read there would never be read
 # again: refused.
 fn op_call<T: Inert & Decodable>(self: State<T>) -> T:
   if _scoped(_Op.Current) is Scope as here and here->setting:
@@ -145,8 +146,6 @@ fn _read<T: Inert>(self: State<T>) -> T:
 # drawn again.
 fn set<T: Inert & Encodable>(self: State<T>, value: T):
   _ = (self._held->set)("", json.encode(value))
-
-
 
 # A state, or one field of a struct state, as an input edits it.
 struct Bind<T: Inert>:

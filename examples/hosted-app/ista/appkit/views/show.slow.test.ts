@@ -279,7 +279,7 @@ describe("a view's handlers, at their edges", () => {
   it(
     'run two at once, each call answered to its own handler',
     async () => {
-      const { open, send, sara, settled } = await opened(probeWorld());
+      const { open, sara, settled } = await opened(probeWorld());
       await open();
       const work = { _type: 'Event', node: WORK, value: null };
       sara.input(VIEW, work);
@@ -289,7 +289,6 @@ describe("a view's handlers, at their edges", () => {
       expect(text).toContain('step:worked:true');
       // `bump` adds 1 per press; the view's own tally shows both.
       expect(text).toContain('sara:4');
-      await send({ _type: 'Opened' });
     },
     longTestTimeout,
   );
