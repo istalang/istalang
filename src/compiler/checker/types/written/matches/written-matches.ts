@@ -28,7 +28,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
-import { ownAssociatedType } from '../../type/computed-types.ts';
+import { ownAssociatedType } from '../../type/computed/computed-types.ts';
 import { parameterType, type Type, typeParameterOf } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
 import { reportWritten, type Written } from '../written.ts';

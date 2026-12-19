@@ -46,7 +46,7 @@ import {
   waitsOn,
 } from '../../../../types/inference/system-reading.ts';
 import { computedTypesIn, openKeysIn } from '../../../../types/parts/type-parts.ts';
-import { formDecidedBy } from '../../../../types/type/computed-types.ts';
+import { formDecidedBy } from '../../../../types/type/computed/computed-types.ts';
 import type { OpenKey, Type } from '../../../../types/type/index.ts';
 import type { OpenLocals } from '../open-locals.ts';
 import { type Lender, type SettlingNow, settledNow } from '../settle-now.ts';
@@ -69,8 +69,11 @@ export interface LocalOpening {
 }
 
 export class ConstraintScope {
-  /** The body's open locals, including those established by statements between result producers. */
-  #locals: OpenLocals | undefined;
+  /**
+   * The body's open locals as they are now, never a copy: a local's declaration inside the scope,
+   * one of an argument's branches, may make them while the scope is open.
+   */
+  readonly #locals: () => OpenLocals | undefined;
   /** What the scope's system started as a copy of, which it hands back to once solved. */
   #lender: Lender | undefined;
   #root: Inference | undefined;
@@ -90,7 +93,7 @@ export class ConstraintScope {
    */
   constructor(
     lender: Lender | undefined,
-    locals: OpenLocals | undefined,
+    locals: () => OpenLocals | undefined,
     reporting: VariableReporting,
   ) {
     this.#locals = locals;
@@ -104,11 +107,10 @@ export class ConstraintScope {
    * Incorporates local declarations and uses made while this scope was suspended for statements:
    * borrowing from `lender`, what owns them, where it has no system yet.
    */
-  includeLocals(locals: OpenLocals | undefined, lender: Lender | undefined): void {
-    if (locals === undefined) {
+  includeLocals(lender: Lender | undefined): void {
+    if (this.#locals() === undefined) {
       return;
     }
-    this.#locals = locals;
     if (this.#root === undefined && lender !== undefined) {
       this.#borrowFrom(lender);
     } else {
@@ -193,7 +195,7 @@ export class ConstraintScope {
     if (root === undefined || !root.mentionsVariables(type)) {
       return false;
     }
-    const held = this.#locals?.held();
+    const held = this.#locals()?.held();
     return openKeysIn(type).some(
       (key) =>
         root.reading.isVariable(key) &&
@@ -253,7 +255,7 @@ export class ConstraintScope {
     );
     const settlingOf = this.#settlingOf();
     root.solveJointly(settlingOf, new Set([...standing, ...opened]));
-    const locals = opened.size > 0 ? (this.#locals ?? opening?.locals()) : this.#locals;
+    const locals = opened.size > 0 ? (this.#locals() ?? opening?.locals()) : this.#locals();
     locals?.holdOpened(opened, settlingOf);
     const lender = this.#lender?.system ?? locals?.root;
     if (lender !== undefined) {
@@ -281,8 +283,8 @@ export class ConstraintScope {
     this.#placeholders.judge(type);
     return settledNow(type, site, {
       ...lender,
-      standing: this.#locals?.held() ?? new Set(),
-      locals: this.#locals,
+      standing: this.#locals()?.held() ?? new Set(),
+      locals: this.#locals(),
       reporting: this.#reporting,
       among,
       headsOnly,
@@ -322,7 +324,7 @@ export class ConstraintScope {
    * one borrowed from a scope as that scope says, the scope's own as its members do.
    */
   #policy(variable: OpenKey): Settling {
-    const local = this.#locals?.settlingOf(variable);
+    const local = this.#locals()?.settlingOf(variable);
     if (local !== undefined) {
       return local;
     }
@@ -356,7 +358,7 @@ export class ConstraintScope {
    * so it holds every one, open.
    */
   #knowLocals(): void {
-    const locals = this.#locals;
+    const locals = this.#locals();
     const root = this.#root;
     const held = [...(locals?.held() ?? [])];
     if (locals === undefined || root === undefined || held.every(root.reading.isVariable)) {

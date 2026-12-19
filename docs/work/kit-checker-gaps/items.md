@@ -96,3 +96,5 @@ B71, B264. Proposed to the human as a separate task.
 - p2c (173004d7d).
 - p2a, p2g, p2h, p2d reopen (D34) and their slow-tier fixes (7a9f57ecb).
 - p2f with its reopen, p3 with its reopen, p4 (6115af366).
+- p5 (acb95aa86).
+- p5 reopen and the checker totality fixes: the open-locals hang, a `return` inside a statement scope (2667df14f).

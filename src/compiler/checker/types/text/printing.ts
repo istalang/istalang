@@ -10,8 +10,8 @@
 import { addToGroup } from '../../../../foundation/structures/collections/groups.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { Site } from '../../../syntax/types/conditions.ts';
-import type { RecursiveType } from '../type/computed-types.ts';
 import type { NominalEntity } from '../type/index.ts';
+import type { RecursiveType } from '../type/recursive-types.ts';
 import type { Writing } from './naming.ts';
 import type { SharedNameReading } from './shared-names.ts';
 

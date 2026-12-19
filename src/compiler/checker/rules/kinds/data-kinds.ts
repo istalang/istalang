@@ -62,7 +62,7 @@ import { holdsBothKinds } from '../../types/marks/marks.ts';
 import { partsDecidedBy } from '../../types/properties/value-kinds.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { mayBeOfKind } from '../../types/traits/derived/data-kind.ts';
-import { isComputed } from '../../types/type/computed-types.ts';
+import { isComputed } from '../../types/type/computed/computed-types.ts';
 import { isSimpleMark, kindType, simpleMark } from '../../types/type/functions/code-marks.ts';
 import { ownInstanceOf, type Type } from '../../types/type/index.ts';
 import { boundNominalEntityOf } from '../../types/written/names/named-types.ts';

@@ -20,8 +20,9 @@
  */
 
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
-import type { MappedParts, RecursiveGraph } from '../../type/computed-types.ts';
+import type { MappedParts } from '../../type/computed/computed-types.ts';
 import type { ParameterKey, Type } from '../../type/index.ts';
+import type { RecursiveGraph } from '../../type/recursive-types.ts';
 import { holdsRecursion } from '../../type/type-children.ts';
 import { canonicalKey } from '../recursive-terms.ts';
 import {

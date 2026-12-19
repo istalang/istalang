@@ -132,8 +132,9 @@ src/
                                                                  and futures (functions/), a field's order, defaults and projections (fields/), the
                                                                  `Condition` record and its `Shortfall`s (conditions/), a trait's identity, `Trait`,
                                                                  converted traits among them, and the `TraitRecord` contract types (traits/), the aliases they were
-                                                                 written through, types computed from others (computed-types.ts) and the one dispatch reducing
-                                                                 them (computed-reduction.ts), a type's parts one level down and a type rebuilt from new ones
+                                                                 written through, types computed from others and the one dispatch reducing
+                                                                 them (computed/), recursive types and their unfolding (recursive-types.ts), a type's parts
+                                                                 one level down and a type rebuilt from new ones
                                                                  (type-children.ts), whether a nominal declaration's values are handles
                                                                  (handle-declarations.ts), the variance lattice,
                                                                  and the rules building a type needs of the program (type-rules.ts), which the checker

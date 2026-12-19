@@ -37,7 +37,7 @@ import { unionOf } from '../algebra/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
-import { isComputed } from '../type/computed-types.ts';
+import { isComputed } from '../type/computed/computed-types.ts';
 import { kindType, simpleMark } from '../type/functions/code-marks.ts';
 import { type NominalEntity, type NominalType, ownInstanceOf, type Type } from '../type/index.ts';
 import { isTethered, staysInProcess } from './handles.ts';

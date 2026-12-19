@@ -9,9 +9,9 @@ import type { Checker } from '../../check.ts';
 import { admitsNone, mayBeNone, presentPart } from '../algebra/index.ts';
 import { optionalInner } from '../identity/identity.ts';
 import { budgetReadingOf, mayHold, mustHold } from '../type/answers.ts';
-import { outerLayoutOf, unfolded } from '../type/computed-types.ts';
 import { membersOf, type Type } from '../type/index.ts';
 import { isPrimitive } from '../type/primitives.ts';
+import { outerLayoutOf, unfolded } from '../type/recursive-types.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { resultPartsOf } from '../type/well-known.ts';
 

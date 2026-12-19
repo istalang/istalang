@@ -5,7 +5,7 @@
  */
 
 import { builtFrom, expectedFunction } from '../../../../types/fitting/expected.ts';
-import { formDecidedBy, isComputed } from '../../../../types/type/computed-types.ts';
+import { formDecidedBy, isComputed } from '../../../../types/type/computed/computed-types.ts';
 import type { Type } from '../../../../types/type/index.ts';
 import { tupleType } from '../../../../types/type/tuples.ts';
 

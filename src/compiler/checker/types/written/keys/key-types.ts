@@ -36,6 +36,7 @@ import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { type Substitution, substitute, substitutionFor } from '../../parts/substitution.ts';
 import { typeText } from '../../text/type-text.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
+import { keySourcesOf } from '../../type/computed/computed-types.ts';
 import { anonymousStructType } from '../../type/fields/anonymous-structs.ts';
 import {
   keyParameter,
@@ -134,8 +135,14 @@ export function structWritten(
   const { parameter } = entry;
   const ranging = new Map<ParameterKey, Type>([[parameter, keyParameter(parameter, keys)]]);
   const value = substitute(resolve(entry.type), ranging, checker.typeRules);
-  const keySources = membersOf(keys).flatMap((key) => (key.kind === 'keys' ? [key.of] : []));
-  return checker.typeRules.mappedType({ origin: node, named, parameter, keys, value, keySources });
+  return checker.typeRules.mappedType({
+    origin: node,
+    named,
+    parameter,
+    keys,
+    value,
+    keySources: keySourcesOf(keys),
+  });
 }
 
 /** A mapped entry's keys, each reported that names no field; the error type after a report. */

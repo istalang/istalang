@@ -36,13 +36,13 @@ import { settlingOf } from '../../types/inference/complete.ts';
 import { Inference } from '../../types/inference/infer.ts';
 import { type Substitution, substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
-import { unfolded } from '../../types/type/computed-types.ts';
 import {
   type NominalType,
   type OpenKey,
   ownInstanceOf,
   type Type,
 } from '../../types/type/index.ts';
+import { unfolded } from '../../types/type/recursive-types.ts';
 import { agreedType, type Produced, producedBy } from './agreement.ts';
 
 /** The instance the producers fit, and the inference holding it. */

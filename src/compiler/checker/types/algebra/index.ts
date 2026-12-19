@@ -23,7 +23,6 @@ import { folded } from '../identity/folding.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { distinctTraitBounds } from '../identity/trait-bound-sets.ts';
 import { type Answer, mustHold, negatedAnswer } from '../type/answers.ts';
-import { unfolded } from '../type/computed-types.ts';
 import {
   argumentVariance,
   argumentVariances,
@@ -42,6 +41,7 @@ import {
 } from '../type/index.ts';
 import { literalType } from '../type/literals.ts';
 import { isPrimitive, neverType, noneType } from '../type/primitives.ts';
+import { unfolded } from '../type/recursive-types.ts';
 import type { Trait } from '../type/traits/trait.ts';
 import { tupleElements } from '../type/tuples.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';

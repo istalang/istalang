@@ -24,9 +24,9 @@ import { type Handlers, handlerOf } from '../../../../../foundation/structures/k
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { SpelledParts, spelledWhole } from '../../../../../foundation/structures/spelled-parts.ts';
 import type { AliasUse } from '../../type/alias-uses.ts';
-import type { RecursiveGraph } from '../../type/computed-types.ts';
 import type { FieldSource } from '../../type/conditions/conditions.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
+import type { RecursiveGraph } from '../../type/recursive-types.ts';
 import { unionKeyOf } from '../recursive-terms.ts';
 import { numberedIdentities } from './keys.ts';
 import { boundKeyOf, identityOf, structureKeyOf, unreducedKeyOf } from './structure.ts';

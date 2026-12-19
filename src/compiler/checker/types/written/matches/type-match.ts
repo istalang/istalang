@@ -36,7 +36,7 @@ import {
 } from '../../parts/substitution.ts';
 import { mentions, mentionsError } from '../../parts/type-parts.ts';
 import type { DeclaredAliasUse } from '../../type/alias-uses.ts';
-import type { MatchType } from '../../type/computed-types.ts';
+import type { MatchType } from '../../type/computed/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { NominalEntity, NominalType, Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';

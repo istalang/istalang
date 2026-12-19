@@ -10,7 +10,12 @@ import { shapeOf } from '../../conditions/condition/index.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { noSubstitution, type Substitution, substitute } from '../../parts/substitution.ts';
 import { mentions } from '../../parts/type-parts.ts';
-import { isOpaque, type MappedParts, type MappedType } from '../../type/computed-types.ts';
+import {
+  isOpaque,
+  type MappedConstruction,
+  type MappedParts,
+  type MappedType,
+} from '../../type/computed/computed-types.ts';
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
 import { anonymousStructType } from '../../type/fields/anonymous-structs.ts';
 import { type FieldMember, keyParameter, type Type } from '../../type/index.ts';
@@ -57,7 +62,7 @@ function* namedFields(
  */
 function declaredRead(
   checker: CheckerContext,
-  { parameter, value, keySources = [] }: MappedParts,
+  { parameter, value, keySources }: MappedConstruction,
   outer: Substitution,
   name: string,
 ): Pick<FieldMember, 'declared'> {
@@ -136,7 +141,7 @@ export function mappedFields(checker: CheckerContext, of: MappedType) {
 /** Close a mapped record as soon as each key names a field. */
 export function mappedTypeOf(
   checker: CheckerContext,
-  parts: MappedParts,
+  parts: MappedConstruction,
   outer: Substitution = noSubstitution,
 ): Type {
   const { named, remaining } = partitionKeys(checker, parts.keys);
@@ -144,7 +149,8 @@ export function mappedTypeOf(
     return errorType;
   }
   if (remaining.length > 0) {
-    return { kind: 'mapped', ...parts, value: substitute(parts.value, outer, checker.typeRules) };
+    const { keySources: _, ...open } = parts;
+    return { kind: 'mapped', ...open, value: substitute(parts.value, outer, checker.typeRules) };
   }
   return anonymousStructType(parts.origin, [
     ...namedFields(

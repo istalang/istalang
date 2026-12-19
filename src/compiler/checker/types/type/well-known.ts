@@ -15,9 +15,9 @@ import {
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { unfolded } from './computed-types.ts';
 import type { NominalType, Type } from './index.ts';
 import { errorType } from './primitives.ts';
+import { unfolded } from './recursive-types.ts';
 import type { Trait } from './traits/trait.ts';
 
 /**

@@ -30,7 +30,7 @@ import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { withKindBounds } from '../../../types/traits/derived/kind-bounds.ts';
-import type { MatchType } from '../../../types/type/computed-types.ts';
+import type { MatchType } from '../../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import {
   isNominalEntity,

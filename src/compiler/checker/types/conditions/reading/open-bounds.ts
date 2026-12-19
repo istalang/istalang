@@ -7,7 +7,7 @@
  * (Rules 3 and 5); a difference over one is read as narrowing it (`T - None` under `T: Point?`).
  */
 
-import { isOpaque } from '../../type/computed-types.ts';
+import { isOpaque } from '../../type/computed/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
 import type { Type } from '../../type/index.ts';
 import type { TypeRules } from '../../type/type-rules.ts';

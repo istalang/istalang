@@ -15,10 +15,11 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { normalFormFrom } from '../algebra/normal-forms.ts';
 import { mapRecursive } from '../algebra/recursion/index.ts';
 import { mappedAsWritten } from '../type/alias-uses.ts';
-import { reducedComputed } from '../type/computed-reduction.ts';
-import { type ComputedType, isComputed, type RecursiveType } from '../type/computed-types.ts';
+import { reducedComputed } from '../type/computed/computed-reduction.ts';
+import { type ComputedType, isComputed } from '../type/computed/computed-types.ts';
 import type { ErrorType } from '../type/error-type.ts';
 import type { AnyType, DifferenceType, MeetType, OpenKey, Type, UnionType } from '../type/index.ts';
+import type { RecursiveType } from '../type/recursive-types.ts';
 import {
   boundParameters,
   isLeafType,

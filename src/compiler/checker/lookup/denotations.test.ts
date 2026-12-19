@@ -332,6 +332,20 @@ describe("what a read through a mapped type's field denotes", () => {
     },
   );
 
+  it('is the field of the struct its keys come from through an alias of them', () => {
+    const { checker, module, named } = checkedMain(
+      'struct A { a: Int }\ntype Keys<S: { [_]: Int }> = keyof(S)\ntype Read<S: { [_]: Int }> = { [F in Keys<S>]: Int }\nfn read(r: Read<A>) -> Int: r.a\n',
+    );
+    const [declaration, read] = [0, 1].map((nth) => {
+      const [denotation] = checker.lookup.denotationsOf(module, named('a', nth));
+      return denotation?.declared.kind === 'field'
+        ? denotation.declared.field.declared?.node
+        : undefined;
+    });
+    expect(declaration).toBeDefined();
+    expect(read).toBe(declaration);
+  });
+
   it('is the field of whichever struct its keys come from, in a union of keys', () => {
     const { checker, module, named } = checkedMain(
       'struct A { a: Int }\nstruct B { b: Int }\ntype Both<S: { [_]: Int }, T: { [_]: Int }> = { [F in keyof(S) | keyof(T)]: Int }\nfn read(r: Both<A, B>) -> Int: r.a + r.b\n',

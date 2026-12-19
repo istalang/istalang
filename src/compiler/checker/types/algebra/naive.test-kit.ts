@@ -22,9 +22,10 @@ import {
 } from '../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import { mustHold } from '../type/answers.ts';
-import { isComputed, unfoldRecursive } from '../type/computed-types.ts';
+import { isComputed } from '../type/computed/computed-types.ts';
 import type { AnyType, FunctionType, LiteralValue, NominalType, Type } from '../type/index.ts';
 import { literalBase } from '../type/literals.ts';
+import { unfoldRecursive } from '../type/recursive-types.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 interface Conjunction {

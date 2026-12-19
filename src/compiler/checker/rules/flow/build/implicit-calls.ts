@@ -13,8 +13,8 @@ import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
 import type { Argument, Place, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../../types/type/well-known.ts';
 import type { FlowBuilder } from './builder/flow-builder.ts';
 

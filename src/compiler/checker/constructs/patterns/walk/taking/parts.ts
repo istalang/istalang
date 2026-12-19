@@ -15,8 +15,8 @@ import type { PartStep } from '../../../../surface/patterns/checked-steps.ts';
 import type { AlgebraRules } from '../../../../types/algebra/algebra-rules.ts';
 import { meetOf } from '../../../../types/algebra/index.ts';
 import { sameNormalForm } from '../../../../types/identity/identity.ts';
-import { outerLayoutOf } from '../../../../types/type/computed-types.ts';
 import type { Type } from '../../../../types/type/index.ts';
+import { outerLayoutOf } from '../../../../types/type/recursive-types.ts';
 
 /**
  * A part of a value being taken apart: its type, and the steps to it from the whole value; `Step`

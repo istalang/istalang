@@ -23,7 +23,6 @@
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Checker } from '../../check.ts';
-import { unfolded } from '../type/computed-types.ts';
 import { futuresOf, type ResultFit, resultFitOf } from '../type/functions/futures.ts';
 import type {
   FieldMember,
@@ -33,6 +32,7 @@ import type {
   Type,
   UnionType,
 } from '../type/index.ts';
+import { unfolded } from '../type/recursive-types.ts';
 import { typeChildren, withTypeChildren } from '../type/type-children.ts';
 import { wellKnownArguments } from '../type/well-known.ts';
 import { pairedParts } from './fit/paired-parts.ts';

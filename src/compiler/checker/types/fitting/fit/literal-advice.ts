@@ -18,8 +18,8 @@
 
 import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { unionOf } from '../../algebra/index.ts';
-import { unfolded } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
+import { unfolded } from '../../type/recursive-types.ts';
 import { singleElement } from '../../type/tuples.ts';
 
 /** Advises `variable`, a variable of an inference, that what goes there may not be `takenOut`. */

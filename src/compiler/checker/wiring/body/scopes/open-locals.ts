@@ -38,6 +38,7 @@
  *   one of its variables.
  */
 
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -214,6 +215,13 @@ export class OpenLocals {
   settle(): Substitution {
     const escaping = new Set(this.#escaping.flatMap((type) => openKeysIn(type)));
     const root = this.#root;
+    // A variable held open that no scope handed back would stay open once settled, and work
+    // waiting on it would wait again each time it ran, without end.
+    for (const variable of this.#settlings.keys()) {
+      if (!root.reading.isVariable(variable)) {
+        unreachable("A local's open variable never reached the locals' system, which settles it.");
+      }
+    }
     root.solveJointly((variable) => {
       const own = this.policy(variable);
       return {

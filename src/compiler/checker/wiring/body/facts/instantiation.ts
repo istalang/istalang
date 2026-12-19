@@ -16,11 +16,11 @@ import type { FitStep } from '../../../surface/body/checked-fit.ts';
 import type { FieldPass } from '../../../surface/body/checked-iteration.ts';
 import { withoutDifferences } from '../../../types/algebra/layout.ts';
 import type { Substitution } from '../../../types/parts/substitution.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
 import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import { membersOf, type ParameterKey, type Type } from '../../../types/type/index.ts';
 import { keyName, literalType } from '../../../types/type/literals.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 import { type FactSubstitution, factSubstitution, mapFactSlots } from './fact-substitution.ts';
 import { instantiatedFits } from './instantiated-fits.ts';
 /** One instantiation: each kind of part a body records, as it reads it. */

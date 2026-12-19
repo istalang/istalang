@@ -45,7 +45,6 @@ import {
   substitute,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
 import {
   anonymousStructType,
   structuralField,
@@ -58,6 +57,7 @@ import type {
   Type,
 } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 import { declaredField, defaultParameterOf } from '../../../types/written/keys/declared-fields.ts';
 import { TypeExpansion } from '../expansion/types.ts';
 import { fieldNamesOfDeclaration, namedFieldsOf, positioned } from './named-fields.ts';

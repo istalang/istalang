@@ -36,9 +36,9 @@ import type { AlgebraRules } from '../../../types/algebra/algebra-rules.ts';
 import { openTypeBoundOf } from '../../../types/conditions/reading/open-bounds.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { keyOwnerOfValue, recordPatternKeys } from '../../../types/traits/fields/struct-keys.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { boolType, neverType } from '../../../types/type/primitives.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 import { type CaseLeft, evidenceOf, patternTestOf } from '../../narrowing/pattern-proofs.ts';
 import { analyzedCases } from '../../patterns/exhaustiveness/outside-values.ts';
 import {

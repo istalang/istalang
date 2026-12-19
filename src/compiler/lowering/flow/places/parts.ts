@@ -20,9 +20,9 @@ import { variantNamedIn } from '../../../checker/surface/fields/named-variants.t
 import type { Part, ValueId } from '../../../checker/surface/flow/flow-ir.ts';
 import type { PartStep } from '../../../checker/surface/patterns/checked-steps.ts';
 import { traitAsAny } from '../../../checker/types/parts/substitution.ts';
-import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../../checker/types/type/index.ts';
 import { isPrimitive } from '../../../checker/types/type/primitives.ts';
+import { unfolded } from '../../../checker/types/type/recursive-types.ts';
 import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { elementSlotOf } from '../../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';

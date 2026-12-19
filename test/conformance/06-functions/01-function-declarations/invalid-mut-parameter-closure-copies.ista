@@ -106,3 +106,11 @@ fn aliasReplaced(xs: Array<Int>) -> fn() -> Int:
     ys = [1]
     ys.length()
   go
+
+# and so does one handed to code nobody sees: a reassign is no copy wherever the closure runs.
+fn handsReplacing(xs: Array<Int>, g: fn(fn() -> Int) -> Int) -> Int:
+  let ys = xs
+  fn go() -> Int:
+    ys = [1]
+    ys.length()
+  g(go)

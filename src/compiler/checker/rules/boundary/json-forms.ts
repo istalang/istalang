@@ -72,11 +72,11 @@ import { isTethered } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { wellKnownTraitBound } from '../../types/traits/trait-bounds/index.ts';
 import { budgetReadingOf, mustHold } from '../../types/type/answers.ts';
-import { unfolded } from '../../types/type/computed-types.ts';
 import type { JsonFormless, TraitLack } from '../../types/type/conditions/shortfalls.ts';
 import { declaresDefault } from '../../types/type/fields/field-defaults.ts';
 import type { FieldMember, NominalType, StructValueType, Type } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
+import { unfolded } from '../../types/type/recursive-types.ts';
 import { mappedPartsOf, type Part, partMissing, partsOf } from './codec-parts.ts';
 import { literalsForm, tellsMembersApart } from './union-forms.ts';
 

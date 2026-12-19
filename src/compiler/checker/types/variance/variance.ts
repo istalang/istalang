@@ -39,10 +39,10 @@ import type {
 import type { VarianceMarker } from '../../../syntax/tokens/words/type-words.ts';
 import { writtenMemberOf } from '../../../syntax/types/conditions.ts';
 import { mentions } from '../parts/type-parts.ts';
-import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { AwaitedType } from '../type/functions/futures.ts';
 import { isHandleDeclaration } from '../type/handle-declarations.ts';
 import type { Type, VariedDeclaration } from '../type/index.ts';
+import type { RecursiveGraph } from '../type/recursive-types.ts';
 import {
   isTrait,
   type Trait,

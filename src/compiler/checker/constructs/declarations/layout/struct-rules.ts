@@ -11,7 +11,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { holdsItself, selfHoldingField } from '../../../types/properties/finiteness.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { unfoldRecursive } from '../../../types/type/computed-types.ts';
+import { unfoldRecursive } from '../../../types/type/recursive-types.ts';
 import type { BodyOwner } from '../bodies/body-owners.ts';
 
 /** Reports each field of `declaration` that makes its values hold themselves. */

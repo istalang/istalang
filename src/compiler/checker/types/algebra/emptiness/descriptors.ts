@@ -22,10 +22,10 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { unfoldRecursive } from '../../type/computed-types.ts';
 import { passingText } from '../../type/functions/passing.ts';
 import type { LiteralType, NominalEntity, PrimitiveType, Type } from '../../type/index.ts';
 import { literalBase, literalType } from '../../type/literals.ts';
+import { unfoldRecursive } from '../../type/recursive-types.ts';
 import { tuplePassings } from '../../type/tuples.ts';
 import { canonical } from '../keys.ts';
 

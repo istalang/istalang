@@ -1,29 +1,26 @@
 /**
  * Types computed from others (§5.2, §8.1, §4.6), opaque until what they are built from is known:
  * an associated type, a field's type, a struct's keys, a mapped struct type and a type `match`'s
- * use, each reduced by the program's rules (type-rules.ts) once an instantiation allows; and the
- * recursive types, which are known: a node of a cyclic graph (§4.6), and a type `match` use
- * reached again while it reduces, standing for the type it reduces to.
+ * use, each reduced by the program's rules (../type-rules.ts) once an instantiation allows. The
+ * recursive types, which are known, are ../recursive-types.ts's.
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { AssociatedType } from '../../../syntax/declarations/associated-types.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type { RestPattern } from '../../../syntax/patterns/index.ts';
-import type { FieldsNode } from '../../../syntax/types/conditions.ts';
-import type { RecursiveLabel } from './alias-uses.ts';
+import type { AssociatedType } from '../../../../syntax/declarations/associated-types.ts';
+import type { TypeBinder } from '../../../../syntax/declarations/binders.ts';
+import type { AliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
+import type { RestPattern } from '../../../../syntax/patterns/index.ts';
+import type { FieldsNode } from '../../../../syntax/types/conditions.ts';
 import {
-  type DifferenceType,
   type FieldMember,
   isBareOpen,
+  membersOf,
   type NominalEntity,
   type NominalType,
   type Type,
   type TypeParameterType,
   type VariableType,
   type WrittenThrough,
-} from './index.ts';
+} from '../index.ts';
 
 /**
  * `T.Data` (§5.2): the associated type `name` of `of`, a type not known yet, a type parameter or
@@ -81,12 +78,6 @@ export interface MappedType extends WrittenThrough {
   readonly parameter: TypeBinder | RestPattern;
   readonly keys: Type;
   readonly value: Type;
-  /**
-   * The struct types `keys` are the keys of, where written so (`keyof(S)`, `keyof(A) | keyof(B)`),
-   * substituted as they are: what declares a field the keys alone name, once reducing them leaves
-   * literals.
-   */
-  readonly keySources?: readonly Type[] | undefined;
 }
 
 /**
@@ -105,6 +96,22 @@ export interface MatchType extends WrittenThrough {
 
 /** What a mapped struct type is built from (`MappedType`), reduced or not. */
 export type MappedParts = Omit<MappedType, 'kind' | 'alias'>;
+
+/**
+ * What a mapped struct type is built from (TypeRules `mappedType`): its parts, and the struct types
+ * its keys were the keys of before they were substituted (`keyof(S)`, `keyof(A) | keyof(B)`),
+ * which declare a field the keys alone name once they reduce to literals. Derived from the keys as
+ * they stood, by every builder (`keySourcesOf`), and never kept on the type: while it stays open
+ * its keys still say them.
+ */
+export interface MappedConstruction extends MappedParts {
+  readonly keySources: readonly Type[];
+}
+
+/** The struct types `keys` are the keys of, each `keyof(S)` among them. */
+export function keySourcesOf(keys: Type): readonly Type[] {
+  return membersOf(keys).flatMap((key) => (key.kind === 'keys' ? [key.of] : []));
+}
 
 /** A type computed from others, opaque until they are known (§8.1): reduced by TypeRules. */
 export type ComputedType = AssociatedOfType | FieldOfType | KeysType | MappedType | MatchType;
@@ -135,81 +142,6 @@ export function formDecidedBy(type: ComputedType): Type {
 export function isOpaque(type: Type): type is TypeParameterType | VariableType | ComputedType {
   return isBareOpen(type) || isComputed(type);
 }
-
-/**
- * A recursive type (§4.6): a node of an immutable, minimized cyclic graph whose nodes are ordinary
- * types, a recursive type of the same graph standing wherever a node is reached again. Its identity
- * is its structure (equi-recursive): two graphs whose nodes unfold alike are one type, whatever
- * aliases wrote them, so its key is its graph's canonical spelling (identity/type-keys/index.ts).
- * It stands for what it unfolds to, its node's body (`unfoldRecursive`); no fold or unfold is ever
- * written. Only closing a group of bodies builds one (algebra/recursion/closing.ts
- * `closeRecursive`): a recursive alias's group, or the recursive uses of type `match`es a reduction
- * reaches (resolution/type-matches/type-matches.ts).
- */
-export interface RecursiveType extends WrittenThrough {
-  readonly kind: 'recursive';
-  readonly graph: RecursiveGraph;
-  readonly node: number;
-}
-
-/**
- * The nodes of a recursive type's graph: each one's body, the node as a recursive type (`types`,
- * the one object standing for it inside every body), and the alias it reads as, which messages and
- * hovers print and which identifies nothing; a node no alias wrote has none.
- */
-export interface RecursiveGraph {
-  readonly nodes: readonly Type[];
-  readonly types: readonly RecursiveType[];
-  readonly labels: readonly (RecursiveLabel | undefined)[];
-}
-
-/** What the recursive type `type` stands for (§4.6): its node's body. */
-export function unfoldRecursive(type: RecursiveType): Type {
-  return type.graph.nodes[type.node] ?? unreachable('A recursive type outside its graph.');
-}
-
-/**
- * `type`, as a value of it is built and taken apart: what a recursive type unfolds to (§4.6), the
- * same type by identity; any other type as it is.
- */
-export function unfolded(type: Type): Type {
-  return type.kind === 'recursive' ? unfoldRecursive(type) : type;
-}
-
-/**
- * The type whose outer form a value of `type` is laid out in: `unfolded`, and a difference as its
- * left side (proposal 21, Rule 6), so a value of `(Int, Int) - (0, 0)` is a pair. Unlike the
- * algebra's `withoutDifferences`, it reads the outermost level only, so the parts keep theirs.
- */
-export function outerLayoutOf(type: Type): LaidOutType {
-  return laidOutThrough(type).laidOut;
-}
-
-/**
- * `outerLayoutOf`'s one walk, with the right side of every difference it passed through, outermost
- * first: what a value laid out so is known not to be.
- */
-export function laidOutThrough(type: Type): {
-  readonly laidOut: LaidOutType;
-  readonly takenOut: readonly Type[];
-} {
-  switch (type.kind) {
-    case 'difference': {
-      const inner = laidOutThrough(type.of);
-      return { laidOut: inner.laidOut, takenOut: [type.minus, ...inner.takenOut] };
-    }
-    case 'recursive':
-      return laidOutThrough(unfoldRecursive(type));
-    default:
-      return { laidOut: type, takenOut: nothingTakenOut };
-  }
-}
-
-/** The right sides a layout through no difference passed, shared, since most types pass none. */
-const nothingTakenOut: readonly Type[] = [];
-
-/** A type as `outerLayoutOf` reads it: no recursive type, no difference, at its outer level. */
-export type LaidOutType = Exclude<Type, RecursiveType | DifferenceType>;
 
 /** Whether `declaration`'s body is a type `match`, whose uses reduce rather than unfold (§4.6). */
 export function isMatchAlias(declaration: AliasDeclaration): boolean {

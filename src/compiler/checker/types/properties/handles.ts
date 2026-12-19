@@ -13,9 +13,9 @@
 import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { unionOfEach } from '../algebra/index.ts';
-import { outerLayoutOf } from '../type/computed-types.ts';
 import { identityOf, isHandleDeclaration } from '../type/handle-declarations.ts';
 import type { NominalType, Type } from '../type/index.ts';
+import { outerLayoutOf } from '../type/recursive-types.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { closedOf } from './closed-types.ts';
 

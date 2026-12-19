@@ -7,10 +7,10 @@ import {
   decimalDigits,
   type NumericSource,
 } from '../../../../../syntax/expressions/literals/numbers.ts';
-import { unfolded } from '../../../type/computed-types.ts';
 import type { NominalType, Type } from '../../../type/index.ts';
 import { membersOf } from '../../../type/index.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
+import { unfolded } from '../../../type/recursive-types.ts';
 import type { Fit } from '../index.ts';
 
 export type NumericValue =

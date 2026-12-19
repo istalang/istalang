@@ -29,14 +29,14 @@ import type { Summary } from '../summaries/summary.ts';
 import { BodyAnalysis } from './body.ts';
 import { type Ends, type Return, summarize } from './callers/summarize.ts';
 import type { AnalysisContext } from './context.ts';
-import { type CopyOpening, noteCopyOpenings } from './copy-openings/index.ts';
+import type { CopyOpening } from './copy-openings/copy-record.ts';
+import { noteCopyOpenings, noteOutlivingOpenings } from './copy-openings/index.ts';
 import { noteDisposalOpening } from './copy-openings/state-openings.ts';
 import { runOperation } from './operations.ts';
 import { entryState } from './state/entry-state.ts';
 import { clonedState, type FlowState, isSettled } from './state/flow-state/facts.ts';
 import { joinedStates } from './state/flow-state/index.ts';
 import { Nodes } from './state/nodes.ts';
-import { noteGivenBackOpenings } from './unseen/index.ts';
 import { lazilySeparated, requiringSeparations, type Separated } from './unseen/separation.ts';
 
 export interface Analysis {
@@ -222,12 +222,10 @@ function runRecording(
       .live()
       .filter((node) => node >= 0 && node < flow.values.length && !flow.captures.includes(node));
     noteDisposalOpening({ analysis, state }, { handedOn: () => false, letting: values });
-    if (block.exit.value !== undefined) {
-      if (analysis.resultOpened) {
-        noteCopyOpenings({ analysis, state }, [block.exit.value], false);
-      }
-      noteGivenBackOpenings(analysis, state, block.exit.value);
+    if (analysis.resultOpened && block.exit.value !== undefined) {
+      noteCopyOpenings({ analysis, state }, [block.exit.value], false);
     }
+    noteOutlivingOpenings({ analysis, state }, block.exit.value);
     analysis.copies.exited(block);
     ends.returns.push({ state, value: block.exit.value });
   } else if (isAsync && block.exit.kind === 'stop') {

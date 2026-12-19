@@ -26,9 +26,9 @@
 
 import { distinctItems } from '../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { RecursiveGraph } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, neverType } from '../type/primitives.ts';
+import type { RecursiveGraph } from '../type/recursive-types.ts';
 import { holdsRecursion, typeChildren } from '../type/type-children.ts';
 import { compareClasses, refinedRanks, type Slot, slotClass } from './term-signatures.ts';
 import { type MemberReading, normalizedMembers } from './union-members.ts';
