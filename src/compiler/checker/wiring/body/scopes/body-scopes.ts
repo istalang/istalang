@@ -83,6 +83,13 @@ export class BodyScopes implements Scopes {
   here(): InScope {
     const scope = this.#stack.current;
     return (check) => {
+      if (scope !== undefined && this.#stack.livesInside(scope)) {
+        // What `scope` holds is lent to the live scope, or it holds nothing while that one owns the
+        // locals: borrowing back would lend the inner scope's system to the outer one. The work
+        // runs as a statement's value does, settling in a scope of its own borrowing from the live
+        // one, which hands back what it learns.
+        return this.suspended(check);
+      }
       scope?.includeLocals(this.#lender());
       return this.#stack.current === scope ? check() : this.#stack.inside(scope, check);
     };

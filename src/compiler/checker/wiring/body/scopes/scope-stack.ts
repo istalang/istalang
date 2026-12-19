@@ -30,6 +30,13 @@ export class ScopeStack {
     return this.open().find((scope) => scope.lending !== undefined);
   }
 
+  /** Whether the live scope (`live`) was opened inside `scope`, which is open around it. */
+  livesInside(scope: ConstraintScope): boolean {
+    const open = this.open();
+    const live = this.live();
+    return live !== undefined && open.includes(scope) && open.indexOf(live) < open.indexOf(scope);
+  }
+
   /**
    * Runs `check` with `scope` current, the outer one around it, then `after` on every path; the
    * outer one current again.

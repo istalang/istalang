@@ -2,7 +2,9 @@
 # A body's inferred result (§6.1, §12) is what its tail, its `return`s and each `?` exit agree on:
 # a bare variant another enum the module names has is still qualified (5107); an exit a guide can't
 # take is reported at its `?` (5437), leaving its call nothing to infer (5100), and so are an `Err`
-# beside a value (5404) and an `Err` of another type (5405).
+# beside a value (5404) and an `Err` of another type (5405). A `return` in a branch of a statement
+# joins the result beside a local whose uses decide its type, the statement's branches agreeing on
+# their own.
 
 enum Health { Ok, Degraded }
 fn ambiguousBareVariant(): Ok(1)
@@ -12,7 +14,8 @@ fn find(s: String) -> Int?: if s == "": none else: 1
 fn run<T, E>(work: Fn<(), Result<T, E>>) -> Result<T, E>: work()
 fn exitAGuideCantTake(s: String):
   _ = run { find(s)? + 1 }
-  #~^ 5100 `run { find(s)? + 1 }` #~^ 5437 `find(s)?`
+  #~^ 5100 `run { find(s)? + 1 }`
+  #~^^ 5437 `find(s)?`
 
 fn errBesideAValue(x: Result<Int>, y: String):
   _ = x?
@@ -24,3 +27,10 @@ fn errOfAnotherType(x: Result<Int, String>):
   _ = x?
   #~^ 5405 `x?`
   count()
+
+fn returnInABranchBesideAnOpenLocal(c: Bool):
+  let xs = []
+  if c: ()
+  else: return "expired"
+  xs.push(1)
+  #~^ 5001 `xs.push(1)`

@@ -1,0 +1,19 @@
+# A `return` inside a statement that infers a value of its own, an `if` with an `else`, joins the
+# inferred result (§6.1) beside an earlier `return`: in a function, and in a lambda whose result
+# the call it is passed to infers.
+
+fn run<T>(f: fn() -> T) -> T: f()
+
+fn afterAnEarlierReturn(c: Bool):
+  if c: return 1
+  if c: ()
+  else: return 2
+  3
+
+fn inALambdaItsCallInfers(c: Bool) -> Int:
+  run(fn(): {
+    if c: return 1
+    if c: 5
+    else: return 2
+    3
+  })
