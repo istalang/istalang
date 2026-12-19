@@ -6,6 +6,7 @@
  */
 
 import { ChevronLeft } from 'lucide-react';
+import type { ReactNode } from 'react';
 import type { z } from 'zod';
 import { HEADINGS, HeadingText, titleText } from '../../content/heading/heading.tsx';
 import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
@@ -19,32 +20,54 @@ const widths: Readonly<Record<z.output<typeof pageWidth>['_type'], string>> = {
   Narrow: 'max-w-180',
 };
 
+/** A page's frame, its header above its body: the platform's own pages (its chat) draw in it too. */
+export function PageFrame({
+  width = 'Normal',
+  header,
+  children,
+}: {
+  readonly width?: z.output<typeof pageWidth>['_type'];
+  readonly header: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div
+      className={`mx-auto flex w-full flex-col gap-6 p-4 @regular:p-6 @wide:p-8 ${widths[width]}`}
+    >
+      {header}
+      <div className={`flex flex-col gap-6 ${SIZE_CLASS}`}>{children}</div>
+    </div>
+  );
+}
+
 export const pageUi = uiOf(page, {
   view: ({ title, description, back, status, actions, width, children }) => (
-    <div
-      className={`mx-auto flex w-full flex-col gap-6 p-4 @regular:p-6 @wide:p-8 ${widths[width._type]}`}
-    >
-      <TitledHeader
-        actions={actions}
-        buttons={true}
-        description={description}
-        title={
-          <>
-            {back.length === 0 ? null : (
-              <div className="flex items-center gap-1 text-sm">
-                <ChevronLeft aria-hidden="true" className="size-[1em] text-ink-3" />
-                {elementsOf(back)}
+    <PageFrame
+      header={
+        <TitledHeader
+          actions={actions}
+          buttons={true}
+          description={description}
+          title={
+            <>
+              {back.length === 0 ? null : (
+                <div className="flex items-center gap-1 text-sm">
+                  <ChevronLeft aria-hidden="true" className="size-[1em] text-ink-3" />
+                  {elementsOf(back)}
+                </div>
+              )}
+              <div className="flex flex-wrap items-center gap-2">
+                <HeadingText step={HEADINGS.page}>{title}</HeadingText>
+                {elementsOf(status)}
               </div>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <HeadingText step={HEADINGS.page}>{title}</HeadingText>
-              {elementsOf(status)}
-            </div>
-          </>
-        }
-      />
-      <div className={`flex flex-col gap-6 ${SIZE_CLASS}`}>{elementsOf(children)}</div>
-    </div>
+            </>
+          }
+        />
+      }
+      width={width._type}
+    >
+      {elementsOf(children)}
+    </PageFrame>
   ),
   text: ({ title }) => titleText(HEADINGS.page, title),
 });
