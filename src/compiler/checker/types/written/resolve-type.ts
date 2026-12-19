@@ -206,8 +206,14 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
   const fixed = node.parameters.filter(isTypeNode);
   const rests = node.parameters.filter((parameter) => parameter.kind === 'RestType');
   const last = node.parameters.at(-1);
-  for (const rest of rests.filter((each) => each !== last)) {
+  const misplaced = rests.filter((each) => each !== last);
+  for (const rest of misplaced) {
     reportWritten(resolution, checkerDiagnostics.packNotLast(rest.span));
+  }
+  // A rest before the last parameter leaves no function type to read (or match: its `...infer`
+  // would bind nothing), so the type is the error type its report stands for.
+  if (misplaced.length > 0) {
+    return errorType;
   }
   const rest = last?.kind === 'RestType' ? last : undefined;
   const written = node.returnType === undefined ? unitType : resolve(resolution, node.returnType);
