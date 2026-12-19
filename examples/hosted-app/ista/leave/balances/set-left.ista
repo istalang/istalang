@@ -3,7 +3,7 @@
 import button from '/lib/appkit/components/button'
 import badge from '/lib/appkit/components/content'
 import numberField, textField from '/lib/appkit/components/inputs'
-import computed, state from '/lib/appkit/reactive/state'
+import computed, state from '/lib/uikit/kit/state'
 import keep, next, show, update from '/lib/appkit/views/show'
 import holds, PersonId, Viewer from '/lib/contract/people'
 import Tone from '/lib/contract/screen'

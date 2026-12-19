@@ -5,8 +5,8 @@
 import * as screen, Tone from '/lib/contract/screen'
 import * as json, Encodable from '/std/json'
 import Viewer from '/lib/contract/people'
-import Reactive, valueOf from '../reactive/state'
-import wireKey from '../views/wire'
+import Reactive, valueOf from '/lib/uikit/kit/state'
+import wireKey from '/lib/uikit/kit/wire-key'
 import Act, Canvas, Node, Pressable from './component'
 
 struct _Button<E>:

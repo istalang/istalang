@@ -12,7 +12,7 @@
 
 import * as json, Decodable, Encodable from '/std/json'
 import Viewer from '/lib/contract/people'
-import wireKey from '../views/wire'
+import wireKey from './wire-key'
 import Computed, Graph, Source from './computed'
 
 # What a query asks its process: the key of the function to run, and its argument.

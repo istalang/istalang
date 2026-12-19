@@ -2,7 +2,7 @@
 # Children are written as a trailing block (`card("Leave") {[ … ]}`), set up once with the view.
 
 import * as screen from '/lib/contract/screen'
-import Reactive, valueOf from '../reactive/state'
+import Reactive, valueOf from '/lib/uikit/kit/state'
 import Canvas, Children, flatten, Node, Pressable from './component'
 
 # A node and the children drawn below it.

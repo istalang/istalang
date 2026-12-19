@@ -2,7 +2,7 @@
 
 import * as screen, Tone from '/lib/contract/screen'
 import PersonId from '/lib/contract/people'
-import Reactive, valueOf from '../reactive/state'
+import Reactive, valueOf from '/lib/uikit/kit/state'
 import Canvas, Node, Pressable from './component'
 
 struct _Shows { node: inert fn() -> screen.Node }

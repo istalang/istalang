@@ -4,7 +4,7 @@
 
 import * as json from '/std/json'
 import Drawing from '/lib/contract/screen'
-import * as state, Scope from '../reactive/state'
+import * as state, Scope from '/lib/uikit/kit/state'
 import Act, Canvas, Node, Pressable from './component'
 
 struct Mounted<E: Inert>:

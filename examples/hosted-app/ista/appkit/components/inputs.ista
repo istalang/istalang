@@ -4,7 +4,7 @@
 # (mount.ista) hands to the state and field recorded here.
 
 import * as screen from '/lib/contract/screen'
-import Bind, Reactive, valueOf from '../reactive/state'
+import Bind, Reactive, valueOf from '/lib/uikit/kit/state'
 import Canvas, Node, Pressable from './component'
 
 struct _TextField:

@@ -7,7 +7,7 @@
 
 import * as screen from '/lib/contract/screen'
 import * as json from '/std/json'
-import Computed from '../reactive/computed'
+import Computed from '/lib/uikit/kit/computed'
 
 # What a button does, read when it's pressed: respond to the code awaiting the view, or have the
 # view's process run the function keyed `run` with `arg`.

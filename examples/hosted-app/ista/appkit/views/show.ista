@@ -19,7 +19,8 @@ import PersonId, Viewer from '/lib/contract/people'
 import Inbox from '/std/inbox'
 import Node from '../components/component'
 import viewInstance from './view-instance'
-import Down, Up, wireKey from './wire'
+import wireKey from '/lib/uikit/kit/wire-key'
+import Down, Up from './wire'
 
 # What a view's buttons responded: who pressed, when, and the value.
 struct Acted<E> { by: PersonId, at: Time, value: E }

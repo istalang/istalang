@@ -10,3 +10,7 @@ const lock = Lock:
       name: "github.com/istalang/istalang/examples/hosted-app/contract"
       version: "0.1.0"
       source: Pinned.Path(dir: "../contract")
+    "/lib/uikit": Locked:
+      name: "github.com/istalang/istalang/examples/hosted-app/uikit"
+      version: "0.1.0"
+      source: Pinned.Path(dir: "../../uikit")

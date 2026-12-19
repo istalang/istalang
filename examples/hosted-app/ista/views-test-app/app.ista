@@ -11,7 +11,7 @@ import App, Page, run, Service from '/lib/appkit/app/app'
 import button from '/lib/appkit/components/button'
 import card from '/lib/appkit/components/containers'
 import text from '/lib/appkit/components/content'
-import computed, query from '/lib/appkit/reactive/state'
+import computed, query from '/lib/uikit/kit/state'
 import keep, next, serve, show, update from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
 

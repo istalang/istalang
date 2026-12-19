@@ -3,7 +3,7 @@
 import column, when from '/lib/appkit/components/containers'
 import stat, text from '/lib/appkit/components/content'
 import dateField, numberField, textField, toggle from '/lib/appkit/components/inputs'
-import computed, State, state from '/lib/appkit/reactive/state'
+import computed, State, state from '/lib/uikit/kit/state'
 import Request from './request'
 
 fn requestFields(request: State<Request>, left: Int):
