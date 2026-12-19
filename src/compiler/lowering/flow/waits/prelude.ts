@@ -32,7 +32,7 @@ import type { NominalType, Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { emitCall } from '../../calls/emit-call.ts';
+import { emitCall } from '../../calls/call-instructions.ts';
 import type { CodeContext } from '../../context.ts';
 import { emitConstant } from '../../tables/constants.ts';
 import { rootInstance } from '../../tables/instances/index.ts';

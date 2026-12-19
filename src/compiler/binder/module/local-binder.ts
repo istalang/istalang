@@ -48,6 +48,7 @@ import type { NamedType, TypeNode } from '../../syntax/types/index.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import {
   implicitParameterEntity,
+  isImplicitParameter,
   namesImplicitParameter,
 } from '../entities/implicit-parameters.ts';
 import { conventionOf } from '../entities/index.ts';
@@ -253,7 +254,13 @@ export class LocalBinder {
   /** Declares the local name of `owner`, which may itself be a function. */
   declareVariable(scope: Scope, name: Identifier, owner: VariableOwner): void {
     const entity = variableEntity(this.module, name, owner);
-    this.declare(scope, name, entity, { convention: conventionOf(entity) });
+    // A name the parser adds (`isImplicitParameter`), `__caller`, follows no convention.
+    this.declare(
+      scope,
+      name,
+      entity,
+      isImplicitParameter(entity) ? {} : { convention: conventionOf(entity) },
+    );
   }
 
   /**

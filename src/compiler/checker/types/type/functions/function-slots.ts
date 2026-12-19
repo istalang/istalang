@@ -1,5 +1,5 @@
 /**
- * A function type's children by role (parameter, rest, result, mark, send), in one order every
+ * A function type's children by role (parameter, rest, result, mark, send, context), in one order every
  * reader shares. Apart from ../form-variance.ts, which reads them by role: there they would make a
  * runtime cycle with `typeChildren`.
  */
@@ -9,13 +9,21 @@ import type { FunctionType, Type } from '../index.ts';
 import { functionType } from './function-types.ts';
 import type { Passing } from './passing.ts';
 
-export type FunctionRole = 'parameter' | 'reference' | 'pack' | 'result' | 'mark' | 'send';
+export type FunctionRole =
+  | 'parameter'
+  | 'reference'
+  | 'pack'
+  | 'result'
+  | 'mark'
+  | 'send'
+  | 'context';
 
 export interface FunctionSlots<Slot> {
   readonly parameters: readonly Slot[];
   readonly pack: Slot | undefined;
   readonly result: Slot;
   readonly qualifiers: readonly [mark: Slot, send: Slot];
+  readonly context: Slot | undefined;
 }
 
 /**
@@ -34,6 +42,7 @@ export function functionSlots<Slot>(
     pack: type.pack === undefined ? undefined : read('pack', type.pack),
     result: read('result', type.result),
     qualifiers: [read('mark', type.mark), read('send', type.send)],
+    context: type.context === undefined ? undefined : read('context', type.context),
   };
 }
 
@@ -43,8 +52,10 @@ export function orderedSlots<Slot>({
   pack,
   result,
   qualifiers,
+  context,
 }: FunctionSlots<Slot>): readonly Slot[] {
-  return [...parameters, ...(pack === undefined ? [] : [pack]), result, ...qualifiers];
+  const optional = (slot: Slot | undefined) => (slot === undefined ? [] : [slot]);
+  return [...parameters, ...optional(pack), result, ...qualifiers, ...optional(context)];
 }
 
 /**
@@ -67,5 +78,6 @@ export function functionTypeMapped(
     result: slots.result,
     mark,
     send,
+    context: slots.context,
   });
 }

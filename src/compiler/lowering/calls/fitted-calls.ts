@@ -21,12 +21,14 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { closureOf, fittedIn, fittedResult, wrappedClosure } from '../functions/fits/index.ts';
 import { argumentPassed } from '../functions/owned-parameters.ts';
+import { entryParametersOf } from '../tables/entry-parameters.ts';
+import { emitCall } from './call-instructions.ts';
 import { calledParameters, resultOfCall } from './closed-calls.ts';
 import {
-  emitCall,
   emitFunctionCall,
   emitWithBoundParameters,
   type FunctionCallToEmit,
+  inCallOrder,
   isOmitted,
 } from './emit-call.ts';
 
@@ -123,7 +125,8 @@ function emitResolvingCall(
   const { checker, tables } = context;
   const from = checker.closureTypeOf(call, 'filled');
   const to = { ...from, result: wanted };
-  return emitWithBoundParameters(context, { ...toEmit, caller: undefined }, (parameters) => {
+  return emitWithBoundParameters(context, { ...toEmit, caller: undefined }, (bounds) => {
+    const parameters = inCallOrder(call.binding, bounds);
     const passed = parameters.filter((parameter) => !isOmitted(parameter));
     if (parameters.slice(passed.length).some((parameter) => !isOmitted(parameter))) {
       unreachable('A witness leaves out only parameters after those its requirement passes.');
@@ -131,14 +134,11 @@ function emitResolvingCall(
     const named = { entry: tables.callIndex(call), captures: [] };
     const witness = closureOf(context, named, tables.types.reference(from), span);
     const wrapped = wrappedClosure(context, witness, { from, to }, span);
+    const taken = entryParametersOf(to);
     const handed = passed.map((bound, index) => {
       const argument: Argument =
         typeof bound === 'number' ? { kind: 'value', register: bound } : bound;
-      return argumentPassed(
-        context.code,
-        { argument, passing: to.parameters[index]?.passing },
-        span,
-      );
+      return argumentPassed(context.code, { argument, passing: taken[index]?.passing }, span);
     });
     const callee = { kind: 'value', register: wrapped } as const;
     const given = emitCall(

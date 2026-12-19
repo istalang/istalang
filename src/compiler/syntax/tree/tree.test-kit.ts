@@ -32,10 +32,10 @@ function dumpField(
     return value === undefined ? undefined : namedTypeText(value as NamedType);
   }
   // A call's trailing lambda and a head's `implements` or `extends` clause show only where written, a
-  // function's `__caller` only where the parser added it, and a lambda's form only where it is a
+  // function's `__context` only where the parser added it, and a lambda's form only where it is a
   // block.
   if (
-    ((name === 'trailing' || name === 'caller' || name === 'implements' || name === 'extends') &&
+    ((name === 'trailing' || name === 'context' || name === 'implements' || name === 'extends') &&
       value === undefined) ||
     (name === 'form' && value === 'declared')
   ) {

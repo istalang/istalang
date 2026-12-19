@@ -27,7 +27,7 @@ import { tupleElements } from '../../../checker/types/type/tuples.ts';
 import { elementSlotOf } from '../../../checker/types/type/well-known.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { emitCall } from '../../calls/emit-call.ts';
+import { emitCall } from '../../calls/call-instructions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import { fittedIn } from '../../functions/fits/index.ts';
 import { constantValue } from '../../tables/constants.ts';

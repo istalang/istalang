@@ -44,6 +44,9 @@ fn plain() -> Int: 1
 fn namedToPlain() -> Int: plain(__caller: __caller)
 #~^ 5118 `__caller`
 
+fn handedOn() -> Caller?: who(__caller: __caller)
+#~^ 5118 `__caller`
+
 fn lambdaParameter() -> Int:
   const f = fn(__caller: Int): 1
   #~^ 4028 `__caller`

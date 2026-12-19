@@ -54,6 +54,7 @@ import {
   unfoldRecursive,
 } from '../../../checker/types/type/recursive-types.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
+import { entryParametersOf } from '../entry-parameters.ts';
 import { tableKey } from '../keys/names.ts';
 import type { TableRequests } from '../requests.ts';
 import { type AnyEntry, anyEnum } from './any-entries.ts';
@@ -304,7 +305,7 @@ export class TypeTable {
       : {
           kind: 'function',
           reachesDisposable: this.#checker.reachesDisposable(type),
-          parameters: type.parameters.map((parameter) => this.reference(parameter.type)),
+          parameters: entryParametersOf(type).map((parameter) => this.reference(parameter.type)),
           result: this.reference(type.result),
         };
   }

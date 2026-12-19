@@ -120,6 +120,7 @@ function convertedForm(
     case 'parts':
       return partsForm({ form, from }, conversion.to, checker);
     case 'async':
+    case 'context':
       return convertedFunction({ form, from }, conversion.to);
     case 'any':
       return heldForm({ form, from }, conversion.to);

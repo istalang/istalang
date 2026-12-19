@@ -49,6 +49,7 @@ import {
   type LoweredEntry,
   type StartTarget,
 } from './tables/entries.ts';
+import { parameterTypeOf } from './tables/entry-parameters.ts';
 import type { UnfoldedFunction } from './tables/folding/unfolded.ts';
 import {
   instanceKey,
@@ -58,7 +59,6 @@ import {
 } from './tables/instances/instance-keys.ts';
 import { type OwnEntry, ownEntryOf } from './tables/instances/own-entries.ts';
 import { keyOf } from './tables/keys/extern-keys.ts';
-import { parameterTypeOf } from './tables/parameter-types.ts';
 
 /** One kind of entry: how the tables tell two apart, and what lowering makes of one. */
 interface EntryKindRow<Kind extends EntryKind> extends EntryIdentity<Kind> {

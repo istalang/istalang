@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-23
-last_updated: 2026-12-17
+last_updated: 2026-12-20
 tags: [reuse, syntax, ast, scanner, parser, operators]
 ---
 
@@ -79,7 +79,7 @@ tags: [reuse, syntax, ast, scanner, parser, operators]
 - check whether an expression is a place or decompose it into `{ root, steps }` → `isPlace`, `placePath` (`src/compiler/syntax/expressions/access/places.ts`)
 - list valid `TypeBinder`s or declared `fn`s in a module → `typeParametersOf` (`src/compiler/syntax/declarations/binders.ts`), `declaredFunctions` (`src/compiler/syntax/declarations/functions.ts`)
 - read a head as written, the implicit mark parameter an unmarked `async fn` gets left out (printing a head, matching written type arguments, declaring names) → `writtenTypeParametersOf` (`src/compiler/syntax/declarations/binders.ts`), `writtenMarkOf`, and the implicit one itself → `implicitMarkOf` (`src/compiler/syntax/declarations/functions.ts`); never test `isImplicit` yourself
-- whether a parameter is the `__caller` the parser gives a function whose body reads it (§6.1), which `FunctionDeclaration.caller` holds apart from the written parameters → `isCallerParameter` (`src/compiler/syntax/declarations/functions.ts`); the checker's `parametersOf` holds it last, marked `hidden` as every parameter the parser adds is (`Parameter.isImplicit`, the twin of `TypeBinder.isImplicit`), so read a call's parameters there, never from `FunctionDeclaration.parameters`; the ones positions reach and a signature, key, start or the editor shows → `shownParametersOf` (`src/compiler/checker/surface/declared/parameters.ts`), never a filter by name
+- a function's hidden `__context`, the struct pattern `{__caller}` the parser gives a function whose body reads `__caller` (§6.1, proposal 24), which `FunctionDeclaration.context` holds apart from the written parameters → `implicitContext` (`src/compiler/parser/grammar/declarations/implicit-contexts.ts`); whether a declaration's context holds `__caller` → `takesCaller` (`src/compiler/checker/surface/declared/parameters.ts`); the checker's `parametersOf` holds it last, marked `hidden` as every parameter the parser adds is (`Parameter.isImplicit`, the twin of `TypeBinder.isImplicit`), so read a call's parameters there, never from `FunctionDeclaration.parameters`; the ones positions reach and a signature, key, start or the editor shows → `shownParametersOf` (`src/compiler/checker/surface/declared/parameters.ts`), never a filter by name
 - read or print what follows a signature's parameters, alike for a function declaration, a function type and a lambda → `SignatureTail` (`src/compiler/syntax/types/signatures.ts`), `parseSignatureTail` (`src/compiler/parser/grammar/parts/functions.ts`), `signatureTailDoc` (`src/formatter/types.ts`); never a `->` read or printed of one's own
 - tell a name some text spells from one the parser supplied or found missing, both empty → `isWrittenName` (`src/compiler/syntax/tree/node.ts`)
 - find the trait a function is a requirement of → `requiringTrait` (`src/compiler/syntax/declarations/type-declarations.ts`)

@@ -74,7 +74,7 @@ export type LoweringChecker = Omit<Checker, RawReader>;
 
 /**
  * A function's signature as written, for identity questions only, never laid out (the banner): its
- * written parameters, never the `__caller` the parser adds.
+ * written parameters, never the `__context` the parser adds.
  */
 interface WrittenSignature {
   readonly parameters: readonly SignatureParameter[];

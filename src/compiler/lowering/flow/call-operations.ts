@@ -1,7 +1,8 @@
 /**
  * A flow's calls as the instructions they are (writer.ts): a resolved call, its function's entry
  * run with its binding (calls/emit-call.ts), passing its caller's key where its callee takes
- * `__caller` (§6.1), and a function value's, by position. A call's `&` arguments are entered as
+ * `__caller` (§6.1), and a function value's, by position, its context first
+ * (tables/entry-parameters.ts). A call's `&` arguments are entered as
  * places; a function value's pack spread passes its tuple's elements (§8.1). An `onAwait` gets the
  * resolver of its case (waits/index.ts).
  */
@@ -11,10 +12,13 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { Argument, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
+import { emitCall } from '../calls/call-instructions.ts';
+import { calledContext } from '../calls/contexts.ts';
+import { emitFunctionCall } from '../calls/emit-call.ts';
 import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import { packElementsOf } from '../calls/packs.ts';
 import { argumentPassed } from '../functions/owned-parameters.ts';
+import { inEntryOrder } from '../tables/entry-parameters.ts';
 import { listKeyOfStart } from './key-of-starts.ts';
 import { passedArguments } from './places/index.ts';
 import { caseResolverOf } from './waits/index.ts';
@@ -78,7 +82,8 @@ export function calledValue(writer: FlowWriter, operation: OperationOf<'callValu
   const { context } = writer;
   const { span } = site;
   const passed = passedArguments(writer, given);
-  const parameters = calleeParameters(writer.typeOf(callee));
+  const calleeType = writer.typeOf(callee);
+  const parameters = calleeParameters(calleeType);
   const arguments_ = passed.arguments.flatMap((argument, index): DefinitionArgument[] => {
     const value = given[index];
     if (spreads.includes(index) && argument.kind === 'value' && value?.kind === 'value') {
@@ -89,9 +94,25 @@ export function calledValue(writer: FlowWriter, operation: OperationOf<'callValu
     }
     return [argumentPassed(context.code, { argument, passing: parameters[index]?.passing }, span)];
   });
+  // A value's call fills its context as any call does, but no caller's key reaches it (§6.1).
+  const filled =
+    calleeType.kind === 'function' && calleeType.context !== undefined
+      ? calledContext(context, calleeType.context, { span, caller: undefined })
+      : undefined;
+  const laidOut =
+    filled === undefined
+      ? arguments_
+      : inEntryOrder<DefinitionArgument>(
+          [...arguments_, { kind: 'value', register: filled }],
+          arguments_.length,
+        );
   const target = { kind: 'value', register: writer.registerOf(callee) } as const;
   const result = context.tables.types.reference(writer.typeOf(into));
-  const dst = emitCall(context, { span, callee: target, arguments: arguments_ }, result);
+  const call = { span, callee: target, arguments: laidOut };
+  const dst = emitCall(context, call, result);
   passed.leave();
+  if (filled !== undefined) {
+    context.code.letGo([filled], span);
+  }
   writer.define(into, dst, span, operation);
 }

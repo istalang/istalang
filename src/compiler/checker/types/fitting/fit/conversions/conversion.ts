@@ -21,6 +21,7 @@ import type { Matching } from '../index.ts';
 import { adviseTupleLiterals } from '../literal-advice.ts';
 import type { NumericValue } from '../numeric/index.ts';
 import { fitsByParts } from '../parts.ts';
+import { contextFitOf } from './contexts.ts';
 import { asyncFitOf } from './made-async.ts';
 import { singleConversion } from './one-element-tuples.ts';
 
@@ -43,6 +44,7 @@ export type Conversion =
   | { readonly kind: 'any'; readonly to: AnyType }
   | { readonly kind: 'anonymousStruct'; readonly to: AnonymousStructType }
   | { readonly kind: 'async'; readonly to: FunctionType }
+  | { readonly kind: 'context'; readonly to: FunctionType }
   | { readonly kind: 'tupled' }
   | { readonly kind: 'untupled' }
   | { readonly kind: 'base' }
@@ -63,6 +65,7 @@ export function madeValueOf(found: Type, conversion: Conversion): Type | undefin
       return singleElement(found) ?? unreachable('only a one-element tuple is untupled');
     case 'anonymousStruct':
     case 'async':
+    case 'context':
       return conversion.to;
     default:
       return undefined;
@@ -106,6 +109,10 @@ function ownConvertedInto(found: Type, expected: Type, rules: Matching): Convers
   const made = asyncFitOf(found, expected, rules);
   if (made !== undefined) {
     return { kind: 'async', to: made };
+  }
+  const wrapped = contextFitOf(found, expected, rules);
+  if (wrapped !== undefined) {
+    return { kind: 'context', to: wrapped };
   }
   const single = rules.atTop ? singleConversion(found, expected, rules.exact) : undefined;
   if (single !== undefined) {

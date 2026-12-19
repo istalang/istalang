@@ -174,17 +174,20 @@ function anonymousStructKeyOf(
 }
 
 /**
- * The key of a function type: its kind, its parameters, each with how it is passed, its pack, and
- * its result.
+ * The key of a function type: its kind, its parameters, each with how it is passed, its pack, its
+ * context and its result.
  * The kind is keyed whole, a variable or either kind as surely as `live`, which its text leaves
  * out.
  */
 function functionKeyOf(type: FunctionType, key: (type: Type) => string): string {
-  const { parameters, pack, result, qualifiers } = functionSlots(type, (_role, child, passing) =>
-    passing === undefined ? key(child) : `${passingText(passing)}${key(child)}`,
+  const { parameters, pack, result, qualifiers, context } = functionSlots(
+    type,
+    (_role, child, passing) =>
+      passing === undefined ? key(child) : `${passingText(passing)}${key(child)}`,
   );
   const listed = pack === undefined ? parameters : [...parameters, `...${pack}`];
-  return `fn<${qualifiers.join(',')}>(${listed.join(',')})->${result}`;
+  const using = context === undefined ? '' : `using${context}`;
+  return `fn<${qualifiers.join(',')}>(${listed.join(',')})${using}->${result}`;
 }
 
 /** The key of an unreduced use of a type `match` alias (§4.6). */

@@ -143,8 +143,6 @@
       "src/compiler/binder/entities/index.ts",
       // Variable entities.
       "src/compiler/binder/entities/variables.ts",
-      // A block's `it` (§6.5).
-      "src/compiler/binder/entities/implicit-parameters.ts",
       // Type, Self and variant entities.
       "src/compiler/binder/entities/types.ts",
       // Namespace entities.

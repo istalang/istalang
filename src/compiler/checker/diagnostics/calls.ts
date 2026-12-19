@@ -206,7 +206,7 @@ export const callTemplates = {
     code: 5190,
     severity: 'warning',
     message: (name: string) =>
-      `'${name}' takes '__caller', which this call can't give: a lambda as alike as another in the same function, in type and body, has no key, nor has one inside it (§6.1); tell them apart, or pass '__caller:' yourself.`,
+      `'${name}' takes '__caller', which this call can't give: a lambda as alike as another in the same function, in type and body, has no key, nor has one inside it (§6.1); tell them apart.`,
   },
   unownedWitness: {
     code: 5145,

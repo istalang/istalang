@@ -27,7 +27,7 @@ import { unfolded } from '../../../checker/types/type/recursive-types.ts';
 import { singleElement, tupleType } from '../../../checker/types/type/tuples.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { emitCall } from '../../calls/emit-call.ts';
+import { emitCall } from '../../calls/call-instructions.ts';
 import type { CodeContext, FunctionContext, Lowering, TypedValue } from '../../context.ts';
 import { SynthesizedCode } from '../../synthesized/index.ts';
 import { languageSite } from '../../synthesized/sites.ts';
@@ -93,7 +93,8 @@ function convertedValue(
       );
       return { register: value, type: to };
     }
-    case 'async': {
+    case 'async':
+    case 'context': {
       const { to } = conversion;
       const from = functionTypeOf(typed.type);
       return { register: wrappedClosure(context, typed.register, { from, to }, span), type: to };

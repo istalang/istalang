@@ -1,4 +1,4 @@
-/** Which functions the parser gives `__caller`, and that a reparse follows a body's edit. */
+/** Which functions the parser gives a `__context`, and that a reparse follows a body's edit. */
 import { expect, it } from 'vitest';
 import { createSourceText } from '../../../../foundation/text/source-text.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -7,15 +7,15 @@ import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import { lines, parseText } from '../../parse.test-kit.ts';
 import { parse, scan } from '../../parse.ts';
 
-/** Each function of `tree`, local ones included, by name: whether it takes `__caller`. */
+/** Each function of `tree`, local ones included, by name: whether it takes a `__context`. */
 function takers(tree: SyntaxTree): Record<string, boolean> {
   const functions = nodesUnder(tree, tree.root).filter(
     (node): node is FunctionDeclaration => node.kind === 'FunctionDeclaration',
   );
-  return Object.fromEntries(functions.map((each) => [each.name.text, each.caller !== undefined]));
+  return Object.fromEntries(functions.map((each) => [each.name.text, each.context !== undefined]));
 }
 
-it('gives __caller to a named function whose body, or a function inside it, reads it', () => {
+it('gives a context to a named function whose body, or a function inside it, reads it', () => {
   const tree = parseText(
     lines(
       'fn reads() -> Caller?: __caller',
@@ -42,7 +42,7 @@ it('gives __caller to a named function whose body, or a function inside it, read
   });
 });
 
-it('adds it after the written parameters, named and defaulted, holding no text', () => {
+it('adds it after the written parameters, binding __caller, holding no text', () => {
   const tree = parseText('fn f(a: Int, ...rest: Array<Int>) -> Caller?: __caller');
   const [declaration] = tree.root.items;
   if (declaration?.kind !== 'FunctionDeclaration') {
@@ -51,13 +51,18 @@ it('adds it after the written parameters, named and defaulted, holding no text',
   expect(
     declaration.parameters.map((each) => each.kind === 'Parameter' && each.name?.text),
   ).toEqual(['a', 'rest']);
-  const { caller } = declaration;
-  expect(caller?.name?.text).toBe('__caller');
-  expect(caller?.defaultValue?.kind).toBe('NoneLiteral');
-  expect(caller?.span.from).toBe(caller?.span.to);
+  const { context } = declaration;
+  const pattern = context?.pattern;
+  expect(context?.isImplicit).toBe(true);
+  expect(
+    pattern?.kind === 'StructPattern' &&
+      pattern.fields.map((field) => field.kind === 'BindFieldPattern' && field.field.text),
+  ).toEqual(['__caller']);
+  expect(context?.defaultValue).toBeUndefined();
+  expect(context?.span.from).toBe(context?.span.to);
 });
 
-it('reparses a header alike as taking __caller, or not, as its edited body decides', () => {
+it('reparses a header alike as taking a context, or not, as its edited body decides', () => {
   const before = 'fn f() -> Caller?: none\n';
   const after = 'fn f() -> Caller?: __caller\n';
   const parsed = (text: string, previous?: SyntaxTree) => {

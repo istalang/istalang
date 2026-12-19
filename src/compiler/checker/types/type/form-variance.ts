@@ -20,6 +20,8 @@
  *   ordered (type/functions/passing.ts): a function doing less with its argument serves where one
  *   doing more is called, so words relate as the parameter's own variance does not, covariantly
  *   (functions/passing.ts `wordsWithin`).
+ * - Its context (proposal 24) is the same or unrelated: a function needing another context is
+ *   fitted by a wrap building the one it needs (fitting/fit/conversions/), never part by part.
  * - Asyncness is no position: an async function's type is the one giving a future (index.ts
  *   `FunctionType`), so its result relates it as any result does.
  *
@@ -55,6 +57,8 @@ const formVariance = {
   result: covariant,
   mark: covariant,
   send: covariant,
+  /** A function's context, fitted by its own conversion (proposal 24), never part by part. */
+  context: same,
 } as const satisfies Record<FunctionRole | 'item', FormVariance>;
 
 /** A form built from types: a tuple, an anonymous struct or a function type. */
@@ -99,7 +103,8 @@ export function sameArity(first: FunctionType, second: FunctionType): boolean {
     first.parameters.every(
       (parameter, index) => parameter.passing.kind === second.parameters[index]?.passing.kind,
     ) &&
-    (first.pack === undefined) === (second.pack === undefined)
+    (first.pack === undefined) === (second.pack === undefined) &&
+    (first.context === undefined) === (second.context === undefined)
   );
 }
 

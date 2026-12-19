@@ -19,14 +19,12 @@
  */
 
 import type { Diagnostic } from '../../../../../foundation/diagnostics/diagnostic.ts';
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import {
   isFieldsFunction,
   takesArgumentsInOrder,
 } from '../../../../syntax/declarations/field-defaults.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { isCallerParameter } from '../../../../syntax/declarations/functions.ts';
 import type { Parameter } from '../../../../syntax/expressions/closures/parameters.ts';
 import {
   parameterSite,
@@ -42,7 +40,7 @@ import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
-import { optionalOf } from '../../../types/algebra/index.ts';
+import { contextStructOf } from '../../../surface/declared/parameters.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { bodyValueOf } from '../../../types/type/functions/function-qualifiers.ts';
 import {
@@ -207,10 +205,8 @@ export function writtenTypeOf(
   node: Parameter,
   resolve: (written: TypeNode) => Type,
 ): Type | undefined {
-  if (isCallerParameter(node)) {
-    // The parser's `__caller` writes no type, which the prelude's `Caller` gives whatever the
-    // module names so (parser/grammar/declarations/implicit-callers.ts).
-    return optionalOf(checker.wellKnownType(wellKnown.caller) ?? errorType, checker.typeRules);
+  if (node.isImplicit) {
+    return contextStructOf(checker, node);
   }
   return resolvedOrCut(node, node.type ?? namedByPattern(checker, module, node), resolve);
 }
@@ -400,12 +396,12 @@ export function declaredBodyResult(
 }
 
 /**
- * Every parameter a call of `declaration` fills, in order: the written ones, then its `__caller`
- * where it takes one.
+ * Every parameter a call of `declaration` fills, in order: the written ones, then its hidden
+ * `__context` where it takes one.
  */
 export function takenParametersOf(
-  declaration: Pick<FunctionDeclaration, 'parameters' | 'caller'>,
+  declaration: Pick<FunctionDeclaration, 'parameters' | 'context'>,
 ): readonly (Parameter | Invalid)[] {
-  const { parameters, caller } = declaration;
-  return caller === undefined ? parameters : [...parameters, caller];
+  const { parameters, context } = declaration;
+  return context === undefined ? parameters : [...parameters, context];
 }

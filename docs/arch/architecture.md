@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-16
-last_updated: 2026-12-19
+last_updated: 2026-12-20
 tags: [architecture, compiler, runtime, tooling]
 ---
 
@@ -654,6 +654,7 @@ Every analysis result is a memoized function of immutable inputs: text → token
 - **`regex` runs on re2js,** a pure JavaScript port of RE2: matching is linear in the text, so no pattern can make an instance hang, and RE2's syntax refuses backreferences and lookaround. A regex is its pattern's text, so its compiled program is derived from that text: memoized by it in one bounded, process-wide cache (`lru-cache`).
 - **A wait on another instance's end** (spec §17.1) is a watch future of the waiting run, which the world settles as the watched instance commits its end, and which the waiter's snapshot keeps, so a restored waiter watches again (docs/arch/runtime.md).
 - **Static lifetimes' relations are rows of bits** (rules/lifetimes/analysis/state/reach-state/node-relation.ts, on `typedfastbitset`, pinned exactly). The analysis's relations run dense, and most writes re-add pairs that hold: a set paid a hash per pair, a bitset a word, and Biome refuses hand-written bitwise code. A row a join widens is trimmed back, since the library widens a row to twice the width of a wider row joined into it.
+- **Context is one hidden struct parameter** (proposal 24; docs/work/context-params/design.md). A function whose context holds entries (`__caller` today) takes one parser-added parameter, `__context`, last in the checker's order and first in its entry's (lowering/tables/entry-parameters.ts), so adding an entry changes that parameter's type and never another's position. A function type carries it as `FunctionType.context`, a role of `functionSlots` related as the same or unrelated; a value of one context fits a function type of another only through the wrap conversion (`contextFitOf`). Implicit arguments are filled only through lowering/calls/contexts.ts, by name, `none` for an optional field nothing provides; a function's own entries never provide.
 - **Methods taking a function are language code.** So the prelude's `map`, `filter`, `sort` and the rest are prelude.ista code, and `collections.WeakMap` is the collections module's.
 - **Test capabilities are built into the runtime** (spec §18):
   - Mocks are the testing library's, over the run's one primitive, function slots: `mock` binds a replacement recording its calls to its target's slot, a `Mock`'s `dispose` unbinds it, and `calls()` meets the recorded calls at the mock's own signature (testing.ista). A call reaches the binding its instance holds, else the nearest one an instance it was spawned from holds, and unbinding one brings back the one before it. A binding replaces a function's body, not its defaults: a code entry hands over at its `rebound` instruction, past its prologue, with every parameter's value, so the replacement and `calls()` see them all and no trace shows the target; a native is asked as its extern is called (docs/arch/runtime.md, function slots).

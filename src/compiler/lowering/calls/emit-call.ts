@@ -1,9 +1,10 @@
 /**
- * The one place lowering writes a `call` instruction (docs/arch/definition.md, "Decisions"): to a
- * function-table entry or a function value, with each argument a value or a place passed by `&`.
+ * A resolved call written (docs/arch/definition.md, "Decisions"), through the one writer of `call`
+ * instructions (call-instructions.ts).
  *
- * A resolved call (`emitFunctionCall`) runs its function's entry with every parameter in order:
- * the ones the call passes, and each one it leaves out passed as omitted, which the entry computes
+ * A resolved call (`emitFunctionCall`) runs its function's entry with every parameter, in its
+ * entry's order (tables/entry-parameters.ts): the ones the call passes, its context the call fills
+ * (contexts.ts), and each one it leaves out passed as omitted, which the entry computes
  * from its default in its prologue (§5.2, §6.1), so a default runs in the function however the call
  * gave the parameters before it. An extern computes nothing, so a call leaving its defaults out runs
  * the extern's entry computing them (tables/tables.ts `leavingOutIndex`). A dispatch on an `any`
@@ -19,14 +20,10 @@
  * witness's pack taking a required rest parameter whole, as its element.
  */
 
-import type { Argument, Callee } from '../../../definition/instructions/calls.ts';
-import type { PrimitiveOp } from '../../../definition/instructions/primitive-ops.ts';
-import { spellingDigest } from '../../../definition/keys/digests.ts';
+import type { Argument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionId } from '../../../definition/table-ids.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
-import { externValue } from '../../../definition/values/builders.ts';
-import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
 import type { Binding, RestItem } from '../../checker/surface/calls/call-bindings.ts';
@@ -34,53 +31,17 @@ import type { FunctionInstance } from '../../checker/surface/calls/witness-closi
 import { handsOverParameter } from '../../checker/surface/flow/hand-overs.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
-import {
-  type FunctionDeclaration,
-  isCallerParameter,
-} from '../../syntax/declarations/functions.ts';
+import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { handedArgument } from '../functions/owned-parameters.ts';
+import { inEntryOrder } from '../tables/entry-parameters.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
-import { buildConstructed, memberConstant } from '../values/variant-values.ts';
+import { buildConstructed } from '../values/variant-values.ts';
+import { emitCall, emitPrimitive } from './call-instructions.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
+import { calledContext } from './contexts.ts';
 import { packElements, packElementsOf } from './packs.ts';
-
-/** A call to write: where it is written, what it calls, and its arguments. */
-interface CallToEmit {
-  readonly span: AnchoredSpan;
-  /** A function-table entry, or a callee as the Definition writes it. */
-  readonly callee: FunctionId | Callee;
-  /** Each argument: a register, passed by value, or an argument as the Definition writes it. */
-  readonly arguments: readonly (Register | Argument)[];
-}
-
-/** A primitive operation to write inline: where it is written, which, and its operands. */
-interface PrimitiveToEmit {
-  readonly span: AnchoredSpan;
-  readonly op: PrimitiveOp;
-  readonly operands: readonly Register[];
-}
-
-/** Writes `call`, giving a value of `result`; `dst` holds it. */
-export function emitCall(
-  context: CodeContext,
-  call: CallToEmit,
-  result: TypeReference,
-  dst: Register = context.code.allocate(result),
-): Register {
-  context.code.emit({
-    kind: 'call',
-    span: call.span,
-    dst,
-    callee:
-      typeof call.callee === 'number' ? { kind: 'entry', function: call.callee } : call.callee,
-    arguments: call.arguments.map((each) =>
-      typeof each === 'number' ? { kind: 'value', register: each } : each,
-    ),
-  });
-  return dst;
-}
 
 /** A closed call of a resolved function to write: where, the call, and the arguments it passes. */
 export interface FunctionCallToEmit {
@@ -90,7 +51,7 @@ export interface FunctionCallToEmit {
   readonly arguments: readonly (Register | Argument)[];
   /**
    * The key, spelled, of the function the call is written in, which a callee's `__caller` takes
-   * where the call leaves it out (§6.1), asked only then; none for a call no keyed function writes.
+   * from its context (§6.1), asked only then; none for a call no keyed function writes.
    */
   readonly caller?: (() => string | undefined) | undefined;
 }
@@ -135,16 +96,22 @@ function emitBoundCall(
 ): Register {
   const { span, call } = toEmit;
   const result = context.tables.types.reference(narrowed ?? resultOfCall(context, call));
+  const entryCall = (callee: FunctionId, passed: readonly (Register | Argument)[]) =>
+    emitCall(context, { span, callee, arguments: inCallOrder(call.binding, passed) }, result);
   if (call.kind === 'dispatch') {
-    const callee = context.tables.index({ kind: 'dispatch', dispatch: call.dispatch });
-    return emitCall(context, { span, callee, arguments: parameters }, result);
+    return entryCall(
+      context.tables.index({ kind: 'dispatch', dispatch: call.dispatch }),
+      parameters,
+    );
   }
   const { instance } = call;
   if (parameters.some(isOmitted)) {
     // A code entry, computing what the call leaves out (tables/tables.ts `leavingOutIndex`).
     const callee = context.tables.leavingOutIndex(instance);
-    const handed = handedTo(context, { span, instance, binding: call.binding }, parameters);
-    return emitCall(context, { span, callee, arguments: handed }, result);
+    return entryCall(
+      callee,
+      handedTo(context, { span, instance, binding: call.binding }, parameters),
+    );
   }
   const own = ownEntryOf(context, instance);
   switch (own.kind) {
@@ -159,14 +126,14 @@ function emitBoundCall(
       const operands = parameters.map(registerOf);
       return emitPrimitive(context, { span, op: own.op, operands }, result);
     }
-    case 'native': {
-      const callee = context.tables.index({ kind: 'instance', instance });
-      return emitCall(context, { span, callee, arguments: parameters }, result);
-    }
+    case 'native':
+      return entryCall(context.tables.index({ kind: 'instance', instance }), parameters);
     default: {
       const callee = context.tables.index({ kind: 'instance', instance });
-      const handed = handedTo(context, { span, instance, binding: call.binding }, parameters);
-      return emitCall(context, { span, callee, arguments: handed }, result);
+      return entryCall(
+        callee,
+        handedTo(context, { span, instance, binding: call.binding }, parameters),
+      );
     }
   }
 }
@@ -199,17 +166,6 @@ function handedTo(
   );
 }
 
-/** Writes the primitive operation `op` over `operands`, inline (primitive-ops.ts); `dst` holds it. */
-export function emitPrimitive(
-  context: CodeContext,
-  { span, op, operands }: PrimitiveToEmit,
-  result: TypeReference,
-  dst: Register = context.code.allocate(result),
-): Register {
-  context.code.emit({ kind: 'primitive', span, dst, op, operands: [...operands] });
-  return dst;
-}
-
 /** A parameter a call leaves out, which the callee computes from its default (§6.1). */
 const omitted: Argument = { kind: 'omitted' };
 
@@ -218,9 +174,9 @@ export function isOmitted(parameter: Register | Argument): boolean {
 }
 
 /**
- * The parameters `toEmit` passes its function, in their order, as its binding says: an argument,
- * a rest parameter's array or a pack's elements, or a default, left out but for `__caller`, whose
- * value it makes, put in `made` to let go of once called.
+ * The parameters `toEmit` passes its function, in the checker's order, as its binding says: an
+ * argument, a rest parameter's array or a pack's elements, a default, left out, or its context,
+ * which it makes (contexts.ts), put in `made` to let go of once called.
  */
 function boundParameters(
   context: CodeContext,
@@ -250,8 +206,16 @@ function boundParameters(
         if (call.kind === 'dispatch') {
           unreachable('A required function has no defaults; checking refuses them.');
         }
-        parameters.push(defaultParameter(context, toEmit, declaredParameters[parameter], made));
+        parameters.push(omitted);
         break;
+      case 'context': {
+        const type =
+          declaredParameters[parameter]?.type ?? unreachable('A context is a parameter.');
+        const filled = calledContext(context, type, { span, caller: toEmit.caller?.() });
+        made.push(filled);
+        parameters.push(filled);
+        break;
+      }
       default: {
         const unhandled: never = source;
         return unhandled;
@@ -261,32 +225,12 @@ function boundParameters(
   return parameters;
 }
 
-/**
- * What a call passes a parameter it leaves to its default: its caller's key for `__caller`, where
- * the call knows it (§6.1), the constant of the parameter's `Caller?` holding it, put in `made`;
- * else nothing, for the callee to compute.
- */
-function defaultParameter(
-  context: CodeContext,
-  { span, caller }: FunctionCallToEmit,
-  declared: SignatureParameter | undefined,
-  made: Register[],
-): Register | Argument {
-  const key = declared !== undefined && isCallerParameter(declared.node) ? caller?.() : undefined;
-  if (key === undefined || declared === undefined) {
-    return omitted;
-  }
-  const { tables } = context;
-  const member = context.checker.wellKnownType(wellKnown.caller) ?? unreachable('No `Caller`.');
-  const holder = declared.type.kind === 'union' ? declared.type : unreachable('`Caller?` is one.');
-  const keyValue = externValue(tables.types.index(member), spellingDigest(key));
-  const passed = context.constant(
-    memberConstant(tables, { holder, member }, keyValue),
-    holder,
-    span,
+/** `parameters`, bound by `binding` in the checker's order, in the order the entry takes them. */
+export function inCallOrder<Item>(binding: Binding, parameters: readonly Item[]): readonly Item[] {
+  return inEntryOrder(
+    parameters,
+    binding.findIndex((source) => source.kind === 'context'),
   );
-  made.push(passed);
-  return passed;
 }
 
 /** A rest parameter of a call to write, and the arguments the call passes, by number. */
