@@ -31,3 +31,14 @@ fn fromPack<...A, R>(g: Fn<A, R>, args: A) -> ArgsOf<Fn<A, R>>: args
 
 fn wrong(x: ArgsOf<fn(Int) -> Unit>) -> (String,): x
 #~^ 5001 `x`
+
+type Tail<F> = match F:
+  case fn(Int, ...infer A) -> infer R: A
+  case _: String
+
+# Parameters before a pack wait for an instantiation to say how they align, on either side.
+fn tailOfPack<...A, R>(g: Fn<A, R>, x: Tail<Fn<A, R>>) -> String: x
+#~^ 5001 `x`
+
+fn argsOfPrefixed<...A, R>(g: fn(Int, ...A) -> R, x: ArgsOf<fn(Int, ...A) -> R>) -> String: x
+#~^ 5001 `x`

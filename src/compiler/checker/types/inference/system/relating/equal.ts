@@ -160,12 +160,17 @@ function equalFunctions(declared: FunctionType, given: FunctionType, equating: E
     return noAnswer;
   }
   const answers: Answer[] = [];
-  const paired = matchFunctionParts(declared, given, ({ first: part, second: other }) => {
-    const answer = equalTypes(part, other, equating);
-    answers.push(answer);
-    return mayHold(answer, budgetReadingOf(equating.fitting));
-  });
-  return paired ? everyAnswer(answers, (answer) => answer) : noAnswer;
+  const paired = matchFunctionParts(
+    declared,
+    given,
+    ({ first: part, second: other }) => {
+      const answer = equalTypes(part, other, equating);
+      answers.push(answer);
+      return mayHold(answer, budgetReadingOf(equating.fitting));
+    },
+    'bindPack',
+  );
+  return paired === 'aligned' ? everyAnswer(answers, (answer) => answer) : noAnswer;
 }
 
 /** A union matched against a type it must equal, as the banner says. */

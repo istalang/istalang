@@ -79,10 +79,13 @@ describe('a function type ending in a pack', () => {
           return sameNormalForm(declared, given);
         };
         expect(
-          matchFunctionParts(packed(fixed), plain([...fixed, ...rest]), ({ first, second }) =>
-            parts(first, second),
+          matchFunctionParts(
+            packed(fixed),
+            plain([...fixed, ...rest]),
+            ({ first, second }) => parts(first, second),
+            'bindPack',
           ),
-        ).toBe(true);
+        ).toBe('aligned');
         expect(found).toEqual([tupleType(rest)]);
       }),
     );
@@ -101,11 +104,16 @@ describe('a function type ending in a pack', () => {
     ]);
     const order: string[] = [];
     expect(
-      matchFunctionParts(first, first, ({ role }) => {
-        order.push(role);
-        return true;
-      }),
-    ).toBe(true);
+      matchFunctionParts(
+        first,
+        first,
+        ({ role }) => {
+          order.push(role);
+          return true;
+        },
+        'bindPack',
+      ),
+    ).toBe('aligned');
     expect(order).toEqual(['mark', 'send', 'reference', 'pack', 'result']);
     expect(pairedParts(packed([]), plain([intType]))).toBeUndefined();
   });
