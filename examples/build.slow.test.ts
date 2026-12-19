@@ -21,18 +21,24 @@ import {
   symlinkSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { build } from 'vite';
 import { afterAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../test/timeouts.ts';
 import { buildFolder, examplePages, runPreparations } from './examples.ts';
 import { examplesConfig } from './vite.config.ts';
 
-/** What a copy of the package leaves out: what is installed or built, and hidden files. */
-const notCopied = new Set(['node_modules', 'build', buildFolder]);
-const copied = (path: string) => !(notCopied.has(basename(path)) || basename(path).startsWith('.'));
-
 const examples = import.meta.dirname;
+
+/**
+ * What a copy of the package leaves out: what is installed or built (an example's own `build/`, not
+ * a source folder of that name below it), and hidden files.
+ */
+const copied = (path: string) => {
+  const name = basename(path);
+  const built = name === buildFolder || (name === 'build' && dirname(dirname(path)) === examples);
+  return !(built || name === 'node_modules' || name.startsWith('.'));
+};
 const checkout = join(examples, '..');
 const copyRoot = mkdtempSync(join(tmpdir(), 'examples-build-'));
 const copy = join(copyRoot, 'examples');
