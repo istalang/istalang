@@ -10,16 +10,15 @@
 import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
-import type { z } from 'zod';
 import { ActionsRow } from '../actions/actions-row.tsx';
 import { iconButtonClass } from '../actions/button/button.tsx';
 import { SIZE_CLASS } from '../kit/size-class.ts';
 import type { Child } from '../kit/ui.ts';
-import type { size } from '../values/size/size.schema.ts';
+import type { SizeName } from '../values/size/size.ts';
 import { floatingClass } from './overlay.tsx';
 
 /** A dialog's width by its size: 400, 560, 800 (the kit's). */
-const widths: Readonly<Record<z.output<typeof size>['_type'], string>> = {
+const widths: Readonly<Record<SizeName, string>> = {
   Sm: 'sm:max-w-100',
   Md: 'sm:max-w-140',
   Lg: 'sm:max-w-200',
@@ -36,7 +35,7 @@ export function DialogFrame({
 }: {
   readonly title: string;
   readonly description: string | null;
-  readonly size: z.output<typeof size>['_type'];
+  readonly size: SizeName;
   readonly open: boolean;
   readonly onClose: () => void;
   readonly actions: readonly Child[];

@@ -92,6 +92,18 @@ export const card = (over: Partial<NodeOf<'Card'>> = {}): Node => ({
   ...over,
 });
 
+/** Plain text reading `shown`. */
+export const textNode = (shown: string): Node => ({
+  _type: 'Text',
+  text: shown,
+  size: { _type: 'Md' },
+  tone: { _type: 'Neutral' },
+  muted: false,
+  strong: false,
+  lines: null,
+  align: { _type: 'Start' },
+});
+
 /** An avatar of `person`, drawn as the platform's profiles name them. */
 export const avatar = (person: string): Node => ({
   _type: 'Avatar',

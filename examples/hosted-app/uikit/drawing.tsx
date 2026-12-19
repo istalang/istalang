@@ -26,6 +26,9 @@ import { emptyStateUi } from './content/empty-state/empty-state.tsx';
 import { headingUi } from './content/heading/heading.tsx';
 import { statUi } from './content/stat/stat.tsx';
 import { textUi } from './content/text/text.tsx';
+import { alertUi } from './feedback/alert/alert.tsx';
+import { progressUi } from './feedback/progress/progress.tsx';
+import { spinnerUi } from './feedback/spinner/spinner.tsx';
 import { checkboxUi } from './inputs/checkbox/checkbox.tsx';
 import { datePickerUi } from './inputs/date-picker/date-picker.tsx';
 import { numberInputUi } from './inputs/number-input/number-input.tsx';
@@ -43,8 +46,15 @@ import { sectionUi } from './layout/section/section.tsx';
 import { separatorUi } from './layout/separator/separator.tsx';
 import { stackUi } from './layout/stack/stack.tsx';
 import { whenUi } from './layout/when/when.tsx';
+import { breadcrumbUi } from './navigation/breadcrumb/breadcrumb.tsx';
+import { breadcrumbsUi } from './navigation/breadcrumbs/breadcrumbs.tsx';
 import { linkUi } from './navigation/link/link.tsx';
 import { paginationUi } from './navigation/pagination/pagination.tsx';
+import { stepsUi } from './navigation/steps/steps.tsx';
+import { tabPanelUi } from './navigation/tab-panel/tab-panel.tsx';
+import { tabsUi } from './navigation/tabs/tabs.tsx';
+import { dialogUi } from './overlays/dialog/dialog.tsx';
+import { tooltipUi } from './overlays/tooltip/tooltip.tsx';
 import { descriptionItemUi } from './records/description-item/description-item.tsx';
 import { descriptionListUi } from './records/description-list/description-list.tsx';
 import { listUi } from './records/list/list.tsx';
@@ -53,7 +63,6 @@ import { tableUi } from './records/table/table.tsx';
 import { tableRowUi } from './records/table-row/table-row.tsx';
 import { timelineUi } from './records/timeline/timeline.tsx';
 import { timelineItemUi } from './records/timeline-item/timeline-item.tsx';
-import { tooltipUi } from './overlays/tooltip/tooltip.tsx';
 
 type Kit = (typeof COMPONENTS)[number];
 
@@ -99,6 +108,15 @@ export const UIS: { readonly [C in Kit as C['name']]: Ui<C> } = {
   EmptyState: emptyStateUi,
   Link: linkUi,
   Pagination: paginationUi,
+  Steps: stepsUi,
+  Tabs: tabsUi,
+  TabPanel: tabPanelUi,
+  Breadcrumbs: breadcrumbsUi,
+  Breadcrumb: breadcrumbUi,
+  Alert: alertUi,
+  Progress: progressUi,
+  Spinner: spinnerUi,
+  Dialog: dialogUi,
 };
 
 /** `node`'s component's React side, as any component's: the table holds one per name. */
