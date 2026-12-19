@@ -8,7 +8,7 @@ import type { HostExterns, World } from '../../bridge/program/world.ts';
 
 /**
  * What the function `key` gives `args`, started live on `world`'s clock and seed with `externs`, as
- * JSON (a query, a page's `load`, a rule). A start that doesn't finish is a broken app, thrown.
+ * JSON (a page's `load`, a rule). A start that doesn't finish is a broken app, thrown.
  */
 export async function startLive(
   world: World,
