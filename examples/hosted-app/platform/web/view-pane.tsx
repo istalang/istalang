@@ -46,7 +46,7 @@ function useOpened(tab: Tab, view: ViewKey, onFailed: (error: unknown) => void):
     let live = true;
     let open: OpenedView | undefined;
     tab.open(view).then((result) => {
-      if ('why' in result) {
+      if (result._type === 'Refused') {
         setShowing(result);
       } else if (live) {
         open = result;
@@ -77,12 +77,11 @@ function OpenView({
   const version = useSyncExternalStore(opened.subscribe, opened.version);
   // biome-ignore lint/correctness/useExhaustiveDependencies: each new version is a change to tell of.
   useEffect(onChanged, [version]);
-  const run = (node: string, value: Json) => {
+  const run = (node: string, value: Json) =>
     opened.input({ _type: 'Event', node, value }).then(
       (refused) => report(refused ?? undefined),
       (error: unknown) => report(failure(error)),
     );
-  };
   return (
     <DrawingView
       actions={{ edit: run, press: (path) => run(path, null) }}

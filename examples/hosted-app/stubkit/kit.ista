@@ -41,16 +41,14 @@ ista async fn hold(title: String):
   _counter->held = true
   _ = await Inbox.create<Never>().receive()
 
+# The chat: a place with no audience, so over no roles.
+fn _here() -> Place<Never>: Place.Here
+
 # Places a counter titled `title` in the chat of whoever started the running context.
 ista fn show(title: String) -> places.Placed:
   const key = random.uuid()
   _placed->titles[clone(key)] = clone(title)
-  places.place(
-    key
-    Place.Here
-    title
-    json.encode(Counting{title})
-  )
+  places.place(key, _here(), title, json.encode(Counting{title}))
 
 ista fn open(key: String, viewer: Viewer):
   match _placed->titles.get(key):
@@ -76,6 +74,6 @@ ista fn openPage(viewer: Viewer, props: Counting):
   const key = runtime.id()
   if _placed->titles.get(key) != none: return
   _placed->titles[clone(key)] = clone(props.title)
-  _placed->pages.push(places.place(key, Place.Here, props.title, json.encode(props)))
+  _placed->pages.push(places.place(key, _here(), props.title, json.encode(props)))
 
 const views = Views{open, door}

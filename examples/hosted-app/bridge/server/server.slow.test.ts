@@ -81,7 +81,7 @@ describe("a call's outcome", { timeout: longTestTimeout }, () => {
     const opened = await createTab(world, server, sara, (error) => {
       throw error;
     }).open(home);
-    if ('why' in opened) {
+    if (opened._type === 'Refused') {
       throw new Error(opened.why);
     }
     const answer = (outcome: Outcome) => opened.input({ _type: 'Answer', id: 'call#9', outcome });

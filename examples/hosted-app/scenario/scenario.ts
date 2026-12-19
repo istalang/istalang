@@ -15,10 +15,10 @@
  */
 
 import { ManualClock } from 'istalang/clock';
+import { encodeJson } from 'istalang/json';
 import type { ViewKey } from '../bridge/contract.ts';
 import { type Build, idCounter, type World } from '../bridge/program/world.ts';
 import { createServer, type Server } from '../bridge/server/index.ts';
-import { text } from '../bridge/sync/document.ts';
 import type { Transport } from '../bridge/wire.ts';
 import { pageView } from '../platform/app/slots.ts';
 import { createPlatform } from '../platform/index.ts';
@@ -142,7 +142,7 @@ async function whatReaches(s: Stage, approvalKey: ViewKey, tab: Visitor, asked: 
     "the case holds Sara's id:",
     store.readSnapshot(ctx)?.includes(id) ?? false,
     "| Ali's document holds it:",
-    text(aliDocument).includes(id),
+    encodeJson(aliDocument).includes(id),
   );
   const since = s.mark();
   s.log('approve:', await tab.press(asked, 'Approve'), s.calls(since));
@@ -175,7 +175,10 @@ async function teamPage(s: Stage) {
   const reset = s.mark();
   s.log('reset (a button in a computed part):', await tab.press(team, 'Reset'), s.calls(reset));
   const refused = await s.transport.open(sara.person.id, pageView('team', sara.person.id));
-  s.log('sara opens the team page:', shown('why' in refused ? { refused: refused.why } : refused));
+  s.log(
+    'sara opens the team page:',
+    shown(refused._type === 'Refused' ? { refused: refused.why } : refused),
+  );
 }
 
 // 9. The chat: requestLeave shows the form; Send responds once; the form's new props say so.
@@ -213,13 +216,16 @@ export interface Setting {
   readonly platform: MockPlatform;
   readonly server: Server;
   readonly transport: Transport;
+  /** The host failures the server absorbed, in order. */
+  readonly failures: readonly Error[];
 }
 
 /** The app's server in `world`, in the mock platform over `installation`, reached in-process. */
 export function inProcessWith(world: World, installation: Installation): Setting {
   const platform = createPlatform(world, installation);
-  const server = createServer(world, platform.seam);
-  return { world, platform, server, transport: server };
+  const failures: Error[] = [];
+  const server = createServer(world, platform.seam, (error) => failures.push(error));
+  return { world, platform, server, transport: server, failures };
 }
 
 /** The leave app's server in `world`, in the mock platform, its tabs reaching it in-process. */

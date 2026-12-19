@@ -41,7 +41,8 @@ enum Outcome:
 
 # What a door call gives back.
 struct Output:
-  # A view's drawing after the input; none from an instance that draws nothing.
+  # A view's drawing after the input, whole: a view's door always gives one. None from an instance
+  # that draws nothing, a context taking a delivery.
   drawing: Drawing? = none
   calls: Array<Call> = []
   # Why the instance didn't take the input, if it didn't.

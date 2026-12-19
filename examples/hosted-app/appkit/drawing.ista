@@ -1,6 +1,6 @@
 # A mounted view: its setup run once into a graph, drawn whole in the contract's component format
-# (the host's diff sends what changed), and what a person does to a node decided as the tree stands:
-# an edit goes to the input drawn at its path, a press to the button.
+# (the host's diff sends what changed), and what a person does at a path decided in one drawing of
+# the tree as it stands (`input`): an input there takes the value, a button there is pressed.
 
 import * as json from '/std/json'
 import Drawing from '/lib/contract/components'
@@ -47,21 +47,18 @@ fn _now<E: Inert>(self: Mounted<E>) -> _Now<E>:
 fn drawing<E: Inert>(self: Mounted<E>) -> Drawing:
   clone(self._now().canvas->drawn)
 
-# Sets the input drawn at `path` to `value`: an error when no input is there or the value doesn't
-# fit its state.
-fn edit<E: Inert>(self: Mounted<E>, path: String, value: json.Json) -> Result<(), String>:
-  match self._now().canvas->inputs.get(path):
-    case None: Err("No input is there")
-    case (key, field):
-      if self.hooks.edit(key, field, value): Ok(())
-      else: Err("The value doesn't fit the input")
-
-# What pressing the button at `path` does, as the tree stands: none when no button is there, or
-# an input shows an error and the button checks.
-fn press<E: Inert>(self: Mounted<E>, path: String) -> Result<Act<E>, String>:
+# What a person did at `path`, as the tree stands, in one drawing of it: an input there takes
+# `value` (none to act on); a button there is pressed, giving what it does. An error when nothing
+# takes it there, the value doesn't fit the input, or the button checks while an input shows an error.
+fn input<E: Inert>(self: Mounted<E>, path: String, value: json.Json) -> Result<Act<E>?, String>:
   const now = self._now()
+  match now.canvas->inputs.get(path):
+    case (key, field):
+      return if self.hooks.edit(key, field, value): Ok(none)
+      else: Err("The value doesn't fit the input")
+    case None: ()
   match now.buttons.get(path):
-    case None: Err("No button is there")
+    case None: Err("Nothing there takes it")
     case (checks, act):
       if checks and now.canvas->errors:
         Err("An input shows an error")

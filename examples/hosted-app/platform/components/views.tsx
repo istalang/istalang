@@ -6,9 +6,10 @@
  * - **What a person does goes to `actions`** by the node's path: an edit with its new value, a press.
  *   The renderer decides nothing: what an edit or a press does is the view's instance's. A view that
  *   takes nothing draws a `Closed` node in place of its nodes.
- * - **Inputs echo what is typed** at once, and take the drawing's value whenever a change brings a
- *   new one, so the instance stays the authority while an edit's door call is under way. A number field
- *   hands on only whole numbers, and an emptied date field none.
+ * - **Inputs echo what is typed** at once, and show the drawing's value once every edit typed is
+ *   settled (`useEcho`): never an older keystroke's, so text never goes back. A number field hands on
+ *   only whole numbers, and an emptied date field none; text that is no value shows until the field
+ *   is left.
  * - **A person** the app names by id is drawn by the name the platform's profiles give them
  *   (profiles.ts), which the page provides; the app's code never holds the name.
  * - Styling is this example's own (Tailwind; web/app.css scans the example's folder).
@@ -23,7 +24,8 @@ import { type ByType, byType } from './variants.ts';
 
 /** What the person does to a drawing, by the node's path: an edit gives an input a new value. */
 export interface DrawingActions {
-  readonly edit: (path: string, value: Json) => void;
+  /** Settles once the edit is done with (its view's post answered). */
+  readonly edit: (path: string, value: Json) => Promise<unknown>;
   readonly press: (path: string) => void;
 }
 
@@ -58,15 +60,40 @@ const buttonTones: Readonly<Record<ToneName, string>> = {
   Danger: 'bg-rose-600 text-white hover:bg-rose-500',
 };
 
-/** The drawn value of an input, and what is typed in it until a patch brings a new one. */
-function useEcho(drawn: string): readonly [string, (typed: string) => void] {
-  const [echo, setEcho] = useState(drawn);
-  const [seen, setSeen] = useState(drawn);
-  if (seen !== drawn) {
-    setSeen(drawn);
-    setEcho(drawn);
-  }
-  return [echo, setEcho];
+/** What was last typed into an input, and whether it was handed on as an edit. */
+interface Typed {
+  readonly value: string;
+  readonly handed: boolean;
+}
+
+/**
+ * What an input shows, and what typing into it does (`hand` it on, if it is a value): what was typed
+ * while an edit it handed on is unsettled or what was typed was no value (until the field is left);
+ * otherwise the drawn value. Which value shows follows the edits' settling, never what the values
+ * look like, so a drawing answering an older keystroke never shows mid-typing and a view that
+ * normalizes what it draws shows its own value once the typing has settled.
+ */
+function useEcho(
+  drawn: string,
+  hand: (typed: string) => Promise<unknown> | undefined,
+): { readonly shown: string; readonly type: (typed: string) => void; readonly leave: () => void } {
+  const [typed, setTyped] = useState<Typed | undefined>(undefined);
+  const [unsettled, setUnsettled] = useState(0);
+  const held = typed !== undefined && (unsettled > 0 || !typed.handed);
+  const type = (value: string) => {
+    const edit = hand(value);
+    setTyped({ value, handed: edit !== undefined });
+    if (edit !== undefined) {
+      setUnsettled((n) => n + 1);
+      edit.finally(() => setUnsettled((n) => n - 1)).catch(() => undefined);
+    }
+  };
+  const leave = () => {
+    if (unsettled === 0) {
+      setTyped(undefined);
+    }
+  };
+  return { shown: held ? typed.value : drawn, type, leave };
 }
 
 /** An input's label above it, and its errors below, which describe it. */
@@ -113,7 +140,14 @@ function TypedField<I extends InputNode>({
   readonly lines?: number;
   readonly actions: DrawingActions | undefined;
 }) {
-  const [echo, setEcho] = useEcho(drawn);
+  const {
+    shown,
+    type: onTyped,
+    leave,
+  } = useEcho(drawn, (typed) => {
+    const handed = read(typed);
+    return handed === undefined ? undefined : actions?.edit(path, handed.value);
+  });
   const id = useId();
   const described = {
     id,
@@ -121,30 +155,25 @@ function TypedField<I extends InputNode>({
     'aria-invalid': input.errors.length > 0,
     disabled: actions === undefined,
   };
-  const onTyped = (typed: string) => {
-    setEcho(typed);
-    const handed = read(typed);
-    if (handed !== undefined) {
-      actions?.edit(path, handed.value);
-    }
-  };
   return (
     <Field id={id} input={input}>
       {lines > 1 ? (
         <textarea
           {...described}
           className={fieldClass}
+          onBlur={leave}
           onChange={(event) => onTyped(event.target.value)}
           rows={lines}
-          value={echo}
+          value={shown}
         />
       ) : (
         <input
           {...described}
           className={fieldClass}
+          onBlur={leave}
           onChange={(event) => onTyped(event.target.value)}
           type={type}
-          value={echo}
+          value={shown}
         />
       )}
     </Field>

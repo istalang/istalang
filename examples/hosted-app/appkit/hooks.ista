@@ -28,7 +28,8 @@ shared struct Hooks:
   # What each state starts at instead of its initial value: its value kept across a remount.
   given: Map<String, json.Json>
   states: Map<String, _Held> = [:]
-  results: Source<Map<String, json.Json>>
+  # Each query's answer by cache key: the value it returned, or why it gave none.
+  results: Source<Map<String, Result<json.Json, String>>>
   # Each query, asked what it needs now: what the drawing reads, never what it once read.
   queries: Array<inert fn() -> (String, Need)?> = []
   # States are made while this is set: during the setup, never while a computed draws.
@@ -205,7 +206,8 @@ fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
   computed {
     match clone(here->results.read()).get(cachedOf().0):
       case None: Fetched.Loading
-      case value:
+      case Err(why): Fetched.Failed(why)
+      case Ok(value):
         match json.decode<R>(value):
           case Ok(got): Fetched.Ready(got)
           case Err(e): Fetched.Failed(e.message)
@@ -233,7 +235,8 @@ fn needs(self: Hooks) -> Map<String, Need>:
       case (cached, need): out[cached] = need
   out
 
-fn answer(self: Hooks, cached: String, esc value: json.Json):
+# The answer to the query cached as `cached`: what it returned, or why it gave nothing.
+fn answer(self: Hooks, cached: String, esc value: Result<json.Json, String>):
   let all = clone(self->results.read())
   all[cached] = value
   self->results.set(all)

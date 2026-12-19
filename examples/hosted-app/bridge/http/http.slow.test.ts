@@ -52,6 +52,16 @@ describe('the HTTP API', () => {
     expect(await response.json()).toEqual({ _type: 'Refused', why: 'Not yours to open' });
   });
 
+  it('answers 400 to a post whose body is no JSON text', { timeout: longTestTimeout }, async () => {
+    const { base } = await serving();
+    await fetch(`${base}${viewPath(sara, leavePage)}`);
+    const response = await fetch(`${base}${viewPath(sara, leavePage)}`, {
+      method: 'POST',
+      body: 'not json',
+    });
+    expect(response.status).toBe(400);
+  });
+
   it('answers 409 to a listen before the person opened the view', async () => {
     const { base } = await serving();
     expect((await fetch(`${base}${viewPath(sara, leavePage)}/pushes`)).status).toBe(409);
