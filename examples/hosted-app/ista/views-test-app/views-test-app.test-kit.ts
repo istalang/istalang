@@ -19,8 +19,8 @@ import {
 } from '../../host/host.test-kit.ts';
 import { installationOf } from '../../platform/installation/installation.ts';
 import { INIT } from '../../platform/slots/slots.ts';
+import type { Output } from '../../platform/web/screen.ts';
 import { toastsOf } from '../../platform/web/toasts.ts';
-import type { Node } from '../../uikit/components.ts';
 import { textOf } from '../../uikit/drawing.tsx';
 
 const build = appBuild('views-test-app');
@@ -34,12 +34,6 @@ export const MODAL = `${VIEW}/1`;
 
 /** A world with the views test app installed alone. */
 export const probeWorld = () => ({ ...worldOf(build()), builds: new Map([[APP, build()]]) });
-
-/** A view's output, as the screen has it. */
-export interface Output {
-  readonly drawing: Node;
-  readonly covered: { readonly view: string; readonly title: string } | null;
-}
 
 /** What `view` last sent `screen`. */
 export const lastOutput = (screen: readonly { from: string; body: unknown }[], view: string) =>

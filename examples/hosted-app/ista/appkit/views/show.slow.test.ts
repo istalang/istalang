@@ -8,12 +8,12 @@
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { browserOf, settle, viewerOf } from '../../../host/host.test-kit.ts';
+import type { Output } from '../../../platform/web/screen.ts';
 import type { Node } from '../../../uikit/components.ts';
 import { textOf } from '../../../uikit/drawing.tsx';
 import {
   lastOutput,
   MODAL,
-  type Output,
   opened,
   PAGE,
   probeWorld,
