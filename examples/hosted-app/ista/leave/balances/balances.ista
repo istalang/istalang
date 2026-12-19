@@ -2,6 +2,7 @@
 # row has the yearly days.
 
 import * as tables, eq, patch, query, set from '/lib/appkit/tables/tables'
+import Month, When from '/lib/appkit/schedules/schedules'
 import holds, PersonId, Viewer from '/lib/contract/people'
 import Row, Table from '/lib/contract/tables'
 import Time from '/std/time'
@@ -9,6 +10,10 @@ import Role from '../roles'
 import settings from '../settings'
 
 struct Balance { person: PersonId, left: Int }
+
+# When every person's days go back to the yearly days, and what people call that day.
+const yearlyResetWhen = When.Yearly(Month.Mar, 21)
+const resetsOn = "Nowruz"
 
 extern balances: Table<Balance>
 

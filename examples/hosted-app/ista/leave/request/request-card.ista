@@ -1,0 +1,27 @@
+# The Request leave service: the request as a card in the chat, the days left in its description.
+
+import page from '/lib/appkit/pages/page'
+import serve from '/lib/appkit/views/show'
+import holds, Viewer from '/lib/contract/people'
+import state from '/lib/uikit/kit/state'
+import card from '/lib/uikit/layout/card/card'
+import leftOf from '../balances/balances'
+import Role from '../roles'
+import requestFields, sendButton from './fields'
+import sendRequest from './process'
+import Request from './request'
+
+struct RequestCardProps { left: Int }
+
+ista async fn requestLeave(viewer: Viewer):
+  if not holds(viewer.person.id, Role.Employees): return
+  ista async fn load():
+    RequestCardProps{left: await leftOf(viewer.person.id)}
+
+  await page(viewer, requestCard, load, serves: [serve(sendRequest)])
+
+fn requestCard(p: RequestCardProps):
+  const request = state(Request{})
+  card("New request", description: `${p.left} days left`, footer: sendButton(request)) {[
+    requestFields(request, p.left)
+  ]}

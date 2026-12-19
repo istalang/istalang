@@ -1,15 +1,24 @@
-# The Days left service: the person's days of leave left, shown in the chat.
+# The Days left service: the person's days of leave left, as a card in the chat.
 
 import keep, show from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
 import stat from '/lib/uikit/content/stat/stat'
+import progress from '/lib/uikit/feedback/progress/progress'
 import card from '/lib/uikit/layout/card/card'
-import leftOf from './balances'
+import settings from '../settings'
+import leftOf, resetsOn from './balances'
+
+struct DaysLeftProps { left: Int, yearly: Int }
 
 ista async fn daysLeft(viewer: Viewer):
-  const left = await leftOf(viewer.person.id)
+  const left = DaysLeftProps:
+    left: await leftOf(viewer.person.id)
+    yearly: settings.yearlyDays
   const shown = show("Days left", _daysLeft, left, viewer)
   keep(shown)
 
-fn _daysLeft(left: Int):
-  card("Days left") { stat("Days left", `${left}`) }
+fn _daysLeft(p: DaysLeftProps):
+  card("Days left", description: `Back to ${p.yearly} on ${resetsOn}`) {[
+    stat("Left this year", `${p.left} of ${p.yearly}`)
+    progress(div(p.left * 100, p.yearly))
+  ]}
