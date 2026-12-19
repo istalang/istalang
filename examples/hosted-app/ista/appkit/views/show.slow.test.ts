@@ -8,14 +8,14 @@
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { browserOf, settle, viewerOf } from '../../../host/host.test-kit.ts';
+import { lastOutput } from '../../../platform/installation/opened.test-kit.ts';
 import type { Output } from '../../../platform/web/screen.ts';
 import type { Node } from '../../../uikit/components.ts';
 import { textOf } from '../../../uikit/drawing.tsx';
 import {
-  lastOutput,
   MODAL,
-  opened,
   PAGE,
+  probeOpened,
   probeWorld,
   VIEW,
 } from '../../views-test-app/views-test-app.test-kit.ts';
@@ -33,7 +33,7 @@ describe("a view's process", () => {
   it(
     'runs what a view is given as the person it is shown to, and its calls ask again',
     async () => {
-      const { open, press } = await opened(probeWorld());
+      const { open, press } = await probeOpened(probeWorld());
       expect((await open()).text).toContain('sara:2');
       expect((await press('/children/1/press')).text).toContain('sara:3');
     },
@@ -44,7 +44,7 @@ describe("a view's process", () => {
     'runs no call or query a view was not given, and answers it refused',
     async () => {
       const world = probeWorld();
-      const { open, press, sara, settled } = await opened(world);
+      const { open, press, sara, settled } = await probeOpened(world);
       await open();
       expect(await press('/children/2/press')).toMatchObject({
         text: expect.stringContaining('sara:2'),
@@ -67,7 +67,7 @@ describe("a view's process", () => {
     'gives a view new props, its query asked again, and an opened view the latest',
     async () => {
       const world = probeWorld();
-      const { open, press, server, sara } = await opened(world);
+      const { open, press, server, sara } = await probeOpened(world);
       await open();
       expect((await press('/children/3/press')).text).toContain('sara:4');
       const fresh = browserOf(world, server, 'sara');
@@ -83,7 +83,7 @@ describe("a view's process", () => {
     'retires a view let go of before it started',
     async () => {
       const world = probeWorld();
-      const { tell, sara, settled } = await opened(world);
+      const { tell, sara, settled } = await probeOpened(world);
       tell({ _type: 'Start', service: 'fleeting', viewer: viewerOf('sara') });
       await settled();
       expect(sara.views.get().map(({ name }) => name)).toEqual([VIEW]);
@@ -96,7 +96,7 @@ describe("a view's handlers", () => {
   it(
     'draw what a handler set before it waits, take edits meanwhile, and draw what it set after',
     async () => {
-      const { open, sara, settled } = await opened(probeWorld());
+      const { open, sara, settled } = await probeOpened(probeWorld());
       await open();
       sara.input(VIEW, { _type: 'Event', node: WORK, value: null });
       sara.input(VIEW, { _type: 'Event', node: '/children/5/value', value: 4n });
@@ -116,7 +116,7 @@ describe("a view's handlers", () => {
   it(
     'open a modal over the view, which queries and calls through it, and give what it responds',
     async () => {
-      const { open, press, sara } = await opened(probeWorld());
+      const { open, press, sara } = await probeOpened(probeWorld());
       await open();
       await press(ASK);
       expect(lastOutput(sara.screen, VIEW)?.covered).toMatchObject({ view: MODAL, title: 'Ask' });
@@ -133,7 +133,7 @@ describe("a view's handlers", () => {
   it(
     'give none for a modal closed, and do a confirmed action only once confirmed',
     async () => {
-      const { open, press, send, sara } = await opened(probeWorld());
+      const { open, press, send, sara } = await probeOpened(probeWorld());
       /** The modal over the view now. */
       const modal = () => lastOutput(sara.screen, VIEW)?.covered?.view ?? '';
       await open();
@@ -151,7 +151,7 @@ describe("a view's handlers", () => {
   it(
     'end a modal that responded from a handler, and open no second modal over a view',
     async () => {
-      const { open, press, sara, told } = await opened(probeWorld());
+      const { open, press, sara, told } = await probeOpened(probeWorld());
       await open();
       await press(ASK);
       expect((await press(SURE)).told).toBe('Another dialog is open');
@@ -170,7 +170,7 @@ describe("a view's handlers", () => {
     'keep a view waiting on its modal across a reload',
     async () => {
       const world = probeWorld();
-      const { open, press, send, sara, server, storage } = await opened(world);
+      const { open, press, send, sara, server, storage } = await probeOpened(world);
       await open();
       await send({ _type: 'Event', node: '/children/5/value', value: 4n });
       await press(ASK);
@@ -197,7 +197,7 @@ describe("a view's handlers, at their edges", () => {
   it(
     'do nothing when the person cancels the confirmation, and ask again the next press',
     async () => {
-      const { open, press, sara } = await opened(probeWorld());
+      const { open, press, sara } = await probeOpened(probeWorld());
       await open();
       await press(SURE);
       const cancelled = await press('/children/0/press', MODAL);
@@ -212,7 +212,7 @@ describe("a view's handlers, at their edges", () => {
   it(
     'write into the view as it stands after its page gave it new props while a modal waited',
     async () => {
-      const { open, press, sara } = await opened(probeWorld());
+      const { open, press, sara } = await probeOpened(probeWorld());
       await open();
       await press(ASK);
       await press(Done);
@@ -226,7 +226,7 @@ describe("a view's handlers, at their edges", () => {
   it(
     'run two at once, each call answered to its own handler',
     async () => {
-      const { open, sara, settled } = await opened(probeWorld());
+      const { open, sara, settled } = await probeOpened(probeWorld());
       await open();
       const work = { _type: 'Event', node: WORK, value: null };
       sara.input(VIEW, work);
@@ -245,7 +245,7 @@ describe('a modal, at its reach', () => {
   it(
     'runs no call its opener was not given, and answers it refused',
     async () => {
-      const { open, press, told, sara } = await opened(probeWorld());
+      const { open, press, told, sara } = await probeOpened(probeWorld());
       await open();
       await press(ASK);
       expect((await press(FREE, MODAL)).told).toBe("This view can't call that");
@@ -258,7 +258,7 @@ describe('a modal, at its reach', () => {
   it(
     'opens a modal of its own, which a confirmation ends and leaves no instance behind',
     async () => {
-      const { open, press, sara } = await opened(probeWorld());
+      const { open, press, sara } = await probeOpened(probeWorld());
       await open();
       await press(ASK);
       await press(REALLY, MODAL);
@@ -277,7 +277,7 @@ describe('a modal, at its reach', () => {
   it(
     'takes its own modal with it when it is closed, and its opener gets none',
     async () => {
-      const { open, press, send, sara } = await opened(probeWorld());
+      const { open, press, send, sara } = await probeOpened(probeWorld());
       await open();
       await press(ASK);
       await press(REALLY, MODAL);
@@ -295,7 +295,7 @@ describe('a modal, at its reach', () => {
     'can be closed after a reload, and its opener keeps what it had',
     async () => {
       const world = probeWorld();
-      const { open, press, send, sara, server, storage } = await opened(world);
+      const { open, press, send, sara, server, storage } = await probeOpened(world);
       await open();
       await send({ _type: 'Event', node: '/children/5/value', value: 4n });
       await press(ASK);

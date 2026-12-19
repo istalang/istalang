@@ -6,9 +6,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
+import { lastOutput } from '../../../platform/installation/opened.test-kit.ts';
 import { isNode, type Node } from '../../../uikit/components.ts';
 import { UIS } from '../../../uikit/drawing.tsx';
-import { lastOutput, opened, probeWorld, VIEW } from '../views-test-app.test-kit.ts';
+import { probeOpened, probeWorld, VIEW } from '../views-test-app.test-kit.ts';
 import { DECIDE, OUTCOME } from './review.test-kit.ts';
 
 /** A node as its kind and, in parentheses, its nested nodes by slot; equal siblings fold to `X*`. */
@@ -31,7 +32,7 @@ function outline(node: unknown): string {
 }
 
 async function reviewing() {
-  const page = await opened(probeWorld(), 'review');
+  const page = await probeOpened(probeWorld(), 'review');
   const drawn = () => {
     const drawing = lastOutput(page.sara.screen, VIEW)?.drawing;
     if (drawing === undefined || !isNode(drawing, 'Page')) {

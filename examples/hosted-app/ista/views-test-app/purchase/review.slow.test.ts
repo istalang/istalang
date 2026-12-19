@@ -5,13 +5,14 @@
 
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
+import { lastOutput } from '../../../platform/installation/opened.test-kit.ts';
 import { isNode } from '../../../uikit/components.ts';
 import { textOf } from '../../../uikit/drawing.tsx';
-import { lastOutput, MODAL, opened, probeWorld, VIEW } from '../views-test-app.test-kit.ts';
+import { MODAL, probeOpened, probeWorld, VIEW } from '../views-test-app.test-kit.ts';
 import { COMMENT, DECIDE, OUTCOME, REASON, REJECT } from './review.test-kit.ts';
 
 /** The review page opened. */
-const reviewing = () => opened(probeWorld(), 'review');
+const reviewing = () => probeOpened(probeWorld(), 'review');
 
 describe('the purchase review screen', () => {
   it(
