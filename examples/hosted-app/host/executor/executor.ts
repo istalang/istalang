@@ -74,8 +74,11 @@ export function createExecutor(options: ExecutorOptions): Executor {
       for (const effect of bound.takeOutbox(panicked)) {
         effect();
       }
-      for (const answer of ran.answers.filter(({ kind }) => kind === 'panicked')) {
-        failed(name, 'message' in answer ? answer.message : '');
+      // A panic a call hears comes back in its answer; the runtime reports the rest itself.
+      for (const answer of ran.answers) {
+        if (answer.kind === 'panicked') {
+          failed(name, answer.message);
+        }
       }
       [name, ...ran.spawned].forEach(wakes.arm);
       wakes.wakeAwaitersOf(ran.ended);

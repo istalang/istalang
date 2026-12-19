@@ -155,7 +155,6 @@ export function browserOf(
   };
 }
 
-
 /**
  * Lets requests cross and executors run, round after round, ten rounds outlasting the longest chain
  * a test makes (a press: browser, server, browser).
