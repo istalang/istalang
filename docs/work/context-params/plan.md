@@ -40,8 +40,8 @@ Scope: structural only, with no behaviour change.
 
 Acceptance:
 - No test changes its expectation.
-- A search finds no reader of a `FunctionType`'s `parameters` or `result` outside `functionSlots`
-  and its algebra, and no `'__caller'` string outside the one predicate and the parser.
+- Every place that enumerates all of a function type's children (identity key, rebuild, children,
+  variance) goes through `functionSlots`. Type text stays as it is, and P2b adds the clause there. There is no `'__caller'` string outside the one predicate and the parser.
 - Type and caller-key text stays byte-identical (`test/golden/caller-keys`).
 
 Examiners: reviewer only. QA is skipped because the existing lambda, formatter, overload and
