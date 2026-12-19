@@ -1,0 +1,113 @@
+# The app the host's tests run (host/host.test-kit.ts): a page showing a counter view, with nothing
+# of appkit, so the executor, server and browser are tested on messages alone.
+#
+# - The page spawns its view and serves it from an intercept, so it serves after its run returned.
+#   The view moves to the person's browsers (`runAt`) and from then on answers the screen.
+# - The screen's `press` has the page count one up and send the count back; `opened` asks for it.
+#   Any other text the screen sends is passed on to the page, which:
+#   - `work`: awaits a child instance that takes a second, while later messages are served;
+#   - `slow`: awaits a job the platform answers (`slowJob`);
+#   - `platform`: reads the platform's extern constant (`limit`);
+#   - `close`: lets go of what holds the view, which retires it;
+#   - `panic`: sends `before`, then panics.
+# - Sent to the page by the tests alone: `runAt` (the page would move itself), `{"retire": name}`
+#   (retire another page's view), `twice` and `broken` (spawn an instance that runs at a person twice,
+#   or then panics).
+# - The view reads `limit` itself on `limit`, which a browser doesn't bind.
+
+import * as mailbox, Listing, Message, Place from '/lib/contract/mailbox'
+import * as runtime from '/std/runtime'
+import * as time from '/std/time'
+import App, Page, RoleInfo from '/lib/contract/app'
+import Viewer from '/lib/contract/people'
+import Json from '/std/json'
+
+enum Role { Everyone }
+
+fn roleInfo(role: Role) -> RoleInfo: RoleInfo{title: "Everyone"}
+
+extern limit: Int
+extern live async fn slowJob() -> Int
+
+shared struct Counted:
+  count: Int = 0
+  shown: Deferred<Ista>? = none
+
+ista const counted = new Counted{}
+
+ista async fn counterPage(viewer: Viewer):
+  mailbox.intercept(served)
+  const page = runtime.id()
+  const person = clone(viewer.person.id)
+  _ = spawn counter(page, person)
+
+ista async fn served(message: Message) -> Bool:
+  const from = clone(message.from)
+  match message.body:
+    case "started":
+      counted->shown = onExit { mailbox.retire(from) }
+    case "opened": mailbox.send(from, counted->count)
+    case "pressed":
+      counted->count += 1
+      mailbox.send(from, counted->count)
+    case "work":
+      const job = spawn work()
+      match await job.result():
+        case Ok(n): mailbox.send(from, n)
+        case Err(_): ()
+    case "slow":
+      mailbox.send(from, await runtime.delegate slowJob())
+    case "platform": mailbox.send(from, limit)
+    case "close": counted->shown = none
+    case "panic":
+      mailbox.send(from, "before")
+      panic("boom")
+    case "runAt": mailbox.runAt("sara", _listing("Page"))
+    case "twice": _ = spawn twice()
+    case "broken": _ = spawn broken()
+    case Map<String, Json> as fields:
+      match fields.get("retire"):
+        case String as name: mailbox.retire(name)
+        case _: return false
+    case _: return false
+  true
+
+fn _listing(title: String) -> Listing:
+  Listing{title, place: Place.Here}
+
+ista async fn work() -> Int:
+  await time.delay(1s)
+  100
+
+ista async fn twice():
+  mailbox.runAt("sara", _listing("Twice"))
+  mailbox.runAt("omid", _listing("Twice"))
+
+ista async fn broken():
+  mailbox.runAt("sara", _listing("Broken"))
+  panic("boom")
+
+# The view: moves to the person, then answers the screen and takes counts from its page.
+ista async fn counter(page: String, person: String):
+  mailbox.send(page, "started")
+  mailbox.runAt(person, _listing("Counter"))
+  let shown: Json = 0
+  while true:
+    const message = await mailbox.receive()
+    if message.from == page: shown = clone(message.body)
+    else:
+      match message.body:
+        case "press": mailbox.send(page, "pressed")
+        case "limit": shown = limit
+        case String as asked: mailbox.send(page, asked)
+        case _: ()
+    mailbox.send("screen", shown)
+
+const app = App:
+  title: "Counter"
+  summary: "The host's tests' app"
+  roles: roleInfo
+  pages:
+    counter: Page<Role>{title: "Counter", run: counterPage}
+  services: struct{}
+  schedules: struct{}
