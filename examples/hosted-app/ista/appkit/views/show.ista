@@ -19,7 +19,8 @@ import PersonId, Viewer from '/lib/contract/people'
 import Node from '/lib/uikit/kit/component'
 import wireKey from '/lib/uikit/kit/wire-key'
 import Inbox from '/std/inbox'
-import * as parent, Child, Outcome from './parent'
+import * as parent, Child, Children, Outcome from './parent'
+import Placement from './instance'
 import viewInstance from './view-instance'
 import Down, Up from './wire'
 
@@ -46,17 +47,16 @@ struct Shown<P, E>:
   outcomes: Inbox<Outcome>
   _released: Deferred<Ista>
 
-# A view this process showed: the parent's side of it (parent.ista), and whether it was let go of.
+# What this process decides of a view it showed, beside the parent's registry (parent.ista): whether
+# it was let go of.
 shared struct _View:
-  child: Child
   released: Bool = false
   # Shown for as long as the context lives, whatever releases its `Shown`.
   kept: Bool = false
 
 shared struct _Showing:
+  children: Children = new Children{}
   views: Map<Int, _View> = [:]
-  byName: Map<String, Int> = [:]
-  count: Int = 0
   # Where `Here` shows this process's views: a service's chat, or its page's pane.
   here: Place = Place.Here
   # Told each time the last view shown here retires.
@@ -94,28 +94,24 @@ ista fn showToEach<P: Encodable & Decodable & Sendable, E: Inert & Encodable = N
   const parentName = runtime.id()
   let numbers: Array<Int> = []
   for viewer in people:
-    _showing->count += 1
-    const number = _showing->count
-    numbers.push(number)
     const served = clone(serves)
     const runner = clone(viewer)
     ista async fn runs(run: String, arg: Json) -> Result<Json, String>:
       await _run(clone(served), clone(runner), run, arg)
 
-    _showing->views[number] = new _View:
-      child: new Child:
-        person: clone(viewer.person.id)
-        props: json.encode(clone(props))
-        runs
-        outcomes
-        reload: clone(reload)
     const person = clone(viewer.person.id)
+    const number = _showing->children.add(
+      new Child{person, props: json.encode(clone(props)), runs, outcomes, reload: clone(reload)}
+    )
+    numbers.push(number)
+    _showing->views[number] = new _View{}
     const listing = mailbox.Listing:
       title: clone(title)
       place: if place == Place.Here: clone(_showing->here)
       else: clone(place)
     const given = clone(props)
-    _ = spawn viewInstance(parentName, number, person, listing, view, given)
+    const placement = Placement.Listed(listing)
+    _ = spawn viewInstance(parentName, number, person, placement, view, given)
   const released = clone(numbers)
   Shown{
     views: numbers
@@ -129,9 +125,9 @@ ista fn showToEach<P: Encodable & Decodable & Sendable, E: Inert & Encodable = N
 ista fn update<P: Encodable, E>(self: Shown<P, E>, props: P):
   const given = json.encode(props)
   for number in self.views:
-    if _showing->views.get(number) is _View as kept:
-      kept->child->props = clone(given)
-      parent.tell(kept->child, Down.Props(clone(given)))
+    if _showing->children.get(number) is Child as child:
+      child->props = clone(given)
+      parent.tell(child, Down.Props(clone(given)))
 
 # What one of its views responds next; a view closed without a response is passed over.
 ista async fn next<P, E: Decodable>(self: Shown<P, E>) -> Acted<E>:
@@ -154,31 +150,25 @@ ista fn keep<P, E>(shown: Shown<P, E>):
 ista fn _release(number: Int):
   if _showing->views.get(number) is _View as kept and not kept->kept:
     kept->released = true
-    if kept->child->name is String as name: _retire(number, name)
+    if _showing->children.get(number) is Child as child and child->name is String as name:
+      _retire(number, name)
 
 ista fn _retire(number: Int, name: String):
   mailbox.retire(name)
+  _showing->children.remove(number)
   _ = _showing->views.delete(number)
-  _ = _showing->byName.delete(name)
-  if _showing->views.size() == 0: _showing->emptied.send(())
+  if _showing->children.size() == 0: _showing->emptied.send(())
 
-# Takes what a view says to this process; anything else queues for the app's own `receive`.
+# Takes what a view says to this process; anything else queues for the app's own `receive`. A view
+# let go of before it started is retired once it does.
 ista async fn _served(message: Message) -> Bool:
-  const from = clone(message.from)
-  match json.decode<Up>(clone(message.body)):
-    case Err(...): return false
-    # A view says it started in its first segment, here, before it moves: one from a browser, or
-    # naming a view already named, is another view's claim, taken from no one.
-    case Ok(Started(number)) if message.by == none:
-      if _showing->views.get(number) is _View as kept and kept->child->name == none:
-        kept->child->name = clone(from)
-        _showing->byName[clone(from)] = number
-        if kept->released: _retire(number, from)
-    case Ok(up):
-      if _showing->byName.get(from) is Int as number:
-        if _showing->views.get(number) is _View as kept:
-          await parent.answer(kept->child, up)
-  true
+  match await _showing->children.take(clone(message)):
+    case Started(number, name):
+      if _showing->views.get(number) is _View as kept and kept->released:
+        _retire(number, clone(name))
+      true
+    case Said: true
+    case Other: false
 
 ista async fn _run(serves: Array<Served>, viewer: Viewer, run: String, arg: Json) -> Result<Json, String>:
   match serves.find(fn served: served.key == run):
@@ -190,5 +180,5 @@ ista async fn _run(serves: Array<Served>, viewer: Viewer, run: String, arg: Json
 ista async fn process(esc run: sendable ista async fn(Viewer), viewer: Viewer, here: Place):
   _showing->here = here
   await run(viewer)
-  while _showing->views.size() > 0:
+  while _showing->children.size() > 0:
     await _showing->emptied.receive()

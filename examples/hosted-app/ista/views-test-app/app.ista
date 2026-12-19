@@ -11,7 +11,7 @@
 #   and writes what it responded; "Sure" writes only once the person confirmed.
 
 import App, Page, run, Service from '/lib/appkit/app/app'
-import call, confirmed, modal from '/lib/appkit/views/handlers'
+import call, confirmed, modal, respond from '/lib/appkit/views/handlers'
 import keep, next, serve, show, update from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
 import text from '/lib/uikit/content/text/text'
@@ -71,12 +71,15 @@ fn probeView(p: Props):
     button("Sure", confirmed("Sure?", runs(sure)))
   ]}
 
-# Opened by "Ask": its query and call go through the view that opened it.
+# Opened by "Ask": its query and call go through the view that opened it; "Seven" responds by a
+# press, "Eight" from a handler.
 fn askView(p: Props) -> Node<Int>:
+  ista async fn eight(): respond(8)
   card("Asked") {[
     _doubledText(p.n)
     button("Bump", calls(bump, 10))
     button("Seven", responds(7))
+    button("Eight", runs(eight))
   ]}
 
 ista async fn probe(viewer: Viewer):

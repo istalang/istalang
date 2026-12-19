@@ -63,6 +63,7 @@ async function opened(world: World) {
     settled,
     send,
     press,
+    told,
     open: () => send({ _type: 'Opened' }),
   };
 }
@@ -196,6 +197,24 @@ describe("a view's handlers", () => {
       expect((await send({ _type: 'Dismissed' }, modal())).text).toContain('step:asked:-1');
       await press(SURE);
       expect((await press('/children/1/press', modal())).text).toContain('step:sure');
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'end a modal that responded from a handler, and open no second modal over a view',
+    async () => {
+      const { open, press, sara, told } = await opened(probeWorld());
+      await open();
+      await press(ASK);
+      expect((await press(SURE)).told).toBe('Another dialog is open');
+      expect(lastOutput(sara.screen, VIEW)?.covered).toMatchObject({ view: MODAL });
+      const { text } = await press('/children/3/press', MODAL);
+      expect(text).toContain('step:asked:8');
+      const drawn = sara.screen.filter(({ from }) => from === MODAL).length;
+      expect((await press('/children/3/press', MODAL)).text).toContain('step:asked:8');
+      expect(sara.screen.filter(({ from }) => from === MODAL)).toHaveLength(drawn);
+      expect(told()).toBe('Another dialog is open');
     },
     longTestTimeout,
   );

@@ -11,30 +11,31 @@
 # - Its queries are asked again when it is opened and after each of its calls, so what a call
 #   changed is drawn; each is asked once until then.
 # - New props remount it, its states kept by their order; the same props again change nothing.
-# - A modal (no listing: it stays where it was spawned) ends once it responded or was closed.
+# - A modal stays where it was spawned, beside its opener; once it responded or was dismissed it is
+#   done (instance.ista).
 # - What the person did that did nothing is told to them as a danger toast (uikit kit/toast.ista).
 
 import * as json, Decodable, Encodable from '/std/json'
-import Listing, receive, runAt, send from '/lib/contract/mailbox'
+import receive, runAt, send from '/lib/contract/mailbox'
 import PersonId from '/lib/contract/people'
-import Act from '/lib/uikit/kit/action'
 import Node from '/lib/uikit/kit/component'
+import Act from '/lib/uikit/kit/action'
 import mount, Mounted from '/lib/uikit/kit/mount'
 import Input, Output from '/lib/uikit/kit/screen'
-import * as here, Drawn from './instance'
+import * as here, Drawn, Placement from './instance'
 import Down, Up from './wire'
 
 ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
   parent: String
   view: Int
   person: PersonId
-  listing: Listing?
+  placement: Placement
   esc draws: sendable fn(P) -> Node<E>
   esc props: P
 ):
-  here.begin(parent, person)
+  here.begin(parent, person, placement)
   here.tellParent(Up.Started(view))
-  if listing is Listing as listed: runAt(person, listed)
+  if placement is Listed(listing): runAt(person, listing)
   let given = json.encode(props)
   let mounted = _mounted(mount(draws, props))
   const tasks = holder()
@@ -60,26 +61,16 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
         case Ok(Opened):
           mounted.scope.reask()
           here.tellParent(Up.Opened)
-        case Ok(Dismissed):
-          here.tellParent(Up.Dismissed)
-          if listing == none: break
+        case Ok(Dismissed): here.dismiss()
         case Ok(Event(node, value)):
           match mounted.input(node, value):
             case Err(why): here.refused(why)
-            case Ok(Act.Respond(value)):
-              here.tellParent(Up.Did(json.encode(value)))
-              if listing == none: break
-            case Ok(Act.Call(run, arg)):
-              tasks start {
-                if await here.callUp(run, arg) is Err(why): here.refused(why)
-                here.flush()
-              }
-            case Ok(Act.Run(handler)):
-              tasks start {
-                await handler()
-                here.flush()
-              }
             case Ok(None): ()
+            case Ok(Act<E> as act):
+              tasks start {
+                await here.act(act)
+                here.flush()
+              }
         case Err(...): here.refused("Nothing here takes it")
     here.flush()
 

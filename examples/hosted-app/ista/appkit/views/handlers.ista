@@ -20,13 +20,12 @@ import row from '/lib/uikit/layout/row/row'
 import Justify from '/lib/uikit/values/justify/justify'
 import Size from '/lib/uikit/values/size/size'
 import Inbox from '/std/inbox'
-import * as here, OpenModal from './instance'
+import * as here, Placement from './instance'
 import Child, Outcome from './parent'
 import viewInstance from './view-instance'
-import Up from './wire'
 
 # Answers the code awaiting the view with `value`.
-ista fn respond<E: Encodable>(value: E): here.tellParent(Up.Did(json.encode(value)))
+ista fn respond<E: Encodable>(value: E): here.respond(json.encode(value))
 
 # Has the view's parent run `run` with `arg`, as the person the view is shown to: what it gave, or
 # why it ran nothing.
@@ -42,15 +41,10 @@ ista async fn call<X: Encodable, R: Decodable>(
     case Err(why): Err(why)
 
 # Does what `action` does when pressed; a refused call is told to the person.
-ista async fn perform<E: Inert & Encodable>(action: Action<E>):
-  match (action.act)():
-    case Respond(value): respond(value)
-    case Call(key, arg):
-      if await here.callUp(key, arg) is Err(why): here.refused(why)
-    case Run(handler): await handler()
+ista async fn perform<E: Inert & Encodable>(action: Action<E>): await here.act((action.act)())
 
 # Shows `view` with `props` in a dialog over this view: what it responds, or none if the person
-# closed it.
+# closed it, or another modal shows over this view already (one at a time).
 ista async fn modal<P: Encodable & Decodable & Sendable, R: Inert & Encodable & Decodable>(
   view: sendable fn(P) -> Node<R>
   props: P
@@ -58,16 +52,20 @@ ista async fn modal<P: Encodable & Decodable & Sendable, R: Inert & Encodable & 
   description: String? = none
   size: Size = Size.Md
 ) -> R?:
-  const number = here.nextChild()
   const outcomes = Inbox.create<Outcome>()
   const person = here.person()
-  here.open(
-    number
+  const opened = here.open(
     new Child{person: clone(person), props: json.encode(clone(props)), runs: _passedUp, outcomes}
-    OpenModal{child: number, title, description, size}
+    title
+    description
+    size
   )
+  if opened is not Int:
+    here.refused("Another dialog is open")
+    return none
+  const number = opened
   const opener = runtime.id()
-  _ = spawn viewInstance(opener, number, person, none, view, props)
+  _ = spawn viewInstance(opener, number, person, Placement.Modal, view, props)
   here.flush()
   const outcome = await outcomes.receive()
   here.close(number)
