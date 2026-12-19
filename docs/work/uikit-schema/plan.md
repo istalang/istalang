@@ -36,14 +36,14 @@ Acceptance:
 - Leave and the test apps behave as before; their slow tests pass.
 
 ## P2c · chysta's look and the shared frames
-Scope: kit-design.md §1's styles (chysta's copies, token roles), container queries, and §4's React frames: Field, Overlay, DialogFrame, ActionsRow, Pagination, EmptyState, Menu; the P2a components restyled onto them.
+Scope: kit-design.md §1's styles (chysta's copies, token roles), container queries, and §4's React frames: Field, Overlay, DialogFrame, ActionsRow, Pagination, EmptyState, and the Menu and MenuItem components; the P2a components restyled onto them.
 Acceptance:
 - No literal in any component (the P2a lint rule passes over every one).
 - Page body, Section, Card, Dialog and Grid cells set the size-class container (React test on the class/attribute; real widths checked by the human on the dev server).
 - Each frame has a React test; Table uses Pagination, EmptyState and Menu from the frames.
 
 ## P2b · Async handlers and modals
-Scope: kit-design.md §3, the bodies of §4's ista contracts.
+Scope: kit-design.md §3, the bodies of §4's ista contracts. First, extend the async probe to a write made before the handler's await being drawn on its own (unproved: the probe only woke at the handler's end).
 Acceptance:
 - A `run` handler sets a state, awaits a query, sets another; each change is drawn while it runs, and an edit made during the await is served (test).
 - `await modal(view, props)` shows the child as a DialogFrame over the parent's pane; its respond resolves the await; closing gives `none`; its call reaches the parent view's process through the one parent protocol.
@@ -51,7 +51,7 @@ Acceptance:
 - Reloading the page while a modal is open keeps the parent's state.
 
 ## P3a · Layout, text and actions
-Scope: Page, Grid, Separator, Heading, Caption, Link, Code, IconButton, Actions (on ActionsRow), Tooltip, MenuItem schema, per the catalog and kit-design.md.
+Scope: Page, Grid, Separator, Heading, Caption, Link, Code, IconButton, Actions (on ActionsRow), Tooltip, per the catalog and kit-design.md.
 Acceptance: each component's catalog props, variants, states and children rules are in its schema (as amended by kit-design §1); a React test per component; Page and Actions fold past 3 into More.
 
 ## P3b · Inputs and form

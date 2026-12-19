@@ -42,7 +42,7 @@ ista async fn probe():
   const act = Act{run: handler}
   inputs.send(In.Press)
   inputs.send(In.Edit(5))
-  assertEq((await viewLoop(inputs, state, act)).join(" | "), "?")
+  assertEq((await viewLoop(inputs, state, act)).join(" | "), "draw n=5 (edit) | draw n=105 (handler step)")
 
 @Suite{"probe"}
 fn probeSuite() -> Array<Test>: [test("handler task", probe)]
