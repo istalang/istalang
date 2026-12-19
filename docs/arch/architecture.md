@@ -263,7 +263,7 @@ src/
                                                                  bits, node-relation.ts, numbered per analysis, node-numbering.ts,
                                                                  its pairs only `clone`s made remembered, traced-relation.ts),
                                                                  declared.ts defaults, context constants and `dispose`, summaries/dispatch.ts what a call on a union runs
-                                                                 and the witnesses a copy puts into an `any`, call-graph.ts the callees and what the program
+                                                                 and the witnesses a copy puts into an `any`, call-graph/ the callees and what the program
                                                                  hands code it can't see (`handedOn`), which bounds the transients a future may hold,
                                                                  findings/ the diagnostics), kinds/ (the data rule: what a
                                                                  function's signature holds of a kind, and every value its checked body
