@@ -1,6 +1,6 @@
 /**
  * A view's drawing, as the renderer reads it: its root component's node, the components nested in
- * it below (kit/screen.ista). Each node is drawn by its component's React side (`UIS`, one per
+ * it below (kit/screen.schema.ts). Each node is drawn by its component's React side (`UIS`, one per
  * component of components.ts, so a component with none fails to compile), given each prop as its
  * kind draws it (kit/ui.ts `Drawn`): what a person does is handed on with the field path it lands
  * on (`/children/1/value`), which the view's ista decides.

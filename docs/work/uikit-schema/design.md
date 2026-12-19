@@ -35,7 +35,7 @@ export const button = defineComponent('Button', {
 | `x.default(v)` | the constructor's default `v` |
 
 ## 2. ista: the struct is the component
-`kit/generate.ts` writes, per component, `<group>/<name>/<name>.ista` (an enum likewise), laid out by `istalang/formatter`, importing the kit as `/pkg/kit/…`. A generated module opens with `HEADER`; a hand-written one has the same path shape, so an import never says how a module was made. Files are committed; `kit/generate.test.ts` fails when one differs or a generated file is left over.
+`kit/codegen/generate.ts` writes, per component, `<group>/<name>/<name>.ista` (an enum likewise), laid out by `istalang/formatter`, importing the kit as `/pkg/kit/…`. A generated module opens with `HEADER`; a hand-written one has the same path shape, so an import never says how a module was made. Files are committed; `kit/generate.test.ts` fails when one differs or a generated file is left over.
 
 ```ista
 struct Button<E: Inert>:
@@ -60,7 +60,7 @@ Hand-written kit (`uikit/kit/*.ista`), generic, written once:
 - `action.ista`: `Act<E>`, `Action<E>` (drawn `true`), `responds`, `calls`, and the handler contracts (kit-design.md §4).
 - `state.ista`, `computed.ista`: the reactive core, moved from appkit unchanged; `wire-key.ista`: `wireKey`.
 - `mount.ista`: setup once into a scope; `drawing()` encodes the root in the scope; `input(path, value)` splits the field path, has the root handle it, edits the state or gives the press's act. It never judges a value: an input shows the error its view gives it.
-- `screen.ista`: `Input`, `Output { drawing: Json }`; `toast.ista`: `toast(message, tone, duration)` over the browser's extern `showToast`, through which the view instance tells a refused input.
+- `screen.schema.ts`: `Input`, `Covering`, `Output { drawing: Json }`, generated as ista; `toast.ista`: `toast(message, tone, duration)` over the browser's extern `showToast` (an `externOf` schema), through which the view instance tells a refused input.
 - `layout/when/when.ista`: the one hand-written component. Hidden, it encodes through `encodeComponent` with no children (so no child's computeds or queries are evaluated) and refuses every event below it.
 
 Proved by `research/encoder-probe.md`; tested by `kit/mount.test.ista`.
@@ -76,17 +76,7 @@ Proved by `research/encoder-probe.md`; tested by `kit/mount.test.ista`.
 - Shared by group: `inputs/field/field.schema.ts` (`field(value)`, every input's props), `inputs/field/field.tsx` (the field frame), `inputs/field/typed-field.tsx` (the typed-text echo), `layout/children.ts`; `kit/style-literals.test.ts` holds every component to no style literal.
 
 ## 5. Layout
-```
-examples/hosted-app/uikit/
-  package.ista       ista package, linked as /lib/uikit
-  components.ts      the catalog
-  drawing.tsx        the renderer; drawing.test.tsx, drawing.test-kit.tsx
-  kit/               props.ts, ista-types.ts, schema.ts, wire.ts, ui.ts, generate.ts (+ test), *.ista kit
-  inputs/            text-field, date-field, number-field, toggle, button; typed-field.tsx
-  content/           badge, stat, person-name (+ profiles.ts), text, tone (enum)
-  layout/            card, section, table, table-row, row, column, when; children.ts
-```
-- Each component folder: `<name>.schema.ts`, `<name>.ista`, `<name>.tsx`.
+The final layout is the full kit's (kit-design.md §2 and §4): `uikit/` holds `components.ts` (the catalog: `GROUPS`, `TYPES`, `EXTERNS`), `drawing.tsx` (the renderer), `kit/` (schema helpers, the ista kernel, `codegen/` the generator, `styling/` the style checks and size class), `values/` (shared value types and their looks), one folder per catalog group (`actions/`, `content/`, `feedback/`, `inputs/`, `layout/`, `navigation/`, `overlays/`, `records/`), each component in its own folder (`<name>.schema.ts`, generated `<name>.ista`, `<name>.tsx`, its test), and `styles/` (chysta's tokens).
 - Removed: `ista/appkit/components/`, `ista/appkit/reactive/` (moved), `ista/contract/screen.ista`, `platform/components/`.
 - `npm run hosted-app:generate`; `hosted-app:check`/`hosted-app:test` cover `uikit/`.
 

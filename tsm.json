@@ -539,7 +539,7 @@
       // the session and the styles they share.
       "examples/FormBuilder/form-builder/renderer=18",
       // hosted-app's uikit: one folder per group of the kit's catalog (actions, content, feedback,
-      // inputs, layout, navigation, records), beside what every group shares (kit/, values/, overlays/, styles/) and
+      // inputs, layout, navigation, overlays, records), beside what every group shares (kit/, values/, styles/) and
       // what reads every group: the catalog (components.ts) and the renderer with its tests, which
       // in a folder of their own would leave every component's view used only from there.
       "examples/hosted-app/uikit=14",

@@ -1,6 +1,6 @@
 /**
  * A view as the page draws it: what it last sent the screen, and the modal over it, as its output
- * says (`covered`, uikit/kit/screen.ista): the modal's own view in the kit's dialog, opened, edited
+ * says (`covered`, uikit/kit/screen.schema.ts): the modal's own view in the kit's dialog, opened, edited
  * and pressed as any view, closed by `Dismissed`. A modal may open one of its own.
  */
 
