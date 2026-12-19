@@ -117,3 +117,28 @@ failure, the `''` sentinel throws, `runAt` once is enforced, the missing tests e
 frames, one-at-a-time), `browserOf` takes a transport, and p6.md carries §12 and the count (604 vs
 515; the human's call per the plan). One question filed in debts.md: effects of an activation's
 committed segments are dropped when a later segment panics.
+
+## Recheck (5ad797c30, 406e8f4cc, a0a4772b3)
+
+VERDICT: changes required, for one blocking defect.
+
+1. **`host/build/` is not committed.** `examples/hosted-app/.gitignore` has `build/`, which matches
+   `host/build/`, so `build.ts` and `on-disk.ts` exist only in this working tree
+   (`git ls-files examples/hosted-app/host/build` is empty; 5ad797c30 deletes `host/build.ts` and
+   adds nothing in its place). On a clean checkout every executor, server, browser and test import
+   of `../build/build.ts` fails. Rename the folder (e.g. `host/app-build/`) or anchor the ignore
+   (`/build/`), then commit it.
+2. Question, not blocking: a panic may be reported twice, once by the runtime's `reports.panicked`
+   (`deployed`) and once by the `answers` loop in `activate`. The `answers` loop also falls back to
+   `''` when an answer has no message. If one report per panic is intended, keep one path.
+
+The rest of the restructure is a simplification and holds up: one executor per side, the server's
+`MovedViews` as its only moving capability, `Link`/`Frame` gone in favour of hono routes and one
+`views` event, identity checked at the POST (403), and the browser's posts surviving failures.
+a0a4772b3's acceptance of dropping a panicked activation's effects is reasoned (a panicked instance
+is frozen for good); the debt question is settled.
+
+## Recheck (66ce5004e)
+
+VERDICT: approve. `host/build/` is committed and the ignore anchored to `/build/`; a panic is
+reported once (a heard one from its answer, the rest by the runtime), with no `''` fallback.
