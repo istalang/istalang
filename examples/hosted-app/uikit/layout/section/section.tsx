@@ -5,6 +5,7 @@
 
 import { useState } from 'react';
 import { Button } from 'react-aria-components';
+import { focusRing } from '../../actions/button/button.tsx';
 import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
@@ -26,7 +27,7 @@ function SectionView(props: Drawn<typeof section>) {
               {collapsible ? (
                 <Button
                   aria-expanded={open}
-                  className="rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-focus-ring"
+                  className={`rounded-sm ${focusRing}`}
                   onPress={() => setOpen(!open)}
                 >
                   {title}

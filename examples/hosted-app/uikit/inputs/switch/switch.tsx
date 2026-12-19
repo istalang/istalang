@@ -1,5 +1,6 @@
 /** A switch's view: a toggle before its label, turning its setting on or off at once. */
 
+import { focusRing } from '../../actions/button/button.tsx';
 import { uiOf } from '../../kit/ui.ts';
 import { inputLine, LabelledControl } from '../field/field.tsx';
 import { switchInput } from './switch.schema.ts';
@@ -11,7 +12,7 @@ export const switchUi = uiOf(switchInput, {
         <button
           {...attributes}
           aria-checked={value.value}
-          className={`h-5 w-9 shrink-0 rounded-full border p-0.5 transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-45 ${value.value ? 'border-transparent bg-(--control-accent)' : 'border-switch-border bg-surface-container'}`}
+          className={`h-5 w-9 shrink-0 rounded-full border p-0.5 transition-colors ${focusRing} disabled:cursor-not-allowed disabled:opacity-45 ${value.value ? 'border-transparent bg-(--control-accent)' : 'border-switch-border bg-surface-container'}`}
           onClick={() => value.edit(!value.value)}
           role="switch"
           type="button"

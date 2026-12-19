@@ -5,15 +5,15 @@
 
 import { Button } from 'react-aria-components';
 import type { z } from 'zod';
-import { buttonClass } from '../../actions/button/button.tsx';
+import { iconButtonClass } from '../../actions/button/button.tsx';
 import { uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
 import { fixed, inputLine } from '../field/field.tsx';
 import { TypedField } from '../field/typed-field.tsx';
 import { type numberFormat, numberInput } from './number-input.schema.ts';
 
-/** A stepper's − and +: the kit's ghost buttons. */
-const stepClass = `${buttonClass('Ghost', 'Md')} shrink-0 px-0 aspect-square`;
+/** A stepper's − and +: the kit's ghost icon buttons. */
+const stepClass = iconButtonClass('Ghost', 'Md');
 
 const wholeNumber = /^-?\d+$/u;
 

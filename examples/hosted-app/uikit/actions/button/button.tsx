@@ -31,13 +31,19 @@ const sizes: Readonly<Record<z.output<typeof size>['_type'], string>> = {
   Lg: 'h-12 px-5 text-lg',
 };
 
+/** The kit's focus ring on whatever a person presses, shown when focus came from the keyboard. */
+export const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-focus-ring';
+
 /** The look every kit button shares (a row action's, a pager's too): its shape, focus and disabled. */
-const buttonShape =
-  'inline-flex items-center justify-center gap-2 rounded-(--radius) font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-45';
+const buttonShape = `inline-flex items-center justify-center gap-2 rounded-(--radius) font-semibold transition-colors ${focusRing} disabled:cursor-not-allowed disabled:opacity-45`;
 
 /** A button's classes, by its variant and size. */
 export const buttonClass = (variant: Variant, sized: z.output<typeof size>['_type']) =>
   `${buttonShape} ${variants[variant]} ${sizes[sized]}`;
+
+/** A square button holding only an icon (a stepper's − and +, a field's clear; IconButton's look). */
+export const iconButtonClass = (variant: Variant, sized: z.output<typeof size>['_type']) =>
+  `${buttonClass(variant, sized)} shrink-0 px-0 aspect-square`;
 
 /** What leads the label: a spinner while loading, else the icon, if any. */
 function Leading({ loading, icon }: Pick<Drawn<typeof button>, 'loading' | 'icon'>) {

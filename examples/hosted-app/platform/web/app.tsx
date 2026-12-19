@@ -12,6 +12,7 @@
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import { Button } from 'react-aria-components';
 import type { MovedView } from '../../host/executor/messages.ts';
+import { focusRing } from '../../uikit/actions/button/button.tsx';
 import { Profiles } from '../../uikit/content/avatar/profiles.ts';
 import { DrawingView } from '../../uikit/drawing.tsx';
 import { SIZE_CLASS } from '../../uikit/kit/size-class.ts';
@@ -70,7 +71,7 @@ function PersonPage({ person }: { readonly person: Person }) {
   const placed = (place: Place) => placedAt(views, place);
   const button = (label: string, act: () => Promise<unknown>) => (
     <Button
-      className="rounded-(--radius) px-3 py-2 text-start text-row text-ink-2 outline-none hover:bg-surface-container-low hover:text-ink-1 focus-visible:ring-3 focus-visible:ring-focus-ring"
+      className={`rounded-(--radius) px-3 py-2 text-start text-row text-ink-2 hover:bg-surface-container-low hover:text-ink-1 ${focusRing}`}
       key={label}
       onPress={() => act().then(refresh)}
     >

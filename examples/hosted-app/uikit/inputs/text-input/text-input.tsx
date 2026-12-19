@@ -5,7 +5,7 @@
 
 import { Button } from 'react-aria-components';
 import type { z } from 'zod';
-import { buttonClass } from '../../actions/button/button.tsx';
+import { iconButtonClass } from '../../actions/button/button.tsx';
 import { uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
 import { inputLine } from '../field/field.tsx';
@@ -34,7 +34,7 @@ export const textInputUi = uiOf(textInput, {
             search && value.value !== '' ? (
               <Button
                 aria-label="Clear"
-                className={`${buttonClass('Ghost', 'Sm')} shrink-0 px-0 aspect-square`}
+                className={iconButtonClass('Ghost', 'Sm')}
                 onPress={() => value.edit('')}
               >
                 <Icon name="X" />

@@ -12,7 +12,7 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { Button } from 'react-aria-components';
 import type { z } from 'zod';
-import { buttonClass } from '../../actions/button/button.tsx';
+import { buttonClass, focusRing } from '../../actions/button/button.tsx';
 import type { Node } from '../../components.ts';
 import { type Child, type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
@@ -96,7 +96,7 @@ function Head({
     >
       {column.sortable && sort !== null ? (
         <Button
-          className="inline-flex items-center gap-1 uppercase outline-none hover:text-ink-1 focus-visible:ring-3 focus-visible:ring-focus-ring"
+          className={`inline-flex items-center gap-1 uppercase hover:text-ink-1 ${focusRing}`}
           onPress={() => sort.edit(sortedBy(sort.value, index))}
         >
           {column.header}

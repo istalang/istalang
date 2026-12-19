@@ -7,6 +7,7 @@
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { ActionsRow } from '../../actions/actions-row.tsx';
+import { focusRing } from '../../actions/button/button.tsx';
 import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
@@ -31,7 +32,7 @@ function Box({
   ) : (
     <Button
       aria-busy={loading}
-      className={`${panel} ${fill} cursor-pointer transition-colors hover:border-outline-variant focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-ring`}
+      className={`${panel} ${fill} cursor-pointer transition-colors hover:border-outline-variant ${focusRing}`}
       onPress={press}
     >
       {children}

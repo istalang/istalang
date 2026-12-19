@@ -6,6 +6,7 @@
 import { CircleAlert, X } from 'lucide-react';
 import { useSyncExternalStore } from 'react';
 import { Button } from 'react-aria-components';
+import { focusRing } from '../../uikit/actions/button/button.tsx';
 import { toneColours } from '../../uikit/values/tone/tone.ts';
 import type { toastsOf } from './toasts.ts';
 
@@ -31,7 +32,7 @@ export function ToastList({ toasts }: { readonly toasts: ReturnType<typeof toast
           <span className="flex-1">{message}</span>
           <Button
             aria-label="Dismiss"
-            className="rounded-sm p-0.5 opacity-70 outline-none hover:opacity-100 focus-visible:ring-3 focus-visible:ring-focus-ring"
+            className={`rounded-sm p-0.5 opacity-70 hover:opacity-100 ${focusRing}`}
             onPress={() => toasts.dismiss(id)}
           >
             <X aria-hidden="true" className="size-4" />
