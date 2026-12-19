@@ -30,3 +30,26 @@ fn callerStillReadsAStoredClosure() -> Int:
   const g = growerOf(xs)
   #~^ 5230 `xs`
   g.grow() + xs.length()
+
+# A plain parameter stays its caller's: a local bound to it in the callee is a second holder, which
+# a closure given back writing the local copies whenever it runs, so the `clone` goes where the
+# local is bound (§7.2, 5230), not at the caller's call.
+fn aliasOf(xs: Array<Int>) -> fn() -> Int:
+  let ys = xs
+  #~^ 5230 `xs`
+  fn go() -> Int:
+    ys.push(1)
+    ys.length()
+  go
+
+fn aliasOfCloned(xs: Array<Int>) -> fn() -> Int:
+  let ys = clone(xs)
+  fn go() -> Int:
+    ys.push(1)
+    ys.length()
+  go
+
+fn callerStillReadsAroundAnAlias() -> Int:
+  const xs = [1, 2]
+  const f = aliasOfCloned(xs)
+  f() + xs.length() + aliasOf(xs)()

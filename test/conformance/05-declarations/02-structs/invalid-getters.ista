@@ -63,6 +63,9 @@ fn get d() -> Int: 1
 #~^ 5223 `d`
 fn get e(...self: Array<P>) -> Int: self.length()
 #~^ 5223 `e`
+# a getter its shape refuses is no member: its declaration's report says why, and a read finds none
+fn readsRefused(p: P) -> Int: p.a
+#~^ 5013 `a`
 
 struct Box<T>:
   item: T

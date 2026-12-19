@@ -323,8 +323,8 @@ describe("what a read through a mapped type's field denotes", () => {
     });
   };
 
-  it.each(['S[F]', 'S[F].Data', 'Array<S[F]>', 'Field<S[F].Data>'])(
-    'is the field of the struct its keys come from, its value %s reading it',
+  it.each(['S[F]', 'S[F].Data', 'Array<S[F]>', 'Field<S[F].Data>', 'Int'])(
+    'is the field of the struct its keys come from, its value %s reading it or not',
     (value) => {
       const [declared, read] = declaringNodesOf(value);
       expect(declared).toBeDefined();

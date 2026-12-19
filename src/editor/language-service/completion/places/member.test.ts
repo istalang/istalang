@@ -287,6 +287,7 @@ describe('member completion offers only what resolves there', () => {
     ['05-declarations/04-shared-structs/values-invalid-shared-structs.ista', 'log?->value.push'],
     ['10-expressions-and-operators/02-operators/keyed-reads.ista', 't.size'],
     ['08-generics-and-traits/02-traits/witness-fitting.ista', 't.put'],
+    ['05-declarations/02-structs/invalid-getters.ista', 'self.n'],
   ])('at %s, %s', (name, written) => {
     expect(unresolvedOffers(corpusSite(name, written))).toEqual([]);
   });

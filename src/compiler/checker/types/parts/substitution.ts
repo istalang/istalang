@@ -177,6 +177,7 @@ function mappedIn(applying: Substituting, type: MappedParts): Type {
       ...type,
       named: type.named.map((field) => ({ ...field, type: map(field.type) })),
       keys: map(type.keys),
+      domainOf: type.domainOf && map(type.domainOf),
     },
     outer.substitution,
   );

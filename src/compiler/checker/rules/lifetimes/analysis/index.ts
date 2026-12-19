@@ -36,6 +36,7 @@ import { entryState } from './state/entry-state.ts';
 import { clonedState, type FlowState, isSettled } from './state/flow-state/facts.ts';
 import { joinedStates } from './state/flow-state/index.ts';
 import { Nodes } from './state/nodes.ts';
+import { noteGivenBackOpenings } from './unseen/index.ts';
 import { lazilySeparated, requiringSeparations, type Separated } from './unseen/separation.ts';
 
 export interface Analysis {
@@ -221,8 +222,11 @@ function runRecording(
       .live()
       .filter((node) => node >= 0 && node < flow.values.length && !flow.captures.includes(node));
     noteDisposalOpening({ analysis, state }, { handedOn: () => false, letting: values });
-    if (analysis.resultOpened && block.exit.value !== undefined) {
-      noteCopyOpenings({ analysis, state }, [block.exit.value], false);
+    if (block.exit.value !== undefined) {
+      if (analysis.resultOpened) {
+        noteCopyOpenings({ analysis, state }, [block.exit.value], false);
+      }
+      noteGivenBackOpenings(analysis, state, block.exit.value);
     }
     analysis.copies.exited(block);
     ends.returns.push({ state, value: block.exit.value });
