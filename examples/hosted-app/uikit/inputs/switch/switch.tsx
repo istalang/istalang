@@ -1,9 +1,8 @@
 /** A switch's view: a toggle before its label, turning its setting on or off at once. */
 
-import { focusRing } from '../../../actions/button/button.tsx';
-import { uiOf } from '../../../kit/ui.ts';
-import { inputLine } from '../../field/field.tsx';
-import { LabelledControl } from '../labelled-control.tsx';
+import { focusRing } from '../../actions/button/button.tsx';
+import { uiOf } from '../../kit/ui.ts';
+import { inputLine, LabelledControl } from '../field/field.tsx';
 import { switchInput } from './switch.schema.ts';
 
 export const switchUi = uiOf(switchInput, {

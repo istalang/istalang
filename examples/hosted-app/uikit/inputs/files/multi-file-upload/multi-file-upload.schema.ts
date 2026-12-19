@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { defineComponent } from '../../../kit/schema.ts';
 import { field } from '../../field/field.schema.ts';
-import { uploadProps } from '../file-upload/file-upload.schema.ts';
+import { uploadProps } from '../upload-props.ts';
 
 export const multiFileUpload = defineComponent('MultiFileUpload', {
   ...field(z.array(z.string())),

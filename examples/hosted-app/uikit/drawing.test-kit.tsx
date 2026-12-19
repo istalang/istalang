@@ -1,8 +1,8 @@
 /**
- * Drawings for the renderer's tests (drawing.test.tsx, inputs/inputs.test.tsx, the frames' tests,
- * records/table/table.test.tsx, the data components' tests): nodes as they cross, built with the
- * kit's defaults and only what a test means overridden, and a drawing rendered with the edits and
- * presses it hands on recorded.
+ * Drawings for the renderer's tests (drawing.test.tsx, inputs/field/typed-field.test.tsx, the
+ * frames' tests, records/table/table.test.tsx, the data components' tests): nodes as they cross,
+ * built with the kit's defaults and only what a test means overridden, and a drawing rendered with
+ * the edits and presses it hands on recorded.
  */
 
 import { render } from '@testing-library/react';

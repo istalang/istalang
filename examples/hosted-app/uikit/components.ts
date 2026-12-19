@@ -22,18 +22,19 @@ import { emptyState } from './content/empty-state/empty-state.schema.ts';
 import { heading } from './content/heading/heading.schema.ts';
 import { change, direction, stat } from './content/stat/stat.schema.ts';
 import { text } from './content/text/text.schema.ts';
-import { checkbox } from './inputs/choices/checkbox/checkbox.schema.ts';
+import { checkbox } from './inputs/checkbox/checkbox.schema.ts';
 import { checkboxGroup } from './inputs/choices/checkbox-group/checkbox-group.schema.ts';
-import { multiSelect } from './inputs/choices/multi-select/multi-select.schema.ts';
+import { multiSelect } from './inputs/choices/select/multi-select/multi-select.schema.ts';
 import {
   orientation as radioOrientation,
   radioGroup,
 } from './inputs/choices/radio-group/radio-group.schema.ts';
 import { segmentedControl } from './inputs/choices/segmented-control/segmented-control.schema.ts';
-import { singleSelect } from './inputs/choices/single-select/single-select.schema.ts';
-import { switchInput } from './inputs/choices/switch/switch.schema.ts';
+import { singleSelect } from './inputs/choices/select/single-select/single-select.schema.ts';
+import { switchInput } from './inputs/switch/switch.schema.ts';
 import { dateMode, datePicker } from './inputs/date-picker/date-picker.schema.ts';
-import { fileUpload, uploadVariant } from './inputs/files/file-upload/file-upload.schema.ts';
+import { fileUpload } from './inputs/files/file-upload/file-upload.schema.ts';
+import { uploadVariant } from './inputs/files/upload-props.ts';
 import { multiFileUpload } from './inputs/files/multi-file-upload/multi-file-upload.schema.ts';
 import { form } from './inputs/form/form.schema.ts';
 import { numberFormat, numberInput } from './inputs/number-input/number-input.schema.ts';
@@ -70,16 +71,9 @@ import { tone } from './values/tone/tone.schema.ts';
 
 export const GROUPS = {
   actions: [button, iconButton, actions, menu, menuItem, menuGroup],
-  inputs: [textInput, textArea, numberInput, datePicker, form],
-  'inputs/choices': [
-    checkbox,
-    switchInput,
-    singleSelect,
-    multiSelect,
-    radioGroup,
-    checkboxGroup,
-    segmentedControl,
-  ],
+  inputs: [textInput, textArea, numberInput, datePicker, checkbox, switchInput, form],
+  'inputs/choices': [radioGroup, checkboxGroup, segmentedControl],
+  'inputs/choices/select': [singleSelect, multiSelect],
   'inputs/files': [fileUpload, multiFileUpload],
   content: [heading, text, caption, code, badge, stat, avatar, avatarGroup, emptyState],
   records: [
@@ -114,7 +108,7 @@ export const TYPES = {
   'inputs/number-input': [numberFormat],
   'inputs/date-picker': [dateMode],
   'inputs/choices/radio-group': [radioOrientation],
-  'inputs/files/file-upload': [uploadVariant],
+  'inputs/files': [uploadVariant],
   'layout/card': [cardVariant],
   'layout/page': [pageWidth],
   'layout/separator': [orientation],

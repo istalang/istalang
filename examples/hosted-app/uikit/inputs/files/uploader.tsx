@@ -1,10 +1,10 @@
 /**
- * What FileUpload and MultiFileUpload draw (file-upload.schema.ts), one uploader for both: a zone
- * to drop files on or browse from (or, as `Button`, one button), each file uploading as it is
- * picked, then a row with its name and size to remove it by.
+ * What FileUpload and MultiFileUpload draw (file-upload/file-upload.schema.ts), one uploader for
+ * both: a zone to drop files on or browse from (or, as `Button`, one button), each file uploading
+ * as it is picked, then a row with its name and size to remove it by.
  *
  * - **A file is uploaded at once** through the page's file store
- *   (inputs/files/file-upload/files.ts), and what the store gives for it is handed on (`attach`);
+ *   (inputs/files/files.ts), and what the store gives for it is handed on (`attach`);
  *   the field never binds a file.
  * - **Files not taken** (another type than `accept`, over `maxSize`) aren't uploaded, as a number
  *   input never hands on a number past its bounds; their names show under the zone until the next
@@ -15,11 +15,11 @@ import { File as FileIcon, LoaderCircle, Paperclip, Upload, X } from 'lucide-rea
 import { type ReactNode, useContext, useId, useState } from 'react';
 import { Button, DropZone, FileTrigger } from 'react-aria-components';
 import type { z } from 'zod';
-import { buttonClass, iconButtonClass } from '../../../actions/button/button.tsx';
-import { toneColours } from '../../../values/tone/tone.ts';
-import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
-import type { uploadProps } from './file-upload.schema.ts';
+import { buttonClass, iconButtonClass } from '../../actions/button/button.tsx';
+import { toneColours } from '../../values/tone/tone.ts';
+import { describedBy, Field, type FieldFrame, fixed } from '../field/field.tsx';
 import { Files } from './files.ts';
+import type { uploadProps } from './upload-props.ts';
 
 type Uploading = { readonly [K in keyof typeof uploadProps]: z.output<(typeof uploadProps)[K]> };
 

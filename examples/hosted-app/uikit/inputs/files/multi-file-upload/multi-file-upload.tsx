@@ -1,8 +1,8 @@
-/** A multi-file upload's view: every file attached, a row each (files/file-upload/uploader.tsx). */
+/** A multi-file upload's view: every file attached, a row each (files/uploader.tsx). */
 
 import { uiOf } from '../../../kit/ui.ts';
 import { inputLine } from '../../field/field.tsx';
-import { Uploader } from '../file-upload/uploader.tsx';
+import { Uploader } from '../uploader.tsx';
 import { multiFileUpload } from './multi-file-upload.schema.ts';
 
 export const multiFileUploadUi = uiOf(multiFileUpload, {

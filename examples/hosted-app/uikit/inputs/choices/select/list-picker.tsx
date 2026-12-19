@@ -1,7 +1,7 @@
 /**
- * What SingleSelect and MultiSelect draw (single-select.schema.ts), one picker for both:
- * react-aria's select, or its combo box when the list is searchable, in the field frame, its list in
- * the kit's overlay.
+ * What SingleSelect and MultiSelect draw (single-select/single-select.schema.ts), one picker for
+ * both: react-aria's select, or its combo box when the list is searchable, in the field frame, its
+ * list in the kit's overlay.
  *
  * - **What is picked** is handed on whole (`pick`), as the value the field binds: one value or none
  *   for a single select, every value for a multi-select, whose picks also show as removable tags.
@@ -33,9 +33,12 @@ import { Overlay } from '../../../overlays/overlay.tsx';
 import { type Option, OptionLabel } from '../../../values/option/option.tsx';
 import { controlClass } from '../../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
-import type { singleSelect } from './single-select.schema.ts';
+import type { singleSelect } from './single-select/single-select.schema.ts';
 
-/** What a list is drawn with besides its field props (single-select.schema.ts `listProps`). */
+/**
+ * What a list is drawn with besides its field props (single-select/single-select.schema.ts
+ * `listProps`).
+ */
 type List = Pick<
   Drawn<typeof singleSelect>,
   'options' | 'groups' | 'searchable' | 'search' | 'creatable' | 'placeholder' | 'loading'

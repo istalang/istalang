@@ -55,9 +55,6 @@
       // Its shared values' looks (a tone's colours, an alignment's text): beside the value they draw,
       // for whichever group's component takes it.
       "examples/hosted-app/uikit/values/**",
-      // Its floating frames (docs/work/uikit-schema/kit-design.md §4): what every group's floating
-      // part draws in, the parallel partitions' (a select's list, a tooltip, a dialog) among them.
-      "examples/hosted-app/uikit/overlays/**",
       // hosted-app's host is what a platform composes (examples/hosted-app/README.md): a server and
       // a browser of it are its API, whichever platform runs them.
       "examples/hosted-app/host/server/server.ts",

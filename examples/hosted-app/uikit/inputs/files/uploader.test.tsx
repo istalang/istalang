@@ -4,13 +4,13 @@
  * A file upload as a person meets it: a file picked is uploaded through the page's store and the
  * field binds what the store gives; a file of another type or over the size limit isn't taken, and
  * says so; an attached file shows its name and size, and is removed by its row. The store is the
- * kit's fake (inputs/files/file-upload/files.ts), read back as the file it encodes.
+ * kit's fake (inputs/files/files.ts), read back as the file it encodes.
  */
 
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Node } from '../../../components.ts';
-import { drawn, frame } from '../../../drawing.test-kit.tsx';
+import type { Node } from '../../components.ts';
+import { drawn, frame } from '../../drawing.test-kit.tsx';
 import { fakeFiles } from './files.ts';
 import { sizeOf } from './uploader.tsx';
 

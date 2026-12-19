@@ -1,8 +1,7 @@
 /** A checkbox's view: the box before its label, its description under it, in the field frame. */
 
-import { uiOf } from '../../../kit/ui.ts';
-import { inputLine } from '../../field/field.tsx';
-import { LabelledControl } from '../labelled-control.tsx';
+import { uiOf } from '../../kit/ui.ts';
+import { inputLine, LabelledControl } from '../field/field.tsx';
 import { checkbox } from './checkbox.schema.ts';
 
 /** A checkbox's box, wherever one is drawn (a table row's selection too). */
