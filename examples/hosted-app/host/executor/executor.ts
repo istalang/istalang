@@ -74,8 +74,7 @@ export function createExecutor(options: ExecutorOptions): Executor {
   const runtime = runtimeOf(options);
   const moved = movedViews?.has ?? (() => false);
   const has = (name: string) => store.readSnapshot(name) !== undefined;
-  // A parent retiring its child: the server takes a moved view off its person's list; a side that
-  // moved nothing (a browser) lets go of the instance here (a view's modal).
+  // A parent retiring its child: a moved view off its list (server), else let go of here (a modal).
   const retire = (view: string) => (movedViews ? movedViews.retire(view) : held.forget(view));
   const apps = deployedApps(runtime, options, { send, movedViews, retire });
   const appNamed = (app: string) => [...apps.values()].find((each) => each.app === app);
