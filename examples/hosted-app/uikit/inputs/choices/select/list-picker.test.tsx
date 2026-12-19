@@ -86,6 +86,19 @@ describe('a single select', () => {
     expect(edit.mock.calls).toEqual([['/value', 'new']]);
   });
 
+  it('offers to create what is typed on a short list left to its default search', () => {
+    // 3 options: under the 8 past which a list is searchable unless told, yet creatable asks for typing.
+    const { edit } = drawn(single({ creatable: true }));
+    typeIn('new');
+    fireEvent.click(screen.getByRole('option', { name: 'Add "new"' }));
+    expect(edit.mock.calls).toEqual([['/value', 'new']]);
+  });
+
+  it('is disabled as its field is', () => {
+    drawn(single({ disabled: true }));
+    expect(screen.getByRole('button', { name: VENDOR }).hasAttribute('disabled')).toBe(true);
+  });
+
   it('shows the label of what its view picks now, whatever was picked before', () => {
     const { redraw } = drawn(single({ searchable: true, value: 'a' }));
     expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('A');
@@ -95,6 +108,13 @@ describe('a single select', () => {
 });
 
 describe('a multi select', () => {
+  it('adds a created value to those picked when searchable and creatable', () => {
+    const { edit } = drawn(multiple({ value: ['a'], searchable: true, creatable: true }));
+    typeIn('new');
+    fireEvent.click(screen.getByRole('option', { name: 'Add "new"' }));
+    expect(edit.mock.calls).toEqual([['/value', ['a', 'new']]]);
+  });
+
   it('hands on every value picked', () => {
     const { edit } = drawn(multiple({ value: ['a'] }));
     fireEvent.click(screen.getByRole('button', { name: TAGS }));
