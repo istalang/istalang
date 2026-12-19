@@ -17,6 +17,7 @@ import {
   type DifferenceType,
   type FieldMember,
   isBareOpen,
+  membersOf,
   type NominalEntity,
   type NominalType,
   type Type,
@@ -81,12 +82,6 @@ export interface MappedType extends WrittenThrough {
   readonly parameter: TypeBinder | RestPattern;
   readonly keys: Type;
   readonly value: Type;
-  /**
-   * The struct types `keys` are the keys of, where written so (`keyof(S)`, `keyof(A) | keyof(B)`),
-   * substituted as they are: what declares a field the keys alone name, once reducing them leaves
-   * literals.
-   */
-  readonly keySources?: readonly Type[] | undefined;
 }
 
 /**
@@ -105,6 +100,22 @@ export interface MatchType extends WrittenThrough {
 
 /** What a mapped struct type is built from (`MappedType`), reduced or not. */
 export type MappedParts = Omit<MappedType, 'kind' | 'alias'>;
+
+/**
+ * What a mapped struct type is built from (TypeRules `mappedType`): its parts, and the struct types
+ * its keys were the keys of before they were substituted (`keyof(S)`, `keyof(A) | keyof(B)`),
+ * which declare a field the keys alone name once they reduce to literals. Derived from the keys as
+ * they stood, by every builder (`keySourcesOf`), and never kept on the type: while it stays open
+ * its keys still say them.
+ */
+export interface MappedConstruction extends MappedParts {
+  readonly keySources: readonly Type[];
+}
+
+/** The struct types `keys` are the keys of, each `keyof(S)` among them. */
+export function keySourcesOf(keys: Type): readonly Type[] {
+  return membersOf(keys).flatMap((key) => (key.kind === 'keys' ? [key.of] : []));
+}
 
 /** A type computed from others, opaque until they are known (§8.1): reduced by TypeRules. */
 export type ComputedType = AssociatedOfType | FieldOfType | KeysType | MappedType | MatchType;

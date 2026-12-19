@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-17
+last_updated: 2026-12-19
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -27,7 +27,7 @@ path):
   `Json`, `Array`, `T?` and `Map`, the containers' generic over their elements' codecs; a module
   declares them beside its own types (the `time` module's `Time` and `Duration`, through
   `encodeText` and `decodeText`). A trait's witness may be declared in the trait's own module
-  (`checker/resolution/choosing/candidates.ts`), which is how the `json` module's codecs are found from
+  (`checker/resolution/choosing/static-candidates.ts`), which is how the `json` module's codecs are found from
   every module without an import. `encode`, `decode`, `stringify` and `parse` are generic code
   over the traits.
 - A struct, an enum, a tuple, a host type, a literal type or a union of literals

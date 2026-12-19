@@ -107,7 +107,14 @@ function restType(
     return errorType;
   }
   const value = keyedFieldType(rules, of, keyParameter(rest, keys));
-  return rules.mappedType({ origin: rest, named: fields, parameter: rest, keys, value });
+  return rules.mappedType({
+    origin: rest,
+    named: fields,
+    parameter: rest,
+    keys,
+    value,
+    keySources: [of],
+  });
 }
 
 /**
