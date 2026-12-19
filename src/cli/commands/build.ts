@@ -14,8 +14,8 @@
  *   `@BlocksRelease` (`todo()`), packages included, is reported as an error and builds nothing.
  * - `--interface` also writes the program's interface (program-interface.ts), of the module written
  *   beside it, from the same compilation; `--const`, repeatable, exports a top-level constant's
- *   value in it, by its qualified name or its name, every function it holds kept as a start; with
- *   no `--start`, those are the build's starts, so a host's build of its wiring needs no `main`.
+ *   value in it, by its qualified name or its name, every function it holds kept as a start, so a
+ *   host's build of its wiring needs no `main`; with no `--start`, every start is kept besides.
  *
  * Nothing is written unless the whole program checks clean. Diagnostics, warnings included, go to
  * the error stream as `check` renders them.

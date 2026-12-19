@@ -146,8 +146,20 @@ describe('what an interface tells a host', () => {
     });
   });
 
-  it("builds, with --const alone, exactly its constants' functions as starts, with no main", async () => {
+  it('builds, with --const alone, every start of a whole build, with no main', async () => {
     const written = await built({ 'main.ista': hosted }, '--const', 'forms');
+    if (!('starts' in written)) {
+      throw new Error(written.err);
+    }
+    expect(written.starts.map(({ key }) => key).sort()).toEqual([
+      '/pkg/main.approve(Int)',
+      '/pkg/main.reject(Int)',
+      '/pkg/main.rows()',
+    ]);
+  });
+
+  it("builds, with --const and --start, the starts named and the constants' functions", async () => {
+    const written = await built({ 'main.ista': hosted }, '--const', 'forms', '--start', 'approve');
     if (!('starts' in written)) {
       throw new Error(written.err);
     }

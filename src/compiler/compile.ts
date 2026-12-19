@@ -222,13 +222,12 @@ function compile(program: Program, entry: ModuleId, build: BuildRequest): Compil
     return { kind: 'failed' };
   }
   const main = mainOf(program, entry);
-  // Exported constants name starts, their functions': with them a build names its starts, and needs
-  // no `main` (§17.3).
-  const named = starts ?? (describe?.constants.length ? [] : undefined);
-  if (named === undefined && main === undefined) {
+  // A build exporting constants keeps their functions as starts whatever it names, so it needs no
+  // `main`; with no names it keeps every start besides, as a whole build does (§17.3).
+  if (starts === undefined && main === undefined && !describe?.constants.length) {
     return { kind: 'noMain' };
   }
-  const names = named === undefined ? undefined : { entry, written: named };
+  const names = starts === undefined ? undefined : { entry, written: starts };
   if (describe !== undefined) {
     return compiledDescribed(program, { main, names, constants: describe.constants });
   }
