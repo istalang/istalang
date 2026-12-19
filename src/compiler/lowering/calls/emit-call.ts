@@ -35,12 +35,11 @@ import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { handedArgument } from '../functions/owned-parameters.ts';
-import { inEntryOrder } from '../tables/entry-parameters.ts';
 import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { buildConstructed } from '../values/variant-values.ts';
 import { emitCall, emitPrimitive } from './call-instructions.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
-import { calledContext } from './contexts.ts';
+import { calledContext, withContext } from './contexts.ts';
 import { packElements, packElementsOf } from './packs.ts';
 
 /** A closed call of a resolved function to write: where, the call, and the arguments it passes. */
@@ -67,37 +66,53 @@ export function emitFunctionCall(
   toEmit: FunctionCallToEmit,
   narrowed?: Type,
 ): Register {
-  return emitWithBoundParameters(context, toEmit, (parameters) =>
-    emitBoundCall(context, toEmit, parameters, narrowed),
+  return emitWithBoundParameters(context, toEmit, (parameters, laidOut) =>
+    emitBoundCall(context, { ...toEmit, laidOut }, parameters, narrowed),
   );
 }
 
 /**
- * What `write` gives, passed the parameters `toEmit` passes its function, bound as its binding says
- * (`emitFunctionCall`): a parameter left out an omitted one, those made for it let go once written.
+ * What `write` gives, passed the written parameters `toEmit` passes its function, bound as its
+ * binding says (`emitFunctionCall`), a parameter left out an omitted one, and how to lay them out
+ * with the context its function takes, filled as a call fills it, let go once written (contexts.ts
+ * `withContext`).
  */
 export function emitWithBoundParameters(
   context: CodeContext,
   toEmit: FunctionCallToEmit,
-  write: (parameters: readonly (Register | Argument)[]) => Register,
-): Register {
-  const made: Register[] = [];
-  const given = write(boundParameters(context, toEmit, made));
-  context.code.letGo(made, toEmit.span);
-  return given;
-}
-
-/** Writes `toEmit` passing `parameters`, its parameters bound (`emitFunctionCall`). */
-function emitBoundCall(
-  context: CodeContext,
-  toEmit: FunctionCallToEmit,
-  parameters: readonly (Register | Argument)[],
-  narrowed: Type | undefined,
+  write: (parameters: readonly Passed[], laidOut: LaidOut) => Register,
 ): Register {
   const { span, call } = toEmit;
+  const hidden = calledParameters(context, call).find((parameter) => parameter.hidden);
+  const fill =
+    hidden === undefined
+      ? undefined
+      : () => calledContext(context, hidden.type, { span, caller: toEmit.caller?.() });
+  return withContext(context, { fill, span }, (laidOut) =>
+    write(boundParameters(context, toEmit), laidOut),
+  );
+}
+
+/** What a call passes a parameter: a register's value, or an argument as the Definition writes it. */
+type Passed = Register | Argument;
+
+/** How a call lays out what it passes, its callee's context placed (contexts.ts `withContext`). */
+type LaidOut = (written: readonly Passed[]) => readonly Passed[];
+
+/**
+ * Writes `toEmit` passing `parameters`, its written parameters bound, laid out with its context
+ * (`emitFunctionCall`).
+ */
+function emitBoundCall(
+  context: CodeContext,
+  toEmit: FunctionCallToEmit & { readonly laidOut: LaidOut },
+  parameters: readonly Passed[],
+  narrowed: Type | undefined,
+): Register {
+  const { span, call, laidOut } = toEmit;
   const result = context.tables.types.reference(narrowed ?? resultOfCall(context, call));
-  const entryCall = (callee: FunctionId, passed: readonly (Register | Argument)[]) =>
-    emitCall(context, { span, callee, arguments: inCallOrder(call.binding, passed) }, result);
+  const entryCall = (callee: FunctionId, passed: readonly Passed[]) =>
+    emitCall(context, { span, callee, arguments: laidOut(passed) }, result);
   if (call.kind === 'dispatch') {
     return entryCall(
       context.tables.index({ kind: 'dispatch', dispatch: call.dispatch }),
@@ -174,14 +189,13 @@ export function isOmitted(parameter: Register | Argument): boolean {
 }
 
 /**
- * The parameters `toEmit` passes its function, in the checker's order, as its binding says: an
- * argument, a rest parameter's array or a pack's elements, a default, left out, or its context,
- * which it makes (contexts.ts), put in `made` to let go of once called.
+ * The written parameters `toEmit` passes its function, in the checker's order, as its binding
+ * says: an argument, a rest parameter's array or a pack's elements, or a default, left out. Its context, the hidden parameter last, is
+ * filled apart (`emitWithBoundParameters`).
  */
 function boundParameters(
   context: CodeContext,
   toEmit: FunctionCallToEmit,
-  made: Register[],
 ): (Register | Argument)[] {
   const { span, call } = toEmit;
   const parameters: (Register | Argument)[] = [];
@@ -208,14 +222,9 @@ function boundParameters(
         }
         parameters.push(omitted);
         break;
-      case 'context': {
-        const type =
-          declaredParameters[parameter]?.type ?? unreachable('A context is a parameter.');
-        const filled = calledContext(context, type, { span, caller: toEmit.caller?.() });
-        made.push(filled);
-        parameters.push(filled);
+      case 'context':
+        // Filled apart, as every call's context is (`emitWithBoundParameters`).
         break;
-      }
       default: {
         const unhandled: never = source;
         return unhandled;
@@ -223,14 +232,6 @@ function boundParameters(
     }
   }
   return parameters;
-}
-
-/** `parameters`, bound by `binding` in the checker's order, in the order the entry takes them. */
-export function inCallOrder<Item>(binding: Binding, parameters: readonly Item[]): readonly Item[] {
-  return inEntryOrder(
-    parameters,
-    binding.findIndex((source) => source.kind === 'context'),
-  );
 }
 
 /** A rest parameter of a call to write, and the arguments the call passes, by number. */

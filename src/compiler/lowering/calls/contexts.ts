@@ -1,16 +1,19 @@
 /**
  * How a function's hidden `__context` is filled (proposal 24): the struct of the context its callee
- * takes, built by one unit (`contextOf`), each field taken by its name from what provides it, an
- * optional one nothing provides `none`, which checking made sure of.
+ * takes, each field taken by its name from what provides it, an optional one nothing provides
+ * `none`, which checking made sure of. Every call passing one, a resolved call, a value call, a
+ * start's and a wrap's, passes it through `withContext`, which places it where the entry takes it
+ * and lets it go once the call is written.
  *
  * - A call fills it (`calledContext`): `__caller` with its caller's key where the call is a direct
  *   or a constrained one written in a keyed function (§6.1), else nothing provides it. A hidden
  *   entry never provides, so a value call, a host's start, and a call no keyed function writes,
  *   give `none`.
- * - A wrap fills it from the context its own call was given (functions/fits/wrapping.ts
- *   `rebuiltContext`).
+ * - A wrap fills it from the context its own call was given (functions/fits/wrapping.ts), as a
+ *   struct rebuilt field by field (values/struct-values.ts `rebuiltAs`).
  */
 
+import type { Argument } from '../../../definition/instructions/calls.ts';
 import { spellingDigest } from '../../../definition/keys/digests.ts';
 import type { Register } from '../../../definition/operands.ts';
 import { externValue } from '../../../definition/values/builders.ts';
@@ -19,6 +22,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { FieldMember, Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
+import { entryOrdered } from '../tables/entry-parameters.ts';
 import { noneOf } from '../values/optionals.ts';
 import { construct } from '../values/struct-values.ts';
 import { memberConstant } from '../values/variant-values.ts';
@@ -40,10 +44,29 @@ export function calledContext(
 }
 
 /**
- * A context of `type`, each field what `provided` gives for it, else `none`: the one builder of
- * every context a call or a wrap passes.
+ * Writes the call `write` makes, passing its callee's context where it takes one, which `fill`
+ * builds: `write` lays out the arguments it passes, in the checker's order, by `laidOut`, which
+ * places the context where the entry takes it (tables/entry-parameters.ts); the context is let go
+ * of once written.
  */
-export function contextOf(
+export function withContext<Given>(
+  context: CodeContext,
+  { fill, span }: { readonly fill: (() => Register) | undefined; readonly span: AnchoredSpan },
+  write: (laidOut: (written: readonly Passed[]) => readonly Passed[]) => Given,
+): Given {
+  const filled = fill?.();
+  const given = write((written) => entryOrdered<Passed>(written, filled));
+  if (filled !== undefined) {
+    context.code.letGo([filled], span);
+  }
+  return given;
+}
+
+/** What a call passes a parameter: a register's value, or an argument as the Definition writes it. */
+type Passed = Register | Argument;
+
+/** A context of `type`, each field what `provided` gives for it, else `none`. */
+function contextOf(
   context: CodeContext,
   type: Type,
   span: AnchoredSpan,
@@ -61,7 +84,7 @@ export function contextOf(
 }
 
 /** The fields of the context of type `type`, in its layout. */
-export function contextFieldsIn(context: CodeContext, type: Type): readonly FieldMember[] {
+function contextFieldsIn(context: CodeContext, type: Type): readonly FieldMember[] {
   return context.tables.declared.fieldsOf(type) ?? unreachable('A context has fields.');
 }
 

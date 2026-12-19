@@ -50,7 +50,7 @@ import { bodyOf, type SyntaxTree } from '../../../../syntax/tree/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import { emitCall } from '../../../calls/call-instructions.ts';
 import type { ClosedCall } from '../../../calls/closed-calls.ts';
-import { calledContext } from '../../../calls/contexts.ts';
+import { calledContext, withContext } from '../../../calls/contexts.ts';
 import type { Lowering } from '../../../context.ts';
 import type { LoweringChecker } from '../../../declared-types.ts';
 import { constantValue } from '../../../tables/constants.ts';
@@ -60,7 +60,6 @@ import {
   type StartTarget,
   startDeclarationOf,
 } from '../../../tables/entries.ts';
-import { inEntryOrder } from '../../../tables/entry-parameters.ts';
 import { rootInstance } from '../../../tables/instances/index.ts';
 import { keyOf } from '../../../tables/keys/extern-keys.ts';
 import { SynthesizedCode } from '../../index.ts';
@@ -298,14 +297,13 @@ function calledTarget(
     const parameters = tables.declared.parametersOf(instance.declaration, substitutionOf(instance));
     const hidden = parameters.find((parameter) => parameter.hidden);
     // The host passes no caller and provides nothing (§6.1): its context is `none`s.
-    const passed =
+    const fill =
       hidden === undefined
-        ? values
-        : inEntryOrder(
-            [...values, calledContext(code, hidden.type, { span: code.span, caller: undefined })],
-            values.length,
-          );
-    return code.call(targetEntry(code, target), passed, given);
+        ? undefined
+        : () => calledContext(code, hidden.type, { span: code.span, caller: undefined });
+    return withContext(code, { fill, span: code.span }, (laidOut) =>
+      code.call(targetEntry(code, target), laidOut(values), given),
+    );
   }
   // A place's type is as written; a value is laid out by its concrete type, as the whole
   // constant's always was (`constantOf`).

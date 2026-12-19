@@ -6,6 +6,8 @@
  * - The expected context implies the value's: each field the value needs is one the expected
  *   context holds, of a type that fits the value's field, or else an optional one, which the wrap
  *   fills with `none`. A field only the expected context holds is dropped.
+ * - Not shape implication (§8.6 `implies`): a context is a struct of exactly its fields, and a
+ *   field only the value needs is `none`, which no shape gap gives.
  * - The value is otherwise the expected function, as it is: the wrap converts its context and
  *   nothing else, so a value differing in more fits only where the parts fit on their own.
  */

@@ -31,7 +31,7 @@ import { packElements } from '../calls/packs.ts';
 import type { FunctionContext } from '../context.ts';
 import { concreteType, variableType, writeCell } from '../flow/variables.ts';
 import { writeFlow } from '../flow/writer.ts';
-import { inEntryOrder, parameterTypeOf } from '../tables/entry-parameters.ts';
+import { entryOrdered, parameterTypeOf } from '../tables/entry-parameters.ts';
 import type { BodyOwner } from '../tables/instances/index.ts';
 import { tupleOf } from '../values/struct-values.ts';
 import type { WrittenInstruction } from './code/written-code.ts';
@@ -85,10 +85,10 @@ export function declareFrame(
   const packs: { readonly position: number; readonly elements: Register[] }[] = [];
   const arguments_: (Register | undefined)[] = [];
   // An entry's parameters are its first registers, so they are allocated in its order.
-  const hidden = slots.findIndex(({ parameter }) => parameter.hidden);
-  const inOrder = inEntryOrder(
-    slots.map((slot, position) => ({ ...slot, position })),
-    hidden,
+  const numbered = slots.map((slot, position) => ({ ...slot, position }));
+  const inOrder = entryOrdered(
+    numbered.filter(({ parameter }) => !parameter.hidden),
+    numbered.find(({ parameter }) => parameter.hidden),
   );
   const listed = inOrder.flatMap(({ parameter, elements: types, position }) => {
     if (types !== undefined) {
