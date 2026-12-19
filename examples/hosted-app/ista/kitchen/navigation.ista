@@ -15,9 +15,7 @@ import steps from '/lib/uikit/navigation/steps/steps'
 import tabPanel from '/lib/uikit/navigation/tab-panel/tab-panel'
 import tabs from '/lib/uikit/navigation/tabs/tabs'
 import Option from '/lib/uikit/values/option/option'
-import told from './actions'
-import echo from './inputs'
-import NoProps, shelf, shelfPage from './shelf'
+import echo, NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn navigationPage(viewer: Viewer):
   await shelfPage(viewer, "Navigation", navigationView)

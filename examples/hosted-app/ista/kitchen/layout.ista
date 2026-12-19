@@ -26,8 +26,7 @@ import Icon from '/lib/uikit/values/icon/icon'
 import Justify from '/lib/uikit/values/justify/justify'
 import Size from '/lib/uikit/values/size/size'
 import Tone from '/lib/uikit/values/tone/tone'
-import told from './actions'
-import NoProps, shelf, shelfPage from './shelf'
+import NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn layoutPage(viewer: Viewer):
   await shelfPage(viewer, "Layout", layoutView)

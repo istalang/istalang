@@ -20,8 +20,7 @@ import row from '/lib/uikit/layout/row/row'
 import Icon from '/lib/uikit/values/icon/icon'
 import Size from '/lib/uikit/values/size/size'
 import Tone from '/lib/uikit/values/tone/tone'
-import told from './actions'
-import NoProps, shelf, shelfPage from './shelf'
+import NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn contentPage(viewer: Viewer):
   await shelfPage(viewer, "Content", contentView)

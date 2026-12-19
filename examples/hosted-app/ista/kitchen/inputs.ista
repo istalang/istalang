@@ -16,21 +16,15 @@ import switch from '/lib/uikit/inputs/switch/switch'
 import textArea from '/lib/uikit/inputs/text-area/text-area'
 import textInput from '/lib/uikit/inputs/text-input/text-input'
 import TextKind from '/lib/uikit/inputs/text-input/text-kind'
-import Node from '/lib/uikit/kit/component'
 import computed, state from '/lib/uikit/kit/state'
 import grid from '/lib/uikit/layout/grid/grid'
 import page from '/lib/uikit/layout/page/page'
 import Span from '/lib/uikit/values/span/span'
 import Tone from '/lib/uikit/values/tone/tone'
-import told from './actions'
-import NoProps, shelf, shelfPage from './shelf'
+import echo, NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn inputsPage(viewer: Viewer):
   await shelfPage(viewer, "Inputs", inputsView)
-
-# What a sample holds now, under it.
-fn echo<T: Inert & Stringable>(esc value: inert fn() -> T) -> Node<Never>:
-  text(computed { `Value: ${value()}` }, muted: true)
 
 fn inputsView(_: NoProps):
   const name = state("")

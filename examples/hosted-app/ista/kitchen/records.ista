@@ -27,9 +27,7 @@ import Align from '/lib/uikit/values/align/align'
 import Icon from '/lib/uikit/values/icon/icon'
 import Span from '/lib/uikit/values/span/span'
 import Tone from '/lib/uikit/values/tone/tone'
-import told from './actions'
-import echo from './inputs'
-import NoProps, shelf, shelfPage from './shelf'
+import echo, NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn recordsPage(viewer: Viewer):
   await shelfPage(viewer, "Records", recordsView)

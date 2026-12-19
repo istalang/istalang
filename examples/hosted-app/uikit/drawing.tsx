@@ -226,5 +226,14 @@ function linesOf(node: Node, path: string): readonly string[] {
 }
 
 /** `drawing` as one line of text, its nodes in order. */
+/** Every node of `drawing`, the root first, each before the nodes nested in it. */
+export function nodesOf(drawing: Node | null | undefined): readonly Node[] {
+  const below = (node: Node, path: string): readonly Node[] => [
+    node,
+    ...nestedOf(node, path).flatMap(([at, child]) => below(child, at)),
+  ];
+  return drawing ? below(drawing, '') : [];
+}
+
 export const textOf = (drawing: Node | null | undefined): string =>
   drawing ? linesOf(drawing, '').join(' | ') : '';

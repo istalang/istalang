@@ -8,12 +8,12 @@
  */
 
 import type { World } from '../../host/host.test-kit.ts';
-import { appWorld, opened, viewOfPage } from '../../platform/installation/opened.test-kit.ts';
+import { appWorld, opened, pageOf, viewOfPage } from '../../platform/installation/opened.test-kit.ts';
 
 const APP = 'probe';
 /** The opened page's process, the app's first spawn, and its view. */
+export const PAGE = pageOf(APP);
 export const VIEW = viewOfPage(APP);
-export const PAGE = VIEW.slice(0, VIEW.lastIndexOf('/'));
 /** The modal the view opens first: the view's first spawn. */
 export const MODAL = `${VIEW}/1`;
 

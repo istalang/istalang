@@ -10,22 +10,14 @@ import iconButton from '/lib/uikit/actions/icon-button/icon-button'
 import menuGroup from '/lib/uikit/actions/menu-group/menu-group'
 import menuItem from '/lib/uikit/actions/menu-item/menu-item'
 import menu from '/lib/uikit/actions/menu/menu'
-import Action, runs from '/lib/uikit/kit/action'
-import toast from '/lib/uikit/kit/toast'
 import page from '/lib/uikit/layout/page/page'
 import row from '/lib/uikit/layout/row/row'
 import Icon from '/lib/uikit/values/icon/icon'
 import Size from '/lib/uikit/values/size/size'
-import Tone from '/lib/uikit/values/tone/tone'
-import NoProps, shelf, shelfPage from './shelf'
+import NoProps, shelf, shelfPage, told from './shelf'
 
 ista async fn actionsPage(viewer: Viewer):
   await shelfPage(viewer, "Actions", actionsView)
-
-# A press that says what was pressed.
-fn told(what: String) -> Action<Never>:
-  ista async fn tell(): toast(`Pressed ${what}`, Tone.Success)
-  runs(tell)
 
 fn actionsView(_: NoProps):
   page("Actions", description: "Buttons, icon buttons, an actions row and a menu") {[

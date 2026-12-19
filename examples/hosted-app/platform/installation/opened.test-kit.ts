@@ -27,19 +27,36 @@ export function appWorld(folder: string, app: string): () => World {
   return () => ({ ...worldOf(build()), builds: new Map([[app, build()]]) });
 }
 
-/** The opened page's process, `app`'s first spawn, and its view, the page's first. */
-export const viewOfPage = (app: string) => `${app}/1/1`;
+/** The opened page's process, `app`'s first spawn. */
+export const pageOf = (app: string) => `${app}/1`;
+/** The opened page's view, the page's first spawn. */
+export const viewOfPage = (app: string) => `${pageOf(app)}/1`;
 
 /** What `view` last sent `screen`. */
 export const lastOutput = (screen: readonly { from: string; body: unknown }[], view: string) =>
   screen.findLast(({ from }) => from === view)?.body as Output | undefined;
 
-/** `app` started, Sara's `page` of it opened, her browser connected; `open` opens its view. */
-export async function opened(world: World, app: string, page: string) {
+/** `app` started on a server of its own, under the installation's externs. */
+async function started(world: World, app: string) {
   const installation = installationOf(world.clock);
   const server = serverOf(world, installation.externsOf(app));
-  const tell = (body: unknown) => server.executor.send({ to: app, from: 'platform', body });
   await server.executor.start(app, app, INIT, []);
+  return { installation, server };
+}
+
+/** The keys of the pages `app` registers once started. */
+export async function pagesOf(world: World, app: string): Promise<readonly string[]> {
+  const { installation, server } = await started(world, app);
+  await settle(server);
+  return installation.registry
+    .listed((slot) => slot.app === app)
+    .pages.map((slot) => slot.key);
+}
+
+/** `app` started, Sara's `page` of it opened, her browser connected; `open` opens its view. */
+export async function opened(world: World, app: string, page: string) {
+  const { server } = await started(world, app);
+  const tell = (body: unknown) => server.executor.send({ to: app, from: 'platform', body });
   tell({ _type: 'Open', page, viewer: viewerOf('sara') });
   const toasts = toastsOf();
   const storage = new MemoryStorage();
@@ -61,8 +78,6 @@ export async function opened(world: World, app: string, page: string) {
     send({ _type: 'Event', node, value }, to);
   return {
     server,
-    /** The pages every installed app registered. */
-    pages: () => installation.registry.listed(() => true).pages,
     tell,
     sara,
     storage,

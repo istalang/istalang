@@ -18,8 +18,7 @@ import page from '/lib/uikit/layout/page/page'
 import Icon from '/lib/uikit/values/icon/icon'
 import Option from '/lib/uikit/values/option/option'
 import OptionGroup from '/lib/uikit/values/option/option-group'
-import echo from './inputs'
-import NoProps, shelf, shelfPage from './shelf'
+import echo, NoProps, shelf, shelfPage from './shelf'
 
 ista async fn choicesPage(viewer: Viewer):
   await shelfPage(viewer, "Choices and uploads", choicesView)
