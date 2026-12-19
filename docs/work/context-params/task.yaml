@@ -1,9 +1,9 @@
 phases:
   - id: p1
     title: Prep for hidden parameters
-  - id: p2
-    title: Context parameters
+  - id: p2a
+    title: Hidden context mechanism, __caller on it
     needs: [p1]
-  - id: p3
-    title: __caller on context parameters
-    needs: [p2]
+  - id: p2b
+    title: Context parameters surface
+    needs: [p2a]

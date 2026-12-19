@@ -20,15 +20,24 @@ parameter list and before `->`. It stands on function declarations, on function 
 (`fn(Int) using(View?) -> R`) and on lambdas. Entries may be unnamed on all three. `using` is a
 contextual word, recognised only after a parameter list.
 
-**The checker's record (semantics).**
-- A declaration's clause, and `FunctionType.context: Type[]`, are lists of types.
-- The context is a new role in `functionSlots`, invariant.
-- The checker never stores a struct copy of the clause.
+**The checker's record (semantics).** There is one stored form: a list of types, kept on a
+declaration's clause and as `FunctionType.context: Type[]`.
+- The constructor normalizes it: entries are sorted by their normal-form key, and a duplicate is
+  an error. So `using(A, B)` and `using(B, A)` are one type.
+- Fitting and inference pair entries by key, not by position.
+- The context is a new role in `functionSlots`, invariant. The prelude's `Fn<…>` gains a `Context`
+  slot, so `formVariance` keeps matching it.
+- Every struct or shape is derived from the list through `contextFields`. None is ever stored.
 
 **The hidden pair (derived).**
-- A function declaring a clause gets a hidden type parameter `C`, whose condition is the shape
-  derived from its clause. It also gets a hidden last parameter `__context: C`.
-- A function type or a lambda carries the concrete anonymous struct of its clause in place of `C`.
+- A module-level function, static or method that declares a clause gets a hidden type parameter
+  `C`, whose condition is the shape derived from its clause. It also gets a hidden parameter
+  `__context: C`.
+  - `__context` is the first parameter in IR order, so leaving defaults out by position keeps
+    working.
+  - Named as a value with no expected type, `C` settles to its own clause's struct.
+- A function type, a lambda or a local `fn` (one value, never generic, §6.4) uses the concrete
+  anonymous struct of its clause in place of `C`.
 - `contextFields(types)` is the one memoized constructor of that shape or struct. It is called
   again after substitution. Each field is named by its type's normal-form key, so instantiating
   `using(c: Config<T>)` renames the field.
@@ -40,14 +49,18 @@ contextual word, recognised only after a parameter list.
   named as a value instantiates from its expected type (§6.4). So `read` needing `{View?}` fits
   `fn() using(View?, Theme) -> T` with no rule of its own. The clause is a set: order is
   irrelevant.
-- **The implicit wrap.** A value already typed `fn() -> T`, or any non-generic value whose clause
-  is a strict subset of the expected one, fits by an implicit wrap, as if `fn(): f()` were
-  written. It is a `Conversion` modelled on `asyncFitOf`. Lowering builds the wrapper with
+- **The implicit wrap.** A non-generic function value fits a function type whose clause differs
+  from its own by an implicit wrap, as if `fn(): f()` were written:
+  - an entry only the expected type has is dropped;
+  - an entry only the value needs, of optional type, gets `none` (rule 3's "none found");
+  - an entry only the value needs, of required type, is a compile error.
+
+  For example, `[1].map(readsDirectly)` passes `none` for `__caller`. It is a `Conversion` modelled on `asyncFitOf`. Lowering builds the wrapper with
   `wrappedClosure`, and `changesLayout` is true for it.
 - **Filling at a call.** One helper fills `__context` for both declared calls and value calls. It
-  builds the callee's struct literal, and gets each field by exact type from the nearest frame
-  (declaration, then lambda, then local `fn`) that has it in its context, walking the shared
-  frame walker. A capture is noted through `noteUse` like any local's. If no frame has the type,
+  builds the callee's struct literal, and gets each field by exact type from the nearest frame that has it,
+  innermost first (the call's own lambda or local `fn`, then outwards to the declaration), through
+  the shared frame walker. A capture is noted through `noteUse` like any local's. If no frame has the type,
   an optional field gets `none`, and any other type is a compile error at the call, naming the
   type.
 - **Lambdas.** A lambda takes the clause of its expected type. Its entries are bound by name, or
@@ -56,7 +69,8 @@ contextual word, recognised only after a parameter list.
   - Two entries of one type in a clause.
   - A bare type parameter as the type of an entry in a declaration's clause. A function type's
     clause may use one.
-  - A clause on a start or an extern.
+  - A written clause on a start or an extern. A hidden one is exempt: the host's call fills it
+    with `none`.
   - Overloads that differ only in their clause, which follows from hidden parameters taking no
     part in overloads.
 - **Run time.**
@@ -79,9 +93,12 @@ hidden struct. `using(a) { using(b) { … } }` nests.
 - A direct or constrained call (§8.2) to it acts as if wrapped in `using(<the key of the enclosing
   function>) { … }`. This is one rule in the fill helper: at such a call, the call site provides
   `Caller` itself, ahead of any frame.
-- A value call fills it from the frames as any context is, and the wrap conversion drops it
-  where the value's type has no clause. So a call through a plain function type reads `none`,
-  as §6.1 says today.
+- A value call fills it as any context is: from the frames, or `none` through the wrap. This
+  is a deliberate behaviour change. Inside a function that itself reads `__caller`,
+  `const w = who; w()` now passes that function's own caller, where today it passes nothing.
+  §6.1 says so.
+- **Removed from the language:** handing a caller on by name (`who(__caller: __caller)`). §6.1's
+  "Only a name gives it" goes, along with its test.
 - What is deleted: the parser's appended `__caller` parameter, the `namedOnly` slot flag, the
   `default` binding pun, and the special cases for "a parameter no text declares".
 
