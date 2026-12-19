@@ -23,42 +23,49 @@ Acceptance:
 
 ## The full kit (P2–P4)
 
-Process: a sequential structural phase (P2) first, since every later phase builds on its styles, prop groups, slots and the redesigned 16. Then P2b and four P3 partitions run in parallel, each in its own worktree: they share only the two registries (`components.ts`, `drawing.tsx`, one line per component), which the lead merges; P2b owns the kernel and view-instance, no P3 touches them. P4 last. Every phase gets review and QA; the merge review is mandatory (parallel work). Design: `kit-design.md`; spec: `research/kit-catalog.md`.
+Process: two sequential structural phases first, P2a (machinery and contracts, today's looks kept) then P2c (chysta's look and every shared React frame), since every later phase builds on them and kit-design.md §4's contracts must exist before parallel work. Then P2b and four P3 partitions run in parallel, each in its own worktree, coding only against §4's contracts and frames; they add only their own lines to the registries and icon list, which the lead merges; P2b alone touches the kernel and view-instance. P4 last. Every phase gets review and QA; the merge review is mandatory. Design: `kit-design.md`; spec: `research/kit-catalog.md`. Proofs: `research/encoder-probe.md`, `research/async-handler-probe.md`.
 
-## P2 · Foundations and the 16 redesigned
-Scope: kit-design.md §1 (styles, lucide, react-aria, Tone, Option, value binds, AppShell in platform) and §2 (prop groups, slots, Field frame, Form-scoped gate, container queries, actions with an argument, toast). The shipped components redesigned to the catalog: TextInput and TextArea (from TextField), NumberInput, DatePicker, Switch and Checkbox (from Toggle), Button (variant, size, icon, loading, submit), Badge, Stat, Text, Card, Section, Row, Stack (from Column), Table and its rows (columns with priority/align/width; sort, selection and pagination binds; rows stay children), Avatar (PersonName folded in: `person: PersonId`, name from the platform's profiles), When. Leave, the test apps and their tests migrated.
+## P2a · Kit machinery, contracts and renames
+Scope: kit-design.md §1's structural parts (Tone, Option, value binds, no validation: `checks`/`Blocked`/derived errors removed, inputs take `error`, clamps), §2 (prop groups, `nested` prop kind replacing children, Table row keys and selection slot, toast extern with `refused` moved to it, the no-literals lint rule), §4's ista contracts as signatures (`run`, `modal`, `confirm`, `confirmed` declared; their bodies P2b's), lucide and react-aria installed. The shipped components renamed and reshaped to their kit props with today's styling: TextInput and TextArea (from TextField), NumberInput, DatePicker, Switch and Checkbox (from Toggle), Button (variant, size, icon, loading), Badge, Stat, Text, Card, Section, Row, Stack (from Column), Table and its rows, Avatar (PersonName folded in), When. Leave, the test apps and their tests migrated.
 Acceptance:
-- No colour, font or spacing literal in any component's React; every one reads chysta's tokens through theme utilities.
-- No input, tone, option or field prop declared twice: grep finds each of `label`, `help`, `required` in `fieldProps` only.
-- A slot prop routes events (`/actions/0/press`) and renders; a test per kind.
-- Container queries switch a Card's padding and a Table's compact form at 519/839 px (React test).
-- A failed Form submit shows the error summary; a submit button outside the erroring Form is not blocked (test).
+- Each of `label`, `help`, `required`, `error` is declared once, in `fieldProps`.
+- A nested prop that isn't the trailing block routes events (`/actions/0/press`) and its inputs appear in `textOf`.
+- A NumberInput clamps to min/max; a TextInput stops at maxLength (React tests); no validation code remains (grep `Blocked`, `checks`).
+- A refused input reaches the browser's toast extern as Danger.
+- The lint rule fails on a hex colour in a component (test).
 - Leave and the test apps behave as before; their slow tests pass.
 
-## P2b · Async handlers and modals
-Scope: kit-design.md §3.
+## P2c · chysta's look and the shared frames
+Scope: kit-design.md §1's styles (chysta's copies, token roles), container queries, and §4's React frames: Field, Overlay, DialogFrame, ActionsRow, Pagination, EmptyState, Menu; the P2a components restyled onto them.
 Acceptance:
-- A `run` handler sets a state, awaits a query, sets another; each change is drawn while it runs, and inputs keep being served meanwhile (test drives an edit during the await).
-- `await modal(view, props)` shows the child as a Dialog over the parent pane; its respond resolves the await; closing gives `none`; its call reaches the parent view's process.
-- `confirm` resolves true/false; a pressable's `confirm` prop presses only on yes.
-- A reload of the page while a modal is open keeps the parent's state (view state is the instance's).
+- No literal in any component (the P2a lint rule passes over every one).
+- Page body, Section, Card, Dialog and Grid cells set the size-class container (React test on the class/attribute; real widths checked by the human on the dev server).
+- Each frame has a React test; Table uses Pagination, EmptyState and Menu from the frames.
+
+## P2b · Async handlers and modals
+Scope: kit-design.md §3, the bodies of §4's ista contracts.
+Acceptance:
+- A `run` handler sets a state, awaits a query, sets another; each change is drawn while it runs, and an edit made during the await is served (test).
+- `await modal(view, props)` shows the child as a DialogFrame over the parent's pane; its respond resolves the await; closing gives `none`; its call reaches the parent view's process through the one parent protocol.
+- `confirmed(question, action)` performs `action` only on yes.
+- Reloading the page while a modal is open keeps the parent's state.
 
 ## P3a · Layout, text and actions
-Scope: Page, Grid, Separator, Heading, Caption, Link, Code, IconButton, Actions, Menu (with MenuItem), Tooltip, per the catalog and kit-design.md.
-Acceptance: each component's catalog props, variants, states and children rules are in its schema; its React honours its size-class table row; a React test per component; Actions folds past 3 into More, Page past 3 into More, compact stacks.
+Scope: Page, Grid, Separator, Heading, Caption, Link, Code, IconButton, Actions (on ActionsRow), Tooltip, MenuItem schema, per the catalog and kit-design.md.
+Acceptance: each component's catalog props, variants, states and children rules are in its schema (as amended by kit-design §1); a React test per component; Page and Actions fold past 3 into More.
 
 ## P3b · Inputs and form
-Scope: Form, Select (single, multiple, searchable, creatable, server search via a query), RadioGroup, CheckboxGroup, SegmentedControl, FileUpload (faked store).
-Acceptance: as P3a's; Form columns 1–2 collapse to 1 in compact; Select's search reaches a view query and redraws options; FileUpload binds the store's string.
+Scope: Form (layout: columns 1–2, actions, errors), Select (single, multiple, searchable, creatable, server search via a query), RadioGroup, CheckboxGroup, SegmentedControl, FileUpload (faked store).
+Acceptance: as P3a's; Select's search reaches a view query and redraws its options; FileUpload binds the store's string.
 
 ## P3c · Data
-Scope: List, DescriptionList, AvatarGroup, Timeline, EmptyState.
-Acceptance: as P3a's; List and DescriptionList follow their compact forms.
+Scope: List, DescriptionList, AvatarGroup, Timeline.
+Acceptance: as P3a's.
 
 ## P3d · Feedback and navigation
-Scope: Alert, Progress, Spinner, Steps, Tabs and TabPanel, Dialog (a component bound to `open`), Breadcrumbs, Pagination, and the renderer's toasts.
-Acceptance: as P3a's; a Dialog closes through its bind; Tabs selects by bind; toasts expire (short 4 s, long 8 s; danger stays).
+Scope: Alert, Progress, Spinner, Steps, Tabs and TabPanel, Dialog (the component, bound to `open`, on DialogFrame), Breadcrumbs, the browser toast host.
+Acceptance: as P3a's; a Dialog closes through its bind; Tabs selects by bind; toasts expire (short 4 s, long 8 s; danger stays until closed).
 
 ## P4 · The K7 example
-Scope: the catalog's purchase-review screen (§3) as a view in views-test-app, with a process behind it (approve, reject with a reason through `modal`).
-Acceptance: it renders at 375, 768 and 1280 px matching the catalog's description at each width (happy-dom with container sizes, plus a dev-server check by the human); reject asks for a reason in a modal and the process receives it.
+Scope: the catalog's purchase-review screen (§3) as a view in views-test-app, with a process behind it (approve; reject with a reason asked in a `modal`).
+Acceptance: it renders with the catalog's components and nesting; reject asks for a reason in a modal and the process receives it; the human checks it at 375, 768 and 1280 px on the dev server.

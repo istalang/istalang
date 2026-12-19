@@ -1,28 +1,31 @@
 phases:
   - id: p1
     title: Schema, generator and the 16 components moved
-  - id: p2
-    title: Foundations and the 16 redesigned
+  - id: p2a
+    title: Kit machinery, contracts and renames
     needs: [p1]
+  - id: p2c
+    title: chysta's look and the shared frames
+    needs: [p2a]
   - id: p2b
     title: Async handlers and modals
-    needs: [p2]
+    needs: [p2c]
     worktree: own
   - id: p3a
     title: Layout, text and actions
-    needs: [p2]
+    needs: [p2c]
     worktree: own
   - id: p3b
     title: Inputs and form
-    needs: [p2]
+    needs: [p2c]
     worktree: own
   - id: p3c
     title: Data
-    needs: [p2]
+    needs: [p2c]
     worktree: own
   - id: p3d
     title: Feedback and navigation
-    needs: [p2]
+    needs: [p2c]
     worktree: own
   - id: p4
     title: The K7 example
