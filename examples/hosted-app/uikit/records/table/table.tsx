@@ -21,7 +21,7 @@ import { CloseButton } from '../../actions/glyph-buttons.tsx';
 import { MenuFrame } from '../../actions/menu/menu.tsx';
 import { menuItemClass } from '../../actions/menu-item/menu-item.tsx';
 import { isNode } from '../../components.ts';
-import { LoadingLine } from '../../feedback/loading-lines.tsx';
+import { LOADING_STAND_INS, LoadingLine } from '../../feedback/loading-lines.tsx';
 import { markClass } from '../../inputs/field/control.ts';
 import { type Child, type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
@@ -35,9 +35,6 @@ type Column = z.output<typeof tableColumn>;
 
 const CLEAR = 'Clear selection';
 const SORT_BY = 'Sort by';
-
-/** How many rows of pulsing cells stand in for rows not loaded yet. */
-const LOADING_ROWS = ['first', 'second', 'third'] as const;
 
 /** How a column lines its cells up: as text does, an end column's figures tabular too. */
 export const cellAlign = (aligned: z.output<typeof align>['_type']) =>
@@ -214,7 +211,7 @@ function CompactSort({
 
 /** Rows of pulsing cells, one per column, while rows load (compact, cards of pulsing lines). */
 function LoadingRows({ cells }: { readonly cells: number }) {
-  return LOADING_ROWS.map((row) => (
+  return LOADING_STAND_INS.map((row) => (
     <tr
       className="@max-regular:flex @max-regular:flex-col @max-regular:gap-2 @max-regular:rounded-lg @max-regular:border @max-regular:border-hairline @max-regular:p-3.5"
       key={row}
