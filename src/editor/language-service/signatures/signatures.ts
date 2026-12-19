@@ -13,6 +13,7 @@
  */
 
 import type { Checker, SignatureParameter } from '../../../compiler/checker/check.ts';
+import { shownParametersOf } from '../../../compiler/checker/surface/declared/parameters.ts';
 import {
   noSubstitution,
   type Substitution,
@@ -107,19 +108,15 @@ export function signatureOf(
   const { tree } = programModule(checker.program, checker.moduleOf(declaration));
   const defaults = checker.lookup.parameterDefaultsOf(declaration);
   const typed = (type: Type) => substitute(type, substitution, checker.typeRules);
-  const parameters = checker.parametersOf(declaration).flatMap((parameter, index) =>
-    parameter.hidden
-      ? []
-      : [
-          parameterText(
-            tree,
-            { ...parameter, type: typed(parameter.type) },
-            {
-              hasDefault: declaredFor === undefined && defaults[index] === true,
-              writing: written,
-            },
-          ),
-        ],
+  const parameters = shownParametersOf(checker, declaration).map((parameter) =>
+    parameterText(
+      tree,
+      { ...parameter, type: typed(parameter.type) },
+      {
+        hasDefault: declaredFor === undefined && defaults[parameter.index] === true,
+        writing: written,
+      },
+    ),
   );
   const result = typed(checker.resultOf(declaration));
   // An async head says its call gives a future, so it spells what its body gives (§6.4).

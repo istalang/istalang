@@ -13,6 +13,7 @@ import {
   isBinding,
 } from '../../../../compiler/checker/resolution/choosing/binding/binding.ts';
 import type { VariantMember } from '../../../../compiler/checker/surface/declared/checked-layout.ts';
+import { shownParametersOf } from '../../../../compiler/checker/surface/declared/parameters.ts';
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected.ts';
 import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
 import { markOfFunction } from '../../../../compiler/checker/types/marks/function-marks.ts';
@@ -102,11 +103,14 @@ export function functionGivenAsValue(
     return [];
   }
   const defaults = checker.lookup.parameterDefaultsOf(declaration);
-  const parameters = checker
-    .parametersOf(declaration)
-    .flatMap(({ node, type, passing, hidden }, index) =>
-      hidden ? [] : [{ type, passing, hasDefault: defaults[index] === true, isRest: node.isRest }],
-    );
+  const parameters = shownParametersOf(checker, declaration).map(
+    ({ node, type, passing, index }) => ({
+      type,
+      passing,
+      hasDefault: defaults[index] === true,
+      isRest: node.isRest,
+    }),
+  );
   return givenAsValue(presenting, {
     parameters,
     result: checker.resultOf(declaration),

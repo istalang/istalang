@@ -9,7 +9,6 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { boundName, importedNames } from '../../../../syntax/declarations/module-directives.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
-
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FunctionsByName } from '../../../contexts/overload-sets.ts';
 import {

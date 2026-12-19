@@ -14,7 +14,6 @@
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';

@@ -42,7 +42,6 @@ import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { isNode, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { childrenOf, extentIn, nestsFunction } from '../../../syntax/tree/traversal.ts';
-
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { CallerKeyQueries } from '../../surface/caller-keys.ts';
