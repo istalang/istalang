@@ -22,6 +22,7 @@ import type {
 } from '../../../../syntax/declarations/type-declarations.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
+import { parentOf } from '../../../../syntax/tree/traversal.ts';
 import type { InferType, NamedType } from '../../../../syntax/types/index.ts';
 import { matchPlaceOf } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
@@ -31,6 +32,7 @@ import { aliasedAs } from '../../type/alias-uses.ts';
 import { ownAssociatedType } from '../../type/computed/computed-types.ts';
 import { parameterType, type Type, typeParameterOf } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
+import { isWrittenFnArgs } from '../names/entity-types.ts';
 import { reportWritten, type Written } from '../written.ts';
 import { caseHolding, matchUse } from './type-match.ts';
 
@@ -115,11 +117,30 @@ export function inCasePattern(written: Written, node: SyntaxNode): boolean {
 
 /** `infer T` (§4.6): its type variable, in a case's pattern; anywhere else, reported. */
 export function inferWritten(written: Written, node: InferType): Type {
-  if (inCasePattern(written, node)) {
-    return parameterType(inferVariableOf(written.checker, written.module, node));
+  if (!inCasePattern(written, node)) {
+    reportWritten(written, checkerDiagnostics.inferOutsideCase(node.span));
+    return errorType;
   }
-  reportWritten(written, checkerDiagnostics.inferOutsideCase(node.span));
-  return errorType;
+  if (node.parameter.isPack) {
+    checkPackInfer(written, node);
+  }
+  return parameterType(inferVariableOf(written.checker, written.module, node));
+}
+
+/**
+ * Reports what `...infer A` breaks of a pack's rules: it stands as `Fn`'s parameters or a function
+ * type's rest, and takes no condition (§8.1).
+ */
+function checkPackInfer(written: Written, node: InferType): void {
+  const { checker, module } = written;
+  const { name, condition } = node.parameter;
+  const holder = parentOf(checker.inputs.treeOf(module), node);
+  if (holder?.kind !== 'RestType' && !isWrittenFnArgs(checker, module, node)) {
+    reportWritten(written, checkerDiagnostics.misplacedPackInfer(node.span, name.text));
+  }
+  if (condition !== undefined) {
+    reportWritten(written, checkerDiagnostics.packConstrained(name.span, name.text, 'condition'));
+  }
 }
 
 /**

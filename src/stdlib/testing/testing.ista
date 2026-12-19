@@ -7,10 +7,8 @@
 #
 # A mock binds a replacement recording its calls to its target's slot (run/instances/slots.ts), which the
 # runtime calls in its place, here and in the instances spawned from here, and unbinds it as the
-# mock is let go of. `mock` and `calls` take a pack (§8.1), one declaration for every function, an
-# async one's result being its future. A struct takes no pack, so `Mock<F>` can't name its calls'
-# type: each mock keeps an offer of its calls, untyped, which `calls` meets in the transient of
-# `_metCalls` at its own signature (§7.1), the offer of any other signature meeting none.
+# mock is let go of. `mock` takes a pack (§8.1), one declaration for every function, an async one's
+# result being its future; `Mock<F>` names its calls' type from `F` (`_ArgsOf`, §4.6).
 #
 # Setups map each of their types (each test's function takes the setups' environments), which a
 # pack can't say, so `setups` stays one overload per arity, up to six, over one function.
@@ -88,7 +86,11 @@ fn _entries(title: String, tests: Array<Test>, outer: Marks) -> Array<_Entry>:
 
 # A mock's handle (§18): while it is held, calls to its target run its replacement, and the
 # arguments of each are recorded.
-shared struct Mock<F> { _binding: Int, _offer: fn() -> Unit }
+shared struct Mock<F> { _binding: Int, _calls: Shared<Array<_ArgsOf<F>>> }
+
+# The arguments a call of a function of type `F` passes, a tuple of them (§4.6, §6.4).
+type _ArgsOf<F> = match F:
+  case Fn<...infer A, infer R, infer M, infer S>: A
 
 # Unbinds the mock's replacement: its target's calls reach the binding before it, or the target.
 fn dispose<F>(self: Mock<F>): _unbind(self->_binding)
@@ -104,38 +106,22 @@ extern fn _unbind(binding: Int)
 # through them, which the analysis of lifetimes can't tell from its body (§16).
 @Keeps{[:]}
 fn mock<...A, R, M: Persistence = Never>(
-  esc target: Fn<A, R, M>
-  esc replacement: Fn<A, R, M>
+  target: Fn<A, R, M>
+  replacement: Fn<A, R, M>
 ) -> Mock<Fn<A, R, M>>:
   const recorded = new Shared<Array<A>>{value: []}
   M fn answer(...arguments: A) -> R:
     recorded->value.push(clone(arguments))
     replacement(...arguments)
 
-  # What is met is a holder beside the record, which goes on recording into its own.
-  fn fill(met: Shared<Array<A>?>): met->value = clone(recorded->value)
-  fn offer(): _metCalls<A, R, M>(fill)
   new Mock<Fn<A, R, M>>{
     _binding: _bind(target, answer)
-    _offer: offer
+    _calls: recorded
   }
 
 # The arguments of every call so far, oldest first, a tuple per call: `(x,)` for a function of one
 # parameter, and `()`, the unit, for one of none.
-fn calls<...A, R, M: Persistence = Never>(self: Mock<Fn<A, R, M>>) -> Array<A>:
-  let found: Array<A> = []
-  fn met(cell: Shared<Array<A>?>):
-    (self->_offer)()
-    found = cell->value ?? []
-
-  _metCalls<A, R, M>(met)
-  found
-
-# Where `calls` meets a mock's offer of its calls: the outermost call makes the cell, an offer of
-# the same signature, nested in it, fills it, and one of another signature fills a cell of its own.
-fn _metCalls<...A, R, M: Persistence>(esc within: fn(Shared<Array<A>?>) -> Unit):
-  transient let met = new Shared<Array<A>?>{value: none}
-  within(met)
+fn calls<F>(self: Mock<F>) -> Array<_ArgsOf<F>>: clone(self->_calls->value)
 
 # Where an instance stands, as its last commit says (§18).
 enum InstanceState:

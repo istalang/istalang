@@ -1,8 +1,6 @@
-#@ known-bug: B910
+#@ outcome: ["released"]
 # A running call holds its own future until it suspends: one releasing the last holder of its own
-# future runs on, and is stopped at its next `await` (§16). Started from a live `main`, which hands
-# `_main` to code it can't see, every future `releases` makes is taken to hold `/std/testing`'s
-# transient, whose type may reach the keeper: by §16 this checks clean.
+# future runs on, and is stopped at its next `await` (§16), here started from a live `main`.
 
 import * as runtime from '/std/runtime'
 
@@ -24,7 +22,6 @@ ista async fn _main() -> Array<String>:
   const log = new Shared<Array<String>>{value: []}
   const keeper = new Keeper{}
   keeper->running = releases(WeakRef(keeper), log)
-  #~^ 5720 `keeper->running`
   for _ in 0..4:
     await runtime.commit()
   clone(log->value)

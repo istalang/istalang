@@ -98,3 +98,4 @@ B71, B264. Proposed to the human as a separate task.
 - p2f with its reopen, p3 with its reopen, p4 (6115af366).
 - p5 (acb95aa86).
 - p5 reopen and the checker totality fixes: the open-locals hang, a `return` inside a statement scope (2667df14f).
+- cohesion fixes (6335b235c); p6 (F39 by D36, settling B910) with its reopen, at task done.

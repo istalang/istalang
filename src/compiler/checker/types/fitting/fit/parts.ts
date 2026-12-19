@@ -57,25 +57,30 @@ function functionFits(value: FunctionType, place: FunctionType, relation: PartsR
   const packed = value.pack !== undefined || place.pack !== undefined;
   return (
     wordsWithin(value.parameters, place.parameters) &&
-    matchFunctionParts(value, place, (part) => {
-      if (part.role === 'mark' || part.role === 'send') {
+    matchFunctionParts(
+      value,
+      place,
+      (part) => {
+        if (part.role === 'mark' || part.role === 'send') {
+          return fitsPosition(part, relation);
+        }
+        if (packed) {
+          return fitsPosition(part, { ...relation, fits: relation.same });
+        }
+        if (part.role === 'result') {
+          return (
+            resultFitOf(
+              part.first,
+              part.second,
+              (from, to) => relation.attempt(() => relation.fits(from, to)),
+              relation,
+            ) !== undefined
+          );
+        }
         return fitsPosition(part, relation);
-      }
-      if (packed) {
-        return fitsPosition(part, { ...relation, fits: relation.same });
-      }
-      if (part.role === 'result') {
-        return (
-          resultFitOf(
-            part.first,
-            part.second,
-            (from, to) => relation.attempt(() => relation.fits(from, to)),
-            relation,
-          ) !== undefined
-        );
-      }
-      return fitsPosition(part, relation);
-    })
+      },
+      'bindPack',
+    ) === 'aligned'
   );
 }
 

@@ -9,8 +9,8 @@ Research: `research/f39-options.md` (current code, checker paths, costs). Decisi
 
 ## Final state
 
-- **Pattern.** In a type `match` case, an `infer V` at `Fn`'s `Args` slot, or written as a function
-  type's rest `fn(...infer V) -> R`, is a pack binder. It binds the subject's whole parameter list as
+- **Pattern.** In a type `match` case, a `...infer V` at `Fn`'s `Args` slot, or written as a function
+  type's rest `fn(...infer V) -> R`, is a pack binder, marked by `...` as every pack binder is; `Fn<infer V, …>` stays 5690 and `...infer` elsewhere is reported. It binds the subject's whole parameter list as
   one tuple, keeping each item's words (`mut`, `esc`); `()` for none. Against a subject whose `Args` is
   a pack, it binds that pack, so the case reduces in a generic body. A subject with a `&` parameter
   matches no such case (falls through). Fixed-arity patterns (`fn(infer A) -> Bool`) keep their

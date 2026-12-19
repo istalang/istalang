@@ -20,7 +20,7 @@
  */
 
 import { unionOf } from '../../types/algebra/index.ts';
-import { pairedParts } from '../../types/fitting/fit/paired-parts.ts';
+import { pairedParts, patternPairs } from '../../types/fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { awaitsInstantiation, isKnown } from '../../types/parts/knowing.ts';
 import { unaliased } from '../../types/parts/spellings.ts';
@@ -73,8 +73,11 @@ function exactly(matching: Matching, pattern: Type, type: Type): Answer {
 }
 
 function exactlyByParts(matching: Matching, pattern: Type, type: Type): Answer {
-  const pairs = pairedParts(pattern, type);
-  return pairs === undefined
+  const pairs = patternPairs(pattern, type, pairedParts);
+  if (pairs === 'waits') {
+    return pendingAnswer;
+  }
+  return pairs === 'differs'
     ? sameOrFails(pattern, type)
     : everyAnswer(pairs, ({ first, second }) => exactly(matching, first, second));
 }

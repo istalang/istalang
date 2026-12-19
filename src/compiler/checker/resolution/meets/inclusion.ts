@@ -31,6 +31,7 @@ import { isWithin } from '../../types/conditions/implication.ts';
 import {
   pairedFitParts,
   pairedTraitBound,
+  patternPairs,
   type TypePair,
 } from '../../types/fitting/fit/paired-parts.ts';
 import { joiningOf, joinOf } from '../../types/fitting/join.ts';
@@ -184,9 +185,24 @@ function collect(relating: Relating, written: Type, given: Type, variance: Varia
   if (subject.kind === 'union' && variance === 'covariant') {
     return everyAnswer(subject.members, (member) => collect(relating, pattern, member, variance));
   }
-  const pairs = pairedFitParts(pattern, subject, relating.rules);
-  if (pairs === undefined) {
+  return collectParts(relating, pattern, subject, variance);
+}
+
+/** The bounds collected part by part, where `pattern` and `subject` pair as fitting pairs them. */
+function collectParts(
+  relating: Relating,
+  pattern: Type,
+  subject: Type,
+  variance: Variance,
+): Answer {
+  const pairs = patternPairs(pattern, subject, (first, second) =>
+    pairedFitParts(first, second, relating.rules),
+  );
+  if (pairs === 'differs') {
     return noAnswer;
+  }
+  if (pairs === 'waits') {
+    return pendingAnswer;
   }
   return everyAnswer(pairs, (pair) =>
     collect(relating, pair.first, pair.second, composed(variance, pair.variance)),

@@ -35,7 +35,12 @@ import {
   siteOf,
 } from '../compiler/syntax/types/conditions.ts';
 import type { TypeNode, TypePart } from '../compiler/syntax/types/index.ts';
-import { bindsLooser, type TypeLevel, typeLevelOf } from '../compiler/syntax/types/readings.ts';
+import {
+  bindsLooser,
+  isPackInfer,
+  type TypeLevel,
+  typeLevelOf,
+} from '../compiler/syntax/types/readings.ts';
 import { selfType } from '../foundation/language/well-known/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
 import {
@@ -69,7 +74,7 @@ export const typePrinters: Printers<TypeKind> = {
     bracketed(printer, node, ['(', ')'], node.parameters),
     node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)],
   ],
-  RestType: (printer, node) => ['...', printer.print(node.type)],
+  RestType: (printer, node) => [isPackInfer(node.type) ? '' : '...', printer.print(node.type)],
   AnyType: (printer, node) => anyDoc(printer, node),
   Fields: (printer, node) => {
     const entries = fieldList(printer, node, node.entries);
@@ -118,7 +123,11 @@ export const typePrinters: Printers<TypeKind> = {
     'typeof',
     enclosedDoc(printer, node, ['(', ')'], qualified(printer, node.path)),
   ],
-  InferType: (printer, node) => ['infer ', printer.print(node.parameter)],
+  InferType: (printer, node) => [
+    node.parameter.isPack ? '...' : '',
+    'infer ',
+    printer.print(node.parameter),
+  ],
   ConditionType: (printer, node) => printer.print(node.condition),
   TypeMatch: (printer, node) => [
     'match ',

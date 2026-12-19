@@ -1,7 +1,15 @@
 /**
  * Matching a structural head exposes its children with their roles (§4.6, §8.1).
- * Fixed type cases read function slots in written order. Inference may instead bind a pack
- * to the other's fixed suffix and checks qualifiers first, preserving partial evidence.
+ * Fixed type cases read function slots in written order. Inference, and a pattern matched by
+ * `within` or `exactly` (a type `match` case's `...infer A`, a condition), may instead bind a pack
+ * to the other's fixed suffix (`FunctionPairing`), inference checking qualifiers first, preserving
+ * partial evidence.
+ * - Aligning two function types answers three ways (`FunctionAlignment`): a suffix holding a
+ *   parameter by reference, which no pack holds, differs for good, while an open suffix beside a
+ *   pack (`fn(Int, ...A)` against `fn(...B)`) waits for an instantiation to say how they align;
+ *   against a function with no pack, which has run out of parameters for it, it differs. A
+ *   pattern's `...infer A` is a binder, so a known subject always decides.
+ *   Matching reads a wait as not known yet (`patternPairs`); inference and fitting, as no evidence.
  */
 
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
@@ -90,6 +98,20 @@ function pairedTraits(
   return pairs;
 }
 
+/**
+ * How two function types pair their parameters: slot by slot at one arity (`fixedSlots`), or a
+ * pack taking the other's remaining parameters as one tuple (`bindPack`), as a call's inference and
+ * a case pattern's `...infer A` bind one (§4.6, §8.1).
+ */
+export type FunctionPairing = 'bindPack' | 'fixedSlots';
+
+/**
+ * What aligning two function types' parameters gives: every pair visited and taken (`aligned`), a
+ * pair refused or slots that never align (`differs`), or an open suffix only an instantiation aligns
+ * (`waits`).
+ */
+export type FunctionAlignment = 'aligned' | 'differs' | 'waits';
+
 /** Fitting uses declaration identity and program variance when comparing nominal arguments. */
 export function pairedFitParts(
   first: Type,
@@ -128,8 +150,13 @@ const headPairings: {
       : undefined,
   any: (first, second) =>
     second.kind === 'any' ? pairedTraits(first.traitBounds, second.traitBounds) : undefined,
-  function: (first, second) =>
-    second.kind === 'function' ? fixedFunctionPairs(first, second) : undefined,
+  function: (first, second) => {
+    if (second.kind !== 'function') {
+      return;
+    }
+    const { alignment, pairs } = functionPairs(first, second, 'fixedSlots');
+    return alignment === 'aligned' ? pairs : undefined;
+  },
   anonymous: (first, second) =>
     second.kind === 'anonymous' && sameNames(first.fields, second.fields)
       ? pairedForms(first, second)
@@ -171,17 +198,36 @@ export function pairedParts(first: Type, second: Type): readonly TypePair[] | un
   return pairing === 'unpaired' ? undefined : pairing(first, second);
 }
 
-/** In a fixed match no binding is visible until the two heads agree on passing and arity. */
-function fixedFunctionPairs(
+/**
+ * A pattern's parts paired with its subject's for `within` and `exactly` (§4.6, §8.5): as `byHead`
+ * pairs them, but for function types, whose pattern pack takes the subject's remaining parameters
+ * as a call's inference binds one; `differs` where they don't pair, `waits` where only an
+ * instantiation aligns them.
+ */
+export function patternPairs(
+  pattern: Type,
+  subject: Type,
+  byHead: (pattern: Type, subject: Type) => readonly TypePair[] | undefined,
+): readonly TypePair[] | Exclude<FunctionAlignment, 'aligned'> {
+  if (pattern.kind !== 'function' || subject.kind !== 'function') {
+    return byHead(pattern, subject) ?? 'differs';
+  }
+  const { alignment, pairs } = functionPairs(pattern, subject, 'bindPack');
+  return alignment === 'aligned' ? pairs : alignment;
+}
+
+/** Every pair of two function types, as `pairing` aligns them; none visible unless they align. */
+function functionPairs(
   first: FunctionType,
   second: FunctionType,
-): readonly TypePair[] | undefined {
+  pairing: FunctionPairing,
+): { readonly alignment: FunctionAlignment; readonly pairs: readonly TypePair[] } {
   const pairs: TypePair[] = [];
   const take = (part: TypePair) => {
     pairs.push(part);
     return true;
   };
-  return matchFunctionParts(first, second, take, 'fixedSlots') ? pairs : undefined;
+  return { alignment: matchFunctionParts(first, second, take, pairing), pairs };
 }
 
 /** Visits function pairs in matching order, aligning a pack with the other's remaining parameters. */
@@ -189,8 +235,8 @@ export function matchFunctionParts(
   first: FunctionType,
   second: FunctionType,
   visit: (part: TypePair) => boolean,
-  policy: 'bindPack' | 'fixedSlots' = 'bindPack',
-): boolean {
+  policy: FunctionPairing,
+): FunctionAlignment {
   const one = functionSlots(first, formPosition);
   const other = functionSlots(second, formPosition);
   const qualifiers = () =>
@@ -198,47 +244,74 @@ export function matchFunctionParts(
       visit(pair(slot, (other.qualifiers[index] as FormPosition).type)),
     );
   if (!(policy === 'fixedSlots' ? sameArity(first, second) : qualifiers())) {
-    return false;
+    return 'differs';
   }
+  const parameters = alignParameters([first, one], [second, other], visit);
+  if (parameters !== 'aligned') {
+    return parameters;
+  }
+  return visit(pair(one.result, other.result.type)) && (policy === 'bindPack' || qualifiers())
+    ? 'aligned'
+    : 'differs';
+}
+
+/** Visits two function types' parameters, the fixed ones slot by slot, then their packs' suffixes. */
+function alignParameters(
+  [first, one]: readonly [FunctionType, FunctionSlots<FormPosition>],
+  [second, other]: readonly [FunctionType, FunctionSlots<FormPosition>],
+  visit: (part: TypePair) => boolean,
+): FunctionAlignment {
   const fixed = Math.min(one.parameters.length, other.parameters.length);
   for (let index = 0; index < fixed; index += 1) {
     const left = one.parameters[index] as FormPosition;
     const right = other.parameters[index] as FormPosition;
     if (left.role !== right.role || !visit(pair(left, right.type))) {
-      return false;
+      return 'differs';
     }
   }
-  if (one.pack !== undefined || other.pack !== undefined) {
-    const left = suffixOf(first, one, fixed);
-    const right = suffixOf(second, other, fixed);
-    if (
-      left === undefined ||
-      right === undefined ||
-      !visit(pair(formPosition('pack', left), right))
-    ) {
-      return false;
-    }
-  } else if (one.parameters.length !== other.parameters.length) {
-    return false;
+  if (one.pack === undefined && other.pack === undefined) {
+    return one.parameters.length === other.parameters.length ? 'aligned' : 'differs';
   }
-  return visit(pair(one.result, other.result.type)) && (policy === 'bindPack' || qualifiers());
+  return alignSuffixes([first, one], [second, other], fixed, visit);
+}
+
+/** Visits what two function types, one ending in a pack, take after their first `fixed` parameters. */
+function alignSuffixes(
+  [first, one]: readonly [FunctionType, FunctionSlots<FormPosition>],
+  [second, other]: readonly [FunctionType, FunctionSlots<FormPosition>],
+  fixed: number,
+  visit: (part: TypePair) => boolean,
+): FunctionAlignment {
+  const left = suffixOf(first, one, fixed);
+  const right = suffixOf(second, other, fixed);
+  if (left === 'unpackable' || right === 'unpackable') {
+    return 'differs';
+  }
+  // Parameters left before a pack align with what the other's pack becomes, once known; a side
+  // with no pack has run out of parameters for them.
+  if (left === 'prefixed' || right === 'prefixed') {
+    return one.pack !== undefined && other.pack !== undefined ? 'waits' : 'differs';
+  }
+  return visit(pair(formPosition('pack', left), right)) ? 'aligned' : 'differs';
 }
 
 /**
  * A fixed suffix of `type`'s parameters becomes a tuple of by-value arguments, each item passed with
- * its words (§8.1). An open suffix must be the entire pack.
+ * its words (§8.1); one holding a parameter by reference, which no pack holds, is `unpackable`. An
+ * open suffix aligns as a whole only as the entire pack: one with parameters before its pack is
+ * `prefixed`, which only the other side says whether waits or differs.
  */
 function suffixOf(
   type: FunctionType,
   slots: FunctionSlots<FormPosition>,
   start: number,
-): Type | undefined {
+): Type | 'unpackable' | 'prefixed' {
   const rest = type.parameters.slice(start);
   if (slots.pack !== undefined) {
-    return rest.length === 0 ? slots.pack.type : undefined;
+    return rest.length === 0 ? slots.pack.type : 'prefixed';
   }
   return rest.some((slot) => slot.passing.kind === 'reference')
-    ? undefined
+    ? 'unpackable'
     : tupleType(
         rest.map((slot) => slot.type),
         rest.map((slot) => slot.passing),
