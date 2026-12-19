@@ -1,10 +1,11 @@
 /**
- * Buttons at the end of something (kit: Actions; a card's footer, a dialog's, a form's): in reading
- * order, aligned to the end unless told (`justify`; Between spreads them, the first at the start);
- * past `overflow`, the rest fold into a More popover, the primary never among them. More comes
- * first (second, when spread), so the primary stays at the end. In a compact box they stack full width in reverse, so the primary, last in reading order,
- * is on top (the kit's compact actions). Card's footer, the dialog frame and the Actions component
- * (P3a) draw their buttons here and nowhere else.
+ * Buttons at the end of something (kit: Actions; a card's footer, a dialog's, a form's, a page's):
+ * in reading order, aligned to the end unless told (`justify`; Between spreads them, the first at
+ * the start); past `overflow`, the rest fold into a More popover, the primary never among them nor
+ * counted. More comes last. In a compact box they stack full width in reverse, so the primary, last
+ * of the buttons in reading order, is on top, and More at the bottom (the kit's compact actions).
+ * Card's footer, the dialog frame and the Actions component draw their buttons here and nowhere
+ * else.
  */
 
 import { Dialog, DialogTrigger } from 'react-aria-components';
@@ -39,7 +40,7 @@ export function foldedOf(buttons: readonly Child[], overflow: number) {
 function More({ folded }: { readonly folded: readonly Child[] }) {
   return (
     <DialogTrigger>
-      <MoreButton />
+      <MoreButton className="@max-regular:order-first" />
       <Overlay>
         <Dialog className="flex flex-col gap-1 outline-none [&>*]:w-full [&>*]:justify-start">
           {elementsOf(folded)}
@@ -63,13 +64,12 @@ export function ActionsRow({
   }
   const { shown, folded } = foldedOf(buttons, overflow);
   const more = folded.length === 0 ? null : <More folded={folded} key="more" />;
-  const [first, ...rest] = elementsOf(shown);
   return (
     <div
       data-actions={true}
       className={`flex flex-col-reverse gap-2.5 @max-regular:[&>*]:w-full @regular:flex-row @regular:flex-wrap @regular:items-center ${justifiesFromRegular[justified]}`}
     >
-      {justified === 'Between' ? [first, more, ...rest] : [more, first, ...rest]}
+      {[...elementsOf(shown), more]}
     </div>
   );
 }

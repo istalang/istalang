@@ -2,7 +2,7 @@
  * @vitest-environment happy-dom
  *
  * An actions row: past its overflow the rest of its buttons fold into More, never a primary one,
- * More coming first; a folded button, opened from More, still hands on its press at its path.
+ * More coming last; a folded button, opened from More, still hands on its press at its path.
  */
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -38,7 +38,7 @@ describe('an actions row', () => {
 });
 
 describe('an actions row drawn', () => {
-  it('opens its folded buttons from More, which comes first, and they still press', () => {
+  it('opens its folded buttons from More, which comes last, and they still press', () => {
     const cancelled = vi.fn();
     render(
       <ActionsRow
@@ -53,13 +53,13 @@ describe('an actions row drawn', () => {
     const shown = screen
       .getAllByRole('button')
       .map((each) => each.getAttribute('aria-label') ?? each.textContent);
-    expect(shown).toEqual(['More', 'Delete', 'Save']);
+    expect(shown).toEqual(['Delete', 'Save', 'More']);
     fireEvent.click(screen.getByRole('button', { name: 'More' }));
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(cancelled).toHaveBeenCalledOnce();
   });
 
-  it('keeps the first button at the start when spread, More after it', () => {
+  it('keeps the first button at the start when spread, More at the end', () => {
     render(
       <ActionsRow
         buttons={[
@@ -75,6 +75,6 @@ describe('an actions row drawn', () => {
     const shown = screen
       .getAllByRole('button')
       .map((each) => each.getAttribute('aria-label') ?? each.textContent);
-    expect(shown).toEqual(['Delete', 'More', 'Cancel', 'Save']);
+    expect(shown).toEqual(['Delete', 'Cancel', 'Save', 'More']);
   });
 });

@@ -46,12 +46,15 @@ export function CloseButton({
 export function MoreButton({
   label = 'More',
   size = 'Md',
+  className = '',
 }: {
   readonly label?: string;
   readonly size?: SizeName;
+  /** Where it sits among its siblings (an actions row's). */
+  readonly className?: string;
 }) {
   return (
-    <Button aria-label={label} className={iconButtonClass('Ghost', size)}>
+    <Button aria-label={label} className={`${iconButtonClass('Ghost', size)} ${className}`}>
       <Icon name="Ellipsis" />
     </Button>
   );
