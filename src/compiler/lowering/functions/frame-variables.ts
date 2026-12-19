@@ -23,7 +23,7 @@
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NestedParameter } from '../../checker/check.ts';
-import { ownsParameter } from '../../checker/surface/declared/owned-parameters.ts';
+import { ownsParameter } from '../../checker/surface/declared/parameters.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { packElements } from '../calls/packs.ts';

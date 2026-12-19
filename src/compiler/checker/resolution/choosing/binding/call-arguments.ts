@@ -22,7 +22,7 @@ import type { ArgumentSlot, BindingFailure } from './binding.ts';
 export interface SignatureSlot extends ArgumentSlot {
   readonly name: string | undefined;
   readonly hasDefault: boolean;
-  /** Whether no text declares it, so only a named argument gives it (`SignatureParameter`). */
+  /** Whether it is hidden (`SignatureParameter.hidden`): no position reaches it, only a name. */
   readonly hidden: boolean;
   readonly rest: RestSlot | undefined;
 }

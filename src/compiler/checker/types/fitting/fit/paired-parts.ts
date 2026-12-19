@@ -239,10 +239,11 @@ export function matchFunctionParts(
 ): FunctionAlignment {
   const one = functionSlots(first, formPosition);
   const other = functionSlots(second, formPosition);
-  const qualifiers = () =>
-    one.qualifiers.every((slot, index) =>
-      visit(pair(slot, (other.qualifiers[index] as FormPosition).type)),
-    );
+  const qualifiers = () => {
+    const [mark, send] = one.qualifiers;
+    const [otherMark, otherSend] = other.qualifiers;
+    return visit(pair(mark, otherMark.type)) && visit(pair(send, otherSend.type));
+  };
   if (!(policy === 'fixedSlots' ? sameArity(first, second) : qualifiers())) {
     return 'differs';
   }

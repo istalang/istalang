@@ -42,9 +42,8 @@ export function nearestFrame<Found>(
   frames: readonly FunctionFrame[],
   pick: (frame: FunctionFrame) => Found | undefined,
 ): { readonly found: Found; readonly outer: readonly FunctionFrame[] } | undefined {
-  for (let index = frames.length - 1; index >= 0; index -= 1) {
-    const frame = frames[index];
-    const found = frame === undefined ? undefined : pick(frame);
+  for (const [index, frame] of [...frames.entries()].reverse()) {
+    const found = pick(frame);
     if (found !== undefined) {
       return { found, outer: frames.slice(0, index) };
     }

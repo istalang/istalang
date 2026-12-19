@@ -107,15 +107,20 @@ export function signatureOf(
   const { tree } = programModule(checker.program, checker.moduleOf(declaration));
   const defaults = checker.lookup.parameterDefaultsOf(declaration);
   const typed = (type: Type) => substitute(type, substitution, checker.typeRules);
-  const parameters = checker
-    .parametersOf(declaration)
-    .map((parameter, index) =>
-      parameterText(
-        tree,
-        { ...parameter, type: typed(parameter.type) },
-        { hasDefault: declaredFor === undefined && defaults[index] === true, writing: written },
-      ),
-    );
+  const parameters = checker.parametersOf(declaration).flatMap((parameter, index) =>
+    parameter.hidden
+      ? []
+      : [
+          parameterText(
+            tree,
+            { ...parameter, type: typed(parameter.type) },
+            {
+              hasDefault: declaredFor === undefined && defaults[index] === true,
+              writing: written,
+            },
+          ),
+        ],
+  );
   const result = typed(checker.resultOf(declaration));
   // An async head says its call gives a future, so it spells what its body gives (§6.4).
   const given = awaits(qualifiers) ? outcomeOf(checker, result) : result;

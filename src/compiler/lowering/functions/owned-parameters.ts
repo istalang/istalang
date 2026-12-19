@@ -1,11 +1,11 @@
 /**
  * An argument a call hands over to a parameter its callee owns (checker/surface/declared/
- * owned-parameters.ts): its register moved in where nothing reads it again, else copied.
+ * parameters.ts): its register moved in where nothing reads it again, else copied.
  */
 
 import type { Argument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
-import { handsOver } from '../../checker/surface/declared/owned-parameters.ts';
+import { handsOver } from '../../checker/surface/declared/parameters.ts';
 import type { Passing } from '../../checker/types/type/functions/passing.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeWriter } from './code/code-writer.ts';

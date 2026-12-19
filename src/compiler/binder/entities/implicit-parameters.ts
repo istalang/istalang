@@ -5,7 +5,6 @@
 
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
-import { isCallerParameter } from '../../syntax/declarations/functions.ts';
 import type { BlockLambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import { startOf } from '../../syntax/tree/span-order.ts';
@@ -67,12 +66,12 @@ const implicitParameters = new WeakMap<BlockLambda, VariableEntity>();
 
 /**
  * Whether `entity` is a parameter no text declares, so no tool goes to or renames it: a block's
- * `it`, or the `__caller` the parser gives a function reading it (§6.1).
+ * `it`, or a parameter the parser adds (`Parameter.isImplicit`), a function's `__caller` (§6.1).
  */
 export function isImplicitParameter(entity: Entity): boolean {
   return (
     entity.kind === 'variable' &&
     (entity.owner.kind === 'BlockParameter' ||
-      (entity.owner.kind === 'Parameter' && isCallerParameter(entity.owner)))
+      (entity.owner.kind === 'Parameter' && entity.owner.isImplicit))
   );
 }

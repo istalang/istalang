@@ -63,6 +63,7 @@ export function implicitCaller(
     span: place,
     words: undefined,
     isRest: false,
+    isImplicit: true,
     name,
     pattern: undefined,
     type: undefined,

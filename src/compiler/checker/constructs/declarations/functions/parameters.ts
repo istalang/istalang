@@ -26,10 +26,7 @@
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import {
-  type FunctionDeclaration,
-  isCallerParameter,
-} from '../../../../syntax/declarations/functions.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import {
   defaultValuesOf,
   type Parameter,
@@ -90,7 +87,7 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
         node,
         type,
         passing: writtenPassing(node),
-        hidden: isCallerParameter(node),
+        hidden: node.isImplicit,
         rest: undefined,
       };
       declared.push(parameter);

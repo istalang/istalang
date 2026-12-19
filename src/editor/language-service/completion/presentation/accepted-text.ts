@@ -102,12 +102,11 @@ export function functionGivenAsValue(
     return [];
   }
   const defaults = checker.lookup.parameterDefaultsOf(declaration);
-  const parameters = checker.parametersOf(declaration).map(({ node, type, passing }, index) => ({
-    type,
-    passing,
-    hasDefault: defaults[index] === true,
-    isRest: node.isRest,
-  }));
+  const parameters = checker
+    .parametersOf(declaration)
+    .flatMap(({ node, type, passing, hidden }, index) =>
+      hidden ? [] : [{ type, passing, hasDefault: defaults[index] === true, isRest: node.isRest }],
+    );
   return givenAsValue(presenting, {
     parameters,
     result: checker.resultOf(declaration),

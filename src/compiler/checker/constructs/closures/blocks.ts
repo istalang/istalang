@@ -84,9 +84,12 @@ export function blockAccepts(context: BodyContext, block: BlockLambda): Admits {
 export function implicitParameterUse(context: BodyContext, name: Identifier): Entity | undefined {
   const bound = context.checker.bindings.entityOf(context.module, name);
   const { frames } = context.functions;
-  const nearest = nearestFrame(frames, (frame) =>
-    bound !== undefined && declaresWithin(bound, frame) ? bound : frame.block?.implicit,
-  );
+  const nearest = nearestFrame(frames, (frame) => {
+    if (bound !== undefined && declaresWithin(bound, frame)) {
+      return { declared: bound };
+    }
+    return frame.block?.implicit === undefined ? undefined : { it: frame.block.implicit };
+  });
   if (nearest === undefined) {
     const innermost = nearestFrame(frames, (frame) => frame.block)?.found;
     if (bound === undefined && innermost !== undefined) {
@@ -94,15 +97,15 @@ export function implicitParameterUse(context: BodyContext, name: Identifier): En
     }
     return bound;
   }
-  if (nearest.found === bound) {
-    return bound;
+  if ('declared' in nearest.found) {
+    return nearest.found.declared;
   }
   // An enclosing block's `it` is reachable from here too, as a declared one is.
   if (bound !== undefined || nearest.outer.some((each) => each.block?.implicit !== undefined)) {
     context.report(checkerDiagnostics.itHides(name.span));
   }
-  context.recordChosen(name, nearest.found);
-  return nearest.found;
+  context.recordChosen(name, nearest.found.it);
+  return nearest.found.it;
 }
 
 /** Whether `entity` is declared inside `frame`'s function, nearer a use there than its block. */

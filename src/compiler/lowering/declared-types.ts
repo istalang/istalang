@@ -32,6 +32,7 @@ import type { CheckedBody } from '../checker/surface/body/checked-body.ts';
 import type { NestedFunction } from '../checker/surface/body/checked-function.ts';
 import { substitutionOf } from '../checker/surface/calls/witness-closing/index.ts';
 import type { VariantMember } from '../checker/surface/declared/checked-layout.ts';
+import { shownParametersOf } from '../checker/surface/declared/parameters.ts';
 import type { FlowFunction } from '../checker/surface/flow/flow-ir.ts';
 import { withoutDifferences } from '../checker/types/algebra/layout.ts';
 import {
@@ -175,8 +176,7 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
     flowOf: (body, root) => body.flowOf(root, checker),
     nestedFlowOf: (body, node) => body.nestedFlowOf(node, checker),
     writtenSignatureOf: (declaration) => ({
-      // A start and the host see no hidden parameter.
-      parameters: checker.parametersOf(declaration).filter(({ hidden }) => !hidden),
+      parameters: shownParametersOf(checker, declaration),
       result: checker.resultOf(declaration),
     }),
     writtenConstantOf: (declaration) => checker.constantOf(declaration),

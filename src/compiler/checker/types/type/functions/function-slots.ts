@@ -4,6 +4,7 @@
  * runtime cycle with `typeChildren`.
  */
 
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { FunctionType, Type } from '../index.ts';
 import { functionType } from './function-types.ts';
 import type { Passing } from './passing.ts';
@@ -14,12 +15,13 @@ export interface FunctionSlots<Slot> {
   readonly parameters: readonly Slot[];
   readonly pack: Slot | undefined;
   readonly result: Slot;
-  readonly qualifiers: readonly Slot[];
+  readonly qualifiers: readonly [mark: Slot, send: Slot];
 }
 
 /**
- * Maps a function's children with their roles, grouped for relations that visit qualifiers first,
- * in `orderedSlots`' order; a parameter's child comes with how it is passed.
+ * Maps a function's children with their roles, grouped by role, for relations that visit the
+ * qualifiers first, each read in the one order `orderedSlots` flattens them to; a parameter's child
+ * comes with how it is passed.
  */
 export function functionSlots<Slot>(
   type: FunctionType,
@@ -54,12 +56,12 @@ export function functionTypeMapped(
   next: (role: FunctionRole, child: Type) => Type,
 ): FunctionType {
   const slots = functionSlots(type, next);
-  const [mark = type.mark, send = type.send] = slots.qualifiers;
+  const [mark, send] = slots.qualifiers;
   return functionType({
     ...type,
     parameters: type.parameters.map((parameter, index) => ({
       ...parameter,
-      type: slots.parameters[index] ?? parameter.type,
+      type: slots.parameters[index] ?? unreachable('A parameter was mapped to nothing.'),
     })),
     pack: slots.pack,
     result: slots.result,

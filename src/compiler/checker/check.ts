@@ -360,9 +360,9 @@ export interface SignatureParameter<Node extends Parameter | BlockParameter = Pa
   readonly type: Type;
   readonly passing: Passing;
   /**
-   * Whether no text declares it: the parser's `__caller` (§6.1). A hidden parameter is never a
-   * position, a function value's parameter or an overload's difference, nor part of a key or a
-   * start's signature.
+   * Whether it is hidden, a parameter the parser adds (`Parameter.isImplicit`): never a position, a
+   * function value's parameter or an overload's difference, nor shown in a key, a start's signature
+   * or the editor. A block's `it`, declared by no text too, is a position and not hidden.
    */
   readonly hidden: boolean;
   /**

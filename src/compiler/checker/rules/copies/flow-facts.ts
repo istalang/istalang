@@ -19,7 +19,7 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { isCloneFunction } from '../../surface/declared/clone-function.ts';
-import { ownsParameter } from '../../surface/declared/owned-parameters.ts';
+import { ownsParameter } from '../../surface/declared/parameters.ts';
 import { referenceParameters, successorsOf } from '../../surface/flow/flow-graph.ts';
 import type {
   BlockId,

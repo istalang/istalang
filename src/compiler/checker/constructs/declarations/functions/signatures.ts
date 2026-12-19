@@ -308,7 +308,7 @@ function signatureParameter(
     node,
     type,
     passing: writtenPassing(node),
-    hidden: isCallerParameter(node),
+    hidden: node.isImplicit,
     rest: restSlotOf(checker, node, type),
   };
 }

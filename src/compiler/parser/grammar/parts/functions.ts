@@ -53,7 +53,16 @@ function parseParameter(parser: Parser): Parameter {
   const defaultValue = cursor.eat('=') === undefined ? undefined : parser.expression();
   const span = parser.spanFrom(start);
   const isRest = rest !== undefined;
-  return { kind: 'Parameter', span, words, isRest, ...binding, type, defaultValue };
+  return {
+    kind: 'Parameter',
+    span,
+    words,
+    isRest,
+    isImplicit: false,
+    ...binding,
+    type,
+    defaultValue,
+  };
 }
 
 /**

@@ -9,12 +9,14 @@ import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { boundName, importedNames } from '../../../../syntax/declarations/module-directives.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
+
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FunctionsByName } from '../../../contexts/overload-sets.ts';
 import {
   argumentDependent,
   exportedFunctions,
 } from '../../../resolution/choosing/argument-homes.ts';
+import { shownParametersOf } from '../../../surface/declared/parameters.ts';
 
 interface ClashGroup {
   readonly name: string;
@@ -91,7 +93,7 @@ function externalOverloads(
         ...argumentDependent(
           checker,
           wanted,
-          checker.parametersOf(fn).map((p) => p.type),
+          shownParametersOf(checker, fn).map(({ type }) => type),
         ),
       ].map(({ declaration }) => declaration),
     ),

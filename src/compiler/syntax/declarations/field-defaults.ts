@@ -208,6 +208,7 @@ function fieldParameter(field: DeclaredField | Invalid): Parameter | Invalid {
     span,
     words: undefined,
     isRest,
+    isImplicit: false,
     name,
     pattern: undefined,
     type,

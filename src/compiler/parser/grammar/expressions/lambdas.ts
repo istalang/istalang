@@ -49,6 +49,7 @@ function parseLambdaParameters(parser: Parser): readonly (Parameter | Invalid)[]
       span: name.span,
       words: undefined,
       isRest: false,
+      isImplicit: false,
       name,
       pattern: undefined,
       type: undefined,

@@ -23,6 +23,7 @@
 
 import { declarationOrigins } from '../../../compiler/binder/function-names.ts';
 import type { Checker } from '../../../compiler/checker/check.ts';
+import { shownParametersOf } from '../../../compiler/checker/surface/declared/parameters.ts';
 import type { Denotation } from '../../../compiler/checker/surface/denotation.ts';
 import type { Type } from '../../../compiler/checker/types/type/index.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
@@ -343,7 +344,7 @@ function shownTypes(checker: Checker, { declared, type }: Denotation): readonly 
   switch (declared.kind) {
     case 'function': {
       const { declaration } = declared;
-      const parameters = checker.parametersOf(declaration).map((parameter) => parameter.type);
+      const parameters = shownParametersOf(checker, declaration).map((parameter) => parameter.type);
       return [...parameters, checker.resultOf(declaration), ...own];
     }
     case 'type':

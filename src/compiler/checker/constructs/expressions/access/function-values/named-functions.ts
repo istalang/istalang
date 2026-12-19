@@ -246,7 +246,7 @@ function takesValue(
 function hasOwnType({ signature, inference }: Application): boolean {
   return (
     signature.parameters.every(
-      (slot) => slot.hidden === true || (!slot.hasDefault && slot.rest === undefined),
+      (slot) => slot.hidden || (!slot.hasDefault && slot.rest === undefined),
     ) && signature.typeParameters.every((parameter) => inference.boundOf(parameter) !== undefined)
   );
 }

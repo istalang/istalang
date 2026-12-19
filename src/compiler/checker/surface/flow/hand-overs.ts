@@ -1,15 +1,15 @@
 /**
- * Where a variable whose type may reach a disposable hands its value over at its last use
- * (proposal 25B, rule 3's table): such a variable lets go at its block's end, as its guards rely on
- * (§16), so its last use lets go of it only where its whole value goes on into a receiver let go of
- * no earlier. The one answer, over the flow alone: lowering lets go there (lowering/flow/life-ends.ts,
+ * Where a variable whose type may reach a disposable hands its value over at its last use (proposal
+ * 25B, rule 3's table): such a variable lets go at its block's end, as its guards rely on (§16), so
+ * its last use lets go of it only where its whole value goes on into a receiver let go of no
+ * earlier. The one answer, over the flow alone: lowering lets go there (lowering/flow/life-ends.ts,
  * a move where the copy it wrote allows), and the checker's demands read it (holder-ends.ts).
  *
- * - **Its whole value:** the operation copies it as it is (through copies converting nothing), makes
- *   a value of it as a part other than a spread (a struct's field, a tuple's element), or hands it to
- *   a parameter its callee owns (owned-parameters.ts, `fs = grown(fs)` through `mut fs`). A part read out of it, a conversion, or an
- *   argument the callee borrows leaves the variable holding what it held, which may reach a
- *   disposable.
+ * - **Its whole value:** the operation copies it as it is (through copies converting nothing),
+ *   makes a value of it as a part other than a spread (a struct's field, a tuple's element), or
+ *   hands it to a parameter its callee owns (../declared/parameters.ts, `fs = grown(fs)` through
+ *   `mut fs`). A part read out of it, a conversion, or an argument the callee borrows leaves the
+ *   variable holding what it held, which may reach a disposable.
  * - **Not one in a cell**, whose closures hold it too.
  * - **The receiver:** its own next value (`s = Wrap{inner: s}`), written into the variable by the
  *   next operation; what the flow returns (`return Wrap{inner: x}`), with nothing between but
@@ -23,7 +23,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { SignatureParameter } from '../../check.ts';
 import { parameterOfArgument } from '../calls/call-bindings.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
-import { handsOver, ownsParameter } from '../declared/owned-parameters.ts';
+import { handsOver, ownsParameter } from '../declared/parameters.ts';
 import { successorsOf } from './flow-graph.ts';
 import type { FlowFunction, OperationOf, ValueId } from './flow-ir.ts';
 import type { FlowPosition } from './uses.ts';
@@ -131,9 +131,9 @@ export function handedToCallAt(
 }
 
 /**
- * Whether `call` hands its argument at `index` over (owned-parameters.ts), as lowering surely passes
- * it: to a parameter a declared function with a body owns (`handsOverParameter`), or a function
- * value's parameter taking it `mut` or `esc` (`handsOverToValue`).
+ * Whether `call` hands its argument at `index` over (../declared/parameters.ts), as lowering surely
+ * passes it: to a parameter a declared function with a body owns (`handsOverParameter`), or a
+ * function value's parameter taking it `mut` or `esc` (`handsOverToValue`).
  */
 function handedArgument(
   flow: FlowFunction,
@@ -152,8 +152,8 @@ function handedArgument(
 
 /**
  * Whether a call `call` resolved to hands over what fills its callee's `parameter`: one a declared
- * function with a body owns, filled by an argument. A native's or a requirement's call (its function
- * known per instance) claims none, so nothing lets go where lowering may borrow.
+ * function with a body owns, filled by an argument. A native's or a requirement's call (its
+ * function known per instance) claims none, so nothing lets go where lowering may borrow.
  */
 export function handsOverParameter(
   call: Pick<ResolvedCall, 'kind' | 'binding' | 'function'>,
@@ -172,8 +172,8 @@ export function handsOverParameter(
 }
 
 /**
- * Whether `call`, of a function value of `flow`, hands over its argument at `index`: one its callee's
- * type takes `mut` or `esc`, a pack's spread tuple never.
+ * Whether `call`, of a function value of `flow`, hands over its argument at `index`: one its
+ * callee's type takes `mut` or `esc`, a pack's spread tuple never.
  */
 export function handsOverToValue(
   flow: FlowFunction,

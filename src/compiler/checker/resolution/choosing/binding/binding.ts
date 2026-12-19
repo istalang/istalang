@@ -21,10 +21,10 @@
  * - A pack's rest parameter (§8.1) collects as an array's does, by position only, since its
  *   arguments have no names; its type flattens into a function value's parameters, so `bindValue`
  *   collects into it too. Which arguments a pack takes is choosing's to judge (../choice.ts).
- * - A hidden parameter, which no text declares and only a name gives, a function's `__caller`
- *   (§6.1), follows every other:
- *   positions, a trailing lambda and a function value's arguments reach the ones before it, which
- *   alone decide what is last, and it takes its default where no name gives it.
+ * - A hidden parameter (`SignatureParameter.hidden`), a function's `__caller` (§6.1), follows every
+ *   other, given only by a name: positions, a trailing lambda and a function value's arguments
+ *   reach the ones before it, which alone decide what is last, and it takes its default where no
+ *   name gives it.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -45,7 +45,7 @@ import { unfolded } from '../../../types/type/recursive-types.ts';
 export interface BoundSlot {
   readonly name?: string | undefined;
   readonly hasDefault: boolean;
-  /** Whether no text declares it, so only a name gives it, after the others (`SignatureParameter`). */
+  /** Whether it is hidden (`SignatureParameter.hidden`): after the others, given only by a name. */
   readonly hidden?: boolean | undefined;
   readonly rest?: Pick<RestSlot, 'kind'> | undefined;
   readonly type?: Type | undefined;
@@ -76,8 +76,8 @@ export type BindingFailure =
 
 /**
  * How arguments are bound: as a call passes them, or as a function value's type does. A call's
- * trailing lambda (§6.5) comes apart from the others, numbered after them, so it is the last and the
- * only one.
+ * trailing lambda (§6.5) comes apart from the others, numbered after them, so it is the last and
+ * the only one.
  */
 export type Binder = (
   slots: readonly BoundSlot[],

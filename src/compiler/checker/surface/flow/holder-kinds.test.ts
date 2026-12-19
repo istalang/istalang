@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { checkedSubject } from '../../rules/flow/build/flow.test-kit.ts';
-import { ownsParameter } from '../declared/owned-parameters.ts';
+import { ownsParameter } from '../declared/parameters.ts';
 import { heldReads, readFactsOf } from './held-reads.ts';
 import { type HolderKind, holderKindOf } from './holder-kinds.ts';
 
