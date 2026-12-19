@@ -30,6 +30,7 @@ describe('a progress bar', () => {
     const { container } = drawn(progress(OVER));
     expect(screen.getByRole('progressbar').textContent).toContain('104%');
     expect(container.innerHTML).toContain('width: 100%');
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuetext')).toBe('104%');
     expect(textOf(progress(PART))).toBe('Budget 40%');
   });
 

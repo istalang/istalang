@@ -19,6 +19,7 @@ export const progressUi = uiOf(progress, {
         isIndeterminate={percent === null}
         maxValue={Math.max(WHOLE, percent ?? 0)}
         value={percent ?? 0}
+        valueLabel={percent === null ? undefined : `${percent}%`}
       >
         {label === null && percent === null ? null : (
           <div className="flex justify-between gap-2 text-ink-2 text-sm">
