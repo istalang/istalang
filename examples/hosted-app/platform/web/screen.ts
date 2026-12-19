@@ -1,14 +1,14 @@
 /**
- * The renderer's end of a person's views (contract/screen.ista): the endpoint `"screen"` of their
+ * The renderer's end of a person's views (uikit/kit/screen.ista): the endpoint `"screen"` of their
  * browser's executor, keeping each view's latest `Output` by the view's name, and what a pane sends
  * a view: `Opened` when it shows it, an `Event` for an edit or a press.
  */
 
 import type { Executor } from '../../host/executor/executor.ts';
-import type { Drawing } from '../components/nodes.ts';
+import type { Node } from '../../uikit/components.ts';
 
 export interface Output {
-  readonly drawing: Drawing;
+  readonly drawing: Node;
   readonly refused: string | null;
 }
 

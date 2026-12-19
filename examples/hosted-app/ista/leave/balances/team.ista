@@ -1,14 +1,19 @@
 # HR's Team page: everyone's days left, searched as HR types, each with a reset.
 
-import button from '/lib/appkit/components/button'
-import card, table from '/lib/appkit/components/containers'
-import personName, stat, text from '/lib/appkit/components/content'
-import textField from '/lib/appkit/components/inputs'
 import page from '/lib/appkit/pages/page'
-import computed, query, state from '/lib/uikit/kit/state'
 import serve from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
-import Tone from '/lib/contract/screen'
+import personName from '/lib/uikit/content/person-name/person-name.gen'
+import stat from '/lib/uikit/content/stat/stat.gen'
+import text from '/lib/uikit/content/text/text.gen'
+import Tone from '/lib/uikit/content/tone/tone.gen'
+import button from '/lib/uikit/inputs/button/button.gen'
+import textField from '/lib/uikit/inputs/text-field/text-field.gen'
+import call from '/lib/uikit/kit/action'
+import computed, query, state from '/lib/uikit/kit/state'
+import card from '/lib/uikit/layout/card/card.gen'
+import tableRow from '/lib/uikit/layout/table-row/table-row.gen'
+import table from '/lib/uikit/layout/table/table.gen'
 import settings from '../settings'
 import Balance, findBalances, reset from './balances'
 
@@ -35,9 +40,9 @@ fn teamView(p: TeamProps):
 
 fn _teamTable(lines: Array<Balance>):
   table(["Person", "Days left", ""]) {[
-    for line in lines: [
+    for line in lines: tableRow {[
       personName(line.person)
       text(`${line.left}`)
-      button("Reset", call: reset, callArg: line.person, tone: Tone.Warning)
-    ]
+      button("Reset", call(reset, line.person), tone: Tone.Warning)
+    ]}
   ]}

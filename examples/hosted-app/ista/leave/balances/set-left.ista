@@ -1,12 +1,14 @@
 # The Set days left service, HR's: whose and how many, then set.
 
-import button from '/lib/appkit/components/button'
-import badge from '/lib/appkit/components/content'
-import numberField, textField from '/lib/appkit/components/inputs'
-import computed, state from '/lib/uikit/kit/state'
 import keep, next, show, update from '/lib/appkit/views/show'
 import holds, PersonId, Viewer from '/lib/contract/people'
-import Tone from '/lib/contract/screen'
+import badge from '/lib/uikit/content/badge/badge.gen'
+import Tone from '/lib/uikit/content/tone/tone.gen'
+import button from '/lib/uikit/inputs/button/button.gen'
+import numberField from '/lib/uikit/inputs/number-field/number-field.gen'
+import textField from '/lib/uikit/inputs/text-field/text-field.gen'
+import respond from '/lib/uikit/kit/action'
+import computed, state from '/lib/uikit/kit/state'
 import panel from '../panel'
 import Role from '../roles'
 import changeLeft from './balances'
@@ -33,7 +35,7 @@ fn _setLeftForm(p: SetLeftProps):
       case None: [
         textField("Person", set.bind("person"), required: true)
         numberField("Days left", set.bind("left"), min: 0)
-        button("Set", respond: computed { set() }, tone: Tone.Warning)
+        button("Set", respond(computed { set() }), tone: Tone.Warning)
       ]
       case done: badge(done)
   ]}

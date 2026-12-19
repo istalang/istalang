@@ -1,9 +1,9 @@
 # The Days left service: the person's days of leave left, shown in the chat.
 
-import card from '/lib/appkit/components/containers'
-import stat from '/lib/appkit/components/content'
 import keep, show from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
+import stat from '/lib/uikit/content/stat/stat.gen'
+import card from '/lib/uikit/layout/card/card.gen'
 import leftOf from './balances'
 
 ista async fn daysLeft(viewer: Viewer):

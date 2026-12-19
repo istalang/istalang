@@ -11,8 +11,8 @@
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import type { MovedView } from '../../host/executor/messages.ts';
-import { Profiles } from '../components/profiles.ts';
-import { DrawingView } from '../components/views.tsx';
+import { Profiles } from '../../uikit/content/person-name/profiles.ts';
+import { DrawingView } from '../../uikit/drawing.tsx';
 import type { Member } from '../installation/installation.ts';
 import type { connectPerson, Me } from './connect.ts';
 import { listingOf, type Place, pageViews, placedAt } from './places.ts';
@@ -33,7 +33,7 @@ function ViewPane({ screen, view }: { readonly screen: Screen; readonly view: Mo
           edit: (node, value) => screen.edit(view.name, node, value),
           press: (node) => screen.press(view.name, node),
         }}
-        drawing={output?.drawing ?? {}}
+        drawing={output?.drawing ?? null}
       />
       {output?.refused ? <p className="text-rose-600 text-sm">{output.refused}</p> : null}
     </article>

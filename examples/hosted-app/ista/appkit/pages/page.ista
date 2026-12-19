@@ -3,8 +3,8 @@
 # loaded again each time they open it.
 
 import Viewer from '/lib/contract/people'
+import Node from '/lib/uikit/kit/component'
 import Decodable, Encodable from '/std/json'
-import Node from '../components/component'
 import keep, Served, show from '../views/show'
 
 ista async fn page<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(

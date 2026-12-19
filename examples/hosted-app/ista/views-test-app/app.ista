@@ -8,12 +8,13 @@
 #   page then gives the view new props (`n: 2`).
 
 import App, Page, run, Service from '/lib/appkit/app/app'
-import button from '/lib/appkit/components/button'
-import card from '/lib/appkit/components/containers'
-import text from '/lib/appkit/components/content'
-import computed, query from '/lib/uikit/kit/state'
 import keep, next, serve, show, update from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
+import text from '/lib/uikit/content/text/text.gen'
+import button from '/lib/uikit/inputs/button/button.gen'
+import call, respond from '/lib/uikit/kit/action'
+import computed, query from '/lib/uikit/kit/state'
+import card from '/lib/uikit/layout/card/card.gen'
 
 enum Role { Everyone }
 
@@ -38,9 +39,9 @@ fn probeView(p: Props):
         case Ready(shown): text(shown)
         case _: text("…")
     }
-    button("Call", call: bump, callArg: 1)
-    button("Free", call: free, callArg: 100)
-    button("Done", respond: 0)
+    button("Call", call(bump, 1))
+    button("Free", call(free, 100))
+    button("Done", respond(0))
   ]}
 
 ista async fn probe(viewer: Viewer):

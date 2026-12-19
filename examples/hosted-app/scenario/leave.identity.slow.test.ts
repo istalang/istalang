@@ -31,9 +31,9 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
         }
         sara.screen.open(home.name);
         await settled();
-        await sara.screen.edit(home.name, '/0/1', '2027-01-10');
-        await sara.screen.edit(home.name, '/0/2', 3n);
-        sara.screen.press(home.name, '/2');
+        await sara.screen.edit(home.name, '/children/0/children/1/value', '2027-01-10');
+        await sara.screen.edit(home.name, '/children/0/children/2/value', 3n);
+        sara.screen.press(home.name, '/children/2/press');
         await settled();
         const ali = connect('ali');
         const omar = connect('omar');
@@ -52,7 +52,7 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
         await settled();
         ali.screen.open(aliView.name);
         await settled();
-        ali.screen.press(aliView.name, '/2/0');
+        ali.screen.press(aliView.name, '/children/2/children/0/press');
         await settled();
         expect(ali.placed('Todo')).toEqual([]);
         expect(omar.placed('Todo')).toEqual([]);
