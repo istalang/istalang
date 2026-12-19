@@ -51,7 +51,8 @@ export function isStructType(type: Type): type is StructValueType {
 
 /**
  * Whether `type` is a struct type whose fields aren't known yet (§5.2): one spreading a type not known
- * yet, known by its row's shape as a type parameter is by its condition (../conditions/known.ts).
+ * yet, known by its row's shape as a type parameter is by its condition (../conditions/known.ts);
+ * the one test, which the checker's `openSpreadOf` asks first.
  */
 export function isOpenStruct(checker: Pick<CheckerContext, 'fieldNamesOf'>, type: Type): boolean {
   return isStructType(type) && checker.fieldNamesOf(type) === undefined;

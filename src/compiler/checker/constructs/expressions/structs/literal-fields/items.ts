@@ -246,9 +246,7 @@ export function defaultCalls(
   given: ReadonlyMap<number, GivenField>,
   typeArguments: readonly Type[],
 ): readonly (FunctionCall | undefined)[] {
-  const { defaults } = shape;
-  // The fields function takes the struct's own fields, which lead its shape; a spread's follow.
-  const fields = shape.fields.filter((field) => field.declared !== undefined);
+  const { defaults, fields } = shape;
   const isLeftOut = (index: number) => !given.has(index) && declaresDefault(shape.fields[index]);
   if (defaults === undefined || !fields.some((_, index) => isLeftOut(index))) {
     return [];

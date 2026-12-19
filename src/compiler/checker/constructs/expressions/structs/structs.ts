@@ -265,7 +265,9 @@ function declaredShape(
     nominalType(entity, typeArguments);
   return {
     owner: struct,
-    defaults: struct === undefined ? undefined : fieldsFunctionOf(struct),
+    // A struct spreading a type gives its own fields no defaults (5036).
+    defaults:
+      struct === undefined || struct.spread !== undefined ? undefined : fieldsFunctionOf(struct),
     known,
     fields: struct === undefined ? [] : context.checker.declaredFieldsOf(struct),
     spread: struct && declaredSpreadOf(context.checker, struct),

@@ -50,6 +50,7 @@ import {
   substitute,
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
+import { isOpenStruct } from '../../../types/traits/fields/struct-keys.ts';
 import {
   anonymousStructType,
   structuralField,
@@ -175,7 +176,7 @@ export class Layouts {
     }
     const { declaration } = type.entity;
     const spread = spreadOf(this.#checker, type);
-    if (spread === undefined || this.fieldNamesOf(spread) !== undefined) {
+    if (spread === undefined || !isOpenStruct(this, type)) {
       return undefined;
     }
     const own = namedFieldsOf(declaration).map(({ field }) =>
