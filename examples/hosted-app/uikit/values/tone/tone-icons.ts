@@ -1,6 +1,6 @@
 /**
- * The icon each tone gives what it marks (the kit: "icon comes from tone"): an alert's, a toast's.
- * One table, so a tone is marked by one icon wherever it shows.
+ * The icon each tone gives what it marks (the kit: "icon comes from tone"): an alert's, a toast's,
+ * a field's error. One table, so a tone is marked by one icon wherever it shows.
  */
 
 import { CircleCheck, CircleX, Info, type LucideIcon, TriangleAlert } from 'lucide-react';

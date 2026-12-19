@@ -7,13 +7,16 @@
  */
 
 import { encodeJson } from 'istalang/json';
-import { CircleAlert } from 'lucide-react';
 import { type ReactNode, useId } from 'react';
 import { toneColours } from '../../values/tone/tone.ts';
+import { toneIcons } from '../../values/tone/tone-icons.ts';
 import { ChoiceRow } from './choice-row.tsx';
 
 /** The mark beside a required input's label. */
 const REQUIRED_MARK = '*';
+
+/** What marks a field's error: the danger tone's icon. */
+const DangerIcon = toneIcons.Danger;
 
 /** An input's label, as the frame draws it (and a control with an optional visible label). */
 export const labelClass = 'font-semibold text-ink-1 text-row leading-[1.3]';
@@ -78,7 +81,7 @@ export function Field({
             id={`${id}-note`}
           >
             {error === null ? null : (
-              <CircleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+              <DangerIcon aria-hidden="true" className="size-3.5 shrink-0" />
             )}
             {error ?? help}
           </span>
