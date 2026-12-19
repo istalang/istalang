@@ -11,6 +11,7 @@ import { focusRing } from '../../actions/button/button.tsx';
 import { Track, WHOLE } from '../../feedback/track.tsx';
 import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
+import { OptionLabel } from '../../values/option/option.tsx';
 import { toneColours } from '../../values/tone/tone.ts';
 import { steps } from './steps.schema.ts';
 
@@ -81,11 +82,8 @@ export const stepsUi = uiOf(steps, {
                         String(index + 1)
                       )}
                     </span>
-                    <span className="flex flex-col">
-                      <span className={`text-sm ${look.label}`}>{each.label}</span>
-                      {each.description === null ? null : (
-                        <span className="text-ink-3 text-xs">{each.description}</span>
-                      )}
+                    <span className="flex flex-col text-sm">
+                      <OptionLabel labelClass={look.label} option={each} />
                     </span>
                   </>,
                 )}

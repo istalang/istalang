@@ -8,6 +8,8 @@ import { Tab, TabList, Tabs } from 'react-aria-components';
 import { focusRing } from '../../actions/button/button.tsx';
 import { isNode } from '../../components.ts';
 import { type Child, uiOf } from '../../kit/ui.ts';
+import { elementsOf } from '../../layout/children.ts';
+import { OptionLabel } from '../../values/option/option.tsx';
 import { tabs } from './tabs.schema.ts';
 
 /** The panel a child draws, if it is one: its id. */
@@ -30,11 +32,11 @@ export const tabsUi = uiOf(tabs, {
             className={`-mb-px cursor-pointer whitespace-nowrap border-transparent border-b-2 px-3 py-2 text-ink-2 text-sm data-selected:border-ink-1 data-selected:font-semibold data-selected:text-ink-1 data-hovered:text-ink-1 ${focusRing}`}
             id={each.value}
           >
-            {each.label}
+            <OptionLabel described={false} option={each} />
           </Tab>
         )}
       </TabList>
-      {children.filter((child) => panelId(child) === selected.value).map(({ element }) => element)}
+      {elementsOf(children.filter((child) => panelId(child) === selected.value))}
     </Tabs>
   ),
   text: ({ tabs: all, selected }) =>

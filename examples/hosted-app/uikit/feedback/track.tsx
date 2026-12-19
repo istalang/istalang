@@ -3,6 +3,8 @@
  * its user gives; how far it is filled is a value per drawing, so its width is a style attribute.
  */
 
+import { clamp } from '../values/clamp.ts';
+
 /** A whole bar, in percent. */
 export const WHOLE = 100;
 
@@ -14,7 +16,7 @@ export function Track({
   readonly percent: number | null;
   readonly fill: string;
 }) {
-  const filled = percent === null ? null : Math.min(Math.max(percent, 0), WHOLE);
+  const filled = percent === null ? null : clamp(percent, 0, WHOLE);
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-surface-container">
       <div

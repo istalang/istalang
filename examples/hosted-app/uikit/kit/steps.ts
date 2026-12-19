@@ -4,6 +4,8 @@
  * the scale, since a view may give any `Int` and the renderer draws whatever it is given.
  */
 
+import { clamp } from '../values/clamp.ts';
+
 /** The step of `steps` that `n` names, 1-based, clamped to the scale. */
 export const stepOf = <T>(steps: readonly [T, ...T[]], n: bigint): T =>
-  steps[Math.min(Math.max(Number(n), 1), steps.length) - 1] as T;
+  steps[clamp(Number(n), 1, steps.length) - 1] as T;

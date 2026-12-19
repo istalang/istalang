@@ -13,11 +13,13 @@
  *   is dropped are held to.
  */
 
-import { File as FileIcon, LoaderCircle, Paperclip, Upload, X } from 'lucide-react';
 import { type ReactNode, useContext, useId, useRef, useState } from 'react';
 import { Button, DropZone, FileTrigger } from 'react-aria-components';
-import { buttonClass, iconButtonClass } from '../../actions/button/button.tsx';
+import { buttonClass } from '../../actions/button/button.tsx';
+import { CloseButton } from '../../actions/glyph-buttons.tsx';
+import { SpinnerRing } from '../../feedback/spinner/spinner.tsx';
 import type { DrawnProps, Edited } from '../../kit/ui.ts';
+import { Icon } from '../../values/icon/icon.tsx';
 import { toneColours } from '../../values/tone/tone.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../field/field.tsx';
 import { Files } from './files.ts';
@@ -92,10 +94,7 @@ function Rows({
     <ul className="flex flex-col gap-1.5">
       {uploading.map((name) => (
         <li className={rowClass} key={`uploading ${name}`}>
-          <LoaderCircle
-            aria-hidden="true"
-            className="size-4 animate-spin text-ink-3 motion-reduce:animate-none"
-          />
+          <SpinnerRing className="size-4 text-ink-3" />
           <span className="flex-1 truncate">{name}</span>
         </li>
       ))}
@@ -103,17 +102,11 @@ function Rows({
         const { name, size } = files.describe(stored);
         return (
           <li className={rowClass} key={stored}>
-            <FileIcon aria-hidden="true" className="size-4 text-ink-3" />
+            <Icon className="size-4 text-ink-3" name="File" />
             <span className="flex-1 truncate text-ink-1">{name}</span>
             <span className="text-badge text-ink-3">{sizeOf(size)}</span>
             {remove === null ? null : (
-              <Button
-                aria-label={`Remove ${name}`}
-                className={iconButtonClass('Ghost', 'Sm')}
-                onPress={() => remove(stored)}
-              >
-                <X aria-hidden="true" className="size-[1.1em]" />
-              </Button>
+              <CloseButton label={`Remove ${name}`} press={() => remove(stored)} />
             )}
           </li>
         );
@@ -146,7 +139,7 @@ function Zone({
         )
       }
     >
-      <Upload aria-hidden="true" className="size-5 text-ink-3" />
+      <Icon className="size-5 text-ink-3" name="Upload" />
       <span>{DROP_HERE}</span>
       {browse}
       {limits === '' ? null : <span className="text-badge text-ink-3">{limits}</span>}
@@ -201,7 +194,7 @@ export function Uploader({ frame, upload, multiple, attached }: UploaderProps) {
         className={buttonClass(asButton ? 'Ghost' : 'Secondary', 'Sm')}
         isDisabled={off}
       >
-        <Paperclip aria-hidden="true" className="size-[1.1em]" />
+        <Icon name="Paperclip" />
         {asButton ? ATTACH : BROWSE}
       </Button>
     </FileTrigger>

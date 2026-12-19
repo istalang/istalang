@@ -6,6 +6,7 @@
  */
 
 import { type Drawn, uiOf } from '../../kit/ui.ts';
+import { clamp } from '../../values/clamp.ts';
 import { inputLine } from '../field/field.tsx';
 import { TypedField } from '../field/typed-field.tsx';
 import { datePicker } from './date-picker.schema.ts';
@@ -22,14 +23,6 @@ const onWeekend = (iso: string) => {
   return day === 0 || day === SATURDAY;
 };
 
-/** `typed` held within `min` and `max`, either of which may be none, compared by day. */
-const clamped = (typed: string, min: string | null, max: string | null) => {
-  if (min !== null && dayOf(typed) < dayOf(min)) {
-    return min;
-  }
-  return max !== null && dayOf(typed) > dayOf(max) ? max : typed;
-};
-
 /** What is handed on of `typed`, if anything: within its bounds, none of a weekend's when they're
  * refused. */
 const pickedOf =
@@ -38,7 +31,7 @@ const pickedOf =
     if (typed === '') {
       return { value: typed };
     }
-    const held = clamped(typed, min, max);
+    const held = clamp(typed, min, max, dayOf);
     return noWeekends && onWeekend(held) ? undefined : { value: held };
   };
 

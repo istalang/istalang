@@ -2,6 +2,7 @@
  * from a regular box up. */
 
 import { uiOf } from '../../../kit/ui.ts';
+import { toggled } from '../../../values/toggled.ts';
 import { inputLine } from '../../field/field.tsx';
 import { FieldGroup } from '../field-group.tsx';
 import { checkboxGroup } from './checkbox-group.schema.ts';
@@ -12,12 +13,7 @@ export const checkboxGroupUi = uiOf(checkboxGroup, {
       choices={options.map((option) => ({
         option,
         checked: value.value.includes(option.value),
-        change: (checked) =>
-          value.edit(
-            checked
-              ? [...value.value, option.value]
-              : value.value.filter((each) => each !== option.value),
-          ),
+        change: (checked) => value.edit(toggled(value.value, option.value, checked)),
       }))}
       className={`grid gap-2 ${columns >= 2n ? '@regular:grid-cols-2' : ''}`}
       frame={{ ...props, value: value.value }}

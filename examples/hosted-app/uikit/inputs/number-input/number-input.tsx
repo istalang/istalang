@@ -7,6 +7,7 @@ import { Button } from 'react-aria-components';
 import type { z } from 'zod';
 import { iconButtonClass } from '../../actions/button/button.tsx';
 import { uiOf } from '../../kit/ui.ts';
+import { clamp } from '../../values/clamp.ts';
 import { Icon } from '../../values/icon/icon.tsx';
 import { fixed, inputLine } from '../field/field.tsx';
 import { TypedField } from '../field/typed-field.tsx';
@@ -26,17 +27,11 @@ const suffixes: Readonly<
   Percent: () => '%',
 };
 
-/** `value` held within `min` and `max`, either of which may be none. */
-const clamped = (value: bigint, min: bigint | null, max: bigint | null): bigint => {
-  const raised = min !== null && value < min ? min : value;
-  return max !== null && raised > max ? max : raised;
-};
-
 export const numberInputUi = uiOf(numberInput, {
   view: (props) => {
     const { value, min, max, step, stepper, unit, currency, format } = props;
     const unchangeable = fixed(props);
-    const by = (delta: bigint) => () => value.edit(clamped(value.value + delta, min, max));
+    const by = (delta: bigint) => () => value.edit(clamp(value.value + delta, min, max));
     const suffix = unit ?? suffixes[format._type](currency);
     return (
       <TypedField
@@ -75,7 +70,7 @@ export const numberInputUi = uiOf(numberInput, {
           ),
         }}
         read={(typed) =>
-          wholeNumber.test(typed) ? { value: clamped(BigInt(typed), min, max) } : undefined
+          wholeNumber.test(typed) ? { value: clamp(BigInt(typed), min, max) } : undefined
         }
         shows={String}
         value={value}

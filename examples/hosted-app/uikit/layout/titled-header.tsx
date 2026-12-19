@@ -3,6 +3,7 @@
  * actions at their end; nothing when it has none of them. Each container gives its title as it draws
  * it (a heading of its level, a toggle, a page's back link and status around it).
  *
+ * - A dialog (overlays/dialog-frame.tsx) draws its header here too, its close button last.
  * - Its actions are drawn as they are (a card's small things, a section's buttons), unless they are
  *   a Page's (`buttons`): the kit's actions row, folding past 3 into More, and below the title, full
  *   width, when the header's box is compact.
@@ -32,13 +33,16 @@ export function TitledHeader({
   description,
   actions,
   buttons = false,
+  close = null,
 }: {
   readonly title: ReactNode | null;
   readonly description: string | null;
   readonly actions: readonly Child[];
   readonly buttons?: boolean;
+  /** A dialog's close button, after the actions. */
+  readonly close?: ReactNode;
 }) {
-  if (title === null && description === null && actions.length === 0) {
+  if (title === null && description === null && actions.length === 0 && close === null) {
     return null;
   }
   return (
@@ -50,6 +54,7 @@ export function TitledHeader({
         {description === null ? null : <p className="text-ink-2 text-sm">{description}</p>}
       </div>
       <End actions={actions} buttons={buttons} />
+      {close}
     </header>
   );
 }

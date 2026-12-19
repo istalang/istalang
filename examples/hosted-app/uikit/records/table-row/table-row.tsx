@@ -7,14 +7,13 @@
  *   column's header, which the cell carries for that.
  */
 
-import { Ellipsis } from 'lucide-react';
 import { useContext } from 'react';
-import { Button } from 'react-aria-components';
-import { buttonClass } from '../../actions/button/button.tsx';
+import { MoreButton } from '../../actions/glyph-buttons.tsx';
 import { MenuFrame } from '../../actions/menu/menu.tsx';
 import { markClass } from '../../inputs/field/control.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
+import { toggled } from '../../values/toggled.ts';
 import { cellAlign, shownBy } from '../table/table.tsx';
 import { TableContext } from '../table/table-context.ts';
 import { tableRow } from './table-row.schema.ts';
@@ -45,11 +44,7 @@ function TableRowView({ id, press, actions, cells }: Drawn<typeof tableRow>) {
             aria-label={`Select ${id}`}
             checked={selected}
             className={markClass}
-            onChange={() =>
-              selection.edit(
-                selected ? selection.value.filter((each) => each !== id) : [...selection.value, id],
-              )
-            }
+            onChange={() => selection.edit(toggled(selection.value, id, !selected))}
             onClick={(event) => event.stopPropagation()}
             type="checkbox"
           />
@@ -76,11 +71,7 @@ function TableRowView({ id, press, actions, cells }: Drawn<typeof tableRow>) {
             <span onClick={(event) => event.stopPropagation()}>
               <MenuFrame
                 items={elementsOf(actions)}
-                trigger={
-                  <Button aria-label="Row actions" className={buttonClass('Ghost', 'Sm')}>
-                    <Ellipsis aria-hidden="true" className="size-[1.1em]" />
-                  </Button>
-                }
+                trigger={<MoreButton label="Row actions" size="Sm" />}
               />
             </span>
           )}

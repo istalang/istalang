@@ -7,24 +7,14 @@
  * (P3a) draw their buttons here and nowhere else.
  */
 
-import { Ellipsis } from 'lucide-react';
-import { Button, Dialog, DialogTrigger } from 'react-aria-components';
-import type { z } from 'zod';
+import { Dialog, DialogTrigger } from 'react-aria-components';
 import { isNode } from '../components.ts';
 import type { Child } from '../kit/ui.ts';
 import { elementsOf } from '../layout/children.ts';
 import { Overlay } from '../overlays/overlay.tsx';
-import type { justify } from '../values/justify/justify.schema.ts';
+import { type Justify, justifiesFromRegular } from '../values/justify/justify.ts';
 import { OVERFLOW } from './actions/actions.schema.ts';
-import { buttonClass } from './button/button.tsx';
-
-type Justify = z.output<typeof justify>['_type'];
-
-const justifies: Readonly<Record<Justify, string>> = {
-  Start: '@regular:justify-start',
-  End: '@regular:justify-end',
-  Between: '@regular:justify-between @regular:[&>:first-child]:me-auto',
-};
+import { MoreButton } from './glyph-buttons.tsx';
 
 /** Whether `child` is a primary button, which never folds into More: its tag names its component. */
 const isPrimary = ({ node }: Child) => isNode(node, 'Button') && node.variant._type === 'Primary';
@@ -49,9 +39,7 @@ export function foldedOf(buttons: readonly Child[], overflow: number) {
 function More({ folded }: { readonly folded: readonly Child[] }) {
   return (
     <DialogTrigger>
-      <Button aria-label="More" className={buttonClass('Ghost', 'Md')}>
-        <Ellipsis aria-hidden="true" className="size-[1.1em]" />
-      </Button>
+      <MoreButton />
       <Overlay>
         <Dialog className="flex flex-col gap-1 outline-none [&>*]:w-full [&>*]:justify-start">
           {elementsOf(folded)}
@@ -78,7 +66,7 @@ export function ActionsRow({
   const [first, ...rest] = elementsOf(shown);
   return (
     <div
-      className={`flex flex-col-reverse gap-2.5 [&>*]:w-full @regular:flex-row @regular:flex-wrap @regular:items-center @regular:[&>*]:w-auto ${justifies[justified]}`}
+      className={`flex flex-col-reverse gap-2.5 [&>*]:w-full @regular:flex-row @regular:flex-wrap @regular:items-center @regular:[&>*]:w-auto ${justifiesFromRegular[justified]}`}
     >
       {justified === 'Between' ? [first, more, ...rest] : [more, first, ...rest]}
     </div>

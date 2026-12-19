@@ -3,9 +3,8 @@
  * action at the end (below the text when compact), a close button when it can be dismissed.
  */
 
-import { CircleCheck, CircleX, Info, type LucideIcon, TriangleAlert, X } from 'lucide-react';
-import { Button } from 'react-aria-components';
-import { iconButtonClass } from '../../actions/button/button.tsx';
+import { CircleCheck, CircleX, Info, type LucideIcon, TriangleAlert } from 'lucide-react';
+import { CloseButton } from '../../actions/glyph-buttons.tsx';
 import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../../layout/children.ts';
@@ -42,13 +41,9 @@ export const alertUi = uiOf(alert, {
             <div className="flex gap-2 ps-8 @regular:ps-0">{elementsOf(action)}</div>
           )}
           {dismiss === null ? null : (
-            <Button
-              aria-label="Dismiss"
-              className={`${iconButtonClass('Ghost', 'Sm')} self-start`}
-              onPress={dismiss}
-            >
-              <X aria-hidden="true" className="size-4" />
-            </Button>
+            <div className="self-start">
+              <CloseButton label="Dismiss" press={dismiss} />
+            </div>
           )}
         </div>
       </div>

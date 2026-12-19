@@ -7,13 +7,13 @@
  * dialog); the window decides that, since a dialog sits on the page, not in a box.
  */
 
-import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button, Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
+import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { ActionsRow } from '../actions/actions-row.tsx';
-import { iconButtonClass } from '../actions/button/button.tsx';
+import { CloseButton } from '../actions/glyph-buttons.tsx';
 import { SIZE_CLASS } from '../kit/size-class.ts';
 import type { Child } from '../kit/ui.ts';
+import { TitledHeader } from '../layout/titled-header.tsx';
 import type { SizeName } from '../values/size/size.ts';
 import { floatingClass } from './overlay.tsx';
 
@@ -52,17 +52,18 @@ export function DialogFrame({
         className={`${floatingClass} flex size-full flex-col shadow-dialog max-sm:rounded-none sm:h-auto sm:max-h-[85dvh] ${widths[sized]}`}
       >
         <Dialog className={`flex min-h-0 flex-1 flex-col outline-none ${SIZE_CLASS}`}>
-          <header className="flex items-start justify-between gap-4 p-6 pb-4">
-            <div className="flex flex-col gap-1">
-              <Heading className="font-semibold text-ink-1 text-pane-title" slot="title">
-                {title}
-              </Heading>
-              {description === null ? null : <p className="text-ink-2 text-sm">{description}</p>}
-            </div>
-            <Button aria-label="Close" className={iconButtonClass('Ghost', 'Sm')} slot="close">
-              <X aria-hidden="true" className="size-5" />
-            </Button>
-          </header>
+          <div className="p-6 pb-4">
+            <TitledHeader
+              actions={[]}
+              close={<CloseButton label="Close" slot="close" />}
+              description={description}
+              title={
+                <Heading className="font-semibold text-ink-1 text-pane-title" slot="title">
+                  {title}
+                </Heading>
+              }
+            />
+          </div>
           <div className="min-h-0 flex-1 overflow-y-auto px-6">{children}</div>
           <footer className="p-6 pt-4 max-sm:mt-auto">
             <ActionsRow buttons={actions} />

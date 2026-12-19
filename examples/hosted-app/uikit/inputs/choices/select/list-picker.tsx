@@ -11,7 +11,7 @@
  *   as a value of its own; a value no option has reads as itself.
  */
 
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { type ReactNode, useId, useState } from 'react';
 import {
   Button,
@@ -28,6 +28,7 @@ import {
   TagList,
 } from 'react-aria-components';
 import { focusRing } from '../../../actions/button/button.tsx';
+import { CloseButton } from '../../../actions/glyph-buttons.tsx';
 import type { DrawnProps, Edited } from '../../../kit/ui.ts';
 import { Overlay } from '../../../overlays/overlay.tsx';
 import { type Option, OptionLabel } from '../../../values/option/option.tsx';
@@ -134,9 +135,11 @@ function Tags({
           >
             {labelOf(options, value)}
             {disabled ? null : (
-              <Button className={`rounded-sm ${focusRing}`} slot="remove">
-                <X aria-hidden="true" className="size-3" />
-              </Button>
+              <CloseButton
+                compact={true}
+                label={`Remove ${labelOf(options, value)}`}
+                slot="remove"
+              />
             )}
           </Tag>
         ))}

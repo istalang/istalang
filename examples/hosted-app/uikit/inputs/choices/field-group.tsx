@@ -6,7 +6,8 @@
  */
 
 import { type ReactNode, useId } from 'react';
-import { type Option, OptionLabel } from '../../values/option/option.tsx';
+import type { Option } from '../../values/option/option.tsx';
+import { ChoiceRow } from '../field/choice-row.tsx';
 import { markClass } from '../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../field/field.tsx';
 
@@ -39,19 +40,22 @@ export function FieldGroup({
         id={groupId}
       >
         {choices.map(({ option, checked, change }) => (
-          <label className="flex items-start gap-2.5 text-row text-ink-1" key={option.value}>
-            <input
-              checked={checked}
-              className={`mt-0.5 ${markClass}`}
-              disabled={fixed(frame)}
-              name={groupId}
-              onChange={(event) => change(event.target.checked)}
-              required={kind === 'radio' && frame.required}
-              type={kind}
-              value={option.value}
-            />
-            <OptionLabel option={option} />
-          </label>
+          <ChoiceRow
+            control={
+              <input
+                checked={checked}
+                className={`mt-0.5 ${markClass}`}
+                disabled={fixed(frame)}
+                name={groupId}
+                onChange={(event) => change(event.target.checked)}
+                required={kind === 'radio' && frame.required}
+                type={kind}
+                value={option.value}
+              />
+            }
+            key={option.value}
+            option={option}
+          />
         ))}
       </fieldset>
     </Field>

@@ -8,9 +8,9 @@
  *   (react-aria's press responder) whatever its own action, which a trigger leaves out.
  */
 
-import { LoaderCircle } from 'lucide-react';
 import { Button } from 'react-aria-components';
 import type { z } from 'zod';
+import { SpinnerRing } from '../../feedback/spinner/spinner.tsx';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
 import type { SizeName } from '../../values/size/size.ts';
@@ -48,12 +48,7 @@ export const iconButtonClass = (variant: Variant, sized: SizeName) =>
 /** What leads the label: a spinner while loading, else the icon, if any. */
 function Leading({ loading, icon }: Pick<Drawn<typeof button>, 'loading' | 'icon'>) {
   if (loading) {
-    return (
-      <LoaderCircle
-        aria-hidden="true"
-        className="size-[1.1em] animate-spin motion-reduce:animate-none"
-      />
-    );
+    return <SpinnerRing />;
   }
   return icon === null ? null : <Icon name={icon._type} />;
 }

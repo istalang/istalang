@@ -7,6 +7,7 @@
 import { encodeJson } from 'istalang/json';
 import { type ReactNode, useId } from 'react';
 import { toneColours } from '../../values/tone/tone.ts';
+import { ChoiceRow } from './choice-row.tsx';
 
 /** The mark beside a required input's label. */
 const REQUIRED_MARK = '*';
@@ -96,13 +97,11 @@ export function LabelledControl({
   const id = useId();
   return (
     <Field frame={frame} id={id} ownsLabel={true}>
-      <label className="flex items-start gap-2.5 text-row text-ink-1" htmlFor={id}>
-        {control({ ...describedBy(id, frame), disabled: fixed(frame) })}
-        <span className="flex flex-col">
-          <span>{frame.label}</span>
-          {description === null ? null : <span className="text-ink-3 text-sm">{description}</span>}
-        </span>
-      </label>
+      <ChoiceRow
+        control={control({ ...describedBy(id, frame), disabled: fixed(frame) })}
+        htmlFor={id}
+        option={{ value: id, label: frame.label, description, icon: null }}
+      />
     </Field>
   );
 }

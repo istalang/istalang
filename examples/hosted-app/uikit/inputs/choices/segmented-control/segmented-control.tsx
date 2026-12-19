@@ -6,7 +6,7 @@
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { focusRing } from '../../../actions/button/button.tsx';
 import { uiOf } from '../../../kit/ui.ts';
-import { Icon } from '../../../values/icon/icon.tsx';
+import { OptionLabel } from '../../../values/option/option.tsx';
 import { inputLine } from '../../field/field.tsx';
 import { segmentedControl } from './segmented-control.schema.ts';
 
@@ -38,8 +38,7 @@ export const segmentedControlUi = uiOf(segmentedControl, {
             id={option.value}
             key={option.value}
           >
-            {option.icon === null ? null : <Icon name={option.icon._type} />}
-            {option.label}
+            <OptionLabel described={false} option={option} />
           </ToggleButton>
         ))}
       </ToggleButtonGroup>

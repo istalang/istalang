@@ -10,6 +10,7 @@ import { Button } from 'react-aria-components';
 import { buttonClass } from '../../actions/button/button.tsx';
 import { type Edited, uiOf } from '../../kit/ui.ts';
 import { readsAsNothing } from '../../layout/children.ts';
+import { clamp } from '../../values/clamp.ts';
 import { pagination } from './pagination.schema.ts';
 
 /** How many pages show on each side of the current one. */
@@ -40,17 +41,15 @@ const WORDS = { previous: 'Previous', next: 'Next', gap: '…' };
  * the last); the range shown (`26–50 of 196`, `0 of 0` with nothing to page).
  */
 function pagingOf(page: bigint, pageSize: bigint, total: bigint | null) {
-  const size = pageSize > 1n ? pageSize : 1n;
-  const counted = total !== null && total > 0n ? total : 0n;
+  const size = clamp(pageSize, 1n, null);
+  const counted = total === null ? 0n : clamp(total, 0n, null);
   const last = total === null ? null : (counted + size - 1n) / size || 1n;
-  const atLeastFirst = page > 1n ? page : 1n;
-  const current = last !== null && atLeastFirst > last ? last : atLeastFirst;
+  const current = clamp(page, 1n, last);
   const first = (current - 1n) * size + 1n;
   const end = first + size - 1n;
   let range = `Page ${current}`;
   if (total !== null) {
-    // biome-ignore lint/complexity/useMathMinMax: bigints, which Math.min doesn't take
-    const shownTo = end < counted ? end : counted;
+    const shownTo = clamp(end, null, counted);
     range = counted === 0n ? '0 of 0' : `${first}–${shownTo} of ${counted}`;
   }
   return { last, current, range };

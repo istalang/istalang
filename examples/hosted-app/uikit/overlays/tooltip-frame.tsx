@@ -7,6 +7,7 @@
 
 import type { ReactElement } from 'react';
 import { Focusable, Tooltip, TooltipTrigger } from 'react-aria-components';
+import { focusRing } from '../actions/button/button.tsx';
 
 export function TooltipFrame({
   content,
@@ -24,9 +25,7 @@ export function TooltipFrame({
         children
       ) : (
         <Focusable>
-          <span className="inline-flex rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-focus-ring">
-            {children}
-          </span>
+          <span className={`inline-flex rounded-sm ${focusRing}`}>{children}</span>
         </Focusable>
       )}
       <Tooltip
