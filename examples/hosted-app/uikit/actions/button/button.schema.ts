@@ -1,6 +1,7 @@
 /**
  * Starts what its label says (kit: Button). What a press does is its action (`responds`, `calls`,
- * `run`, kit/action.ista); one primary per Page, Card or Dialog is the app's rule to keep.
+ * `run`, kit/action.ista); one with none is a menu's trigger, which its menu opens (actions/menu).
+ * One primary per Page, Card or Dialog is the app's rule to keep.
  */
 
 import { z } from 'zod';
@@ -14,7 +15,7 @@ export const buttonVariant = enumOf('ButtonVariant', ['Primary', 'Secondary', 'G
 
 export const button = defineComponent('Button', {
   label: z.string(),
-  press: action(),
+  press: action({ optional: true }),
   variant: buttonVariant.default({ _type: 'Secondary' }),
   size: size.default({ _type: 'Md' }),
   icon: icon.nullable(),

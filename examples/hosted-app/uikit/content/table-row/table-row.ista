@@ -8,6 +8,7 @@ import Json from '/std/json'
 struct TableRow<E: Inert>:
   id: Reactive<String>
   press: Action<E>?
+  actions: Array<Node<E>>
   cells: Array<Node<E>>
 
 fn toJson<E: Inert>(self: TableRow<E>) -> Json:
@@ -19,6 +20,12 @@ fn handle<E: Inert>(self: TableRow<E>, path: Array<String>, value: Json) -> Hand
 fn tableRow<E: Inert = Never>(
   id: Reactive<String>
   press: Action<E>? = none
+  actions: Children<Node<E>> = none
   cells: fn() -> Children<Node<E>>
 ) -> Node<E>:
-  TableRow{id, press, cells: flatten(cells())}
+  TableRow{
+    id
+    press
+    actions: flatten(actions)
+    cells: flatten(cells())
+  }

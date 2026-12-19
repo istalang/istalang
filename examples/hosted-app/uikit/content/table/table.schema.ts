@@ -9,6 +9,7 @@ import { z } from 'zod';
 import { enumOf, int, structOf } from '../../kit/ista-types.ts';
 import { bind, nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
+import { PAGE_SIZE } from '../../navigation/pagination/pagination.schema.ts';
 import { align } from '../../values/align/align.schema.ts';
 
 export const columnWidth = enumOf('ColumnWidth', ['Auto', 'Narrow', 'Wide']);
@@ -22,9 +23,6 @@ export const column = structOf('Column', {
   priority: priority.default({ _type: 'High' }),
   sortable: z.boolean().default(false),
 });
-
-/** How many rows a page holds unless the view says otherwise (the kit's default). */
-const PAGE_SIZE = 25n;
 
 export const sort = structOf('Sort', { column: int(), descending: z.boolean().default(false) });
 

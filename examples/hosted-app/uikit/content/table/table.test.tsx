@@ -1,46 +1,54 @@
 /**
  * @vitest-environment happy-dom
  *
- * A table's selection, seen through the drawing as a person meets it: a row's box toggles its id in
- * the ids selected, and the selection's actions show only while rows are selected.
+ * A table seen through the drawing as a person meets it: a row's box toggles its id in the ids
+ * selected, and the selection's actions show only while rows are selected; it draws the kit's
+ * frames: a row's actions open in a menu, its `empty` shows when it has no row, a paged one has a
+ * pager.
  */
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Node } from '../../components.ts';
-import { button, drawn } from '../../drawing.test-kit.tsx';
+import { button, drawn, menuItem } from '../../drawing.test-kit.tsx';
 
 afterEach(cleanup);
 
-describe('a table with a selection', () => {
-  const row = (id: string): Node => ({
-    _type: 'TableRow',
-    id,
-    press: null,
-    cells: [button(`open ${id}`)],
-  });
-  const table = (selected: string[]): Node => ({
-    _type: 'Table',
-    columns: [
-      {
-        header: 'Name',
-        align: { _type: 'Start' },
-        width: { _type: 'Auto' },
-        priority: { _type: 'High' },
-        sortable: false,
-      },
-    ],
-    selection: selected,
-    selectionActions: [button('Delete')],
-    sort: null,
-    page: null,
-    pageSize: 25n,
-    total: null,
-    loading: false,
-    empty: [],
-    rows: [row('a'), row('b')],
-  });
+const row = (id: string, actions: Node[] = []): Node => ({
+  _type: 'TableRow',
+  id,
+  press: null,
+  actions,
+  cells: [button(`open ${id}`)],
+});
 
+const table = (
+  selected: string[] | null,
+  over: Partial<Extract<Node, { _type: 'Table' }>> = {},
+): Node => ({
+  _type: 'Table',
+  columns: [
+    {
+      header: 'Name',
+      align: { _type: 'Start' },
+      width: { _type: 'Auto' },
+      priority: { _type: 'High' },
+      sortable: false,
+    },
+  ],
+  selection: selected,
+  selectionActions: [button('Delete')],
+  sort: null,
+  page: null,
+  pageSize: 25n,
+  total: null,
+  loading: false,
+  empty: [],
+  rows: [row('a'), row('b')],
+  ...over,
+});
+
+describe('a table with a selection', () => {
   it('toggles a row id in the ids selected, at the selection path', () => {
     const { edit } = drawn(table(['a']));
     fireEvent.click(screen.getByLabelText('Select b'));
@@ -58,5 +66,38 @@ describe('a table with a selection', () => {
     cleanup();
     drawn(table([]));
     expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
+  });
+});
+
+describe("a table on the kit's frames", () => {
+  it("opens a row's actions in a menu and hands on the one pressed at its path", () => {
+    const { press } = drawn(table(null, { rows: [row('a', [menuItem('Archive')])] }));
+    fireEvent.click(screen.getByRole('button', { name: 'Row actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    expect(press.mock.calls).toEqual([['/rows/0/actions/0/press']]);
+  });
+
+  it('shows its empty state when it has no row', () => {
+    drawn(
+      table(null, {
+        rows: [],
+        empty: [
+          {
+            _type: 'EmptyState',
+            title: 'No requests yet',
+            description: null,
+            icon: { _type: 'Inbox' },
+            action: [],
+          },
+        ],
+      }),
+    );
+    expect(screen.getByText('No requests yet')).toBeTruthy();
+  });
+
+  it('pages through the pager', () => {
+    const { edit } = drawn(table(null, { page: 1n, total: 60n }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
+    expect(edit.mock.calls).toEqual([['/page', 2n]]);
   });
 });

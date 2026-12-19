@@ -1,5 +1,5 @@
 /**
- * Drawings for the renderer's tests (drawing.test.tsx, inputs/inputs.test.tsx,
+ * Drawings for the renderer's tests (drawing.test.tsx, inputs/inputs.test.tsx, the frames' tests,
  * content/table/table.test.tsx): nodes as they cross, built with the kit's defaults and only what a
  * test means overridden, and a drawing rendered with the edits and presses it hands on recorded.
  */
@@ -37,7 +37,7 @@ export const numberInput = (over: Partial<NodeOf<'NumberInput'>> = {}): Node => 
   ...over,
 });
 
-export const button = (label: string): Node => ({
+export const button = (label: string, over: Partial<NodeOf<'Button'>> = {}): Node => ({
   _type: 'Button',
   label,
   press: true,
@@ -46,6 +46,18 @@ export const button = (label: string): Node => ({
   icon: null,
   loading: false,
   disabled: false,
+  ...over,
+});
+
+/** A menu item labelled `label`. */
+export const menuItem = (label: string): Node => ({
+  _type: 'MenuItem',
+  label,
+  press: true,
+  icon: null,
+  danger: false,
+  disabled: false,
+  shortcut: null,
 });
 
 /** A card titled `Box`, empty. */

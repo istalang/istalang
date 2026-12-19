@@ -7,8 +7,12 @@
  */
 
 import { button, buttonVariant } from './actions/button/button.schema.ts';
+import { menu, menuAlign } from './actions/menu/menu.schema.ts';
+import { menuGroup } from './actions/menu-group/menu-group.schema.ts';
+import { menuItem } from './actions/menu-item/menu-item.schema.ts';
 import { avatar } from './content/avatar/avatar.schema.ts';
 import { badge } from './content/badge/badge.schema.ts';
+import { emptyState } from './content/empty-state/empty-state.schema.ts';
 import { change, direction, stat } from './content/stat/stat.schema.ts';
 import { column, columnWidth, priority, sort, table } from './content/table/table.schema.ts';
 import { tableRow } from './content/table-row/table-row.schema.ts';
@@ -26,6 +30,7 @@ import { justify, row } from './layout/row/row.schema.ts';
 import { section } from './layout/section/section.schema.ts';
 import { stack } from './layout/stack/stack.schema.ts';
 import { when } from './layout/when/when.schema.ts';
+import { pagination } from './navigation/pagination/pagination.schema.ts';
 import { align } from './values/align/align.schema.ts';
 import { icon } from './values/icon/icon.schema.ts';
 import { option, optionGroup } from './values/option/option.schema.ts';
@@ -34,10 +39,11 @@ import { span } from './values/span/span.schema.ts';
 import { tone } from './values/tone/tone.schema.ts';
 
 export const GROUPS = {
-  actions: [button],
+  actions: [button, menu, menuItem, menuGroup],
   inputs: [textInput, textArea, numberInput, datePicker, checkbox, switchInput],
-  content: [text, badge, stat, avatar, table, tableRow],
+  content: [text, badge, stat, avatar, table, tableRow, emptyState],
   layout: [card, section, row, stack, when],
+  navigation: [pagination],
 } as const;
 
 /** Each kit type by the folder its module is generated in. */
@@ -49,6 +55,7 @@ export const TYPES = {
   'values/icon': [icon],
   'values/option': [option, optionGroup],
   'actions/button': [buttonVariant],
+  'actions/menu': [menuAlign],
   'content/stat': [direction, change],
   'content/table': [columnWidth, priority, column, sort],
   'inputs/text-input': [textKind],

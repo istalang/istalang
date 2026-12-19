@@ -6,6 +6,7 @@
  */
 
 import type { ReactNode } from 'react';
+import type { Node } from '../components.ts';
 import type { KindOf, MaybeOf, Prop } from './props.ts';
 import type { Component } from './schema.ts';
 import type { WireNode, WireOf } from './wire.ts';
@@ -16,9 +17,11 @@ export interface Edited<T> {
   readonly edit: (value: T) => Promise<unknown>;
 }
 
-/** A nested component drawn, keyed by its path. */
+/** A nested component drawn, keyed by its path, with the node it draws (which a container may read:
+ * an actions row keeps its primary button out of its More). */
 export interface Child {
   readonly path: string;
+  readonly node: Node;
   readonly element: ReactNode;
 }
 

@@ -113,7 +113,7 @@ describe("a view's process", () => {
       const { tell, sara, settled } = await opened(world);
       tell({ _type: 'Start', service: 'fleeting', viewer: viewerOf('sara') });
       await settled();
-      expect(sara.views().map(({ name }) => name)).toEqual([VIEW]);
+      expect(sara.views.get().map(({ name }) => name)).toEqual([VIEW]);
     },
     longTestTimeout,
   );

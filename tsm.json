@@ -52,6 +52,10 @@
       // every component's schema declares itself with, each piece used by whichever needs it.
       "examples/hosted-app/uikit/components.ts",
       "examples/hosted-app/uikit/kit/ista-types.ts",
+      // Its shared frames and values (docs/work/uikit-schema/kit-design.md §4): what every component,
+      // in whichever group, draws with, the parallel partitions' components among them.
+      "examples/hosted-app/uikit/overlays/**",
+      "examples/hosted-app/uikit/values/**",
       // hosted-app's host is what a platform composes (examples/hosted-app/README.md): a server and
       // a browser of it are its API, whichever platform runs them.
       "examples/hosted-app/host/server/server.ts",
@@ -534,6 +538,11 @@
       // FormBuilder's renderer is one feature its consumers take whole: a view per node kind beside
       // the session and the styles they share.
       "examples/FormBuilder/form-builder/renderer=18",
+      // hosted-app's uikit: one folder per group of the kit's catalog (actions, content, inputs,
+      // layout, navigation), beside what every group shares (kit/, values/, overlays/, styles/) and
+      // what reads every group: the catalog (components.ts) and the renderer with its tests, which
+      // in a folder of their own would leave every component's view used only from there.
+      "examples/hosted-app/uikit=12",
       // The Definition's tables: one module per table, and one folder per pass over them (instance
       // keys, key order, the std's reuse, type layouts, folding).
       "src/compiler/lowering/tables=11",

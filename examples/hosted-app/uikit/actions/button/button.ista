@@ -10,7 +10,7 @@ import Json from '/std/json'
 
 struct Button<E: Inert>:
   label: Reactive<String>
-  press: Action<E>
+  press: Action<E>?
   variant: Reactive<ButtonVariant>
   size: Reactive<Size>
   icon: Reactive<Icon>?
@@ -25,7 +25,7 @@ fn handle<E: Inert>(self: Button<E>, path: Array<String>, value: Json) -> Handle
 
 fn button<E: Inert = Never>(
   label: Reactive<String>
-  press: Action<E>
+  press: Action<E>? = none
   variant: Reactive<ButtonVariant> = ButtonVariant.Secondary
   size: Reactive<Size> = Size.Md
   icon: Reactive<Icon>? = none

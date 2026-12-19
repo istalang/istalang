@@ -1,9 +1,9 @@
 /**
- * A view's drawing, as the renderer reads it: its root component's node, the components nested in it
- * below (kit/screen.ista). Each node is drawn by its component's React side (`UIS`, one per component
- * of components.ts, so a component with none fails to compile), given each prop as its kind draws it
- * (kit/ui.ts `Drawn`): what a person does is handed on with the field path it lands on
- * (`/children/1/value`), which the view's ista decides.
+ * A view's drawing, as the renderer reads it: its root component's node, the components nested in
+ * it below (kit/screen.ista). Each node is drawn by its component's React side (`UIS`, one per
+ * component of components.ts, so a component with none fails to compile), given each prop as its
+ * kind draws it (kit/ui.ts `Drawn`): what a person does is handed on with the field path it lands
+ * on (`/children/1/value`), which the view's ista decides.
  *
  * - Every prop holding components (`nested`, a container's children or a slot) is reached alike, so
  *   `textOf` reads a drawing's nodes in order wherever they sit.
@@ -11,9 +11,13 @@
 
 import type { ReactNode } from 'react';
 import { buttonUi } from './actions/button/button.tsx';
+import { menuUi } from './actions/menu/menu.tsx';
+import { menuGroupUi } from './actions/menu-group/menu-group.tsx';
+import { menuItemUi } from './actions/menu-item/menu-item.tsx';
 import type { COMPONENTS, Node } from './components.ts';
 import { avatarUi } from './content/avatar/avatar.tsx';
 import { badgeUi } from './content/badge/badge.tsx';
+import { emptyStateUi } from './content/empty-state/empty-state.tsx';
 import { statUi } from './content/stat/stat.tsx';
 import { tableUi } from './content/table/table.tsx';
 import { tableRowUi } from './content/table-row/table-row.tsx';
@@ -32,12 +36,16 @@ import { rowUi } from './layout/row/row.tsx';
 import { sectionUi } from './layout/section/section.tsx';
 import { stackUi } from './layout/stack/stack.tsx';
 import { whenUi } from './layout/when/when.tsx';
+import { paginationUi } from './navigation/pagination/pagination.tsx';
 
 type Kit = (typeof COMPONENTS)[number];
 
 /** Each component's React side, by its name. */
 export const UIS: { readonly [C in Kit as C['name']]: Ui<C> } = {
   Button: buttonUi,
+  Menu: menuUi,
+  MenuItem: menuItemUi,
+  MenuGroup: menuGroupUi,
   TextInput: textInputUi,
   TextArea: textAreaUi,
   NumberInput: numberInputUi,
@@ -55,6 +63,8 @@ export const UIS: { readonly [C in Kit as C['name']]: Ui<C> } = {
   Row: rowUi,
   Stack: stackUi,
   When: whenUi,
+  EmptyState: emptyStateUi,
+  Pagination: paginationUi,
 };
 
 /** `node`'s component's React side, as any component's: the table holds one per name. */
@@ -93,6 +103,7 @@ const drawnProps = {
     (value as readonly Node[]).map(
       (child, index): Child => ({
         path: `${at}/${index}`,
+        node: child,
         element: <NodeView actions={actions} key={index} node={child} path={`${at}/${index}`} />,
       }),
     ),
