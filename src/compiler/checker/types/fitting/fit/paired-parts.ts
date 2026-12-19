@@ -272,6 +272,16 @@ function alignParameters(
   if (one.pack === undefined && other.pack === undefined) {
     return one.parameters.length === other.parameters.length ? 'aligned' : 'differs';
   }
+  return alignSuffixes([first, one], [second, other], fixed, visit);
+}
+
+/** Visits what two function types, one ending in a pack, take after their first `fixed` parameters. */
+function alignSuffixes(
+  [first, one]: readonly [FunctionType, FunctionSlots<FormPosition>],
+  [second, other]: readonly [FunctionType, FunctionSlots<FormPosition>],
+  fixed: number,
+  visit: (part: TypePair) => boolean,
+): FunctionAlignment {
   const left = suffixOf(first, one, fixed);
   const right = suffixOf(second, other, fixed);
   if (left === 'unpackable' || right === 'unpackable') {

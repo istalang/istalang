@@ -185,6 +185,16 @@ function collect(relating: Relating, written: Type, given: Type, variance: Varia
   if (subject.kind === 'union' && variance === 'covariant') {
     return everyAnswer(subject.members, (member) => collect(relating, pattern, member, variance));
   }
+  return collectParts(relating, pattern, subject, variance);
+}
+
+/** The bounds collected part by part, where `pattern` and `subject` pair as fitting pairs them. */
+function collectParts(
+  relating: Relating,
+  pattern: Type,
+  subject: Type,
+  variance: Variance,
+): Answer {
   const pairs = patternPairs(pattern, subject, (first, second) =>
     pairedFitParts(first, second, relating.rules),
   );
