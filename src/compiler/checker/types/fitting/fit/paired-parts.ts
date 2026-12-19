@@ -6,7 +6,9 @@
  * partial evidence.
  * - Aligning two function types answers three ways (`FunctionAlignment`): a suffix holding a
  *   parameter by reference, which no pack holds, differs for good, while an open suffix beside a
- *   pack (`fn(Int, ...A)` against `fn(...B)`) waits for an instantiation to say how they align.
+ *   pack (`fn(Int, ...A)` against `fn(...B)`) waits for an instantiation to say how they align;
+ *   against a function with no pack, which has run out of parameters for it, it differs. A
+ *   pattern's `...infer A` is a binder, so a known subject always decides.
  *   Matching reads a wait as not known yet (`patternPairs`); inference and fitting, as no evidence.
  */
 
@@ -255,11 +257,13 @@ export function matchFunctionParts(
   if (one.pack !== undefined || other.pack !== undefined) {
     const left = suffixOf(first, one, fixed);
     const right = suffixOf(second, other, fixed);
-    if (left === 'differs' || right === 'differs') {
+    if (left === 'unpackable' || right === 'unpackable') {
       return 'differs';
     }
-    if (left === 'waits' || right === 'waits') {
-      return 'waits';
+    // Parameters left before a pack align with what the other's pack becomes, once known; a side
+    // with no pack has run out of parameters for them.
+    if (left === 'prefixed' || right === 'prefixed') {
+      return one.pack !== undefined && other.pack !== undefined ? 'waits' : 'differs';
     }
     if (!visit(pair(formPosition('pack', left), right))) {
       return 'differs';
@@ -274,20 +278,21 @@ export function matchFunctionParts(
 
 /**
  * A fixed suffix of `type`'s parameters becomes a tuple of by-value arguments, each item passed with
- * its words (§8.1); one holding a parameter by reference, which no pack holds, `differs`. An open
- * suffix aligns only as the entire pack: one with parameters before its pack `waits`.
+ * its words (§8.1); one holding a parameter by reference, which no pack holds, is `unpackable`. An
+ * open suffix aligns as a whole only as the entire pack: one with parameters before its pack is
+ * `prefixed`, which only the other side says whether waits or differs.
  */
 function suffixOf(
   type: FunctionType,
   slots: FunctionSlots<FormPosition>,
   start: number,
-): Type | Exclude<FunctionAlignment, 'aligned'> {
+): Type | 'unpackable' | 'prefixed' {
   const rest = type.parameters.slice(start);
   if (slots.pack !== undefined) {
-    return rest.length === 0 ? slots.pack.type : 'waits';
+    return rest.length === 0 ? slots.pack.type : 'prefixed';
   }
   return rest.some((slot) => slot.passing.kind === 'reference')
-    ? 'differs'
+    ? 'unpackable'
     : tupleType(
         rest.map((slot) => slot.type),
         rest.map((slot) => slot.passing),

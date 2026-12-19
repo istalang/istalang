@@ -42,3 +42,12 @@ fn tailOfPack<...A, R>(g: Fn<A, R>, x: Tail<Fn<A, R>>) -> String: x
 
 fn argsOfPrefixed<...A, R>(g: fn(Int, ...A) -> R, x: ArgsOf<fn(Int, ...A) -> R>) -> String: x
 #~^ 5001 `x`
+
+type Prefixed<F> = match F:
+  case fn(Int, Bool, ...infer A) -> infer R: A
+  case _: String
+
+# A known function too short for the parameters before the pack falls through.
+fn shortSubject(x: Prefixed<fn(Int) -> Unit>) -> String: x
+
+fn tailEmpty(x: Tail<fn() -> Unit>) -> String: x
