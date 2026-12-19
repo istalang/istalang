@@ -9,7 +9,7 @@ import type { Futures } from '../../../type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../type/index.ts';
 
 /** What judging a made-async function reads: the futures, and whether a value fits as it is. */
-type AsyncRules = Pick<Futures, 'futureOf' | 'awaitedOf'> & {
+export type AsyncRules = Pick<Futures, 'futureOf' | 'awaitedOf'> & {
   readonly exact: (expected: Type, found: Type) => boolean;
 };
 

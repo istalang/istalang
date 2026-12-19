@@ -1,0 +1,161 @@
+#@ spec: §6.1
+# A function reading `__caller`, held as a value wherever a function value goes, is called through the
+# value: it reads `none` (§6.1), and the value converts as any function does where a type of another
+# context, a wider result or an async one is expected (§6.4). The caller is a hidden entry of the
+# function's context (proposal 24), which a function type carries, so each case here is a place
+# a value of one context meets a type of another.
+
+import * as runtime from '/std/runtime'
+import assert, assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+
+fn who() -> Caller?: __caller
+fn other() -> Caller?: none
+fn twice(n: Int) -> Int: if __caller != none: n * 2 else: n
+
+fn pick(b: Bool) -> Caller?:
+  const f = if b: who else: other
+  f()
+
+fn inArray() -> Array<Caller?>:
+  const fs = [who, other]
+  fs.map(fn(f): f())
+
+fn reassigned() -> Caller?:
+  let f = other
+  f = who
+  f()
+
+struct Box { f: fn() -> Caller? }
+
+fn inField() -> Caller?:
+  const h = Box{f: who}
+  (h.f)()
+
+fn apply(f: fn() -> Caller?) -> Caller?: f()
+fn passed() -> Caller?: apply(who)
+
+fn generic<T>(f: fn() -> T) -> T: f()
+fn viaGeneric() -> Caller?: generic(who)
+
+fn withArgument() -> Array<Int>: [1, 2].map(twice)
+
+fn returned() -> fn() -> Caller?: who
+fn viaReturned() -> Caller?: returned()()
+
+fn inMap() -> Map<String, Caller?>:
+  const m: Map<String, fn() -> Caller?> = ["a": who, "b": other]
+  ["a": m["a"](), "b": m["b"]()]
+
+fn arrayConverts() -> Caller?:
+  const a = [who]
+  const b: Array<fn() -> Caller?> = a
+  b[0]()
+
+fn tupleConverts() -> Caller?:
+  const a = (who, 1)
+  const b: (fn() -> Caller?, Int) = a
+  b.0()
+
+fn mapConverts() -> Caller?:
+  const m = ["a": who]
+  const b: Map<String, fn() -> Caller?> = m
+  b["a"]()
+
+fn plainWhereAContextIs() -> Caller?:
+  const a = [other]
+  const b: Array<fn() -> Caller?> = a
+  b[0]()
+
+fn restReader(first: Int, ...rest: Array<Int>) -> Caller?: __caller
+fn viaRest() -> Caller?:
+  const f: fn(Int, Array<Int>) -> Caller? = restReader
+  f(1, [2, 3])
+
+fn genericReader<T>(t: T) -> (T, Caller?): (t, __caller)
+fn viaGenericReader() -> (Int, Caller?):
+  const f: fn(Int) -> (Int, Caller?) = genericReader
+  f(5)
+
+fn referencing(n: &Int) -> Caller?:
+  n += 1
+  __caller
+
+fn throughReference() -> (Int, Caller?):
+  const f: fn(&Int) -> Caller? = referencing
+  let n = 1
+  const k = f(&n)
+  (n, k)
+
+fn optionalFn() -> Caller?:
+  const o: (fn() -> Caller?)? = who
+  o?.() ?? none
+
+fn widerResult() -> Caller??:
+  const f: fn() -> Caller?? = who
+  f()
+
+struct P { n: Int }
+fn P.made() -> Caller?: __caller
+fn named(self: P) -> Caller?: __caller
+
+fn staticAsValue() -> Caller?:
+  const f = P.made
+  f()
+
+fn methodAsValue() -> Caller?:
+  const f: fn(P) -> Caller? = named
+  f(P{1})
+
+struct Callable { n: Int }
+fn op_call(self: Callable) -> Caller?: __caller
+fn viaOpCall() -> Bool: Callable{1}() == who()
+
+fn equalConversions() -> Bool:
+  const a: fn() -> Caller? = who
+  const b: fn() -> Caller? = who
+  a == b and a == who and who == who and a != other
+
+ista async fn awaiting() -> Caller?:
+  const f = who
+  await runtime.commit()
+  f()
+
+ista async fn readsAcross() -> Caller?:
+  await runtime.commit()
+  __caller
+
+ista async fn asyncValue() -> Caller?:
+  const f = readsAcross
+  await f()
+
+ista async fn spawnedAsync():
+  await spawnCrashingEveryAwait(readsAcross).result()
+
+@Suite{"caller values"}
+fn tests() -> Array<Test>: [
+  test("an if of two functions", fn(): assertEq([pick(true), pick(false)], [none, none]))
+  test("an array of functions", fn(): assertEq(inArray(), [none, none]))
+  test("a reassigned variable", fn(): assertEq(reassigned(), none))
+  test("a struct field", fn(): assertEq(inField(), none))
+  test("a parameter", fn(): assertEq(passed(), none))
+  test("a generic parameter", fn(): assertEq(viaGeneric(), none))
+  test("a native's callback with an argument", fn(): assertEq(withArgument(), [1, 2]))
+  test("a returned function", fn(): assertEq(viaReturned(), none))
+  test("a map's value", fn(): assertEq(inMap(), ["a": none, "b": none]))
+  test("an array of them converts", fn(): assertEq(arrayConverts(), none))
+  test("a tuple of them converts", fn(): assertEq(tupleConverts(), none))
+  test("a map of them converts", fn(): assertEq(mapConverts(), none))
+  test("a function with no context where one is expected", fn(): assertEq(plainWhereAContextIs(), none))
+  test("a rest parameter as an array", fn(): assertEq(viaRest(), none))
+  test("a generic function instantiated by its type", fn(): assertEq(viaGenericReader(), (5, none)))
+  test("a reference parameter is passed on as it is", fn(): assertEq(throughReference(), (2, none)))
+  test("an optional function", fn(): assertEq(optionalFn(), none))
+  test("a wider result", fn(): assertEq(widerResult(), none))
+  test("a static as a value", fn(): assertEq(staticAsValue(), none))
+  test("a method as a value", fn(): assertEq(methodAsValue(), none))
+  test("a callable struct is a direct call", fn(): assert(viaOpCall()))
+  test("conversions of one function are equal (§6.4)", fn(): assert(equalConversions()))
+  test("a value held across a commit", async fn(): assertEq(await awaiting(), none))
+  test("an async function as a value", async fn(): assertEq(await asyncValue(), none))
+  test("an async function spawned", async fn(): assertEq(await spawnedAsync(), Ok(none)))
+]

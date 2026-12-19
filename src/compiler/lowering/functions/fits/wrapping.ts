@@ -56,9 +56,17 @@ export function wrappingEntry(
   if (original === undefined) {
     unreachable('A wrapped function captures the function it calls.');
   }
-  const taken = entryTakenApart(code.parameters, to.context !== undefined);
-  const fill = from.context === undefined ? undefined : contextFill(code, taken.context, entry);
-  const passed = fittedArguments(code, entry, at.span);
+  // Where the wrapper's entry takes its context and each written parameter.
+  const taken = entryTakenApart([...code.parameters.keys()], to.context !== undefined);
+  const fill =
+    from.context === undefined
+      ? undefined
+      : contextFill(
+          code,
+          taken.context === undefined ? undefined : code.parameters[taken.context],
+          entry,
+        );
+  const passed = fittedArguments(code, { ...entry, positions: taken.written }, at.span);
   const called = withContext(code, { fill, span: at.span }, (laidOut) =>
     emitCall(
       code,
@@ -77,22 +85,28 @@ export function wrappingEntry(
 }
 
 /**
- * What a wrapper of type `to` passes on to the function of type `from` it wraps, as written: each
+ * What a wrapper of type `to` passes on to the function of type `from` it wraps, as written, its
+ * written parameters at `positions` of its entry: each
  * of its written parameters fitted into what `from` takes as the checker fits them, a `&` passed on
  * as it is, since it never converts.
  */
 function fittedArguments(
   code: SynthesizedCode,
-  { from, to }: { readonly from: FunctionType; readonly to: FunctionType },
+  {
+    from,
+    to,
+    positions,
+  }: {
+    readonly from: FunctionType;
+    readonly to: FunctionType;
+    readonly positions: readonly number[];
+  },
   span: AnchoredSpan,
 ): Argument[] {
-  const takesContext = to.context !== undefined;
-  const { written } = entryTakenApart(code.parameters, takesContext);
-  const positions = entryTakenApart([...code.parameters.keys()], takesContext).written;
   return to.parameters.map((slot, index): Argument => {
     const into = from.parameters[index];
-    const value = written[index];
     const position = positions[index];
+    const value = position === undefined ? undefined : code.parameters[position];
     if (value === undefined || position === undefined) {
       return unreachable(`A wrapper takes no parameter ${index}.`);
     }

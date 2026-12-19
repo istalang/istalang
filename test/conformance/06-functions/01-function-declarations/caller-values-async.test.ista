@@ -1,0 +1,27 @@
+#@ spec: §6.4
+# A function reading `__caller` fits where an async function type is expected, as any plain function
+# does (§6.4): the two conversions, to a future and to another context (proposal 24), compose in
+# one wrap, and the value called through it reads `none` (§6.1). `spawn` takes an async function,
+# so a plain reader is spawned as one.
+
+import assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+
+fn who() -> Caller?: __caller
+
+ista async fn plainWhereAsyncIs() -> Caller?:
+  const f: ista async fn() -> Caller? = who
+  await f()
+
+ista async fn plainWhereAsyncWiderIs() -> Caller??:
+  const f: ista async fn() -> Caller?? = who
+  await f()
+
+ista async fn spawnedPlain():
+  await spawnCrashingEveryAwait(who).result()
+
+@Suite{"caller values made async"}
+fn tests() -> Array<Test>: [
+  test("a plain one where an async one is expected", async fn(): assertEq(await plainWhereAsyncIs(), none))
+  test("a plain one where a wider async one is expected", async fn(): assertEq(await plainWhereAsyncWiderIs(), none))
+  test("a plain one spawned", async fn(): assertEq(await spawnedPlain(), Ok(none)))
+]

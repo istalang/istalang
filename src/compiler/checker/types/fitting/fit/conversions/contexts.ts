@@ -8,19 +8,23 @@
  *   fills with `none`. A field only the expected context holds is dropped.
  * - Not shape implication (§8.6 `implies`): a context is a struct of exactly its fields, and a
  *   field only the value needs is `none`, which no shape gap gives.
- * - The value is otherwise the expected function, as it is: the wrap converts its context and
- *   nothing else, so a value differing in more fits only where the parts fit on their own.
+ * - The value is otherwise the expected function, as it is, or that function made async (§6.4),
+ *   which the same wrap does: it converts the context and nothing else, so a value differing in
+ *   more fits only where the parts fit on their own.
  */
 
 import { functionType } from '../../../type/functions/function-types.ts';
 import type { FieldMember, FunctionType, Type } from '../../../type/index.ts';
 import { noneType } from '../../../type/primitives.ts';
+import { type AsyncRules, asyncFitOf } from './made-async.ts';
 
-/** What judging a context's wrap reads: whether a value fits as it is, or at all. */
-interface ContextRules {
-  readonly exact: (expected: Type, found: Type) => boolean;
+/**
+ * What judging a context's wrap reads: whether a value fits as it is, or at all, and the futures a
+ * wrap making it async too reads.
+ */
+type ContextRules = AsyncRules & {
   readonly fits: (found: Type, expected: Type) => boolean;
-}
+};
 
 /**
  * `source`, a function value, as the function of `target`'s context its wrap makes of it, where
@@ -44,8 +48,11 @@ export function contextFitOf(
     const from = given.find((each) => each.name === field.name);
     return rules.fits(from?.type ?? noneType, field.type);
   });
+  if (!implied) {
+    return undefined;
+  }
   const made = functionType({ ...source, context: target.context });
-  return implied && rules.exact(target, made) ? made : undefined;
+  return rules.exact(target, made) ? made : asyncFitOf(made, target, rules);
 }
 
 /**
