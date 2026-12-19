@@ -318,7 +318,7 @@ function Listed({ frame, list, multiple, picked, id, box }: PickerProps & Placed
         <span className="truncate">{shown}</span>
         {chevron}
       </Button>
-      <Overlay matchTrigger={true} placement="bottom start" triggerRef={box}>
+      <Overlay placement="bottom start" triggerRef={box}>
         <Items creating={null} list={list} />
       </Overlay>
     </Select>
@@ -399,7 +399,7 @@ function Searched(props: PickerProps & Placed) {
         />
         <Button className={`rounded-sm ${focusRing}`}>{chevron}</Button>
       </div>
-      <Overlay matchTrigger={true} placement="bottom start" triggerRef={box}>
+      <Overlay placement="bottom start" triggerRef={box}>
         <Items creating={creating} list={list} typed={typed ?? ''} />
       </Overlay>
     </ComboBox>

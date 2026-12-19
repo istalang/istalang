@@ -4,10 +4,10 @@
  * placed below its trigger and flipped up near the bottom. One frame, so every floating part floats
  * alike (kit-design.md §4).
  *
- * - **A list a field opens is its field's width** (`matchTrigger`): react-aria gives the trigger's
- *   width as `--trigger-width`; when the field's box, not its button, is what shows (`triggerRef`:
- *   a multi-select's tags and its button share one box), it lines up with that box and takes its
- *   width, which a combo box's own `--trigger-width` (its input's) would not.
+ * - **A list a field opens is its field's box's width** (`triggerRef`, the box that shows, which
+ *   holds a multi-select's tags beside its button or search): react-aria measures that box as it
+ *   resizes into `--trigger-width`. A combo box sets that width to its input's own, so the
+ *   overlay's empty `style` replaces it, leaving react-aria to measure the box.
  * - **On a phone it is a sheet from the bottom** (the design's compact menu and select), full width
  *   with roomier rows. The window decides, as for a dialog, since a popover sits on the page, not in
  *   a box; react-aria places it with inline styles, so the sheet's own are marked important.
@@ -26,25 +26,20 @@ const SHEET =
 
 export function Overlay({
   placement = 'bottom end',
-  matchTrigger = false,
   triggerRef,
   children,
 }: {
   readonly placement?: PopoverProps['placement'];
-  /** Whether it is as wide as what opened it (a field's list). */
-  readonly matchTrigger?: boolean;
-  /** What it lines up with, when not the trigger itself. */
+  /** The box it lines up with and is as wide as (a field's), when not the trigger itself. */
   readonly triggerRef?: RefObject<HTMLElement | null>;
   readonly children: ReactNode;
 }) {
   return (
     <Popover
-      className={`${floatingClass} ${matchTrigger ? 'w-(--trigger-width)' : 'min-w-50'} overflow-auto p-1.5 data-entering:animate-[appFade_var(--dur)_var(--ease-out)] motion-reduce:animate-none ${SHEET}`}
+      className={`${floatingClass} ${triggerRef === undefined ? 'min-w-50' : 'w-(--trigger-width)'} overflow-auto p-1.5 data-entering:animate-[appFade_var(--dur)_var(--ease-out)] motion-reduce:animate-none ${SHEET}`}
       offset={6}
       placement={placement}
-      {...(triggerRef === undefined
-        ? {}
-        : { triggerRef, style: { width: triggerRef.current?.offsetWidth } })}
+      {...(triggerRef === undefined ? {} : { triggerRef, style: {} })}
     >
       {children}
     </Popover>
