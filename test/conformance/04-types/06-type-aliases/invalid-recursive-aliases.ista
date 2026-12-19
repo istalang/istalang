@@ -1,8 +1,8 @@
 # An alias reaching itself unguarded, directly, in a union, behind `?` or across two aliases names
 # no type; an anonymous struct or a tuple holding itself by value is infinite; an alias whose
 # recursion grows or permutes its arguments is irregular; one reached again where it must be known
-# first, through `keyof`, an index or an associated type, names no type either; and a match over
-# a recursive alias covers every member (spec §4.6, §11.2).
+# first, through `keyof`, an index, an associated type or an alias a match's subject names, names
+# no type either; and a match over a recursive alias covers every member (spec §4.6, §11.2).
 
 type Direct = Direct
 #~^ 5106 `Direct`
@@ -56,6 +56,13 @@ type ThroughIndex = { v: ThroughIndex["k"] }
 
 type ThroughData = { d: ThroughData.Data }
 #~^ 5106 `ThroughData`
+
+type MatchedThrough<T> = match Matching<T>:
+#~^ 5106 `MatchedThrough`
+  case _: Int
+
+type Matching<U> = Array<MatchedThrough<U>>
+#~^ 5106 `Matching`
 
 type Tree<T> = T | Array<Tree<T>>
 
