@@ -1,0 +1,205 @@
+# A team's spending overview: the design kit's components as a dashboard reads them. Its figures
+# are loaded when the page opens (`load`), one set per period; which period shows is the view's own.
+#
+# - **Budget is a share, not a sum**: `progress` takes a percentage, warned past 80, as Finance asks.
+# - **What is still being prepared shows a spinner in its row**, not over the page: the rest stays
+#   readable while one export is built.
+
+import * as pages from '/lib/appkit/pages/page'
+import PersonId, Viewer from '/lib/contract/people'
+import iconButton from '/lib/uikit/actions/icon-button/icon-button'
+import avatarGroup from '/lib/uikit/content/avatar-group/avatar-group'
+import avatar from '/lib/uikit/content/avatar/avatar'
+import badge from '/lib/uikit/content/badge/badge'
+import caption from '/lib/uikit/content/caption/caption'
+import emptyState from '/lib/uikit/content/empty-state/empty-state'
+import Change from '/lib/uikit/content/stat/change'
+import Direction from '/lib/uikit/content/stat/direction'
+import stat from '/lib/uikit/content/stat/stat'
+import progress from '/lib/uikit/feedback/progress/progress'
+import spinner from '/lib/uikit/feedback/spinner/spinner'
+import segmentedControl from '/lib/uikit/inputs/choices/segmented-control/segmented-control'
+import runs from '/lib/uikit/kit/action'
+import Node from '/lib/uikit/kit/component'
+import computed, state from '/lib/uikit/kit/state'
+import toast from '/lib/uikit/kit/toast'
+import card from '/lib/uikit/layout/card/card'
+import grid from '/lib/uikit/layout/grid/grid'
+import page from '/lib/uikit/layout/page/page'
+import section from '/lib/uikit/layout/section/section'
+import listItem from '/lib/uikit/records/list-item/list-item'
+import list from '/lib/uikit/records/list/list'
+import Icon from '/lib/uikit/values/icon/icon'
+import Option from '/lib/uikit/values/option/option'
+import Size from '/lib/uikit/values/size/size'
+import Tone from '/lib/uikit/values/tone/tone'
+import euros from '../money'
+
+# One period's figures; amounts are whole euros.
+struct Figures:
+  spent: Int = 0
+  spentBefore: Int = 0
+  open: Int = 0
+  approved: Int = 0
+  budget: Int = 0
+
+enum Happened { Submitted, Approved, SentBack }
+
+struct Activity:
+  who: PersonId
+  happened: Happened
+  subject: String
+  when: String
+
+struct Overview:
+  team: String
+  members: Array<PersonId>
+  # By period key (`_periods`).
+  figures: Map<String, Figures>
+  activity: Array<Activity>
+  preparing: Array<String>
+
+const _periods = [
+  Option{value: "month", label: "Month"}
+  Option{value: "quarter", label: "Quarter"}
+  Option{value: "year", label: "Year"}
+]
+
+const _sample = Overview:
+  team: "Design"
+  members: ["sara", "ali", "hana"]
+  figures: [
+    "month": Figures{
+      spent: 3120
+      spentBefore: 2890
+      open: 4
+      approved: 9
+      budget: 5000
+    }
+    "quarter": Figures{
+      spent: 8640
+      spentBefore: 9100
+      open: 12
+      approved: 31
+      budget: 10000
+    }
+    "year": Figures{
+      spent: 31200
+      spentBefore: 27400
+      open: 12
+      approved: 118
+      budget: 40000
+    }
+  ]
+  activity: [
+    Activity{
+      who: "sara"
+      happened: Happened.Submitted
+      subject: "Laptops for design team"
+      when: "2 hours ago"
+    }
+    Activity{
+      who: "ali"
+      happened: Happened.Approved
+      subject: "Conference tickets"
+      when: "Yesterday"
+    }
+    Activity{
+      who: "hana"
+      happened: Happened.SentBack
+      subject: "Office chairs"
+      when: "Monday"
+    }
+  ]
+  preparing: ["Q4 spending report"]
+
+ista async fn overviewPage(viewer: Viewer):
+  ista async fn load() -> Overview: clone(_sample)
+  await pages.page(viewer, overviewView, load)
+
+fn overviewView(o: Overview):
+  const period = state("quarter")
+  const figures = clone(o.figures)
+  ista async fn invite(): toast("Invitation sent", Tone.Success)
+  const shown = computed { figures.get(period()) ?? Figures{} }
+  page(
+    "Overview"
+    description: `${o.team} team · spending and approvals`
+    actions: segmentedControl("Period", period.bind(), _periods)
+  ) {[
+    grid(columns: 3) {[
+      stat(
+        "Spent"
+        computed { euros(shown().spent) }
+        change: computed { _change(shown().spent, shown().spentBefore) }
+      )
+      stat("Open requests", computed { `${shown().open}` }, help: "Waiting for a decision")
+      stat("Approved", computed { `${shown().approved}` })
+    ]}
+    card("Budget", description: "How much of the period's budget is spent") {[
+      progress(
+        computed { _share(shown()) }
+        label: computed { `${euros(shown().spent)} of ${euros(shown().budget)}` }
+        tone: computed {
+          if _share(shown()) > 80: Tone.Warning else: Tone.Success
+        }
+      )
+      caption("Updated every hour from accounting")
+    ]}
+    grid(columns: 2) {[
+      section("Recent activity") {[
+        list {[
+          for activity in o.activity: listItem(
+            activity.subject
+            description: activity.when
+            leading: avatar(activity.who)
+            trailing: _happenedBadge(activity.happened)
+          )
+        ]}
+      ]}
+      section(
+        "Team"
+        description: `${o.members.length()} people`
+        actions: iconButton(Icon.Plus, "Invite someone", runs(invite))
+      ) {[
+        avatarGroup(max: 5) {[
+          for person in o.members: avatar(person)
+        ]}
+        list {[
+          for report in o.preparing: listItem(
+            report
+            description: "Preparing the export"
+            icon: Icon.File
+            trailing: spinner("Preparing", size: Size.Sm)
+          )
+        ]}
+      ]}
+    ]}
+    section("Overdue") {[
+      emptyState(
+        "Nothing overdue"
+        description: "Every request was decided in time."
+        icon: Icon.CircleCheck
+      )
+    ]}
+  ]}
+
+# Spent as a whole percentage of the budget.
+fn _share(f: Figures) -> Int:
+  if f.budget == 0: 0 else: div(f.spent * 100, f.budget)
+
+# Spending going down is the good direction.
+fn _change(now: Int, before: Int) -> Change?:
+  if before == 0: return none
+  const percent = div((now - before) * 100, before)
+  Change{
+    value: `${if percent >= 0: "+" else: ""}${percent}%`
+    direction: if percent >= 0: Direction.Up else: Direction.Down
+    good: Direction.Down
+  }
+
+fn _happenedBadge(happened: Happened) -> Node<Never>:
+  match happened:
+    case Submitted: badge("Submitted", Tone.Info, dot: true)
+    case Approved: badge("Approved", Tone.Success, dot: true)
+    case SentBack: badge("Sent back", Tone.Warning, dot: true)

@@ -1,0 +1,48 @@
+# What `saveSettings` keeps and refuses (settings.ista), and that the API key stays the process's:
+# a save can't set it, regenerating replaces it.
+
+import Person, Viewer from '/lib/contract/people'
+import assertEq, Suite, Test, test from '/std/testing'
+import regenerateKey, saveSettings, Settings, settingsOf from './settings'
+
+const _ali = Viewer:
+  person: Person{id: "ali", name: "Ali"}
+  lang: "en"
+
+@Suite{"account settings"}
+fn settingsSuite() -> Array<Test>: [
+  test("refuses an empty name, an email without @ and hours out of range", refuses)
+  test("keeps the API key its own across a save", keepsTheKey)
+]
+
+ista async fn refuses():
+  const mine = await settingsOf(_ali)
+  assertEq(mine.name, "Ali")
+  assertEq(
+    await saveSettings(_ali, Settings{...mine, name: " "})
+    Err("Your name can't be empty.")
+  )
+  assertEq(
+    await saveSettings(_ali, Settings{...mine, email: "ali"})
+    Err("That email has no @.")
+  )
+  assertEq(
+    await saveSettings(_ali, Settings{...mine, hoursPerWeek: 61})
+    Err("Hours per week are between 1 and 60.")
+  )
+  assertEq(
+    await saveSettings(_ali, Settings{...mine, bio: "Hi"})
+    Ok(())
+  )
+  assertEq((await settingsOf(_ali)).bio, "Hi")
+
+ista async fn keepsTheKey():
+  const mine = await settingsOf(_ali)
+  assertEq(
+    await saveSettings(_ali, Settings{...mine, apiKey: "mine"})
+    Ok(())
+  )
+  assertEq((await settingsOf(_ali)).apiKey, mine.apiKey)
+  const fresh = await regenerateKey(_ali, ())
+  assertEq(fresh == mine.apiKey, false)
+  assertEq((await settingsOf(_ali)).apiKey, fresh)

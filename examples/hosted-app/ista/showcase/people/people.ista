@@ -1,0 +1,161 @@
+# The People page: a team directory, searched and paged in the view, each person a card with their
+# role, team and ways to reach them. The directory is loaded when the page opens.
+#
+# - **A person's name is drawn by the platform** from their id (avatar), so the app holds ids only;
+#   people outside the platform's profiles carry their own `name`.
+# - Paging is the view's, over what the search matched: the pager's total follows the search.
+
+import * as pages from '/lib/appkit/pages/page'
+import * as math from '/std/math'
+import PersonId, Viewer from '/lib/contract/people'
+import iconButton from '/lib/uikit/actions/icon-button/icon-button'
+import avatar from '/lib/uikit/content/avatar/avatar'
+import badge from '/lib/uikit/content/badge/badge'
+import emptyState from '/lib/uikit/content/empty-state/empty-state'
+import text from '/lib/uikit/content/text/text'
+import textInput from '/lib/uikit/inputs/text-input/text-input'
+import runs from '/lib/uikit/kit/action'
+import Node from '/lib/uikit/kit/component'
+import computed, state from '/lib/uikit/kit/state'
+import toast from '/lib/uikit/kit/toast'
+import card from '/lib/uikit/layout/card/card'
+import grid from '/lib/uikit/layout/grid/grid'
+import page from '/lib/uikit/layout/page/page'
+import row from '/lib/uikit/layout/row/row'
+import pagination from '/lib/uikit/navigation/pagination/pagination'
+import tooltip from '/lib/uikit/overlays/tooltip/tooltip'
+import Icon from '/lib/uikit/values/icon/icon'
+import Justify from '/lib/uikit/values/justify/justify'
+import Size from '/lib/uikit/values/size/size'
+import Tone from '/lib/uikit/values/tone/tone'
+
+struct Member:
+  id: PersonId
+  name: String
+  role: String
+  team: String
+  email: String
+  away: Bool = false
+
+struct Directory { members: Array<Member> }
+
+const _pageSize = 6
+
+const _sample = Directory:
+  members: [
+    Member{
+      id: "sara"
+      name: "Sara"
+      role: "Design lead"
+      team: "Design"
+      email: "sara@example.com"
+    }
+    Member{
+      id: "ali"
+      name: "Ali"
+      role: "Engineering manager"
+      team: "Engineering"
+      email: "ali@example.com"
+    }
+    Member{
+      id: "hana"
+      name: "Hana"
+      role: "Finance partner"
+      team: "Finance"
+      email: "hana@example.com"
+      away: true
+    }
+    Member{
+      id: "reza"
+      name: "Reza"
+      role: "Product designer"
+      team: "Design"
+      email: "reza@example.com"
+    }
+    Member{
+      id: "mina"
+      name: "Mina"
+      role: "Frontend engineer"
+      team: "Engineering"
+      email: "mina@example.com"
+    }
+    Member{
+      id: "omid"
+      name: "Omid"
+      role: "Backend engineer"
+      team: "Engineering"
+      email: "omid@example.com"
+    }
+    Member{
+      id: "leila"
+      name: "Leila"
+      role: "Recruiter"
+      team: "People"
+      email: "leila@example.com"
+    }
+    Member{
+      id: "kian"
+      name: "Kian"
+      role: "Data analyst"
+      team: "Finance"
+      email: "kian@example.com"
+      away: true
+    }
+  ]
+
+ista async fn peoplePage(viewer: Viewer):
+  ista async fn load() -> Directory: clone(_sample)
+  await pages.page(viewer, peopleView, load)
+
+fn peopleView(directory: Directory):
+  const members = clone(directory.members)
+  const search = state("")
+  const shownPage = state(1)
+  const matching = computed {
+    const needle = search().trim().toLowerCase()
+    [for member in members if needle == "" or _mentions(member, needle): clone(member)]
+  }
+  const onPage = computed {
+    const start = math.min((shownPage() - 1) * _pageSize, matching().length())
+    matching()[start..math.min(start + _pageSize, matching().length())]
+  }
+  page("People", description: `${members.length()} people across every team`) {[
+    textInput("Search people", search.bind(), search: true, placeholder: "Name, role or team")
+    computed {
+      if matching().length() == 0:
+        emptyState("Nobody matches", description: "Try a name, a role or a team.", icon: Icon.User)
+      else:
+        grid(columns: 3) {[
+          for member in onPage(): _card(member)
+        ]}
+    }
+    pagination(shownPage.bind(), total: computed { matching().length() }, pageSize: _pageSize)
+  ]}
+
+fn _mentions(member: Member, needle: String) -> Bool:
+  [member.name, member.role, member.team].some(fn field: field.toLowerCase().includes(needle))
+
+fn _card(member: Member) -> Node<Never>:
+  ista async fn mailed():
+    toast(`Writing to ${member.email}`, Tone.Neutral)
+
+  ista async fn called():
+    toast(`Calling ${member.name}`, Tone.Neutral)
+
+  card {[
+    row(justify: Justify.Between) {[
+      avatar(member.id, size: Size.Lg)
+      if member.away: badge("Away", Tone.Warning, dot: true)
+      else: badge(member.team)
+    ]}
+    text(member.name, strong: true)
+    text(member.role, size: Size.Sm, muted: true)
+    row {[
+      tooltip(member.email) {[
+        iconButton(Icon.Mail, `Email ${member.name}`, runs(mailed))
+      ]}
+      tooltip("Call") {[
+        iconButton(Icon.Phone, `Call ${member.name}`, runs(called))
+      ]}
+    ]}
+  ]}

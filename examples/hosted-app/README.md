@@ -21,8 +21,10 @@ ista/
   leave/      the app: request/ and balances/, by feature
   kitchen/    every uikit component, live: one page per kit group, each component's variants and
               states, its inputs bound to states (kitchen.drawing.slow.test.ts holds it to the whole kit)
-  views-test-app/  appkit's views' tests' app, a second app installed beside leave, and the
-                   design kit's example screen (purchase/: a purchase request to review)
+  showcase/   the kit in product screens, one folder per page (purchase/, the design kit's example
+              screen; overview/, requests/, people/, settings/, onboarding/), together drawing the
+              whole kit (showcase.drawing.slow.test.ts)
+  views-test-app/  appkit's views' tests' app, a second app installed beside leave
   test-app/   the host's tests' app, with no appkit
 uikit/        the components, each declared once (`<group>/<name>/`: its zod schema, its generated
               `.ista`, its React view): actions/, inputs/, content/, records/ (Table, List,

@@ -1,0 +1,228 @@
+# The Onboarding page: setting up a new team in four steps, the way a wizard guides someone through
+# a first visit. Each step's fields are the view's own until the last step; the plans offered are
+# loaded when the page opens.
+#
+# - **Every step is set up once and one shown** (`when`), so what was typed in an earlier step stays
+#   as it was when the person goes back.
+# - **Next is refused, not hidden**, while a step misses what it needs: its reason shows as the
+#   step's error, as the kit validates nothing (its rule).
+
+import * as pages from '/lib/appkit/pages/page'
+import Viewer from '/lib/contract/people'
+import button from '/lib/uikit/actions/button/button'
+import ButtonVariant from '/lib/uikit/actions/button/button-variant'
+import badge from '/lib/uikit/content/badge/badge'
+import emptyState from '/lib/uikit/content/empty-state/empty-state'
+import heading from '/lib/uikit/content/heading/heading'
+import text from '/lib/uikit/content/text/text'
+import alert from '/lib/uikit/feedback/alert/alert'
+import checkbox from '/lib/uikit/inputs/checkbox/checkbox'
+import multiSelect from '/lib/uikit/inputs/choices/select/multi-select/multi-select'
+import singleSelect from '/lib/uikit/inputs/choices/select/single-select/single-select'
+import multiFileUpload from '/lib/uikit/inputs/files/multi-file-upload/multi-file-upload'
+import UploadVariant from '/lib/uikit/inputs/files/upload-variant'
+import numberInput from '/lib/uikit/inputs/number-input/number-input'
+import textInput from '/lib/uikit/inputs/text-input/text-input'
+import Action, runs from '/lib/uikit/kit/action'
+import Node from '/lib/uikit/kit/component'
+import Computed from '/lib/uikit/kit/computed'
+import computed, state from '/lib/uikit/kit/state'
+import toast from '/lib/uikit/kit/toast'
+import card from '/lib/uikit/layout/card/card'
+import CardVariant from '/lib/uikit/layout/card/card-variant'
+import grid from '/lib/uikit/layout/grid/grid'
+import page from '/lib/uikit/layout/page/page'
+import PageWidth from '/lib/uikit/layout/page/page-width'
+import row from '/lib/uikit/layout/row/row'
+import separator from '/lib/uikit/layout/separator/separator'
+import stack from '/lib/uikit/layout/stack/stack'
+import when from '/lib/uikit/layout/when/when'
+import steps from '/lib/uikit/navigation/steps/steps'
+import Icon from '/lib/uikit/values/icon/icon'
+import Justify from '/lib/uikit/values/justify/justify'
+import Option from '/lib/uikit/values/option/option'
+import Tone from '/lib/uikit/values/tone/tone'
+
+struct Plan:
+  key: String
+  name: String
+  price: String
+  description: String
+  popular: Bool = false
+
+struct Offer { plans: Array<Plan> }
+
+# What the person filled in, step by step.
+struct Setup:
+  team: String = ""
+  size: Int = 5
+  industry: String? = none
+  invites: Array<String> = []
+  imports: Array<String> = []
+  plan: String = "team"
+  agreed: Bool = false
+
+const _steps = [
+  Option{value: "team", label: "Your team"}
+  Option{value: "invite", label: "Invite people"}
+  Option{value: "plan", label: "Choose a plan"}
+  Option{value: "done", label: "Done"}
+]
+
+const _industries = [
+  Option{value: "software", label: "Software"}
+  Option{value: "retail", label: "Retail"}
+  Option{value: "health", label: "Health care"}
+  Option{value: "education", label: "Education"}
+]
+
+const _offer = Offer:
+  plans: [
+    Plan{
+      key: "starter"
+      name: "Starter"
+      price: "Free"
+      description: "Up to 5 people"
+    }
+    Plan{
+      key: "team"
+      name: "Team"
+      price: "€8 a person"
+      description: "Approvals and budgets"
+      popular: true
+    }
+    Plan{
+      key: "business"
+      name: "Business"
+      price: "€15 a person"
+      description: "SSO and audit history"
+    }
+  ]
+
+ista async fn onboardingPage(viewer: Viewer):
+  ista async fn load() -> Offer: clone(_offer)
+  await pages.page(viewer, onboardingView, load)
+
+fn onboardingView(offer: Offer):
+  const plans = clone(offer.plans)
+  const step = state(0)
+  const setup = state(Setup{})
+  const missing = state<String?>(none)
+  ista async fn next():
+    match _missing(step(), setup()):
+      case String as why: missing.set(why)
+      case None:
+        missing.set(none)
+        step.set(step() + 1)
+        if step() == 3:
+          toast(`${setup().team} is ready`, Tone.Success)
+
+  ista async fn back():
+    missing.set(none)
+    step.set(step() - 1)
+
+  page("Set up your team", width: PageWidth.Narrow) {[
+    steps(_steps, step.bind())
+    when(computed { missing() is String }) {[
+      alert("One more thing", tone: Tone.Warning) {[
+        text(computed { missing() ?? "" })
+      ]}
+    ]}
+    card(
+      footer: when(computed { step() < 3 }) {[
+        row(justify: Justify.Between) {[
+          button("Back", runs(back), disabled: computed { step() == 0 })
+          button(
+            computed {
+              if step() == 2: "Finish" else: "Next"
+            }
+            runs(next)
+            variant: ButtonVariant.Primary
+          )
+        ]}
+      ]}
+    ) {[
+      when(computed { step() == 0 }) {[
+        stack {[
+          heading("Tell us about your team", level: 2)
+          textInput("Team name", setup.bind("team"), required: true, placeholder: "Design")
+          numberInput("How many people", setup.bind("size"), min: 1, max: 500, stepper: true)
+          singleSelect("Industry", setup.bind("industry"), options: _industries)
+        ]}
+      ]}
+      when(computed { step() == 1 }) {[
+        stack {[
+          heading("Invite people", level: 2)
+          multiSelect(
+            "Their emails"
+            setup.bind("invites")
+            creatable: true
+            placeholder: "name@example.com"
+          )
+          separator("or")
+          multiFileUpload(
+            "Import a list"
+            setup.bind("imports")
+            accept: [".csv"]
+            variant: UploadVariant.Button
+            help: "A CSV with one email a line"
+          )
+        ]}
+      ]}
+      when(computed { step() == 2 }) {[
+        stack {[
+          heading("Choose a plan", level: 2)
+          grid(columns: 3) {[
+            for plan in plans: _planCard(
+              plan
+              computed { setup().plan == plan.key }
+              runs {
+                setup.set(Setup{...setup(), plan: plan.key})
+              }
+            )
+          ]}
+          checkbox("I agree to the terms", setup.bind("agreed"))
+        ]}
+      ]}
+      when(computed { step() == 3 }) {[
+        emptyState(
+          "You're all set"
+          description: computed { `${setup().team} can start making requests.` }
+          icon: Icon.CircleCheck
+          action: button(
+            "Start over"
+            runs { step.set(0); setup.set(Setup{}) }
+          )
+        )
+      ]}
+    ]}
+  ]}
+
+# Why `setup` can't leave step `at` yet, or none.
+fn _missing(at: Int, setup: Setup) -> String?:
+  match at:
+    case 0:
+      if setup.team.trim() == "": "Give your team a name."
+      else: none
+    case 2:
+      if not setup.agreed: "Agree to the terms to finish."
+      else: none
+    case _: none
+
+fn _planCard(plan: Plan, chosen: Computed<Bool>, choose: Action<Never>) -> Node<Never>:
+  card(
+    plan.name
+    description: plan.description
+    variant: computed {
+      if chosen(): CardVariant.Default else: CardVariant.Muted
+    }
+    press: choose
+  ) {[
+    text(plan.price, strong: true)
+    when(chosen) {[
+      badge("Chosen", Tone.Success, icon: Icon.Check)
+    ]}
+    when(computed { plan.popular and not chosen() }) {[
+      badge("Popular", Tone.Info)
+    ]}
+  ]}
