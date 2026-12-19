@@ -72,6 +72,10 @@ async function opened(world: World) {
 const WORK = '/children/6/press';
 const ASK = '/children/7/press';
 const SURE = '/children/8/press';
+/** The ask modal's buttons, and the confirmation "Really" opens over it (askView, ista/views-test-app). */
+const FREE = '/children/4/press';
+const REALLY = '/children/5/press';
+const NESTED = `${MODAL}/1`;
 
 /** A view's output, as the screen has it. */
 interface Output {
@@ -290,6 +294,82 @@ describe("a view's handlers, at their edges", () => {
       expect(text).toContain('step:worked:true');
       // `bump` adds 1 per press; the view's own tally shows both.
       expect(text).toContain('sara:4');
+    },
+    longTestTimeout,
+  );
+});
+
+describe('a modal, at its reach', () => {
+  it(
+    'runs no call its opener was not given, and answers it refused',
+    async () => {
+      const { open, press, told, sara } = await opened(probeWorld());
+      await open();
+      await press(ASK);
+      expect((await press(FREE, MODAL)).told).toBe("This view can't call that");
+      expect(told()).toBe("This view can't call that");
+      expect(lastOutput(sara.screen, VIEW)?.covered).toMatchObject({ view: MODAL });
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'opens a modal of its own, which a confirmation ends and leaves no instance behind',
+    async () => {
+      const { open, press, sara } = await opened(probeWorld());
+      await open();
+      await press(ASK);
+      await press(REALLY, MODAL);
+      expect(lastOutput(sara.screen, MODAL)?.covered).toMatchObject({ view: NESTED });
+      await press('/children/1/press', NESTED);
+      expect(textOf(lastOutput(sara.screen, MODAL)?.drawing)).toContain('note:noted');
+      expect(lastOutput(sara.screen, MODAL)?.covered).toBeNull();
+      expect(sara.executor.has(NESTED)).toBe(false);
+      await press('/children/2/press', MODAL);
+      expect(textOf(lastOutput(sara.screen, VIEW)?.drawing)).toContain('step:asked:7');
+      expect(sara.executor.has(MODAL)).toBe(false);
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'takes its own modal with it when it is closed, and its opener gets none',
+    async () => {
+      const { open, press, send, sara } = await opened(probeWorld());
+      await open();
+      await press(ASK);
+      await press(REALLY, MODAL);
+      expect(sara.executor.has(NESTED)).toBe(true);
+      const { text } = await send({ _type: 'Dismissed' }, MODAL);
+      expect(text).toContain('step:asked:-1');
+      expect(sara.executor.has(MODAL)).toBe(false);
+      expect(sara.executor.has(NESTED)).toBe(false);
+      expect(sara.views.get().map(({ name }) => name)).toEqual([VIEW]);
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'can be closed after a reload, and its opener keeps what it had',
+    async () => {
+      const world = probeWorld();
+      const { open, press, send, sara, server, storage } = await opened(world);
+      await open();
+      await send({ _type: 'Event', node: '/children/5/value', value: 4n });
+      await press(ASK);
+      sara.close();
+      const fresh = browserOf(world, server, 'sara', { storage });
+      await settle(server, fresh);
+      fresh.input(VIEW, { _type: 'Opened' });
+      await settle(server, fresh);
+      fresh.input(MODAL, { _type: 'Dismissed' });
+      await settle(server, fresh);
+      const view = lastOutput(fresh.screen, VIEW);
+      expect(view?.covered).toBeNull();
+      expect(textOf(view?.drawing)).toContain('step:asked:-1');
+      expect(textOf(view?.drawing)).toContain('Typed=4');
+      expect(fresh.executor.has(MODAL)).toBe(false);
+      expect(world.failures).toEqual([]);
     },
     longTestTimeout,
   );
