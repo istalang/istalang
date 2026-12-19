@@ -12,3 +12,6 @@ phases:
     title: Showcase pages
     needs: [p1]
     worktree: own
+  - id: p4
+    title: Demo polish
+    needs: [p2, p3a, p3b]
