@@ -36,7 +36,7 @@ import { closureOf, fittedIn } from '../functions/fits/index.ts';
 import { constantValue } from '../tables/constants.ts';
 import { equal, negated, ordered } from '../values/operators.ts';
 import { noneOf } from '../values/optionals.ts';
-import { structValue, tupleOf } from '../values/struct-values.ts';
+import { fieldsRead, structValue, tupleOf } from '../values/struct-values.ts';
 import { variantAt } from '../values/variant-values.ts';
 import { called, calledValue } from './call-operations.ts';
 import { storeFields } from './field-loops/comprehensions.ts';
@@ -131,7 +131,7 @@ function made(
   const { span } = site;
   const type = writer.typeOf(into);
   if (what.kind === 'struct' || what.kind === 'handle') {
-    return structMade(writer, type, { fields: what.fields, parts }, span);
+    return structMade(writer, type, { ...what, parts }, span);
   }
   const registers = parts.map((part) => writer.registerOf(part));
   switch (what.kind) {
@@ -241,8 +241,13 @@ function structMade(
   type: Type,
   {
     fields,
+    rest,
     parts,
-  }: { readonly fields: readonly (string | undefined)[]; readonly parts: readonly ValueId[] },
+  }: {
+    readonly fields: readonly (string | undefined)[];
+    readonly rest?: number | undefined;
+    readonly parts: readonly ValueId[];
+  },
   span: AnchoredSpan,
 ): Register {
   // A pass visiting no field is never written, so its part is never read; a comprehension's parts
@@ -258,6 +263,18 @@ function structMade(
   );
   if (type.kind !== 'nominal' && type.kind !== 'anonymous') {
     return unreachable(`A struct of a ${type.kind} type is made.`);
+  }
+  const restPart = rest === undefined ? undefined : parts[rest];
+  if (restPart !== undefined) {
+    // The fields no other part names, known now the type is, come from the leading spread (§5.2).
+    const names = (writer.context.tables.declared.fieldsOf(type) ?? [])
+      .map((field) => field.name)
+      .filter((name) => !named.has(name));
+    const value = writer.registerOf(restPart);
+    const from = writer.typeOf(restPart);
+    for (const [name, field] of fieldsRead(writer.context, { value, from, names }, span)) {
+      named.set(name, field);
+    }
   }
   if (struct === undefined) {
     return structValue(writer.context, type, named, span);

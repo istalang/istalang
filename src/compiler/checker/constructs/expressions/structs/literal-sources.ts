@@ -65,6 +65,8 @@ export interface LiteralGiven {
   readonly spread: { readonly from: Expression; readonly names: readonly string[] } | undefined;
   /** The call computing each field's default, if it has one. */
   readonly defaulted: readonly (FunctionCall | undefined)[];
+  /** The leading spread giving the fields none of `fields` names, known per instantiation. */
+  readonly rest?: Expression | undefined;
   /** The struct comprehension the literal ends with, and the positions of the fields it gives. */
   readonly comprehended?:
     | { readonly node: StructComprehension; readonly indices: ReadonlySet<number> }
@@ -73,13 +75,16 @@ export interface LiteralGiven {
 
 /**
  * Each field's source in declaration order, the spread giving the rest, or else its default's
- * call; then the comprehension, the source of every field it gives. Undefined if one has none.
+ * call; then the spread giving every field none names, where they are known only per
+ * instantiation; then the comprehension, the source of every field it gives. Undefined if one has
+ * none.
  */
 export function sourcesOf({
   fields,
   given,
   spread,
   defaulted,
+  rest,
   comprehended,
 }: LiteralGiven): readonly FieldSource[] | undefined {
   const sources: FieldSource[] = [];
@@ -94,9 +99,12 @@ export function sourcesOf({
       sources.push({ field, kind: 'spread', from: spread.from });
     } else if (spread === undefined && call !== undefined) {
       sources.push({ field, kind: 'default', call });
-    } else {
+    } else if (rest === undefined) {
       return undefined;
     }
+  }
+  if (rest !== undefined) {
+    sources.push({ kind: 'rest', from: rest });
   }
   return comprehended === undefined
     ? sources

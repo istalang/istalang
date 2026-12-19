@@ -187,6 +187,11 @@ function completeLiteral(context: BodyContext, checked: CheckedLiteral): Type {
         ? undefined
         : spreadGiven(context, spread, spreadOf(shape, completed.typeArguments)),
     defaulted,
+    // A struct whose fields are known per instantiation takes those no item gives from the spread.
+    rest:
+      spread !== undefined && context.checker.fieldNamesOf(type) === undefined
+        ? spread.node.expression
+        : undefined,
     comprehended: comprehendedFields,
   });
   if (items.fits && sources !== undefined) {

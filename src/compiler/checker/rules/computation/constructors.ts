@@ -130,6 +130,10 @@ export function structForm(node: StructLiteral, walk: FieldComputation): Outcome
     if (source.kind === 'comprehension') {
       return refused(node);
     }
+    if (source.kind === 'rest') {
+      // Only a struct whose fields are known per instantiation has one, which no constant is.
+      return unknown;
+    }
     const part = structField(walk, node, source, forms);
     if (part.kind !== 'computed') {
       return part;
@@ -142,7 +146,7 @@ export function structForm(node: StructLiteral, walk: FieldComputation): Outcome
 function structField(
   walk: FieldComputation,
   literal: StructLiteral,
-  source: Exclude<FieldSource, { readonly kind: 'comprehension' }>,
+  source: Exclude<FieldSource, { readonly kind: 'comprehension' | 'rest' }>,
   earlier: ReadonlyMap<string, ConstantForm>,
 ): Outcome {
   switch (source.kind) {

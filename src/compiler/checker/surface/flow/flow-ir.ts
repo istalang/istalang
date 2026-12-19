@@ -117,13 +117,19 @@ export type Argument =
 /**
  * What a `make` makes, of its parts in order: a struct, each part the field `fields` names (a
  * literal's in declaration order, then a comprehension's, one per pass, none for a pass visiting
- * no field), put behind a new handle by `new S{…}`; a tuple; an array of its items, a `Map` of its
+ * no field, and a leading spread's value giving the fields known only per instantiation, at
+ * `rest`), put behind a new handle by `new S{…}`; a tuple; an array of its items, a `Map` of its
  * entries' keys and values, either holding every item of the collections at `spreads` among them
  * (§6.1); the `variant`-th variant of the enum `type` (its fields in order); a closure of a nested
  * function and the values it captures; or a function named as a value, which `call` runs.
  */
 type Made =
-  | { readonly kind: 'struct' | 'handle'; readonly fields: readonly (string | undefined)[] }
+  | {
+      readonly kind: 'struct' | 'handle';
+      readonly fields: readonly (string | undefined)[];
+      /** The part giving every field no other names, known per instantiation (§5.2). */
+      readonly rest?: number;
+    }
   | { readonly kind: 'tuple' }
   | { readonly kind: 'array' | 'map'; readonly spreads: readonly number[] }
   | { readonly kind: 'variant'; readonly type: Type; readonly variant: number }

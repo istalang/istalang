@@ -67,17 +67,38 @@ export function rebuiltAs(
   { from, to }: { readonly from: Type; readonly to: StructValueType },
   span: AnchoredSpan,
 ): Register {
+  const names = (context.tables.declared.fieldsOf(to) ?? []).map((field) => field.name);
+  return construct(context, to, fieldsRead(context, { value, from, names }, span), span);
+}
+
+/** The fields `names` of `value`, a struct of `from`, each read by its name. */
+export function fieldsRead(
+  context: CodeContext,
+  {
+    value,
+    from,
+    names,
+  }: { readonly value: Register; readonly from: Type; readonly names: readonly string[] },
+  span: AnchoredSpan,
+): Map<string, Register> {
   const fromFields = context.tables.declared.fieldsOf(from) ?? [];
-  const named = new Map(
-    (context.tables.declared.fieldsOf(to) ?? []).map((field) => {
-      const position = fromFields.findIndex((each) => each.name === field.name);
-      const reference = context.tables.types.reference(fromFields[position]?.type ?? field.type);
-      return position < 0
-        ? unreachable(`'${field.name}' is no field of the struct it is taken from.`)
-        : ([field.name, context.code.structField(value, position, reference, span)] as const);
+  return new Map(
+    names.map((name) => {
+      const position = fromFields.findIndex((each) => each.name === name);
+      const field = fromFields[position];
+      return field === undefined
+        ? unreachable(`'${name}' is no field of the struct it is taken from.`)
+        : ([
+            name,
+            context.code.structField(
+              value,
+              position,
+              context.tables.types.reference(field.type),
+              span,
+            ),
+          ] as const);
     }),
   );
-  return construct(context, to, named, span);
 }
 
 /** The tuple of `elements`' values: the unit constant of none (§4.5). */

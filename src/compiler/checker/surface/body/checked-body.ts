@@ -72,7 +72,12 @@ export type FieldSource =
       | { readonly kind: 'spread'; readonly from: Expression }
       | { readonly kind: 'default'; readonly call: FunctionCall }
     ))
-  | { readonly kind: 'comprehension'; readonly comprehension: StructComprehension };
+  | { readonly kind: 'comprehension'; readonly comprehension: StructComprehension }
+  /**
+   * The leading spread's value, giving every field no other source names: those of a struct whose
+   * fields are known only per instantiation, a type parameter's or one spreading one (§5.2, §8.6).
+   */
+  | { readonly kind: 'rest'; readonly from: Expression };
 
 /**
  * A link of an optional chain (§10.4): the type its own step works on (the value inside, after

@@ -55,10 +55,15 @@ export function structLiteral(builder: FlowBuilder, node: FieldsLiteral): ValueI
   const parts: ValueId[] = [];
   const fields: (string | undefined)[] = [];
   let defaults: FunctionCall | undefined;
+  let rest: number | undefined;
   for (const source of sources) {
     if (source.kind === 'comprehension') {
       parts.push(...comprehended.values);
       fields.push(...comprehended.fields);
+    } else if (source.kind === 'rest') {
+      rest = parts.length;
+      parts.push(values.get(source.from) ?? builder.expression(source.from));
+      fields.push(undefined);
     } else if (source.kind === 'default') {
       defaults = source.call;
     } else {
@@ -69,8 +74,9 @@ export function structLiteral(builder: FlowBuilder, node: FieldsLiteral): ValueI
   if (defaults !== undefined) {
     return resolvedCall(builder, defaults, { site: node, passed: parts, into });
   }
-  const kind = node.kind === 'NewStructLiteral' ? 'handle' : 'struct';
-  builder.emit({ op: 'make', site: node, into, made: { kind, fields }, parts });
+  const kind: 'handle' | 'struct' = node.kind === 'NewStructLiteral' ? 'handle' : 'struct';
+  const made = rest === undefined ? { kind, fields } : { kind, fields, rest };
+  builder.emit({ op: 'make', site: node, into, made, parts });
   return into;
 }
 

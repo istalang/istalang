@@ -1,0 +1,13 @@
+# An update copy of a struct whose fields are known only per instantiation, a type parameter's
+# under a shape (§8.6), takes every field its items don't give from its spread's value, those the
+# shape doesn't name included.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+fn renumbered<T: {x: exactly Int}>(t: T) -> T: struct{...t, x: 2}
+
+@Suite{"update copies keep fields"}
+fn suite() -> Array<Test>: [
+  test("a field the shape doesn't name is copied", fn(): assertEq(renumbered(struct{x: 1, y: 5}).y, 5))
+  test("a field an item gives is replaced", fn(): assertEq(renumbered(struct{x: 1, y: 5}).x, 2))
+]
