@@ -121,7 +121,9 @@ export function reachesError(type: Type, reading: SystemReading): boolean {
 
 /**
  * What `variable`'s bounds, as `bounds` reads them, tell so far: its equality, its lower bounds'
- * join, else its upper bound.
+ * join, else its upper bound; where none bounds it, the error type or `Never` it met, which bound
+ * nothing but are what settling falls back to (`fallbackOf`), so a candidate reads `E` of
+ * `Result<T, E>` given a `Result<Int, Never>` as the `Never` it takes, not as open.
  */
 export function tentativeOf(
   variable: OpenKey,
@@ -137,6 +139,9 @@ export function tentativeOf(
     // more.
     const fixedLower = lower.map((bound) => ({ ...bound, type: fixedIn(bound.type, reading) }));
     return reading.join(variable, fixedLower, upper);
+  }
+  if (upper.length === 0) {
+    return reading.fallbackOf(variable);
   }
   const fits = (found: Type, expected: Type) =>
     fitOf(found, expected, reading.fitting) !== undefined;
