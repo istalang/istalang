@@ -71,3 +71,36 @@ ROOT CAUSES
 - The leave app was ported feature-for-feature from the old shape (a Request leave service beside
   the Leave page) instead of being re-asked under the new model, where `serves` makes the service a
   thin `show`; the old split survived as two transports.
+
+## Re-review 3 (after 9375beaa9, apps register through init)
+
+VERDICT: changes required
+
+Paid: the contract is 81 code lines; schedules moved to appkit; several apps installed at once; the
+`places.ts` and `holds` findings carried over.
+
+QUALITY — must fix
+1. Local reasoning / one representation per meaning — `show.ista`'s `_showing` is an `ista const`,
+   one per **context** (§7.1), but since the redesign every page and service process is a spawned
+   instance in one app context (`leave/N`). So per-process facts live in context-wide state:
+   - `_showing->here` is set by `process()` and read by a later `show` in the same process, across
+     `page()`'s `await load()`. Any other `Open`/`Start` handled before that load resolves overwrites
+     it, and the page's view is listed in the wrong place. A probe with four concurrent opens/starts
+     placed everything correctly only because the mock table store's jobs settle inside the same
+     activation. A real async store (network) ends the activation at that await.
+   - `process()` waits while `_showing->views.size() > 0`: that counts every person's views in the
+     app, kept pages included, so no process ends while any page is open anywhere. One `emptied`
+     inbox has several waiters, so one retire wakes one arbitrary waiter.
+   Fix direction: pass `here` explicitly (e.g. the run gets it, or `page()`/the service default takes
+   it from a value the process holds), and count a process's own views (keyed by the showing
+   instance), not the context's. The P6/P7 assumption "one context = one process" no longer holds.
+   Re-check `mailbox.ista`'s `_box` (one queue and one interceptor per context) under that light.
+
+CORRECTNESS
+1. Still no `reports/p7.md`.
+2. Minor: `installApps` sends `Boot` without awaiting registration, so a `/me` right after a restart
+   can list nothing until the app's activation runs.
+
+ROOT CAUSE
+The context, the unit `ista const` is scoped to, changed from "one process" (`page:leave:sara`) to
+"one app", and the code that stored per-process state in context constants was not re-audited.
