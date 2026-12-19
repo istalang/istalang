@@ -242,3 +242,55 @@ describe("a view's handlers", () => {
     longTestTimeout,
   );
 });
+
+describe("a view's handlers, at their edges", () => {
+  /** The probe view's "Done" button: responds, so its page gives the view new props. */
+  const Done = '/children/3/press';
+
+  it(
+    'do nothing when the person cancels the confirmation, and ask again the next press',
+    async () => {
+      const { open, press, sara } = await opened(probeWorld());
+      await open();
+      await press(SURE);
+      const cancelled = await press('/children/0/press', MODAL);
+      expect(cancelled.text).not.toContain('step:sure');
+      expect(lastOutput(sara.screen, VIEW)?.covered).toBeNull();
+      await press(SURE);
+      expect(lastOutput(sara.screen, VIEW)?.covered).toMatchObject({ title: 'Sure?' });
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'write into the view as it stands after its page gave it new props while a modal waited',
+    async () => {
+      const { open, press, sara } = await opened(probeWorld());
+      await open();
+      await press(ASK);
+      await press(Done);
+      expect(textOf(lastOutput(sara.screen, VIEW)?.drawing)).toContain('sara:');
+      const { text } = await press('/children/2/press', MODAL);
+      expect(text).toContain('step:asked:7');
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'run two at once, each call answered to its own handler',
+    async () => {
+      const { open, send, sara, settled } = await opened(probeWorld());
+      await open();
+      const work = { _type: 'Event', node: WORK, value: null };
+      sara.input(VIEW, work);
+      sara.input(VIEW, work);
+      await settled();
+      const text = textOf(lastOutput(sara.screen, VIEW)?.drawing);
+      expect(text).toContain('step:worked:true');
+      // `bump` adds 1 per press; the view's own tally shows both.
+      expect(text).toContain('sara:4');
+      await send({ _type: 'Opened' });
+    },
+    longTestTimeout,
+  );
+});

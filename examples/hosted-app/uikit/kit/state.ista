@@ -3,8 +3,11 @@
 # event re-evaluates only what depends on what it changed. A `query` is state its view's process
 # answers: the view asks for what the drawing reads (views/view-instance.ista) and draws the last answer.
 #
-# - A state is keyed by its order in the setup, so a remount on new props keeps each state's value
-#   under the same key; an instance keeps its build for life (§14), so the keys hold while it lives.
+# - A state is keyed by its order in the setup, so a remount on new props keeps each state under the
+#   same key: its handle (`_Held`) is re-pointed at the new mount's source, holding its value on, so
+#   code still holding the old state (a handler waiting across the remount) reads and writes the
+#   state the new mount draws. An instance keeps its build for life (§14), so the keys hold while
+#   it lives.
 # - States and queries are made during setup only: a computed that made one would make another each
 #   time it evaluates.
 # - Everything here is one non-generic `Scope` per mount, so one transient serves every setup,
@@ -18,15 +21,16 @@ import wireKey from './wire-key'
 # What a query asks its process: the key of the function to run, and its argument.
 struct Ask { run: String, arg: json.Json }
 
-# One state, as its mount drives it: set (at a field's path, or whole), and read.
-struct _Held:
+# One state, as the current mount drives it: set (at a field's path, or whole), and read; one handle
+# per key for the instance's life, re-pointed by each remount.
+shared struct _Held:
   set: inert fn(String, json.Json) -> Bool
   value: inert fn() -> json.Json
 
 shared struct Scope:
   graph: Graph
-  # What each state starts at instead of its initial value: its value kept across a remount.
-  given: Map<String, json.Json>
+  # The states of the mount before, by key: each taken on by the state its setup makes again.
+  kept: Map<String, _Held>
   states: Map<String, _Held> = [:]
   # Each query's answer by its ask's key: what it returned, or why it gave none; drawn until a
   # fresher one comes.
@@ -38,11 +42,16 @@ shared struct Scope:
   # States are made while this is set: during the setup, never while a computed draws.
   setting: Bool = false
 
-# A mount's scope, each state starting at `given`'s value for its key and each query at its answer
-# in `answered`, if they have one: what a remount carries over.
-fn scope(given: Map<String, json.Json>, answered: Map<String, Result<json.Json, String>>) -> Scope:
+# A first mount's scope.
+fn scope() -> Scope:
   const graph = new Graph{}
-  new Scope{graph, given, answers: graph.source(answered)}
+  new Scope{graph, kept: [:], answers: graph.source([:])}
+
+# The scope of a remount after `self`'s: each of its states kept, each query starting at its last
+# answer.
+fn next(self: Scope) -> Scope:
+  const graph = new Graph{}
+  new Scope{graph, kept: clone(self->states), answers: graph.source(self.answered())}
 
 enum _Op { Run(scope: Scope, body: fn() -> Unit), Current }
 
@@ -73,7 +82,7 @@ fn drawIn(self: Scope, draw: fn() -> Unit):
 
 # ---- states
 
-struct State<T: Inert> { key: String, _source: Source<T> }
+struct State<T: Inert> { key: String, _source: Source<T>, _held: _Held }
 
 # A state of the view's instance: it persists with it, so it is the person's draft in their browser.
 fn state<T: Inert & Encodable & Decodable>(esc initial: T) -> State<T>:
@@ -81,10 +90,11 @@ fn state<T: Inert & Encodable & Decodable>(esc initial: T) -> State<T>:
   if not here->setting:
     panic("A state is made in a view's setup, never in a computed.")
   const key = `#${here->states.size()}`
-  const start = match here->given.get(key):
+  const kept = here->kept.get(key)
+  const start = match kept:
     case None: initial
-    case kept:
-      match json.decode<T>(kept):
+    case held:
+      match json.decode<T>(held->value()):
         case Ok(value): value
         case Err(...): initial
   const source = here->graph.source(start)
@@ -94,8 +104,14 @@ fn state<T: Inert & Encodable & Decodable>(esc initial: T) -> State<T>:
       case Err(...): false
 
   fn read() -> json.Json: json.encode(source.read())
-  here->states[key] = _Held{set, value: read}
-  State{key, _source: source}
+  const held = match kept:
+    case None: new _Held{set, value: read}
+    case held:
+      held->set = set
+      held->value = read
+      held
+  here->states[key] = held
+  State{key, _source: source, _held: held}
 
 # `whole` with `value` at `path` (dotted field names), or `value` itself at the empty path.
 fn _at(whole: json.Json, path: String, value: json.Json) -> json.Json:
@@ -110,15 +126,27 @@ fn _at(whole: json.Json, path: String, value: json.Json) -> json.Json:
       next
     case _: whole
 
-# `s()` reads it, inside a computed. A setup runs once, so a read there would never be read again:
-# refused.
-fn op_call<T: Inert>(self: State<T>) -> T:
+# `s()` reads it, inside a computed or a handler, in the current mount: a handler waiting across a
+# remount reads what the new mount draws. A setup runs once, so a read there would never be read
+# again: refused.
+fn op_call<T: Inert & Decodable>(self: State<T>) -> T:
   if _scoped(_Op.Current) is Scope as here and here->setting:
     panic("A view's setup passes states on; it reads them only inside `computed { … }`.")
+  match json.decode<T>((self._held->value)()):
+    case Ok(value): value
+    case Err(e): panic(e.message)
+
+# Its value in the mount that made it, for the kit's own reads (a bind, a reactive prop), which that
+# mount alone evaluates, so they need no decoding.
+fn _read<T: Inert>(self: State<T>) -> T:
   self._source.read()
 
-# Sets the state, as a handler does (kit/action.ista `runs`): what read it is drawn again.
-fn set<T: Inert>(self: State<T>, esc value: T): self._source.set(value)
+# Sets the state, as a handler does (kit/action.ista `runs`), in the current mount: what read it is
+# drawn again.
+fn set<T: Inert & Encodable>(self: State<T>, value: T):
+  _ = (self._held->set)("", json.encode(value))
+
+
 
 # A state, or one field of a struct state, as an input edits it.
 struct Bind<T: Inert>:
@@ -127,7 +155,7 @@ struct Bind<T: Inert>:
   value: Computed<T>
 
 fn bind<T: Inert>(self: State<T>) -> Bind<T>:
-  Bind{key: self.key, path: "", value: computed { self() }}
+  Bind{key: self.key, path: "", value: computed { self._read() }}
 
 # `field` is checked against the struct's keys.
 fn bind<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
@@ -138,7 +166,7 @@ fn bind<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
   Bind{
     key: self.key
     path: name
-    value: computed { _field<S[K]>(json.encode(self()), name) }
+    value: computed { _field<S[K]>(json.encode(self._read()), name) }
   }
 
 fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
@@ -154,13 +182,7 @@ fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
 fn edit(self: Scope, key: String, path: String, value: json.Json) -> Bool:
   match self->states.get(key):
     case None: false
-    case held: held.set(path, value)
-
-# Every state's value, to keep across a remount.
-fn values(self: Scope) -> Map<String, json.Json>:
-  let out: Map<String, json.Json> = [:]
-  for (key, held) in clone(self->states): out[key] = held.value()
-  out
+    case held: (held->set)(path, value)
 
 # ---- computeds
 
@@ -176,7 +198,7 @@ type Reactive<T: Inert> = T | Computed<T> | State<T>
 fn valueOf<T: Inert>(value: Reactive<T>) -> T:
   match clone(value):
     case Computed<T> as changing: changing()
-    case State<T> as kept: kept()
+    case State<T> as kept: kept._read()
     case fixed: fixed
 
 # ---- queries

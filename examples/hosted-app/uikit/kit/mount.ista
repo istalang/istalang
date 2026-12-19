@@ -15,12 +15,12 @@ struct Mounted<E: Inert>:
 
 # Runs `view(props)`'s setup once.
 fn mount<P, E: Inert>(esc view: fn(P) -> Node<E>, esc props: P) -> Mounted<E>:
-  _mounted(view, props, state.scope([:], [:]))
+  _mounted(view, props, state.scope())
 
-# `view` set up again on new props, each state keeping its value and each query its last answer;
-# every query is asked again.
+# `view` set up again on new props, each state kept (the same state: what still holds the old one
+# writes the new mount's) and each query at its last answer; every query is asked again.
 fn remount<P, E: Inert>(self: Mounted<E>, esc view: fn(P) -> Node<E>, esc props: P) -> Mounted<E>:
-  _mounted(view, props, state.scope(self.scope.values(), self.scope.answered()))
+  _mounted(view, props, self.scope.next())
 
 fn _mounted<P, E: Inert>(esc view: fn(P) -> Node<E>, esc props: P, scope: Scope) -> Mounted<E>:
   const mounted = Mounted:
