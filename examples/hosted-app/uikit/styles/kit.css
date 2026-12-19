@@ -12,8 +12,8 @@
 @import "./motion.css";
 @import "./theme.css";
 
-/* A touch screen: controls grow to the design's touch heights (44, 40 small) there, whatever the
-   box, since what they serve is a finger, not a width. */
+/* A touch screen: a field's text grows to 16 px there, since a phone zooms into a field whose text
+   is smaller as it takes focus. */
 @custom-variant touch (@media (pointer: coarse));
 
 @theme {

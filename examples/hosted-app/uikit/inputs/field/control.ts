@@ -1,6 +1,6 @@
 /**
  * The look of an input's control, in the page's tokens (the design kit's input box): one box every
- * typed control and picker shares, so inputs read alike, 40 high (44 on a touch screen).
+ * typed control and picker shares, so inputs read alike, 40 high (44 in a compact box).
  *
  * - **The box holds what adorns its text** (a search icon, a clear button, a unit, a stepper), so
  *   the text is a bare element in it (`controlText`) and the box takes focus within.
@@ -16,7 +16,7 @@ import type { FieldFrame } from './field.tsx';
 
 /** A control's box: border, fill, focus ring, and how an error, disabled and read only show. */
 export const controlFrame =
-  'flex w-full min-w-0 min-h-10 touch:min-h-11 items-center gap-2 rounded-(--radius) border border-hairline-control bg-surface-elevated px-3 text-base text-ink-1 outline-none transition-[border-color,box-shadow] touch:text-lg focus-within:border-ink-1 focus-within:ring-3 focus-within:ring-focus-ring data-invalid:border-(--danger-fill) data-invalid:ring-3 data-invalid:ring-status-error/15 data-disabled:bg-panel data-disabled:text-ink-2 data-readonly:border-transparent data-readonly:bg-panel';
+  'flex w-full min-w-0 min-h-10 @max-regular:min-h-11 items-center gap-2 rounded-(--radius) border border-hairline-control bg-surface-elevated px-3 text-base text-ink-1 outline-none transition-[border-color,box-shadow] touch:text-lg focus-within:border-ink-1 focus-within:ring-3 focus-within:ring-focus-ring data-invalid:border-(--danger-fill) data-invalid:ring-3 data-invalid:ring-status-error/15 data-disabled:bg-panel data-disabled:text-ink-2 data-readonly:border-transparent data-readonly:bg-panel';
 
 /** The attributes that show a control's state on its box. */
 export const controlStates = ({ error, disabled, readOnly }: FieldFrame) => ({
