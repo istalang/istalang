@@ -5,12 +5,9 @@
  * A rule a machine checks, here over every component file and the platform's page.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-
-const uikit = join(import.meta.dirname, '..');
-const page = join(import.meta.dirname, '../../platform/web');
+import { stylingFiles } from './styling-files.test-kit.ts';
 
 const LITERALS = [
   { what: 'a hex colour', pattern: /#[\da-f]{3,8}\b/giu },
@@ -33,15 +30,6 @@ const literalsIn = (text: string): readonly string[] =>
     [...text.matchAll(pattern)].map(([matched]) => `${what}: ${matched}`),
   );
 
-const TYPESCRIPT = /\.tsx?$/u;
-const TEST = /\.test(?:-kit)?\.tsx?$/u;
-
-/** Each file below `root` that styles something: its TypeScript, tests aside. */
-const stylingFiles = (root: string) =>
-  readdirSync(root, { recursive: true, encoding: 'utf8' })
-    .filter((path) => TYPESCRIPT.test(path) && !TEST.test(path))
-    .map((path) => join(root, path));
-
 describe("the kit's components", () => {
   it("finds a hex colour, Tailwind's palette, a pixel length and a font named in a component", () => {
     expect(
@@ -56,9 +44,7 @@ describe("the kit's components", () => {
     ]);
   });
 
-  it.each(
-    [...stylingFiles(uikit), ...stylingFiles(page)].map((path) => [relative(uikit, path), path]),
-  )('%s holds no style literal', (_, path) => {
+  it.each(stylingFiles)('%s holds no style literal', (_, path) => {
     expect(literalsIn(readFileSync(path, 'utf8'))).toEqual([]);
   });
 });

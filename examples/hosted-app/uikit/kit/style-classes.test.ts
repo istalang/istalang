@@ -9,14 +9,13 @@
  * so a word of prose or an attribute's name in a string is never mistaken for a class.
  */
 
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, join, relative, resolve } from 'node:path';
-import { compile } from 'tailwindcss';
+import { dirname, join, resolve } from 'node:path';
+import { __unstable__loadDesignSystem as loadDesignSystem } from 'tailwindcss';
 import { describe, expect, it } from 'vitest';
+import { page, stylingFiles } from './styling-files.test-kit.ts';
 
-const uikit = join(import.meta.dirname, '..');
-const page = join(import.meta.dirname, '../../platform/web');
 const stylesheet = join(page, 'app.css');
 
 const require = createRequire(import.meta.url);
@@ -36,17 +35,21 @@ const loadStylesheet = (id: string, base: string) => {
   });
 };
 
-/** What the page's stylesheet makes of `classes`, alone. */
-const cssOf = async (classes: readonly string[]) => {
-  const compiled = await compile(readFileSync(stylesheet, 'utf8'), {
-    base: page,
-    loadStylesheet,
-  });
-  return compiled.build([...classes]);
-};
+/**
+ * The page's stylesheet, loaded once as Tailwind's design system, which says of each class alone what
+ * CSS it makes (none for one it can't resolve). Its compiler's `build` won't do: it adds to what it
+ * built before, so a class it knew earlier looks unknown later. The loader is Tailwind's unstable
+ * one, which only this test leans on.
+ */
+const design = await loadDesignSystem(readFileSync(stylesheet, 'utf8'), {
+  base: page,
+  loadStylesheet,
+});
 
-const TYPESCRIPT = /\.tsx$/u;
-const TEST = /\.test(?:-kit)?\.tsx?$/u;
+/** Whether the page's stylesheet makes CSS of each of `words`. */
+const knownOf = (words: readonly string[]) =>
+  design.candidatesToCss([...words]).map((css) => css !== null);
+
 const COMMENTS = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gmu;
 const IMPORTS = /^(?:import|export)\b[^;]*;/gmu;
 const CLASS_NAME = /className=(?:"(?<quoted>[^"]*)"|\{`(?<templated>[^`]*)`\})/gu;
@@ -83,33 +86,20 @@ const classLists = (source: string): readonly ClassList[] => {
   return [...named, ...others];
 };
 
-const componentFiles = [uikit, page].flatMap((root) =>
-  readdirSync(root, { recursive: true, encoding: 'utf8' })
-    .filter((path) => TYPESCRIPT.test(path) && !TEST.test(path))
-    .map((path) => join(root, path)),
-);
-
 describe("the page's stylesheet", () => {
-  it('drops a class no utility or variant stands behind', async () => {
-    expect(await cssOf(['entering:opacity-0'])).toBe(await cssOf([]));
-    expect(await cssOf(['opacity-0'])).not.toBe(await cssOf([]));
+  it('knows a class a utility stands behind, and no other', () => {
+    expect(knownOf(['opacity-0', 'entering:opacity-0', 'data-entering:opacity-0'])).toEqual([
+      true,
+      false,
+      true,
+    ]);
   });
 
-  it.each(componentFiles.map((path) => [relative(uikit, path), path]))(
-    '%s writes only classes it knows',
-    async (_, path) => {
-      const nothing = await cssOf([]);
-      const lists = classLists(readFileSync(path, 'utf8'));
-      const known = async (word: string) => (await cssOf([word])) !== nothing;
-      const unknowns = await Promise.all(
-        lists.map(async ({ words, surely }) => {
-          const knowns = await Promise.all(words.map(known));
-          return surely || knowns.some(Boolean)
-            ? words.filter((_word, index) => !knowns[index])
-            : [];
-        }),
-      );
-      expect([...new Set(unknowns.flat())]).toEqual([]);
-    },
-  );
+  it.each(stylingFiles)('%s writes only classes it knows', (_, path) => {
+    const unknowns = classLists(readFileSync(path, 'utf8')).flatMap(({ words, surely }) => {
+      const known = knownOf(words);
+      return surely || known.some(Boolean) ? words.filter((_word, index) => !known[index]) : [];
+    });
+    expect([...new Set(unknowns)]).toEqual([]);
+  });
 });
