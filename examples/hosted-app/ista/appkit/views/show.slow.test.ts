@@ -7,66 +7,18 @@
 
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import {
-  appBuild,
-  browserOf,
-  MemoryStorage,
-  serverOf,
-  settle,
-  viewerOf,
-  type World,
-  worldOf,
-} from '../../../host/host.test-kit.ts';
-import { installationOf } from '../../../platform/installation/installation.ts';
-import { INIT } from '../../../platform/slots/slots.ts';
-import { toastsOf } from '../../../platform/web/toasts.ts';
+import { browserOf, settle, viewerOf } from '../../../host/host.test-kit.ts';
 import type { Node } from '../../../uikit/components.ts';
 import { textOf } from '../../../uikit/drawing.tsx';
-
-const build = appBuild('views-test-app');
-
-const APP = 'probe';
-/** The probe page's process, the app's first spawn, and its view. */
-const PAGE = `${APP}/1`;
-const VIEW = `${PAGE}/1`;
-/** The modal the view opens first: the view's first spawn. */
-const MODAL = `${VIEW}/1`;
-
-/** A world with the probe app installed alone. */
-const probeWorld = () => ({ ...worldOf(build()), builds: new Map([[APP, build()]]) });
-
-/** The probe app installed, Sara's probe page opened, her browser connected and its view opened. */
-async function opened(world: World) {
-  const server = serverOf(world, installationOf(world.clock).externsOf(APP));
-  const tell = (body: unknown) => server.executor.send({ to: APP, from: 'platform', body });
-  await server.executor.start(APP, APP, INIT, []);
-  tell({ _type: 'Open', page: 'probe', viewer: viewerOf('sara') });
-  const toasts = toastsOf();
-  const storage = new MemoryStorage();
-  const sara = browserOf(world, server, 'sara', { externs: toasts.externs, storage });
-  const settled = () => settle(server, sara);
-  await settled();
-  const shown = () => lastOutput(sara.screen, VIEW);
-  /** What the person was last told in a toast, if anything. */
-  const told = () => toasts.shown().at(-1)?.message;
-  const send = async (body: unknown, view = VIEW) => {
-    sara.input(view, body);
-    await settled();
-    return { text: textOf(shown()?.drawing), told: told() };
-  };
-  const press = (node: string, view = VIEW) => send({ _type: 'Event', node, value: null }, view);
-  return {
-    server,
-    tell,
-    sara,
-    storage,
-    settled,
-    send,
-    press,
-    told,
-    open: () => send({ _type: 'Opened' }),
-  };
-}
+import {
+  lastOutput,
+  MODAL,
+  type Output,
+  opened,
+  PAGE,
+  probeWorld,
+  VIEW,
+} from '../../views-test-app/views-test-app.test-kit.ts';
 
 /** The probe view's handlers' buttons (ista/views-test-app). */
 const WORK = '/children/6/press';
@@ -76,16 +28,6 @@ const SURE = '/children/8/press';
 const FREE = '/children/4/press';
 const REALLY = '/children/5/press';
 const NESTED = `${MODAL}/1`;
-
-/** A view's output, as the screen has it. */
-interface Output {
-  readonly drawing: Node;
-  readonly covered: { readonly view: string; readonly title: string } | null;
-}
-
-/** What `view` last sent `screen`. */
-const lastOutput = (screen: readonly { from: string; body: unknown }[], view: string) =>
-  screen.findLast(({ from }) => from === view)?.body as Output | undefined;
 
 describe("a view's process", () => {
   it(
