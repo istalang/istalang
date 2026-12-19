@@ -64,3 +64,7 @@ last_updated: 2026-12-19
 - **Decided:** a generic read-only bind `shows(value: Reactive<T>) -> Bind<T>` in the kit (edits refused); Steps unchanged.
 - **Alternatives:** mirroring into a state (derive-don't-mirror violation); two props for one value on Steps.
 - **Shows in:** uikit/kit/state.ista, the K7 view.
+
+## P4's two kit debts paid in P4
+- **`shows()` on inputs:** limited by contract to components that offer no edit themselves; an input shown read-only uses `readOnly: true`. Alternative (renderer detects a shown bind) changes the bind's wire shape for one case.
+- **`error` that comes and goes:** every input's `error` becomes `Reactive<String?>` (default none), so a `State<String?>` drives it. Alternative (refusals only in the form's `errors`) would leave field errors unusable for live checks.
