@@ -18,10 +18,11 @@ const columnSteps = [
   'grid-cols-1 @regular:grid-cols-2 @wide:grid-cols-4',
 ] as const satisfies readonly [string, ...string[]];
 
-/** Whether `child`'s node takes the whole row: one with a span (an input's, an item's) that is Full. */
 /** The components that always take a row of their own. */
 const WHOLE_ROW: ReadonlySet<string> = new Set(['Section', 'Separator']);
 
+/** Whether `child`'s node takes the whole row: a Section or Separator, or one whose span (an
+ * input's, an item's) is Full. */
 const spansRow = ({ node }: Child) =>
   WHOLE_ROW.has(node._type) ||
   (node as { readonly span?: { readonly _type: string } }).span?._type === 'Full';
