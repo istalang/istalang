@@ -224,7 +224,11 @@ the platform and page (§8), the scenario, and every outside reference to the ol
 comment, `examples/build.slow.test.ts`), with a new `examples/hosted-app/README.md`.
 
 Acceptance:
-- The contract package is under 150 code lines and holds only what §3 lists; the extern list is
+- The contract package holds no schedule types (human, 2026-12-19): it declares one `init` process
+  the platform starts once at install, which appkit provides; appkit's `init` finds the next run
+  among the schedules `app.ista` declares (their `When` is appkit's), delays until then, runs that
+  schedule's code, and repeats. With that, the contract is under 150 code lines and holds only what
+  §3 lists besides; the extern list is
   closed, every extern documented beside its declaration.
 - `leave/app.ista` fills only `title`, `summary`, `roles`, `pages`, `services`, `schedules`.
 - A view's buttons respond and call, and its queries run, all as messages to its process; a call or
