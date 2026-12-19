@@ -31,9 +31,10 @@ be.** Whatever can be ista is ista; whatever the runtime already does, the host 
 - **Messages are the only link.** An instance sends `send(to, body)`; the host delivers it to the
   instance named `to`: locally, or over the link when that instance runs on the other side. A view
   and its process talk this way and no other way. The page's renderer is one more peer (`screen`).
-- **Events up, props down.** A view sends its process the values its buttons respond with; the
-  process sends the view new props. There is no other path from a view to the server: no call by
-  start key, no query slot.
+- **A view reaches the server through its process alone.** Its buttons' responses, its buttons'
+  calls and its queries are all messages to the process that showed it; the process answers, and
+  sends new props. The process lists which functions each view may call; the host knows none of
+  this.
 - **The host enforces nothing but identity.** A message from a browser is stamped with the
   session's person, and may only come from a view shown to that person and go to that view's
   process. Roles are checked in ista; the platform reads `who` only to filter what it lists.
@@ -104,7 +105,7 @@ struct App<R, Pages, Services, Schedules>:
   services: Services
   schedules: Schedules
   # Wiring the host starts by key. An app never writes these two: the defaults are the contract's.
-  deliver: ista fn(Message) = deliver        # mailbox.ista
+  deliver: ista async fn(Message) = deliver  # mailbox.ista
   keep: ista async fn(String, When) = keep   # schedules.ista
 ```
 
@@ -135,13 +136,14 @@ extern fn retire(view: String)
 struct Listing { title: String, place: Place }
 enum Place { Here, Todo(due: Time? = none), Following }
 
-shared struct _Box { queue: Inbox<Message>, taken: (ista fn(Message) -> Bool)? = none }
+shared struct _Box { queue: Inbox<Message>, taken: (ista async fn(Message) -> Bool)? = none }
 ista const _box = new _Box{queue: Inbox.create<Message>()}
 
-# The one start the host calls to deliver a message (App.deliver). A library may take messages
-# before they queue (`intercept`): one that returns true is handled, in the call, with no waiter.
-ista fn deliver(message: Message): …
-ista fn intercept(taken: ista fn(Message) -> Bool): …
+# The one start the host calls to deliver a message (App.deliver), each delivery an invocation of
+# its own. A library may take messages before they queue (`intercept`): one that returns true is
+# handled in that invocation, which may await, with no waiter. The host ignores the call's answer.
+ista async fn deliver(message: Message): …
+ista fn intercept(taken: ista async fn(Message) -> Bool): …
 ista fn receive() -> Future<Message, Ista>: _box->queue.receive()
 ```
 
@@ -171,7 +173,8 @@ type PersonId = String
 struct Person { id: PersonId, name: String }
 struct Viewer { person: Person, lang: String }
 extern fn holds<R: Encodable>(person: PersonId, role: R) -> Bool
-extern fn membersOf<R: Encodable>(role: R) -> Array<Person>
+extern fn membersOf<R: Encodable>(role: R) -> Array<Viewer>
+extern fn viewerOf(person: PersonId) -> Viewer
 extern fn notify(person: PersonId, text: String)   # a line in the person's notices
 ```
 
@@ -209,9 +212,9 @@ field, value }` (equality only), `Patch<R>`, `Change`, and the externs `findRows
 |---|---|---|
 | `send` | host | bound |
 | `runAt`, `retire` | host | refused |
-| `holds`, `membersOf`, `notify`, `zone` | platform | refused |
+| `holds`, `membersOf`, `viewerOf`, `notify`, `zone` | platform | refused |
 | `findRows`, `insertRow`, `updateRow` | platform | refused |
-| an app's own extern constants (`balances`, `settings`) | platform | refused, unless §12.6 shows a view's instance reads them |
+| an app's own extern constants (`balances`, `settings`) | platform | refused, unless §12.7 shows a view's instance reads them |
 
 A build naming any other extern is refused at deploy. "Refused" means bound to a function that
 panics with the extern's key; the host does this for every key the build declares that it was given
@@ -401,18 +404,25 @@ appkit/
   tables/      tables.ista (today's data.ista)
 ```
 
-`reactive/` and `components/` are today's computed, hooks core and kit, moved and kept working;
-what leaves them is only what served the old protocol: `Act.Call`, `button(call:, callArg:)`,
-`query`, `Fetched`, `Need`, `results`, `answer`, `reask`. `Act<E>` becomes the response value alone
-and a button has one form, `button(label, respond:, tone, checks)`. The double standards the
-research lists in the kit (which widgets take `Bind` or `State`, the `required` defaults, `table`'s
-own loop, the unused `heading` and fold overload) are fixed in the same move.
+`reactive/` and `components/` are today's computed, hooks core and kit, moved and kept working.
+What a view author writes stays as it is: `button(label, respond:)`, `button(label, call:, callArg:)`
+and `query(run, arg) -> Computed<Fetched<R>>`. Only their transport changes: a call or a query is a
+message to the view's process (below), never a start the host runs. What leaves is the door's
+plumbing (`Need`, `needs`, the host-fed `answer`), and the double standards the research lists in
+the kit (which widgets take `Bind` or `State`, the `required` defaults, `table`'s own loop, the
+unused `heading` and fold overload) are fixed in the same move.
 
 ### `views/wire.ista` (private to appkit)
 
 ```ista
-enum Up { Started(view: Int), Opened(view: Int), Did(view: Int, value: Json) }   # view → process
-enum Down { Props(props: Json) }                                                 # process → view
+enum Up:                                   # view → process
+  Started(view: Int)
+  Opened(view: Int)
+  Did(view: Int, value: Json)              # a button's response
+  Ask(view: Int, id: Int, run: String, arg: Json)   # a button's call or a query: `run` is the function's key
+enum Down:                                 # process → view
+  Props(props: Json)
+  Answer(id: Int, result: Result<Json, String>)
 ```
 
 ### `views/instance.ista`: the view's half
@@ -429,60 +439,81 @@ ista async fn live<P, E>(parent: String, view: Int, person: PersonId, listing: L
     const message = await receive()          # the first commit: from here on it runs in a browser
     let refused: String? = none
     match message:
-      from "screen", Opened            → send(parent, Up.Opened(view))
-      from "screen", Event(node, value) → mounted.input(node, value): an edit, or a press whose
-                                          response goes up as `Did(view, encoded)`; an error is `refused`
-      from parent, Props(props)        → remount on them, keeping the states (today's rule)
-      anything else                    → refused = "Nothing here takes it"
+      from "screen", Opened             → send(parent, Up.Opened(view)); every query is asked again
+      from "screen", Event(node, value) → mounted.input(node, value):
+                                            an edit            → the state it binds
+                                            Act.Respond(value) → send(parent, Did(view, encoded))
+                                            Act.Call(run, arg) → send(parent, Ask(view, id, run, arg))
+                                            an error           → refused
+      from parent, Props(props)         → remount on them, keeping the states (today's rule)
+      from parent, Answer(id, result)   → a query's: its `Fetched` becomes Ready or Failed
+                                          a call's: Err is `refused`; then every query is asked again,
+                                          so what the call changed redraws
+      anything else                     → refused = "Nothing here takes it"
+    for each query the drawing reads and has no answer for: send(parent, Ask(view, id, run, arg))
     send("screen", Output{drawing: mounted.drawing(), refused})
 ```
 
+`run` is `runtime.keyOf` of the function the button or query names, as today. A query is asked once
+per argument value until the next `Opened` or call answer; its cache lives in the view's state.
+
 ### `views/shown.ista`: the process's half
 
-- A context constant table of the views this instance shows: by number, its address (once
-  `Started` arrived), its latest props as JSON, a queue of what it did, and whether it was released.
+- A context constant table of the views this instance shows: by number, the `Viewer` it is shown
+  to, its address (once `Started` arrived), its latest props as JSON, the functions it may call
+  (`serves`), a queue of what it did, and whether it was released.
 - It registers one `intercept` (mailbox.ista) on first use, which handles appkit's `Up` messages
-  inside the delivering call, with no waiter needed:
+  inside the delivering call, with no waiter needed, so a view is served for as long as its context
+  exists, whatever the code that showed it is doing, and after it returned:
   - `Started(view)` → record `message.from` as the address; if already released, `retire` it.
-  - `Opened(view)` → `send(address, Props(latest))`; also queued for a page (below).
+  - `Opened(view)` → `send(address, Props(latest))`.
   - `Did(view, value)` → queue `Acted{by: message.by, at: now(), value}`.
+  - `Ask(view, id, run, arg)` → the function of the view's `serves` whose key is `run`, awaited with
+    the view's `Viewer` and the decoded `arg`, its result sent as `Answer(id, Ok(encoded))`; a key
+    the view doesn't serve, or an `arg` that doesn't decode, is `Answer(id, Err(why))`.
   - A message for an unknown view is dropped; anything else is not appkit's and queues for
     `receive()`.
+- **`serves` is the whole of what a view can reach.** A view's person can make its process run
+  exactly the functions the showing code listed for that view, as themselves (`Viewer` comes from
+  the table, never from the message). What such a function permits, it checks itself (`holds`).
 - API for app code (one way each; today's overloads and `post` go):
 
 ```ista
-ista fn show<P, E>(title: String, view: sendable fn(P) -> Node<E>, props: P,
-                   to: PersonId, place: Place = Here) -> Shown<P, E>
+# A function a view may call or query, erased to its key and a JSON call.
+fn serve<X: Decodable, R: Encodable>(run: ista async fn(Viewer, X) -> R) -> Served
+
+ista fn show<P, E>(title: String, view: sendable fn(P) -> Node<E>, props: P, to: Viewer,
+                   place: Place = Here, serves: Array<Served> = []) -> Shown<P, E>
 ista fn update<P, E>(self: Shown<P, E>, props: P)          # keeps it as latest, sends it if open
 ista async fn next<P, E>(self: Shown<P, E>) -> Acted<E>    # what its buttons respond with
 ista fn keep<P, E>(shown: Shown<P, E>)                     # holds it for the context's life (today's display)
 ```
 
 Releasing a `Shown` retires its view. `Acted<E>` is `{ by: PersonId, at: Time, value: E }`; `by` is
-always the person the view was shown to, because the link accepts nothing else.
+always the person the view was shown to, because the link accepts nothing else. A served function
+that starts long work (a case that waits days) spawns it and returns, so its call answers.
 
 ### `pages/page.ista`
 
 ```ista
-# Shows `view` to the viewer and serves it for good: props loaded on every visit and after every
-# event, each event handled by `on`.
-ista async fn page<P, E>(viewer: Viewer, title: String, view: sendable fn(P) -> Node<E>,
-                         load: ista async fn() -> P, on: ista async fn(Acted<E>) -> Unit)
+# Shows `view` to the viewer for the context's life, its props loaded again on every visit.
+ista fn page<P, E>(viewer: Viewer, title: String, view: sendable fn(P) -> Node<E>,
+                   load: ista async fn() -> P, serves: Array<Served> = [])
 ```
 
 ### `inbox/`
 
-- `ask(to: Audience<R>, title, view, props, due, remind) -> Acted<E>`: shows the view in `Todo` to
-  each person of the audience (`Member(id)`, or `AnyOf(role)` through `membersOf`), awaits the first
-  response, and releases them all. `follow(person, title, view, props) -> Shown` shows in
-  `Following`.
+- `ask(to: Audience<R>, title, view, props, due, remind, serves) -> Acted<E>`: shows the view in
+  `Todo` to each person of the audience (`Member(id)` through `viewerOf`, or `AnyOf(role)` through
+  `membersOf`), awaits the first response, and releases them all. `follow(viewer, title, view,
+  props, serves) -> Shown` shows in `Following`.
 - `Audience<R>` is `Member(id) | AnyOf(role)`. `TurnsIn` goes (it needed a counter the host kept).
 - A reminder is a timer in the asking code that calls `notify` for each person still asked.
 
 ### `tables/tables.ista`
 
 Today's `data.ista` builders and `find`, `first`, `insert`, `update`. The `live` twins
-(`lookup.ista`) go: a view no longer reads data, its process does.
+(`lookup.ista`) go: a query runs in the view's process, which is ista code.
 
 ## 7. The app (`ista/leave/`), by feature
 
@@ -492,8 +523,8 @@ leave/
   roles.ista
   request/    request.ista (Request, Did, LeaveStatus), process.ista, form.ista, approval.ista,
               tracking.ista, fields.ista, home.ista (the Leave page)
-  balances/   balances.ista (table, settings, changeLeft, leftOf), team.ista (the Team page),
-              daysLeft.ista, setLeft.ista, yearlyReset.ista
+  balances/   balances.ista (table, settings, changeLeft, leftOf, findBalances), team.ista (the
+              Team page), daysLeft.ista, setLeft.ista, reset.ista, yearlyReset.ista
   panel.ista
 ```
 
@@ -515,34 +546,32 @@ const app = App:
 
 How today's shapes map:
 
-- **A page** is a process. The Team page, whose view today queries `findBalances` and whose rows
-  call `reset`:
+- **A view is written as today.** `pageTeam`'s view keeps `query(findBalances, search)` and its
+  rows' `button("Reset", call: reset, callArg: line.person)`; the Leave page keeps
+  `button("Send", call: sendRequest, callArg: request)`. Search still runs as the person types.
+- **A page** is a process that shows its view and lists what the view may call:
 
 ```ista
-enum TeamDid { Search(text: String), Reset(person: PersonId) }
+ista fn team(viewer: Viewer):
+  page(viewer, "Team leave", teamView,
+    load: ista async fn: TeamProps{yearlyDays: settings.yearlyDays},
+    serves: [serve(findBalances), serve(reset)])
 
-ista async fn team(viewer: Viewer):
-  if !holds(viewer.person.id, Role.Hr): return
-  let search = ""
-  await page(viewer, "Team leave", teamView,
-    load: ista async fn: TeamProps{yearlyDays: settings.yearlyDays, lines: await found(search)},
-    on: ista async fn(did):
-      match did.value:
-        case Search(text): search = text
-        case Reset(person): await changeLeft(person) fn _: settings.yearlyDays)
+ista async fn findBalances(viewer: Viewer, search: String) -> Array<Balance>:
+  if !holds(viewer.person.id, Role.Hr): return []
+  …
 ```
 
-  The view has a Search button (`respond: computed { TeamDid.Search(search()) }`) and its Reset
-  buttons respond `Reset(line.person)`. Search runs on the press, not on each keystroke.
-- **`sendRequest` and `resetDaysLeft`** existed as actions only so a button could name them; they
-  become events their page handles (`Send(request)` on the Leave page starts the request process
-  with `spawn`, so the page keeps serving).
+- **`sendRequest` and `resetDaysLeft`** were `actions` slots only so a button could name them, and
+  `findBalances` a `queries` slot. They leave `app.ista`: the page's `serves` lists them.
+  `sendRequest` spawns the case (`process.run`) and returns.
 - **`setLeft`** took its person and days as arguments; as a service it first shows a form asking
   for them, then its confirmation.
 - **`process.run`**, `requestLeave`, `daysLeft`, `yearlyReset` keep their logic; only the calls
-  into appkit change names (`inbox.ask`, `inbox.follow`, `show`, `update`, `next`, `keep`).
-- The import cycle `actions ↔ daysLeftCard` and the `live` duplicates (`daysLeft`/`leftOf`) go with
-  the function-reference buttons and `lookup`.
+  into appkit change (`inbox.ask`, `inbox.follow`, `show`, `update`, `next`, `keep`, each view's
+  `serves`). `daysLeft`'s card serves `requestLeave`, as its button calls it.
+- The `live` duplicates (`daysLeft`/`leftOf`, `lookup`) go: `findBalances` and the pages' loads are
+  ista code now.
 
 ## 8. The platform (`platform/`)
 
@@ -551,7 +580,7 @@ today. It talks to ista only through `Host` and the server link.
 
 - **Composition** (`server.ts`, `main.tsx`): build the externs, create the host and its link end,
   hand both to the platform. No world construction is copied between the two.
-- **Externs** it binds: `holds`, `membersOf`, `notify`, `zone` (people directory and notices in
+- **Externs** it binds: `holds`, `membersOf`, `viewerOf`, `notify`, `zone` (people directory and notices in
   memory), `findRows`, `insertRow`, `updateRow` (rows in memory), the app's `balances` and
   `settings`.
 - **Listings** (`GET /me`): the app's pages and services whose `who` admits the person (`Everyone`,
@@ -585,8 +614,9 @@ today. It talks to ista only through `Host` and the server link.
    answers with fresh props; the view redraws.
 5. She types: each edit is an `Event` delivered locally, a commit to localStorage, an `Output`. No
    frame leaves the browser. A reload restores the view with what she typed.
-6. She presses Send: the view sends `Did(Send(request))` up. The server link checks the record,
-   stamps `by: 'sara'`, delivers it. The page's `on` spawns the request process.
+6. She presses Send: the view sends `Ask(view, id, sendRequest's key, request)` up. The server
+   link checks the record, stamps `by: 'sara'`, delivers it. The page's context finds `sendRequest`
+   in the view's `serves`, runs it as Sara (it spawns the request process) and answers.
 7. The process `follow`s a tracking view to Sara and `ask`s the approvers: one view per approver,
    each moved to its person. Omid's browser gets `moved`; his To do lists it.
 8. Omid approves: `Did(Decided(Approve, …))` goes up stamped `by: 'omid'`. `ask` returns, releases
@@ -606,7 +636,9 @@ today. It talks to ista only through `Host` and the server link.
   view's parent, is dropped; `by` is the session's person whatever the frame says; on connect a
   browser adopts what it lacks and drops what was retired; two browsers of one person both receive
   props; a snapshot of another build is dropped.
-- **appkit `.test.ista`**: today's mount, edit and press tests moved; `occursAfter` tests moved to
+- **appkit `.test.ista`**: today's mount, edit, press and query tests moved; a call or query of a
+  function the view's `serves` lacks is answered `Err` and runs nothing; a served function runs as
+  the person the view was shown to; a call's answer asks the queries again; `occursAfter` tests moved to
   the contract; `Started` after release retires; `Opened` answered with the latest props after the
   showing call has ended.
 - **The leave story** in process (`scenario/`), then over HTTP, then the page under happy-dom: the
@@ -618,7 +650,6 @@ today. It talks to ista only through `Host` and the server link.
 
 - Stale-tab handling, versions and the JSON diff: a person's two browsers each run their own copy
   of a view; only props are shared.
-- Search as you type on the Team page (a Search button now); `query` and `Fetched`.
 - A service's arguments and the model-written call (`Action<A, Res>`, `description` stays as text).
 - `TurnsIn` audiences. People who gain a role after an `ask` are not asked.
 - The `Closed` node: a released view is retired and its pane closes.
@@ -641,5 +672,7 @@ them first.
 4. A release handler on `Shown` (today's `Deferred`) may call an extern (`retire`).
 5. `spawn` from inside a call's invocation names the child `<context>/<n>`, and the child's first
    segment runs inside the same activation.
-6. A view's instance, activated in the browser, reads no extern constant of the app (a view takes
-   its data as props). If it does, the browser's platform binds the same values.
+6. A delivery is an invocation that may await (a served function's work) while other deliveries
+   to the same context run, and the host needs nothing of its answer.
+7. A view's instance, activated in the browser, reads no extern constant of the app (a view takes
+   its data as props and answers). If it does, the browser's platform binds the same values.
