@@ -86,7 +86,7 @@ fn choicesView(_: NoProps):
       echo { size() ?? "none" }
     ]}
     shelf("CheckboxGroup") {[
-      checkboxGroup("Extras", extras.bind(), _sizes, columns: 3)
+      checkboxGroup("Extras", extras.bind(), _sizes, columns: 2)
       echo { extras().join(", ") }
     ]}
     shelf("SegmentedControl") {[
