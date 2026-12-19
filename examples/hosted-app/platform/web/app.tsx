@@ -14,7 +14,7 @@ import type { MovedView } from '../../host/executor/messages.ts';
 import { Profiles } from '../components/profiles.ts';
 import { DrawingView } from '../components/views.tsx';
 import type { Member } from '../installation/installation.ts';
-import { isServiceContext, listingOf, placedAt } from '../slots/places.ts';
+import { isServiceContext, listingOf, type Place, placedAt } from '../slots/places.ts';
 import type { connectPerson } from './connect.ts';
 import type { Screen } from './screen.ts';
 
@@ -72,7 +72,7 @@ function PersonPage({ person }: { readonly person: Person }) {
   useEffect(() => {
     person.me().then(setMe);
   }, [person]);
-  const placed = (place: Parameters<typeof placedAt>[1]) => placedAt(views, place);
+  const placed = (place: Place) => placedAt(views, place);
   const button = (label: string, act: () => Promise<unknown>) => (
     <button
       className="text-left text-sky-700"

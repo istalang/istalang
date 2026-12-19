@@ -59,50 +59,66 @@ async function opened(world: World) {
 }
 
 describe("a view's process", () => {
-  it('runs what a view is given as the person it is shown to, and its calls ask again', async () => {
-    const { open, press } = await opened(worldOf(build));
-    expect((await open()).text).toContain('sara:2');
-    expect((await press('/1')).text).toContain('sara:3');
-  });
+  it(
+    'runs what a view is given as the person it is shown to, and its calls ask again',
+    async () => {
+      const { open, press } = await opened(worldOf(build));
+      expect((await open()).text).toContain('sara:2');
+      expect((await press('/1')).text).toContain('sara:3');
+    },
+    longTestTimeout,
+  );
 
-  it('runs no call or query a view was not given, and answers it refused', async () => {
-    const world = worldOf(build);
-    const { open, press, sara, settled } = await opened(world);
-    await open();
-    expect(await press('/2')).toMatchObject({
-      text: expect.stringContaining('sara:2'),
-      refused: "This view can't call that",
-    });
-    const free = '/pkg/app.free(/lib/contract/people.Viewer, Int)';
-    sara.executor.send({
-      to: PAGE,
-      from: VIEW,
-      body: { _type: 'Ask', key: 'free', run: free, arg: 100n },
-    });
-    await settled();
-    expect((await press('/1')).text).toContain('sara:3');
-    expect(world.failures).toEqual([]);
-  });
+  it(
+    'runs no call or query a view was not given, and answers it refused',
+    async () => {
+      const world = worldOf(build);
+      const { open, press, sara, settled } = await opened(world);
+      await open();
+      expect(await press('/2')).toMatchObject({
+        text: expect.stringContaining('sara:2'),
+        refused: "This view can't call that",
+      });
+      const free = '/pkg/app.free(/lib/contract/people.Viewer, Int)';
+      sara.executor.send({
+        to: PAGE,
+        from: VIEW,
+        body: { _type: 'Ask', key: 'free', run: free, arg: 100n },
+      });
+      await settled();
+      expect((await press('/1')).text).toContain('sara:3');
+      expect(world.failures).toEqual([]);
+    },
+    longTestTimeout,
+  );
 
-  it('gives a view new props, its query asked again, and an opened view the latest', async () => {
-    const world = worldOf(build);
-    const { open, press, server } = await opened(world);
-    await open();
-    expect((await press('/3')).text).toContain('sara:4');
-    const fresh = browserOf(world, server, 'sara');
-    await settle(server.executor, fresh.executor);
-    fresh.input(VIEW, { _type: 'Opened' });
-    await settle(server.executor, fresh.executor);
-    expect(textOf((fresh.shown() as { drawing: unknown }).drawing)).toContain('sara:4');
-  });
+  it(
+    'gives a view new props, its query asked again, and an opened view the latest',
+    async () => {
+      const world = worldOf(build);
+      const { open, press, server } = await opened(world);
+      await open();
+      expect((await press('/3')).text).toContain('sara:4');
+      const fresh = browserOf(world, server, 'sara');
+      await settle(server.executor, fresh.executor);
+      fresh.input(VIEW, { _type: 'Opened' });
+      await settle(server.executor, fresh.executor);
+      expect(textOf((fresh.shown() as { drawing: unknown }).drawing)).toContain('sara:4');
+    },
+    longTestTimeout,
+  );
 
-  it('retires a view let go of before it started', async () => {
-    const world = worldOf(build);
-    const { server, slots, sara, settled } = await opened(world);
-    await server.executor.start('service:fleeting', slots.services.fleeting.run, [
-      viewerOf('sara'),
-    ]);
-    await settled();
-    expect(sara.views().map(({ name }) => name)).toEqual([VIEW]);
-  });
+  it(
+    'retires a view let go of before it started',
+    async () => {
+      const world = worldOf(build);
+      const { server, slots, sara, settled } = await opened(world);
+      await server.executor.start('service:fleeting', slots.services.fleeting.run, [
+        viewerOf('sara'),
+      ]);
+      await settled();
+      expect(sara.views().map(({ name }) => name)).toEqual([VIEW]);
+    },
+    longTestTimeout,
+  );
 });
