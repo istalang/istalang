@@ -141,3 +141,12 @@ fn keyedExactly():
   const s = Scope{v: 1}
   const f: fn(Int?) -> Bool = s.check
   #~^ 5001 `s.check`
+
+# A refused getter is no method either, and no clash with a field of its name: the field is read.
+fn calledRefused(p: P) -> Int: p.a(1)
+#~^ 5214 `a`
+struct Stored:
+  total: Int
+fn get total(self: Stored, extra: Int) -> Int: extra
+#~^ 5223 `total`
+fn readsTheField(s: Stored) -> Int: s.total
