@@ -44,11 +44,7 @@ import { baseOf } from '../../../types/type/literals.ts';
 import { isTrait } from '../../../types/type/traits/trait.ts';
 import { leastMarkMaking } from '../../applying/call-marks.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
-import {
-  type Candidate,
-  fieldGetterCandidates,
-  witnessCandidates,
-} from '../../choosing/candidates.ts';
+import type { Candidate } from '../../choosing/candidates.ts';
 import {
   type Choice,
   candidateSignature,
@@ -56,6 +52,7 @@ import {
   type Signature,
   signatureOf,
 } from '../../choosing/choice.ts';
+import { fieldGetterCandidates, witnessCandidates } from '../../choosing/static-candidates.ts';
 import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 import { selfDefaultOf } from './self-defaults.ts';
 

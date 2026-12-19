@@ -243,6 +243,27 @@ describe('renaming', () => {
   });
 });
 
+describe('renaming a field a mapped type makes of its keys', () => {
+  it('spells anew the reads of a mapped field whose value reads no source (§5.2)', () => {
+    const { program, named } = navigable({
+      main: [
+        'struct A { a: Int }',
+        'struct B { b: Int }',
+        'type Flat<S: { [_]: Int }> = { [F in keyof(S)]: Int }',
+        'type Both<S: { [_]: Int }, T: { [_]: Int }> = { [F in keyof(S) | keyof(T)]: Int }',
+        'fn read(r: Flat<A>, w: Both<A, B>) -> Int: r.a + w.a + w.b',
+        '',
+      ].join('\n'),
+    });
+    expect(renamed(program, named('main', 'a', 0), 'x')).toEqual({
+      main: expect.stringContaining('r.x + w.x + w.b'),
+    });
+    expect(renamed(program, named('main', 'b', 0), 'y')).toEqual({
+      main: expect.stringContaining('r.a + w.a + w.y'),
+    });
+  });
+});
+
 describe('renaming what is named together with another declaration', () => {
   it('refuses one overload of a name imported or called with another', () => {
     const { program, named } = navigable({

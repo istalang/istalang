@@ -16,7 +16,7 @@
 
 import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import { capturesWrittenBy } from '../../summaries/summary.ts';
+import { writtenCaptures } from '../../summaries/summary.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -175,13 +175,12 @@ function writtenByClosures({ analysis }: Located, variable: ValueId): boolean {
         if (operation.op !== 'make' || operation.made.kind !== 'closure') {
           return false;
         }
-        const index = operation.parts.indexOf(variable);
-        if (index < 0) {
+        if (!operation.parts.includes(variable)) {
           return false;
         }
-        const { made, site, into } = operation;
+        const { made, site, into, parts } = operation;
         const { summary } = analysis.analyzeNested(made.function, site, nodes.typeOf(into));
-        return capturesWrittenBy(summary).includes(index);
+        return writtenCaptures(summary, parts).includes(variable);
       }),
     )
   );

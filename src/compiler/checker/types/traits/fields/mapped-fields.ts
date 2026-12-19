@@ -47,22 +47,26 @@ function* namedFields(
 }
 
 /**
- * Where the field `name` a mapping's value reads is declared: a value reading another type's field
- * at the key mapped, at any depth (`[K in keyof(S)]: S[K]`, `S[K].Data`, `Array<S[K]>`), is that
- * field, as navigation finds it, so renaming it renames the reads of the mapped field; a value
- * reading none, or fields declared apart, is declared nowhere. The value is read as written,
- * `outer` not yet applied, since a read whose key is known reduces to the field's type.
+ * Where the field `name` a mapping makes is declared: by the struct its keys are the keys of
+ * (`[K in keyof(S)]: Int`), and by another type's field its value reads at the key mapped, at any
+ * depth (`S[K]`, `S[K].Data`, `Array<S[K]>`), as navigation finds it, so renaming that field
+ * renames the reads of the mapped one; keys written otherwise, with a value reading none, or
+ * fields declared apart, are declared nowhere. The value is read as written, `outer` not yet
+ * applied, since a read whose key is known reduces to the field's type; the key sources are
+ * substituted with the keys.
  */
 function declaredRead(
   checker: CheckerContext,
-  { parameter, value }: MappedParts,
+  { parameter, value, keySources = [] }: MappedParts,
   outer: Substitution,
   name: string,
 ): Pick<FieldMember, 'declared'> {
-  const declared = readsAtKey(value, parameter).flatMap((source) => {
-    const read = checker
-      .fieldsOf(substitute(source, outer, checker.typeRules))
-      ?.find((field) => field.name === name)?.declared;
+  const sources = [
+    ...keySources,
+    ...readsAtKey(value, parameter).map((source) => substitute(source, outer, checker.typeRules)),
+  ];
+  const declared = sources.flatMap((source) => {
+    const read = checker.fieldsOf(source)?.find((field) => field.name === name)?.declared;
     return read === undefined ? [] : [read];
   });
   const [first] = declared;

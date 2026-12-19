@@ -19,7 +19,8 @@ import type { MemberAccess } from '../../../../../syntax/expressions/access/inde
 import type { Identifier } from '../../../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { staticTargetOf } from '../../../../resolution/choosing/argument-homes.ts';
-import { type Candidate, staticCandidates } from '../../../../resolution/choosing/candidates.ts';
+import type { Candidate } from '../../../../resolution/choosing/candidates.ts';
+import { staticCandidates } from '../../../../resolution/choosing/static-candidates.ts';
 import type { FunctionNaming } from '../../../../surface/calls/call-sites.ts';
 import { plainResultExpected } from '../../../../types/fitting/expected.ts';
 import { typeText } from '../../../../types/text/type-text.ts';

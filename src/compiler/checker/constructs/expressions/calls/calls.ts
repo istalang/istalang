@@ -55,8 +55,9 @@ import {
   type WrittenCall,
 } from '../../../resolution/calls/resolve/index.ts';
 import { staticTargetOf } from '../../../resolution/choosing/argument-homes.ts';
-import { callableThrough, staticCandidates } from '../../../resolution/choosing/candidates.ts';
+import { callableThrough } from '../../../resolution/choosing/candidates.ts';
 import { valuedMember } from '../../../resolution/choosing/members/member-clashes.ts';
+import { staticCandidates } from '../../../resolution/choosing/static-candidates.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';

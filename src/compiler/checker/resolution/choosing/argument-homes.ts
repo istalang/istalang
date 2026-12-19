@@ -93,3 +93,10 @@ export function modulesSeenFrom(
   const prelude = inputs.role('prelude');
   return [module, ...inputs.importedBy(module), ...(prelude === undefined ? [] : [prelude])];
 }
+
+export const everyFunction: Wanted = { kind: 'every' };
+
+/** Whether `wanted` takes a function named `name`. */
+export function wants(wanted: Wanted): (name: string) => boolean {
+  return wanted.kind === 'every' ? () => true : (name) => name === wanted.name;
+}

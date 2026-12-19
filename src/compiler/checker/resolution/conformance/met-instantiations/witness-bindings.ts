@@ -15,8 +15,9 @@ import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { openKeyType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import type { SignatureSlot } from '../../choosing/binding/call-arguments.ts';
-import { type Candidate, witnessCandidates } from '../../choosing/candidates.ts';
+import type { Candidate } from '../../choosing/candidates.ts';
 import { candidateSignature, type Signature } from '../../choosing/choice.ts';
+import { witnessCandidates } from '../../choosing/static-candidates.ts';
 
 /** What each witness candidate of a required function finds its trait's open parameters to be. */
 export function candidateBindings(

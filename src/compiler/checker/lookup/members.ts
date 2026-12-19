@@ -26,11 +26,7 @@ import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts
 import type { NumericSource } from '../../syntax/expressions/literals/numbers.ts';
 import { stops } from '../constructs/expressions/stopped-operations.ts';
 import type { CheckerContext } from '../contexts/context.ts';
-import {
-  type Candidate,
-  callableThrough,
-  staticCandidatesThrough,
-} from '../resolution/choosing/candidates.ts';
+import { type Candidate, callableThrough } from '../resolution/choosing/candidates.ts';
 import { candidateSignature } from '../resolution/choosing/choice.ts';
 import { keyedReadType, keyNamesOf } from '../resolution/choosing/members/keyed-indexes.ts';
 import {
@@ -40,6 +36,7 @@ import {
 } from '../resolution/choosing/members/member-clashes.ts';
 import { everyMember } from '../resolution/choosing/members/member-meaning.ts';
 import { selfInference } from '../resolution/choosing/members/receivers.ts';
+import { staticCandidatesThrough } from '../resolution/choosing/static-candidates.ts';
 import type { LookupQueries, ReadMember, TypeMembers } from '../surface/denotation.ts';
 import { namedStorage } from '../surface/fields/checked-field.ts';
 import { nameableField } from '../surface/fields/checked-keys.ts';

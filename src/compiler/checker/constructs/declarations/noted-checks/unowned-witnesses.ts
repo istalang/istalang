@@ -18,7 +18,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import type { SoughtWitness } from '../../../contexts/goals.ts';
 import { searchSite, type UseSite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { witnessCandidates } from '../../../resolution/choosing/candidates.ts';
+import { witnessCandidates } from '../../../resolution/choosing/static-candidates.ts';
 import { holdsWitness } from '../../../resolution/conformance/conformance.ts';
 import { requiredSignatureOf } from '../../../resolution/conformance/witnesses/declared-witness.ts';
 import { traitGoalKey } from '../../../resolution/conformance/witnesses/witness-outcomes.ts';

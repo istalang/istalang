@@ -30,3 +30,79 @@ fn callerStillReadsAStoredClosure() -> Int:
   const g = growerOf(xs)
   #~^ 5230 `xs`
   g.grow() + xs.length()
+
+# A plain parameter stays its caller's: a local bound to it in the callee is a second holder, which
+# a closure given back writing the local copies whenever it runs, so the `clone` goes where the
+# local is bound (§7.2, 5230), not at the caller's call.
+fn aliasOf(xs: Array<Int>) -> fn() -> Int:
+  let ys = xs
+  #~^ 5230 `xs`
+  fn go() -> Int:
+    ys.push(1)
+    ys.length()
+  go
+
+fn aliasOfCloned(xs: Array<Int>) -> fn() -> Int:
+  let ys = clone(xs)
+  fn go() -> Int:
+    ys.push(1)
+    ys.length()
+  go
+
+fn callerStillReadsAroundAnAlias() -> Int:
+  const xs = [1, 2]
+  const f = aliasOfCloned(xs)
+  f() + xs.length() + aliasOf(xs)()
+
+# However the closure is given back, the second holder is asked for its `clone` where it is made.
+struct Items:
+  items: Array<Int>
+
+fn aliasOfField(h: Items) -> fn() -> Int:
+  let ys = h.items
+  #~^ 5230 `h.items`
+  fn go() -> Int:
+    ys.push(1)
+    ys.length()
+  go
+
+fn aliasInArray(xs: Array<Int>) -> Array<fn() -> Int>:
+  let ys = xs
+  #~^ 5230 `xs`
+  fn go() -> Int:
+    ys.push(1)
+    ys.length()
+  [go]
+
+fn aliasInOptional(xs: Array<Int>) -> (fn() -> Int)?:
+  let ys = xs
+  #~^ 5230 `xs`
+  fn go() -> Int:
+    ys.push(1)
+    ys.length()
+  go
+
+fn aliasInNestedClosure(xs: Array<Int>) -> fn() -> fn() -> Int:
+  let ys = xs
+  #~^ 5230 `xs`
+  fn outer() -> fn() -> Int:
+    fn inner() -> Int:
+      ys.push(1)
+      ys.length()
+    inner
+  outer
+
+# A closure given back that only reads its alias writes nothing, so nothing is asked.
+fn aliasRead(xs: Array<Int>) -> fn() -> Int:
+  const ys = xs
+  fn go() -> Int: ys.length()
+  go
+
+# A closure given back that only reassigns the alias replaces its value, copying nothing, as the
+# same closure run in the body does: no `clone` is asked for.
+fn aliasReplaced(xs: Array<Int>) -> fn() -> Int:
+  let ys = xs
+  fn go() -> Int:
+    ys = [1]
+    ys.length()
+  go

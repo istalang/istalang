@@ -134,7 +134,8 @@ export function structWritten(
   const { parameter } = entry;
   const ranging = new Map<ParameterKey, Type>([[parameter, keyParameter(parameter, keys)]]);
   const value = substitute(resolve(entry.type), ranging, checker.typeRules);
-  return checker.typeRules.mappedType({ origin: node, named, parameter, keys, value });
+  const keySources = membersOf(keys).flatMap((key) => (key.kind === 'keys' ? [key.of] : []));
+  return checker.typeRules.mappedType({ origin: node, named, parameter, keys, value, keySources });
 }
 
 /** A mapped entry's keys, each reported that names no field; the error type after a report. */

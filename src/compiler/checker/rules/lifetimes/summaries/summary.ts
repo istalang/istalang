@@ -294,12 +294,33 @@ export function summaryOf(summary: Summary): Summary {
   return summaryBy((name) => summaryFields[name].canonical(summary[name]));
 }
 
-/** The positions of a closure's captures, by value or by cell, that `summary` reassigns or opens. */
-export function capturesWrittenBy(summary: Summary): readonly number[] {
-  return [...summary.reassigns, ...summary.opens.map(({ input }) => input)].flatMap((input) => {
+/**
+ * The captures, by value or by cell, among a closure's `parts` (its `make`'s, by position) that its
+ * `summary` reassigns or opens: the one answer to what a closure writes of what it captured.
+ */
+export function writtenCaptures<Part>(summary: Summary, parts: readonly Part[]): readonly Part[] {
+  return capturesAmong([...summary.reassigns, ...openedInputs(summary)], parts);
+}
+
+/**
+ * The captures among a closure's `parts` that its `summary` opens, writing through them: what it
+ * may copy of what it captured, never a capture it only reassigns, which copies nothing.
+ */
+export function openedCaptures<Part>(summary: Summary, parts: readonly Part[]): readonly Part[] {
+  return capturesAmong(openedInputs(summary), parts);
+}
+
+function openedInputs(summary: Summary): readonly Input[] {
+  return summary.opens.map(({ input }) => input);
+}
+
+/** The `parts` the captures among `inputs` stand for, by position, each once. */
+function capturesAmong<Part>(inputs: readonly Input[], parts: readonly Part[]): readonly Part[] {
+  const positions = inputs.flatMap((input) => {
     const root = rootInput(input);
     return root.kind === 'capture' || root.kind === 'cell' ? [root.index] : [];
   });
+  return [...new Set(positions)].flatMap((index) => (index in parts ? [parts[index] as Part] : []));
 }
 
 /** Whether two summaries say alike, so a caller's analysis may stop at an edit keeping it. */

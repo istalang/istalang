@@ -81,6 +81,12 @@ export interface MappedType extends WrittenThrough {
   readonly parameter: TypeBinder | RestPattern;
   readonly keys: Type;
   readonly value: Type;
+  /**
+   * The struct types `keys` are the keys of, where written so (`keyof(S)`, `keyof(A) | keyof(B)`),
+   * substituted as they are: what declares a field the keys alone name, once reducing them leaves
+   * literals.
+   */
+  readonly keySources?: readonly Type[] | undefined;
 }
 
 /**
