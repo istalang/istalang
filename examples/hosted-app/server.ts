@@ -30,7 +30,9 @@ async function backend() {
     seed: crypto.getRandomValues(new Uint8Array(SEED_BYTES)),
   };
   const platform = createPlatform(world, leaveInstallation);
-  const server = createServer(world, platform.seam);
+  const server = createServer(world, platform.seam, (error) => {
+    stderr.write(`hosted-app: ${format(error)}\n`);
+  });
   // Kept for the process's life. A duty that breaks stops the duties only: the process serves every
   // example, so one example's broken duty must not end it.
   platform.duties.keep(server).catch((error: unknown) => {

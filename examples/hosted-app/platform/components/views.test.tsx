@@ -6,7 +6,7 @@
  * fails to compile.
  */
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Json } from '../../bridge/contract.ts';
 import type { Drawing, InputNode } from './nodes.ts';
@@ -34,7 +34,7 @@ const drawing: Drawing = {
 const TYPED_DAYS = 12;
 
 function drawn() {
-  const edit = vi.fn<(path: string, value: Json) => void>();
+  const edit = vi.fn<(path: string, value: Json) => Promise<unknown>>(() => Promise.resolve());
   const press = vi.fn<(path: string) => void>();
   const { container } = render(<DrawingView actions={{ edit, press }} drawing={drawing} />);
   return { edit, press, container };
@@ -85,22 +85,35 @@ describe('a drawing drawn', () => {
 });
 
 describe('an input typed into while drawings answer it', () => {
-  it("passes over an older keystroke's drawing, and takes one that caught up or changed otherwise", () => {
+  it('shows what is typed until every edit settles, then the drawn value, whatever it looks like', async () => {
     const field = (value: string): Drawing => ({
       '': { _type: 'TextField', label: 'Reason', value, errors: [], lines: 1 },
     });
-    const edit = vi.fn<(path: string, value: Json) => void>();
+    const settling: (() => void)[] = [];
+    const edit = vi.fn<(path: string, value: Json) => Promise<unknown>>(() => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      settling.push(resolve);
+      return promise;
+    });
     const press = vi.fn<(path: string) => void>();
-    const { rerender } = render(<DrawingView actions={{ edit, press }} drawing={field('')} />);
+    const shown = (value: string) => (
+      <DrawingView actions={{ edit, press }} drawing={field(value)} />
+    );
+    const { rerender } = render(shown(''));
     const reason = () => (screen.getByLabelText('Reason') as HTMLInputElement).value;
     for (const typed of ['h', 'he', 'hel']) {
       fireEvent.change(screen.getByLabelText('Reason'), { target: { value: typed } });
     }
-    rerender(<DrawingView actions={{ edit, press }} drawing={field('h')} />);
+    rerender(shown('h'));
     expect(reason()).toBe('hel');
-    rerender(<DrawingView actions={{ edit, press }} drawing={field('hel')} />);
+    rerender(shown('Hel'));
     expect(reason()).toBe('hel');
-    rerender(<DrawingView actions={{ edit, press }} drawing={field('reset')} />);
-    expect(reason()).toBe('reset');
+    await act(async () => {
+      for (const settle of settling) {
+        settle();
+      }
+      await Promise.resolve();
+    });
+    expect(reason()).toBe('Hel');
   });
 });

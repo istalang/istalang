@@ -7,10 +7,12 @@
  *   the document it made.
  * - **It binds no extern**: an instance reaches the server only through its calls, so reaching one is
  *   a broken app, thrown.
- * - **Every turn takes its turn** (serially.ts), inputs, posts and pushes of every view alike. A push
- *   handler never waits for its turn: a push may come of the tab's own post, which waits for the
- *   server to deliver it. So a push counts as delivered once queued, and whoever reads a view after
- *   a post that may have pushed to it awaits `settled()`.
+ * - **One open view per view** (`shown`): the tab holds one instance of a view, so everyone who opens
+ *   it (a page's pane mounted twice, say) shares one, which stops when the last of them closes it.
+ *   Two over one instance would each post on the other's pushes and leave the other stale.
+ * - **Every turn takes its turn** (serially.ts), the door calls and state changes of every view alike;
+ *   a post waits for the server outside any turn, so a push of the tab's own post is never waiting
+ *   on it. Whoever reads a view after a post that may have pushed to it awaits `settled()`.
  */
 
 import { decodeJson, encodeJson } from 'istalang/json';
@@ -21,6 +23,44 @@ import { deploy, refusingExterns, type World } from '../program/world.ts';
 import { serially } from '../serially.ts';
 import type { Refused, Transport } from '../wire.ts';
 import { type OpenedView, openedView } from './view.ts';
+
+/**
+ * `opening` shared by view: one open view per key, however many open it, until the last of them
+ * closes it; an opening refused or failed is tried afresh by the next.
+ */
+function sharedByView(opening: (view: ViewKey) => Promise<OpenedView | Refused>) {
+  const shown = new Map<
+    ViewKey,
+    { readonly opened: Promise<OpenedView | Refused>; users: number }
+  >();
+  const open = async (view: ViewKey): Promise<OpenedView | Refused> => {
+    const entry = shown.get(view) ?? { opened: opening(view), users: 0 };
+    shown.set(view, entry);
+    entry.users += 1;
+    const opened = await entry.opened.catch((error: unknown) => {
+      shown.delete(view);
+      throw error;
+    });
+    if (opened._type === 'Refused') {
+      shown.delete(view);
+      return opened;
+    }
+    let closed = false;
+    const close = () => {
+      if (closed) {
+        return;
+      }
+      closed = true;
+      entry.users -= 1;
+      if (entry.users === 0) {
+        shown.delete(view);
+        opened.close();
+      }
+    };
+    return { ...opened, close };
+  };
+  return open;
+}
 
 export type Tab = ReturnType<typeof createTab>;
 
@@ -46,7 +86,7 @@ export function createTab(
     return outcome.value as unknown as Output;
   }
 
-  const open = async (view: ViewKey): Promise<OpenedView | Refused> => {
+  const opening = async (view: ViewKey): Promise<OpenedView | Refused> => {
     const opened = await transport.open(person, view);
     if (opened._type === 'Refused') {
       return opened;
@@ -65,5 +105,6 @@ export function createTab(
       opened,
     );
   };
-  return { open };
+
+  return { open: sharedByView(opening) };
 }

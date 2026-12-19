@@ -127,7 +127,12 @@ async function post(
   return { _type: 'Accepted', version, results };
 }
 
-export function createServer(world: World, platform: Platform): Server {
+/** The server of `world`'s app in `platform`; `failed` hears each host failure it absorbs. */
+export function createServer(
+  world: World,
+  platform: Platform,
+  failed: (error: Error) => void,
+): Server {
   const store = memoryStore();
   const state = emptyState();
   const core: Core = {
@@ -137,6 +142,7 @@ export function createServer(world: World, platform: Platform): Server {
     store,
     program: deploy(world, store),
     state,
+    failed,
   };
   const serial = serially();
   /** Runs `f` in turn, then delivers what it pushed, before it settles. */

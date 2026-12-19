@@ -125,6 +125,35 @@ describe("a person's two tabs", { timeout: longTestTimeout }, () => {
   });
 });
 
+describe("a person's two tabs editing at once", { timeout: longTestTimeout }, () => {
+  it('end on one document, the losing tab having adopted it, whichever edits race', async () => {
+    const { setting, server } = await forging();
+    const { world, platform } = setting;
+    const member = platform.people.memberOf(sara);
+    const first = visitorOf(world, server, member);
+    const second = visitorOf(world, server, member);
+    const here = await first.open(home);
+    const there = await second.open(home);
+    for (const round of [1, 2, 3]) {
+      // biome-ignore lint/performance/noAwaitInLoops: each round starts from where the last ended.
+      await Promise.all([
+        first.edit(here, 'Reason', `first ${round}`),
+        second.edit(there, 'Reason', `second ${round}`),
+      ]);
+      await Promise.all([here.settled(), there.settled()]);
+      await Promise.all([here.settled(), there.settled()]);
+      expect(second.text(there)).toBe(first.text(here));
+      expect(
+        [`"first ${round}"`, `"second ${round}"`].some((reason) =>
+          first.text(here).includes(reason),
+        ),
+      ).toBe(true);
+    }
+    first.close();
+    second.close();
+  });
+});
+
 describe("the externs a build's contexts reach", { timeout: longTestTimeout }, () => {
   it("are the contract's and the installation's data alone: any other extern refuses", () => {
     const { world, platform } = inProcess(scenarioWorld(build));
@@ -176,8 +205,8 @@ describe('a deliver to a view that takes one response', { timeout: longTestTimeo
 });
 
 describe('a call that breaks', { timeout: longTestTimeout }, () => {
-  it('panics alone: the post still answers every call, its document moved on', async () => {
-    const { server } = inProcess(scenarioWorld(build));
+  it('panics alone, reported once: the post still answers every call, its document moved on', async () => {
+    const { server, failures } = inProcess(scenarioWorld(build));
     const team = pageView('team', hana);
     const opened = await server.open(hana, team);
     if (opened._type !== 'Opened') {
@@ -198,5 +227,6 @@ describe('a call that breaks', { timeout: longTestTimeout }, () => {
         { id: 'runs', outcome: { _type: 'Returned' } },
       ],
     });
+    expect(failures).toHaveLength(1);
   });
 });

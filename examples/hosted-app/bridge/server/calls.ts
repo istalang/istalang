@@ -67,14 +67,19 @@ async function deliver(core: Core, person: PersonId, view: string, value: Json):
 
 /**
  * `call`'s outcome, run for `person`: a call that throws (a slot that breaks, a host extern failing)
- * panicked, so the post carrying it still answers every call and nothing it committed is lost.
+ * panicked, so the post carrying it still answers every call and nothing it committed is lost; the
+ * error is reported here, once.
  */
 export async function runCall(core: Core, person: PersonId, call: Call): Promise<Outcome> {
   try {
     return await (call._type === 'Start'
       ? startSlot(core, person, call.run, call.arg)
       : deliver(core, person, call.view, call.value));
-  } catch {
+  } catch (cause) {
+    // A throw is a host bug (the bridge, a platform extern), not the app's: it is reported to the
+    // server's composition root; the person hears only that the call failed.
+    const target = call._type === 'Start' ? call.run : call.view;
+    core.failed(new Error(`A call (${call._type} ${target}) for ${person} threw.`, { cause }));
     return { _type: 'Panicked' };
   }
 }

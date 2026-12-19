@@ -10,9 +10,13 @@
  *   tab of the person's moved the document first), the server's document is adopted and what was
  *   local dropped, inputs and calls alike; the outcomes of calls the server already ran are fed
  *   again on the adopted document, so none is lost.
- * - **Pushes**: new props are an input. A patch on `at`'s version moves it on while nothing is local;
- *   with something local, the next post comes back stale and adopts instead. A patch past a gap
- *   resyncs by a post of nothing on `at`'s version, which the server answers stale with its document.
+ * - **Pushes**: new props are an input. A patch on `at`'s version moves it on while nothing is local
+ *   or in flight; otherwise the highest version pushed is kept (`seen`), and once a reply leaves the
+ *   tab behind it, it resyncs. A patch past a gap resyncs at once. A resync is a post of nothing on
+ *   `at`'s version, which the server answers stale with its document.
+ * - **Every event is one turn** on the view's state (`link.turn`): an input, a post taken or answered,
+ *   a push. Only the network waits outside a turn, so no event depends on another's timing; an adopt
+ *   that drops what was local tells the callers of the inputs it dropped.
  */
 
 import type { Call, Input, Json, Output } from '../contract.ts';
@@ -70,96 +74,127 @@ function announcer() {
   };
 }
 
-/** A view's state in the tab, and what changes it: adopting a document, feeding an input. */
+/** A post taken out of the view: what it carries, and whom its reply tells. */
+interface Sent {
+  readonly at: Versioned<ViewDocument>;
+  readonly document: ViewDocument;
+  readonly calls: readonly Call[];
+  readonly told: readonly ((said: string | null) => void)[];
+  /** The outcomes fed since `at`, to feed again if the post comes back stale. */
+  readonly answered: readonly Input[];
+}
+
+/** A view's state in the tab, and the two things every event does to it: adopt, run an input. */
 function viewState(link: Link, opened: Opened) {
   const { changed, version, subscribe } = announcer();
-  const state = {
+  const s = {
     at: opened as Versioned<ViewDocument>,
     latest: opened.document,
-    /** Calls made since `at`, unposted. */
     calls: [] as Call[],
-    /** Outcomes fed since `at`, to feed again if a stale post drops them. */
     answers: [] as Input[],
+    /** The callers of inputs made since the last post was taken. */
+    waiting: [] as ((said: string | null) => void)[],
+    /** The highest version a push showed: past `at` once a reply lands, a resync. */
+    seen: opened.version,
+    inFlight: false as boolean,
+    resyncing: false as boolean,
     version,
     subscribe,
-    /** Takes `next` as both acknowledged and drawn, the instance restored to it. */
-    adopt: (next: Versioned<ViewDocument>) =>
-      link.turn(() => {
-        state.at = next;
-        state.latest = next.document;
-        state.calls = [];
-        link.restore(next.document.snapshot);
-        changed();
-        return Promise.resolve();
-      }),
-    /** Runs `input` in the instance at once: why the door refused it, if it did. */
-    feed: (input: Input) =>
-      link.turn(async () => {
-        const output = await link.door(input);
-        const snapshot = link.snapshot();
-        state.latest = canonical({ snapshot, drawing: output.drawing ?? {} });
-        state.calls.push(...output.calls);
-        if (input._type === 'Answer') {
-          state.answers.push(input);
-        }
-        changed();
-        return output.refused;
-      }),
+    pending: () => s.latest !== s.at.document || s.calls.length > 0 || s.resyncing,
+    /** Takes `next` as acknowledged and drawn: what was local is dropped, its callers told so. */
+    adopt: (next: Versioned<ViewDocument>) => {
+      s.at = next;
+      s.latest = next.document;
+      s.calls = [];
+      for (const each of s.waiting.splice(0)) {
+        each(STALE);
+      }
+      link.restore(next.document.snapshot);
+      changed();
+    },
+    /** Runs `input` in the instance: why the door refused it, if it did. */
+    run: async (input: Input): Promise<string | null> => {
+      const output = await link.door(input);
+      s.latest = canonical({ snapshot: link.snapshot(), drawing: output.drawing ?? {} });
+      s.calls.push(...output.calls);
+      if (input._type === 'Answer') {
+        s.answers.push(input);
+      }
+      changed();
+      return output.refused;
+    },
   };
-  return state;
+  return s;
 }
 
 type ViewState = ReturnType<typeof viewState>;
 
-/**
- * What the reply to a post of `document` does to the view: accepted, `document` is acknowledged and
- * each call's outcome fed; stale, the server's document is adopted and the outcomes the post or the
- * view dropped (`answered`, and any fed since) fed again on it.
- */
-async function received(
-  state: ViewState,
-  reply: PostReply,
-  document: ViewDocument,
-  answered: readonly Input[],
-): Promise<{ readonly stale: boolean; readonly refused: string | null }> {
-  if (reply._type === 'Stale') {
-    const dropped = [...answered, ...state.answers.splice(0)];
-    await state.adopt(reply);
-    await Promise.all(dropped.map(state.feed));
-    return { stale: true, refused: null };
+/** What is local, taken out to post, if anything is and no post is in flight. */
+function taken(s: ViewState): Sent | undefined {
+  if (s.inFlight || !s.pending()) {
+    return;
   }
-  state.at = { version: reply.version, document };
-  const refusals = await Promise.all(
-    reply.results.map(({ id, outcome }) => state.feed({ _type: 'Answer', id, outcome })),
-  );
-  return { stale: false, refused: refusals.find((each) => each !== null) ?? null };
+  s.inFlight = true;
+  s.resyncing = false;
+  const [calls, told, answered] = [s.calls.splice(0), s.waiting.splice(0), s.answers.splice(0)];
+  return { at: s.at, document: s.latest, calls, told, answered };
 }
 
-/** Posts what is local, one post at a time, until nothing is: what each input's caller is told. */
-function poster(link: Link, state: ViewState) {
+/** What `reply` to `sent` does: the outcomes to feed (accepted) or feed again (stale). */
+function received(s: ViewState, sent: Sent, reply: PostReply): readonly Input[] {
+  s.inFlight = false;
+  if (reply._type === 'Stale') {
+    for (const each of sent.told) {
+      each(STALE);
+    }
+    const dropped = [...sent.answered, ...s.answers.splice(0)];
+    s.adopt(reply);
+    return dropped;
+  }
+  s.at = { version: reply.version, document: sent.document };
+  // A push this post's flight passed over left the tab behind.
+  s.resyncing ||= s.seen > s.at.version;
+  return reply.results.map(({ id, outcome }) => ({ _type: 'Answer', id, outcome }));
+}
+
+/** What a patch push does: whether a resync is now to post. */
+function patched(s: ViewState, push: Extract<Push, { _type: 'Patch' }>): boolean {
+  s.seen = Math.max(s.seen, push.version);
+  if (push.version <= s.at.version || s.inFlight || s.latest !== s.at.document) {
+    return false;
+  }
+  const moved = push.base === s.at.version ? applied(s.at.document, push.patch) : undefined;
+  if (moved === undefined) {
+    s.resyncing = true;
+    return true;
+  }
+  s.adopt({ version: push.version, document: moved });
+  return false;
+}
+
+/** Posts what is local, one post at a time, until nothing is, telling each input's caller. */
+function poster(link: Link, s: ViewState) {
   let posting: Promise<void> | undefined;
-  let resyncing = false;
-  const waiting: ((said: string | null) => void)[] = [];
-  const pending = () => state.latest !== state.at.document || state.calls.length > 0 || resyncing;
   const send = async () => {
-    while (pending()) {
-      const { at, latest: document } = state;
-      const [calls, told, answered] = [
-        state.calls.splice(0),
-        waiting.splice(0),
-        state.answers.splice(0),
-      ];
-      resyncing = false;
+    for (;;) {
       // biome-ignore lint/performance/noAwaitInLoops: one post in flight at a time.
+      const sent = await link.turn(() => Promise.resolve(taken(s)));
+      if (sent === undefined) {
+        return;
+      }
+      const { at, document, calls } = sent;
       const reply = await link.post({
         base: at.version,
         patch: diff(at.document, document),
         calls,
       });
-      const { stale, refused } = await received(state, reply, document, answered);
-      // Stale, the inputs made while the post was out were dropped with it too.
-      for (const each of stale ? [...told, ...waiting.splice(0)] : told) {
-        each(stale ? STALE : refused);
+      const outcomes = await link.turn(() => Promise.resolve(received(s, sent, reply)));
+      const refusals = await Promise.all(outcomes.map((each) => link.turn(() => s.run(each))));
+      if (reply._type === 'Accepted') {
+        const refused = refusals.find((each) => each !== null) ?? null;
+        for (const each of sent.told) {
+          each(refused);
+        }
       }
     }
   };
@@ -169,24 +204,13 @@ function poster(link: Link, state: ViewState) {
       .finally(() => {
         posting = undefined;
         // Something made as the loop ended is sent by a loop of its own.
-        if (pending()) {
+        if (s.pending()) {
           pump();
         }
       });
     return posting;
   };
   return {
-    /** Settles once what is local is posted: what the caller of the input it carries is told. */
-    posted: () => {
-      const { promise, resolve } = Promise.withResolvers<string | null>();
-      waiting.push(resolve);
-      pump();
-      return promise;
-    },
-    resync: () => {
-      resyncing = true;
-      return pump();
-    },
     pump,
     idle: async () => {
       while (posting !== undefined) {
@@ -199,34 +223,35 @@ function poster(link: Link, state: ViewState) {
 
 /** The view `opened` describes, its instance restored, open on `link`. */
 export async function openedView(link: Link, opened: Opened): Promise<OpenedView> {
-  const state = viewState(link, opened);
-  const posts = poster(link, state);
+  const s = viewState(link, opened);
+  const posts = poster(link, s);
   const input = async (given: Input) => {
-    const refused = await state.feed(given);
-    const said = await posts.posted();
-    return refused ?? said;
+    const { refused, said } = await link.turn(async () => {
+      const ran = await s.run(given);
+      const { promise, resolve } = Promise.withResolvers<string | null>();
+      s.waiting.push(resolve);
+      return { refused: ran, said: promise };
+    });
+    posts.pump();
+    return refused ?? (await said);
   };
   const onPush = async (push: Push) => {
     if (push._type === 'Props') {
       await input({ _type: 'Props', props: push.props });
-    } else if (push.version > state.at.version && state.latest === state.at.document) {
-      const moved =
-        push.base === state.at.version ? applied(state.at.document, push.patch) : undefined;
-      await (moved === undefined
-        ? posts.resync()
-        : state.adopt({ version: push.version, document: moved }));
+    } else if (await link.turn(() => Promise.resolve(patched(s, push)))) {
+      await posts.pump();
     }
   };
-  await state.adopt(opened);
+  await link.turn(() => Promise.resolve(s.adopt(opened)));
   const close = link.listen((push) => {
     onPush(push).catch(link.onFailed);
   });
   await input({ _type: 'Props', props: opened.props });
   return {
     _type: 'Open',
-    drawing: () => state.latest.drawing,
-    version: state.version,
-    subscribe: state.subscribe,
+    drawing: () => s.latest.drawing,
+    version: s.version,
+    subscribe: s.subscribe,
     input,
     settled: async () => {
       await link.turn(() => Promise.resolve());

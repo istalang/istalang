@@ -55,6 +55,8 @@ export interface Core {
   readonly store: InstanceStore;
   readonly program: ReturnType<typeof deploy>;
   readonly state: ServerState;
+  /** Hears a host failure the server absorbed into an outcome, to report it. */
+  readonly failed: (error: Error) => void;
 }
 
 /** `view`'s record with `change` made, a new one: what the platform was told stays as it was. */

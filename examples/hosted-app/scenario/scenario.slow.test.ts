@@ -72,7 +72,7 @@ describe('a host running the hosted app', () => {
         'chat after: # Request leave | Sent: 2 days from 2027-01-05',
         'chat reloaded after: # Request leave | Sent: 2 days from 2027-01-05',
         'send again: no Send here',
-        'total: {"posts":41}',
+        'total: {"posts":40}',
       ]);
     },
   );

@@ -216,13 +216,16 @@ export interface Setting {
   readonly platform: MockPlatform;
   readonly server: Server;
   readonly transport: Transport;
+  /** The host failures the server absorbed, in order. */
+  readonly failures: readonly Error[];
 }
 
 /** The app's server in `world`, in the mock platform over `installation`, reached in-process. */
 export function inProcessWith(world: World, installation: Installation): Setting {
   const platform = createPlatform(world, installation);
-  const server = createServer(world, platform.seam);
-  return { world, platform, server, transport: server };
+  const failures: Error[] = [];
+  const server = createServer(world, platform.seam, (error) => failures.push(error));
+  return { world, platform, server, transport: server, failures };
 }
 
 /** The leave app's server in `world`, in the mock platform, its tabs reaching it in-process. */
