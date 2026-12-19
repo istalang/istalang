@@ -29,7 +29,7 @@ import {
 } from '../../../resolution/applying/implicit.ts';
 import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { kindText } from '../../../types/text/kind-text.ts';
+import { markText } from '../../../types/text/mark-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { isSimpleMark, persistenceOf } from '../../../types/type/functions/code-marks.ts';
 import type { AwaitedType } from '../../../types/type/functions/futures.ts';
@@ -130,11 +130,11 @@ function checkWaitKind(context: BodyContext, at: AnchoredSpan, found: Type, open
       ? checkerDiagnostics.unmarkedWaits(
           at,
           callerName(context.functions.current),
-          kindText(mode),
+          markText(mode),
           typeText(found),
           context.inAsync ? 'async fn' : 'fn',
         )
-      : checkerDiagnostics.waitOfOtherKind(at, typeText(found), kindText(codeMark)),
+      : checkerDiagnostics.waitOfOtherKind(at, typeText(found), markText(codeMark)),
   );
   return false;
 }

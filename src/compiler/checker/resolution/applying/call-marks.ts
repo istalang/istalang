@@ -35,7 +35,7 @@ import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { holdsBothKinds, isMarkParameter } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
-import { kindText } from '../../types/text/kind-text.ts';
+import { markText } from '../../types/text/mark-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { type MetRequirement, metRequirements } from '../../types/traits/met-requirements.ts';
 import { traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
@@ -62,14 +62,14 @@ function markOfCall(checker: CheckerContext, call: ResolvedCall): Type {
   );
 }
 
-/** A function code making a call calls, and its kind there. */
+/** A function code making a call calls, and its mark there. */
 interface ChosenCall {
   readonly call: ResolvedCall;
-  readonly kind: Type;
+  readonly mark: Type;
 }
 
 /**
- * The calls code making `call` makes whose functions `call` chooses, each with its kind: itself,
+ * The calls code making `call` makes whose functions `call` chooses, each with its mark: itself,
  * and the witnesses its callee may run in that code's mark (`judgedWitnesses`). A requirement among
  * them is a witness of the caller's own constraints, judged as the function its caller's caller
  * chooses for it.
@@ -80,7 +80,7 @@ interface ChosenCall {
  * the callee's mark, and the call rule judges it there. So a witness's mark naming the required
  * function's own mark is judged here as the callee's: `K async fn total<F: Fetches, K in
  * Persistence>` called from ista code chooses a `fetch` generic over its mark, which runs in
- * `total`'s kind. Its other type parameters the inner call decides freely, bounded by nothing of
+ * `total`'s mark. Its other type parameters the inner call decides freely, bounded by nothing of
  * the callee's, so none of them is replaced.
  */
 function callsChosenBy(checker: CheckerContext, call: ResolvedCall): readonly ChosenCall[] {
@@ -89,15 +89,15 @@ function callsChosenBy(checker: CheckerContext, call: ResolvedCall): readonly Ch
     if (each.kind !== 'function') {
       return [];
     }
-    const kind = markOfCall(checker, each);
+    const mark = markOfCall(checker, each);
     const decidedInside = new Map(
-      openKeysIn(kind)
+      openKeysIn(mark)
         .filter((key) => isRequiredFunctionMark(checker, key))
         .map((key) => [key, calleeMark] as const),
     );
-    return [{ call: each, kind: substitute(kind, decidedInside, checker.typeRules) }];
+    return [{ call: each, mark: substitute(mark, decidedInside, checker.typeRules) }];
   });
-  return [{ call, kind: calleeMark }, ...witnesses];
+  return [{ call, mark: calleeMark }, ...witnesses];
 }
 
 /**
@@ -203,11 +203,11 @@ function judgeCall(
   instantiation: Pick<FunctionCall, 'typeArguments' | 'witnesses'>,
 ): void {
   const call = callMade(made.application, instantiation);
-  for (const { call: each, kind } of callsChosenBy(context.checker, call)) {
+  for (const { call: each, mark } of callsChosenBy(context.checker, call)) {
     checkCallMark(context, {
       at: made.at,
       frame: made.frame,
-      calleeMark: kind,
+      calleeMark: mark,
       callee: `'${declaredFunctionName(each.function)}'`,
     });
     for (const type of instantiatingTypesOf(each)) {
@@ -232,21 +232,21 @@ export function markMaking(
 ): Type {
   let least = start;
   const allow = (
-    kind: Type,
+    allowed: Type,
     refusal: (at: AnchoredSpan, mark: string) => Diagnostic<AnchoredSpan>,
   ) => {
-    const joined = unionOf([least, kind], checker.typeRules);
+    const joined = unionOf([least, allowed], checker.typeRules);
     if (holdsBothKinds(joined)) {
-      const refused = kindText(least);
+      const refused = markText(least);
       made.report((at) => refusal(at, refused));
     } else {
       least = joined;
     }
   };
-  for (const { call: each, kind: calleeMark } of callsChosenBy(checker, made.call)) {
+  for (const { call: each, mark: calleeMark } of callsChosenBy(checker, made.call)) {
     const callee = `'${declaredFunctionName(each.function)}'`;
     allow(calleeMark, (at, mark) =>
-      checkerDiagnostics.kindsMeet(at, mark, kindText(calleeMark), callee),
+      checkerDiagnostics.kindsMeet(at, mark, markText(calleeMark), callee),
     );
     for (const type of instantiatingTypesOf(each)) {
       allow(checker.valueKindsOf(type), (at, mark) =>
@@ -343,8 +343,8 @@ function judgeCallMark(context: Pick<BodyContext, 'report' | 'checker'>, call: J
   }
   context.report(
     isSimpleMark(caller) && hasHead(frame.function)
-      ? checkerDiagnostics.unmarkedCalls(at, callerName(frame), kindText(calleeMark), callee)
-      : checkerDiagnostics.kindsMeet(at, kindText(caller), kindText(calleeMark), callee),
+      ? checkerDiagnostics.unmarkedCalls(at, callerName(frame), markText(calleeMark), callee)
+      : checkerDiagnostics.kindsMeet(at, markText(caller), markText(calleeMark), callee),
   );
 }
 

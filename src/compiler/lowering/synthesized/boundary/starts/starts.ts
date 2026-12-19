@@ -15,7 +15,7 @@
  *   a part of it, whose parameters can be read from JSON and whose outcome written; the rule reads
  *   both off their types (`shapeOf`), but for what a function declaration is itself. Ista code is
  *   startable too, a host calling it into a context (§17.3); its entry wraps it alike, the future
- *   it gives being ista's. A start's kind and whether it awaits are read off its type alike for
+ *   it gives being ista's. A start's mark and whether it awaits are read off its type alike for
  *   both (`codeOf`), and whether it is ista decides both where it runs and its future's kind
  *   (`futureKindOf`). Anything else simply isn't startable.
  * - A start entry wraps the function (ir-first design, decision 7): it takes each argument as
@@ -76,7 +76,7 @@ export interface Startable {
   readonly outcome: Type;
   /** Whether it is async, giving a future of its outcome. */
   readonly awaits: boolean;
-  /** Its kind (§9.1), none when unmarked; ista code's future is ista's, called into a context. */
+  /** Its mark (§9.1), none when unmarked; ista code's future is ista's, called into a context. */
   readonly mark: Persistence | undefined;
   /** The codec writing its outcome, which the runtime calls the moment it settles. */
   readonly encoder: ClosedCall;
@@ -197,13 +197,13 @@ function shapeOf(
   };
 }
 
-/** A start's kind (§9.1), from the code kind its type is marked with, and whether it gives a future. */
+/** A start's mark (§9.1), from the mark its type gives its code, and whether it gives a future. */
 function codeOf(
   checker: LoweringChecker,
-  kind: Type,
+  mark: Type,
   result: Type,
 ): Pick<Startable, 'mark' | 'awaits'> {
-  return { mark: persistenceOf(kind), awaits: awaitedOf(checker, result) !== undefined };
+  return { mark: persistenceOf(mark), awaits: awaitedOf(checker, result) !== undefined };
 }
 
 /**

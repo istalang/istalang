@@ -5,7 +5,7 @@
  * - `functionType` is the only way a function type is built, written, inferred or substituted
  *   alike, so its pack is flattened wherever a tuple fills it: into parameters passed as the
  *   tuple's items are (`Fn<(&A, mut B), R>`), `Unit` into none.
- * - A function type is `Fn<Args, Result, Kind, Send>` (proposal 8, Rule 4), whatever spelling wrote
+ * - A function type is `Fn<Args, Result, Mark, Send>` (proposal 8, Rule 4), whatever spelling wrote
  *   it: its mark and sendability are type slots (function-qualifiers.ts).
  * - An async head is no part of the type (§6.4): `async fn(A) -> R` is `fn(A) -> Future<R>`,
  *   which a head's call gives (`headResult`), so the two spellings are one type, one key and one
@@ -106,7 +106,7 @@ function packed(
 }
 
 /**
- * The function type `Fn<Args, Result, Kind, Send>` names (§6.4), given its arguments in that
+ * The function type `Fn<Args, Result, Mark, Send>` names (§6.4), given its arguments in that
  * order: `Args`, a tuple, gives its parameters, each passed as its item is (`&T`, `mut T`); a
  * pack, or anything else, ends it as `functionType` takes a pack.
  */
@@ -162,17 +162,17 @@ export function fillsPack(type: Type): boolean {
 }
 
 /**
- * What calling a function of `head` and kind `kind` gives, where its body gives `value`: an async
- * head's call a future of it of that kind (§6.4), a plain one's the value.
+ * What calling a function of `head` and mark `mark` gives, where its body gives `value`: an async
+ * head's call a future of it of that mark (§6.4), a plain one's the value.
  */
 export function headResult(
   { futureOf }: Pick<Futures, 'futureOf'>,
   head: FunctionQualifiers,
-  kind: Type | (() => Type),
+  mark: Type | (() => Type),
   value: Type,
 ): Type {
   if (!awaits(head)) {
     return value;
   }
-  return futureOf(value, typeof kind === 'function' ? kind() : kind);
+  return futureOf(value, typeof mark === 'function' ? mark() : mark);
 }

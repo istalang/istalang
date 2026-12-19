@@ -1,9 +1,9 @@
 /**
- * What a function type's kind slot holds (proposal 23, Rule 1), its one representation: the
- * printer and function types sit beneath the marks of code (../../marks/), so the kinds are built
+ * What a function type's mark slot holds (proposal 23, Rule 1), its one representation: the
+ * printer and function types sit beneath the marks of code (../../marks/), so the marks are built
  * and read here alone, and every other module asks these questions of them rather than reading the
- * type. A kind is a type within the prelude's `Persistence`: `Never`, the kind of unmarked code,
- * one of the two kinds, the unit types `Live` and `Ista`, or a kind variable.
+ * type. A mark is a type within the prelude's `Persistence`: `Never`, the empty mark of unmarked
+ * code, one of the two kinds, the unit types `Live` and `Ista`, or a mark variable.
  *
  * A kind is built from its prelude declaration, but recognized by that declaration's name, as the
  * printer recognizes `Future` (../../text/function-spellings.ts): the printer has no program to look
@@ -21,7 +21,7 @@ import { isPrimitive, neverType } from '../primitives.ts';
 import type { TypeRules } from '../type-rules.ts';
 import { hasPreludeName } from '../well-known.ts';
 
-/** The kind of unmarked code and function types (proposal 23, Rule 1): `Never`. */
+/** The mark of unmarked code and function types (proposal 23, Rule 1): `Never`, holding no kind. */
 export const simpleMark: Type = neverType;
 
 /** The kind `persistence`, one of the two, as a type. */
@@ -32,22 +32,22 @@ export function kindType(
   return rules.wellKnownBareType(wellKnown[persistence]);
 }
 
-/** Whether `kind` is the simple kind, which code of every kind may call. */
-export function isSimpleMark(kind: Type): boolean {
-  return isPrimitive(kind, 'Never');
+/** Whether `mark` is the simple mark, which code of every mark may call. */
+export function isSimpleMark(mark: Type): boolean {
+  return isPrimitive(mark, 'Never');
 }
 
-/** Which of the two kinds `kind` is; undefined for the simple kind, or a kind variable. */
-export function persistenceOf(kind: Type): Persistence | undefined {
-  return persistences.find((each) => hasPreludeName(kind, wellKnown[each]));
+/** Which of the two kinds `mark` is; undefined for the simple mark, or a mark variable. */
+export function persistenceOf(mark: Type): Persistence | undefined {
+  return persistences.find((each) => hasPreludeName(mark, wellKnown[each]));
 }
 
-/** Whether `kind` is concrete: simple or one of the two, no kind variable. */
-export function isConcreteMark(kind: Type): boolean {
-  return concreteModeOf(kind) !== undefined;
+/** Whether `mark` is concrete: simple or one of the two kinds, no mark variable. */
+export function isConcreteMark(mark: Type): boolean {
+  return concreteModeOf(mark) !== undefined;
 }
 
-/** The mode code of kind `kind` runs in; undefined for a kind variable. */
-export function concreteModeOf(kind: Type): CodeMode | undefined {
-  return isSimpleMark(kind) ? 'simple' : persistenceOf(kind);
+/** The mode code of mark `mark` runs in; undefined for a mark variable. */
+export function concreteModeOf(mark: Type): CodeMode | undefined {
+  return isSimpleMark(mark) ? 'simple' : persistenceOf(mark);
 }

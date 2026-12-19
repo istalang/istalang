@@ -17,7 +17,7 @@
  * - `&T` is a parameter's type, or an item of the tuple of an `Fn`'s parameters; here it denotes
  *   `T`, and the signature, or `fnType`, records the reference. The parser lets a tuple's item be
  *   one, which this reports unless the tuple is an `Fn`'s.
- * - The prelude's `Fn<Args, Result, Kind, Send>` names the function type it is, built through the
+ * - The prelude's `Fn<Args, Result, Mark, Send>` names the function type it is, built through the
  *   one constructor (`fnType`), its `Args` a tuple or a pack, reported otherwise.
  * - Fields, of a struct, an enum's variant or an anonymous struct type, resolve in the module
  *   writing them (keys/declared-fields.ts).

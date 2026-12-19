@@ -236,7 +236,7 @@ declare const builtFunctionType: unique symbol;
 export interface FunctionType extends WrittenThrough {
   readonly kind: 'function';
   /**
-   * `Fn`'s `Kind` (proposal 23, Rules 1–4): the mark of the code its calls run, a type within
+   * `Fn`'s `Mark` (proposal 23, Rules 1–4): the mark of the code its calls run, a type within
    * `Persistence`, `Never` for simple code. It is covariant, so a simple one fits where either kind
    * is expected.
    */

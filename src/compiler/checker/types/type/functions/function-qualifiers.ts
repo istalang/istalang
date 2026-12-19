@@ -101,7 +101,7 @@ export function writtenMarkTypeOf(
   return qualifiers.kind === undefined ? undefined : kindType(rules, qualifiers.kind);
 }
 
-/** The kind slot a head's `qualifiers` give a function type: the kind they write, else `Fn`'s default. */
+/** The mark slot a head's `qualifiers` give a function type: the mark they write, else `Fn`'s default. */
 export function markSlotOf(
   rules: Pick<TypeRules, 'wellKnownBareType'>,
   qualifiers: FunctionQualifiers,

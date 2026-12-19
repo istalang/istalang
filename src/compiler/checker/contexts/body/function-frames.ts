@@ -56,11 +56,11 @@ export interface FunctionFrame {
   /** The mark of its code, which every function it calls must allow (proposal 8, Rule 2). */
   readonly codeMark: Type;
   /**
-   * Whether its code depended on its kind: called or waited on something of a kind, or fixed a
+   * Whether its code depended on its mark: called or waited on something of a kind, or fixed a
    * function's mark by it. A plain lambda that didn't is of either kind (proposal 8, Rule 2).
    */
   readonly reliesOnMark: boolean;
-  /** Notes that its code depends on its kind. */
+  /** Notes that its code depends on its mark. */
   readonly relyOnMark: () => void;
   readonly returns: Returns;
   readonly enclosing: Enclosing;

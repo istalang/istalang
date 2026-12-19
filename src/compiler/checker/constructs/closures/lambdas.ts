@@ -59,9 +59,9 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
   const { checker } = context;
   const parameters = node.parameters.filter((parameter) => parameter.kind === 'Parameter');
   const written = writtenParameterTypes(context, node);
-  const writtenKind = writtenMarkTypeOf(checker.typeRules, node.qualifiers);
+  const writtenMark = writtenMarkTypeOf(checker.typeRules, node.qualifiers);
   const writtenWhole = node.returnType !== undefined && written.every((type) => type !== undefined);
-  if (writtenWhole && (writtenKind !== undefined || !awaits(node.qualifiers))) {
+  if (writtenWhole && (writtenMark !== undefined || !awaits(node.qualifiers))) {
     return undefined;
   }
   const fixed = parameters.filter((parameter) => !parameter.isRest).length;
@@ -77,9 +77,9 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
       shape.parameters.length <= fixed;
     return (
       shape !== undefined &&
-      (writtenKind === undefined ||
+      (writtenMark === undefined ||
         isOpen(shape.mark) ||
-        isWithin(writtenKind, shape.mark, checker.typeRules)) &&
+        isWithin(writtenMark, shape.mark, checker.typeRules)) &&
       (!awaits(node.qualifiers) ||
         isOpen(shape.result) ||
         checker.fitting.awaitedOf(shape.result)?.value !== undefined) &&

@@ -63,7 +63,7 @@ export interface UseSite {
    */
   readonly seeksWitness: (sought: SoughtWitness) => void;
   /**
-   * The mark of the code at the site, which a kind parameter nothing fixes settles to (proposal 8,
+   * The mark of the code at the site, which a mark parameter nothing fixes settles to (proposal 8,
    * Rule 3); none outside code, where only what fixes one does.
    */
   readonly codeMark?: Type | undefined;
