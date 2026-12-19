@@ -128,8 +128,8 @@ fn _at(whole: json.Json, path: String, value: json.Json) -> json.Json:
 
 # `s()` reads it, inside a computed or a handler, in the current mount: a handler waiting across a
 # remount reads what the new mount draws. It goes through the state's handle, as JSON, a decode per
-# read: a view's own reads are few, and the kit's many (`_read`) skip it. A setup runs once, so a read there would never be read
-# again: refused.
+# read: a view's own reads are few, and the kit's many (`_read`) skip it. A setup runs once, so a
+# read there would never be read again: refused.
 fn op_call<T: Inert & Decodable>(self: State<T>) -> T:
   if _scoped(_Op.Current) is Scope as here and here->setting:
     panic("A view's setup passes states on; it reads them only inside `computed { … }`.")
