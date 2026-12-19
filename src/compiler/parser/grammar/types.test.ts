@@ -6,6 +6,8 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import type { SyntaxNode } from '../../syntax/tree/index.ts';
+import { fieldChildrenOf } from '../../syntax/tree/traversal.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import {
   condition,
@@ -254,5 +256,24 @@ describe('rest parameters', () => {
     ],
   ])('parses %s', (text, tree) => {
     expect(dumpClean('type', text)).toBe(tree);
+  });
+});
+
+describe('a pack variable, `...infer A` (§4.6, §8.1)', () => {
+  /** Whether each `infer` under `node` binds a pack, in written order. */
+  const packsUnder = (node: SyntaxNode): readonly boolean[] => [
+    ...(node.kind === 'InferType' ? [node.parameter.isPack] : []),
+    ...fieldChildrenOf(node).flatMap(packsUnder),
+  ];
+
+  it.each([
+    ['Fn<...infer A, infer R>', [true, false]],
+    ['fn(Int, ...infer A) -> infer R', [true, false]],
+    ['fn(...A) -> infer R', [false]],
+    ['Box<infer A>', [false]],
+  ])('reads %s', (text, packs) => {
+    const { node, diagnostics } = parseAs('type', text);
+    expect(diagnostics).toEqual([]);
+    expect(packsUnder(node as SyntaxNode)).toEqual(packs);
   });
 });

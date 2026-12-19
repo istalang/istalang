@@ -90,7 +90,8 @@ function laidOutAlike(found: Type, expected: Type, rules: AsIsRules): boolean {
           role === 'mark' ||
           role === 'send' ||
           (role === 'result' ? resultAlike(second, first, rules) : sameNormalForm(first, second)),
-      ))
+        'bindPack',
+      ) === 'aligned')
   );
 }
 

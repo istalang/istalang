@@ -6,7 +6,7 @@
 
 import type { SyntaxNode } from '../tree/index.ts';
 import type { Invalid, Missing } from '../tree/node.ts';
-import type { NamedType, RestType, TypeNode } from './index.ts';
+import type { InferType, NamedType, RestType, TypeNode } from './index.ts';
 
 /**
  * The levels type operators bind at, loosest first (§4.2): `|`, `&`, `-`, then the postfix `?`,
@@ -87,4 +87,9 @@ export function typeListOf(node: SyntaxNode): readonly SyntaxNode[] {
     return node.typeParameters;
   }
   return 'typeArguments' in node ? node.typeArguments : [];
+}
+
+/** Whether `node` is `...infer A`, an `infer` binding a pack, its `...` written before `infer` (§4.6). */
+export function isPackInfer(node: SyntaxNode | undefined): node is InferType {
+  return node?.kind === 'InferType' && node.parameter.isPack;
 }

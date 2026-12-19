@@ -35,9 +35,10 @@ import type { Annotation } from '../compiler/syntax/items.ts';
 import { modifiersAroundMark, modifiersText } from '../compiler/syntax/tokens/words/modifiers.ts';
 import { bodyOf, type SyntaxNode } from '../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../compiler/syntax/tree/node.ts';
+import { parentOf } from '../compiler/syntax/tree/traversal.ts';
 import { bareOperandOf, type ConditionNode } from '../compiler/syntax/types/conditions.ts';
 import { isUnnamedType } from '../compiler/syntax/types/nested-positions.ts';
-import { namedTypeText } from '../compiler/syntax/types/readings.ts';
+import { isPackInfer, namedTypeText } from '../compiler/syntax/types/readings.ts';
 import { opened } from './expressions/indented-values.ts';
 import { importBlock } from './imports.ts';
 import { annotated, docBelow, functionBody, indentedBody } from './layout/bodies.ts';
@@ -221,7 +222,7 @@ export const declarationPrinters: Printers<DeclarationKind> = {
     ]),
   TypeBinder: (printer, node) => [
     node.variance === undefined ? '' : [node.variance, ' '],
-    node.isPack ? '...' : '',
+    node.isPack && !isPackInfer(parentOf(printer.tree, node)) ? '...' : '',
     printer.print(node.name),
     conditionAfterName(printer, node.condition),
     node.defaultType === undefined ? '' : [' = ', printer.print(node.defaultType)],

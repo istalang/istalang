@@ -171,10 +171,11 @@ function parseMemberPart(parser: Parser): ConditionPartNode {
 
 /**
  * What a site lets its binders write beside a name: a type parameter a variance, `...`, a condition
- * and a default; a key `in U` alone; any other a condition. `named` says what a missing name is.
+ * and a default; a key `in U` alone; any other a condition. A `pack` site's binder is a pack, its
+ * `...` written before the site (`...infer A`). `named` says what a missing name is.
  */
 export interface BinderSite {
-  readonly kind: 'parameter' | 'key' | 'plain';
+  readonly kind: 'parameter' | 'key' | 'plain' | 'pack';
   readonly named: string;
 }
 
@@ -206,7 +207,7 @@ export function parseTypeBinder(
     kind: 'TypeBinder',
     span: parser.spanFrom(start),
     variance,
-    isPack: pack !== undefined,
+    isPack: pack !== undefined || site.kind === 'pack',
     name,
     condition,
     defaultType,

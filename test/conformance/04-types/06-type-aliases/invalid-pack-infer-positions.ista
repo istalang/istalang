@@ -1,0 +1,23 @@
+# A pack's variable beside another rest, or before a parameter, is reported (5087) and its match,
+# used with a known function, still reduces: nothing in it crashes the check.
+
+type BeforeParameter<F> = match F:
+  case fn(...infer A, Int) -> infer R: A
+#~^ 5087 `...infer A`
+  case _: String
+
+type BesideRest<F> = match F:
+  case fn(...infer A, ...infer B) -> infer R: A
+#~^ 5087 `...infer A`
+  case _: String
+
+type UsedBefore = BeforeParameter<fn(Int) -> Int>
+
+type UsedBeside = BesideRest<fn(Int) -> Int>
+
+# The function type's other parts are still checked.
+type Unknown<F> = match F:
+  case fn(...infer A, Int) -> Array<Int, Int>: A
+#~^ 5087 `...infer A`
+#~^^ 5020 `Array<Int, Int>`
+  case _: String

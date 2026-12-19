@@ -40,6 +40,11 @@ export const packTemplates = {
     message: (name: string, type: string) =>
       `'${type}' can't fill the pack '${name}': a pack takes a tuple type, such as '(Int, String)', '(Int,)' or '()' (§8.1).`,
   },
+  misplacedPackInfer: {
+    code: 5088,
+    message: (name: string) =>
+      `'...infer ${name}' binds a pack, which stands only as 'Fn''s parameters or a function type's rest (§4.6, §8.1).`,
+  },
   packMismatch: {
     code: 5086,
     message: (expected: string, found: string) =>

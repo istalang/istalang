@@ -1,11 +1,10 @@
 /**
- * Ownership messages lead to a fix (§7, §16): a possible cycle through a disposable (5725) suggests
- * typing a plain function parameter `sendable` or `inert`, and a value a wait may copy (5230) names
- * its other holder, once. They are read off the real FormBuilder library as a host's library uses it
+ * Ownership messages lead to a fix (§7, §16): a value a wait may copy (5230) names its other holder,
+ * once. It is read off the real FormBuilder library as a host's library uses it
  * (test/forms-library), its `forms.ista` laid over the disk with the author's workaround removed,
- * since a plain program doesn't reach them. 5725 needs a call handing a plain parameter on beside a closure, which
- * `forms.ista` no longer makes (its server checks are a defaulted parameter), so the test adds
- * the overload that did.
+ * since a plain program doesn't reach it. A separation's remedy (5725) is
+ * analysis/unseen/separation.test.ts's: FormBuilder's `run` writes nothing after calling what it is
+ * given, so it relies on no separation however its callers pass `open` and `check`.
  */
 
 import { join } from 'node:path';
@@ -18,24 +17,11 @@ import { loadProject } from '../../../../project/project.ts';
 import { diskFiles, type ProjectFiles } from '../../../../project/project-files.ts';
 import { diagnose } from '../../../compile.ts';
 
-const separationCode = /5725/u;
-const sendableRemedy = /sendable/u;
-const inertRemedy = /inert/u;
 const extraHolderReport = /error 5230/gu;
 const otherHolder = /while state behind a handle still holds it/u;
 
 const library = fileURLToPath(new URL('../../../../../test/forms-library/', import.meta.url));
 const forms = join(library, 'forms.ista');
-
-/** A `run` handing its plain `open` on beside a closure of its own, which 5725 is read off. */
-const forwardingRun = `# A form run with no server-only checks.
-live async fn run<M: { [_]: FormNode }>(
-  open: fn(Group<M>.Seen?) -> Built<M>
-  esc input: Input<Group<M>.Seen>
-) -> Output<Group<M>.Seen, Group<M>.Data>:
-  await run(open, input) fn data: none
-
-# A checked answer`;
 
 /** The errors the library reports with its `forms.ista` rewritten by `edits`, laid over the disk. */
 function errorsWith(...edits: readonly (readonly [string, string])[]): string {
@@ -56,20 +42,6 @@ function errorsWith(...edits: readonly (readonly [string, string])[]): string {
 }
 
 describe('the ownership messages, read off FormBuilder as a library shows them', () => {
-  it('suggests sendable or inert where two plain function parameters may share', {
-    timeout: longTestTimeout,
-  }, () => {
-    const errors = errorsWith(
-      ['open: sendable fn', 'open: fn'],
-      ['check: sendable live', 'check: live'],
-      [' = _unchecked\n', '\n'],
-      ['# A checked answer', forwardingRun],
-    );
-    expect(errors).toMatch(separationCode);
-    expect(errors).toMatch(sendableRemedy);
-    expect(errors).toMatch(inertRemedy);
-  });
-
   it('names the other holder of a value a wait may copy, in one report', {
     timeout: longTestTimeout,
   }, () => {

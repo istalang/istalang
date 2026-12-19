@@ -72,7 +72,7 @@ import {
   unreducedUse,
 } from './matches/written-matches.ts';
 import { typeofWritten } from './names/declared-values.ts';
-import { isFnType, typeOfEntity } from './names/entity-types.ts';
+import { isFnType, isWrittenFnArgs, typeOfEntity } from './names/entity-types.ts';
 import { namedPathOf } from './names/named-paths.ts';
 import { nestedConditionAt } from './names/nested-conditions.ts';
 import { writtenInOf } from './names/written-in.ts';
@@ -206,7 +206,8 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
   const fixed = node.parameters.filter(isTypeNode);
   const rests = node.parameters.filter((parameter) => parameter.kind === 'RestType');
   const last = node.parameters.at(-1);
-  for (const rest of rests.filter((each) => each !== last)) {
+  const misplaced = rests.filter((each) => each !== last);
+  for (const rest of misplaced) {
     reportWritten(resolution, checkerDiagnostics.packNotLast(rest.span));
   }
   const rest = last?.kind === 'RestType' ? last : undefined;
@@ -216,7 +217,7 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
   if (awaits(node.qualifiers) && isSimpleMark(kind)) {
     reportWritten(resolution, checkerDiagnostics.unkindedFuture(node.span, 'type'));
   }
-  return functionType({
+  const type = functionType({
     send: sendSlotOf(resolution.checker.typeRules, node.qualifiers),
     mark: kind,
     parameters: fixed.map((parameter) => ({
@@ -226,6 +227,13 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
     pack: rest === undefined ? undefined : packOf(resolution, rest),
     result: headResult(resolution.checker.fitting, node.qualifiers, kind, written),
   });
+  // A rest before the last parameter leaves no function type to read (or match: its `...infer`
+  // would bind nothing), so the type is the error type its report stands for, every other part
+  // resolved first for its own reports.
+  for (const each of misplaced) {
+    resolve(resolution, each.type);
+  }
+  return misplaced.length > 0 ? errorType : type;
 }
 
 /** The pack a function type's rest names (§8.1); the error type, reported, for anything else. */
@@ -399,22 +407,9 @@ function passedItem(
   item: TypeNode,
 ): Type {
   const { checker, module } = resolution;
-  const tree = checker.inputs.treeOf(module);
-  const holder = parentOf(tree, node);
-  if (holder?.kind === 'TupleType') {
-    let named = parentOf(tree, holder);
-    while (named?.kind === 'ParenthesizedType') {
-      named = parentOf(tree, named);
-    }
-    const [args] = named?.kind === 'NamedType' ? named.typeArguments : [];
-    const isFnItem =
-      named?.kind === 'NamedType' &&
-      args !== undefined &&
-      unparenthesizedType(args) === holder &&
-      isFnType(checker, namedPathOf(checker.bindings, module, named.path).entity);
-    if (!isFnItem) {
-      reportWritten(resolution, checkerDiagnostics.misplacedItemPassing(node.span));
-    }
+  const holder = parentOf(checker.inputs.treeOf(module), node);
+  if (holder?.kind === 'TupleType' && !isWrittenFnArgs(checker, module, holder)) {
+    reportWritten(resolution, checkerDiagnostics.misplacedItemPassing(node.span));
   }
   return withWordsChecked(resolution, node, resolve(resolution, item));
 }
