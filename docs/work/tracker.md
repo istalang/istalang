@@ -43,7 +43,7 @@ tags: [tracker]
 | Proposal 12, variadic tuples ([plan](variadic-tuples/plan.md), [design and open questions](variadic-tuples/design.md#open-questions)) | WIP. Independent plan for products, rests, brackets and pattern refinement. |
 | [Proposal 20, trailing lambdas](../proposals/done/20-trailing-lambdas.md) ([plan](done/trailing-lambdas/plan.md)) | Done 2026-11-25: both phases, merge review and its fixes integrated at `3fc2c1276`. |
 | Tracker sweep 2 ([plan](done/tracker-sweep/plan.md), [decisions](done/tracker-sweep/decisions.md)) | Done 2026-12-06: six partitions, each reviewed (two with QA), merge review; 30 rows closed, 6 closed by design or stale, 19 rewritten to their root cause. |
-| [Proposal 23, marks as sets of kinds](../proposals/done/23-marks-as-sets.md) ([plan](done/marks-as-sets/plan.md), [design](done/marks-as-sets/design.md)) | Done 2026-12-06: three phases, merge review approved; Q178, B245 left. |
+| [Proposal 23, marks as sets of kinds](../proposals/done/23-marks-as-sets.md) ([plan](done/marks-as-sets/plan.md), [design](done/marks-as-sets/design.md)) | Done 2026-12-06: three phases, merge review approved; Q178 left (B245 done in kit-checker-gaps p3). |
 
 ## Filed
 
