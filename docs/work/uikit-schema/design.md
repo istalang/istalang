@@ -33,7 +33,7 @@ One table in `kit/types.ts` maps each schema type to its ista type and its wire/
 | `z.boolean()` | `Bool` | `boolean` |
 | `z.array(x)` | `Array<X>` | `readonly X[]` |
 | kit enum (`tone`) | generated `enum Tone` | `{ _type: 'Neutral' \| … }` |
-| `istaType('PersonId', '/lib/contract/people')` | that type, imported | its TS type, given in the same call: `istaType('PersonId', '/lib/contract/people', ts: 'string')` |
+| `istaType(…)` | that type, imported | its TS type, given in the same call: `istaType('PersonId', '/lib/contract/people', { ts: 'string' })` |
 | `x.optional()` | `Reactive<X>?` (never `Reactive<X?>`, see probe 2) | `X \| null` |
 | `x.default(v)` | constructor default `v` | `X` |
 
