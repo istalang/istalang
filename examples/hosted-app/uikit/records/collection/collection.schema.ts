@@ -6,14 +6,11 @@
  */
 
 import { z } from 'zod';
-import { int } from '../../kit/ista-types.ts';
-import { bind, nested } from '../../kit/props.ts';
-import { PAGE_SIZE } from '../../navigation/pagination/pagination.schema.ts';
+import { nested } from '../../kit/props.ts';
+import { paging } from '../../navigation/pagination/pagination.schema.ts';
 
 export const collection = {
-  page: bind(int(), { optional: true }),
-  pageSize: int().default(PAGE_SIZE),
-  total: int().nullable(),
+  ...paging({ optional: true }),
   loading: z.boolean().default(false),
   empty: nested(),
 } as const;

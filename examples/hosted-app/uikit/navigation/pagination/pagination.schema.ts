@@ -9,10 +9,21 @@ import { bind } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
 
 /** How many items a page holds unless the view says otherwise (the kit's default). */
-export const PAGE_SIZE = 25n;
+const PAGE_SIZE = 25n;
 
-export const pagination = defineComponent('Pagination', {
-  page: bind(int()),
-  total: int().nullable(),
-  pageSize: int().default(PAGE_SIZE),
-});
+/**
+ * Paging's props, declared once: Pagination's, and every collection's (records/collection), where
+ * the page is `optional`, since a collection pages only when given one.
+ */
+export const paging = <const O extends boolean = false>({
+  optional = false as O,
+}: {
+  readonly optional?: O;
+} = {}) =>
+  ({
+    page: bind(int(), { optional }),
+    total: int().nullable(),
+    pageSize: int().default(PAGE_SIZE),
+  }) as const;
+
+export const pagination = defineComponent('Pagination', paging());

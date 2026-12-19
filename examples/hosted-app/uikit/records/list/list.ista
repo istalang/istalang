@@ -6,8 +6,8 @@ import Json from '/std/json'
 
 struct List<E: Inert>:
   page: Bind<Int>?
-  pageSize: Reactive<Int>
   total: Reactive<Int?>
+  pageSize: Reactive<Int>
   loading: Reactive<Bool>
   empty: Array<Node<E>>
   items: Array<Node<E>>
@@ -20,16 +20,16 @@ fn handle<E: Inert>(self: List<E>, path: Array<String>, value: Json) -> Handled<
 
 fn list<E: Inert = Never>(
   page: Bind<Int>? = none
-  pageSize: Reactive<Int> = 25
   total: Reactive<Int?> = none
+  pageSize: Reactive<Int> = 25
   loading: Reactive<Bool> = false
   empty: Children<Node<E>> = none
   items: fn() -> Children<Node<E>>
 ) -> Node<E>:
   List{
     page
-    pageSize
     total
+    pageSize
     loading
     empty: flatten(empty)
     items: flatten(items())
