@@ -28,8 +28,11 @@ shared struct Hooks:
   # What each state starts at instead of its initial value: its value kept across a remount.
   given: Map<String, json.Json>
   states: Map<String, _Held> = [:]
-  # Each query's answer by cache key: the value it returned, or why it gave none.
+  # Each query's answer by cache key: the value it returned, or why it gave none; drawn until a
+  # fresher one comes.
   results: Source<Map<String, Result<json.Json, String>>>
+  # The queries answered since the view was last opened: the others are asked (again).
+  answered: Map<String, Bool> = [:]
   # Each query, asked what it needs now: what the drawing reads, never what it once read.
   queries: Array<inert fn() -> (String, Need)?> = []
   # States are made while this is set: during the setup, never while a computed draws.
@@ -184,8 +187,8 @@ enum Fetched<R>:
   Failed(message: String)
 
 # React Query in a graph: `run(viewer, arg)`, a query slot of the app (contract/app.ista `Query`),
-# run on the server for the person, again only when `arg` changes; cached per (run, arg) in the
-# mount, so in the instance.
+# run on the server for the person when `arg` changes and again each time the view is opened
+# (`reask`); cached per (run, arg) in the mount, so in the instance, the last answer drawn meanwhile.
 fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
   esc run: live async fn(Viewer, X) -> R
   esc arg: Reactive<X>
@@ -198,7 +201,7 @@ fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
 
   fn need() -> (String, Need)?:
     const (cached, given) = cachedOf()
-    if here->results.read().get(cached) == none:
+    if here->answered.get(cached) == none:
       (cached, Need{run: name, arg: given})
     else: none
 
@@ -237,6 +240,10 @@ fn needs(self: Hooks) -> Map<String, Need>:
 
 # The answer to the query cached as `cached`: what it returned, or why it gave nothing.
 fn answer(self: Hooks, cached: String, esc value: Result<json.Json, String>):
+  self->answered[clone(cached)] = true
   let all = clone(self->results.read())
   all[cached] = value
   self->results.set(all)
+
+# Marks every query unanswered: each is asked again, its last answer drawn until the new one comes.
+fn reask(self: Hooks): self->answered = [:]

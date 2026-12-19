@@ -67,8 +67,10 @@ appkit keeps no drawing diff of its own: the generic diff carries the drawing.
 - **One version decides.** The tab posts `{ base, patch, calls }`; the server applies it only on
   the stored version. The only writers of a document are its one person's tabs, so a stale base
   means a second tab of that person committed first: the server answers with the current document,
-  and the stale tab adopts it, dropping its unacknowledged inputs and calls. No replay; each call
-  runs at most once, and only from an accepted post. Props and close are idempotent and lose nothing.
+  and the stale tab adopts it, dropping its unacknowledged inputs and calls, and the outcomes fed
+  since its last accepted post: an outcome belongs to the lineage whose instance made the call, and
+  its id may name another call in the adopted one (appkit asks its queries again on the next open).
+  No replay; each call runs at most once, and only from an accepted post. Props and close are idempotent and lose nothing.
 - **Results come back in the reply.** An accepted post answers `{ version, results }`, one
   result per call: the call's outcome when its first activation ends (returned with its value, still
   running, refused, or panicked), a contract type. A query returns at once; an action that starts a

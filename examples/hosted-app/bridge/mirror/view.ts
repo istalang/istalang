@@ -8,13 +8,14 @@
  *   since, so the inputs made while one is out go together in the next. Accepted, each call's outcome
  *   is fed back as an input, and each input's caller is told its post's first refusal. Stale (another
  *   tab of the person's moved the document first), the server's document is adopted and what was
- *   local dropped, inputs and calls alike; the outcomes of calls the server already ran are fed
- *   again on the adopted document, so none is lost.
+ *   local dropped, inputs, calls and the post's outcomes alike: an outcome belongs to the lineage
+ *   that made the call (its id may name another call in the adopted one), and a query lost so is
+ *   asked again at the next open.
  * - **A post that fails** (`unsent`) tells its callers, and the next post, at the next input or push,
  *   resyncs: its calls are never sent again.
  * - **Pushes**: new props are an input. A patch on `at`'s version moves it on while nothing is local
  *   or in flight; otherwise the highest version pushed is kept (`seen`), and once a reply leaves the
- *   tab behind it, it resyncs. A patch past a gap resyncs at once. A resync is a post of nothing on
+ *   tab behind it, it resyncs. Where the sync stands is one `Phase`. A patch past a gap resyncs at once. A resync is a post of nothing on
  *   `at`'s version, which the server answers stale with its document.
  * - **Every event is one turn** on the view's state (`link.turn`): an input, a post taken or answered,
  *   a push. Only the network waits outside a turn, so no event depends on another's timing; an adopt
@@ -83,9 +84,14 @@ interface Sent {
   readonly document: ViewDocument;
   readonly calls: readonly Call[];
   readonly told: readonly ((said: string | null) => void)[];
-  /** The outcomes fed since `at`, to feed again if the post comes back stale. */
-  readonly answered: readonly Input[];
 }
+
+/**
+ * Where a view's sync stands: nothing owed but what is local (`Idle`), a post in flight (`Posting`),
+ * a resync owed at once, a push having shown the tab behind (`Behind`), or owed at the next input or
+ * push, the last post having failed (`Unsent`).
+ */
+type Phase = 'Idle' | 'Posting' | 'Behind' | 'Unsent';
 
 /** A view's state in the tab, and the two things every event does to it: adopt, run an input. */
 function viewState(link: Link, opened: Opened) {
@@ -94,21 +100,24 @@ function viewState(link: Link, opened: Opened) {
     at: opened as Versioned<ViewDocument>,
     latest: opened.document,
     calls: [] as Call[],
-    answers: [] as Input[],
     /** The callers of inputs made since the last post was taken. */
     waiting: [] as ((said: string | null) => void)[],
-    /** The highest version a push showed: past `at` once a reply lands, a resync. */
+    phase: 'Idle' as Phase,
+    /** The highest version a push showed: past `at`, the tab is behind. */
     seen: opened.version,
-    inFlight: false as boolean,
-    resyncing: false as boolean,
     version,
     subscribe,
-    pending: () => s.latest !== s.at.document || s.calls.length > 0 || s.resyncing,
+    pending: () =>
+      s.latest !== s.at.document ||
+      s.calls.length > 0 ||
+      s.phase === 'Behind' ||
+      s.phase === 'Unsent',
     /** Takes `next` as acknowledged and drawn: what was local is dropped, its callers told so. */
     adopt: (next: Versioned<ViewDocument>) => {
       s.at = next;
       s.latest = next.document;
       s.calls = [];
+      s.phase = s.seen > next.version ? 'Behind' : 'Idle';
       for (const each of s.waiting.splice(0)) {
         each(STALE);
       }
@@ -120,9 +129,6 @@ function viewState(link: Link, opened: Opened) {
       const output = await link.door(input);
       s.latest = canonical({ snapshot: link.snapshot(), drawing: output.drawing ?? {} });
       s.calls.push(...output.calls);
-      if (input._type === 'Answer') {
-        s.answers.push(input);
-      }
       changed();
       return output.refused;
     },
@@ -134,54 +140,55 @@ type ViewState = ReturnType<typeof viewState>;
 
 /** What is local, taken out to post, if anything is and no post is in flight. */
 function taken(s: ViewState): Sent | undefined {
-  if (s.inFlight || !s.pending()) {
+  if (s.phase === 'Posting' || !s.pending()) {
     return;
   }
-  s.inFlight = true;
-  s.resyncing = false;
-  const [calls, told, answered] = [s.calls.splice(0), s.waiting.splice(0), s.answers.splice(0)];
-  return { at: s.at, document: s.latest, calls, told, answered };
+  s.phase = 'Posting';
+  return { at: s.at, document: s.latest, calls: s.calls.splice(0), told: s.waiting.splice(0) };
 }
 
-/** What `reply` to `sent` does: the outcomes to feed (accepted) or feed again (stale). */
+/**
+ * What `reply` to `sent` does: accepted, the outcomes to feed; stale, the server's document adopted,
+ * what was local and the post's outcomes dropped: an outcome belongs to the lineage whose instance
+ * made the call, never the adopted one, where its id may name another call.
+ */
 function received(s: ViewState, sent: Sent, reply: PostReply): readonly Input[] {
-  s.inFlight = false;
   if (reply._type === 'Stale') {
     for (const each of sent.told) {
       each(STALE);
     }
-    const dropped = [...sent.answered, ...s.answers.splice(0)];
     s.adopt(reply);
-    return dropped;
+    return [];
   }
   s.at = { version: reply.version, document: sent.document };
-  // A push this post's flight passed over left the tab behind.
-  s.resyncing ||= s.seen > s.at.version;
+  s.phase = s.seen > s.at.version ? 'Behind' : 'Idle';
   return reply.results.map(({ id, outcome }) => ({ _type: 'Answer', id, outcome }));
 }
 
 /**
- * What a post of `sent` that failed (the network, the server) does: none is in flight, its callers
- * are told, and the next post resyncs: the server may have run it, so its calls are never sent again
- * and the server's document, if it moved, is adopted.
+ * What a post of `sent` that failed (the network, the server) does: its callers are told, and a
+ * resync is owed at the next input or push: the server may have run it, so its calls are never sent
+ * again and the server's document, if it moved, is adopted.
  */
 function unsent(s: ViewState, sent: Sent): void {
-  s.inFlight = false;
-  s.resyncing = true;
+  s.phase = 'Unsent';
   for (const each of sent.told) {
     each(UNSENT);
   }
 }
 
-/** What a patch push does: whether a resync is now to post. */
+/** What a patch push does: whether a post is now owed. */
 function patched(s: ViewState, push: Extract<Push, { _type: 'Patch' }>): boolean {
   s.seen = Math.max(s.seen, push.version);
-  if (push.version <= s.at.version || s.inFlight || s.latest !== s.at.document) {
+  if (s.phase === 'Unsent') {
+    return true;
+  }
+  if (push.version <= s.at.version || s.phase === 'Posting' || s.latest !== s.at.document) {
     return false;
   }
   const moved = push.base === s.at.version ? applied(s.at.document, push.patch) : undefined;
   if (moved === undefined) {
-    s.resyncing = true;
+    s.phase = 'Behind';
     return true;
   }
   s.adopt({ version: push.version, document: moved });
@@ -191,8 +198,6 @@ function patched(s: ViewState, push: Extract<Push, { _type: 'Patch' }>): boolean
 /** Posts what is local, one post at a time, until nothing is, telling each input's caller. */
 function poster(link: Link, s: ViewState) {
   let posting: Promise<void> | undefined;
-  /** Whether the last loop ended on a failed post: the next input or push tries again, not a loop. */
-  let failed = false;
   const send = async () => {
     for (;;) {
       // biome-ignore lint/performance/noAwaitInLoops: one post in flight at a time.
@@ -218,19 +223,13 @@ function poster(link: Link, s: ViewState) {
     }
   };
   const pump = (): Promise<void> => {
-    if (posting !== undefined) {
-      return posting;
-    }
-    failed = false;
-    posting = send()
-      .catch((error: unknown) => {
-        failed = true;
-        link.onFailed(error);
-      })
+    posting ??= send()
+      .catch(link.onFailed)
       .finally(() => {
         posting = undefined;
-        // Something made as the loop ended is sent by a loop of its own.
-        if (s.pending() && !failed) {
+        // Something made as the loop ended is sent by a loop of its own; after a failed post, the
+        // next input or push tries again, never a loop of its own while the server is down.
+        if (s.pending() && s.phase !== 'Unsent') {
           pump();
         }
       });

@@ -8,6 +8,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { pageView } from '../../platform/app/slots.ts';
+import { createPlatform } from '../../platform/index.ts';
 import { leaveInstallation } from '../../platform/installation.ts';
 import { counting } from '../../scenario/counting.ts';
 import { ali, hana, requestLeave, sara } from '../../scenario/leave.test-kit.ts';
@@ -17,7 +18,7 @@ import type { Call } from '../contract.ts';
 import { leaveBuild } from '../program/node.test-kit.ts';
 import type { Build } from '../program/world.ts';
 import type { Posted } from '../wire.ts';
-import { NotOpened } from './index.ts';
+import { createServer, NotOpened } from './index.ts';
 import { emptyState, serverExterns } from './running.ts';
 
 let build: Build;
@@ -205,27 +206,51 @@ describe('a deliver to a view that takes one response', { timeout: longTestTimeo
 });
 
 describe('a call that breaks', { timeout: longTestTimeout }, () => {
-  it('panics alone, reported once: the post still answers every call, its document moved on', async () => {
-    const { server, failures } = inProcess(scenarioWorld(build));
+  /** Hana's team page open on `server`, and a post of `calls` to it. */
+  async function posting(server: ReturnType<typeof createServer>, calls: readonly Call[]) {
     const team = pageView('team', hana);
     const opened = await server.open(hana, team);
     if (opened._type !== 'Opened') {
       throw new Error(opened.why);
     }
-    const run = (name: 'findBalances' | 'resetDaysLeft') =>
-      (name === 'findBalances' ? build.app.queries : build.app.actions)[name]?.run ?? '';
+    return {
+      opened,
+      reply: await server.post(hana, team, { base: opened.version, patch: [], calls }),
+    };
+  }
+  const run = (name: 'findBalances' | 'resetDaysLeft') =>
+    (name === 'findBalances' ? build.app.queries : build.app.actions)[name]?.run ?? '';
+
+  it("is refused alone when its argument doesn't fit, the host reporting nothing", async () => {
+    const { server, failures } = inProcess(scenarioWorld(build));
     const calls: Call[] = [
       { _type: 'Start', id: 'breaks', run: run('findBalances'), arg: 42 },
       { _type: 'Start', id: 'runs', run: run('resetDaysLeft'), arg: sara },
     ];
-    const reply = await server.post(hana, team, { base: opened.version, patch: [], calls });
+    const { opened, reply } = await posting(server, calls);
     expect(reply).toMatchObject({
       _type: 'Accepted',
       version: opened.version + 1,
       results: [
-        { id: 'breaks', outcome: { _type: 'Panicked' } },
+        { id: 'breaks', outcome: { _type: 'Refused' } },
         { id: 'runs', outcome: { _type: 'Returned' } },
       ],
+    });
+    expect(failures).toEqual([]);
+  });
+
+  it("panics alone when the host throws, reported once: the post's document still moves on", async () => {
+    const world = scenarioWorld(build);
+    const { seam } = createPlatform(world, leaveInstallation);
+    const failures: Error[] = [];
+    const broken = { ...seam, admits: () => Promise.reject(new Error('The directory is down.')) };
+    const server = createServer(world, broken, (error) => failures.push(error));
+    const calls: Call[] = [{ _type: 'Start', id: 'throws', run: run('resetDaysLeft'), arg: sara }];
+    const { opened, reply } = await posting(server, calls);
+    expect(reply).toMatchObject({
+      _type: 'Accepted',
+      version: opened.version + 1,
+      results: [{ id: 'throws', outcome: { _type: 'Panicked' } }],
     });
     expect(failures).toHaveLength(1);
   });
