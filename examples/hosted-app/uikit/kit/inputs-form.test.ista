@@ -1,0 +1,173 @@
+# The inputs and form of p3b as a view uses them, through a mounted tree: a Select's typed search is a
+# bind its view feeds into a query whose answer redraws the options; every picker binds the value it
+# is given (one or none, an array) and refuses what doesn't fit; a Form's fields and actions are found
+# at their paths; an upload binds the string its store gave, never a file.
+
+import * as json, Json from '/std/json'
+import Viewer from '/lib/contract/people'
+import assertEq, Suite, Test, test from '/std/testing'
+import button from '../actions/button/button'
+import checkboxGroup from '../inputs/choices/checkbox-group/checkbox-group'
+import radioGroup from '../inputs/choices/radio-group/radio-group'
+import segmentedControl from '../inputs/choices/segmented-control/segmented-control'
+import multiSelect from '../inputs/choices/select/multi-select/multi-select'
+import singleSelect from '../inputs/choices/select/single-select/single-select'
+import fileUpload from '../inputs/files/file-upload/file-upload'
+import multiFileUpload from '../inputs/files/multi-file-upload/multi-file-upload'
+import form from '../inputs/form/form'
+import Option from '../values/option/option'
+import Act, responds from './action'
+import Node from './component'
+import nodeAt, responded from './drawing-nodes.test'
+import mount from './mount'
+import computed, query, State, state from './state'
+
+enum Picked { Send }
+
+fn _nothing() -> Result<Picked?, String>:
+  Err("Nothing there takes it")
+
+ista async fn vendors(viewer: Viewer, typed: String) -> Array<String>: [
+  `${typed}-one`
+  `${typed}-two`
+]
+
+# form > [single select searched through a query, multi select, radio group, checkbox group,
+# segmented control, file upload, multi file upload], actions [button]
+fn ordering(_: Int) -> Node<Picked>:
+  const typed = state("")
+  const vendor = state<String?>(none)
+  const tags: State<Array<String>> = state([])
+  const priority = state<String?>(none)
+  const days: State<Array<String>> = state([])
+  const view = state("a")
+  const receipt = state<String?>(none)
+  const extras: State<Array<String>> = state([])
+  const found = query(vendors, typed)
+  const options = [
+    Option{value: "a", label: "A"}
+    Option{value: "b", label: "B"}
+  ]
+  form(columns: 2, errors: ["Overlap"], actions: button("Send", responds(Picked.Send))) {[
+    singleSelect(
+      "Vendor"
+      vendor.bind()
+      options: computed {
+        match found():
+          case Ready(names): [
+            for name in names: Option{value: name, label: name}
+          ]
+          case _: []
+      }
+      search: typed.bind()
+      creatable: true
+    )
+    multiSelect("Tags", tags.bind(), options: options)
+    radioGroup("Priority", priority.bind(), options)
+    checkboxGroup("Days", days.bind(), options, columns: 2)
+    segmentedControl("View", view.bind(), options)
+    fileUpload("Receipt", receipt.bind(), accept: ["pdf"], maxSize: 1000)
+    multiFileUpload("Extras", extras.bind())
+  ]}
+
+@Suite{"inputs and form through a mounted tree"}
+fn inputsSuite() -> Array<Test>: [
+  test("a select's typed search reaches its query and redraws its options", searchRedraws)
+  test("a select binds one value or none, a multi select every value", selectsBind)
+  test("the groups and the segmented control bind their value", groupsBind)
+  test("an upload binds the string its store gave, one or many", uploadsBind)
+  test("what doesn't fit a bind is refused", refusesMisfits)
+  test("a form's actions and fields are found at their paths", formRoutes)
+  test("encode the kit's defaults", encodesDefaults)
+]
+
+# Whether an input was refused.
+fn _refused(taken: Result<Act<Picked>?, String>) -> Bool:
+  match taken:
+    case Err(...): true
+    case Ok(_): false
+
+ista fn searchRedraws():
+  const mounted = mount(ordering, 0)
+  const noOptions: Array<Json> = []
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "options"]), json.encode(noOptions))
+  # What is typed is the bind the view reads its query's argument from.
+  assertEq(responded(mounted.input("/children/0/search", json.encode("ve"))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "search"]), json.encode("ve"))
+  # The query asks its process for what was typed, and its answer redraws the options.
+  const asked = mounted.scope.toAsk()
+  assertEq(asked.size(), 1)
+  for (key, ask) in asked:
+    if ask.arg == json.encode("ve"):
+      mounted.scope.answer(key, Ok(json.encode(["ve-one", "ve-two"])))
+  assertEq(
+    nodeAt(mounted.drawing(), ["children", "0", "options", "1", "label"])
+    json.encode("ve-two")
+  )
+  # Picking one of them binds it.
+  assertEq(responded(mounted.input("/children/0/value", json.encode("ve-two"))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode("ve-two"))
+
+ista fn selectsBind():
+  const mounted = mount(ordering, 0)
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(none))
+  assertEq(responded(mounted.input("/children/0/value", json.encode("x"))), Ok(none))
+  assertEq(responded(mounted.input("/children/0/value", none)), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(none))
+  assertEq(responded(mounted.input("/children/1/value", json.encode(["a", "b"]))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "1", "value"]), json.encode(["a", "b"]))
+  assertEq(responded(mounted.input("/children/1/value", json.encode([] as Array<String>))), Ok(none))
+
+ista fn groupsBind():
+  const mounted = mount(ordering, 0)
+  assertEq(responded(mounted.input("/children/2/value", json.encode("b"))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "2", "value"]), json.encode("b"))
+  assertEq(responded(mounted.input("/children/3/value", json.encode(["a"]))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "3", "value"]), json.encode(["a"]))
+  assertEq(responded(mounted.input("/children/4/value", json.encode("b"))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "4", "value"]), json.encode("b"))
+
+ista fn uploadsBind():
+  const mounted = mount(ordering, 0)
+  assertEq(responded(mounted.input("/children/5/value", json.encode("fake-file:1:10:a.pdf"))), Ok(none))
+  assertEq(
+    nodeAt(mounted.drawing(), ["children", "5", "value"])
+    json.encode("fake-file:1:10:a.pdf")
+  )
+  assertEq(responded(mounted.input("/children/6/value", json.encode(["x", "y"]))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["children", "6", "value"]), json.encode(["x", "y"]))
+
+ista fn refusesMisfits():
+  const mounted = mount(ordering, 0)
+  # A list where one value binds, a value where a list binds, a number for a string.
+  assertEq(_refused(mounted.input("/children/0/value", json.encode(["a"]))), true)
+  assertEq(_refused(mounted.input("/children/1/value", json.encode("a"))), true)
+  assertEq(_refused(mounted.input("/children/2/value", json.encode(3))), true)
+  # A segmented control always holds one segment: nothing is not a value of it.
+  assertEq(_refused(mounted.input("/children/4/value", none)), true)
+  assertEq(_refused(mounted.input("/children/5/value", json.encode(["a"]))), true)
+  assertEq(_refused(mounted.input("/children/6/value", json.encode("a"))), true)
+  # Nothing but a bind takes an edit: not an option list, not a label.
+  assertEq(_refused(mounted.input("/children/0/options", json.encode([] as Array<String>))), true)
+  assertEq(_refused(mounted.input("/children/2/label", json.encode("x"))), true)
+
+ista fn formRoutes():
+  const mounted = mount(ordering, 0)
+  assertEq(responded(mounted.input("/actions/0/press", none)), Ok(Picked.Send))
+  assertEq(responded(mounted.input("/actions/1/press", none)), _nothing())
+  assertEq(nodeAt(mounted.drawing(), ["errors", "0"]), json.encode("Overlap"))
+  assertEq(nodeAt(mounted.drawing(), ["columns"]), json.encode(2))
+
+ista fn encodesDefaults():
+  const drawing = mount(ordering, 0).drawing()
+  assertEq(nodeAt(drawing, ["children", "0", "_type"]), json.encode("SingleSelect"))
+  assertEq(nodeAt(drawing, ["children", "0", "placeholder"]), json.encode("Choose…"))
+  assertEq(nodeAt(drawing, ["children", "0", "searchable"]), json.encode(none))
+  assertEq(nodeAt(drawing, ["children", "0", "creatable"]), json.encode(true))
+  assertEq(nodeAt(drawing, ["children", "1", "span", "_type"]), json.encode("Cell"))
+  assertEq(nodeAt(drawing, ["children", "2", "layout", "_type"]), json.encode("Auto"))
+  assertEq(nodeAt(drawing, ["children", "3", "columns"]), json.encode(2))
+  assertEq(nodeAt(drawing, ["children", "4", "showLabel"]), json.encode(false))
+  assertEq(nodeAt(drawing, ["children", "5", "variant", "_type"]), json.encode("Dropzone"))
+  assertEq(nodeAt(drawing, ["children", "5", "maxSize"]), json.encode(1000))
+  assertEq(nodeAt(drawing, ["children", "5", "accept"]), json.encode(["pdf"]))

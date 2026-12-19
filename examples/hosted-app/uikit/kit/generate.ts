@@ -86,7 +86,8 @@ type Imports = Map<string, Set<string>>;
 const use = (imports: Imports, module: string, name: string) =>
   imports.set(module, (imports.get(module) ?? new Set()).add(name));
 
-/** `schema` as an ista type, recording what it imports; `wrappers` (default, nullable) peeled. */
+/** `schema` as an ista type, recording what it imports: a default peeled, a nullable optional
+ * (`String?`, as a bind of one is: a reactive prop or a struct field peels its own first). */
 function istaTypeOf(schema: z.ZodType, imports: Imports): string {
   const named = istaNames.get(schema);
   if (named !== undefined) {
@@ -104,8 +105,9 @@ function istaTypeOf(schema: z.ZodType, imports: Imports): string {
     case 'array':
       return `Array<${istaTypeOf(d.element as z.ZodType, imports)}>`;
     case 'default':
-    case 'nullable':
       return istaTypeOf(d.innerType as z.ZodType, imports);
+    case 'nullable':
+      return `${istaTypeOf(d.innerType as z.ZodType, imports)}?`;
     default:
       throw new Error(`a prop of type ${d.type} has no ista type: use int(), enumOf or istaType`);
   }

@@ -12,7 +12,7 @@ import { useContext } from 'react';
 import { Button } from 'react-aria-components';
 import { buttonClass } from '../../actions/button/button.tsx';
 import { MenuFrame } from '../../actions/menu/menu.tsx';
-import { checkboxClass } from '../../inputs/checkbox/checkbox.tsx';
+import { markClass } from '../../inputs/field/control.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import { cellAlign, shownBy } from '../table/table.tsx';
@@ -44,7 +44,7 @@ function TableRowView({ id, press, actions, cells }: Drawn<typeof tableRow>) {
           <input
             aria-label={`Select ${id}`}
             checked={selected}
-            className={checkboxClass}
+            className={markClass}
             onChange={() =>
               selection.edit(
                 selected ? selection.value.filter((each) => each !== id) : [...selection.value, id],

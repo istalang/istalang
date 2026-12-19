@@ -1,8 +1,8 @@
 /**
- * Drawings for the renderer's tests (drawing.test.tsx, inputs/inputs.test.tsx, the frames' tests,
- * records/table/table.test.tsx, the data components' tests): nodes as they cross, built with the
- * kit's defaults and only what a test means overridden, and a drawing rendered with the edits and
- * presses it hands on recorded.
+ * Drawings for the renderer's tests (drawing.test.tsx, inputs/field/typed-field.test.tsx, the
+ * frames' tests, records/table/table.test.tsx, the data components' tests): nodes as they cross,
+ * built with the kit's defaults and only what a test means overridden, and a drawing rendered with
+ * the edits and presses it hands on recorded.
  */
 
 import { render } from '@testing-library/react';
@@ -112,10 +112,14 @@ export const avatar = (person: string): Node => ({
   showName: false,
 });
 
-/** `drawing` rendered, with the edits and presses it hands on. */
+/** `drawing` rendered, with the edits and presses it hands on, and drawn again as its view would
+ * (`redraw`). */
 export function drawn(drawing: Node) {
   const edit = vi.fn<(path: string, value: unknown) => Promise<unknown>>(() => Promise.resolve());
   const press = vi.fn<(path: string) => void>();
-  const { container } = render(<DrawingView actions={{ edit, press }} drawing={drawing} />);
-  return { edit, press, container };
+  const { container, rerender } = render(
+    <DrawingView actions={{ edit, press }} drawing={drawing} />,
+  );
+  const redraw = (next: Node) => rerender(<DrawingView actions={{ edit, press }} drawing={next} />);
+  return { edit, press, container, redraw };
 }

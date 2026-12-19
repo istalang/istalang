@@ -8,8 +8,8 @@
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Node } from '../components.ts';
-import { drawn, frame, numberInput } from '../drawing.test-kit.tsx';
+import type { Node } from '../../components.ts';
+import { drawn, frame, numberInput } from '../../drawing.test-kit.tsx';
 
 afterEach(cleanup);
 

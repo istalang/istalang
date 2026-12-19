@@ -10,7 +10,8 @@
  *   one alike (its text, its events). At most one is `trailing`, declared last: the constructor's
  *   trailing block (`card("x") {[ … ]}`); the others are named parameters, empty by default.
  * - A bind or an action may be `optional` (a table's selection, a card that isn't pressable): none in
- *   ista, `null` drawn.
+ *   ista, `null` drawn. An optional bind never binds a value that may be none itself, which would
+ *   cross as the same `null` (schema.ts refuses one).
  */
 
 import { z } from 'zod';
@@ -58,6 +59,10 @@ export type Kind = 'reactive' | 'bind' | 'action' | 'nested';
 
 /** Which kind `prop` is. */
 export const kindOf = (prop: Prop): Kind => (prop instanceof z.ZodType ? 'reactive' : prop.kind);
+
+/** Whether `prop`, an optional bind or action, was left out: it crossed as `null`. */
+export const leftOut = (prop: Prop, value: unknown) =>
+  value === null && !(prop instanceof z.ZodType) && 'optional' in prop && prop.optional;
 
 /** Which kind `P` is, as a type. */
 export type KindOf<P extends Prop> = P extends z.ZodType

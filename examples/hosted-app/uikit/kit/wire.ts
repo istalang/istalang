@@ -9,7 +9,7 @@ import type { Bound, KindOf, MaybeOf, Prop } from './props.ts';
 import type { Component } from './schema.ts';
 
 /** What a reactive prop or a bind holds, as it crosses. */
-type HeldBy<P extends Prop> =
+export type HeldBy<P extends Prop> =
   P extends Bound<infer T> ? z.output<T> : P extends z.ZodType ? z.output<P> : never;
 
 /** How `prop` crosses, by its kind, `Ns` being the nodes below. */

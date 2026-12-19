@@ -7,8 +7,8 @@
 
 import type { ReactNode } from 'react';
 import type { KindOf, MaybeOf, Prop } from './props.ts';
-import type { Component } from './schema.ts';
-import type { WireNode, WireOf } from './wire.ts';
+import type { Component, Props } from './schema.ts';
+import type { HeldBy, WireNode, WireOf } from './wire.ts';
 
 /** An input's value as drawn, and handing on an edit of it, which settles once the view drew it. */
 export interface Edited<T> {
@@ -28,15 +28,16 @@ export interface Child {
 /** How a view is given `prop`, by its kind: what crosses, with what a person does to it. */
 type DrawnOf<P extends Prop> = {
   readonly reactive: WireOf<P, never>;
-  readonly bind: MaybeOf<P, Edited<NonNullable<WireOf<P, never>>>>;
+  readonly bind: MaybeOf<P, Edited<HeldBy<P>>>;
   readonly action: MaybeOf<P, () => void>;
   readonly nested: readonly Child[];
 }[KindOf<P>];
 
+/** A group of props as drawn (a component's, or a group several components spread). */
+export type DrawnProps<P extends Props> = { readonly [K in keyof P]: DrawnOf<P[K]> };
+
 /** What `C`'s view is given: its props as drawn. */
-export type Drawn<C extends Component> = {
-  readonly [K in keyof C['props']]: DrawnOf<C['props'][K]>;
-};
+export type Drawn<C extends Component> = DrawnProps<C['props']>;
 
 /** `C`'s node as it crosses; what is nested in it isn't read here. */
 type NodeOf<C extends Component> = WireNode<C, readonly unknown[]>;
