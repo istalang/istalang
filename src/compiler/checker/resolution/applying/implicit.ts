@@ -39,7 +39,7 @@ import type { Type } from '../../types/type/index.ts';
 import type { CallArgument } from '../choosing/binding/call-arguments.ts';
 import { type Candidate, topLevelCandidates } from '../choosing/candidates.ts';
 import { type AppliedCall, applyCall } from './applied-call.ts';
-import { judgedCall } from './call-kinds.ts';
+import { judgedCall } from './call-marks.ts';
 
 /** The implicit calls of one body, by construct and role. */
 export class ImplicitCalls implements ImplicitRecord {

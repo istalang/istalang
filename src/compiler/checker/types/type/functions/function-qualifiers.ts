@@ -5,11 +5,11 @@
  *
  * A `Send` is the set of what tethers the function's values to their instance, within the
  * prelude's `Captures = Tethered | Disposing`: `Never` for `sendable`, `Tethered` for `inert`,
- * `Captures` for plain. Like kinds (code-kinds.ts), they are built from the prelude's declarations
+ * `Captures` for plain. Like kinds (code-marks.ts), they are built from the prelude's declarations
  * (`sendType`), and recognized by their names, so the printer, which has no program, reads them
  * too. Any other set (a variable, `S | Tethered`, `Disposing` alone) is written `Fn<…>`.
  *
- * `simpleKind` and `defaultSendability` restate the defaults the prelude's `Fn` declares, which a
+ * `simpleMark` and `defaultSendability` restate the defaults the prelude's `Fn` declares, which a
  * written `Fn<…>` takes as any declaration's; heads and `isFnDefault` read only them, and a test
  * holds them equal to the declaration (function-qualifiers.test.ts).
  */
@@ -26,7 +26,7 @@ import { type FunctionType, membersOf, type Type } from '../index.ts';
 import { isPrimitive, neverType } from '../primitives.ts';
 import type { TypeRules } from '../type-rules.ts';
 import { hasPreludeName } from '../well-known.ts';
-import { isSimpleKind, kindType, persistenceOf, simpleKind } from './code-kinds.ts';
+import { isSimpleMark, kindType, persistenceOf, simpleMark } from './code-marks.ts';
 import { outcomeOf } from './futures.ts';
 
 /** `Fn`'s default `Send` (the banner): plain. */
@@ -77,7 +77,7 @@ export function sendabilityOf(send: Type): Sendability | undefined {
 
 /** Whether `slot`, a function type's kind or `Send`, is `Fn`'s default there: simple, plain. */
 export function isFnDefault(role: 'mark' | 'send', slot: Type): boolean {
-  return role === 'mark' ? isSimpleKind(slot) : sendabilityOf(slot) === defaultSendability;
+  return role === 'mark' ? isSimpleMark(slot) : sendabilityOf(slot) === defaultSendability;
 }
 
 /**
@@ -94,7 +94,7 @@ export function modifiersOf({ send, mark }: FunctionType): Modifiers {
 }
 
 /** The kind a head writes; undefined where it writes none. */
-export function writtenKindOf(
+export function writtenMarkTypeOf(
   rules: Pick<TypeRules, 'wellKnownBareType'>,
   qualifiers: FunctionQualifiers,
 ): Type | undefined {
@@ -102,11 +102,11 @@ export function writtenKindOf(
 }
 
 /** The kind slot a head's `qualifiers` give a function type: the kind they write, else `Fn`'s default. */
-export function kindSlotOf(
+export function markSlotOf(
   rules: Pick<TypeRules, 'wellKnownBareType'>,
   qualifiers: FunctionQualifiers,
 ): Type {
-  return writtenKindOf(rules, qualifiers) ?? simpleKind;
+  return writtenMarkTypeOf(rules, qualifiers) ?? simpleMark;
 }
 
 /**

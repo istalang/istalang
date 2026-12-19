@@ -53,15 +53,15 @@ export interface FunctionFrame {
    */
   readonly reach: AnchoredSpan | undefined;
   readonly isAsync: boolean;
-  /** The kind of its code, which every function it calls must allow (proposal 8, Rule 2). */
-  readonly codeKind: Type;
+  /** The mark of its code, which every function it calls must allow (proposal 8, Rule 2). */
+  readonly codeMark: Type;
   /**
    * Whether its code depended on its kind: called or waited on something of a kind, or fixed a
-   * function's kind by it. A plain lambda that didn't is of either kind (proposal 8, Rule 2).
+   * function's mark by it. A plain lambda that didn't is of either kind (proposal 8, Rule 2).
    */
-  readonly reliesOnKind: boolean;
+  readonly reliesOnMark: boolean;
   /** Notes that its code depends on its kind. */
-  readonly relyOnKind: () => void;
+  readonly relyOnMark: () => void;
   readonly returns: Returns;
   readonly enclosing: Enclosing;
   /** For a block lambda (§6.5), its `it` and how many parameters it takes; else none. */

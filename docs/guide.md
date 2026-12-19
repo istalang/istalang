@@ -93,7 +93,7 @@ const a, b = (1, "x")          # destructuring
 | `T?` | sugar for `T \| None` (like TS `T \| null`, **not** Rust's `Option` — there is no `Some`) |
 | `(A, B)`, `{ a: Int, b: String }` | tuples (`t.0`, `t.1`) and anonymous struct types |
 | `Array<T>`, `Map<K, V>`, `Range` | value collections, copied like structs |
-| `fn(A) -> R`, `live fn(A) -> R`, `ista async fn(A) -> R`, `sendable fn(A) -> R` | function types, all `Fn<Args, Result, Kind, Send>`; plain `fn(A) -> R` converts to `ista async fn(A) -> R`, unmarked to `live`/`ista`, and `sendable` to plain |
+| `fn(A) -> R`, `live fn(A) -> R`, `ista async fn(A) -> R`, `sendable fn(A) -> R` | function types, all `Fn<Args, Result, Mark, Send>`; plain `fn(A) -> R` converts to `ista async fn(A) -> R`, unmarked to `live`/`ista`, and `sendable` to plain |
 | `any(Trait)`, `any(A & B)` | existential trait object (`Array<any(View<Sc>)>`, `any(Showable)?`) |
 | `Future<T, K>` `Slot<T>` `Inbox<T>` `Shared<T>` `WeakRef<T>` `Instance<T>` | **handles**: copying copies the handle, and `==` compares identity |
 

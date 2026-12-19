@@ -7,7 +7,7 @@
  * - An `await`, and each `select` case, is the implicit call `onAwait(x, done)` (proposal 8, Rule 5),
  *   found as `for`'s `iterate` is (resolution/applying/implicit.ts), so any type with an `onAwait`
  *   is awaitable. `done` is a placeholder argument taking its parameter's type, `Resolver<T, M>`,
- *   which says what the wait gives, `T`, and its mode `M`, which must be the code's kind. A wait of
+ *   which says what the wait gives, `T`, and its mode `M`, which must be the code's mark. A wait of
  *   another kind is reported as such, rather than as a call of another kind, and its call is left
  *   unjudged. A type parameter's awaitable waits in its `Mode`, which no kind equals: refused, as
  *   sound.
@@ -21,7 +21,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { callerName } from '../../../resolution/applying/call-kinds.ts';
+import { callerName } from '../../../resolution/applying/call-marks.ts';
 import {
   applyImplicitCall,
   type ImplicitRequest,
@@ -31,7 +31,7 @@ import { topLevelCandidates } from '../../../resolution/choosing/candidates.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { kindText } from '../../../types/text/kind-text.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { isSimpleKind, persistenceOf } from '../../../types/type/functions/code-kinds.ts';
+import { isSimpleMark, persistenceOf } from '../../../types/type/functions/code-marks.ts';
 import type { AwaitedType } from '../../../types/type/functions/futures.ts';
 import { futureOf, resolvedThrough } from '../../../types/type/functions/futures.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -41,7 +41,7 @@ import { stoppedOperation } from '../stopped-operations.ts';
 export function checkAwait(context: BodyContext, node: Await, expected: Type | undefined): Type {
   reportWait(context, node.span);
   const expectedFuture =
-    expected === undefined ? undefined : futureOf(context.checker, expected, context.codeKind);
+    expected === undefined ? undefined : futureOf(context.checker, expected, context.codeMark);
   const operand = context.expression(node.operand, expectedFuture);
   const stopped = stoppedOperation(context, node, [{ node: node.operand, type: operand }]);
   if (stopped !== undefined) {
@@ -52,7 +52,7 @@ export function checkAwait(context: BodyContext, node: Await, expected: Type | u
     operand: node.operand,
     type: operand,
     failure: () => checkerDiagnostics.awaitNeedsFuture(node.operand.span, typeText(operand)),
-    checksKind: context.inAsync,
+    checksMark: context.inAsync,
   });
   return awaited?.value ?? errorType;
 }
@@ -65,7 +65,7 @@ interface AwaitedOperand {
   /** What to report when no `onAwait` waits on it. */
   readonly failure: () => Diagnostic<AnchoredSpan>;
   /** Whether its kind is checked, and its call recorded: not where the wait is refused outright. */
-  readonly checksKind: boolean;
+  readonly checksMark: boolean;
 }
 
 /**
@@ -76,7 +76,7 @@ interface AwaitedOperand {
  */
 export function awaitedThrough(
   context: BodyContext,
-  { node, operand, type, failure, checksKind }: AwaitedOperand,
+  { node, operand, type, failure, checksMark }: AwaitedOperand,
 ): AwaitedType | undefined {
   if (type.kind === 'error') {
     return undefined;
@@ -106,27 +106,27 @@ export function awaitedThrough(
     context.report(failure());
     return undefined;
   }
-  if (checksKind && checkWaitKind(context, operand.span, type, awaited.mode)) {
+  if (checksMark && checkWaitKind(context, operand.span, type, awaited.mode)) {
     recordImplicitCall(context, request, applied);
   }
   return awaited;
 }
 
 /**
- * Reports a wait at `at` on `found`, in `mode`, unless that is its function's kind: an `await`, and
- * a `select`'s case, blocking or not, waits in its function's kind (proposal 8, Rules 5 and 6), so
+ * Reports a wait at `at` on `found`, in `mode`, unless that is its function's mark: an `await`, and
+ * a `select`'s case, blocking or not, waits in its function's mark (proposal 8, Rules 5 and 6), so
  * the kinds never meet. Whether it is.
  */
 function checkWaitKind(context: BodyContext, at: AnchoredSpan, found: Type, open: Type): boolean {
-  context.functions.current.relyOnKind();
-  const { codeKind } = context;
+  context.functions.current.relyOnMark();
+  const { codeMark } = context;
   // A future's kind a local's uses still decide waits in the code's: an exact position (Rule 3).
-  const mode = context.locals.exactly(open, codeKind);
-  if (sameNormalForm(mode, codeKind)) {
+  const mode = context.locals.exactly(open, codeMark);
+  if (sameNormalForm(mode, codeMark)) {
     return true;
   }
   context.report(
-    isSimpleKind(codeKind) && persistenceOf(mode) !== undefined
+    isSimpleMark(codeMark) && persistenceOf(mode) !== undefined
       ? checkerDiagnostics.unmarkedWaits(
           at,
           callerName(context.functions.current),
@@ -134,7 +134,7 @@ function checkWaitKind(context: BodyContext, at: AnchoredSpan, found: Type, open
           typeText(found),
           context.inAsync ? 'async fn' : 'fn',
         )
-      : checkerDiagnostics.waitOfOtherKind(at, typeText(found), kindText(codeKind)),
+      : checkerDiagnostics.waitOfOtherKind(at, typeText(found), kindText(codeMark)),
   );
   return false;
 }

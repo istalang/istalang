@@ -29,9 +29,9 @@ import { isWithin } from '../../types/conditions/implication.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
 import {
-  kindSlotOf,
+  markSlotOf,
   sendableSend,
-  writtenKindOf,
+  writtenMarkTypeOf,
 } from '../../types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
 import { plainValue } from '../../types/type/functions/passing.ts';
@@ -59,7 +59,7 @@ export function lambdaAccepts(context: BodyContext, node: Lambda): Admits | unde
   const { checker } = context;
   const parameters = node.parameters.filter((parameter) => parameter.kind === 'Parameter');
   const written = writtenParameterTypes(context, node);
-  const writtenKind = writtenKindOf(checker.typeRules, node.qualifiers);
+  const writtenKind = writtenMarkTypeOf(checker.typeRules, node.qualifiers);
   const writtenWhole = node.returnType !== undefined && written.every((type) => type !== undefined);
   if (writtenWhole && (writtenKind !== undefined || !awaits(node.qualifiers))) {
     return undefined;
@@ -133,7 +133,7 @@ export function writtenInputs(context: BodyContext, node: Lambda): Type | undefi
   }
   return functionType({
     send: sendableSend,
-    mark: kindSlotOf(context.checker.typeRules, node.qualifiers),
+    mark: markSlotOf(context.checker.typeRules, node.qualifiers),
     parameters: types.map((type) => ({ type, passing: plainValue })),
     result: neverType,
   });
@@ -269,7 +269,7 @@ function checkLambdaAs(
     orFuture: node.returnType === undefined ? ofBody?.orFuture : undefined,
     guide: hint,
     reach: node.span,
-    givenKind:
+    givenMark:
       givenKindOf(context, node.qualifiers, slots?.mark) ?? heldKindOf(context.checker, parameters),
     tail: (declared) => lambdaTail(context, node, declared ?? hint),
     block,

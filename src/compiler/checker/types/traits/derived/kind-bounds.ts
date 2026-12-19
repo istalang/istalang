@@ -15,10 +15,10 @@ import {
   relationBoundOf,
 } from '../../conditions/reading/guarantees.ts';
 import type { Condition, Conjunction } from '../../type/conditions/conditions.ts';
-import { simpleKind } from '../../type/functions/code-kinds.ts';
+import { simpleMark } from '../../type/functions/code-marks.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
 import type { Trait } from '../../type/traits/trait.ts';
-import { marksAllowedBy } from '../trait-implication.ts';
+import { kindsAllowedBy } from '../trait-implication.ts';
 
 /**
  * The kinds a value meeting `conjunction` may hold, simple data always allowed (proposal 23, Rule
@@ -28,13 +28,13 @@ import { marksAllowedBy } from '../trait-implication.ts';
  * being of its kind (§9.1). A shape is open, though: the fields it doesn't name may hold more, so
  * it never narrows what the traits allow.
  */
-export function marksMeeting(checker: CheckerContext, conjunction: Conjunction): Type | undefined {
+export function kindsMeeting(checker: CheckerContext, conjunction: Conjunction): Type | undefined {
   const { traits, shape } = conjunction;
   const typed = holdingTypeOf(conjunction);
   if (typed !== undefined) {
     return checker.valueKindsOf(typed);
   }
-  const byTraits = marksAllowedBy(checker, traits);
+  const byTraits = kindsAllowedBy(checker, traits);
   if (byTraits !== undefined || shape === undefined) {
     return byTraits;
   }
@@ -83,25 +83,25 @@ function kindBoundOf(
 ): TraitBound | undefined {
   if (
     relationBoundOf(conjunction) !== undefined ||
-    marksAllowedBy(checker, conjunction.traits) !== undefined
+    kindsAllowedBy(checker, conjunction.traits) !== undefined
   ) {
     return undefined;
   }
   const implied = simpleOnly
     ? undefined
-    : marksMeeting(checker, { traits: [], variables: [], shape: conjunction.shape });
-  return { trait: dataKind, arguments: [implied ?? simpleKind] };
+    : kindsMeeting(checker, { traits: [], variables: [], shape: conjunction.shape });
+  return { trait: dataKind, arguments: [implied ?? simpleMark] };
 }
 
 /** The kinds a value of a field a shape's entry asks `condition` of may hold; none where nothing says. */
 function entryMarks(checker: CheckerContext, condition: Condition): Type {
-  return marksMeeting(checker, guaranteedBy(condition)) ?? simpleKind;
+  return kindsMeeting(checker, guaranteedBy(condition)) ?? simpleMark;
 }
 
 /**
  * `condition` with the kind its subject, and each field its shapes' entries ask of, is of where no
- * trait bounds it (`marksAllowedBy`), as a `DataKind` or Sendable does: a `DataKind` of the marks
- * its shape implies (`marksMeeting`), else `DataKind<Never>`, simple being never written. A shape is open, its
+ * trait bounds it (`kindsAllowedBy`), as a `DataKind` or Sendable does: a `DataKind` of the marks
+ * its shape implies (`kindsMeeting`), else `DataKind<Never>`, simple being never written. A shape is open, its
  * entries saying the kinds only of the fields it names, so the bound holds every other field to
  * those kinds too. Only an associated type requirement's own subject takes one: a type
  * parameter's passes through generic code. An entry asking a type it is exactly or within is that

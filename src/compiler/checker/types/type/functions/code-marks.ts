@@ -22,7 +22,7 @@ import type { TypeRules } from '../type-rules.ts';
 import { hasPreludeName } from '../well-known.ts';
 
 /** The kind of unmarked code and function types (proposal 23, Rule 1): `Never`. */
-export const simpleKind: Type = neverType;
+export const simpleMark: Type = neverType;
 
 /** The kind `persistence`, one of the two, as a type. */
 export function kindType(
@@ -33,7 +33,7 @@ export function kindType(
 }
 
 /** Whether `kind` is the simple kind, which code of every kind may call. */
-export function isSimpleKind(kind: Type): boolean {
+export function isSimpleMark(kind: Type): boolean {
   return isPrimitive(kind, 'Never');
 }
 
@@ -43,11 +43,11 @@ export function persistenceOf(kind: Type): Persistence | undefined {
 }
 
 /** Whether `kind` is concrete: simple or one of the two, no kind variable. */
-export function isConcreteKind(kind: Type): boolean {
+export function isConcreteMark(kind: Type): boolean {
   return concreteModeOf(kind) !== undefined;
 }
 
 /** The mode code of kind `kind` runs in; undefined for a kind variable. */
 export function concreteModeOf(kind: Type): CodeMode | undefined {
-  return isSimpleKind(kind) ? 'simple' : persistenceOf(kind);
+  return isSimpleMark(kind) ? 'simple' : persistenceOf(kind);
 }

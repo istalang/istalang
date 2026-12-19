@@ -188,7 +188,7 @@ export const runSets: readonly RunEquivalence[] = [
     use: (f) => `${f}(7) + ${f}(absent())`,
   }),
   spelledSet({
-    // Every function type is `Fn<Args, Result, Kind, Send>`, each head its sugar (§6.4).
+    // Every function type is `Fn<Args, Result, Mark, Send>`, each head its sugar (§6.4).
     name: 'functionTypeSpellings',
     type: 'Int',
     outcome: '11',

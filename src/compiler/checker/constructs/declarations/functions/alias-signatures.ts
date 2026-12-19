@@ -8,7 +8,7 @@ import { awaits } from '../../../../syntax/tokens/words/qualifiers.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { substituteCondition } from '../../../types/conditions/condition/index.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
-import { kindOfFunction } from '../../../types/marks/function-kinds.ts';
+import { markOfFunction } from '../../../types/marks/function-marks.ts';
 import {
   type Substitution,
   substitute,
@@ -52,7 +52,7 @@ export function sameAliasSignature(
         same(parameter.type, other.type)
       );
     }) &&
-    same(kindOfFunction(checker, alias), kindOfFunction(checker, target)) &&
+    same(markOfFunction(checker, alias), markOfFunction(checker, target)) &&
     same(checker.resultOf(alias), checker.resultOf(target))
   );
 }

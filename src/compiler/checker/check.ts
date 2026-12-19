@@ -244,8 +244,8 @@ export interface Checker {
   readonly aliasedType: (alias: AliasDeclaration) => Type;
   /** A type parameter's default, resolved where it is written, the parameters before it open. */
   readonly defaultTypeOf: (parameter: TypeBinder) => Type;
-  /** The kind of a function's code (§9.1; types/marks/function-kinds.ts). */
-  readonly kindOf: (declaration: FunctionDeclaration) => Type;
+  /** The mark of a function's code (§9.1; types/marks/function-marks.ts). */
+  readonly markOf: (declaration: FunctionDeclaration) => Type;
   /**
    * The type of a function's instance named as a value (§6.4), a requirement's witness's among
    * them, which converts to the requirement's type where the two differ; taking what it `takes`.

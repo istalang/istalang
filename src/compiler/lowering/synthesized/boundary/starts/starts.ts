@@ -36,7 +36,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import { substitutionOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
 import { lambdaRunBy } from '../../../../checker/surface/declared/constant-form.ts';
 import { noSubstitution, substitute } from '../../../../checker/types/parts/substitution.ts';
-import { kindType, persistenceOf } from '../../../../checker/types/type/functions/code-kinds.ts';
+import { kindType, persistenceOf } from '../../../../checker/types/type/functions/code-marks.ts';
 import { awaitedOf, outcomeOf } from '../../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import { programModule } from '../../../../program/modules.ts';
@@ -148,7 +148,7 @@ function functionStartable(
     type: instantiated(parameter.type),
   }));
   const result = instantiated(written.result);
-  const code = codeOf(checker, instantiated(checker.kindOf(declaration)), result);
+  const code = codeOf(checker, instantiated(checker.markOf(declaration)), result);
   const { tree } = programModule(checker.program, checker.moduleOf(declaration));
   const declared = declaredStartShapeOf(declaration, (each) => bodyOf(tree, each));
   if (!isStartable(shapeOf(declared, parameters, code))) {

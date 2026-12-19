@@ -201,7 +201,7 @@ Report §3 lists every sentence with file and line. In short:
   (`form-variance.ts`, `fit/parts.ts`, `usage-walk.ts`, `algebra/index.ts`, `emptiness/components.ts`,
   `parts/widening.ts`), `properties/qualifiers.ts`'s string lists, `relate.ts`'s `orderedAsIs`, the
   inference overrides (`binding.ts`, `system-reading.ts`, `bounds/index.ts`, `system/rules.ts`,
-  `settle.ts`), "least" in `settle.ts` and `kind-settling.ts` (keeping its head branch for
+  `settle.ts`), "least" in `settle.ts` and `mark-settling.ts` (keeping its head branch for
   `K in Persistence`), the `Sendable`/`Inert` bridge down to a two-row table, `sendability.ts`'s join
   gap. Adds: the one-kind check, Rule 7 in relating.
 - `foundation/language/call-rule.ts` (concrete modes at run time) stays; lowering's `codeModeOf`

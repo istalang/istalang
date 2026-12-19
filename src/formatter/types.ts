@@ -31,7 +31,7 @@ import {
   type ConditionPartNode,
   type ConditionRelation,
   type ConditionTerm,
-  fieldsKindOf,
+  fieldsMarkOf,
   siteOf,
 } from '../compiler/syntax/types/conditions.ts';
 import type { TypeNode, TypePart } from '../compiler/syntax/types/index.ts';
@@ -74,7 +74,7 @@ export const typePrinters: Printers<TypeKind> = {
   Fields: (printer, node) => {
     const entries = fieldList(printer, node, node.entries);
     const printedSite = siteOf(printer.tree, node, (part) => printedRelation(printer, part));
-    return fieldsKindOf(printer.tree, node) === 'structType' && printedSite === 'condition'
+    return fieldsMarkOf(printer.tree, node) === 'structType' && printedSite === 'condition'
       ? ['struct ', entries]
       : entries;
   },

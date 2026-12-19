@@ -49,7 +49,7 @@ export function fitsByParts(found: Type, expected: Type, relation: PartsRelation
 }
 
 /**
- * A function's kind and `Send` relate as the sets they are, and its parameters' words as their order
+ * A function's mark and `Send` relate as the sets they are, and its parameters' words as their order
  * does (`wordsWithin`); its values pass exactly through a pack, while an unpacked function may
  * convert its return into a future.
  */

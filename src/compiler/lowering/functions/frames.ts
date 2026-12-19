@@ -22,7 +22,7 @@ import {
   type FunctionInstance,
   substitutionOf,
 } from '../../checker/surface/calls/witness-closing/index.ts';
-import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
+import { markOfFunction } from '../../checker/types/marks/function-marks.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
@@ -51,7 +51,7 @@ export interface BodyReading {
  */
 export interface Frame {
   readonly header: EntryHeader;
-  /** How its code waits: in its function's kind, or never (modes.ts). */
+  /** How its code waits: in its function's mark, or never (modes.ts). */
   readonly mode: CodeMode;
   readonly parameters: readonly NestedParameter[];
   readonly captures: readonly Capture[];
@@ -70,7 +70,7 @@ export interface Frame {
 function instanceKind({ checker, tables }: Lowering, instance: FunctionInstance): Type {
   return tables.declared.concreteIn(
     substitutionOf(instance),
-    kindOfFunction(checker, instance.declaration),
+    markOfFunction(checker, instance.declaration),
   );
 }
 

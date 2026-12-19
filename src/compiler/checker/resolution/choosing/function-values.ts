@@ -50,7 +50,7 @@ export function closureTypeOf(
   const substitution = substitutionOf(instance);
   const placed = (declared: Type) => substitute(declared, substitution, checker.typeRules);
   return functionValueType({ signature, binding }, placed, {
-    mark: placed(signature.kind()),
+    mark: placed(signature.mark()),
     takes,
   });
 }

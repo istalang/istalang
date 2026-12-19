@@ -148,7 +148,7 @@ export class ProgramChecker implements CheckerContext {
   readonly disposeKindsOf: CheckerContext['disposeKindsOf'];
   readonly externHeldOf: CheckerContext['externHeldOf'] = (type) => externHeldOf(this, type);
   readonly keepsOf: CheckerContext['keepsOf'] = (declaration) => keepsOf(this, declaration);
-  readonly kindOf: CheckerContext['kindOf'];
+  readonly markOf: CheckerContext['markOf'];
   readonly closureTypeOf: CheckerContext['closureTypeOf'] = (c, t) => closureTypeOf(this, c, t);
   readonly valueKindsOf: CheckerContext['valueKindsOf'];
   readonly boundKindsOf: CheckerContext['boundKindsOf'] = (type) => boundKindsOf(this, type);
@@ -211,7 +211,7 @@ export class ProgramChecker implements CheckerContext {
     this.#resolvedTypes = resolvedTypesOf(this);
     this.traitRecordOf = traitRecordsOf(this);
     ({ disposalOf: this.disposalOf, disposeKindsOf: this.disposeKindsOf } = programDisposals(this));
-    ({ kindOf: this.kindOf, valueKindsOf: this.valueKindsOf } = programKinds(this));
+    ({ markOf: this.markOf, valueKindsOf: this.valueKindsOf } = programKinds(this));
     this.sendabilityOf = programSendability(this);
     this.#bodies = new Bodies(this);
     this.#layouts = new Layouts(this);

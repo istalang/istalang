@@ -1,4 +1,4 @@
-# One function type, `Fn<Args, Result, Kind, Send>` (§6.4): an `Fn`'s parameters are a tuple, `(A,)`
+# One function type, `Fn<Args, Result, Mark, Send>` (§6.4): an `Fn`'s parameters are a tuple, `(A,)`
 # for one, with `&T` items for parameters taken by reference; and a higher-order function written over
 # `M` and `S` keeps its argument's sendability and mark, joins marks through their order, and gives a
 # lambda or a local function the mark parameter expected or declared for it.

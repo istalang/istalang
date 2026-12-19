@@ -37,12 +37,12 @@ import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index
 import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { unfolded } from '../../../types/type/computed-types.ts';
-import { isSimpleKind, simpleKind } from '../../../types/type/functions/code-kinds.ts';
+import { isSimpleMark, simpleMark } from '../../../types/type/functions/code-marks.ts';
 import { plainValue, wordsWithin } from '../../../types/type/functions/passing.ts';
 import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { isTrait } from '../../../types/type/traits/trait.ts';
-import { leastMarkMaking } from '../../applying/call-kinds.ts';
+import { leastMarkMaking } from '../../applying/call-marks.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import {
   type Candidate,
@@ -162,7 +162,7 @@ function receivedUnion(
  */
 export type RequiredSignature = Pick<
   Signature,
-  'typeParameters' | 'parameters' | 'result' | 'kind'
+  'typeParameters' | 'parameters' | 'result' | 'mark'
 > & { readonly owner: number | undefined };
 
 /** The required function `declaration` mapped by `substitution`, as a witness is chosen by. */
@@ -196,7 +196,7 @@ export function fieldGetterSignature(self: Type, fieldType: () => Type): Require
     typeParameters: [],
     parameters: [{ ...receiver, hasDefault: false, namedOnly: false, rest: undefined }],
     result: fieldType,
-    kind: () => simpleKind,
+    mark: () => simpleMark,
   };
 }
 
@@ -223,7 +223,7 @@ export function chooseFieldGetter(
 
 /**
  * `chooseWitness` among `candidates`, as a witness is chosen wherever they come from: only those
- * whose kind may meet the requirement's (`meetsRequirementKind`) and whose by-value parameters
+ * whose kind may meet the requirement's (`meetsRequirementMark`) and whose by-value parameters
  * write no word the requirement's don't (a witness may do less, §6.4), each parameter fitting
  * contravariantly but a `&` and the owner's (`ownerSlotOf`), taken exactly. One generic over its
  * mark is judged once its instantiation is chosen (../conformance.ts).
@@ -236,9 +236,9 @@ export function chooseWitnessAmong(
 ): Choice {
   const candidates = given.filter((candidate) => {
     const signature = candidateSignature(checker, candidate);
-    const kind = signature.kind();
+    const kind = signature.mark();
     return (
-      (isMarkVariable(checker, kind) || meetsRequirementKind(checker, required, kind, type)) &&
+      (isMarkVariable(checker, kind) || meetsRequirementMark(checker, required, kind, type)) &&
       wordsWithin(signature.parameters, required.parameters)
     );
   });
@@ -283,12 +283,12 @@ function ownerSlotOf(
  */
 export function instanceMeetsKind(
   checker: CheckerContext,
-  required: Pick<RequiredSignature, 'kind'>,
+  required: Pick<RequiredSignature, 'mark'>,
   call: ResolvedCall,
   self: Type,
 ): boolean {
   const mark = leastMarkMaking(checker, call);
-  return mark !== undefined && meetsRequirementKind(checker, required, mark, self);
+  return mark !== undefined && meetsRequirementMark(checker, required, mark, self);
 }
 
 /**
@@ -299,18 +299,18 @@ export function instanceMeetsKind(
  * `live fn dispose` meets `Disposable`'s unmarked one. A requirement of a kind is met by nothing of
  * the other, whatever `self` holds.
  */
-function meetsRequirementKind(
+function meetsRequirementMark(
   checker: Pick<CheckerContext, 'typeRules' | 'valueKindsOf'>,
-  required: Pick<Signature, 'kind'>,
+  required: Pick<Signature, 'mark'>,
   given: Type,
   self: Type,
 ): boolean {
   // Most witnesses are simple: only one of a kind needs the requirement's, mapped for its trait.
-  if (isSimpleKind(given)) {
+  if (isSimpleMark(given)) {
     return true;
   }
-  const kind = required.kind();
+  const kind = required.mark();
   const same = (one: Type, other: Type) =>
     mustHold(equivalent(one, other, checker.typeRules), 'fails');
-  return same(given, kind) || (isSimpleKind(kind) && same(checker.valueKindsOf(self), given));
+  return same(given, kind) || (isSimpleMark(kind) && same(checker.valueKindsOf(self), given));
 }

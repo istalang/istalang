@@ -34,7 +34,7 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
 import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
 import { memberWitness } from '../../checker/surface/calls/witness-closing/index.ts';
-import { kindOfFunction } from '../../checker/types/marks/function-kinds.ts';
+import { markOfFunction } from '../../checker/types/marks/function-marks.ts';
 import { awaitedOf, outcomeOf } from '../../checker/types/type/functions/futures.ts';
 import type { AnyType, Type } from '../../checker/types/type/index.ts';
 import { soleTraitBound } from '../../checker/types/type/index.ts';
@@ -80,7 +80,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   const awaited = awaitedOf(checker, written);
   const givesFuture = awaited !== undefined;
   const result = concrete(awaited?.value ?? written);
-  const kindOfDispatch = concrete(awaited?.mode ?? kindOfFunction(checker, required));
+  const kindOfDispatch = concrete(awaited?.mode ?? markOfFunction(checker, required));
   const code = new SynthesizedCode(lowering, required.name.span, {
     parameters: parameters.map((parameter, index) =>
       parameterTypeOf(tables.types, {

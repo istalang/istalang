@@ -32,11 +32,11 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isHostExtern } from '../../surface/declared/host-externs.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
-import { kindOfFunction, namedMarkOf } from '../../types/marks/function-kinds.ts';
+import { markOfFunction, namedMarkOf } from '../../types/marks/function-marks.ts';
 import { holdsBothKinds, isOneKind } from '../../types/marks/marks.ts';
 import { kindText } from '../../types/text/kind-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { isSimpleKind, kindType, persistenceOf } from '../../types/type/functions/code-kinds.ts';
+import { isSimpleMark, kindType, persistenceOf } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** A type a signature holds, and where it is written. */
@@ -54,7 +54,7 @@ export function checkSignatureKind(
   module: ModuleId,
   declaration: FunctionDeclaration,
 ): void {
-  if (awaits(declaration.qualifiers) && isSimpleKind(kindOfFunction(checker, declaration))) {
+  if (awaits(declaration.qualifiers) && isSimpleMark(markOfFunction(checker, declaration))) {
     // A declared unmarked async head with no type parameters is generic over its mark (the
     // parser's), so one of no kind here is an extern or has type parameters.
     const form = declaration.isExtern ? 'extern' : 'generic';
@@ -102,7 +102,7 @@ export function signatureRefusal(
  * nothing of a kind but live, or live.
  */
 function isHostKind(checker: CheckerContext, own: Type, held: readonly HeldInSignature[]): boolean {
-  if (!isSimpleKind(own)) {
+  if (!isSimpleMark(own)) {
     return persistenceOf(own) === 'live';
   }
   const live = kindType(checker.typeRules, 'live');
@@ -147,7 +147,7 @@ function refusalOf(
   kind: string,
   held: string,
 ): Diagnostic<AnchoredSpan> {
-  if (!isSimpleKind(own)) {
+  if (!isSimpleMark(own)) {
     return checkerDiagnostics.kindsHeld(at, holder, kindText(own), held);
   }
   return remedy === undefined

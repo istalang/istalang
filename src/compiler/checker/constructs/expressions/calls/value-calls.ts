@@ -37,7 +37,7 @@ import {
   passedViews,
   withSolvedTypes,
 } from '../../../resolution/applying/argument-fit.ts';
-import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';
+import { checkCallMark } from '../../../resolution/applying/call-marks.ts';
 import { explain } from '../../../resolution/calls/resolve/explanations.ts';
 import {
   abandonUnmade,
@@ -166,10 +166,10 @@ export function checkValueCall(
   }
   context.valueCalls.record(call.node);
   if (calleeType.kind === 'function') {
-    checkCallKind(context, {
+    checkCallMark(context, {
       at: call.node.span,
       frame: context.functions.current,
-      calleeKind: calleeType.mark,
+      calleeMark: calleeType.mark,
       callee: valueNamed(callee),
     });
   } else {

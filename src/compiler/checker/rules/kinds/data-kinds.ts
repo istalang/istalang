@@ -17,7 +17,7 @@
  * - for a field loop, each pass its body was checked in (§11.2).
  *
  * It reads a body once it is checked, as solved; what a nested function infers its mark from while
- * it is, it reads at the same sites (resolution/applying/call-kinds.ts `handledBy`).
+ * it is, it reads at the same sites (resolution/applying/call-marks.ts `handledBy`).
  *
  * The walk takes a node's children where they run, a sugar's being the core it was checked as
  * (`childrenRunning`), so a trailing lambda's call is judged inside the lambda, by its mark (§6.5).
@@ -50,20 +50,20 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { fieldChildrenOf, nestsFunction } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { functionName, hasHead } from '../../resolution/applying/call-kinds.ts';
+import { functionName, hasHead } from '../../resolution/applying/call-marks.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { ValueSite } from '../../surface/body/checked-fit.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import { childrenRunning } from '../../surface/body/sugars.ts';
 import { callsMadeWith, instantiatingTypesOf } from '../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
-import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { holdsBothKinds } from '../../types/marks/marks.ts';
 import { partsDecidedBy } from '../../types/properties/value-kinds.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { mayBeOfKind } from '../../types/traits/derived/data-kind.ts';
 import { isComputed } from '../../types/type/computed-types.ts';
-import { isSimpleKind, kindType, simpleKind } from '../../types/type/functions/code-kinds.ts';
+import { isSimpleMark, kindType, simpleMark } from '../../types/type/functions/code-marks.ts';
 import { ownInstanceOf, type Type } from '../../types/type/index.ts';
 import { boundNominalEntityOf } from '../../types/written/names/named-types.ts';
 import { type Holding, heldKindRefusal, signatureRefusal } from './signature-kinds.ts';
@@ -101,7 +101,7 @@ export function checkDataKinds(
   declaration: FunctionDeclaration,
 ): void {
   const handler: Handler = {
-    own: kindOfFunction(checker, declaration),
+    own: markOfFunction(checker, declaration),
     holder: `'${declaredFunctionName(declaration)}'`,
     remedy: isFieldsFunction(declaration) ? fieldsRemedy : undefined,
     reported: false,
@@ -146,7 +146,7 @@ function checkDefaultTypedFields(
     if (part.kind === 'parameter') {
       return mayBeOfKind(checker, part);
     }
-    return isComputed(part) || isSimpleKind(checker.valueKindsOf(part));
+    return isComputed(part) || isSimpleMark(checker.valueKindsOf(part));
   };
   for (const { node, type } of checker.parametersOf(fields)) {
     const { name } = node;
@@ -174,7 +174,7 @@ export function checkConstantKinds(
   const body = isContext
     ? checker.contextConstants.bodyOf(declaration)
     : checker.constantBodyOf(declaration);
-  const own = isContext ? kindType(checker.typeRules, 'ista') : simpleKind;
+  const own = isContext ? kindType(checker.typeRules, 'ista') : simpleMark;
   const holder = isContext ? `'${declaration.name.text}'` : 'a constant';
   if (body !== undefined) {
     judge(judgingOf(checker, module, body), declaration.initializer, {
@@ -260,7 +260,7 @@ function judgeNode(judging: Judging, node: SyntaxNode, handler: Handler): void {
     found !== undefined &&
     expected !== undefined &&
     expected !== found &&
-    !isSimpleKind(judging.checker.valueKindsOf(expected)) &&
+    !isSimpleMark(judging.checker.valueKindsOf(expected)) &&
     judging.checker.fitOf(found, expected) !== undefined
       ? expected
       : undefined;
@@ -290,7 +290,7 @@ function judgeValues(
 /** Reports `type`, held at `at`, where `handler`'s mark refuses it. */
 function judgeValue(judging: Judging, handler: Handler, at: AnchoredSpan, type: Type): void {
   // Most values are of no kind, which nothing refuses.
-  if (isSimpleKind(judging.checker.valueKindsOf(type))) {
+  if (isSimpleMark(judging.checker.valueKindsOf(type))) {
     return;
   }
   refuse(judging, handler, heldKindRefusal(judging.checker, { ...handler, held: [{ at, type }] }));

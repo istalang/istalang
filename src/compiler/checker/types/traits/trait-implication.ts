@@ -22,7 +22,7 @@ import { isWithin } from '../conditions/implication.ts';
 import { sameTraitBound } from '../identity/identity.ts';
 import { type Answer, everyAnswer, someAnswer, yesAnswer } from '../type/answers.ts';
 import { argumentVariance } from '../type/form-variance.ts';
-import { simpleKind } from '../type/functions/code-kinds.ts';
+import { simpleMark } from '../type/functions/code-marks.ts';
 import { sendableSend, sendType } from '../type/functions/function-qualifiers.ts';
 import type { AnyType, TraitBound, Type } from '../type/index.ts';
 import { isWellKnownTrait } from '../type/well-known.ts';
@@ -125,11 +125,11 @@ function meetsOneOf(
  * those every bound on its kind allows, Sendable allowing none and each `DataKind` its own;
  * undefined where none bounds its kind.
  */
-export function marksAllowedBy(
+export function kindsAllowedBy(
   checker: CheckerContext,
   given: readonly TraitBound[],
 ): Type | undefined {
-  const sendable = meetsOneOf(checker, given, sendableTraits) ? [simpleKind] : [];
+  const sendable = meetsOneOf(checker, given, sendableTraits) ? [simpleMark] : [];
   const bounds = [
     ...sendable,
     ...given.flatMap((each) => {

@@ -13,7 +13,7 @@
  *   (kind-bounds.ts), as simple is never written, so a type giving one data of another kind fails
  *   where it meets the trait or the trait bound, naming the bound to widen; an associated type
  *   bounded to members instead is of their kinds, which the members say.
- * - A type known by its trait bounds is of the marks they allow (../trait-implication.ts); any
+ * - A type known by its trait bounds is of the kinds they allow (../trait-implication.ts); any
  *   other is of the kinds its values hold.
  * - A `DataKind` is met by a type parameter, or a type holding one (`W<U>`), only through the
  *   parameter's own bounds (§8.1), as Sendable is: the data rule reads its values as simple, since
@@ -29,14 +29,14 @@ import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { openKeysIn } from '../../parts/type-parts.ts';
 import { handledView, typesHeld } from '../../properties/value-walk.ts';
 import type { TraitLack } from '../../type/conditions/shortfalls.ts';
-import { isSimpleKind, simpleKind } from '../../type/functions/code-kinds.ts';
+import { isSimpleMark, simpleMark } from '../../type/functions/code-marks.ts';
 import type { TraitBound, Type } from '../../type/index.ts';
 import { knownOf } from '../conditions/known.ts';
-import { marksMeeting } from './kind-bounds.ts';
+import { kindsMeeting } from './kind-bounds.ts';
 
 /**
  * The kinds the values of `type`, a type known by its trait bounds, may hold: those its bounds
- * allow (`boundMarksOf`); none where none bounds them, as a type parameter's pass
+ * allow (`allowedKindsOf`); none where none bounds them, as a type parameter's pass
  * through. One bounded to members (`type Mode in Persistence`) is one of them, of their kinds.
  */
 export function boundKindsOf(checker: CheckerContext, type: Type): Type {
@@ -44,7 +44,7 @@ export function boundKindsOf(checker: CheckerContext, type: Type): Type {
   if (members !== undefined) {
     return checker.valueKindsOf(members);
   }
-  return boundMarksOf(checker, type) ?? simpleKind;
+  return allowedKindsOf(checker, type) ?? simpleMark;
 }
 
 /**
@@ -54,25 +54,25 @@ export function boundKindsOf(checker: CheckerContext, type: Type): Type {
  */
 export function mayBeOfKind(checker: CheckerContext, type: Type): boolean {
   const said = saidKindsOf(checker, type);
-  return said === undefined || !isSimpleKind(said);
+  return said === undefined || !isSimpleMark(said);
 }
 
 /**
  * The kinds the values of `type`, a type known by its trait bounds, may hold as what bounds it says
- * them: its members' (`S in Int | String`), else those its bounds allow (`boundMarksOf`); undefined
+ * them: its members' (`S in Int | String`), else those its bounds allow (`allowedKindsOf`); undefined
  * where nothing says them, as for an unbounded type parameter, whose argument may be of any.
  */
 function saidKindsOf(checker: CheckerContext, type: Type): Type | undefined {
   const members = unionStoodFor(type, checker.fitting);
-  return members === undefined ? boundMarksOf(checker, type) : checker.valueKindsOf(members);
+  return members === undefined ? allowedKindsOf(checker, type) : checker.valueKindsOf(members);
 }
 
 /**
  * The kinds a value of `type`, a type known by its trait bounds, may hold, `Never` for simple data
  * alone (proposal 23, Rule 8); undefined where nothing bounds them.
  */
-function boundMarksOf(checker: CheckerContext, type: Type): Type | undefined {
-  return marksMeeting(checker, guaranteedBy(knownOf(checker, type)));
+function allowedKindsOf(checker: CheckerContext, type: Type): Type | undefined {
+  return kindsMeeting(checker, guaranteedBy(knownOf(checker, type)));
 }
 
 /**
@@ -91,14 +91,14 @@ export function lackedKind(
   }
   const said = saidKindsOf(checker, type);
   const kinds =
-    said === undefined ? heldKinds(checker, type) : ({ kind: 'said', marks: said } as const);
+    said === undefined ? heldKinds(checker, type) : ({ kind: 'said', kinds: said } as const);
   if (kinds.kind === 'unbounded') {
     return { kind: 'kindUnbounded', wanted, parameter: kinds.parameter };
   }
-  const { marks } = kinds;
-  return isWithin(marks, wanted, checker.typeRules)
+  const { kinds: held } = kinds;
+  return isWithin(held, wanted, checker.typeRules)
     ? undefined
-    : { kind: 'kindNotAmong', wanted, held: marks };
+    : { kind: 'kindNotAmong', wanted, held };
 }
 
 /**
@@ -106,7 +106,7 @@ export function lackedKind(
  * kinds of (`unbounded`).
  */
 type HeldKinds =
-  | { readonly kind: 'said'; readonly marks: Type }
+  | { readonly kind: 'said'; readonly kinds: Type }
   | { readonly kind: 'unbounded'; readonly parameter: Type };
 
 /**
@@ -122,7 +122,7 @@ function heldKinds(checker: CheckerContext, type: Type): HeldKinds {
     }
     said.push(kinds);
   }
-  return { kind: 'said', marks: unionOf([checker.valueKindsOf(type), ...said], checker.typeRules) };
+  return { kind: 'said', kinds: unionOf([checker.valueKindsOf(type), ...said], checker.typeRules) };
 }
 
 /** The type parameters a value of `type` holds, at any depth, each once. */

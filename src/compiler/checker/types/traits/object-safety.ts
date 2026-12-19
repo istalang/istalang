@@ -17,7 +17,7 @@
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { kindOfFunction } from '../marks/function-kinds.ts';
+import { markOfFunction } from '../marks/function-marks.ts';
 import { substitute } from '../parts/substitution.ts';
 import { mentions } from '../parts/type-parts.ts';
 import type { FunctionUnsafety, Unsafety } from '../type/conditions/shortfalls.ts';
@@ -86,7 +86,7 @@ function functionUnsafety(
   if (mentionsSelf(checker.resultOf(required))) {
     return 'selfResult';
   }
-  if (mentionsSelf(kindOfFunction(checker, required))) {
+  if (mentionsSelf(markOfFunction(checker, required))) {
     return 'selfMark';
   }
   return undefined;

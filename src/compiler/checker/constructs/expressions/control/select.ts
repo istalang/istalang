@@ -56,17 +56,17 @@ function reportForm(context: BodyContext, node: Select): void {
 }
 
 /**
- * Checks a case's awaitable, its kind where `checksKind` says, a blocking select outside an async
+ * Checks a case's awaitable, its kind where `checksMark` says, a blocking select outside an async
  * function being refused already, and binds or discards the value it gives.
  */
-function checkCaseFuture(context: BodyContext, selectCase: SelectCase, checksKind: boolean): void {
+function checkCaseFuture(context: BodyContext, selectCase: SelectCase, checksMark: boolean): void {
   const future = context.settled(selectCase.future);
   const value = awaitedThrough(context, {
     node: selectCase,
     operand: selectCase.future,
     type: future,
     failure: () => checkerDiagnostics.caseNeedsFuture(selectCase.future.span, typeText(future)),
-    checksKind,
+    checksMark,
   })?.value;
   if (selectCase.binding !== undefined) {
     const type = value ?? errorType;

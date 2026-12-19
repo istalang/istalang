@@ -22,7 +22,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { RequirementOrigin } from '../../../surface/calls/call-requirements.ts';
-import { kindOfFunction } from '../../marks/function-kinds.ts';
+import { markOfFunction } from '../../marks/function-marks.ts';
 import { type Substitution, substitutionFor } from '../../parts/substitution.ts';
 import { sendType } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
@@ -124,13 +124,13 @@ export function selfBoundOf(trait: Trait): TraitBound {
 export function requirementType(
   checker: Pick<
     CheckerContext,
-    'parametersOf' | 'resultOf' | 'kindOf' | 'wellKnownType' | 'typeRules'
+    'parametersOf' | 'resultOf' | 'markOf' | 'wellKnownType' | 'typeRules'
   >,
   required: FunctionDeclaration,
 ): FunctionType {
   return functionType({
     send: sendType(checker.typeRules, 'plain'),
-    mark: kindOfFunction(checker, required),
+    mark: markOfFunction(checker, required),
     parameters: checker.parametersOf(required).map(({ type, passing }) => ({ type, passing })),
     result: checker.resultOf(required),
   });

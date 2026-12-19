@@ -11,7 +11,7 @@ import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import { matchFunctionParts, pairedParts } from '../fitting/fit/paired-parts.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { substitute } from '../parts/substitution.ts';
-import { simpleKind } from './functions/code-kinds.ts';
+import { simpleMark } from './functions/code-marks.ts';
 import { sendableSend } from './functions/function-qualifiers.ts';
 import { functionType } from './functions/function-types.ts';
 import { byReference, plainValue } from './functions/passing.ts';
@@ -39,7 +39,7 @@ const pack = { kind: 'parameter', declaration: packDeclaration } as const;
 function packed(fixed: readonly Type[]): FunctionType {
   return functionType({
     send: sendableSend,
-    mark: simpleKind,
+    mark: simpleMark,
     parameters: fixed.map((type) => ({ type, passing: plainValue })),
     pack,
     result: unitType,

@@ -3,7 +3,7 @@
  * `ista` or `simple`, and a kind variable, or a union of kinds, as any type reads (type-text.ts).
  */
 
-import { concreteModeOf } from '../type/functions/code-kinds.ts';
+import { concreteModeOf } from '../type/functions/code-marks.ts';
 import type { Type } from '../type/index.ts';
 import { typeText } from './type-text.ts';
 
