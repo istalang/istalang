@@ -173,7 +173,11 @@ describe('ista build', () => {
   it('builds a whole program with no main, a host starting it by key, and refuses a start it names that is none', async () => {
     const root = project({ 'main.ista': 'fn add(a: Int, b: Int) -> Int: a + b\n' });
     const out = output();
-    expect(await ista(root, 'build', 'main.ista', '--out', out)).toEqual({ code: 0, out: '', err: '' });
+    expect(await ista(root, 'build', 'main.ista', '--out', out)).toEqual({
+      code: 0,
+      out: '',
+      err: '',
+    });
     expect(started(out, "{ function: '/pkg/main.add(Int, Int)', arguments: [2n, 3n] }")).toBe('5');
     const unnamed = await ista(root, 'build', 'main.ista', '--out', output(), '--start', 'nope');
     expect(unnamed.code).toBe(1);
