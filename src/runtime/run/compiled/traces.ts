@@ -156,7 +156,7 @@ export class Traces {
  * Function `index` standing at instruction `pc`, as a trace names it; none where the build keeps
  * no names.
  */
-export function tracedFrameOf(program: Traced, index: number, pc: number): TracedFrame | undefined {
+function tracedFrameOf(program: Traced, index: number, pc: number): TracedFrame | undefined {
   const source = program.debug?.functions[index];
   const at = instructionAt(program, index, pc);
   return source === undefined || at?.offset === undefined
