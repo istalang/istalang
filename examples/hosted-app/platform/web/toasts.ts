@@ -1,9 +1,11 @@
 /**
  * The page's side of a view's toasts (uikit/kit/toast.ista): the extern a view's `toast` calls, which
- * the page has the browser's host bind (connect.ts), and the toasts it shows, newest last. Each is gone once dismissed,
- * or once its duration ran out (`DURATIONS`), but a danger one, which stays until dismissed.
+ * the page has the browser's host bind (connect.ts), and the toasts it shows, newest last (an
+ * observable list, nanostores'). Each is gone once dismissed, or once its duration ran out
+ * (`DURATIONS`), but a danger one, which stays until dismissed.
  */
 
+import { atom } from 'nanostores';
 import type { z } from 'zod';
 import type { toastDuration } from '../../uikit/kit/toast.schema.ts';
 import type { tone } from '../../uikit/values/tone/tone.schema.ts';
@@ -26,16 +28,9 @@ export interface Toast {
 
 /** The toasts a person's browser shows, and the extern that adds one. */
 export function toastsOf() {
-  let shown: readonly Toast[] = [];
+  const shown = atom<readonly Toast[]>([]);
   let made = 0;
-  const listeners = new Set<() => void>();
-  const changed = (next: readonly Toast[]) => {
-    shown = next;
-    for (const listener of listeners) {
-      listener();
-    }
-  };
-  const dismiss = (id: number) => changed(shown.filter((toast) => toast.id !== id));
+  const dismiss = (id: number) => shown.set(shown.get().filter((toast) => toast.id !== id));
   return {
     externs: {
       [SHOW_TOAST]: (
@@ -45,18 +40,15 @@ export function toastsOf() {
       ) => {
         made += 1;
         const id = made;
-        changed([...shown, { id, message, tone: toned._type }]);
+        shown.set([...shown.get(), { id, message, tone: toned._type }]);
         if (toned._type !== 'Danger') {
           setTimeout(() => dismiss(id), DURATIONS[duration._type]);
         }
         return null;
       },
     },
-    shown: () => shown,
+    shown: shown.get,
     dismiss,
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    subscribe: shown.listen,
   };
 }

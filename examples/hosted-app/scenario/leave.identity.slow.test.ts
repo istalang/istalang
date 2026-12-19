@@ -72,7 +72,7 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
       const sara = connect('sara');
       await sara.openPage('leave', 'leave');
       await settled();
-      const [home] = sara.browser.views();
+      const [home] = sara.browser.views.get();
       if (home === undefined) {
         throw new Error('The Leave page showed no view.');
       }

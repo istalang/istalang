@@ -1,9 +1,11 @@
 /**
  * The renderer's end of a person's views (uikit/kit/screen.ista): the endpoint `"screen"` of their
- * browser's executor, keeping each view's latest `Output` by the view's name, and what a pane sends
- * a view: `Opened` when it shows it, an `Event` for an edit or a press.
+ * browser's executor, keeping each view's latest `Output` by the view's name (an observable map,
+ * nanostores'), and what a pane sends a view: `Opened` when it shows it, an `Event` for an edit or a
+ * press.
  */
 
+import { map } from 'nanostores';
 import type { Executor } from '../../host/executor/executor.ts';
 import type { Node } from '../../uikit/components.ts';
 
@@ -14,21 +16,12 @@ export interface Output {
 export type Screen = ReturnType<typeof screenOf>;
 
 export function screenOf(executor: Executor) {
-  const outputs = new Map<string, Output>();
-  const listeners = new Set<() => void>();
-  executor.listen('screen', ({ from, body }) => {
-    outputs.set(from, body as Output);
-    for (const listener of listeners) {
-      listener();
-    }
-  });
+  const outputs = map<Record<string, Output>>({});
+  executor.listen('screen', ({ from, body }) => outputs.setKey(from, body as Output));
   const input = (view: string, body: unknown) => executor.send({ to: view, from: 'screen', body });
   return {
-    output: (view: string) => outputs.get(view),
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    output: (view: string): Output | undefined => outputs.get()[view],
+    subscribe: outputs.listen,
     open: (view: string) => input(view, { _type: 'Opened' }),
     /** Settles once the view drew the edit. */
     edit: (view: string, node: string, value: unknown) => {

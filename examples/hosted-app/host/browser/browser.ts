@@ -14,6 +14,7 @@
 
 import { EventSourceParserStream } from 'eventsource-parser/stream';
 import { decodeJson, encodeJson } from 'istalang/json';
+import { atom, readonlyType } from 'nanostores';
 import { createExecutor, type ExecutorOptions } from '../executor/executor.ts';
 import type { HostExterns } from '../executor/externs.ts';
 import type { Message, MovedView, ViewSnapshot } from '../executor/messages.ts';
@@ -39,8 +40,7 @@ export function connectBrowser(options: BrowserOptions) {
   const store = localStorageStore(storage, [...builds.values()], person);
   const stopped = new AbortController();
   const request = requester(options, stopped.signal);
-  let views: readonly MovedView[] = [];
-  const listeners = new Set<() => void>();
+  const views = atom<readonly MovedView[]>([]);
   let posted = Promise.resolve();
   const executor = createExecutor({
     ...options,
@@ -55,18 +55,16 @@ export function connectBrowser(options: BrowserOptions) {
     },
   });
   const listed = (snapshots: readonly ViewSnapshot[]) => {
-    views = snapshots.map(({ snapshot, ...view }) => view);
+    const moved = snapshots.map(({ snapshot, ...view }) => view);
     for (const { name, snapshot } of snapshots.filter((view) => !executor.has(view.name))) {
       executor.adopt(name, snapshot);
     }
     for (const name of store
       .instances()
-      .filter((each) => !views.some((view) => view.name === each))) {
+      .filter((each) => !moved.some((view) => view.name === each))) {
       executor.forget(name);
     }
-    for (const listener of listeners) {
-      listener();
-    }
+    views.set(moved);
   };
   readEvents(
     request,
@@ -77,13 +75,8 @@ export function connectBrowser(options: BrowserOptions) {
   );
   return {
     executor,
-    /** The views moved to the person, as the server last listed them. */
-    views: () => views,
-    /** Has `listener` called whenever the views are listed again; gives its removal. */
-    onViews: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
+    /** The views moved to the person, as the server last listed them: read, or listened to. */
+    views: readonlyType(views),
     close: () => stopped.abort(),
   };
 }

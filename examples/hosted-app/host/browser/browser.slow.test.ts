@@ -50,7 +50,7 @@ describe('a browser', () => {
     await settle(server);
     const back = browserOf(world, server, 'sara', { storage });
     await settle(server, back);
-    expect([back.executor.has(viewOf('sara')), back.views()]).toEqual([false, []]);
+    expect([back.executor.has(viewOf('sara')), back.views.get()]).toEqual([false, []]);
   });
 
   it('wakes a view it takes in while the view awaits a timer', async () => {
