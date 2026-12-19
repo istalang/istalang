@@ -4,6 +4,10 @@ phases:
   - id: p2a
     title: Hidden context mechanism, __caller on it
     needs: [p1]
+  - id: p2c
+    title: Fields spread from a type parameter
+    needs: [p1]
+    worktree: own
   - id: p2b
     title: Context parameters surface
-    needs: [p2a]
+    needs: [p2a, p2c]
