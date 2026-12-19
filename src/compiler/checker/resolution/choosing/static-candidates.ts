@@ -8,8 +8,9 @@
  * A witness of a trait's requirement (§8.2), and a getter meeting a field it requires, is chosen
  * among the functions declared beside the types it takes, which argument-dependent lookup finds,
  * or beside the trait, never among what the use site sees, so a type meets a trait with the same
- * functions in every module that uses it: the coherence Rust's orphan rule gives. A module declaring a trait declares its functions for types
- * whose modules the trait author cannot change, and no caller has to import them.
+ * functions in every module that uses it: the coherence Rust's orphan rule gives. A module
+ * declaring a trait declares its functions for types whose modules the trait author cannot change,
+ * and no caller has to import them.
  *
  * A listing of every static function through a type (`staticCandidatesThrough`) asks for every name
  * at once, as candidates.ts's listings do.

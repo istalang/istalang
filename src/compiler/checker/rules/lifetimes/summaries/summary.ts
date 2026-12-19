@@ -299,12 +299,27 @@ export function summaryOf(summary: Summary): Summary {
  * `summary` reassigns or opens: the one answer to what a closure writes of what it captured.
  */
 export function writtenCaptures<Part>(summary: Summary, parts: readonly Part[]): readonly Part[] {
-  const positions = [...summary.reassigns, ...summary.opens.map(({ input }) => input)].flatMap(
-    (input) => {
-      const root = rootInput(input);
-      return root.kind === 'capture' || root.kind === 'cell' ? [root.index] : [];
-    },
-  );
+  return capturesAmong([...summary.reassigns, ...openedInputs(summary)], parts);
+}
+
+/**
+ * The captures among a closure's `parts` that its `summary` opens, writing through them: what it
+ * may copy of what it captured, never a capture it only reassigns, which copies nothing.
+ */
+export function openedCaptures<Part>(summary: Summary, parts: readonly Part[]): readonly Part[] {
+  return capturesAmong(openedInputs(summary), parts);
+}
+
+function openedInputs(summary: Summary): readonly Input[] {
+  return summary.opens.map(({ input }) => input);
+}
+
+/** The `parts` the captures among `inputs` stand for, by position, each once. */
+function capturesAmong<Part>(inputs: readonly Input[], parts: readonly Part[]): readonly Part[] {
+  const positions = inputs.flatMap((input) => {
+    const root = rootInput(input);
+    return root.kind === 'capture' || root.kind === 'cell' ? [root.index] : [];
+  });
   return [...new Set(positions)].flatMap((index) => (index in parts ? [parts[index] as Part] : []));
 }
 

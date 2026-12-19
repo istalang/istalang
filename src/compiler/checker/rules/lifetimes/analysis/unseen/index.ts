@@ -19,7 +19,7 @@
 
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import { exactInputKey } from '../../input.ts';
-import { writtenCaptures } from '../../summaries/summary.ts';
+import { openedCaptures } from '../../summaries/summary.ts';
 import {
   type HandleReach,
   mayHoldOne,
@@ -123,10 +123,10 @@ export function noteUnseenOpenings(
 /**
  * Notes what code outliving the body may open once it runs, any time after: a closure made here
  * that the body gives back with `value`, or leaked into state or a global, opens the variables it
- * writes, which no caller sees, as code nobody sees opens them. A second holder of one the body
- * made of what its caller still holds (`let ys = xs` of a plain parameter) is so asked for its
- * `clone` where it is made; holders let go at the exit are none, and a closure that dies with the
- * body opens nothing past where it ran.
+ * writes through, which no caller sees, as code nobody sees opens them; one it only reassigns
+ * copies nothing. A second holder of one the body made of what its caller still holds
+ * (`let ys = xs` of a plain parameter) is so asked for its `clone` where it is made; holders let
+ * go at the exit are none, and a closure that dies with the body opens nothing past where it ran.
  */
 export function noteGivenBackOpenings(
   analysis: BodyAnalysis,
@@ -141,7 +141,7 @@ export function noteGivenBackOpenings(
     if (closure?.kind !== 'closure') {
       return [];
     }
-    return writtenCaptures(closure.summary, closure.parts).filter((part) =>
+    return openedCaptures(closure.summary, closure.parts).filter((part) =>
       analysis.nodes.isCell(part),
     );
   });

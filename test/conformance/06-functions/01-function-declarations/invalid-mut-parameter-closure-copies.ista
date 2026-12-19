@@ -97,3 +97,12 @@ fn aliasRead(xs: Array<Int>) -> fn() -> Int:
   const ys = xs
   fn go() -> Int: ys.length()
   go
+
+# A closure given back that only reassigns the alias replaces its value, copying nothing, as the
+# same closure run in the body does: no `clone` is asked for.
+fn aliasReplaced(xs: Array<Int>) -> fn() -> Int:
+  let ys = xs
+  fn go() -> Int:
+    ys = [1]
+    ys.length()
+  go
