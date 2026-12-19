@@ -1,5 +1,5 @@
 /**
- * An input typed into as text (text, number and date inputs), in the field frame (field.tsx).
+ * An input typed into as text (text, text area and number inputs), in the field frame (field.tsx).
  *
  * - **Its box holds what adorns the text** (`before`, `after`: an icon, a clear, a unit, a stepper),
  *   so they sit inside the control as the design kit draws them; a text area grows with what is
@@ -53,16 +53,12 @@ function useEcho(
 
 /** What a typed field draws beside what is typed. */
 export interface TypedOptions {
-  readonly type?: 'text' | 'email' | 'tel' | 'url' | 'password' | 'date' | 'datetime-local';
+  readonly type?: 'text' | 'email' | 'tel' | 'url' | 'password';
   /** The keyboard a phone offers (a number field's digits). */
   readonly inputMode?: 'numeric';
   readonly lines?: number;
   readonly placeholder?: string | null;
   readonly maxLength?: bigint | null;
-  readonly min?: string | null;
-  readonly max?: string | null;
-  readonly disabled?: boolean;
-  readonly readOnly?: boolean;
   /** Drawn before and after the text, inside the control's box: an icon, a unit, a stepper. */
   readonly before?: ReactNode;
   readonly after?: ReactNode;
@@ -92,16 +88,7 @@ export function TypedField<V>({
   readonly read: (typed: string) => { readonly value: V } | undefined;
   readonly options?: TypedOptions;
 }) {
-  const {
-    type = 'text',
-    lines = 1,
-    placeholder,
-    maxLength,
-    min,
-    max,
-    disabled,
-    readOnly,
-  } = options;
+  const { type = 'text', lines = 1, placeholder, maxLength } = options;
   const {
     shown,
     type: onTyped,
@@ -114,8 +101,8 @@ export function TypedField<V>({
   const limit = maxLength === null || maxLength === undefined ? undefined : Number(maxLength);
   const control = {
     ...describedBy(id, frame),
-    disabled,
-    readOnly,
+    disabled: frame.disabled,
+    readOnly: frame.readOnly,
     placeholder: placeholder ?? undefined,
     maxLength: limit,
     onBlur: leave,
@@ -144,8 +131,6 @@ export function TypedField<V>({
             {...control}
             className={controlText}
             inputMode={options.inputMode}
-            max={max ?? undefined}
-            min={min ?? undefined}
             onChange={(event) => onTyped(event.target.value)}
             type={type}
           />

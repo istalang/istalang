@@ -51,13 +51,7 @@ export const numberInputUi = uiOf(numberInput, {
       <TypedField
         frame={props}
         options={{
-          ...props,
-          type: 'text',
           inputMode: 'numeric',
-          maxLength: null,
-          placeholder: null,
-          min: null,
-          max: null,
           before: stepper ? (
             <Button
               aria-label="Less"
