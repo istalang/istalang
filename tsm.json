@@ -48,6 +48,10 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
+      // hosted-app's host is what a platform composes (examples/hosted-app/README.md): a server and
+      // a browser of it are its API, whichever platform runs them.
+      "examples/hosted-app/host/server/server.ts",
+      "examples/hosted-app/host/browser/browser.ts",
       // FormBuilder's renderer is a library another package takes: a served form's session and its
       // view are its API, used by whichever app serves forms.
       "examples/FormBuilder/form-builder/renderer/form-session.ts",

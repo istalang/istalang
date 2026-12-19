@@ -25,7 +25,7 @@ export function leaveBuild(): Promise<Build> {
 }
 
 /** 2027-01-01, before the yearly reset falls. */
-export const NEW_YEAR = BigInt(Date.parse('2027-01-01T00:00:00Z'));
+const NEW_YEAR = BigInt(Date.parse('2027-01-01T00:00:00Z'));
 
 /** How people reach the backend: its hono app called in process, or a server on a port. */
 export type Transport = 'in process' | 'http';
