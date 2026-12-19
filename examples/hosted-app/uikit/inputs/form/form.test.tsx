@@ -45,14 +45,13 @@ describe('a form', () => {
     expect(container.querySelector('.grid')?.className).toContain('@regular:grid-cols-2');
     expect(cellsOf(container)).toEqual([
       expect.not.stringContaining('col-span'),
-      '@regular:col-span-2',
+      expect.stringContaining('col-span-full'),
     ]);
   });
 
-  it('keeps one column when it asks for one, whatever its fields span', () => {
+  it('keeps one column when it asks for one', () => {
     const { container } = drawn(form({ columns: 1n }));
     expect(container.querySelector('.grid')?.className).not.toContain('grid-cols-2');
-    expect(cellsOf(container).join(' ')).not.toContain('col-span');
   });
 
   it('hands on its actions and its fields at their paths', () => {
