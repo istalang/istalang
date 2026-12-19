@@ -413,10 +413,10 @@ type Q<U> = Array<P<U>>   # 5106 at P and at Q
 - **Breaks:** nothing; a crash becomes a diagnostic.
 
 ### D36 · F39 · a type `match` binds a function type's parameters as one tuple
-- **Decided (2026-12-19):** an `infer` at `Fn`'s `Args`, or as a function type's rest (`fn(...infer A) -> infer R`), binds the parameters as one tuple, each item with its words (§6.4); over a generic `Fn<A, R, M>` with a pack `A` it binds the pack (§4.6, §8.1). A `&` parameter matches nothing. Option (b) of research/f39-options.md; the spelling is proposal 12's. (human)
+- **Decided (2026-12-19):** a `...infer` at `Fn`'s `Args` (`Fn<...infer A, …>`), or as a function type's rest (`fn(...infer A) -> infer R`), binds the parameters as one tuple, each item with its words (§6.4); over a generic `Fn<A, R, M>` with a pack `A` it binds the pack (§4.6, §8.1). A `&` parameter matches nothing. Option (b) of research/f39-options.md; the spelling is proposal 12's. (human)
 ```ista
 type ArgsOf<F> = match F:
-  case Fn<infer A, infer R, infer M, infer S>: A
+  case Fn<...infer A, infer R, infer M, infer S>: A
 ArgsOf<fn(String, mut Int) -> Bool>   # (String, mut Int)
 ```
 - **Today:** 5690 (`infer A` is neither a tuple nor a pack), so `/std/testing` reads calls back through the transient `_metCalls`, behind B910.

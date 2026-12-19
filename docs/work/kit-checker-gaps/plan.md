@@ -272,12 +272,12 @@ a `[F in keyof(S)]` field's reads.
 
 ## P6 · Function parameters in a type match
 
-Scope: F39 by D36 (design/p6-function-parameters-match.md): a type `match`'s `infer` at `Fn`'s
+Scope: F39 by D36 (design/p6-function-parameters-match.md): a type `match`'s `...infer` at `Fn`'s
 parameters binds them as one tuple; `/std/testing`'s `Mock` holds its calls typed and the
 `_metCalls` transient goes, which settles B910.
 
 Acceptance: `ArgsOf<fn(String, mut Int) -> Bool>` is `(String, mut Int)`, `ArgsOf<fn() -> Unit>` is
-`()`, an `ista fn` matches through the `Fn<…>` spelling, a `&` parameter falls through, and inside
+`()`, an `ista fn` matches through `Fn<...infer A, …>`, a `&` parameter falls through, and inside
 `fn f<...A, R>(g: Fn<A, R>)` `ArgsOf<Fn<A, R>>` fits `A` both ways; `testing.ista` has no `_metCalls`
 or `_offer`; `invalid-own-future-released.ista` checks with no `known-bug` marker; every existing
 mock and `calls` test passes unchanged.
