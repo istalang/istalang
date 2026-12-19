@@ -28,3 +28,9 @@ last_updated: 2026-12-19
 - **Decided:** P3b, still running and owning Form, updates from the task branch and extracts one frame (columns → classes, span read once) that all three draw through.
 - **Alternatives:** a cleanup phase after P3 (branch overhead); P4 (mixes cleanup into the example).
 - **Shows in:** P3b's report.
+
+## P2b's modal-instance debt paid in P2b
+- **Question:** a done modal's view instance stays idle in its browser's store until its opener is forgotten (no browser-side `retire`).
+- **Decided:** P2b's dev binds the end of a browser-spawned instance and pays it before merging (it holds the context; a later phase would re-learn it).
+- **Alternatives:** carry it to P4 (unrelated scope); a cleanup phase (overhead).
+- **Shows in:** P2b's report and its debts.md line.
