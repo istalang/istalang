@@ -1,2 +1,0 @@
-struct F<K in "a" | "b"> { m: { [P in K]: Int } }
-fn f(x: F<"a">) -> Int: x.m.a

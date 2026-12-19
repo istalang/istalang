@@ -1,3 +1,0 @@
-struct F<K in "a" | "b"> { m: { [P in K]: Int } }
-fn f(x: F<"a">) -> Bool: x.m
-fn g() -> F<"a">: F<"a">{m: struct{a: 1}}

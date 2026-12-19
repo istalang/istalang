@@ -1,3 +1,0 @@
-live async fn main():
-  const xs: Array<Int> = [1]
-  struct{g: xs.get(0), a: xs.at(0)}
