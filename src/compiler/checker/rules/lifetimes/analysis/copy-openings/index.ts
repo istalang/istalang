@@ -9,14 +9,15 @@
  *   own, with clone partners apart.
  * - **Code run unseen** (other executions at a wait, a call of a function value nobody sees) may
  *   open what it reaches and doesn't only read (../unseen/index.ts), each such node an opening whose
- *   opener is that node's own holder: state, or a variable in a cell a closure made here writes,
- *   which that code may run. It, and a disposal, open state past what shares a node with it
+ *   opener is that node's own holder: state, or a variable in a cell a closure made here writes
+ *   through, which that code may run, or which a closure outliving the body may write once it runs
+ *   (`noteOutlivingOpenings`). It, and a disposal, open state past what shares a node with it
  *   (state-openings.ts).
  */
 
 import { transientsOf } from '../../../../surface/flow/flow-graph.ts';
 import type { FlowBlock, Operation, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import { writtenCaptures } from '../../summaries/summary.ts';
+import { openedCaptures } from '../../summaries/summary.ts';
 import type { BodyAnalysis } from '../body.ts';
 import type { FlowState } from '../state/flow-state/facts.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -163,8 +164,34 @@ function opensAs(located: Located, opener: CopyHolder, { by }: OpenedBy): boolea
 }
 
 /**
- * Whether `variable` lives in a cell a closure made here writes, reassigning or opening its capture
- * of it, as that closure's summary says.
+ * Notes, at a returning exit, what closures made here that outlive the body, given back with
+ * `value` or leaked into state, may open once they run, any time after: the variables they write
+ * through, which no caller sees, as code nobody sees opens them (`opensAs`). A second holder of one
+ * the body made of what its caller still holds (`let ys = xs` of a plain parameter) is so asked for
+ * its `clone` where it is made; holders let go at the exit are none, and a closure that dies with
+ * the body opened what it did where it ran.
+ */
+export function noteOutlivingOpenings(located: Located, value: NodeId | undefined): void {
+  const { analysis, state } = located;
+  const outliving = [...(value === undefined ? [] : [value]), ...state.reach.leaked()].flatMap(
+    (root) => [root, ...state.reach.aliasesOf(root), ...state.reach.reachedFrom(root)],
+  );
+  const variables = new Set(
+    outliving.flatMap((node) => {
+      const closure = state.callees.get(node);
+      return closure?.kind === 'closure'
+        ? openedCaptures(closure.summary, closure.parts).filter((part) =>
+            analysis.nodes.isCell(part),
+          )
+        : [];
+    }),
+  );
+  noteCopyOpenings(located, [...variables], true);
+}
+
+/**
+ * Whether `variable` lives in a cell a closure made here writes through, as that closure's summary
+ * says: a capture it only reassigns copies nothing (`openedCaptures`).
  */
 function writtenByClosures({ analysis }: Located, variable: ValueId): boolean {
   const { nodes } = analysis;
@@ -180,7 +207,7 @@ function writtenByClosures({ analysis }: Located, variable: ValueId): boolean {
         }
         const { made, site, into, parts } = operation;
         const { summary } = analysis.analyzeNested(made.function, site, nodes.typeOf(into));
-        return writtenCaptures(summary, parts).includes(variable);
+        return openedCaptures(summary, parts).includes(variable);
       }),
     )
   );
