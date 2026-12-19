@@ -11,11 +11,10 @@ import { menu } from './actions/menu/menu.schema.ts';
 import { menuGroup } from './actions/menu-group/menu-group.schema.ts';
 import { menuItem } from './actions/menu-item/menu-item.schema.ts';
 import { avatar } from './content/avatar/avatar.schema.ts';
+import { avatarGroup } from './content/avatar-group/avatar-group.schema.ts';
 import { badge } from './content/badge/badge.schema.ts';
 import { emptyState } from './content/empty-state/empty-state.schema.ts';
 import { change, direction, stat } from './content/stat/stat.schema.ts';
-import { column, columnWidth, priority, sort, table } from './content/table/table.schema.ts';
-import { tableRow } from './content/table-row/table-row.schema.ts';
 import { text } from './content/text/text.schema.ts';
 import { checkbox } from './inputs/checkbox/checkbox.schema.ts';
 import { dateMode, datePicker } from './inputs/date-picker/date-picker.schema.ts';
@@ -31,6 +30,14 @@ import { section } from './layout/section/section.schema.ts';
 import { stack } from './layout/stack/stack.schema.ts';
 import { when } from './layout/when/when.schema.ts';
 import { pagination } from './navigation/pagination/pagination.schema.ts';
+import { descriptionItem } from './records/description-item/description-item.schema.ts';
+import { descriptionList } from './records/description-list/description-list.schema.ts';
+import { list } from './records/list/list.schema.ts';
+import { listItem } from './records/list-item/list-item.schema.ts';
+import { column, columnWidth, priority, sort, table } from './records/table/table.schema.ts';
+import { tableRow } from './records/table-row/table-row.schema.ts';
+import { timeline, timelineOrder } from './records/timeline/timeline.schema.ts';
+import { timelineItem } from './records/timeline-item/timeline-item.schema.ts';
 import { align } from './values/align/align.schema.ts';
 import { icon } from './values/icon/icon.schema.ts';
 import { justify } from './values/justify/justify.schema.ts';
@@ -42,7 +49,17 @@ import { tone } from './values/tone/tone.schema.ts';
 export const GROUPS = {
   actions: [button, menu, menuItem, menuGroup],
   inputs: [textInput, textArea, numberInput, datePicker, checkbox, switchInput],
-  content: [text, badge, stat, avatar, table, tableRow, emptyState],
+  content: [text, badge, stat, avatar, avatarGroup, emptyState],
+  records: [
+    table,
+    tableRow,
+    list,
+    listItem,
+    descriptionList,
+    descriptionItem,
+    timeline,
+    timelineItem,
+  ],
   layout: [card, section, row, stack, when],
   navigation: [pagination],
 } as const;
@@ -58,7 +75,8 @@ export const TYPES = {
   'values/option': [option, optionGroup],
   'actions/button': [buttonVariant],
   'content/stat': [direction, change],
-  'content/table': [columnWidth, priority, column, sort],
+  'records/table': [columnWidth, priority, column, sort],
+  'records/timeline': [timelineOrder],
   'inputs/text-input': [textKind],
   'inputs/number-input': [numberFormat],
   'inputs/date-picker': [dateMode],

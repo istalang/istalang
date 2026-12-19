@@ -8,7 +8,7 @@ import { istaType } from '../../kit/ista-types.ts';
 import { defineComponent } from '../../kit/schema.ts';
 import { size } from '../../values/size/size.schema.ts';
 
-const personId = istaType('PersonId', '/lib/contract/people', z.string());
+export const personId = istaType('PersonId', '/lib/contract/people', z.string());
 
 export const avatar = defineComponent('Avatar', {
   person: personId,
