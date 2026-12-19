@@ -216,7 +216,6 @@ export function DrawingView({
   return <NodeView actions={actions} node={drawing} path="" />;
 }
 
-/** Each node of `node` in order, as a line of text each; those reading as nothing left out. */
 /** Every node of `drawing`, the root first, each before the nodes nested in it. */
 export function nodesOf(drawing: Node | null | undefined): readonly Node[] {
   const below = (node: Node, path: string): readonly Node[] => [
