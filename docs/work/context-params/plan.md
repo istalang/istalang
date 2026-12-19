@@ -58,7 +58,7 @@ new units and the one-way rule that "implicit arguments are filled only by the f
 Acceptance:
 - Every existing `__caller` and caller-key test passes, except the hand-on by name, which is gone
   (its test removed). New tests:
-  - and a value call inside a function that reads `__caller` still reads `none` (hidden entries never provide).
+  - a value call inside a function that reads `__caller` still reads `none` (hidden entries never provide).
 - `[1].map(readsDirectly)` reads `none`.
 - `src/` shows no `namedOnly` and no `default` binding for `__caller`.
 
