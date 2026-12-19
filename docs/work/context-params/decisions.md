@@ -27,3 +27,11 @@ tags: [decisions, context-params]
   - a todo.md item (rejected: the wrap is ours now);
   - folding it into P2b (rejected: off P2b's scope, and it would mix with its review).
 - **Shows in:** debts.md line 2, plus a fix commit on the task branch.
+
+## Generic struct update copy drops the instantiation's extra fields (found in P2c)
+
+- **Question:** on main, `fn g<T: {x: exactly Int}>(t: T) -> T: struct{...t, x: 2}` fails in lowering with "No value is given for the field 'y'" when `T` has more fields. P2c's `Tagged{...x, tag: "z"}` hits the same gap. Should P2c fix it, or should it be filed?
+- **Decided:** (a), P2c fixes it. A new field source, "the rest from the leading spread", is carried through flow `make` and lowering. Estimated at 80–120 lines.
+- **Why:** it sits in the spread machinery P2c owns, the fix covers type-param copies too, and debts don't carry over.
+- **Alternatives:** (b) ship P2c with the test failing and file a debt (rejected).
+- **Shows in:** P2c's commits and report.
