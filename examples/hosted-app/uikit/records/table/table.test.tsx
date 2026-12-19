@@ -14,6 +14,9 @@ import { button, drawn, menuItem } from '../../drawing.test-kit.tsx';
 
 afterEach(cleanup);
 
+/** Any width class, which an auto column has none of. */
+const ANY_WIDTH = /\bw-/u;
+
 const row = (id: string, actions: Node[] = []): Node => ({
   _type: 'TableRow',
   id,
@@ -125,6 +128,6 @@ describe("a table's column widths", () => {
     const [id, title, note] = screen.getAllByRole('columnheader');
     expect(id?.className).toContain('w-0');
     expect(title?.className).toContain('w-2/5');
-    expect(note?.className).not.toMatch(/\bw-/u);
+    expect(note?.className).not.toMatch(ANY_WIDTH);
   });
 });
