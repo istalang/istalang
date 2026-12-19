@@ -1,5 +1,5 @@
 /**
- * Drawings for the renderer's tests (drawing.test.tsx, drawing-inputs.test.tsx): nodes as they cross,
+ * Drawings for the renderer's tests (drawing.test.tsx, inputs/inputs.test.tsx, content/table/table.test.tsx): nodes as they cross,
  * built with the kit's defaults and only what a test means overridden, and a drawing rendered with
  * the edits and presses it hands on recorded.
  */
