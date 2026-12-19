@@ -40,7 +40,6 @@ import { UnfoldingPairs } from '../../../types/identity/unfolding-pairs.ts';
 import { isKnown } from '../../../types/parts/knowing.ts';
 import { mentionsError } from '../../../types/parts/type-parts.ts';
 import { anyOfTrait, membersOf, type Type } from '../../../types/type/index.ts';
-import { nestedFlowsOf } from '../../flow/function-code.ts';
 import type { Conversion } from './summary-items.ts';
 
 export type DispatchRules = PartRules & Pick<CheckerContext, 'traitObjects'>;
@@ -100,18 +99,6 @@ export function witnessesPutIn(
   const named =
     calls.every((call) => call.kind === 'function') && (calls.length > 0 || isKnown(member));
   return named ? calls.flatMap(functionCallsWithin) : undefined;
-}
-
-/** The witnesses `flow`'s copies put into an `any`, its nested functions' among them. */
-export function witnessesConvertedIn(
-  rules: DispatchRules,
-  flow: FlowFunction,
-): readonly FunctionCall[] {
-  return [flow, ...nestedFlowsOf(flow)].flatMap((each) =>
-    each.blocks.flatMap(({ operations }) =>
-      operations.flatMap((operation) => witnessesConvertedBy(rules, each, operation)),
-    ),
-  );
 }
 
 /** The witnesses `operation` of `flow` puts into an `any`, a copy converting a value into one. */

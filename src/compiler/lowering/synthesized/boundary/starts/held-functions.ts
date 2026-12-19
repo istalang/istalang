@@ -28,10 +28,8 @@ import {
 import type { Type } from '../../../../checker/types/type/index.ts';
 import { programModule } from '../../../../program/modules.ts';
 import type { ProgramModule } from '../../../../program/program.ts';
-import {
-  type ConstantDeclaration,
-  isConstantDeclaration,
-} from '../../../../syntax/declarations/index.ts';
+import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
+import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { Lowering } from '../../../context.ts';
 import type { InstanceEntry, StartTarget } from '../../../tables/entries.ts';
 import { placesOf } from '../constant-places.ts';
@@ -141,4 +139,11 @@ function namedStartOf(form: FunctionForm): InstanceEntry | undefined {
       return unhandled;
     }
   }
+}
+
+/** Whether `declaration` is declared as a constant is: neither `let` nor transient. */
+function isConstantDeclaration(
+  declaration: VariableDeclaration,
+): declaration is ConstantDeclaration {
+  return !(declaration.isMutable || declaration.isTransient);
 }

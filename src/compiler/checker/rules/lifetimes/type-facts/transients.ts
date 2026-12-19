@@ -7,10 +7,11 @@
  *   visible where it started. So a future holds a transient when its call is made inside a call of
  *   the transient's function (the function making it may be run from there), or when its callee may
  *   call that function: both read off one reach per function, closed over the calls its code makes
- *   (call-graph.ts).
- * - **Code calling what it can't see** may run what the program hands such code (call-graph.ts
- *   `handedOn`), and what that reaches: no function only ever called by name. Code names only functions of
- *   the modules it sees, at any depth, so only those seeing a function's module are asked.
+ *   (call-graph/edges.ts).
+ * - **Code calling what it can't see** may run what the program hands such code
+ *   (call-graph/edges.ts `handedOn`), and what that reaches: no function only ever called by name.
+ *   Code names only functions of the modules it sees, at any depth, so only those seeing a
+ *   function's module are asked.
  * - **What can't be placed holds everything.** A nested function or a constant may run inside any
  *   call; a transient declared outside a function's own code (in a lambda, a local function or a
  *   field default) belongs to no function the graph knows. Each of these counts as holding, or being
@@ -30,7 +31,7 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { bodyHolding } from '../../../contexts/passes/holding-body.ts';
 import { modulesSeenFrom } from '../../../resolution/choosing/argument-homes.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { CallsMade } from '../call-graph.ts';
+import type { CallsMade } from '../call-graph/edges.ts';
 import { type Input, sameInput } from '../input.ts';
 
 /** A transient as a global, and the function whose own code declares it, if one does. */
@@ -56,7 +57,9 @@ export function transientReach(
   }: {
     readonly reachesDisposable: (type: Type) => boolean;
     readonly callsOf: (caller: FunctionDeclaration) => CallsMade;
-    /** What `module`'s code hands to code that may run it unseen (call-graph.ts `handedOn`). */
+    /**
+     * What `module`'s code hands to code that may run it unseen (call-graph/edges.ts `handedOn`).
+     */
     readonly handedIn: (module: ModuleId) => readonly FunctionDeclaration[];
   },
 ): {

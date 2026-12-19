@@ -24,11 +24,11 @@ import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { HostReports } from '../binding.ts';
+import { tracedOf } from '../program.ts';
 import type { Resident } from './resident.ts';
 import { auditCounts } from './snapshot/count-audit.ts';
 import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';
 import { snapshotOf, Unpersistable } from './snapshot/write.ts';
-import { tracedOf } from './waiting.ts';
 
 /** What committing needs of the world. */
 export interface CommitSeams {
