@@ -8,9 +8,9 @@
  *   A message is delivered as a call of the app's `deliver` start (contract/mailbox.ista).
  * - **One activation at a time**, host-wide: simpler than a lease per instance, and an activation
  *   of a parent runs what it spawns, so two activations never race over one child.
- * - **The host externs record, the host applies after the commit** (externs.ts): an activation's
- *   store batch is written when it returns, so what its segments sent leaves only then, and a
- *   failed activation leaves nothing.
+ * - **The host's externs decide at the call and act after the commit** (externs.ts): an
+ *   activation's store batch is written when it returns, so what its segments sent leaves only
+ *   then, and a failed activation leaves nothing.
  * - **Timers and watchers** are derived from each instance's committed state after each activation,
  *   and from the store at creation, so work persisted before a restart resumes; nothing about them
  *   is stored.
@@ -20,16 +20,15 @@
  */
 
 import type { Clock } from 'istalang/clock';
-import { createRuntime, type Runtime } from 'istalang/runtime';
+import { createRuntime } from 'istalang/runtime';
 import { stdNatives } from 'istalang/stdlib';
 import type { InstanceStore } from 'istalang/store';
 import type { Build } from './build.ts';
-import { applyEffect, type Effect, type HostExterns, hostExterns } from './externs.ts';
+import { type Deployed, type HostExterns, hostExterns } from './externs.ts';
 import type { Envelope, Link } from './link/link.ts';
 import { turns } from './turns.ts';
 import { waking } from './waking.ts';
 
-type Deployed = ReturnType<Runtime['deploy']>;
 type Call = NonNullable<NonNullable<Parameters<Deployed['activate']>[1]>['call']>;
 
 export interface HostOptions {
@@ -64,21 +63,22 @@ export function createHost(options: HostOptions): Host {
   const { build, store, clock, externs, link, failed } = options;
   const { runtime, program } = deployed(options);
   const deliver = deliverOf(build);
-  let recorded: Effect[] = [];
-  const bound = hostExterns(program.tables, externs, (effect) => recorded.push(effect));
+  const elsewhere = link.moving?.runsElsewhere ?? (() => false);
+  const bound = hostExterns(program.tables, { platform: externs, send, moving: link.moving });
   const endpoints = new Map<string, (envelope: Envelope) => void>();
   const queue = turns(failed);
   const has = (name: string) => store.readSnapshot(name) !== undefined;
 
   const activate = (name: string, call?: Call): Promise<void> =>
     queue.take(name, async () => {
-      recorded = [];
+      bound.discard();
       const { spawned, ended, answers } = await program.activate(name, {
-        externs: bound,
+        externs: bound.externs,
         ...(call && { call }),
       });
-      for (const effect of recorded.splice(0)) {
-        applyEffect(effect, { send, link, failed });
+      const panicked = (instance: string) => runtime.inspect(instance).state.kind === 'panicked';
+      for (const effect of bound.take(panicked)) {
+        effect();
       }
       for (const answer of answers) {
         if (answer.kind === 'panicked') {
@@ -91,8 +91,9 @@ export function createHost(options: HostOptions): Host {
   const wakes = waking({
     inspect: runtime.inspect,
     clock,
-    elsewhere: link.runsElsewhere,
-    wake: (name) => activate(name),
+    elsewhere,
+    // An instance gone from the store (a browser forgot a retired view) has nothing to wake.
+    wake: (name) => has(name) && activate(name),
   });
 
   function send(envelope: Envelope): void {
@@ -100,7 +101,7 @@ export function createHost(options: HostOptions): Host {
     const endpoint = endpoints.get(to);
     if (endpoint !== undefined) {
       endpoint(envelope);
-    } else if (has(to) && !link.runsElsewhere(to)) {
+    } else if (has(to) && !elsewhere(to)) {
       activate(to, { id: crypto.randomUUID(), start: deliver, arguments: [message] });
     } else {
       link.carry(envelope);

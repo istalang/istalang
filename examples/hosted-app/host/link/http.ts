@@ -1,22 +1,26 @@
 /**
  * The link over HTTP (link.ts), both ends: `GET <base>` is a server-sent-events stream of frames
- * down, `POST <base>` carries one frame up. Frames are canonical JSON (`istalang/json`), so a
+ * down, `POST <base>` carries one message up. Frames are canonical JSON (`istalang/json`), so a
  * message's integers stay exact.
  *
  * - **The person is the session's**, which the platform names (`personOf`): a request it names no
  *   one for is answered 401, and nothing in a frame says who sent it.
  * - The browser reads the stream from fetch, parsed by eventsource-parser, rather than with an
  *   `EventSource`, which Node lacks, so one client serves the page and Node tests. A stream that
- *   ends is opened again after a second; the server then sends the person's views again.
- * - The browser posts frames one after another, so a view's messages reach its parent in order.
+ *   ends, or is refused, is opened again after a second; the server then sends the person's views
+ *   again.
+ * - The browser posts messages one after another, so a view's messages reach its parent in order;
+ *   one that fails is reported (`broke`) and the next is posted still.
+ * - A body that isn't JSON is answered 400; what the JSON holds is the server's end's to judge.
  */
 
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { EventSourceParserStream } from 'eventsource-parser/stream';
 import { decodeJson, encodeJson } from 'istalang/json';
-import type { Frame } from './link.ts';
+import type { Envelope, Frame } from './link.ts';
 import type { ServerLink } from './server.ts';
 
+const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
 const NO_CONTENT = 204;
 const OK = 200;
@@ -37,12 +41,13 @@ export function serveLink(
     if (person === undefined) {
       response.writeHead(UNAUTHORIZED).end();
     } else if (request.method === 'POST') {
-      let text = '';
-      for await (const chunk of request) {
-        text += String(chunk);
+      const sent = jsonOf(await textOf(request));
+      if (sent === undefined) {
+        response.writeHead(BAD_REQUEST).end();
+      } else {
+        link.received(person, sent.json);
+        response.writeHead(NO_CONTENT).end();
       }
-      link.received(person, decodeJson(text) as Frame);
-      response.writeHead(NO_CONTENT).end();
     } else {
       response.writeHead(OK, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache' });
       const disconnect = link.connect(person, {
@@ -52,6 +57,25 @@ export function serveLink(
     }
     return true;
   };
+}
+
+/** The request's body as UTF-8 text, a character split across chunks decoded whole. */
+async function textOf(request: IncomingMessage): Promise<string> {
+  const decoder = new TextDecoder();
+  let text = '';
+  for await (const chunk of request) {
+    text += decoder.decode(chunk as Uint8Array, { stream: true });
+  }
+  return text + decoder.decode();
+}
+
+/** `text` decoded, or none when it isn't JSON. */
+function jsonOf(text: string): { readonly json: unknown } | undefined {
+  try {
+    return { json: decodeJson(text) };
+  } catch {
+    return undefined;
+  }
 }
 
 export interface LinkOverHttp {
@@ -64,15 +88,17 @@ export interface LinkOverHttp {
   readonly broke: (error: unknown) => void;
 }
 
-/** A browser's link over HTTP: frames down handed to `received` until `stopped`; how it sends one up. */
+/** A browser's link over HTTP: frames down handed to `received` until `stopped`; how it sends up. */
 export function linkOverHttp({ url, session, received, stopped, broke }: LinkOverHttp) {
   const init = { ...session, signal: stopped };
   readFrames(url, init, received, broke);
   let sent = Promise.resolve();
-  return (frame: Frame): void => {
-    sent = sent.then(async () => {
-      await fetch(url, { ...init, method: 'POST', body: encodeJson(frame) });
-    });
+  return (envelope: Envelope): void => {
+    sent = sent
+      .then(async () => {
+        answered(await fetch(url, { ...init, method: 'POST', body: encodeJson(envelope) }));
+      })
+      .catch(broke);
   };
 }
 
@@ -86,7 +112,7 @@ async function readFrames(
   while (!stopped.aborted) {
     try {
       // biome-ignore lint/performance/noAwaitInLoops: one stream at a time, opened again once it ends.
-      const { body } = await fetch(url, init);
+      const { body } = answered(await fetch(url, init));
       const events = body
         ?.pipeThrough(new TextDecoderStream())
         .pipeThrough(new EventSourceParserStream());
@@ -101,4 +127,12 @@ async function readFrames(
     }
     await new Promise((resolve) => setTimeout(resolve, REOPEN_AFTER_MS));
   }
+}
+
+/** `response`, unless the server refused the request. */
+function answered(response: Response): Response {
+  if (!response.ok) {
+    throw new Error(`${response.url} was answered ${response.status}.`);
+  }
+  return response;
 }

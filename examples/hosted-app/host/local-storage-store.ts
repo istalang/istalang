@@ -10,13 +10,8 @@
  *   another build is never read (the prefix).
  */
 
-import type { InstanceStore } from 'istalang/store';
 import type { Build } from './build.ts';
-
-/** A store that can forget an instance, as a browser does once its view is retired. */
-export interface ForgettingStore extends InstanceStore {
-  readonly forget: (instance: string) => void;
-}
+import type { ForgettingStore } from './link/browser.ts';
 
 /** `person`'s store of `build`'s instances in `storage`. */
 export function localStorageStore(storage: Storage, build: Build, person: string): ForgettingStore {

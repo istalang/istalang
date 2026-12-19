@@ -7,10 +7,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import type { Build } from '../build.ts';
-import { createHost } from '../host.ts';
-import { localStorageStore } from '../local-storage-store.ts';
 import {
-  MemoryStorage,
+  browserOf,
   pageRun,
   sara,
   serverOf,
@@ -18,9 +16,7 @@ import {
   skeletonBuild,
   worldOf,
 } from '../skeleton.test-kit.ts';
-import { browserLink } from './browser.ts';
 import { linkOverHttp, serveLink } from './http.ts';
-import type { Envelope } from './link.ts';
 
 const NOT_FOUND = 404;
 
@@ -57,39 +53,26 @@ describe('the link over HTTP', () => {
     );
     const url = `http://localhost:${(http.address() as AddressInfo).port}/link`;
 
-    const failed = (instance: string, message: string) =>
-      world.failures.push(`${instance}: ${message}`);
-    const store = localStorageStore(new MemoryStorage(), build, 'sara');
-    const link = browserLink({
-      store,
-      up: linkOverHttp({
-        url,
-        session: { headers: { 'x-person': 'sara' } },
-        received: (frame) => link.received(frame),
-        stopped: stop.signal,
-        broke: (error) => failed('link', String(error)),
+    const browser = browserOf(world, server, 'sara', {
+      transport: (received) => ({
+        up: linkOverHttp({
+          url,
+          session: { headers: { 'x-person': 'sara' } },
+          received,
+          stopped: stop.signal,
+          broke: (error) => world.failed('link', String(error)),
+        }),
+        disconnect: () => stop.abort(),
       }),
-      deliver: (envelope) => browser.send(envelope),
-      failed,
     });
-    const browser = createHost({
-      ...world,
-      store,
-      seed: new Uint8Array(32),
-      externs: {},
-      link,
-      failed,
-    });
-    const screen: Envelope[] = [];
-    browser.listen('screen', (envelope) => screen.push(envelope));
 
     await server.host.start('page:counter:sara', pageRun(build), [sara]);
-    await expect.poll(() => browser.has('page:counter:sara/1')).toBe(true);
-    browser.send({ to: 'page:counter:sara/1', from: 'screen', body: 'press' });
+    await expect.poll(() => browser.host.has('page:counter:sara/1')).toBe(true);
+    browser.input('page:counter:sara/1', 'press');
     await expect
       .poll(async () => {
-        await settle(server.host, browser);
-        return screen.at(-1)?.body;
+        await settle(server.host, browser.host);
+        return browser.screen.at(-1)?.body;
       })
       .toBe(1n);
     expect(world.failures).toEqual([]);

@@ -214,11 +214,13 @@ field, value }` (equality only), `Patch<R>`, `Change`, and the externs `findRows
 | `runAt`, `retire` | host | refused |
 | `holds`, `membersOf`, `viewerOf`, `notify`, `zone` | platform | refused |
 | `findRows`, `insertRow`, `updateRow` | platform | refused |
-| an app's own extern constants (`balances`, `settings`) | platform | refused, unless §12.7 shows a view's instance reads them |
+| an app's own extern constants (`balances`, `settings`) | platform | refused (a view takes its data as props; host/probe.slow.test.ts shows a view that reads none runs) |
 
-A build naming any other extern is refused at deploy. "Refused" means bound to a function that
-panics with the extern's key; the host does this for every key the build declares that it was given
-no function for, in one place.
+"Refused" means bound to a function that throws naming the extern's key; the host does this for
+every key the build declares that it was given no function for, in one place (`host/externs.ts`). A
+host extern that throws fails the activation calling it: nothing of it commits, the failure is
+reported, and the instance stays where it last committed. `runAt` and `retire` are refused on a host
+with no `Moving` (a browser's).
 
 ## 4. The host (`host/`)
 
@@ -278,21 +280,26 @@ view (research §2, §7).
 
 ### Externs and the outbox
 
-An extern runs inside an activation and is not transactional (§14 of the spec), so the three host
-externs only *record* into the running activation's outbox; the host applies the outbox after the
-activation's commits are written. A discarded segment's records are discarded with the activation.
+An extern runs inside an activation and is not transactional (§14 of the spec). Each host extern
+decides its rule at the call, refusing (throwing) a broken one there, and *records* what an allowed
+one does into the activation's outbox, each effect naming its instance; the host runs the outbox
+once the activation's commits are written, but the effects of an instance whose committed state is
+`panicked`: a panicking segment never happened (§14), and the host can't tell that instance's
+committed segments of the activation from the panicking one, so it drops them all.
 
-| Extern | Recorded | Applied after commit |
+| Extern | Refused at the call when | Done after commit |
 |---|---|---|
-| `send(to, body)` | `{to, from: call.instance, body}` | `host.send(envelope)` |
-| `runAt(person, listing)` | `{name: call.instance, person, listing}` | refuse unless the name holds a `/`; `link.moved({name, parent, person, listing})`; the instance is *moved* from now on |
-| `retire(view)` | `{view, by: call.instance}` | refuse unless `by` is the view's parent; `link.retired(view)` |
+| `send(to, body)` | never | `host.send({to, from: call.instance, body})` |
+| `runAt(person, listing)` | the caller is a context (no `/`), or it already ran at a person | `moving.moved({name, parent, person, listing})`; the instance is *moved* from now on |
+| `retire(view)` | the caller isn't the view's parent | `moving.retired(view)` |
 
 `parent` is the name with its last `/<n>` removed (the runtime's naming of spawned instances).
 
 Known limit, stated in the host's banner: a crash between writing an activation's commits and
 applying its outbox loses that outbox (messages are at most once across a crash). Fixing it needs
 the outbox in the commit, which is the runtime's to offer.
+
+Activations run one at a time, so an outbox is the running activation's alone.
 
 ### Routing (`host.send`)
 
@@ -306,22 +313,25 @@ everything else goes up the link. An envelope nothing takes is reported to `fail
 
 ### Files
 
-| File | Holds | Lines built (design's target) |
-|---|---|---|
-| `host/host.ts` | `createHost`: deploy, activating, routing, endpoints | 117 (150, with the next two) |
-| `host/turns.ts` | activations one at a time, and `idle` | 18 |
-| `host/waking.ts` | timers and watchers, from committed states | 41 |
-| `host/externs.ts` | the three host externs, applying what they recorded, refusing every unbound key | 80 (40) |
-| `host/build.ts` | `Build`, read from a build's module and interface | 16 (45, with the next) |
-| `host/node.ts` | building an app and loading its build on Node | 25 |
-| `host/local-storage-store.ts` | `InstanceStore` over `localStorage`, prefixed by build and person | 27 (30) |
-| `host/link/link.ts` | `Link`, `Envelope`, `ViewRecord`, `Frame` | 31 (30) |
-| `host/link/server.ts` | the server's end: records, browsers, stamping (§5) | 97 (90) |
-| `host/link/browser.ts` | the browser's end: adopting, dropping, carrying (§5) | 64 (50) |
-| `host/link/http.ts` | SSE down and POST up, both ends | 83 (80) |
+| File | Holds | Target lines | Built (P6) |
+|---|---|---|---|
+| `host/host.ts` | `createHost`: deploy, activating, routing, endpoints | 150, with the next two | 108 |
+| `host/turns.ts` | activations one at a time, and `idle` | | 16 |
+| `host/waking.ts` | timers and watchers, from committed states | | 44 |
+| `host/externs.ts` | the three host externs and their rules, the outbox, refusing every unbound key | 40 | 82 |
+| `host/build.ts` | `Build`, read from a build's module and interface | 45, with the next | 16 |
+| `host/node.ts` | building an app and loading its build on Node | | 23 |
+| `host/local-storage-store.ts` | `InstanceStore` over `localStorage`, prefixed by build and person | 30 | 24 |
+| `host/link/link.ts` | `Link`, `Moving`, `Envelope`, `ViewRecord`, `Frame` | 30 | 29 |
+| `host/link/server.ts` | the server's end: records, browsers, parsing and stamping what comes up (§5) | 90 | 100 |
+| `host/link/browser.ts` | the browser's end: adopting, forgetting, carrying (§5) | 50 | 57 |
+| `host/link/http.ts` | SSE down and POST up, both ends, robust to bad bodies and failed posts | 80 | 105 |
 
-About 600 lines (515 designed) against the bridge's 1,135. The lint's 50 lines per function split
-`turns.ts` and `waking.ts` out of `host.ts`.
+About 515 lines, against the bridge's 1,135. P6 built 604 (non-test lines that are neither blank
+nor comment): over the target, which the plan's size rule leaves to the human. The overrun is the
+lint's 50 lines per function (`turns.ts` and `waking.ts` out of `host.ts`), the rules decided at
+the call with the panicked-effect drop (`externs.ts`), and the HTTP boundary's robustness (parsed
+bodies, failed posts reported, refused streams reopened).
 
 The Node disk store is the toolchain's `directoryStore`, exported as `istalang/directory-store`;
 `docs/arch/boundary.md` and `docs/reuse/runtime-and-persistence.md` say so. That is the only
@@ -340,18 +350,25 @@ export interface ViewRecord { readonly name: string; readonly parent: string; re
 /** What a host asks of its link. */
 export interface Link {
   readonly carry: (envelope: Envelope) => void;
-  readonly moved: (record: ViewRecord) => void;       // the server's; a browser reports it
-  readonly retired: (name: string) => void;           // the server's; a browser reports it
+  readonly moving?: Moving;                            // the server's alone
+}
+export interface Moving {
+  readonly moved: (record: ViewRecord) => void;
+  readonly retired: (name: string) => void;
   readonly runsElsewhere: (name: string) => boolean;
 }
 
+/** Down to a browser; only bare envelopes go up. */
 export type Frame =
-  | { kind: 'views'; views: readonly Moved[] }   // down, on connect: all of the person's
-  | { kind: 'moved'; view: Moved }               // down
-  | { kind: 'retired'; name: string }            // down
-  | { kind: 'message'; envelope: Envelope };     // both ways
+  | { kind: 'views'; views: readonly Moved[] }   // on connect: all of the person's
+  | { kind: 'moved'; view: Moved }
+  | { kind: 'retired'; name: string }
+  | { kind: 'message'; envelope: Envelope };
 // Moved = ViewRecord & { snapshot: string }
 ```
+
+Moving views is a capability the server's link has and a browser's lacks, not a method a browser
+implements to fail: a host given no `Moving` refuses `runAt` and `retire` like any unbound extern.
 
 ### The server's end
 
@@ -363,12 +380,13 @@ export type Frame =
   mark is what keeps the host from ever running its stored snapshot (`runsElsewhere`).
 - `connect(person, browser)`: the platform calls this once it knows whose browser it is. The link
   sends `views` (the person's live records, each with its stored snapshot) and keeps the browser
-  until the removal it gives is called. `received(person, frame)` takes a frame up.
+  until the removal it gives is called. `received(person, sent)` takes what a browser sent up:
+  parsed as an envelope (zod) or reported, never thrown on.
 - `moved` → store the record, send `moved` to the person's browsers.
 - `retired` → mark the record, send `retired` to the person's browsers.
 - `carry(envelope)` (process → view) → send `message` to the channels of the record's person. A
   view nobody has open gets nothing; it asks again when opened (§6).
-- A `message` frame from a browser (view → process) is accepted only if `from` names a live record
+- A message from a browser (view → process) is accepted only if `from` names a live record
   of the browser's person and `to` is that record's `parent`; then it is stamped `by = person` and
   handed to `host.send`. Anything else is dropped and reported.
 - `views(person)` gives the person's records, for the platform's listings.
@@ -388,8 +406,10 @@ export type Frame =
 ### HTTP
 
 `serveLink(link, base, personOf)` answers `GET <base>` with an SSE stream of frames down and takes
-one frame up per `POST <base>`; `linkOverHttp({ url, session, received, stopped, broke })` is the
-browser's end, its `session` (a cookie or header) on every request, reopening a stream that ended.
+one message up per `POST <base>` (a body that isn't JSON is answered 400, decoded whole however it
+is chunked); `linkOverHttp({ url, session, received, stopped, broke })` is the
+browser's end, its `session` (a cookie or header) on every request, reopening a stream that ended or
+was refused, and reporting a failed post (`broke`) without stopping the ones after it.
 The platform's session mock names the person of a request (`personOf`); the link never reads a
 person from a frame. Tests and the scenario join the two ends in memory instead.
 

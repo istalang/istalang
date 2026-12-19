@@ -3,9 +3,11 @@
  * asks of it, and the frames its two ends exchange. A view is moved down once, as its snapshot;
  * from then on only messages cross.
  *
- * - Frames down carry the views a browser runs: all of its person's on connecting, then each moved
- *   or retired; frames both ways carry messages. A frame up names no person: the server's end
- *   takes it from the session it came in on.
+ * - Frames down carry the views a browser runs (all of its person's on connecting, then each moved
+ *   or retired) and messages. Only messages go up, as bare envelopes naming no person: the
+ *   server's end takes it from the session they came in on.
+ * - **Moving is the server's capability alone** (`Moving`): a host given none binds `runAt` and
+ *   `retire` refused, as every extern its side doesn't serve.
  */
 
 /** A message: its body is JSON as `istalang/json` gives it, integers as `bigint`. */
@@ -25,6 +27,7 @@ export interface ViewRecord {
   readonly listing: unknown;
 }
 
+/** What goes down to a browser. */
 export type Frame =
   | { readonly kind: 'views'; readonly views: readonly Moved[] }
   | { readonly kind: 'moved'; readonly view: Moved }
@@ -36,14 +39,19 @@ export interface Moved extends ViewRecord {
   readonly snapshot: string;
 }
 
-/** What a host asks of its link. */
+/** What a host asks of its link: carrying a message for an instance it doesn't run. */
 export interface Link {
-  /** Takes a message for an instance the host doesn't run. */
   readonly carry: (envelope: Envelope) => void;
+  /** The server's: moving views to people's browsers. */
+  readonly moving?: Moving;
+}
+
+/** Moving instances to people's browsers, which only the server's end does. */
+export interface Moving {
   /** An instance of the host's moved, as of its last commit. */
   readonly moved: (record: ViewRecord) => void;
   /** A moved instance ended by its parent. */
   readonly retired: (name: string) => void;
-  /** Whether the named instance runs on the other side, so the host never runs it. */
+  /** Whether the named instance was moved, so the host never runs it. */
   readonly runsElsewhere: (name: string) => boolean;
 }

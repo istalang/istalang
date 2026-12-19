@@ -18,17 +18,20 @@ import { memoryRecords, type Records, type ServerLink, serverLink } from './link
 import { localStorageStore } from './local-storage-store.ts';
 import { buildApp, loadBuild } from './node.ts';
 
-/** Builds the skeleton app, as a test file does once. */
-export function skeletonBuild(): Promise<Build> {
-  const out = mkdtempSync(join(tmpdir(), 'hosted-app-skeleton-'));
-  buildApp(join(import.meta.dirname, '../ista/skeleton'), out);
+/** Builds the app in the package `folder` (from this folder), as a test file does once. */
+export function appBuild(folder: string): Promise<Build> {
+  const out = mkdtempSync(join(tmpdir(), 'hosted-app-host-'));
+  buildApp(join(import.meta.dirname, folder), out);
   return loadBuild(out);
 }
 
-/** The start key of the skeleton's page. */
-export const pageRun = (build: Build): string =>
-  (build.app as { readonly pages: { readonly counter: { readonly run: string } } }).pages.counter
-    .run;
+/** Builds the skeleton app. */
+export const skeletonBuild = (): Promise<Build> => appBuild('../ista/skeleton');
+
+/** The start key of the app's page `page`, the skeleton's counter by default. */
+export const pageRun = (build: Build, page = 'counter'): string =>
+  (build.app as { readonly pages: Readonly<Record<string, { readonly run: string }>> }).pages[page]
+    ?.run ?? '';
 
 export const sara = { person: { id: 'sara', name: 'Sara' }, lang: 'en' };
 
@@ -62,7 +65,11 @@ export async function settle(...hosts: readonly Host[]): Promise<void> {
   }
 }
 
-/** A clock that stands still until a test moves it (`set`), settling every wait it passes. */
+/**
+ * A clock that stands still until a test moves it (`set`), settling every wait it passes: unlike
+ * the toolchain's `ManualClock`, which jumps to whatever is waited until, it holds a timer pending
+ * for as long as a test needs.
+ */
 function heldClock() {
   let now = 0n;
   const waits = new Set<{ readonly at: bigint; readonly done: () => void }>();
@@ -90,10 +97,18 @@ export interface World {
   readonly build: Build;
   readonly clock: ReturnType<typeof heldClock>;
   readonly failures: string[];
+  /** Records a failure a host or link reports, as `instance: message`. */
+  readonly failed: (instance: string, message: string) => void;
 }
 
 export function worldOf(build: Build): World {
-  return { build, clock: heldClock(), failures: [] };
+  const failures: string[] = [];
+  return {
+    build,
+    clock: heldClock(),
+    failures,
+    failed: (instance, message) => failures.push(`${instance}: ${message}`),
+  };
 }
 
 const seed = new Uint8Array(32);
@@ -110,10 +125,13 @@ export function serverOf(
   world: World,
   { store = memoryStore(), records = memoryRecords(), externs = {} as HostExterns } = {},
 ): Server {
-  const failed = (instance: string, message: string) =>
-    world.failures.push(`${instance}: ${message}`);
-  const link = serverLink({ records, store, deliver: (envelope) => host.send(envelope), failed });
-  const host = createHost({ ...world, store, seed, externs, link, failed });
+  const link = serverLink({
+    records,
+    store,
+    deliver: (envelope) => host.send(envelope),
+    failed: world.failed,
+  });
+  const host = createHost({ ...world, store, seed, externs, link });
   return { host, link, store, records };
 }
 
@@ -127,29 +145,41 @@ export interface Browser {
   readonly disconnect: () => void;
 }
 
-/** `person`'s browser over `storage`, connected to `server`. */
+/** How a browser reaches the server: what it sends up, and its link's frames down until it stops. */
+export type Transport = (received: (frame: Frame) => void) => {
+  readonly up: (envelope: Envelope) => void;
+  readonly disconnect: () => void;
+};
+
+/** `person`'s browser joined to `server` in memory, each frame crossing on a later microtask. */
+const inMemory =
+  (server: Server, person: string): Transport =>
+  (received) => {
+    const later = (deliver: () => void) => queueMicrotask(deliver);
+    return {
+      up: (envelope) => later(() => server.link.received(person, envelope)),
+      disconnect: server.link.connect(person, { send: (frame) => later(() => received(frame)) }),
+    };
+  };
+
+export interface BrowserOptions {
+  readonly storage?: Storage;
+  readonly transport?: Transport;
+}
+
+/** `person`'s browser over `storage`, connected to `server` (in memory unless `transport` says). */
 export function browserOf(
   world: World,
   server: Server,
   person: string,
-  storage: Storage = new MemoryStorage(),
+  { storage = new MemoryStorage(), transport = inMemory(server, person) }: BrowserOptions = {},
 ): Browser {
-  const failed = (instance: string, message: string) =>
-    world.failures.push(`${instance}: ${message}`);
-  const later = (deliver: () => void) => queueMicrotask(deliver);
   const store = localStorageStore(storage, world.build, person);
-  const link = browserLink({
-    store,
-    up: (frame: Frame) => later(() => server.link.received(person, frame)),
-    deliver: (envelope) => host.send(envelope),
-    failed,
-  });
-  const host = createHost({ ...world, store, seed, externs: {}, link, failed });
+  const { up, disconnect } = transport((frame) => link.received(frame));
+  const link = browserLink({ store, up, deliver: (envelope) => host.send(envelope) });
+  const host = createHost({ ...world, store, seed, externs: {}, link });
   const screen: Envelope[] = [];
   host.listen('screen', (envelope) => screen.push(envelope));
-  const disconnect = server.link.connect(person, {
-    send: (frame) => later(() => link.received(frame)),
-  });
   return {
     host,
     link,

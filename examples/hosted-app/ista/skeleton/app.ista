@@ -6,7 +6,7 @@
 #   asks its page for the count, `press` has the page count one up and send it back.
 # - `work` has the page await a child that takes a second, so a delivery waits on another
 #   instance's end while later deliveries run; `close` releases what holds the view, which retires
-#   it; `platform` reads the platform's extern.
+#   it; `platform` reads the platform's extern; `slow` awaits a job the platform answers.
 # - Sent to the page by the host's tests: `{"retire": name}` retires another view, `"runAt"` has the
 #   page move itself.
 
@@ -22,6 +22,7 @@ enum Role { Everyone }
 fn roleInfo(role: Role) -> RoleInfo: RoleInfo{title: "Everyone"}
 
 extern fn platformThing() -> Int
+extern live async fn slowThing() -> Int
 
 shared struct Counted:
   count: Int = 0
@@ -52,6 +53,8 @@ ista async fn served(message: Message) -> Bool:
         case Err(_): ()
     case "close": counted->shown = none
     case "platform": mailbox.send(from, platformThing())
+    case "slow":
+      mailbox.send(from, await runtime.delegate slowThing())
     case "runAt":
       mailbox.runAt(
         "sara"

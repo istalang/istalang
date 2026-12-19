@@ -29,7 +29,7 @@ describe('the skeleton', () => {
     const world = worldOf(build);
     const server = serverOf(world);
     const storage = new MemoryStorage();
-    const browser = browserOf(world, server, 'sara', storage);
+    const browser = browserOf(world, server, 'sara', { storage });
 
     await server.host.start(page, pageRun(build), [sara]);
     expect(server.link.views('sara').map(({ name, parent }) => ({ name, parent }))).toEqual([
@@ -45,7 +45,7 @@ describe('the skeleton', () => {
 
     browser.disconnect();
     const restarted = serverOf(world, server);
-    const reloaded = browserOf(world, restarted, 'sara', storage);
+    const reloaded = browserOf(world, restarted, 'sara', { storage });
     reloaded.input(view, 'press');
     await settle(restarted.host, reloaded.host);
     expect(reloaded.screen.at(-1)?.body).toBe(2n);

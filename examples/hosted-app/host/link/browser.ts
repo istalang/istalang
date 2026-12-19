@@ -5,12 +5,17 @@
  * - On connecting it gets all of its person's views: it adopts those its store lacks and drops what
  *   its store holds that the list lacks (retired while it was away). A view it already holds keeps
  *   its own state: the server's copy is only the view's first.
- * - It moves and retires nothing itself: a view running here that calls `runAt` or `retire` is
- *   reported.
+ * - It moves nothing (no `Moving`), so a view here calling `runAt` or `retire` panics, as any
+ *   extern a side doesn't serve.
  */
 
-import type { ForgettingStore } from '../local-storage-store.ts';
+import type { InstanceStore } from 'istalang/store';
 import type { Envelope, Frame, Link, Moved, ViewRecord } from './link.ts';
+
+/** A store that can forget an instance, as a browser does once its view is retired. */
+export interface ForgettingStore extends InstanceStore {
+  readonly forget: (instance: string) => void;
+}
 
 export interface BrowserLink extends Link {
   /** A frame from the server. */
@@ -23,14 +28,13 @@ export interface BrowserLink extends Link {
 
 export interface BrowserLinkOptions {
   readonly store: ForgettingStore;
-  /** Sends a frame up to the server. */
-  readonly up: (frame: Frame) => void;
+  /** Sends a message up to the server. */
+  readonly up: (envelope: Envelope) => void;
   /** Hands a message for a view here to the host. */
   readonly deliver: (envelope: Envelope) => void;
-  readonly failed: (instance: string, message: string) => void;
 }
 
-export function browserLink({ store, up, deliver, failed }: BrowserLinkOptions): BrowserLink {
+export function browserLink({ store, up, deliver }: BrowserLinkOptions): BrowserLink {
   let views = new Map<string, ViewRecord>();
   const listeners = new Set<() => void>();
   const adopt = ({ snapshot, ...record }: Moved) => {
@@ -55,10 +59,7 @@ export function browserLink({ store, up, deliver, failed }: BrowserLinkOptions):
     }
   };
   return {
-    carry: (envelope) => up({ kind: 'message', envelope }),
-    moved: ({ name }) => failed(name, 'A view moves nowhere from a browser.'),
-    retired: (name) => failed(name, 'A browser retires nothing.'),
-    runsElsewhere: () => false,
+    carry: up,
     received: (frame) => {
       if (frame.kind === 'message') {
         deliver(frame.envelope);

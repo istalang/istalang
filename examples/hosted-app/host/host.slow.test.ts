@@ -6,13 +6,11 @@
 
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { Build } from './build.ts';
-import type { Envelope } from './link/link.ts';
 import {
   type Browser,
   browserOf,
   MemoryStorage,
   pageRun,
-  type Server,
   sara,
   serverOf,
   settle,
@@ -67,7 +65,7 @@ describe('the host', () => {
     browser.disconnect();
     const restarted = serverOf(world, server);
     const storage = new MemoryStorage();
-    const reloaded = browserOf(world, restarted, 'sara', storage);
+    const reloaded = browserOf(world, restarted, 'sara', { storage });
     await settle(restarted.host, reloaded.host);
     world.clock.set(1000n);
     await settle(restarted.host, reloaded.host);
@@ -81,18 +79,43 @@ describe('the host', () => {
     expect(world.failures).toEqual(['test: Nothing takes a message to nobody.']);
   });
 
-  it("refuses a context running at a person, and retiring another's view", async () => {
+  it('refuses a context running at a person', async () => {
+    const world = worldOf(build);
+    const { server, browser } = await opened(world);
+    server.host.send({ to: pageOf('sara'), from: 'test', body: 'runAt' });
+    await settle(server.host, browser.host);
+    expect(world.failures).toEqual([
+      `${pageOf('sara')}: Error: Only a spawned instance runs at a person.`,
+    ]);
+  });
+
+  it("refuses a context retiring another's view, which stays", async () => {
     const world = worldOf(build);
     const { server, browser } = await opened(world);
     await server.host.start(pageOf('omid'), pageRun(build), [omid]);
-    server.host.send({ to: pageOf('sara'), from: 'test', body: 'runAt' });
     server.host.send({ to: pageOf('sara'), from: 'test', body: { retire: viewOf('omid') } });
     await settle(server.host, browser.host);
     expect(world.failures).toEqual([
-      `${pageOf('sara')}: Only a spawned instance runs at a person.`,
-      `${pageOf('sara')}: Only its parent retires ${viewOf('omid')}.`,
+      `${pageOf('sara')}: Error: Only its parent retires ${viewOf('omid')}.`,
     ]);
     expect(server.link.views('omid')).toHaveLength(1);
+  });
+
+  it('runs one activation at a time, a job the host answers holding the next back', async () => {
+    const world = worldOf(build);
+    const held = Promise.withResolvers<bigint>();
+    const server = serverOf(world, { externs: { [SLOW]: () => held.promise } });
+    const { browser } = await opened(world, server);
+    browser.input(viewOf('sara'), 'slow');
+    // The server's host waits on the job, so only the browser settles until it is answered.
+    await settle(browser.host);
+    const started = server.host.start(pageOf('omid'), pageRun(build), [omid]);
+    await settle(browser.host);
+    expect(server.link.views('omid')).toEqual([]);
+    held.resolve(5n);
+    await started;
+    await settle(server.host, browser.host);
+    expect([server.link.views('omid').length, shown(browser)]).toEqual([1, 5n]);
   });
 
   it("binds the platform's externs and refuses the rest", async () => {
@@ -113,41 +136,10 @@ describe('the host', () => {
 /** The skeleton's platform extern, answering `value`. */
 const platformThing = (value: bigint) => ({ '/pkg/app.platformThing()': () => value });
 
-/** What reaches Sara's page, taken before her page does. */
-function heardAtPage(server: Server): Envelope[] {
-  const heard: Envelope[] = [];
-  server.host.listen(pageOf('sara'), (envelope) => heard.push(envelope));
-  return heard;
-}
+/** The skeleton's job extern, which the host answers when it likes. */
+const SLOW = '/pkg/app.slowThing()';
 
 describe('the link', () => {
-  it("stamps a browser's message with its session's person, whatever it says", async () => {
-    const world = worldOf(build);
-    const { server } = await opened(world);
-    const heard = heardAtPage(server);
-    server.link.received('sara', {
-      kind: 'message',
-      envelope: { to: pageOf('sara'), from: viewOf('sara'), by: 'omid', body: 'press' },
-    });
-    expect(heard).toEqual([
-      { to: pageOf('sara'), from: viewOf('sara'), by: 'sara', body: 'press' },
-    ]);
-  });
-
-  it("drops a message from another person's view, or to anything but its parent", async () => {
-    const world = worldOf(build);
-    const { server } = await opened(world);
-    const heard = heardAtPage(server);
-    const message = { to: pageOf('sara'), from: viewOf('sara'), body: 'press' };
-    server.link.received('omid', { kind: 'message', envelope: message });
-    server.link.received('sara', { kind: 'message', envelope: { ...message, to: 'elsewhere' } });
-    expect(heard).toEqual([]);
-    expect(world.failures).toEqual([
-      'omid: A browser of omid sent what no view of theirs may send.',
-      `${viewOf('sara')}: A view sends only to its parent, not elsewhere.`,
-    ]);
-  });
-
   it('has every browser of a person run the view, each told what its page sends', async () => {
     const world = worldOf(build);
     const { server, browser } = await opened(world);
@@ -162,12 +154,12 @@ describe('the link', () => {
     const storage = new MemoryStorage();
     const server = serverOf(world);
     await server.host.start(pageOf('sara'), pageRun(build), [sara]);
-    const away = browserOf(world, server, 'sara', storage);
+    const away = browserOf(world, server, 'sara', { storage });
     await settle(server.host, away.host);
     away.disconnect();
     server.host.send({ to: pageOf('sara'), from: viewOf('sara'), body: 'close' });
     await settle(server.host);
-    const back = browserOf(world, server, 'sara', storage);
+    const back = browserOf(world, server, 'sara', { storage });
     await settle(server.host, back.host);
     expect([away.host.has(viewOf('sara')), back.link.views()]).toEqual([false, []]);
   });
