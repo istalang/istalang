@@ -8,7 +8,7 @@
 import type { ReactNode } from 'react';
 import type { KindOf, MaybeOf, Prop } from './props.ts';
 import type { Component } from './schema.ts';
-import type { WireNode, WireOf } from './wire.ts';
+import type { HeldBy, WireNode, WireOf } from './wire.ts';
 
 /** An input's value as drawn, and handing on an edit of it, which settles once the view drew it. */
 export interface Edited<T> {
@@ -28,7 +28,7 @@ export interface Child {
 /** How a view is given `prop`, by its kind: what crosses, with what a person does to it. */
 type DrawnOf<P extends Prop> = {
   readonly reactive: WireOf<P, never>;
-  readonly bind: MaybeOf<P, Edited<NonNullable<WireOf<P, never>>>>;
+  readonly bind: MaybeOf<P, Edited<HeldBy<P>>>;
   readonly action: MaybeOf<P, () => void>;
   readonly nested: readonly Child[];
 }[KindOf<P>];

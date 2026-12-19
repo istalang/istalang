@@ -64,6 +64,20 @@ describe("a component's generated ista", () => {
     expect(text).toContain('go: Action<E>? = none');
   });
 
+  it('binds a value that may be none as an optional type', () => {
+    const { text } = componentModule(
+      'inputs',
+      defineComponent('Pick', { picked: bind(z.string().nullable()) }),
+    );
+    expect(text).toContain('picked: Bind<String?>');
+  });
+
+  it('refuses an optional bind of a value that may be none: both would cross as null', () => {
+    expect(() =>
+      defineComponent('Pick', { picked: bind(z.string().nullable(), { optional: true }) }),
+    ).toThrow();
+  });
+
   it('refuses a second trailing nested prop, or one not last: one block trails a constructor', () => {
     const trailing = () => nested({ trailing: true });
     expect(() => defineComponent('Two', { a: trailing(), b: trailing() })).toThrow();
