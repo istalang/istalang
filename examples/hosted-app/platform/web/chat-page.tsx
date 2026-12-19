@@ -9,15 +9,16 @@
  *   compact, one column.
  */
 
-import { Inbox, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import type { MovedView } from '../../host/executor/messages.ts';
 import { buttonClass } from '../../uikit/actions/button/button.tsx';
+import { BadgeFrame } from '../../uikit/content/badge/badge.tsx';
+import { EmptyStateFrame } from '../../uikit/content/empty-state/empty-state.tsx';
 import { HEADINGS, HeadingText } from '../../uikit/content/heading/heading.tsx';
 import { SIZE_CLASS } from '../../uikit/kit/styling/size-class.ts';
 import { PageFrame } from '../../uikit/layout/page/page.tsx';
-import { TitledHeader } from '../../uikit/layout/titled-header.tsx';
 import type { Me } from './connect.ts';
 import type { Screen } from './screen.ts';
 import { ViewDrawing } from './view-drawing.tsx';
@@ -65,17 +66,14 @@ function Part({
 }) {
   return (
     <section aria-label={title} className="flex min-w-0 flex-col gap-3">
-      <h2 className="flex items-center gap-2 font-semibold text-heading-3 text-ink-1">
-        {title}
-        <span className="rounded-full bg-surface-container px-2 font-semibold text-badge text-ink-2">
-          {count}
-        </span>
-      </h2>
+      <div className="flex items-center gap-2">
+        <HeadingText step={HEADINGS.group}>{title}</HeadingText>
+        <BadgeFrame label={`${count}`} />
+      </div>
       {count === 0 ? (
-        <p className="flex items-center gap-2 rounded-lg border border-hairline border-dashed px-4 py-6 text-ink-3 text-row">
-          <Inbox aria-hidden="true" className="size-4" />
-          {empty}
-        </p>
+        <div className="rounded-lg border border-hairline border-dashed">
+          <EmptyStateFrame icon="Inbox" title={empty} />
+        </div>
       ) : (
         children
       )}
@@ -91,7 +89,7 @@ function Starts({ services, start }: Pick<ChatPageProps, 'services' | 'start'>) 
       <div className="flex flex-wrap gap-2">
         {services.map((service) => (
           <Button
-            className={`${buttonClass('Secondary', 'Sm')} cursor-pointer rounded-full`}
+            className={buttonClass('Secondary', 'Sm')}
             key={`${service.app}/${service.key}`}
             onPress={() => start(service)}
           >
@@ -107,13 +105,8 @@ function Starts({ services, start }: Pick<ChatPageProps, 'services' | 'start'>) 
 export function ChatPage(props: ChatPageProps) {
   return (
     <PageFrame
-      header={
-        <TitledHeader
-          actions={[]}
-          description="What you started, what waits on you, and what you follow"
-          title={<HeadingText step={HEADINGS.page}>{TITLE}</HeadingText>}
-        />
-      }
+      description="What you started, what waits on you, and what you follow"
+      title={<HeadingText step={HEADINGS.page}>{TITLE}</HeadingText>}
     >
       <div className="grid gap-6 @wide:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <section
