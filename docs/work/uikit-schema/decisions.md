@@ -40,3 +40,15 @@ last_updated: 2026-12-19
 - **Decided:** a handler awaits `call(fn, arg)`, which runs any function its view is served (query functions included); no separate awaitable query.
 - **Alternatives:** an `await ask(query)` effect duplicating `call` (no double standards).
 - **Shows in:** appkit views/handlers.ista; P2b's tests.
+
+## Select: creatable implies searchable
+- **Question:** P3b QA: a `creatable` Select of ≤ 8 options draws no text box, so nothing can be created.
+- **Decided:** `creatable` implies searchable (as `loadOptions` does in the catalog).
+- **Alternatives:** ignore `creatable` unless searchable (a silent no-op prop).
+- **Shows in:** list-picker.tsx's one searchable decision.
+
+## Sections and Separators span a Form's or Grid's whole row
+- **Question:** P3b QA: the catalog allows Section and Separator in a 2-column Form but gives them no `span`.
+- **Decided:** a Section or Separator in a Form or Grid always takes the whole row, drawn so by the one `Columns` frame; no `span` prop added to them.
+- **Alternatives:** a `span` prop on every component (more surface for a case with one answer).
+- **Shows in:** layout/grid/columns.tsx.
