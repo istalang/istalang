@@ -151,8 +151,10 @@ const wiring = Wiring{wrap: wrap<Int>, render: Approval.render}
         },
       },
     });
+    // A build exporting a constant keeps every start besides (§17.3): `Box.of`, a whole build's.
     expect('starts' in written ? written.starts.map(({ key }) => key) : written).toEqual([
       '/pkg/main.Approval.render(/pkg/main.Approval, /pkg/main.Comment)',
+      '/pkg/main.Box.of(Int)',
       '/pkg/main.wrap<Int>(Int)',
     ]);
   });

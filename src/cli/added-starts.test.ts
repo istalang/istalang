@@ -14,8 +14,10 @@ const drawn = { props: { name: 'Sara' }, render: renderKey };
 
 describe("a framework's pages and views in one build", () => {
   it('lists the page a constant names and the view its code keys, and draws it', async () => {
+    // A build exporting a constant keeps every start besides (§17.3), `main` among them.
     expect(await startKeys({ 'main.ista': framework }, '--const', 'home')).toEqual([
       renderKey,
+      '/pkg/main.main()',
       openKey,
     ]);
     expect(await startedGives(framework, { constants: ['home'] }, openKey, ['Sara'])).toEqual(
