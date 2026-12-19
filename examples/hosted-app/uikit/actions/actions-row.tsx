@@ -42,7 +42,7 @@ function More({ folded }: { readonly folded: readonly Child[] }) {
     <DialogTrigger>
       <MoreButton className="@max-regular:order-first" />
       <Overlay>
-        <Dialog className="flex flex-col gap-1 outline-none [&>*]:w-full [&>*]:justify-start">
+        <Dialog className="flex flex-col gap-1 outline-none [&>*]:w-full [&>*]:justify-start [&>*]:rounded-item">
           {elementsOf(folded)}
         </Dialog>
       </Overlay>

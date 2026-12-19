@@ -108,7 +108,7 @@ function MonthHeader() {
 }
 
 /** A day of the calendar: picked filled, today outlined, a range's middle on the muted fill. */
-const cellClass = `flex h-8 cursor-default items-center justify-center rounded-md text-sm tabular-nums outline-none data-outside-month:invisible data-hovered:bg-surface-container data-today:ring-1 data-today:ring-ink-2 data-today:ring-inset data-disabled:text-ink-4 data-unavailable:text-ink-4 data-unavailable:line-through data-selected:bg-ink-1 data-selected:font-semibold data-selected:text-canvas ${focusRing}`;
+const cellClass = `flex h-8 items-center justify-center rounded-item text-sm tabular-nums outline-none data-outside-month:invisible data-hovered:bg-surface-container data-today:ring-1 data-today:ring-ink-2 data-today:ring-inset data-disabled:text-ink-4 data-unavailable:text-ink-4 data-unavailable:line-through data-selected:bg-ink-1 data-selected:font-semibold data-selected:text-canvas ${focusRing}`;
 
 /** A range's days between its ends: on the muted fill, square, the ends kept as picked days. */
 const rangeCellClass = `${cellClass} [&[data-selected]:not([data-selection-start]):not([data-selection-end])]:rounded-none [&[data-selected]:not([data-selection-start]):not([data-selection-end])]:bg-surface-container [&[data-selected]:not([data-selection-start]):not([data-selection-end])]:font-normal [&[data-selected]:not([data-selection-start]):not([data-selection-end])]:text-ink-1`;

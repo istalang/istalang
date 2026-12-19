@@ -49,7 +49,7 @@ const squares: Readonly<Record<SizeName, string>> = {
 export const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-focus-ring';
 
 /** The look every kit button shares (a row action's, a pager's too): its shape, focus and disabled. */
-const buttonShape = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius) border transition-colors ${focusRing} disabled:cursor-not-allowed disabled:opacity-45`;
+const buttonShape = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius) border transition-colors ${focusRing} disabled:opacity-45`;
 
 /** A button's classes, by its variant and size. */
 export const buttonClass = (variant: Variant, sized: SizeName) =>

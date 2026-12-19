@@ -91,7 +91,7 @@ export function DialogFrame({
       onOpenChange={(opened) => (opened ? undefined : onClose())}
     >
       <Modal
-        className={`${floatingClass} flex size-full flex-col shadow-dialog max-sm:rounded-none max-sm:border-0 sm:h-auto sm:max-h-[85dvh] ${widths[sized]}`}
+        className={`${floatingClass} flex size-full rounded-lg flex-col shadow-dialog max-sm:rounded-none max-sm:border-0 sm:h-auto sm:max-h-[85dvh] ${widths[sized]}`}
       >
         <Dialog className={`flex min-h-0 flex-1 flex-col outline-none ${SIZE_CLASS}`}>
           <div className="p-6 pb-4">
