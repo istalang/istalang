@@ -9,7 +9,7 @@ import { Button } from 'react-aria-components';
 import { ActionsRow } from '../../actions/actions-row.tsx';
 import { focusRing } from '../../actions/button/button.tsx';
 import { HEADINGS, HeadingText, titleText } from '../../content/heading/heading.tsx';
-import { SIZE_CLASS } from '../../kit/size-class.ts';
+import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
 import { TitledHeader } from '../titled-header.tsx';

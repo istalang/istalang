@@ -5,7 +5,7 @@
 
 import { CircleCheck, CircleX, Info, type LucideIcon, TriangleAlert } from 'lucide-react';
 import { CloseButton } from '../../actions/glyph-buttons.tsx';
-import { SIZE_CLASS } from '../../kit/size-class.ts';
+import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../../layout/children.ts';
 import { type ToneName, toneColours } from '../../values/tone/tone.ts';

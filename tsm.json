@@ -51,7 +51,8 @@
       // hosted-app's uikit: its catalog (every component and kit type, by group) and the vocabulary
       // every component's schema declares itself with, each piece used by whichever needs it.
       "examples/hosted-app/uikit/components.ts",
-      "examples/hosted-app/uikit/kit/ista-types.ts",
+      // The page's side of the kit's externs (key and implementation), for whichever page binds one.
+      "examples/hosted-app/uikit/kit/codegen/externs.ts",
       // Its shared values' looks (a tone's colours, an alignment's text): beside the value they draw,
       // for whichever group's component takes it.
       "examples/hosted-app/uikit/values/**",

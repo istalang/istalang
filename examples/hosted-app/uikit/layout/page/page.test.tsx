@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Node } from '../../components.ts';
 import { button, drawn } from '../../drawing.test-kit.tsx';
 import { textOf } from '../../drawing.tsx';
-import { SIZE_CLASS } from '../../kit/size-class.ts';
+import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 
 afterEach(cleanup);
 

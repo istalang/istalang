@@ -11,7 +11,7 @@ import type { ReactNode } from 'react';
 import { Dialog, Heading, Modal, ModalOverlay } from 'react-aria-components';
 import { ActionsRow } from '../actions/actions-row.tsx';
 import { CloseButton } from '../actions/glyph-buttons.tsx';
-import { SIZE_CLASS } from '../kit/size-class.ts';
+import { SIZE_CLASS } from '../kit/styling/size-class.ts';
 import type { Child } from '../kit/ui.ts';
 import { TitledHeader } from '../layout/titled-header.tsx';
 import type { SizeName } from '../values/size/size.ts';

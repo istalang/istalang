@@ -8,7 +8,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { buttonChild } from '../drawing.test-kit.tsx';
-import { SIZE_CLASS } from '../kit/size-class.ts';
+import { SIZE_CLASS } from '../kit/styling/size-class.ts';
 import { DialogFrame } from './dialog-frame.tsx';
 
 afterEach(cleanup);

@@ -11,7 +11,7 @@ import fc from 'fast-check';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Node } from '../../components.ts';
 import { button, drawn, frame, numberInput } from '../../drawing.test-kit.tsx';
-import { SIZE_CLASS } from '../../kit/size-class.ts';
+import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 
 afterEach(cleanup);
 

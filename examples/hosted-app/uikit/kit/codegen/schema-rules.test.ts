@@ -10,10 +10,10 @@
 
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { action, bind, nested } from '../props.ts';
+import { defineComponent } from '../schema.ts';
+import { uiOf } from '../ui.ts';
 import { componentModule } from './generate.ts';
-import { action, bind, nested } from './props.ts';
-import { defineComponent } from './schema.ts';
-import { uiOf } from './ui.ts';
 
 const withTone = defineComponent('Chip', { label: z.string(), tone: z.string().default('Plain') });
 const withoutTone = defineComponent('Chip', { label: z.string() });

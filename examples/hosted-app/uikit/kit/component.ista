@@ -1,7 +1,7 @@
 # What every component is: a struct of props that encodes itself as its node of the drawing, its
 # name in `_type` and each prop as it draws (`Drawn`), and takes what a person does at a field path
 # below it (`handle`), each prop taking the rest of the path (`Prop`). A component's struct, codec,
-# routing and constructor are generated from its schema (kit/generate.ts), the two methods calling
+# routing and constructor are generated from its schema (kit/codegen/generate.ts), the two methods calling
 # `encodeComponent` and `handleComponent` with no knowledge of its own.
 #
 # - `E`, what a view's buttons respond, occurs only in what `handle` gives, so `any(Component<E>)`

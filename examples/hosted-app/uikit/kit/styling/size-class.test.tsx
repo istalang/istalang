@@ -9,9 +9,9 @@
 
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { Node } from '../components.ts';
-import { buttonChild, card, drawn } from '../drawing.test-kit.tsx';
-import { DialogFrame } from '../overlays/dialog-frame.tsx';
+import type { Node } from '../../components.ts';
+import { buttonChild, card, drawn } from '../../drawing.test-kit.tsx';
+import { DialogFrame } from '../../overlays/dialog-frame.tsx';
 import { SIZE_CLASS } from './size-class.ts';
 
 afterEach(cleanup);

@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { generated, HEADER } from './generate.ts';
 
-const uikit = join(import.meta.dirname, '..');
+const uikit = join(import.meta.dirname, '../..');
 
 /** Every ista module below uikit/ that opens as a generated one. */
 const generatedOnDisk = () =>

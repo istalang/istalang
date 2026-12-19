@@ -1,7 +1,7 @@
 /**
  * The kit's catalog: every component by group (a group may sit in another's folder:
  * `inputs/choices`), and every kit type its props hold, by the folder each lives in. The generator
- * writes ista for each (kit/generate.ts): a component's at `<group>/<folder>/<folder>.ista`, a
+ * writes ista for each (kit/codegen/generate.ts): a component's at `<group>/<folder>/<folder>.ista`, a
  * type's at `<folder>/<name>.ista`; a drawing's nodes are its
  * components' (`Node`), so a component's React view is required by the type of the renderer's table
  * (drawing.tsx).
@@ -40,7 +40,8 @@ import { numberFormat, numberInput } from './inputs/number-input/number-input.sc
 import { switchInput } from './inputs/switch/switch.schema.ts';
 import { textArea } from './inputs/text-area/text-area.schema.ts';
 import { textInput, textKind } from './inputs/text-input/text-input.schema.ts';
-import { toastDuration } from './kit/toast.schema.ts';
+import { covering, input, output } from './kit/screen.schema.ts';
+import { showToast, toastDuration } from './kit/toast.schema.ts';
 import type { WireNode } from './kit/wire.ts';
 import { card, cardVariant } from './layout/card/card.schema.ts';
 import { grid } from './layout/grid/grid.schema.ts';
@@ -125,7 +126,12 @@ export const TYPES = {
   'layout/card': [cardVariant],
   'layout/page': [pageWidth],
   'layout/separator': [orientation],
-  kit: [toastDuration],
+  kit: [toastDuration, input, covering, output],
+} as const;
+
+/** Each extern the kit declares by the folder its module is generated in. */
+export const EXTERNS = {
+  kit: [showToast],
 } as const;
 
 type Kit = (typeof GROUPS)[keyof typeof GROUPS][number];

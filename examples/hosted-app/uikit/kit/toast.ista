@@ -1,12 +1,11 @@
 # A short note that something just happened, shown in the person's browser and gone after its
 # duration (a danger one stays until closed). The browser's host provides it; nothing is kept in
 # the view's output, so a reconnect shows no note again. A view's instance calls it, which runs
-# only there.
+# only there. The extern is declared once, in toast.schema.ts (generated as show-toast.ista).
 
 import Tone from '/pkg/values/tone/tone'
+import showToast from './show-toast'
 import ToastDuration from './toast-duration'
-
-extern fn showToast(message: String, tone: Tone, duration: ToastDuration)
 
 fn toast(message: String, tone: Tone = Tone.Neutral, duration: ToastDuration = ToastDuration.Short):
   showToast(message, tone, duration)

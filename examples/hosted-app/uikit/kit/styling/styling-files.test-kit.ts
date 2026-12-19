@@ -7,8 +7,8 @@
 import { readdirSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-const uikit = join(import.meta.dirname, '..');
-export const page = join(import.meta.dirname, '../../platform/web');
+const uikit = join(import.meta.dirname, '../..');
+export const page = join(import.meta.dirname, '../../../platform/web');
 
 const TYPESCRIPT = /\.tsx?$/u;
 const TEST = /\.test(?:-kit)?\.tsx?$/u;

@@ -15,7 +15,7 @@ import { Button } from 'react-aria-components';
 import type { MovedView } from '../../host/executor/messages.ts';
 import { focusRing } from '../../uikit/actions/button/button.tsx';
 import { Profiles } from '../../uikit/content/avatar/profiles.ts';
-import { SIZE_CLASS } from '../../uikit/kit/size-class.ts';
+import { SIZE_CLASS } from '../../uikit/kit/styling/size-class.ts';
 import type { Member } from '../installation/installation.ts';
 import type { connectPerson, Me } from './connect.ts';
 import { listingOf, type Place, pageViews, placedAt } from './places.ts';

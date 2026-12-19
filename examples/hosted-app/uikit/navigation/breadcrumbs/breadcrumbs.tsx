@@ -4,7 +4,7 @@
  */
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { SIZE_CLASS } from '../../kit/size-class.ts';
+import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
 import { readsAsNothing } from '../../layout/children.ts';
 import { breadcrumbs } from './breadcrumbs.schema.ts';

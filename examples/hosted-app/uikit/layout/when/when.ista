@@ -1,5 +1,5 @@
 # Its children only while `shown`, hand-written where every other component is generated
-# (kit/generate.ts): hidden, it encodes no child, so no child's computeds or queries are evaluated,
+# (kit/codegen/generate.ts): hidden, it encodes no child, so no child's computeds or queries are evaluated,
 # and takes no event below it. Its children are set up once, so they keep their states while hidden.
 
 import Reactive, valueOf from '/pkg/kit/state'

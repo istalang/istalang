@@ -9,7 +9,7 @@ import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
 import { focusRing } from '../../actions/button/button.tsx';
 import { Track, WHOLE } from '../../feedback/track.tsx';
-import { SIZE_CLASS } from '../../kit/size-class.ts';
+import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
 import { OptionLabel } from '../../values/option/option.tsx';
 import { toneColours } from '../../values/tone/tone.ts';

@@ -3,7 +3,7 @@
  * size-class container.
  */
 
-import { SIZE_CLASS } from '../../kit/size-class.ts';
+import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
 import { gaps, readsAsNothing } from '../children.ts';
 import { Columns } from './columns.tsx';
