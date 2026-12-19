@@ -1,0 +1,123 @@
+# A view instance's own state, one per instance (a context is the instance, so `ista const` here is
+# this view's alone), shared by its loop (view-instance.ista) and its handlers' tasks
+# (handlers.ista): its parent, its calls in flight, how it draws, and the modal child it opened.
+#
+# - **A call is keyed** and answered under its key, so a handler's, a press's and a forwarded one
+#   may be in flight at once; the loop hands each answer to the code awaiting it (`answered`).
+# - **The view draws before it awaits** (`callUp`, the modal), and after each handler: a handler's
+#   state changes show while it waits, and once it ends. Code awaiting anything else is drawn at
+#   its next such point.
+
+import * as json, Json from '/std/json'
+import * as mailbox from '/lib/contract/mailbox'
+import PersonId from '/lib/contract/people'
+import Covering from '/lib/uikit/kit/screen'
+import toast from '/lib/uikit/kit/toast'
+import Size from '/lib/uikit/values/size/size'
+import Tone from '/lib/uikit/values/tone/tone'
+import Inbox from '/std/inbox'
+import * as parent, Child from './parent'
+import Up from './wire'
+
+# The modal open over this view: its child's number, and the dialog it shows in.
+struct OpenModal { child: Int, title: String, description: String?, size: Size }
+
+# What the loop gives the instance once mounted: drawing what stands now (with the queries it
+# asks), and asking its queries again.
+struct Drawn { flush: inert ista fn() -> Unit, reask: inert ista fn() -> Unit }
+
+shared struct _Here:
+  parent: String = ""
+  person: PersonId = ""
+  drawn: Drawn? = none
+  # What it numbered so far: its calls' keys and its modals' numbers.
+  numbered: Int = 0
+  pending: Map<String, Inbox<Result<Json, String>>> = [:]
+  children: Map<Int, Child> = [:]
+  byName: Map<String, Int> = [:]
+  modal: OpenModal? = none
+
+ista const _here = new _Here{}
+
+ista fn begin(parent: String, person: PersonId):
+  _here->parent = parent
+  _here->person = person
+
+ista fn mounted(drawn: Drawn): _here->drawn = drawn
+
+ista fn tellParent(up: Up): mailbox.send(clone(_here->parent), json.encode(up))
+
+# Draws the view as it stands, and asks its queries.
+ista fn flush():
+  if _here->drawn is Drawn as drawn: (drawn.flush)()
+
+# Has the view's parent run `run` with `arg`: its answer, drawn first so what the code set shows.
+ista async fn callUp(run: String, arg: Json) -> Result<Json, String>:
+  const key = `${_number()}`
+  const answer = Inbox.create<Result<Json, String>>()
+  _here->pending[key] = answer
+  tellParent(Up.Call(key, run, arg))
+  flush()
+  const result = await answer.receive()
+  _ = _here->pending.delete(key)
+  if _here->drawn is Drawn as drawn: (drawn.reask)()
+  result
+
+# Hands the answer of the call `key` to the code awaiting it; one awaited by none (a forged one) is
+# told if it refused.
+ista fn answered(key: String, esc result: Result<Json, String>):
+  match _here->pending.get(key):
+    case None:
+      if result is Err(why): refused(why)
+    case answer: answer.send(result)
+
+# Tells the person why what they did did nothing.
+fn refused(why: String): toast(why, Tone.Danger)
+
+# ---- the modal children this view opens
+
+# Registers `child`, opened as `modal` over this view: drawn once it started.
+ista fn open(number: Int, child: Child, modal: OpenModal):
+  _here->children[number] = child
+  _here->modal = modal
+
+ista fn close(number: Int):
+  if _here->children.get(number) is Child as child and child->name is String as name:
+    _ = _here->byName.delete(name)
+  _ = _here->children.delete(number)
+  if _here->modal is OpenModal as open and open.child == number: _here->modal = none
+  flush()
+
+# The modal over this view now, as the renderer draws it: none until its child started.
+ista fn covering() -> Covering?:
+  match _here->modal:
+    case None: none
+    case open:
+      match _here->children.get(open.child):
+        case None: none
+        case child:
+          if child->name is String as name:
+            Covering{view: name, title: open.title, description: open.description, size: open.size}
+          else: none
+
+# Answers what one of this view's modals said: they are the only instances that send it what isn't
+# its parent's or the screen's; anything else is passed over.
+ista async fn childSaid(esc message: mailbox.Message):
+  match json.decode<Up>(clone(message.body)):
+    case Err(...): ()
+    case Ok(Started(number)):
+      if _here->children.get(number) is Child as child and child->name == none:
+        child->name = clone(message.from)
+        _here->byName[clone(message.from)] = number
+        flush()
+    case Ok(up):
+      if _here->byName.get(message.from) is Int as number:
+        if _here->children.get(number) is Child as child: await parent.answer(child, up)
+
+ista fn person() -> PersonId: clone(_here->person)
+
+ista fn nextChild() -> Int: _number()
+
+ista fn _number() -> Int:
+  _here->numbered += 1
+  _here->numbered

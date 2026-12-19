@@ -3,8 +3,9 @@
  * the server's `/messages` with fetch (server/server.ts).
  *
  * - **Views come as a list**: on every `views` event it runs those it lacks from their snapshots and
- *   forgets those no longer listed (retired, maybe while it was away). A view it already runs keeps
- *   its own state: the server's copy is only the view's first.
+ *   forgets those no longer listed (retired, maybe while it was away), with what they spawned here
+ *   (their modals, named below them, `<view>/<n>`). A view it already runs keeps its own state: the
+ *   server's copy is only the view's first.
  * - **Messages up are posted one after another**, so a view's reach its parent in order; one that
  *   fails is reported and the next is posted still. The event stream is opened again a second after
  *   it ends or is refused.
@@ -61,7 +62,7 @@ export function connectBrowser(options: BrowserOptions) {
     }
     for (const name of store
       .instances()
-      .filter((each) => !moved.some((view) => view.name === each))) {
+      .filter((each) => !moved.some((view) => isWithin(each, view.name)))) {
       executor.forget(name);
     }
     views.set(moved);
@@ -80,6 +81,9 @@ export function connectBrowser(options: BrowserOptions) {
     close: () => stopped.abort(),
   };
 }
+
+/** Whether the instance `name` is `view` or one it spawned, at any depth: the runtime names a child `<parent>/<n>`. */
+const isWithin = (name: string, view: string) => name === view || name.startsWith(`${view}/`);
 
 /** Requests to the server's `/messages`, with the session, until `stopped`; refused unless OK. */
 function requester({ url, session, fetch: fetched = fetch }: BrowserOptions, stopped: AbortSignal) {

@@ -117,6 +117,9 @@ fn op_call<T: Inert>(self: State<T>) -> T:
     panic("A view's setup passes states on; it reads them only inside `computed { … }`.")
   self._source.read()
 
+# Sets the state, as a handler does (kit/action.ista `runs`): what read it is drawn again.
+fn set<T: Inert>(self: State<T>, esc value: T): self._source.set(value)
+
 # A state, or one field of a struct state, as an input edits it.
 struct Bind<T: Inert>:
   key: String

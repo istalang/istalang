@@ -1,0 +1,108 @@
+# What a view's handler does, by plain calls (kit-design.md §3): a handler, built by the kit's `runs`,
+# runs as a task of its view's instance (view-instance.ista) and may set states and await these.
+#
+# - **These live here, not in the kit:** they speak the views' protocol (wire.ista) and spawn view
+#   instances, which are appkit's; the kit's `runs` only marks a press as a handler.
+# - **A modal is a view of its own**, spawned beside its opener in the browser, its opener its
+#   parent (parent.ista): its queries and calls go to the opener, which passes them to its own
+#   parent, so a modal acts with the view's rights and no others.
+# - A call that is refused gives its reason (`Err`), never panics the view.
+
+import * as json, Decodable, Encodable, Json from '/std/json'
+import * as runtime from '/std/runtime'
+import Viewer from '/lib/contract/people'
+import button from '/lib/uikit/actions/button/button'
+import ButtonVariant from '/lib/uikit/actions/button/button-variant'
+import Action, responds, runs from '/lib/uikit/kit/action'
+import Node from '/lib/uikit/kit/component'
+import wireKey from '/lib/uikit/kit/wire-key'
+import row from '/lib/uikit/layout/row/row'
+import Justify from '/lib/uikit/values/justify/justify'
+import Size from '/lib/uikit/values/size/size'
+import Inbox from '/std/inbox'
+import * as here, OpenModal from './instance'
+import Child, Outcome from './parent'
+import viewInstance from './view-instance'
+import Up from './wire'
+
+# Answers the code awaiting the view with `value`.
+ista fn respond<E: Encodable>(value: E): here.tellParent(Up.Did(json.encode(value)))
+
+# Has the view's parent run `run` with `arg`, as the person the view is shown to: what it gave, or
+# why it ran nothing.
+ista async fn call<X: Encodable, R: Decodable>(
+  run: ista async fn(Viewer, X) -> R
+  arg: X
+) -> Result<R, String>:
+  match await here.callUp(wireKey(run), json.encode(arg)):
+    case Ok(answer):
+      match json.decode<R>(answer):
+        case Ok(value): Ok(value)
+        case Err(e): Err(e.message)
+    case Err(why): Err(why)
+
+# Does what `action` does when pressed; a refused call is told to the person.
+ista async fn perform<E: Inert & Encodable>(action: Action<E>):
+  match (action.act)():
+    case Respond(value): respond(value)
+    case Call(key, arg):
+      if await here.callUp(key, arg) is Err(why): here.refused(why)
+    case Run(handler): await handler()
+
+# Shows `view` with `props` in a dialog over this view: what it responds, or none if the person
+# closed it.
+ista async fn modal<P: Encodable & Decodable & Sendable, R: Inert & Encodable & Decodable>(
+  view: sendable fn(P) -> Node<R>
+  props: P
+  title: String
+  description: String? = none
+  size: Size = Size.Md
+) -> R?:
+  const number = here.nextChild()
+  const outcomes = Inbox.create<Outcome>()
+  const person = here.person()
+  here.open(
+    number
+    new Child{person: clone(person), props: json.encode(clone(props)), runs: _passedUp, outcomes}
+    OpenModal{child: number, title, description, size}
+  )
+  const opener = runtime.id()
+  _ = spawn viewInstance(opener, number, person, none, view, props)
+  here.flush()
+  const outcome = await outcomes.receive()
+  here.close(number)
+  match outcome:
+    case Did(_, _, value):
+      match json.decode<R>(value):
+        case Ok(got): got
+        case Err(e): panic(`A response that doesn't fit the modal: ${e.message}`)
+    case Dismissed: none
+
+# A modal's queries and calls, passed to this view's own parent.
+ista async fn _passedUp(run: String, arg: Json) -> Result<Json, String>: await here.callUp(run, arg)
+
+# Asks a yes or no question in a dialog: whether the person confirmed.
+ista async fn confirm(
+  title: String
+  description: String? = none
+  confirmLabel: String = "Confirm"
+  danger: Bool = false
+) -> Bool:
+  const asked = _Asked{confirmLabel, danger}
+  (await modal(_confirming, asked, title, description, Size.Sm)) == true
+
+struct _Asked { confirmLabel: String, danger: Bool }
+
+fn _confirming(asked: _Asked) -> Node<Bool>:
+  row(justify: Justify.End) {[
+    button("Cancel", responds(false))
+    button(
+      asked.confirmLabel
+      responds(true)
+      variant: if asked.danger: ButtonVariant.Danger else: ButtonVariant.Primary
+    )
+  ]}
+
+# `action`, done only once the person confirmed `question`.
+fn confirmed<E: Inert & Encodable>(question: String, action: Action<E>) -> Action<E>:
+  runs(ista async fn(): if await confirm(question): await perform(action))
