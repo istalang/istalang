@@ -22,6 +22,9 @@ import { emptyState } from './content/empty-state/empty-state.schema.ts';
 import { heading } from './content/heading/heading.schema.ts';
 import { change, direction, stat } from './content/stat/stat.schema.ts';
 import { text } from './content/text/text.schema.ts';
+import { alert } from './feedback/alert/alert.schema.ts';
+import { progress } from './feedback/progress/progress.schema.ts';
+import { spinner } from './feedback/spinner/spinner.schema.ts';
 import { checkbox } from './inputs/checkbox/checkbox.schema.ts';
 import { checkboxGroup } from './inputs/choices/checkbox-group/checkbox-group.schema.ts';
 import { multiSelect } from './inputs/choices/select/multi-select/multi-select.schema.ts';
@@ -50,8 +53,15 @@ import { section } from './layout/section/section.schema.ts';
 import { orientation, separator } from './layout/separator/separator.schema.ts';
 import { stack } from './layout/stack/stack.schema.ts';
 import { when } from './layout/when/when.schema.ts';
+import { breadcrumb } from './navigation/breadcrumb/breadcrumb.schema.ts';
+import { breadcrumbs } from './navigation/breadcrumbs/breadcrumbs.schema.ts';
 import { link } from './navigation/link/link.schema.ts';
 import { pagination } from './navigation/pagination/pagination.schema.ts';
+import { steps } from './navigation/steps/steps.schema.ts';
+import { tabPanel } from './navigation/tab-panel/tab-panel.schema.ts';
+import { tabs } from './navigation/tabs/tabs.schema.ts';
+import { dialog } from './overlays/dialog/dialog.schema.ts';
+import { tooltip } from './overlays/tooltip/tooltip.schema.ts';
 import { descriptionItem } from './records/description-item/description-item.schema.ts';
 import { descriptionList } from './records/description-list/description-list.schema.ts';
 import { list } from './records/list/list.schema.ts';
@@ -60,7 +70,6 @@ import { column, columnWidth, priority, sort, table } from './records/table/tabl
 import { tableRow } from './records/table-row/table-row.schema.ts';
 import { timeline, timelineOrder } from './records/timeline/timeline.schema.ts';
 import { timelineItem } from './records/timeline-item/timeline-item.schema.ts';
-import { tooltip } from './overlays/tooltip/tooltip.schema.ts';
 import { align } from './values/align/align.schema.ts';
 import { icon } from './values/icon/icon.schema.ts';
 import { justify } from './values/justify/justify.schema.ts';
@@ -87,8 +96,9 @@ export const GROUPS = {
     timelineItem,
   ],
   layout: [page, section, card, grid, row, stack, separator, when],
-  navigation: [link, pagination],
-  overlays: [tooltip],
+  navigation: [link, pagination, steps, tabs, tabPanel, breadcrumbs, breadcrumb],
+  feedback: [alert, progress, spinner],
+  overlays: [tooltip, dialog],
 } as const;
 
 /** Each kit type by the folder its module is generated in. */
@@ -121,6 +131,12 @@ export const COMPONENTS: readonly Kit[] = Object.values(GROUPS).flat();
 
 /** A drawn node: one of the kit's components, tagged `_type`, its props as they cross. */
 export type Node = { readonly [C in Kit as C['name']]: WireNode<C, Nodes> }[Kit['name']];
+
+/** Whether a nested node is a `type` one, read as it: a container reading its children's kind. */
+export const isNode = <T extends Node['_type']>(
+  node: { readonly _type: string },
+  type: T,
+): node is Extract<Node, { _type: T }> => node._type === type;
 
 /** The nodes below one: an interface, so `Node` may name itself through it. */
 interface Nodes extends ReadonlyArray<Node> {}

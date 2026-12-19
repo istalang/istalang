@@ -3,7 +3,7 @@
 import type { z } from 'zod';
 import type { Child } from '../kit/ui.ts';
 import type { align } from '../values/align/align.schema.ts';
-import type { size } from '../values/size/size.schema.ts';
+import type { SizeName } from '../values/size/size.ts';
 
 /** Nested components, in order. */
 export const elementsOf = (children: readonly Child[]) => children.map(({ element }) => element);
@@ -12,7 +12,7 @@ export const elementsOf = (children: readonly Child[]) => children.map(({ elemen
 export const readsAsNothing = () => '';
 
 /** A container's gap, from the one size scale (8, 16, 24). */
-export const gaps: Readonly<Record<z.output<typeof size>['_type'], string>> = {
+export const gaps: Readonly<Record<SizeName, string>> = {
   Sm: 'gap-2',
   Md: 'gap-4',
   Lg: 'gap-6',
