@@ -6,12 +6,11 @@
  * - Compact, the row is a card (table.tsx): its primary cell its title, between its selection box
  *   at its start and its menu at its end, each other cell a label and value pair, the label its
  *   column's header, which the cell carries for that.
- * - **A pressable row is a link**: a focus stop of its own, pressed by Enter as by a click (the
- *   design's "whole row is a link"), while its box and its menu stay controls of their own.
+ * - **A pressable row is pressed anywhere on it** through its primary cell (stretched-press.tsx),
+ *   so it stays a row of the table, its box and its menu controls of their own.
  */
 
-import { type KeyboardEvent, useContext } from 'react';
-import { focusRing } from '../../actions/button/button.tsx';
+import { useContext } from 'react';
 import { MoreButton } from '../../actions/glyph-buttons.tsx';
 import { MenuFrame } from '../../actions/menu/menu.tsx';
 import { markClass } from '../../inputs/field/control.ts';
@@ -19,11 +18,12 @@ import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import { toggled } from '../../values/toggled.ts';
 import { cellAlign, shownBy } from '../table/table.tsx';
+import { aboveStretchedPress, StretchedPress } from '../stretched-press.tsx';
 import { TableContext } from '../table/table-context.ts';
 import { tableRow } from './table-row.schema.ts';
 
 /** A row as a card when compact, a table row from regular. */
-const rowClass = `@max-regular:relative @max-regular:flex @max-regular:flex-col @max-regular:gap-1.5 @max-regular:rounded-lg @max-regular:border @max-regular:border-hairline @max-regular:bg-surface-elevated @max-regular:px-3.5 @max-regular:py-3 ${focusRing}`;
+const rowClass = `relative @max-regular:flex @max-regular:flex-col @max-regular:gap-1.5 @max-regular:rounded-lg @max-regular:border @max-regular:border-hairline @max-regular:bg-surface-elevated @max-regular:px-3.5 @max-regular:py-3`;
 
 /** A cell compact: a label and value pair on one baseline, the label its column's header; the
  * primary one a title. */
@@ -44,27 +44,14 @@ function TableRowView({ id, press, actions, cells }: Drawn<typeof tableRow>) {
     <tr
       className={`${rowClass} ${press === null ? '' : 'cursor-pointer [@media(hover:hover)]:hover:bg-panel'}`}
       data-selected={selected}
-      {...(press === null
-        ? {}
-        : {
-            role: 'link',
-            tabIndex: 0,
-            onClick: press,
-            onKeyDown: (event: KeyboardEvent) => {
-              if (event.key === 'Enter' && event.target === event.currentTarget) {
-                press();
-              }
-            },
-          })}
     >
       {selection === null ? null : (
-        <td className="w-11 px-3.5 py-3 @max-regular:absolute @max-regular:start-3.5 @max-regular:top-3.5 @max-regular:w-auto @max-regular:p-0">
+        <td className={`${aboveStretchedPress} w-11 px-3.5 py-3 @max-regular:absolute @max-regular:start-3.5 @max-regular:top-3.5 @max-regular:w-auto @max-regular:p-0`}>
           <input
             aria-label={`Select ${id}`}
             checked={selected}
             className={markClass}
             onChange={() => selection.edit(toggled(selection.value, id, !selected))}
-            onClick={(event) => event.stopPropagation()}
             type="checkbox"
           />
         </td>
@@ -78,21 +65,25 @@ function TableRowView({ id, press, actions, cells }: Drawn<typeof tableRow>) {
             data-label={column?.header}
             key={path}
           >
-            {element}
+            {primary && press !== null ? (
+              <StretchedPress press={press}>
+                {element}
+              </StretchedPress>
+            ) : (
+              element
+            )}
           </td>
         );
       })}
       {rowActions ? (
-        <td className="w-12 px-1.5 py-1.5 text-end @max-regular:absolute @max-regular:end-2 @max-regular:top-2 @max-regular:w-auto">
+        <td
+          className={`${aboveStretchedPress} w-12 px-1.5 py-1.5 text-end @max-regular:absolute @max-regular:end-2 @max-regular:top-2 @max-regular:w-auto`}
+        >
           {actions.length === 0 ? null : (
-            // biome-ignore lint/a11y/noStaticElementInteractions: keeps a press on the row's menu from pressing the row; the menu's button takes the keyboard
-            // biome-ignore lint/a11y/useKeyWithClickEvents: as above
-            <span onClick={(event) => event.stopPropagation()}>
-              <MenuFrame
-                items={elementsOf(actions)}
-                trigger={<MoreButton label="Row actions" size="Sm" />}
-              />
-            </span>
+            <MenuFrame
+              items={elementsOf(actions)}
+              trigger={<MoreButton label="Row actions" size="Sm" />}
+            />
           )}
         </td>
       ) : null}

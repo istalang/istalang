@@ -4,13 +4,14 @@
  * A table seen through the drawing as a person meets it: a row's box toggles its id in the ids
  * selected, and the selection's actions show only while rows are selected; it draws the kit's
  * frames: a row's actions open in a menu, its `empty` shows when it has no row, a paged one has a
- * pager.
+ * pager; a pressable row stays a row, pressed through its primary cell, its box and menu on their
+ * own.
  */
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Node } from '../../components.ts';
-import { button, drawn, menuItem } from '../../drawing.test-kit.tsx';
+import { button, drawn, menuItem, textNode } from '../../drawing.test-kit.tsx';
 
 afterEach(cleanup);
 
@@ -108,6 +109,33 @@ describe("a table on the kit's frames", () => {
     const { edit } = drawn(table(null, { page: 1n, total: 60n }));
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }));
     expect(edit.mock.calls).toEqual([['/page', 2n]]);
+  });
+});
+
+describe('a pressable row', () => {
+  it('stays a row, pressed through its primary cell, its box and its menu on their own', () => {
+    const primary = {
+      header: 'Name',
+      align: { _type: 'Start' as const },
+      width: { _type: 'Auto' as const },
+      priority: { _type: 'Primary' as const },
+      sortable: false,
+    };
+    const pressable: Node = {
+      _type: 'TableRow',
+      id: 'a',
+      press: true,
+      actions: [menuItem('Archive')],
+      cells: [textNode('Laptop')],
+    };
+    const { press, edit } = drawn(table([], { columns: [primary], rows: [pressable] }));
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: 'Laptop' }));
+    fireEvent.click(screen.getByLabelText('Select a'));
+    fireEvent.click(screen.getByRole('button', { name: 'Row actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+    expect(press.mock.calls).toEqual([['/rows/0/press'], ['/rows/0/actions/0/press']]);
+    expect(edit.mock.calls).toEqual([['/selection', ['a']]]);
   });
 });
 

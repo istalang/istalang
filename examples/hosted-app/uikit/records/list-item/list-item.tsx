@@ -3,16 +3,14 @@
  * line under it, what trails it, and a chevron when pressing it opens something; compact, the
  * trailing part wraps under the title, lined up with it (a grid: lead, then title and trailing).
  *
- * - **A pressable item is pressed anywhere on it** through its title's button stretched over the
- *   whole item, so its trailing buttons stay buttons of their own (never a button in a button).
+ * - **A pressable item is pressed anywhere on it** (stretched-press.tsx).
  */
 
 import { ChevronRight } from 'lucide-react';
-import { Button } from 'react-aria-components';
-import { focusRing } from '../../actions/button/button.tsx';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../../layout/children.ts';
 import { Icon } from '../../values/icon/icon.tsx';
+import { aboveStretchedPress, StretchedPress } from '../stretched-press.tsx';
 import { listItem } from './list-item.schema.ts';
 
 /** What leads an item; beside both its rows when its trailing part wraps under its title. */
@@ -54,17 +52,14 @@ function ListItemView({
         {press === null ? (
           <span className="font-medium text-base text-ink-1">{title}</span>
         ) : (
-          <Button
-            className={`text-start font-medium text-base text-ink-1 after:absolute after:inset-0 ${focusRing}`}
-            onPress={press}
-          >
+          <StretchedPress className="font-medium text-base text-ink-1" press={press}>
             {title}
-          </Button>
+          </StretchedPress>
         )}
         {description === null ? null : <span className="text-ink-2 text-row">{description}</span>}
       </div>
       {trailing.length === 0 ? null : (
-        <span className="relative col-start-3 ms-3 flex items-center gap-2 @max-regular:col-start-2 @max-regular:ms-0">
+        <span className={`${aboveStretchedPress} col-start-3 ms-3 flex items-center gap-2 @max-regular:col-start-2 @max-regular:ms-0`}>
           {elementsOf(trailing)}
         </span>
       )}
