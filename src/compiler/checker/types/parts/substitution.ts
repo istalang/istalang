@@ -23,7 +23,12 @@ import { anyOf } from '../algebra/index.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { aliasedAs, mappedAsWritten } from '../type/alias-uses.ts';
-import type { ComputedType, MappedParts, RecursiveType } from '../type/computed-types.ts';
+import {
+  type ComputedType,
+  keySourcesOf,
+  type MappedParts,
+  type RecursiveType,
+} from '../type/computed-types.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import type {
   AnyType,
@@ -177,7 +182,7 @@ function mappedIn(applying: Substituting, type: MappedParts): Type {
       ...type,
       named: type.named.map((field) => ({ ...field, type: map(field.type) })),
       keys: map(type.keys),
-      keySources: type.keySources?.map(map),
+      keySources: keySourcesOf(type.keys).map(map),
     },
     outer.substitution,
   );

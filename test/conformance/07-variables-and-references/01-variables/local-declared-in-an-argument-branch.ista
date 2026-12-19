@@ -1,0 +1,10 @@
+# A local declared in a block of an argument that is no lambda, as an `if`'s branch (§7.1), settles
+# by its uses, though the call's scope was open before the body held any local its uses decide.
+
+fn first(f: fn() -> Int, ignored: Unit) -> Int: f()
+
+fn declaredInABranchOfAnArgument(c: Bool) -> Int:
+  first(fn(): 1, if c:
+    let handlers = []
+    handlers.push(fn(v: Int) -> Unit: ())
+  )

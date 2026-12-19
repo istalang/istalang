@@ -27,7 +27,7 @@ import type { WellKnownDeclaration } from '../../../../foundation/language/well-
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Answer } from './answers.ts';
-import type { MappedParts } from './computed-types.ts';
+import type { MappedConstruction } from './computed-types.ts';
 import type { Condition } from './conditions/conditions.ts';
 import type { AwaitedType } from './functions/futures.ts';
 import type {
@@ -65,7 +65,7 @@ export interface TypeRules {
    * String literals, the anonymous struct of its named fields and one per key, the key and `outer`
    * replaced in the value together; else the opaque `MappedType`.
    */
-  readonly mappedType: (parts: MappedParts, outer?: ReadonlyMap<OpenKey, Type>) => Type;
+  readonly mappedType: (parts: MappedConstruction, outer?: ReadonlyMap<OpenKey, Type>) => Type;
   /**
    * The use of `declaration`, an alias or associated type whose body is a type `match`, with
    * `typeArguments` (§4.6): the type of the first case matching its subject, unions distributed;
