@@ -18,3 +18,9 @@ phases:
   - id: p5
     title: App contract and snapshot-sync bridge
     needs: [p4]
+  - id: p6
+    title: Host and link skeleton
+    needs: [p5]
+  - id: p7
+    title: Contract, appkit, leave and platform
+    needs: [p6]

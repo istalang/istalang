@@ -3,8 +3,8 @@ description: plan for the examples package and hosted-app (package, TS host, bac
 owner: tech-lead
 status: active
 applies_to: examples/
-last_verified: 2026-12-18
-last_updated: 2026-12-18
+last_verified: 2026-12-19
+last_updated: 2026-12-19
 tags: [example, hosted-apps, plan]
 ---
 
@@ -178,3 +178,60 @@ Acceptance:
   `src/live/browser-bundle.test.ts` names the real paths.
 - The story holds in-process and over HTTP; the transcript is re-baselined once; the lead reruns it
   in a browser.
+
+## The rewrite (P6, P7)
+
+Target: `messaging-design.md`, which replaces design.md §3–4 and P5's snapshot sync. Research:
+`research/runtime-host-capabilities.md`, `ista-side-today.md`, `ts-side-today.md`.
+
+Two sequential phases in the task's worktree, then a merge review. P6 builds the host and link alone
+on a skeleton program, because what it proves (messaging-design.md §12) can invalidate the design
+before appkit and the app are written over it; P7 is the rest, one phase, since it rewrites rather
+than ports and is tested at its end. Middle states may be red; the task branch is green before the
+merge review.
+
+- **Before P6 (lead):** everything the design drops or changes is deleted, to be rewritten, not moved
+  and refactored. Kept as the base: appkit's `computed`, `hooks`, `drawing`, `kit/`, `data`, `app`
+  (`occursAfter`) with `drawing.test` and `duties.test`; contract's `components`, `people`, `store`,
+  `app` (the schedule types); `platform/components/` (the renderer) and `web/app.css`;
+  `index.html`; `istalang-wishlist.md`. Old code stays readable in git history.
+- **Size:** a design change that raises the line count beyond messaging-design.md's figures needs
+  the human's approval; a dev raises it to the lead, who asks.
+- **Examiners:** a cold reviewer and QA on both phases (P6 holds the identity check), and the merge
+  review.
+
+## P6 · Host and link skeleton
+
+`host/` and `host/link/` as messaging-design.md §4–5, `contract/mailbox.ista` as §3, the toolchain
+exports of §4, over a skeleton program of one context that shows one counter view.
+
+Acceptance:
+- The skeleton of messaging-design.md §10 runs on two hosts joined by an in-memory channel: start,
+  move, open, press, props back, retire, and each host restarted resuming from its store.
+- Each item of §12 is shown true by a test, or reported false with the design change it forces
+  (one that adds lines goes to the human before P7).
+- §10's `host/` tests and link tests pass.
+- `host/` imports nothing of `platform/`, appkit or an app; dependency-cruiser holds it.
+- `istalang/runtime` exports the host types and `istalang/directory-store` the disk store, with
+  their lines in `docs/arch/boundary.md` and `docs/reuse/runtime-and-persistence.md`.
+- The report gives `host/`'s count (non-test, non-blank, non-comment) against §4's 515.
+
+## P7 · Contract, appkit, leave and platform
+
+The rest of messaging-design.md: the contract package (§3), appkit by feature (§6), leave (§7),
+the platform and page (§8), the scenario, and every outside reference to the old layout
+(`examples/package.json` scripts, `tsm.json`, `biome.jsonc`, `src/live/browser-bundle.test.ts`'s
+comment, `examples/build.slow.test.ts`), with a new `examples/hosted-app/README.md`.
+
+Acceptance:
+- The contract package is under 150 code lines and holds only what §3 lists; the extern list is
+  closed, every extern documented beside its declaration.
+- `leave/app.ista` fills only `title`, `summary`, `roles`, `pages`, `services`, `schedules`.
+- A view's buttons respond and call, and its queries run, all as messages to its process; a call or
+  query the view's `serves` lacks runs nothing (test).
+- §9's story passes in process, over HTTP and in the page under happy-dom, plus a reload in the
+  middle of the form keeping what was typed and the yearly reset fired by a manual clock.
+- No `.ista` file is organized by type (`hooks.ista`, `ui.ista` and the like are gone); appkit and
+  leave are laid out as §6–7.
+- `ista check` and `ista test` pass in every package; typecheck, lint, cohesion and the touched
+  tests pass.
