@@ -64,12 +64,11 @@ ista async fn init():
     title: "Probe"
     summary: "appkit's views' tests' app"
     roles: [Role.Everyone: "Everyone"]
-    pages: ["probe": Page<Role>{title: "Probe", run: probe}]
-    services: [
-      "fleeting": Service<Role>{
+    pages: struct{probe: Page<Role>{title: "Probe", run: probe}}
+    services:
+      fleeting: Service<Role>:
         title: "Fleeting"
         description: "Shows a view and lets go of it"
         run: fleeting
-      }
-    ]
+    schedules: struct{}
   await run(app)

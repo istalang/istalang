@@ -368,13 +368,15 @@ drawn one way. States and queries are made in setup only.
 ### `app/app.ista`: the app's process
 
 ```ista
-struct App<R> { title, summary, roles: Map<R, String>, pages: Map<String, Page<R>> = [:],
-                services: Map<String, Service<R>> = [:], schedules: Map<String, Schedule> = [:] }
+struct App<R, Pages: { [_]: Page<R> }, Services: { [_]: Service<R> }, Schedules: { [_]: Schedule }> {
+  title, summary, roles: Map<R, String>, pages: Pages, services: Services, schedules: Schedules }
 struct Page<R> { title, who: Who<R> = Everyone, run: sendable ista async fn(Viewer) }
 struct Service<R> { title, description, who: Who<R> = Everyone, run: sendable ista async fn(Viewer) }
 ista async fn run<R: Encodable>(app: App<R>)
 ```
 
+Pages, services and schedules are structs, a field per one, named by the field and read with field
+loops (`for name, page in ...app.pages`, §11.2); roles are a map, each keyed by the role's value.
 `run` registers the app (`setAppMetadata`, `addRole`, `addPage`, `addService`), then loops for good: a
 `select` between its next message and the soonest schedule (`dueAfter`). `Open` spawns the person's
 page process once per page and person, `Start` a service's process, `Boot` registers again, and a
@@ -481,9 +483,9 @@ ista async fn init():
     title: "Leave"
     summary: "Leave requests, the approver's decision, and days left"
     roles: [Role.Employees: "Employees", Role.Approvers: "Approvers", Role.Hr: "HR"]
-    pages: ["leave": Page{title: "Leave", who: Roles([Role.Employees]), run: home}, "team": …]
-    services: ["requestLeave": Service{…, run: home}, "daysLeft": …, "setLeft": …]
-    schedules: ["yearlyReset": Schedule{when: Yearly(month: Mar, day: 21), run: yearlyReset}]
+    pages: struct{leave: Page{title: "Leave", who: Roles([Role.Employees]), run: home}, team: …}
+    services: struct{requestLeave: Service{…, run: home}, daysLeft: …, setLeft: …}
+    schedules: struct{yearlyReset: Schedule{when: Yearly(month: Mar, day: 21), run: yearlyReset}}
   await run(app)
 ```
 

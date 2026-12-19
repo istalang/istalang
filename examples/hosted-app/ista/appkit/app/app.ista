@@ -28,16 +28,20 @@ struct Service<R>:
   who: Who<R> = Everyone
   run: sendable ista async fn(Viewer)
 
-struct App<R>:
+# `pages`, `services` and `schedules` are structs, a field per page, service or schedule, its name
+# the field's.
+struct App<R, Pages: { [_]: Page<R> }, Services: { [_]: Service<R> }, Schedules: { [_]: Schedule }>:
   title: String
   summary: String
   # Each role and its title.
   roles: Map<R, String>
-  pages: Map<String, Page<R>> = [:]
-  services: Map<String, Service<R>> = [:]
-  schedules: Map<String, Schedule> = [:]
+  pages: Pages
+  services: Services
+  schedules: Schedules
 
-ista async fn run<R: Encodable>(app: App<R>):
+ista async fn run<R: Encodable, P: { [_]: Page<R> }, S: { [_]: Service<R> }, D: { [_]: Schedule }>(
+  app: App<R, P, S, D>
+):
   _register(app)
   let opened: Map<String, Bool> = [:]
   let after = time.now()
@@ -55,12 +59,14 @@ ista async fn run<R: Encodable>(app: App<R>):
             after = at
           case message: opened = _taken(app, message, opened)
 
-fn _register<R: Encodable>(app: App<R>):
+fn _register<R: Encodable, P: { [_]: Page<R> }, S: { [_]: Service<R> }, D: { [_]: Schedule }>(
+  app: App<R, P, S, D>
+):
   setAppMetadata(app.title, app.summary)
   for (role, title) in app.roles: addRole(role, title)
-  for (name, page) in app.pages:
+  for name, page in ...app.pages:
     addPage(name, page.title, _listedTo(page.who))
-  for (name, service) in app.services:
+  for name, service in ...app.services:
     addService(name, service.title, service.description, _listedTo(service.who))
 
 fn _listedTo<R>(who: Who<R>) -> Array<R>?:
@@ -70,8 +76,8 @@ fn _listedTo<R>(who: Who<R>) -> Array<R>?:
 
 # What `message` asks of the app, done; the pages opened since, by page and person. Only the
 # platform, on this side, speaks to the app's process.
-ista fn _taken<R: Encodable>(
-  app: App<R>
+ista fn _taken<R: Encodable, P: { [_]: Page<R> }, S: { [_]: Service<R> }, D: { [_]: Schedule }>(
+  app: App<R, P, S, D>
   message: Message
   opened: Map<String, Bool>
 ) -> Map<String, Bool>:
@@ -80,16 +86,18 @@ ista fn _taken<R: Encodable>(
   match json.decode<ToApp>(message.body):
     case Ok(Open(page, viewer)):
       const key = `${page} ${viewer.person.id}`
-      if now.get(key) == none and app.pages.get(page) is Page<R> as shown:
-        now[key] = true
-        const here = Place.Page(page)
-        const runs = shown.run
-        _ = spawn process(runs, viewer, here)
+      for name, shown in ...app.pages:
+        if name == page and now.get(key) == none:
+          now[key] = true
+          const here = Place.Page(page)
+          const runs = shown.run
+          _ = spawn process(runs, viewer, here)
     case Ok(Start(service, viewer)):
-      if app.services.get(service) is Service<R> as started:
-        const here = Place.Here
-        const runs = started.run
-        _ = spawn process(runs, viewer, here)
+      for name, started in ...app.services:
+        if name == service:
+          const here = Place.Here
+          const runs = started.run
+          _ = spawn process(runs, viewer, here)
     case Ok(Boot): _register(app)
     case Err(...): ()
   now

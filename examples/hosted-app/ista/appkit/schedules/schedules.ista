@@ -33,9 +33,9 @@ struct Schedule { when: When, run: sendable ista async fn(Time) }
 # The schedules' next time after `after`, and the code of every schedule falling on it.
 struct Due { at: Time, runs: Array<sendable ista async fn(Time)> }
 
-fn dueAfter(schedules: Map<String, Schedule>, after: Time) -> Due?:
+fn dueAfter<S: { [_]: Schedule }>(schedules: S, after: Time) -> Due?:
   let due: Due? = none
-  for (_, schedule) in schedules:
+  for _, schedule in ...schedules:
     if occursAfter(schedule.when, zone, after) is Time as at:
       due = match due:
         case None: Due{at, runs: [schedule.run]}

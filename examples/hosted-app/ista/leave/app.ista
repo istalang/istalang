@@ -15,42 +15,37 @@ ista async fn init():
     title: "Leave"
     summary: "Leave requests, the approver's decision, and days left"
     roles: [Role.Employees: "Employees", Role.Approvers: "Approvers", Role.Hr: "HR"]
-    pages: [
-      "leave": Page{
+    pages:
+      leave: Page:
         title: "Leave"
         who: Roles([Role.Employees])
         run: home
-      }
-      "team": Page{
+      team: Page:
         title: "Team leave"
         who: Roles([Role.Hr])
         run: team
-      }
-    ]
-    services: [
+    services: struct{
       # The Leave page's view, in the chat.
-      "requestLeave": Service{
+      requestLeave: Service{
         title: "Request leave"
         description: "Shows the leave request form; a sent request goes to the approvers"
         who: Roles([Role.Employees])
         run: home
       }
-      "daysLeft": Service{
+      daysLeft: Service<Role>{
         title: "Days left"
         description: "The person's days of leave left"
         run: daysLeft
       }
-      "setLeft": Service{
+      setLeft: Service{
         title: "Set days left"
         description: "Sets how many days of leave a person has left"
         who: Roles([Role.Hr])
         run: setLeft
       }
-    ]
-    schedules: [
-      "yearlyReset": Schedule{
+    }
+    schedules:
+      yearlyReset: Schedule:
         when: Yearly(month: Mar, day: 21)
         run: yearlyReset
-      }
-    ]
   await run(app)

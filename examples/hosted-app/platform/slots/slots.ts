@@ -66,4 +66,6 @@ export async function installApps(executor: Executor, apps: readonly string[]): 
       await executor.start(app, app, INIT, []);
     }
   }
+  // Registered again before anything is listed.
+  await executor.idle();
 }
