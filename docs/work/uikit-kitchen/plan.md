@@ -63,6 +63,7 @@ Scope:
 - **Background:** a pretty app background behind the shell.
 - **Page width:** a max-width for page content, so desktop, tablet and mobile each read well.
 - **Field motion:** fields animate when they hide or show (`motion`, the library FormBuilder already uses).
+- **Page card:** each page sits inside one card-like frame, as FormBuilder's Order and Supplier pages do: a nice border and radius, a shadow over the background, and a transition when the page changes. Nothing of the view leaves that frame. This is a visual frame only, with no semantic or structural change to the views.
 - **Other touches:** small ones in the same spirit, such as transitions on overlays, menus and page changes.
 
 Acceptance:
