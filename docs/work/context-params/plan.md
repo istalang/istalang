@@ -28,8 +28,9 @@ apart, so each examiner reads one kind of diff.
 ## P1 · Prep for hidden parameters
 
 Scope: structural only, with no behaviour change.
-- Every reader of a function type's children goes through `functionSlots`: its key, its text,
-  `partsTaken`, `passingsMet`, `valueSlotsOf` and `writtenFunctionType`.
+- Every place that enumerates all of a function type's children goes through `functionSlots`: its
+  key, its rebuild (`partsTaken`), its children and its variance. `passingsMet` and `valueSlotsOf`
+  learn the clause in P2a, and type text and `writtenFunctionType` in P2b.
 - One parser helper and one printer helper handle the `[clause] -> R` tail of declarations,
   function types and lambdas.
 - One lambda frame walker, generalized from `implicitParameterUse` (`it`).
