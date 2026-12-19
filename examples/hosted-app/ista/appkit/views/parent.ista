@@ -68,8 +68,10 @@ ista fn get(self: Children, number: Int) -> Child?: self->byNumber.get(number)
 
 ista fn size(self: Children) -> Int: self->byNumber.size()
 
-ista fn remove(self: Children, number: Int):
+# Ends the view `number`: its instance retired, if it started, and it off the registry.
+ista fn end(self: Children, number: Int):
   if self->byNumber.get(number) is Child as child and child->name is String as name:
+    mailbox.retire(name)
     _ = self->byName.delete(name)
   _ = self->byNumber.delete(number)
 

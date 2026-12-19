@@ -9,7 +9,6 @@
 # - A call that is refused gives its reason (`Err`), never panics the view.
 
 import * as json, Decodable, Encodable, Json from '/std/json'
-import * as runtime from '/std/runtime'
 import Viewer from '/lib/contract/people'
 import button from '/lib/uikit/actions/button/button'
 import ButtonVariant from '/lib/uikit/actions/button/button-variant'
@@ -22,7 +21,7 @@ import Size from '/lib/uikit/values/size/size'
 import Inbox from '/std/inbox'
 import * as here, Placement from './instance'
 import Child, Outcome from './parent'
-import viewInstance from './view-instance'
+import openChild from './view-instance'
 
 # Answers the code awaiting the view with `value`.
 ista fn respond<E: Encodable>(value: E): here.respond(json.encode(value))
@@ -52,20 +51,18 @@ ista async fn modal<P: Encodable & Decodable & Sendable, R: Inert & Encodable & 
   description: String? = none
   size: Size = Size.Md
 ) -> R?:
-  const outcomes = Inbox.create<Outcome>()
-  const person = here.person()
-  const opened = here.open(
-    new Child{person: clone(person), props: json.encode(clone(props)), runs: _passedUp, outcomes}
-    title
-    description
-    size
-  )
-  if opened is not Int:
+  if here.covered():
     here.refused("Another dialog is open")
     return none
-  const number = opened
-  const opener = runtime.id()
-  _ = spawn viewInstance(opener, number, person, Placement.Modal, view, props)
+  const outcomes = Inbox.create<Outcome>()
+  const number = openChild(
+    here.children()
+    new Child{person: here.person(), props: json.encode(clone(props)), runs: _passedUp, outcomes}
+    Placement.Modal
+    view
+    props
+  )
+  here.opened(number, title, description, size)
   here.flush()
   const outcome = await outcomes.receive()
   here.close(number)

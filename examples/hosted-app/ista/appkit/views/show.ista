@@ -13,7 +13,6 @@
 
 import * as mailbox, Message, Place from '/lib/contract/mailbox'
 import * as json, Decodable, Encodable, Json from '/std/json'
-import * as runtime from '/std/runtime'
 import * as time, Time from '/std/time'
 import PersonId, Viewer from '/lib/contract/people'
 import Node from '/lib/uikit/kit/component'
@@ -21,7 +20,7 @@ import wireKey from '/lib/uikit/kit/wire-key'
 import Inbox from '/std/inbox'
 import * as parent, Child, Children, Outcome from './parent'
 import Placement from './instance'
-import viewInstance from './view-instance'
+import openChild from './view-instance'
 import Down, Up from './wire'
 
 # What a view's buttons responded: who pressed, when, and the value.
@@ -91,7 +90,6 @@ ista fn showToEach<P: Encodable & Decodable & Sendable, E: Inert & Encodable = N
     case None: none
     case loads: ista async fn(): json.encode(await loads())
   const outcomes = Inbox.create<Outcome>()
-  const parentName = runtime.id()
   let numbers: Array<Int> = []
   for viewer in people:
     const served = clone(serves)
@@ -99,19 +97,25 @@ ista fn showToEach<P: Encodable & Decodable & Sendable, E: Inert & Encodable = N
     ista async fn runs(run: String, arg: Json) -> Result<Json, String>:
       await _run(clone(served), clone(runner), run, arg)
 
-    const person = clone(viewer.person.id)
-    const number = _showing->children.add(
-      new Child{person, props: json.encode(clone(props)), runs, outcomes, reload: clone(reload)}
-    )
-    numbers.push(number)
-    _showing->views[number] = new _View{}
     const listing = mailbox.Listing:
       title: clone(title)
       place: if place == Place.Here: clone(_showing->here)
       else: clone(place)
-    const given = clone(props)
-    const placement = Placement.Listed(listing)
-    _ = spawn viewInstance(parentName, number, person, placement, view, given)
+    const number = openChild(
+      _showing->children
+      new Child{
+        person: clone(viewer.person.id)
+        props: json.encode(clone(props))
+        runs
+        outcomes
+        reload: clone(reload)
+      }
+      Placement.Listed(listing)
+      view
+      clone(props)
+    )
+    numbers.push(number)
+    _showing->views[number] = new _View{}
   const released = clone(numbers)
   Shown{
     views: numbers
@@ -150,12 +154,11 @@ ista fn keep<P, E>(shown: Shown<P, E>):
 ista fn _release(number: Int):
   if _showing->views.get(number) is _View as kept and not kept->kept:
     kept->released = true
-    if _showing->children.get(number) is Child as child and child->name is String as name:
-      _retire(number, name)
+    if _showing->children.get(number) is Child as child and child->name != none:
+      _retire(number)
 
-ista fn _retire(number: Int, name: String):
-  mailbox.retire(name)
-  _showing->children.remove(number)
+ista fn _retire(number: Int):
+  _showing->children.end(number)
   _ = _showing->views.delete(number)
   if _showing->children.size() == 0: _showing->emptied.send(())
 
@@ -163,9 +166,8 @@ ista fn _retire(number: Int, name: String):
 # let go of before it started is retired once it does.
 ista async fn _served(message: Message) -> Bool:
   match await _showing->children.take(clone(message)):
-    case Started(number, name):
-      if _showing->views.get(number) is _View as kept and kept->released:
-        _retire(number, clone(name))
+    case Started(number, ...):
+      if _showing->views.get(number) is _View as kept and kept->released: _retire(number)
       true
     case Said: true
     case Other: false

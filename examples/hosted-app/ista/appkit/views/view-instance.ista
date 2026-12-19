@@ -22,6 +22,8 @@ import Node from '/lib/uikit/kit/component'
 import Act from '/lib/uikit/kit/action'
 import mount, Mounted from '/lib/uikit/kit/mount'
 import Input, Output from '/lib/uikit/kit/screen'
+import * as runtime from '/std/runtime'
+import Child, Children from './parent'
 import * as here, Drawn, Placement from './instance'
 import Down, Up from './wire'
 
@@ -84,3 +86,19 @@ ista fn _mounted<E: Inert>(mounted: Mounted<E>) -> Mounted<E>:
   ista fn reask(): mounted.scope.reask()
   here.mounted(Drawn{flush, reask})
   mounted
+
+# Opens `child` as an instance of `view` on `props` at `placement`, a child of the running instance:
+# its number in `children`, which its `Started` names. Every parent opens its views so (show.ista, a
+# modal in handlers.ista).
+ista fn openChild<P: Encodable & Decodable & Sendable, E: Inert & Encodable>(
+  children: Children
+  child: Child
+  placement: Placement
+  view: sendable fn(P) -> Node<E>
+  props: P
+) -> Int:
+  const person = clone(child->person)
+  const opener = runtime.id()
+  const number = children.add(child)
+  _ = spawn viewInstance(opener, number, person, placement, view, props)
+  number

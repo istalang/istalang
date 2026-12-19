@@ -22,7 +22,7 @@ import toast from '/lib/uikit/kit/toast'
 import Size from '/lib/uikit/values/size/size'
 import Tone from '/lib/uikit/values/tone/tone'
 import Inbox from '/std/inbox'
-import Child, Children from './parent'
+import Children from './parent'
 import Up from './wire'
 
 # Where a view instance runs: at its person's, listed (its process moves it there), or as a modal,
@@ -116,19 +116,19 @@ fn refused(why: String): toast(why, Tone.Danger)
 
 # ---- the modal this view opens
 
-# Numbers `child`, opened as `modal` over this view, drawn once it started; none while another
-# modal shows.
-ista fn open(child: Child, title: String, description: String?, size: Size) -> Int?:
-  if _here->modal != none: return none
-  const number = _here->children.add(child)
+# The registry of the modal this view opens (handlers.ista opens it through `openChild`).
+ista fn children() -> Children: _here->children
+
+# Whether a modal shows over this view now: one at a time.
+ista fn covered() -> Bool: _here->modal != none
+
+# The modal `number` shows over this view, in a dialog with `title`; drawn once it started.
+ista fn opened(number: Int, title: String, description: String?, size: Size):
   _here->modal = OpenModal{child: number, title, description, size}
-  number
 
 # Ends the modal `number`: its instance retired, its dialog gone from this view.
 ista fn close(number: Int):
-  if _here->children.get(number) is Child as child and child->name is String as name:
-    mailbox.retire(name)
-  _here->children.remove(number)
+  _here->children.end(number)
   if _here->modal is OpenModal as open and open.child == number: _here->modal = none
   flush()
 
