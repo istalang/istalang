@@ -34,3 +34,9 @@ last_updated: 2026-12-19
 - **Decided:** P2b's dev binds the end of a browser-spawned instance and pays it before merging (it holds the context; a later phase would re-learn it).
 - **Alternatives:** carry it to P4 (unrelated scope); a cleanup phase (overhead).
 - **Shows in:** P2b's report and its debts.md line.
+
+## "A handler awaits a query" read as awaiting a call
+- **Question:** P2b's acceptance said a handler awaits a query; queries are reactive state a view draws, not an awaitable effect.
+- **Decided:** a handler awaits `call(fn, arg)`, which runs any function its view is served (query functions included); no separate awaitable query.
+- **Alternatives:** an `await ask(query)` effect duplicating `call` (no double standards).
+- **Shows in:** appkit views/handlers.ista; P2b's tests.
