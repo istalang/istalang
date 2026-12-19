@@ -10,4 +10,5 @@ Result: `draw n=5 (edit) | draw n=105 (handler step)`.
 - While the handler awaits (a 20ms delay), the loop serves an edit (`n=5`): inputs are not blocked.
 - The handler's later write (`n = n + 100`) is seen, and its step wakes the loop to draw.
 - The handler is an `inert ista async fn` capturing a `shared struct` (as views' states are): accepted. It can't capture an `Inbox` (not inert, error 5644), so awaiting goes through kernel functions (`modal`, queries), not captured inboxes.
-- Not probed: a view instance spawning a child instance in the browser executor, and the platform placing it (P2b's own risk; the host already runs spawned view instances there).
+- Settled in P2b, by the real views (`views/show.slow.test.ts`, "draw what a handler set before it waits"): the probe only woke the loop at the handler's end; the view instance now draws before every await of an effect (`callUp`, `modal`), so a write before the await shows on its own.
+- Not probed (P2b built and tested it instead): a view instance spawning a child instance in the browser executor, and the platform placing it (P2b's own risk; the host already runs spawned view instances there).

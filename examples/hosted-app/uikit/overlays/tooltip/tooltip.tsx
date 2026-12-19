@@ -8,6 +8,7 @@ import { tooltip } from './tooltip.schema.ts';
 export const tooltipUi = uiOf(tooltip, {
   view: ({ content, children }) => (
     <TooltipFrame content={content}>
+      {/* biome-ignore lint/complexity/noUselessFragments: TooltipFrame takes one element and a nested child may draw several */}
       <>{elementsOf(children)}</>
     </TooltipFrame>
   ),

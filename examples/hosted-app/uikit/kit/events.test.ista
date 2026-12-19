@@ -11,15 +11,15 @@ import numberInput from '../inputs/number-input/number-input'
 import card from '../layout/card/card'
 import row from '../layout/row/row'
 import when from '../layout/when/when'
-import Act, responds from './action'
+import responds from './action'
 import Node from './component'
-import nodeAt from './drawing-nodes.test'
+import nodeAt, responded from './drawing-nodes.test'
 import mount from './mount'
 import computed, state from './state'
 
 enum Picked { Count(n: Int) }
 
-fn _nothing() -> Result<Act<Picked>?, String>:
+fn _nothing() -> Result<Picked?, String>:
   Err("Nothing there takes it")
 
 # card(actions: [button]) > [row > [number field, button], text]
@@ -75,67 +75,67 @@ fn eventsSuite() -> Array<Test>: [
 
 ista fn routesThroughNesting():
   const mounted = mount(nested, 2)
-  assertEq(mounted.input("/children/0/children/1/press", none), Ok(Act.Respond(Picked.Count(2))))
-  assertEq(mounted.input("/children/0/children/0/value", json.encode(7)), Ok(none))
+  assertEq(responded(mounted.input("/children/0/children/1/press", none)), Ok(Picked.Count(2)))
+  assertEq(responded(mounted.input("/children/0/children/0/value", json.encode(7))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "children", "0", "value"]), json.encode(7))
-  assertEq(mounted.input("/children/0/children/1/press", none), Ok(Act.Respond(Picked.Count(7))))
+  assertEq(responded(mounted.input("/children/0/children/1/press", none)), Ok(Picked.Count(7)))
 
 ista fn routesIntoSlot():
   const mounted = mount(nested, 2)
-  assertEq(mounted.input("/actions/0/press", none), Ok(Act.Respond(Picked.Count(0))))
+  assertEq(responded(mounted.input("/actions/0/press", none)), Ok(Picked.Count(0)))
   assertEq(nodeAt(mounted.drawing(), ["actions", "0", "label"]), json.encode("Help"))
-  assertEq(mounted.input("/actions/1/press", none), _nothing())
+  assertEq(responded(mounted.input("/actions/1/press", none)), _nothing())
 
 ista fn routesIntoComputed():
   const mounted = mount(computedPart, 1)
   assertEq(nodeAt(mounted.drawing(), ["children", "1", "_type"]), json.encode("Button"))
-  assertEq(mounted.input("/children/1/press", none), Ok(Act.Respond(Picked.Count(1))))
-  assertEq(mounted.input("/children/1/value", json.encode(3)), _nothing())
-  assertEq(mounted.input("/children/0/value", json.encode(6)), Ok(none))
+  assertEq(responded(mounted.input("/children/1/press", none)), Ok(Picked.Count(1)))
+  assertEq(responded(mounted.input("/children/1/value", json.encode(3))), _nothing())
+  assertEq(responded(mounted.input("/children/0/value", json.encode(6))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "1", "_type"]), json.encode("NumberInput"))
-  assertEq(mounted.input("/children/1/press", none), _nothing())
-  assertEq(mounted.input("/children/1/value", json.encode(3)), Ok(none))
+  assertEq(responded(mounted.input("/children/1/press", none)), _nothing())
+  assertEq(responded(mounted.input("/children/1/value", json.encode(3))), Ok(none))
 
 ista fn hiddenTakesNothing():
   const mounted = mount(gated, false)
   const empty: Array<Json> = []
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "shown"]), json.encode(false))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "children"]), json.encode(empty))
-  assertEq(mounted.input("/children/0/children/0/label", none), _nothing())
-  assertEq(mounted.input("/children/0/children/1/value", json.encode(1)), _nothing())
-  assertEq(mounted.input("/children/0/children/2/press", none), _nothing())
-  assertEq(mounted.input("/children/0/shown", json.encode(true)), _nothing())
+  assertEq(responded(mounted.input("/children/0/children/0/label", none)), _nothing())
+  assertEq(responded(mounted.input("/children/0/children/1/value", json.encode(1))), _nothing())
+  assertEq(responded(mounted.input("/children/0/children/2/press", none)), _nothing())
+  assertEq(responded(mounted.input("/children/0/shown", json.encode(true))), _nothing())
 
 ista fn shownTakesEvents():
   const mounted = mount(gated, false)
   _ = mounted.drawing()
-  assertEq(mounted.input("/children/2/value", json.encode(0)), Ok(none))
-  assertEq(mounted.input("/children/1/value", json.encode(1)), Ok(none))
+  assertEq(responded(mounted.input("/children/2/value", json.encode(0))), Ok(none))
+  assertEq(responded(mounted.input("/children/1/value", json.encode(1))), Ok(none))
   assertEq(
     nodeAt(mounted.drawing(), ["children", "0", "children", "0", "text"])
     json.encode("revealed")
   )
-  assertEq(mounted.input("/children/0/children/2/press", none), Ok(Act.Respond(Picked.Count(1))))
-  assertEq(mounted.input("/children/1/value", json.encode(0)), Ok(none))
-  assertEq(mounted.input("/children/0/children/2/press", none), _nothing())
+  assertEq(responded(mounted.input("/children/0/children/2/press", none)), Ok(Picked.Count(1)))
+  assertEq(responded(mounted.input("/children/1/value", json.encode(0))), Ok(none))
+  assertEq(responded(mounted.input("/children/0/children/2/press", none)), _nothing())
 
 ista fn refusals():
   const mounted = mount(nested, 2)
-  assertEq(mounted.input("", none), _nothing())
-  assertEq(mounted.input("/", none), _nothing())
-  assertEq(mounted.input("/children", none), _nothing())
-  assertEq(mounted.input("/children/-1/press", none), _nothing())
-  assertEq(mounted.input("/children/x", none), _nothing())
-  assertEq(mounted.input("/children/0/children/9/press", none), _nothing())
-  assertEq(mounted.input("/title", json.encode("x")), _nothing())
-  assertEq(mounted.input("/children/1/text", json.encode("x")), _nothing())
-  assertEq(mounted.input("/children/0/children/1/press/more", none), _nothing())
-  assertEq(mounted.input("/children/0/children/0/value/more", json.encode(1)), _nothing())
+  assertEq(responded(mounted.input("", none)), _nothing())
+  assertEq(responded(mounted.input("/", none)), _nothing())
+  assertEq(responded(mounted.input("/children", none)), _nothing())
+  assertEq(responded(mounted.input("/children/-1/press", none)), _nothing())
+  assertEq(responded(mounted.input("/children/x", none)), _nothing())
+  assertEq(responded(mounted.input("/children/0/children/9/press", none)), _nothing())
+  assertEq(responded(mounted.input("/title", json.encode("x"))), _nothing())
+  assertEq(responded(mounted.input("/children/1/text", json.encode("x"))), _nothing())
+  assertEq(responded(mounted.input("/children/0/children/1/press/more", none)), _nothing())
+  assertEq(responded(mounted.input("/children/0/children/0/value/more", json.encode(1))), _nothing())
   assertEq(
-    mounted.input("/children/0/children/0/value", json.encode("two"))
+    responded(mounted.input("/children/0/children/0/value", json.encode("two")))
     Err("The value doesn't fit the input")
   )
   assertEq(
-    mounted.input("/children/0/children/0/value", none)
+    responded(mounted.input("/children/0/children/0/value", none))
     Err("The value doesn't fit the input")
   )

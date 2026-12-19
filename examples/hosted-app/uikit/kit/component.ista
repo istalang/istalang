@@ -70,15 +70,6 @@ fn drawn<T: Inert & Encodable>(self: Reactive<T>) -> Json:
 fn handle<T: Inert, E>(self: Reactive<T>, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()
 
-# An optional prop: `Reactive<T>?`, never `Reactive<T?>`, which no overload here would meet.
-fn drawn<T: Inert & Encodable>(self: Reactive<T>?) -> Json:
-  match clone(self):
-    case None: json.encode(none)
-    case held: json.encode(valueOf(held))
-
-fn handle<T: Inert, E>(self: Reactive<T>?, path: Array<String>, value: Json) -> Handled<E>:
-  nothingThere()
-
 # An input's value draws as it is now; an edit at its own path sets its state's field.
 fn drawn<T: Inert & Encodable>(self: Bind<T>) -> Json:
   json.encode(self.value())
@@ -87,26 +78,17 @@ fn handle<T: Inert, E>(self: Bind<T>, path: Array<String>, value: Json) -> Handl
   if path.length() > 0: nothingThere()
   else: Handled.Edit(self.key, self.path)
 
-# An optional bind, or action: none draws as nothing, and takes nothing.
-fn drawn<T: Inert & Encodable>(self: Bind<T>?) -> Json:
+# An optional prop, whatever it holds (`Reactive<T>?`, never `Reactive<T?>`, which nothing here
+# meets; `Bind<T>?`, `Action<E>?`, …): none draws as nothing and takes nothing.
+fn drawn<P: Drawn>(self: P?) -> Json:
   match clone(self):
     case None: json.encode(none)
-    case bound: bound.drawn()
+    case held: held.drawn()
 
-fn handle<T: Inert, E>(self: Bind<T>?, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<P: Prop<E>, E>(self: P?, path: Array<String>, value: Json) -> Handled<E>:
   match clone(self):
     case None: nothingThere()
-    case bound: bound.handle(path, value)
-
-fn drawn<E>(self: Action<E>?) -> Json:
-  match clone(self):
-    case None: json.encode(none)
-    case action: action.drawn()
-
-fn handle<E>(self: Action<E>?, path: Array<String>, value: Json) -> Handled<E>:
-  match clone(self):
-    case None: nothingThere()
-    case action: action.handle(path, value)
+    case held: held.handle(path, value)
 
 # Nested components: each drawn as its node; a path's first segment is the component's index.
 fn drawn<E>(self: Array<Node<E>>) -> Json:

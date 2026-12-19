@@ -7,6 +7,7 @@
  *   views), To do and Following.
  * - A pane sends its view `Opened` when it mounts and whenever the browser lists views again, as on
  *   reconnecting, so the view's process gives it fresh props.
+ * - A pane draws its view and the modal over it (view-drawing.tsx).
  */
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
@@ -14,33 +15,25 @@ import { Button } from 'react-aria-components';
 import type { MovedView } from '../../host/executor/messages.ts';
 import { focusRing } from '../../uikit/actions/button/button.tsx';
 import { Profiles } from '../../uikit/content/avatar/profiles.ts';
-import { DrawingView } from '../../uikit/drawing.tsx';
 import { SIZE_CLASS } from '../../uikit/kit/size-class.ts';
 import type { Member } from '../installation/installation.ts';
 import type { connectPerson, Me } from './connect.ts';
 import { listingOf, type Place, pageViews, placedAt } from './places.ts';
 import type { Screen } from './screen.ts';
 import { ToastList } from './toast-list.tsx';
+import { ViewDrawing } from './view-drawing.tsx';
 
 type Person = ReturnType<typeof connectPerson>;
 
 type Listed = Me['pages'][number];
 
 function ViewPane({ screen, view }: { readonly screen: Screen; readonly view: MovedView }) {
-  useEffect(() => screen.open(view.name), [screen, view]);
-  const output = useSyncExternalStore(screen.subscribe, () => screen.output(view.name));
   return (
     <article className={`flex flex-col gap-1 ${SIZE_CLASS}`}>
       <h3 className="font-mono font-medium text-badge text-ink-3 uppercase tracking-wider">
         {listingOf(view).title}
       </h3>
-      <DrawingView
-        actions={{
-          edit: (node, value) => screen.edit(view.name, node, value),
-          press: (node) => screen.press(view.name, node),
-        }}
-        drawing={output?.drawing ?? null}
-      />
+      <ViewDrawing listed={view} name={view.name} screen={screen} />
     </article>
   );
 }

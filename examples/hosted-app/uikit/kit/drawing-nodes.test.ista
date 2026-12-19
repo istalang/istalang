@@ -1,7 +1,10 @@
-# Reading a mounted view's drawing in tests: the node at a field path, and a text node as it encodes.
+# Reading a mounted view in tests: the node at a field path of its drawing, a text node as it
+# encodes, and what an input came to as a press's response (an act may hold a handler, which no
+# assertion can print).
 
 import Json from '/std/json'
 import text from '../content/text/text'
+import Act from './action'
 
 # The node at `path` (field names and indices) below `drawing`; none where nothing is.
 fn nodeAt(drawing: Json, path: Array<String>) -> Json:
@@ -17,3 +20,12 @@ fn nodeAt(drawing: Json, path: Array<String>) -> Json:
 
 # A `text(shown)` as its node, as the kit encodes it.
 fn textNode(shown: String) -> Json: text(shown).toJson()
+
+# What `got`, a mounted view's input, came to: what its press responds, none for an edit, or why
+# nothing took it. Only a response is expected of the tests' presses.
+fn responded<E>(got: Result<Act<E>?, String>) -> Result<E?, String>:
+  match got:
+    case Ok(None): Ok(none)
+    case Ok(Respond(value)): Ok(value)
+    case Ok(...): panic("A press a test expected to respond did something else")
+    case Err(why): Err(why)

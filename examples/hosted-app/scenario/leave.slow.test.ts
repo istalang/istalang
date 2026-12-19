@@ -109,7 +109,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       sara.browser.executor.send({
         to: home.parent,
         from: home.name,
-        body: { _type: 'Call', run: reset, arg: 'sara' },
+        body: { _type: 'Call', key: '', run: reset, arg: 'sara' },
       });
       await settled();
       expect(backend.installation.rows).toEqual([]);

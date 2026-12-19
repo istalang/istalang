@@ -17,9 +17,9 @@ import separator from '../layout/separator/separator'
 import link from '../navigation/link/link'
 import tooltip from '../overlays/tooltip/tooltip'
 import Icon from '../values/icon/icon'
-import Act, responds from './action'
+import responds from './action'
 import Node from './component'
-import nodeAt from './drawing-nodes.test'
+import nodeAt, responded from './drawing-nodes.test'
 import mount from './mount'
 
 enum Pressed { Save, Edit, Cancel, Docs }
@@ -75,7 +75,7 @@ ista fn encodesDefaults():
 
 ista fn takesPresses():
   const mounted = mount(screen, 0)
-  assertEq(mounted.input("/actions/0/press", none), Ok(Act.Respond(Pressed.Save)))
-  assertEq(mounted.input("/children/2/children/1/press", none), Ok(Act.Respond(Pressed.Edit)))
-  assertEq(mounted.input("/children/5/children/0/press", none), Ok(Act.Respond(Pressed.Cancel)))
-  assertEq(mounted.input("/children/5/children/1/press", none), Ok(Act.Respond(Pressed.Docs)))
+  assertEq(responded(mounted.input("/actions/0/press", none)), Ok(Pressed.Save))
+  assertEq(responded(mounted.input("/children/2/children/1/press", none)), Ok(Pressed.Edit))
+  assertEq(responded(mounted.input("/children/5/children/0/press", none)), Ok(Pressed.Cancel))
+  assertEq(responded(mounted.input("/children/5/children/1/press", none)), Ok(Pressed.Docs))

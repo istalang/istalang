@@ -83,6 +83,7 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
         from: home.name,
         body: {
           _type: 'Call',
+          key: '',
           run: '/pkg/balances/balances.reset(/lib/contract/people.Viewer, String)',
           arg: 'sara',
         },

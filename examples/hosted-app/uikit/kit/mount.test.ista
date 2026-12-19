@@ -11,9 +11,9 @@ import button from '../actions/button/button'
 import numberInput from '../inputs/number-input/number-input'
 import card from '../layout/card/card'
 import when from '../layout/when/when'
-import Act, responds from './action'
+import responds from './action'
 import Node from './component'
-import nodeAt, textNode from './drawing-nodes.test'
+import nodeAt, responded, textNode from './drawing-nodes.test'
 import mount, Mounted from './mount'
 import computed, query, state from './state'
 
@@ -48,14 +48,14 @@ ista fn encodesTree():
 
 ista fn editsAtPath():
   const mounted = mount(counter, 1)
-  assertEq(mounted.input("/children/2/value", json.encode(2)), Ok(none))
+  assertEq(responded(mounted.input("/children/2/value", json.encode(2))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("2"))
 
 ista fn decidesPress():
   const mounted = mount(counter, 2)
-  assertEq(mounted.input("/children/3/press", none), Ok(Act.Respond(Picked.Count(2))))
+  assertEq(responded(mounted.input("/children/3/press", none)), Ok(Picked.Count(2)))
   _ = mounted.input("/children/2/value", json.encode(5))
-  assertEq(mounted.input("/children/3/press", none), Ok(Act.Respond(Picked.Count(5))))
+  assertEq(responded(mounted.input("/children/3/press", none)), Ok(Picked.Count(5)))
 
 ista async fn doubled(viewer: Viewer, n: Int) -> Int: n * 2
 

@@ -19,15 +19,15 @@ import tabPanel from '../navigation/tab-panel/tab-panel'
 import tabs from '../navigation/tabs/tabs'
 import dialog from '../overlays/dialog/dialog'
 import Option from '../values/option/option'
-import Act, responds from './action'
+import responds from './action'
 import Node from './component'
-import nodeAt, textNode from './drawing-nodes.test'
+import nodeAt, responded, textNode from './drawing-nodes.test'
 import mount from './mount'
 import computed, state from './state'
 
 enum Picked { Dismissed, Home, Reject }
 
-fn _nothing() -> Result<Act<Picked>?, String>:
+fn _nothing() -> Result<Picked?, String>:
   Err("Nothing there takes it")
 
 # tabs > [panel details > [number field], panel history > [button]]
@@ -97,45 +97,51 @@ ista fn tabsSelect():
   const mounted = mount(tabbed, "details")
   assertEq(nodeAt(mounted.drawing(), ["selected"]), json.encode("details"))
   assertEq(nodeAt(mounted.drawing(), ["children", "1", "id"]), json.encode("history"))
-  assertEq(mounted.input("/selected", json.encode("history")), Ok(none))
+  assertEq(responded(mounted.input("/selected", json.encode("history"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["selected"]), json.encode("history"))
-  assertEq(mounted.input("/children/1/children/0/press", none), Ok(Act.Respond(Picked.Reject)))
-  assertEq(mounted.input("/selected", json.encode(2)), Err("The value doesn't fit the input"))
-  assertEq(mounted.input("/children/0/children/0/value", json.encode(5)), Ok(none))
+  assertEq(responded(mounted.input("/children/1/children/0/press", none)), Ok(Picked.Reject))
+  assertEq(
+    responded(mounted.input("/selected", json.encode(2)))
+    Err("The value doesn't fit the input")
+  )
+  assertEq(responded(mounted.input("/children/0/children/0/value", json.encode(5))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "children", "0", "value"]), json.encode(5))
 
 ista fn stepsMove():
   const mounted = mount(stepped, 1)
   assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode(1))
-  assertEq(mounted.input("/current", json.encode(0)), Ok(none))
+  assertEq(responded(mounted.input("/current", json.encode(0))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode(0))
-  assertEq(mounted.input("/current", json.encode("0")), Err("The value doesn't fit the input"))
-  assertEq(mounted.input("/steps", json.encode(0)), _nothing())
+  assertEq(
+    responded(mounted.input("/current", json.encode("0")))
+    Err("The value doesn't fit the input")
+  )
+  assertEq(responded(mounted.input("/steps", json.encode(0))), _nothing())
 
 ista fn dialogCloses():
   const mounted = mount(confirming, true)
   assertEq(nodeAt(mounted.drawing(), ["open"]), json.encode(true))
-  assertEq(mounted.input("/actions/0/press", none), Ok(Act.Respond(Picked.Reject)))
-  assertEq(mounted.input("/open", json.encode(false)), Ok(none))
+  assertEq(responded(mounted.input("/actions/0/press", none)), Ok(Picked.Reject))
+  assertEq(responded(mounted.input("/open", json.encode(false))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["open"]), json.encode(false))
   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("Say why."))
-  assertEq(mounted.input("/actions/0/press", none), Ok(Act.Respond(Picked.Reject)))
-  assertEq(mounted.input("/open", json.encode(true)), Ok(none))
+  assertEq(responded(mounted.input("/actions/0/press", none)), Ok(Picked.Reject))
+  assertEq(responded(mounted.input("/open", json.encode(true))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["open"]), json.encode(true))
 
 ista fn alertDismisses():
   const dismissible = mount(alerted, true)
   assertEq(nodeAt(dismissible.drawing(), ["dismiss"]), json.encode(true))
-  assertEq(dismissible.input("/dismiss", none), Ok(Act.Respond(Picked.Dismissed)))
-  assertEq(dismissible.input("/action/0/press", none), Ok(Act.Respond(Picked.Home)))
+  assertEq(responded(dismissible.input("/dismiss", none)), Ok(Picked.Dismissed))
+  assertEq(responded(dismissible.input("/action/0/press", none)), Ok(Picked.Home))
   const fixed = mount(alerted, false)
   assertEq(nodeAt(fixed.drawing(), ["dismiss"]), json.encode(none))
-  assertEq(fixed.input("/dismiss", none), _nothing())
+  assertEq(responded(fixed.input("/dismiss", none)), _nothing())
 
 ista fn crumbPresses():
   const mounted = mount(crumbs, 2)
-  assertEq(mounted.input("/children/0/press", none), Ok(Act.Respond(Picked.Home)))
-  assertEq(mounted.input("/children/1/press", none), _nothing())
+  assertEq(responded(mounted.input("/children/0/press", none)), Ok(Picked.Home))
+  assertEq(responded(mounted.input("/children/1/press", none)), _nothing())
   assertEq(nodeAt(mounted.drawing(), ["children", "1", "label"]), json.encode("Level 2"))
 
 # Read-only components, held in a breadcrumbs only to have a parent.
@@ -148,5 +154,5 @@ fn plain(unused: Int) -> Node<Picked>:
 ista fn readOnly():
   const mounted = mount(plain, 0)
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(104))
-  assertEq(mounted.input("/children/0/value", json.encode(5)), _nothing())
-  assertEq(mounted.input("/children/1/label", json.encode("x")), _nothing())
+  assertEq(responded(mounted.input("/children/0/value", json.encode(5))), _nothing())
+  assertEq(responded(mounted.input("/children/1/label", json.encode("x"))), _nothing())
