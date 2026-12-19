@@ -1,0 +1,12 @@
+---
+description: decisions the lead made on the human's behalf during uikit-schema's autopilot — read to review them
+status: active
+last_updated: 2026-12-19
+---
+# Decisions made on autopilot
+
+## Action builders renamed `responds` / `calls`
+- **Question:** handler effects `respond(value)` / `call(fn, arg)` clash with the action builders of the same names and parameters (ista can't overload on result type).
+- **Decided:** builders are `responds(x)` / `calls(fn, arg)` (`button("Send", calls(sendRequest, request))`); handlers use `respond` / `await call`. (Approved by the lead just before autopilot; recorded here.)
+- **Alternatives:** keep builders, handlers write `await perform(call(f, x))` (longer in every handler).
+- **Shows in:** kit-design.md §4, every button call site.
