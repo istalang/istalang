@@ -16,7 +16,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
-import { kindOfFunction } from '../../../types/marks/function-kinds.ts';
+import { markOfFunction } from '../../../types/marks/function-marks.ts';
 import { sameNormalFormSpelled, sameOptionalType } from '../../../types/parts/spellings.ts';
 import { headResult } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
@@ -64,9 +64,9 @@ export class FunctionChecks {
         return headResult(
           checker.fitting,
           declaration.qualifiers,
-          // Read only for an async head, whose future takes it: a fields function's kind is what
+          // Read only for an async head, whose future takes it: a fields function's mark is what
           // its result holds.
-          () => kindOfFunction(checker, declaration),
+          () => markOfFunction(checker, declaration),
           declared ?? inferred ?? unitType,
         );
       },

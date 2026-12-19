@@ -49,7 +49,7 @@ import {
   completeCall,
 } from '../../applying/applied-call.ts';
 import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
-import { judgedCall, noteChosenKind } from '../../applying/call-kinds.ts';
+import { judgedCall, noteChosenMark } from '../../applying/call-marks.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
@@ -150,7 +150,7 @@ export function resolveCall(context: BodyContext, request: CallRequest): Type {
     return errorType;
   }
   const { application: chosen } = choice;
-  noteChosenKind(context.checker, context.functions.current, chosen.signature.declaration);
+  noteChosenMark(context.checker, context.functions.current, chosen.signature.declaration);
   const settling = settlingAt(bodySite(context, site), chosen.signature);
   const viewed = viewedBy(context, { request, applying }, chosen);
   return context.scopes.join({
@@ -352,7 +352,7 @@ interface Chosen {
 }
 
 /**
- * Records the call `chosen` makes, where its code's kind lets it make it (§9.1), the code being the
+ * Records the call `chosen` makes, where its code's mark lets it make it (§9.1), the code being the
  * function checked, which settling a scope runs in again (wiring/body/scopes/body-scopes.ts). That
  * it may make it at all, since only the runtime calls a `dispose` (§16), is checked once the body
  * is (rules/disposal/disposal.ts).

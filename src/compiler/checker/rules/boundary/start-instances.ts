@@ -48,7 +48,7 @@ import {
   closingIn,
   type FunctionInstance,
 } from '../../surface/calls/witness-closing/index.ts';
-import { kindType } from '../../types/type/functions/code-kinds.ts';
+import { kindType } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** A name's qualifiers: none, written as the entry module's source would. */
@@ -117,7 +117,7 @@ function closedInstance(checker: CheckerContext, name: StartName): FunctionInsta
   }
   const call = callWithTypes(checker, [directFunction(declaration)], given.written, {
     ...site,
-    codeKind: given.codeKind,
+    codeMark: given.codeMark,
   });
   return call === undefined ? undefined : closedFunctionCall(call, closingIn(undefined), checker);
 }
@@ -132,7 +132,7 @@ function givenArguments(
   { form, declaration }: StartName,
   types: readonly Type[],
 ):
-  | { readonly written: readonly Type[]; readonly codeKind: Type }
+  | { readonly written: readonly Type[]; readonly codeMark: Type }
   | { readonly unsuited: TypeArgumentsFailure; readonly count: number } {
   const live = kindType(checker.typeRules, 'live');
   const parameters = typeParametersOf(declaration.typeParameters);
@@ -152,7 +152,7 @@ function givenArguments(
   );
   return unsuited?.kind === 'typeArgumentCount' || unsuited?.kind === 'packTypeArgument'
     ? { unsuited, count: written.length }
-    : { written, codeKind: mark ?? live };
+    : { written, codeMark: mark ?? live };
 }
 
 /**

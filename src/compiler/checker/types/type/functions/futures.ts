@@ -13,7 +13,7 @@ import { wellKnownArguments, wellKnownOf } from '../well-known.ts';
 /** What awaiting a value gives (§15.2): the value it resumes with, and the kind of its wait. */
 export interface AwaitedType {
   readonly value: Type;
-  /** The kind of code it is awaited in (proposal 8, Rule 5): a `Persistence` member or variable. */
+  /** The mark of code it is awaited in (proposal 8, Rule 5): a `Persistence` member or variable. */
   readonly mode: Type;
 }
 

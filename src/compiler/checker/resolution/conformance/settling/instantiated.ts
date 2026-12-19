@@ -66,7 +66,7 @@ function witnessesOf(
 /**
  * Judges the conditions on `signature`'s type parameters again at `typeArguments`, which a body's
  * locals' uses settled after the call was instantiated holding them open (proposal 21, Rule 3): a
- * mark no use bounds settles as the calling code's kind (§9.2), so `const timer =
+ * mark no use bounds settles as the calling code's mark (§9.2), so `const timer =
  * time.delay(1s)` in simple code is 5613, as `_ = time.delay(1s)` is. It reports what fails at
  * `site` and keeps nothing: a type argument the locals held is no trait's, which chooses its
  * witnesses now (`Settling.chosenNow`), so the instantiation's witnesses stand.

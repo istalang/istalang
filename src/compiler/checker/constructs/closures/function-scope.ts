@@ -22,7 +22,7 @@ import type { ReturnScope } from './returns.ts';
 /** What is a function's own while checking it, beyond its node. */
 interface FunctionOwn {
   readonly isAsync: boolean;
-  readonly codeKind: Type;
+  readonly codeMark: Type;
   readonly returns: ReturnScope;
   /** What a nested function's text covers; none for the body's own function. */
   readonly reach?: AnchoredSpan | undefined;
@@ -34,13 +34,13 @@ interface FunctionOwn {
 export interface OwnScope {
   readonly function: FunctionDeclaration | undefined;
   readonly isAsync: boolean;
-  readonly codeKind: Type;
+  readonly codeMark: Type;
 }
 
 /** The scope of a body's own code, as `own` says it is checked (wiring/body/body-kinds.ts). */
 export function rootScope(own: OwnScope, returns: ReturnScope): FunctionScope {
-  const { isAsync, codeKind } = own;
-  return new FunctionScope(own.function, { isAsync, codeKind, returns });
+  const { isAsync, codeMark } = own;
+  return new FunctionScope(own.function, { isAsync, codeMark, returns });
 }
 
 /** One function being checked: the body's own, or a nested one. */
@@ -48,18 +48,18 @@ export class FunctionScope implements FunctionFrame {
   readonly function: NestedFunction | undefined;
   readonly reach: AnchoredSpan | undefined;
   readonly isAsync: boolean;
-  readonly codeKind: Type;
+  readonly codeMark: Type;
   readonly returns: ReturnScope;
   readonly enclosing: EnclosingScopes;
   readonly block: BlockFrame | undefined;
   readonly #captures = new Map<Identifier, CapturedUse>();
-  #reliesOnKind = false;
+  #reliesOnMark = false;
 
   constructor(checked: NestedFunction | undefined, own: FunctionOwn) {
     this.function = checked;
     this.reach = own.reach;
     this.isAsync = own.isAsync;
-    this.codeKind = own.codeKind;
+    this.codeMark = own.codeMark;
     this.returns = own.returns;
     this.enclosing = new EnclosingScopes();
     this.block = own.block;
@@ -75,12 +75,12 @@ export class FunctionScope implements FunctionFrame {
     }
   }
 
-  get reliesOnKind(): boolean {
-    return this.#reliesOnKind;
+  get reliesOnMark(): boolean {
+    return this.#reliesOnMark;
   }
 
-  relyOnKind(): void {
-    this.#reliesOnKind = true;
+  relyOnMark(): void {
+    this.#reliesOnMark = true;
   }
 }
 

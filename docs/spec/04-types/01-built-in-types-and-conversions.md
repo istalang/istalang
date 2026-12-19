@@ -33,7 +33,7 @@ Every expression has a static type; a value whose type is known only when the pr
 | Struct types | Declared with `struct` (§5.2). They may be generic. |
 | Shared struct types | Declared with `shared struct` (§5.4): handles to a cell of the instance's own memory, holding its fields. |
 | Enum types | Declared with `enum` (§5.3): exactly one of several variants. `Result<T>` is one (§12). |
-| Function types | `Fn<Args, Result, Kind, Send>`, written as its sugar: `fn(A, B) -> R`, `live fn(A) -> R`, `sendable fn(A) -> R`, `inert fn(A) -> R`, `ista async fn(A) -> R` (§6.4). |
+| Function types | `Fn<Args, Result, Mark, Send>`, written as its sugar: `fn(A, B) -> R`, `live fn(A) -> R`, `sendable fn(A) -> R`, `inert fn(A) -> R`, `ista async fn(A) -> R` (§6.4). |
 | Tuple types | `(A, B)`: a fixed number of values, by position (§4.5). |
 | `any` types | `any(T)`, `any(A & B)`: a value of any type conforming to the traits (§8.3). |
 

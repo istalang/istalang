@@ -81,13 +81,13 @@ export const concurrencyTemplates = {
   },
   kindsMeet: {
     code: 5607,
-    message: (callerKind: string, calleeKind: string, callee: string) =>
-      `${callerKind} code calls nothing ${calleeKind}: ${callee} is ${calleeKind} (§9.1).`,
+    message: (callerKind: string, calleeMark: string, callee: string) =>
+      `${callerKind} code calls nothing ${calleeMark}: ${callee} is ${calleeMark} (§9.1).`,
   },
   waitOfOtherKind: {
     code: 5608,
     message: (found: string, kind: string) =>
-      `An 'await' waits in its function's kind, ${kind}, so it can't wait on ${found} (§14).`,
+      `An 'await' waits in its function's mark, ${kind}, so it can't wait on ${found} (§14).`,
   },
   unmarkedWaits: {
     code: 5611,

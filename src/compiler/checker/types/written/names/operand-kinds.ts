@@ -2,7 +2,7 @@
  * What an operand of a condition names (proposal 22, Rule 3): a trait, a shape or a type, the one
  * derivation the bare form's reading and a bare `any`'s grouping ask. A name is what its declaration
  * makes it, read through `namedPathOf`, so a qualified name is read as what it names; an associated
- * type read past a name is a type. Braces are what their site makes them (`fieldsKindOf`). An
+ * type read past a name is a type. Braces are what their site makes them (`fieldsMarkOf`). An
  * operand carries the declaration it names, so a condition's reader resolves a name once and
  * dispatches on what it found (`operandOf`).
  *
@@ -15,7 +15,7 @@ import type {
   ShapeDeclaration,
   TraitDeclaration,
 } from '../../../../syntax/declarations/type-declarations.ts';
-import { type FieldsNode, fieldsKindOf } from '../../../../syntax/types/conditions.ts';
+import { type FieldsNode, fieldsMarkOf } from '../../../../syntax/types/conditions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import { type NamedPath, namedPathOf } from './named-paths.ts';
 import type { WrittenIn } from './written-in.ts';
@@ -44,7 +44,7 @@ export function operandOf(written: WrittenIn, node: TypeNode): Operand | undefin
     case 'ParenthesizedType':
       return operandOf(written, node.inner);
     case 'Fields':
-      return fieldsKindOf(written.tree, node) === 'shape'
+      return fieldsMarkOf(written.tree, node) === 'shape'
         ? { kind: 'shape', written: node }
         : { kind: 'type' };
     case 'NamedType':

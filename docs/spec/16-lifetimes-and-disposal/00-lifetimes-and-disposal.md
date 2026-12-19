@@ -16,7 +16,7 @@ Pending futures, slots and inboxes, and revertible messages are **disposable**: 
 
 A program's `dispose` is found the way an operator's function is (§13.1), beside the type it disposes: in the module declaring that type. It is plain code: it takes the value as its one parameter, returns unit, and can't be `async`. The value can't outlive its disposal, so inside `dispose` it is used only as `*self` (or `self->field`) or passed to an extern function, or to a std function whose `@Keeps` stands for it (§5.5); storing it, copying it into a variable, capturing it or passing it to any other function is a compile error.
 
-```ista
+```ista fragment
 trait Disposable:
     fn dispose(self: Self)
 ```
@@ -86,6 +86,13 @@ Code that copies the future out (`const f = sub->value`) becomes a holder itself
 **Graceful disposal.** A call that must clean up when it is disposed awaits its work in a `try` (§12): disposing the call stops it where it waits, and the handler is called with `Cancelled`.
 
 ```ista
+import Inbox from '/std/inbox'
+
+struct Job { id: Int }
+
+fn process(job: Job): _ = job.id
+fn flushPending(): return
+
 ista async fn worker(jobs: Inbox<Job>):
     await try {
         while true:
@@ -115,6 +122,13 @@ ista async fn guarded<T>(work: ista async fn() -> T, release: ista fn()) -> T:
 `onExit { … }`, or `onExit f(x)`, returns a disposable `Deferred` whose release calls its trailing lambda (§6.5), which reads a captured variable when cleanup actually runs; a `const` declared before it keeps a value as it is now. Store it in a local or register it with a holder, as in `hold onExit f(x)`. The callback must give Unit and cannot await. It runs on normal exit or disposal at an await. A panic skips cleanup (§12).
 
 ```ista
+struct Item { sku: String }
+struct Reservation { item: Item }
+
+fn reserve(item: Item) -> Reservation: Reservation{item: item}
+fn release(reservation: Reservation): return
+ista async fn ship(item: Item): return
+
 ista async fn reserveAndShip(item: Item):
     const reservation = reserve(item)
     let shipped = false
@@ -129,6 +143,13 @@ ista async fn reserveAndShip(item: Item):
 **Example.** `processAll` keeps every job it starts in one holder, and disposes its inbox, and any job still running, as soon as it returns:
 
 ```ista
+import Inbox from '/std/inbox'
+
+struct Job { id: Int }
+struct Outcome { id: Int }
+
+ista async fn runJob(job: Job, results: Inbox<Outcome>): results.send(Outcome{id: job.id})
+
 ista async fn processAll(jobs: Array<Job>) -> Array<Outcome>:
     const results = Inbox.create<Outcome>()
     const hold = holder()

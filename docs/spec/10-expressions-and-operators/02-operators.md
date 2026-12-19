@@ -59,6 +59,8 @@ const n = x as Int? ?? 0    # no warning that ?? does nothing
 ```
 
 ```ista
+struct Duration { value: Int }
+
 fn op_add(left: Duration, right: Duration) -> Duration:
     Duration{value: left.value + right.value}
 

@@ -20,8 +20,8 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
 import { isMarkVariable, oneKindHeldBy } from '../../types/marks/marks.ts';
 import { capturedSend } from '../../types/traits/derived/sendability.ts';
-import { isConcreteKind, isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
-import { writtenKindOf } from '../../types/type/functions/function-qualifiers.ts';
+import { isConcreteMark, isSimpleMark, simpleMark } from '../../types/type/functions/code-marks.ts';
+import { writtenMarkTypeOf } from '../../types/type/functions/function-qualifiers.ts';
 import { functionType, headResult } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 import { cellTypeOf } from '../../types/type/well-known.ts';
@@ -40,11 +40,11 @@ export function givenKindOf(
 ): Type | undefined {
   const known =
     expected !== undefined &&
-    (isConcreteKind(expected) ||
+    (isConcreteMark(expected) ||
       (isMarkVariable(context.checker, expected) && !context.scopes.holds(expected)))
       ? expected
       : undefined;
-  return writtenKindOf(context.checker.typeRules, qualifiers) ?? known;
+  return writtenMarkTypeOf(context.checker.typeRules, qualifiers) ?? known;
 }
 
 /**
@@ -60,7 +60,7 @@ export function heldKindOf(
     checker,
     parameters.map(({ type }) => type),
   );
-  return kind === undefined || isSimpleKind(kind) ? undefined : kind;
+  return kind === undefined || isSimpleMark(kind) ? undefined : kind;
 }
 
 /** How a nested function of `parameters` is typed, by what it gives, its sendability and mark. */
@@ -105,7 +105,7 @@ function nestedValueKind(
   if (given !== undefined) {
     return given;
   }
-  return awaits(node.qualifiers) || scope.reliesOnKind ? scope.codeKind : simpleKind;
+  return awaits(node.qualifiers) || scope.reliesOnMark ? scope.codeMark : simpleMark;
 }
 
 /**
@@ -119,13 +119,13 @@ export function recordedNested(
     readonly node: NestedFunction;
     readonly name: Identifier | undefined;
     readonly parameters: readonly NestedParameter[];
-    readonly givenKind: Type | undefined;
+    readonly givenMark: Type | undefined;
     readonly scope: FunctionScope;
   },
   produces: Type,
   solved: (type: Type) => Type = (open) => open,
 ): FunctionType {
-  const { node, name, scope, givenKind } = checked;
+  const { node, name, scope, givenMark } = checked;
   const parameters = checked.parameters.map((parameter) => settledParameter(parameter, solved));
   const captures = capturesOf(context, scope);
   const send = capturedSend(
@@ -136,7 +136,7 @@ export function recordedNested(
         : capture.type,
     ),
   );
-  const kind = nestedValueKind(node, givenKind, scope);
+  const kind = nestedValueKind(node, givenMark, scope);
   const recorded = nestedTypeOf(context, node, parameters)(produces, send, kind);
   if (name !== undefined) {
     context.variables.declare(name, recorded);

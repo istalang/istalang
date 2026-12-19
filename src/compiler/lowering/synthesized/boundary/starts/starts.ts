@@ -15,7 +15,7 @@
  *   a part of it, whose parameters can be read from JSON and whose outcome written; the rule reads
  *   both off their types (`shapeOf`), but for what a function declaration is itself. Ista code is
  *   startable too, a host calling it into a context (§17.3); its entry wraps it alike, the future
- *   it gives being ista's. A start's kind and whether it awaits are read off its type alike for
+ *   it gives being ista's. A start's mark and whether it awaits are read off its type alike for
  *   both (`codeOf`), and whether it is ista decides both where it runs and its future's kind
  *   (`futureKindOf`). Anything else simply isn't startable.
  * - A start entry wraps the function (ir-first design, decision 7): it takes each argument as
@@ -36,7 +36,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import { substitutionOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
 import { lambdaRunBy } from '../../../../checker/surface/declared/constant-form.ts';
 import { noSubstitution, substitute } from '../../../../checker/types/parts/substitution.ts';
-import { kindType, persistenceOf } from '../../../../checker/types/type/functions/code-kinds.ts';
+import { kindType, persistenceOf } from '../../../../checker/types/type/functions/code-marks.ts';
 import { awaitedOf, outcomeOf } from '../../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import { programModule } from '../../../../program/modules.ts';
@@ -76,7 +76,7 @@ export interface Startable {
   readonly outcome: Type;
   /** Whether it is async, giving a future of its outcome. */
   readonly awaits: boolean;
-  /** Its kind (§9.1), none when unmarked; ista code's future is ista's, called into a context. */
+  /** Its mark (§9.1), none when unmarked; ista code's future is ista's, called into a context. */
   readonly mark: Persistence | undefined;
   /** The codec writing its outcome, which the runtime calls the moment it settles. */
   readonly encoder: ClosedCall;
@@ -148,7 +148,7 @@ function functionStartable(
     type: instantiated(parameter.type),
   }));
   const result = instantiated(written.result);
-  const code = codeOf(checker, instantiated(checker.kindOf(declaration)), result);
+  const code = codeOf(checker, instantiated(checker.markOf(declaration)), result);
   const { tree } = programModule(checker.program, checker.moduleOf(declaration));
   const declared = declaredStartShapeOf(declaration, (each) => bodyOf(tree, each));
   if (!isStartable(shapeOf(declared, parameters, code))) {
@@ -197,13 +197,13 @@ function shapeOf(
   };
 }
 
-/** A start's kind (§9.1), from the code kind its type is marked with, and whether it gives a future. */
+/** A start's mark (§9.1), from the mark its type gives its code, and whether it gives a future. */
 function codeOf(
   checker: LoweringChecker,
-  kind: Type,
+  mark: Type,
   result: Type,
 ): Pick<Startable, 'mark' | 'awaits'> {
-  return { mark: persistenceOf(kind), awaits: awaitedOf(checker, result) !== undefined };
+  return { mark: persistenceOf(mark), awaits: awaitedOf(checker, result) !== undefined };
 }
 
 /**

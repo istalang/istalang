@@ -33,7 +33,7 @@ import { folded } from '../../../checker/types/identity/folding.ts';
 import { optionalInner } from '../../../checker/types/identity/identity.ts';
 import { typeText } from '../../../checker/types/text/type-text.ts';
 import type { DeclaredAliasUse } from '../../../checker/types/type/alias-uses.ts';
-import { persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
+import { persistenceOf } from '../../../checker/types/type/functions/code-marks.ts';
 import type {
   AnonymousStructType,
   FunctionType,

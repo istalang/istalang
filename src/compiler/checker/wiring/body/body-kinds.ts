@@ -9,8 +9,8 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { OwnScope } from '../../constructs/closures/function-scope.ts';
-import { type KindLookup, kindOfFunction } from '../../types/marks/function-kinds.ts';
-import { kindType, simpleKind } from '../../types/type/functions/code-kinds.ts';
+import { type FunctionMarkLookup, markOfFunction } from '../../types/marks/function-marks.ts';
+import { kindType, simpleMark } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';
 
 export type BodyKind =
@@ -31,15 +31,15 @@ export type BodyKind =
  * The scope a body of `kind` is checked in: its function's, or a value's, outside any function,
  * of the kind of what it is within, simple where it is within nothing.
  */
-export function ownScopeOf(lookup: KindLookup, kind: BodyKind): OwnScope {
+export function ownScopeOf(lookup: FunctionMarkLookup, kind: BodyKind): OwnScope {
   if (kind.kind === 'function') {
     const { declaration, isAsync } = kind;
-    return { function: declaration, isAsync, codeKind: kindOfFunction(lookup, declaration) };
+    return { function: declaration, isAsync, codeMark: markOfFunction(lookup, declaration) };
   }
   const { within } = kind;
   if (within?.kind === 'FunctionDeclaration') {
-    return { function: within, isAsync: false, codeKind: kindOfFunction(lookup, within) };
+    return { function: within, isAsync: false, codeMark: markOfFunction(lookup, within) };
   }
-  const codeKind = within === undefined ? simpleKind : kindType(lookup.typeRules, 'ista');
-  return { function: undefined, isAsync: false, codeKind };
+  const codeMark = within === undefined ? simpleMark : kindType(lookup.typeRules, 'ista');
+  return { function: undefined, isAsync: false, codeMark };
 }

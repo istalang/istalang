@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { differenceOf, optionalOf, unionOf } from '../algebra/index.ts';
 import { fittingApart } from '../fitting/fit/fit.test-kit.ts';
 import { typeText } from '../text/type-text.ts';
-import { simpleKind } from '../type/functions/code-kinds.ts';
+import { simpleMark } from '../type/functions/code-marks.ts';
 import { sendableSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import { byReference, type Passing, plainValue } from '../type/functions/passing.ts';
@@ -24,7 +24,7 @@ const tag = unionOf([literalType('a'), literalType('b')], rules);
 function sendableFn(parameter: Type, result: Type, passing: Passing = plainValue): Type {
   return functionType({
     send: sendableSend,
-    mark: simpleKind,
+    mark: simpleMark,
     parameters: [{ type: parameter, passing }],
     result,
   });

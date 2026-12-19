@@ -10,12 +10,14 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { type SpecExample, sectionKey, specExamples } from '../../../test/spec-examples.ts';
+import { type SpecExample, specExamples } from '../../../test/spec-examples.ts';
 import { reportedIn, reportedOnce } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
+import { isProblem } from '../../foundation/diagnostics/diagnostic.ts';
 import { preludeProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnose } from '../compile.ts';
 import { cleanModuleExamples } from '../parser/clean-examples.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
+import { diagnosedMain } from './check.test-kit.ts';
 import { checkProgram } from './check.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
 
@@ -50,74 +52,28 @@ describe('recursion without declared results', () => {
   });
 });
 
-/** The spec section whose module examples make one program. */
-const programSection = '20.1 Purchase approval';
+/** The spec chapter whose module examples make one program: §20's worked examples. */
+const programChapter = 'docs/spec/20-examples/';
 
-/**
- * Doc module examples that don't check clean yet, keyed by `document › section #n`, which survives
- * edits above them, each with the codes it reports, so a new kind of report fails the test as a
- * report in a clean example does.
- */
-const uncheckedExamples = new Map<string, readonly number[]>([
-  ['docs/spec › 5.2 Structs #1', [4000]],
-  // A call through an alias is hinted, its fix respelling it (§5.5).
-  ['docs/spec › Function aliases #1', [5146]],
-  ['docs/spec › 17.2 Extern declarations #1', [4000]],
-  // A second holder a write copies, as the example says (§7.2).
-  ['docs/spec › 7.2 Value semantics and handles #1', [5230]],
-  ['docs/spec › 7.3 References #1', [4000, 5103]],
-  ['docs/spec › 6.2 Methods and static functions #2', [4000]],
-  ['docs/spec › 10.2 Operators #1', [4000]],
-  ['docs/spec › 6.4 Function types and closures #2', [5105]],
-  ['docs/spec › 14. Persistence #1', [4000, 5103]],
-  ['docs/spec › 15.3 Inboxes #1', [4000]],
-  ['docs/spec › 16. Lifetimes and disposal #1', [4008]],
-  ['docs/spec › 16. Lifetimes and disposal #2', [4000, 5100, 5103]],
-  ['docs/spec › 16. Lifetimes and disposal #4', [4000]],
-  ['docs/spec › 16. Lifetimes and disposal #5', [4000]],
-  ['docs/spec › 17.1 Program structure #1', [4000]],
-  ['docs/spec › 18. Testing #1', [4000]],
-  ['docs/spec › 20.2 Approver side #1', [4000]],
-  ['docs/spec › 20.3 Broadcast with expiry #1', [4000]],
-  ['docs/guide.md › Level 0: what it is #1', [4000, 5103]],
-  ['docs/guide.md › 2.1 A whole program #1', [4000]],
-  ['docs/guide.md › 2.5 Generics, traits, operators (§8.1, §10.2, §8.2) #1', [4000]],
-  ['docs/guide.md › 2.7 Errors (§12) #1', [4000]],
-  ['docs/guide.md › 2.9 Concurrency (§15.1, §15.4, §17.1) #1', [5022, 5103]],
-  ['docs/guide.md › 2.11 Modules, host, JSON, tools (§13, §17) #1', [3000]],
-  ['docs/guide.md › 2.12 Testing (§18) #1', [4000, 5214]],
-]);
-
-/**
- * A doc module example to check, the line its code starts on, and its key in `uncheckedExamples`.
- */
+/** A doc module example to check, and the line its code starts on. */
 interface CheckedExample {
-  readonly key: string;
   readonly document: string;
   readonly line: number;
   readonly text: string;
 }
 
 function isProgramExample(example: SpecExample): boolean {
-  return example.section === programSection;
+  return example.document.startsWith(programChapter);
 }
 
-/** Each doc module example to check, and §20.1's joined as one program. */
+/** Each doc module example to check, and §20's joined as one program. */
 function checkedExamples(): readonly CheckedExample[] {
-  const modules = cleanModuleExamples.filter((example) => !isProgramExample(example));
-  const bySection = Map.groupBy(modules, sectionKey);
   const program = specExamples.filter(isProgramExample);
   return [
-    ...[...bySection].flatMap(([section, examples]) =>
-      examples.map((example, index) => ({
-        key: `${section} #${index + 1}`,
-        document: example.document,
-        line: example.line,
-        text: example.code,
-      })),
-    ),
+    ...cleanModuleExamples
+      .filter((example) => !isProgramExample(example))
+      .map(({ document, line, code }) => ({ document, line, text: code })),
     {
-      key: `docs/spec › ${programSection}`,
       document: program[0]?.document ?? '',
       line: program[0]?.line ?? 0,
       text: program.map(({ code }) => code).join('\n'),
@@ -126,10 +82,8 @@ function checkedExamples(): readonly CheckedExample[] {
 }
 
 describe('doc examples', () => {
-  const examples = checkedExamples();
-
-  it('list only examples that exist', () => {
-    const keys = new Set(examples.map(({ key }) => key));
-    expect([...uncheckedExamples.keys()].filter((key) => !keys.has(key))).toEqual([]);
+  it.each(checkedExamples())('check clean: $document:$line', ({ text }) => {
+    const problems = diagnosedMain(text).diagnostics.filter(isProblem);
+    expect(problems.map(({ code, message }) => `${code} ${message}`)).toEqual([]);
   });
 });

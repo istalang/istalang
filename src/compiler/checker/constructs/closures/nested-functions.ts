@@ -34,7 +34,7 @@ import type { BlockFrame } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
-import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
 import { sendType } from '../../types/type/functions/function-qualifiers.ts';
 import { isPack, packRestSlot, type RestSlot } from '../../types/type/functions/function-types.ts';
@@ -71,7 +71,7 @@ export function checkLocalFunction(context: BodyContext, node: FunctionDeclarati
       ),
       reach: nestedFunctionSpan(node, body),
       // A local `fn`'s mark is its head's, as a declared function's is (Rule 2).
-      givenKind: kindOfFunction(context.checker, node),
+      givenMark: markOfFunction(context.checker, node),
       tail: (declared) => blockTail(context, body, context.block(body, declared)),
     });
   }
@@ -84,9 +84,9 @@ export function checkNested(
   header: NestedHeader,
 ): Type {
   const { name, parameters, declaredResult } = header;
-  const codeKind = header.givenKind ?? context.codeKind;
+  const codeMark = header.givenMark ?? context.codeMark;
   // An async one waits in its kind, which its future needs one of (§9.1).
-  if (awaits(node.qualifiers) && !isOneKind(context.checker, codeKind)) {
+  if (awaits(node.qualifiers) && !isOneKind(context.checker, codeMark)) {
     context.report(checkerDiagnostics.unkindedFuture(node.span, 'nested'));
   }
   if (name !== undefined && declaredResult !== undefined) {
@@ -95,13 +95,13 @@ export function checkNested(
       nestedTypeOf(context, node, parameters)(
         declaredResult,
         sendType(context.checker.typeRules, 'plain'),
-        codeKind,
+        codeMark,
       ),
     );
   }
   const scope = new FunctionScope(node, {
     isAsync: awaits(node.qualifiers),
-    codeKind,
+    codeMark,
     returns: new ReturnScope(
       declaredResult,
       header.block === undefined ? 'function' : 'block',
@@ -195,7 +195,7 @@ interface NestedHeader {
   /** What the function's text covers, header and body. */
   readonly reach: AnchoredSpan;
   /** The kind its head or position gives it (proposal 8, Rule 2); undefined where neither does. */
-  readonly givenKind: Type | undefined;
+  readonly givenMark: Type | undefined;
   /** Checks the body, expecting `declared` of it; its tail. */
   readonly tail: (declared: Type | undefined) => Produced;
   /** For a block lambda, what its position made of it (§6.5); none for any other function. */

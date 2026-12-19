@@ -9,16 +9,16 @@
  * - An unmarked function holding a value of a kind is missing its mark, which the error says to
  *   write; one of a kind holding the other kind's is the kinds meeting, which no mark mends; and so
  *   is one holding values of both kinds, which no function may be.
- * - A value of the function's own kind variable is its own kind: an async function's future, or a
+ * - A value of the function's own mark variable is of its own mark: an async function's future, or a
  *   future of the `K in Persistence` its signature names.
  * - An async head's written result is read as written too: its call gives a future of the head's
- *   kind, so a written `Future<…>` of the other kind would otherwise go unread.
+ *   mark, so a written `Future<…>` of the other kind would otherwise go unread.
  * - A head naming its mark (`M fn`) names a mark parameter, or a requirement's associated type
  *   (`Self.Mode fn`) bounded to one member of the marks (`type Mode in Persistence`); an async
  *   head's is one of the two kinds, which its future takes.
  * - A host's extern is simple or live code (proposal 8, Rule 9): only the runtime runs ista code or
  *   fills an ista future, so one whose head, or else what its signature holds, makes it ista code,
- *   or code generic over its kind, is refused as such, rather than told to write the mark.
+ *   or code generic over its mark, is refused as such, rather than told to write the mark.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -32,11 +32,11 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { isHostExtern } from '../../surface/declared/host-externs.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
-import { kindOfFunction, namedMarkOf } from '../../types/marks/function-kinds.ts';
+import { markOfFunction, namedMarkOf } from '../../types/marks/function-marks.ts';
 import { holdsBothKinds, isOneKind } from '../../types/marks/marks.ts';
-import { kindText } from '../../types/text/kind-text.ts';
+import { markText } from '../../types/text/mark-text.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { isSimpleKind, kindType, persistenceOf } from '../../types/type/functions/code-kinds.ts';
+import { isSimpleMark, kindType, persistenceOf } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';
 
 /** A type a signature holds, and where it is written. */
@@ -46,7 +46,7 @@ interface HeldInSignature {
 }
 
 /**
- * Reports what `declaration`'s head says of its kind that no head may: an async head of no kind, or
+ * Reports what `declaration`'s head says of its mark that no head may: an async head of no kind, or
  * a mark naming none.
  */
 export function checkSignatureKind(
@@ -54,7 +54,7 @@ export function checkSignatureKind(
   module: ModuleId,
   declaration: FunctionDeclaration,
 ): void {
-  if (awaits(declaration.qualifiers) && isSimpleKind(kindOfFunction(checker, declaration))) {
+  if (awaits(declaration.qualifiers) && isSimpleMark(markOfFunction(checker, declaration))) {
     // A declared unmarked async head with no type parameters is generic over its mark (the
     // parser's), so one of no kind here is an extern or has type parameters.
     const form = declaration.isExtern ? 'extern' : 'generic';
@@ -64,8 +64,8 @@ export function checkSignatureKind(
 }
 
 /**
- * Why `declaration`, of kind `own`, can't hold what its signature holds: a host's extern that is
- * no code a host may run, else the first value of a kind its kind refuses; undefined where none is.
+ * Why `declaration`, of mark `own`, can't hold what its signature holds: a host's extern that is
+ * no code a host may run, else the first value of a kind its mark refuses; undefined where none is.
  */
 export function signatureRefusal(
   checker: CheckerContext,
@@ -98,11 +98,11 @@ export function signatureRefusal(
 }
 
 /**
- * Whether a host's extern of kind `own`, holding `held`, is code a host may run: simple, holding
+ * Whether a host's extern of mark `own`, holding `held`, is code a host may run: simple, holding
  * nothing of a kind but live, or live.
  */
 function isHostKind(checker: CheckerContext, own: Type, held: readonly HeldInSignature[]): boolean {
-  if (!isSimpleKind(own)) {
+  if (!isSimpleMark(own)) {
     return persistenceOf(own) === 'live';
   }
   const live = kindType(checker.typeRules, 'live');
@@ -122,8 +122,8 @@ export interface Holding {
 }
 
 /**
- * Why code of kind `own`, named `holder`, can't hold what `held` holds: the first value of a kind
- * its kind refuses, or of both kinds, which no code may hold; undefined where none is.
+ * Why code of mark `own`, named `holder`, can't hold what `held` holds: the first value of a kind
+ * its mark refuses, or of both kinds, which no code may hold; undefined where none is.
  */
 export function heldKindRefusal(
   checker: CheckerContext,
@@ -135,7 +135,7 @@ export function heldKindRefusal(
       return checkerDiagnostics.holdsBothKinds(at, typeText(type));
     }
     if (!isWithin(kinds, own, checker.typeRules)) {
-      return refusalOf(at, { own, holder, remedy }, kindText(kinds), typeText(type));
+      return refusalOf(at, { own, holder, remedy }, markText(kinds), typeText(type));
     }
   }
   return undefined;
@@ -147,8 +147,8 @@ function refusalOf(
   kind: string,
   held: string,
 ): Diagnostic<AnchoredSpan> {
-  if (!isSimpleKind(own)) {
-    return checkerDiagnostics.kindsHeld(at, holder, kindText(own), held);
+  if (!isSimpleMark(own)) {
+    return checkerDiagnostics.kindsHeld(at, holder, markText(own), held);
   }
   return remedy === undefined
     ? checkerDiagnostics.unmarkedHolds(at, holder, kind, held)

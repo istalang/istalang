@@ -38,13 +38,13 @@ import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { isHostExtern, isHostType } from '../../surface/declared/host-externs.ts';
 import { unionOf } from '../../types/algebra/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { isMarkVariable, isOneKind } from '../../types/marks/marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import { isTethered } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { isSimpleKind, simpleKind } from '../../types/type/functions/code-kinds.ts';
+import { isSimpleMark, simpleMark } from '../../types/type/functions/code-marks.ts';
 import type { NominalType, OpenKey, Type } from '../../types/type/index.ts';
 import { unitType } from '../../types/type/primitives.ts';
 import { summarizedByDeclaration } from '../lifetimes/type-facts/externs.ts';
@@ -78,9 +78,9 @@ export function disposeKindsOf(
   found: DisposeCandidates | undefined,
 ): Type {
   const kinds = (found?.candidates ?? []).map((candidate) => {
-    const kind = kindOfFunction(checker, candidate.declaration);
+    const kind = markOfFunction(checker, candidate.declaration);
     // An unmarked `dispose` adds no kind, whatever it takes.
-    const taken = isSimpleKind(kind) ? undefined : selfInference(checker, candidate, { type });
+    const taken = isSimpleMark(kind) ? undefined : selfInference(checker, candidate, { type });
     const given =
       taken === undefined
         ? undefined
@@ -92,7 +92,7 @@ export function disposeKindsOf(
     return given === undefined ||
       mentionsAnyOf(given, own) ||
       !(isOneKind(checker, given) || isMarkVariable(checker, given))
-      ? simpleKind
+      ? simpleMark
       : given;
   });
   return unionOf(kinds, checker.typeRules);

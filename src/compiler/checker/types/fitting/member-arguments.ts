@@ -30,7 +30,7 @@ import { hasMember } from '../identity/identity.ts';
 import { holdsOnlyKinds } from '../marks/marks.ts';
 import { unaliased } from '../parts/spellings.ts';
 import { typeText } from '../text/type-text.ts';
-import { isSimpleKind } from '../type/functions/code-kinds.ts';
+import { isSimpleMark } from '../type/functions/code-marks.ts';
 import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
 import { membersOf, standingTypeParameterOf } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
@@ -67,7 +67,7 @@ export function reportNotOneMember(
   const { checker } = site;
   const name = parameter.name.text;
   site.report((at) => {
-    if (holdsOnlyKinds(union) && isSimpleKind(argument)) {
+    if (holdsOnlyKinds(union) && isSimpleMark(argument)) {
       return checkerDiagnostics.oneKindOfEither(at, kindHolderName(checker, parameter));
     }
     // Several members are one type within the union, which `within` takes (Rule 6).

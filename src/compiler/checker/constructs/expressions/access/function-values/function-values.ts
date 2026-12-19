@@ -23,7 +23,7 @@ import type { TypeApplication } from '../../../../../syntax/expressions/calls/in
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { bodySite } from '../../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
-import { judgedOnceSettled } from '../../../../resolution/applying/call-kinds.ts';
+import { judgedOnceSettled } from '../../../../resolution/applying/call-marks.ts';
 import { explain } from '../../../../resolution/calls/resolve/explanations.ts';
 import { callMade } from '../../../../resolution/choosing/calls-made.ts';
 import type { Application } from '../../../../resolution/choosing/choice.ts';

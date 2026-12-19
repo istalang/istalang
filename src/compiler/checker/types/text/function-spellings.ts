@@ -6,14 +6,14 @@
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { isConcreteKind } from '../type/functions/code-kinds.ts';
+import { isConcreteMark } from '../type/functions/code-marks.ts';
 import { isFnDefault, sendabilityOf } from '../type/functions/function-qualifiers.ts';
 import type { FunctionType, Type } from '../type/index.ts';
 import { hasPreludeName } from '../type/well-known.ts';
 
 /** Whether `type` is written as `Fn<…>`. */
 export function spelledAsFn({ mark, send }: FunctionType): boolean {
-  return !isConcreteKind(mark) || sendabilityOf(send) === undefined;
+  return !isConcreteMark(mark) || sendabilityOf(send) === undefined;
 }
 
 /** The mark and sendability `Fn<…>` writes after the result: up to the last not its default. */

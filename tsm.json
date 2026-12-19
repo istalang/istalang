@@ -351,7 +351,7 @@
       "src/compiler/checker/types/inference/variables.ts",
       // One call rule (proposal 8, Rule 2): which callees code of a kind may call, judged and
       // inferred alike, with one message per failure.
-      "src/compiler/checker/resolution/applying/call-kinds.ts",
+      "src/compiler/checker/resolution/applying/call-marks.ts",
       // One §8.1 rule: `standsForMember` applies `isOneMember`, and `namesMemberParameter` refuses
       // a union already one type; its readers span the checker.
       "src/compiler/checker/types/fitting/member-arguments.ts",

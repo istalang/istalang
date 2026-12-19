@@ -17,7 +17,7 @@ import { mustHold } from '../answers.ts';
 import type { Type } from '../index.ts';
 import { intType } from '../primitives.ts';
 import { tupleType } from '../tuples.ts';
-import { simpleKind } from './code-kinds.ts';
+import { simpleMark } from './code-marks.ts';
 import { sendableSend } from './function-qualifiers.ts';
 import { functionType } from './function-types.ts';
 import { passingArbitrary } from './passing.test-kit.ts';
@@ -36,7 +36,7 @@ const { rules } = universe();
 function taking(passing: Passing): Type {
   return functionType({
     send: sendableSend,
-    mark: simpleKind,
+    mark: simpleMark,
     parameters: [{ type: intType, passing }],
     result: intType,
   });

@@ -27,7 +27,7 @@ import { awaitFunction, waitFunctions } from '../../../../foundation/language/we
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { type WaitFunction, waitArguments } from '../../../checker/surface/calls/wait-calls.ts';
 import { substitutionOf } from '../../../checker/surface/calls/witness-closing/index.ts';
-import { kindType } from '../../../checker/types/type/functions/code-kinds.ts';
+import { kindType } from '../../../checker/types/type/functions/code-marks.ts';
 import type { NominalType, Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';

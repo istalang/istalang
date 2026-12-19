@@ -15,8 +15,8 @@ import {
 import type { VariantMember } from '../../../../compiler/checker/surface/declared/checked-layout.ts';
 import { expectedFunction } from '../../../../compiler/checker/types/fitting/expected.ts';
 import { sameNormalForm } from '../../../../compiler/checker/types/identity/identity.ts';
-import { kindOfFunction } from '../../../../compiler/checker/types/marks/function-kinds.ts';
-import { simpleKind } from '../../../../compiler/checker/types/type/functions/code-kinds.ts';
+import { markOfFunction } from '../../../../compiler/checker/types/marks/function-marks.ts';
+import { simpleMark } from '../../../../compiler/checker/types/type/functions/code-marks.ts';
 import { sendableSend } from '../../../../compiler/checker/types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../../../compiler/checker/types/type/functions/function-types.ts';
 import { plainValue } from '../../../../compiler/checker/types/type/functions/passing.ts';
@@ -111,7 +111,7 @@ export function functionGivenAsValue(
   return givenAsValue(presenting, {
     parameters,
     result: checker.resultOf(declaration),
-    mark: kindOfFunction(checker, declaration),
+    mark: markOfFunction(checker, declaration),
   });
 }
 
@@ -132,7 +132,7 @@ export function variantGivenAsValue(
   }
   const making = constructorOf(variant, enumType);
   const mark =
-    making === undefined ? simpleKind : kindOfFunction(presenting.cursor.checker, making);
+    making === undefined ? simpleMark : markOfFunction(presenting.cursor.checker, making);
   return givenAsValue(presenting, { parameters, result: enumType, mark });
 }
 

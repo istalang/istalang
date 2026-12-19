@@ -39,7 +39,7 @@ import { spellsName } from '../../../compiler/syntax/tokens/lexical/characters.t
 import type { SyntaxNode, SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import type { Invalid } from '../../../compiler/syntax/tree/node.ts';
 import { childrenOf, parentOf } from '../../../compiler/syntax/tree/traversal.ts';
-import { entryBracesKindOf, fieldsKindOf } from '../../../compiler/syntax/types/conditions.ts';
+import { entryBracesKindOf, fieldsMarkOf } from '../../../compiler/syntax/types/conditions.ts';
 import { structTypeFieldOf } from '../../../compiler/syntax/types/structs.ts';
 import {
   bindsInPattern,
@@ -320,7 +320,7 @@ function writerOf(tree: SyntaxTree, node: SyntaxNode): Writer | undefined {
   switch (node.kind) {
     case 'Fields': {
       const isMapped = node.entries.some((entry) => entry.kind === 'MappedField');
-      return isMapped || fieldsKindOf(tree, node) !== 'structType'
+      return isMapped || fieldsMarkOf(tree, node) !== 'structType'
         ? undefined
         : {
             key: namesKey(

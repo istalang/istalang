@@ -262,7 +262,7 @@ function parametersText(printing: Printing, type: FunctionType): string[] {
 }
 
 /**
- * `Fn<(A, B), R, Kind, Send>` in parts: the tuple of its parameters, `(A,)` for one, a pack bare,
+ * `Fn<(A, B), R, Mark, Send>` in parts: the tuple of its parameters, `(A,)` for one, a pack bare,
  * then its result and the slots its defaults don't already give, `Never` and `Captures`.
  */
 function fnParts(printing: Printing, type: FunctionType): FunctionTextParts {

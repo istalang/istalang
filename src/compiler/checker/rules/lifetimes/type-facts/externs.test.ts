@@ -22,7 +22,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import { checkedApart } from '../../../check.test-kit.ts';
 import { heldTypes } from '../../../types/properties/value-walk.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { kindType } from '../../../types/type/functions/code-kinds.ts';
+import { kindType } from '../../../types/type/functions/code-marks.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { intType } from '../../../types/type/primitives.ts';
 import { tupleType } from '../../../types/type/tuples.ts';
