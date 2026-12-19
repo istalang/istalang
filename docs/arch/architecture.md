@@ -412,12 +412,12 @@ src/
                           deployed program; a start as a live run named by the host, finishing the moment its root
                           returns), activation.ts (one instance run until it waits, a host's call into it, its jobs
                           served, one store batch), instance-calls.ts (retry, terminate, inspect), standing.ts (where an
-                          instance stands, from its last commit), starts.ts (a start by key, its arguments from JSON),
+                          instance stands and waits, from its last commit), starts.ts (a start by key, its arguments from JSON),
                           host-turns.ts (every host call on a turn of its own)
       instances/        resident ista instances (resident.ts; residents.ts: made, read back, watched; calls-into.ts: spawns
                           and calls into contexts; host-answers.ts: a host's calls answered as they end; recovery.ts:
                           retry and terminate), commits writing the store and letting effects out
-                          (commits.ts), where an instance waits (waiting.ts)
+                          (commits.ts)
         snapshot/       an instance's snapshot: format.ts (objects by id, frames as data, the ready queue, invocations,
                           status), write.ts (a root walk; a value too deep to persist refused), restore.ts (objects
                           made then filled, holders counted again)

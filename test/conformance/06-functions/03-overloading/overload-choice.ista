@@ -294,3 +294,11 @@ fn c46(g: ista async fn() -> Int) -> String: "c"
 fn c46Call():
   const g = ista async fn() -> Int: 1
   const result: String = c46(g)
+
+# a function taking a `Result` is chosen for one whose error is `Never`, as for any other error:
+# `Never` meets every bound (§8.2), so `E` read off it decides nothing against the optional
+fn c47<T>(e: T?) -> Bool: true
+fn c47<T, E: Stringable>(e: Result<T, E>) -> String: "result"
+fn c47Call(never: Result<Int, Never>, text: Result<Int, String>):
+  const result: String = c47(never)
+  const other: String = c47(text)

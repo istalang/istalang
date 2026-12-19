@@ -127,7 +127,8 @@ export class TypeExpansion {
 
   /**
    * Whether `field` of `declaration` is cut from the graph, which reports it once; while defaults
-   * are checked or a cut walks, whether the defaults checked already cut a field typed by its own.
+   * are checked or a cut walks, whether the defaults checked already cut a field typed by its own,
+   * reaching no default still to check (the entries' order-dependent reads, entries/index.ts).
    */
   isEndless(declaration: FieldedDeclaration, field: DeclaringField): boolean {
     if (field.kind !== 'DeclaredField') {
@@ -172,7 +173,10 @@ export class TypeExpansion {
     ];
   }
 
-  /** The edges of `field` if its default is checked already, checking none; else none. */
+  /**
+   * The edges of `field` if its default is checked already, checking none; else none (the
+   * entries' order-dependent reads, entries/index.ts).
+   */
   #checkedEdges(field: DeclaredField, declaration: FieldedDeclaration): readonly FieldEdge[] {
     const checked =
       !this.#fieldTypes.running(field) && this.#fieldTypes.computed(field) !== undefined;

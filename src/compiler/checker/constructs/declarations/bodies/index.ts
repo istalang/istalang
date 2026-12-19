@@ -78,6 +78,18 @@ export class Bodies implements TypeMatchQueries {
     this.#matches = checker.entries.table({
       name: 'type matches',
       compute: (alias) => this.#typeMatch(alias),
+      // A subject reaching its own match through another alias's body must be known first: no case
+      // can be chosen, so the match reduces to nothing it states. One naming its alias itself
+      // never gets here: reducing that use reaches the use again first, reported where written.
+      cyclic: {
+        standIn: (alias) => ({
+          parameters: this.#parametersOf(alias),
+          subject: errorType,
+          subjectParameter: undefined,
+          cases: [],
+        }),
+        reportMember: (member) => reportCycle(checker, member),
+      },
     });
     this.#caseTypes = checker.entries.table({
       name: 'type match cases',

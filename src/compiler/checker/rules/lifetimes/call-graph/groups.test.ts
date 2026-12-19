@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { groupOf } from './groups.ts';
 
 /** A declaration standing for itself: `groupOf` reads none of it, only `position`'s answer. */

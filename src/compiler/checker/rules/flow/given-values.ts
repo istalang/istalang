@@ -52,8 +52,10 @@ function valuesGivenBy(
 }
 
 /**
- * Whether `operation` calls an async function, whose frame holds what it is given (the banner): one
- * declared `async`, called by name or through a trait, or a function value that may be one.
+ * Whether `operation` calls an async function, whose frame holds what it is given (the banner). A
+ * named call answers by its declaration; a function value has none, so the flow records what its
+ * type allows (`callValue.async`), counting a plain function giving a future as async: a yes there
+ * only keeps an argument held longer.
  */
 export function isAsyncCall(
   operation: Operation | undefined,
