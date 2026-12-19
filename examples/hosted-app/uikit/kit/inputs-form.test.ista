@@ -18,13 +18,13 @@ import form from '../inputs/form/form'
 import Option from '../values/option/option'
 import Act, responds from './action'
 import Node from './component'
-import nodeAt from './drawing-nodes.test'
+import nodeAt, responded from './drawing-nodes.test'
 import mount from './mount'
 import computed, query, State, state from './state'
 
 enum Picked { Send }
 
-fn _nothing() -> Result<Act<Picked>?, String>:
+fn _nothing() -> Result<Picked?, String>:
   Err("Nothing there takes it")
 
 ista async fn vendors(viewer: Viewer, typed: String) -> Array<String>: [
@@ -92,7 +92,7 @@ ista fn searchRedraws():
   const noOptions: Array<Json> = []
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "options"]), json.encode(noOptions))
   # What is typed is the bind the view reads its query's argument from.
-  assertEq(mounted.input("/children/0/search", json.encode("ve")), Ok(none))
+  assertEq(responded(mounted.input("/children/0/search", json.encode("ve"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "search"]), json.encode("ve"))
   # The query asks its process for what was typed, and its answer redraws the options.
   const asked = mounted.scope.toAsk()
@@ -105,36 +105,36 @@ ista fn searchRedraws():
     json.encode("ve-two")
   )
   # Picking one of them binds it.
-  assertEq(mounted.input("/children/0/value", json.encode("ve-two")), Ok(none))
+  assertEq(responded(mounted.input("/children/0/value", json.encode("ve-two"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode("ve-two"))
 
 ista fn selectsBind():
   const mounted = mount(ordering, 0)
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(none))
-  assertEq(mounted.input("/children/0/value", json.encode("x")), Ok(none))
-  assertEq(mounted.input("/children/0/value", none), Ok(none))
+  assertEq(responded(mounted.input("/children/0/value", json.encode("x"))), Ok(none))
+  assertEq(responded(mounted.input("/children/0/value", none)), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(none))
-  assertEq(mounted.input("/children/1/value", json.encode(["a", "b"])), Ok(none))
+  assertEq(responded(mounted.input("/children/1/value", json.encode(["a", "b"]))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "1", "value"]), json.encode(["a", "b"]))
-  assertEq(mounted.input("/children/1/value", json.encode([] as Array<String>)), Ok(none))
+  assertEq(responded(mounted.input("/children/1/value", json.encode([] as Array<String>))), Ok(none))
 
 ista fn groupsBind():
   const mounted = mount(ordering, 0)
-  assertEq(mounted.input("/children/2/value", json.encode("b")), Ok(none))
+  assertEq(responded(mounted.input("/children/2/value", json.encode("b"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "2", "value"]), json.encode("b"))
-  assertEq(mounted.input("/children/3/value", json.encode(["a"])), Ok(none))
+  assertEq(responded(mounted.input("/children/3/value", json.encode(["a"]))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "3", "value"]), json.encode(["a"]))
-  assertEq(mounted.input("/children/4/value", json.encode("b")), Ok(none))
+  assertEq(responded(mounted.input("/children/4/value", json.encode("b"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "4", "value"]), json.encode("b"))
 
 ista fn uploadsBind():
   const mounted = mount(ordering, 0)
-  assertEq(mounted.input("/children/5/value", json.encode("fake-file:1:10:a.pdf")), Ok(none))
+  assertEq(responded(mounted.input("/children/5/value", json.encode("fake-file:1:10:a.pdf"))), Ok(none))
   assertEq(
     nodeAt(mounted.drawing(), ["children", "5", "value"])
     json.encode("fake-file:1:10:a.pdf")
   )
-  assertEq(mounted.input("/children/6/value", json.encode(["x", "y"])), Ok(none))
+  assertEq(responded(mounted.input("/children/6/value", json.encode(["x", "y"]))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "6", "value"]), json.encode(["x", "y"]))
 
 ista fn refusesMisfits():
@@ -153,8 +153,8 @@ ista fn refusesMisfits():
 
 ista fn formRoutes():
   const mounted = mount(ordering, 0)
-  assertEq(mounted.input("/actions/0/press", none), Ok(Act.Respond(Picked.Send)))
-  assertEq(mounted.input("/actions/1/press", none), _nothing())
+  assertEq(responded(mounted.input("/actions/0/press", none)), Ok(Picked.Send))
+  assertEq(responded(mounted.input("/actions/1/press", none)), _nothing())
   assertEq(nodeAt(mounted.drawing(), ["errors", "0"]), json.encode("Overlap"))
   assertEq(nodeAt(mounted.drawing(), ["columns"]), json.encode(2))
 

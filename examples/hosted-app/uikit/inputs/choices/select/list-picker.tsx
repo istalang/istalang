@@ -163,9 +163,7 @@ export function ListPicker(props: PickerProps) {
   const id = useId();
   const options = everyOption(list);
   const searchable =
-    list.search !== null ||
-    list.creatable ||
-    (list.searchable ?? options.length > SEARCHABLE_PAST);
+    list.search !== null || list.creatable || (list.searchable ?? options.length > SEARCHABLE_PAST);
   return (
     <Field frame={frame} id={id}>
       {searchable ? <Searched {...props} id={id} /> : <Listed {...props} id={id} />}
