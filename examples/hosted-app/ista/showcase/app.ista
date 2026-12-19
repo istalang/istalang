@@ -1,0 +1,25 @@
+# The kit's showcase: product screens written with kit components only, one folder each, as an app
+# using the kit would write them, where the kitchen (ista/kitchen) lays every component out as a
+# catalogue.
+#
+# - Each folder is one page: its process (appkit's `page`, loading its props and serving what its
+#   view queries and calls) beside its view, and the data it holds when it holds any.
+# - purchase/ is the design kit's example screen: a purchase request to review.
+
+import App, Page, run from '/lib/appkit/app/app'
+import reviewPage from './purchase/review'
+
+enum Role { Everyone }
+
+ista async fn init():
+  const app = App:
+    title: "Showcase"
+    summary: "The kit in product screens"
+    roles: [Role.Everyone: "Everyone"]
+    pages:
+      review: Page<Role>:
+        title: "Purchase request"
+        run: reviewPage
+    services: struct{}
+    schedules: struct{}
+  await run(app)

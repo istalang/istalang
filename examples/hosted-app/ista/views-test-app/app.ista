@@ -1,7 +1,7 @@
 # The app appkit's views are tested on (views/show.slow.test.ts), and the second app installed beside
 # leave (scenario/apps.slow.test.ts): one page whose view queries and calls its process, and a
-# service that shows a view and lets go of it at once; and the design kit's example screen, a
-# purchase request to review (purchase/), its page `review`.
+# service that shows a view and lets go of it at once. The kit's product screens are the showcase
+# app's (ista/showcase), so these tests build only what they probe.
 #
 # - The view draws its query's answer (`doubled`): who it ran as, and `n` doubled plus the calls
 #   made so far, so a call re-asking it shows.
@@ -22,8 +22,6 @@ import calls, responds, runs from '/lib/uikit/kit/action'
 import Node from '/lib/uikit/kit/component'
 import computed, query, state from '/lib/uikit/kit/state'
 import card from '/lib/uikit/layout/card/card'
-import decide, requestOf from './purchase/request'
-import reviewView, ReviewProps from './purchase/review'
 
 enum Role { Everyone }
 
@@ -103,17 +101,6 @@ ista async fn probe(viewer: Viewer):
   _ = await shown.next()
   shown.update(Props{n: 2})
 
-# The design kit's example screen (purchase/review.ista), kept open: the approver decides on it.
-ista async fn review(viewer: Viewer):
-  const shown = show(
-    "Purchase request"
-    reviewView
-    ReviewProps{id: "PR-2041"}
-    viewer
-    serves: [serve(requestOf), serve(decide)]
-  )
-  keep(shown)
-
 ista async fn fleeting(viewer: Viewer):
   const shown = show("Fleeting", probeView, Props{n: 1}, viewer)
   drop shown
@@ -125,7 +112,6 @@ ista async fn init():
     roles: [Role.Everyone: "Everyone"]
     pages: struct{
       probe: Page<Role>{title: "Probe", run: probe}
-      review: Page<Role>{title: "Purchase request", run: review}
     }
     services:
       fleeting: Service<Role>:

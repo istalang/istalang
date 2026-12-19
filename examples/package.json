@@ -14,8 +14,8 @@
     "FormBuilder:test": "cd FormBuilder && ista test",
     "hosted-app:generate": "node hosted-app/uikit/kit/codegen/generate.ts",
     "hosted-app:prepare": "node hosted-app/prepare.ts",
-    "hosted-app:check": "cd hosted-app && for package in ista/contract uikit ista/appkit ista/leave ista/kitchen ista/test-app ista/views-test-app; do (cd $package && ista check) || exit 1; done",
-    "hosted-app:test": "cd hosted-app && for package in uikit ista/appkit ista/views-test-app; do (cd $package && ista test) || exit 1; done"
+    "hosted-app:check": "cd hosted-app && for package in ista/contract uikit ista/appkit ista/leave ista/kitchen ista/showcase ista/test-app ista/views-test-app; do (cd $package && ista check) || exit 1; done",
+    "hosted-app:test": "cd hosted-app && for package in uikit ista/appkit ista/showcase; do (cd $package && ista test) || exit 1; done"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.2",
