@@ -58,11 +58,14 @@ export function captureClosure(
   const written = capturesWrittenBy(found.summary);
   for (const captured of slotsOf(analysis.nodes, closure, into)) {
     retainSlot({ analysis, state }, into, captured);
-    const type = analysis.nodes.typeOf(captured.part);
-    if (captured.cell && written.includes(captured.index) && type !== undefined) {
-      // The closure may run whenever on, so its write opens the variable's value now (§6.1): a
-      // `mut` parameter's, its caller handing it over.
-      openedLater({ analysis, state }, [captured.part], type);
+    const { part, index, cell } = captured;
+    const type = analysis.nodes.typeOf(part);
+    const parameter = cell && analysis.nodes.flow.parameters.includes(part);
+    if (parameter && written.includes(index) && type !== undefined) {
+      // The closure may run whenever on, so its write of a parameter, one `mut` its caller hands
+      // over, opens it now (§6.1). A local it writes opens nothing its caller gives: a copy into
+      // it is this body's own holder, which the closure's runs find (copy-openings).
+      openedLater({ analysis, state }, [part], type);
     }
   }
   const cycles = escapingCycles(analysis.context.facts, found.summary, (input) =>
