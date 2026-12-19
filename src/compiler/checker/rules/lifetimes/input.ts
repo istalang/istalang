@@ -4,6 +4,10 @@
  * body reads (design.md §5.7), and what any handle watching values may give (`watched`, design.md
  * §6.3): any value of a type it watches, anywhere. Summaries name them; never nodes or spans, so
  * an edit that keeps a function's effects keeps its summary.
+ *
+ * What code nobody sees may give back (§16, analysis/unseen/given-back.ts) is two inputs more: any
+ * global (`anyGlobal`), never which, and what the function values an input holds may give back
+ * (`givenBack`), which the caller knowing those values binds.
  */
 
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
@@ -41,6 +45,8 @@ export type Input =
   | { readonly kind: 'self' }
   | { readonly kind: 'watched' }
   | { readonly kind: 'global'; readonly entity: VariableEntity; readonly type: Type }
+  | { readonly kind: 'anyGlobal' }
+  | { readonly kind: 'givenBack'; readonly of: Input }
   | InvocationResult
   | InputPath;
 
@@ -72,6 +78,8 @@ export function exactInputKey(input: Input): string {
   switch (input.kind) {
     case 'path':
       return `${exactInputKey(input.of)}/${input.key}:${typeKeys.spelledKey(input.type)}`;
+    case 'givenBack':
+      return `givenBack(${exactInputKey(input.of)})`;
     case 'global':
     case 'invocation':
       return `${inputKey(input)}:${typeKeys.spelledKey(input.type)}`;
@@ -85,7 +93,10 @@ export function inputKey(input: Input): string {
   switch (input.kind) {
     case 'self':
     case 'watched':
+    case 'anyGlobal':
       return input.kind;
+    case 'givenBack':
+      return `givenBack(${inputKey(input.of)})`;
     case 'invocation':
       return `invocation:${invokedKey(input.of)}`;
     case 'global':

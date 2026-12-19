@@ -88,7 +88,7 @@ async fn caller(): await before()
 async fn before(): await runtime.commit(); failure()
 ```
 - **Today:** after the wait the trace holds only frames since resume: `failure`, `before`, no `caller`, no test runner. Before the wait it is full.
-- **Rule:** a trace after a wait lists the full await chain, panics included. A future nobody awaits (`start`, a `select` case) ends its chain at its own frame. The chain is read where frames park, at trace time (design.md P2h H2), with no caller link written per async call.
+- **Rule:** a trace after a wait lists the full await chain, panics included. A future nobody awaits (`start`) ends its chain at its own frame; a `select` waiting on a case's future continues the chain as an `await` does (amended 2026-12-18, p2h: stopping at a select needed an IR flag read only by traces). The chain is read where frames park, at trace time (design.md P2h H2), with no caller link written per async call.
 - Alt (rejected): frames since resume, stated in §12. Alt (rejected): a caller link per live async call (F35), a hot-path cost.
 - **Breaks:** traces after a wait list more frames: expectations on them (`traces.test.ista`'s async case) change. **Peers:** V8 `at async`, .NET, Python, Rust all show the chain.
 

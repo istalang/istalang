@@ -34,6 +34,7 @@ import {
   type Bound,
   boundIn,
   closureBindings,
+  namedInputNodes,
   ownedBy,
 } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
@@ -42,7 +43,7 @@ import { lendToFuture, openedAndWritten } from './call-items.ts';
 import { type Runner, substitutedInvocations } from './callbacks/substituted-invocations.ts';
 import type { Instantiation } from './composition.ts';
 import { applyEffects, plainParametersOf } from './effects.ts';
-import { giveResult } from './given.ts';
+import { giveResult, relate, withWatched } from './given.ts';
 import { runGiven, type UnseenGiven, unseenGiven } from './unseen-given.ts';
 import { checkEscapingCalls, putIntoAny } from './witness-checks.ts';
 
@@ -232,10 +233,14 @@ function checkRequirement(
       type === undefined || typesBreak(facts, { holder: holderType, value: type }, requirement.kind)
     );
   });
-  for (const value of values) {
-    for (const target of targets) {
-      checkAt(at, made, { target, value, holderType, valueType, requirement });
-    }
+  // What a watching handle may give, bound where a callee's input gives it back, is any value it
+  // may be, as where a call gives it (given.ts `withWatched`).
+  for (const bare of values) {
+    withWatched(at, bare, (value) => {
+      for (const target of targets) {
+        checkAt(at, made, { target, value, holderType, valueType, requirement });
+      }
+    });
   }
 }
 
@@ -300,15 +305,21 @@ function checkAt(
 
 /**
  * A call of code nobody sees: what it is given escapes, and its result is anything that code may
- * reach, which it may keep: the result is handed to unseen code too, so the code relates it to
- * what it reaches. A function value this function was given is code its caller may know
- * (`unseen` false): only code nobody can know makes the summary say it runs unseen code.
+ * reach, which it may keep, and, where the grain finds cycles, what it may give back
+ * (../unseen/given-back.ts): the copy demands judge the result as the call's own, as no caller's
+ * value it shares. The result is handed to unseen code too, so the code relates it to what it
+ * reaches. A function value this function was given is code its caller may know (`unseen` false):
+ * only code nobody can know makes the summary say it runs unseen code.
  */
 export function unknownCall(at: At, into: ValueId, given: UnseenGiven, unseen = true): void {
   const { analysis, state } = at;
   if (analysis.nodes.isTracked(into)) {
     state.reach.fresh(into);
     state.reach.escape(into);
+    const givenBack = analysis.context.policy.findsCycles ? given.givenBack : [];
+    for (const node of namedInputNodes(at, givenBack)) {
+      relate(at, into, { node, relation: 'aliases' });
+    }
   }
   runGiven(at, given, unseen);
 }

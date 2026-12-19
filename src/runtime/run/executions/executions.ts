@@ -29,6 +29,10 @@ import type { Future } from '../objects/future.ts';
 import type { TransientScope } from '../objects/transient-scope.ts';
 import type { ReadyQueue } from './ready-queue.ts';
 
+/** Whether `thrown` can key a weak map. */
+const isObject = (thrown: unknown): thrown is object =>
+  (typeof thrown === 'object' || typeof thrown === 'function') && thrown !== null;
+
 /** What a parked frame's resumable function returns. */
 export const PARKED = Symbol('parked');
 /** What a stopped frame's resumable function returns. */
@@ -56,7 +60,13 @@ export class Executions {
   readonly #seams: ExecutionSeams;
   /** The executions started and not yet ended. */
   readonly #live = new Set<Execution>();
-  #running: Execution | undefined;
+  /** The calls running now, outermost first: each started or resumed within the one before. */
+  readonly #running: Execution[] = [];
+  /**
+   * The outermost call each panic escaped, unwinding every call (a live run's, which its host
+   * catches): what awaited it is read once the stack is gone (`awaitChain`).
+   */
+  readonly #escaped = new WeakMap<object, Execution>();
   /** Whether an execution parked since the instance last committed: each await commits (§15.2). */
   parkedSinceCommit: boolean;
   /** The execution that parked last, whose await a commit that fails names. */
@@ -68,7 +78,53 @@ export class Executions {
   }
 
   /** The execution whose code runs now, as simple code nested in it reads its call (§16). */
-  readonly current = (): Execution | undefined => this.#running;
+  readonly current = (): Execution | undefined => this.#running.at(-1);
+
+  /**
+   * The frames awaiting the outermost call `unwinding` escaped, a panic past every call, else the
+   * outermost one running now (§12): see `awaitersOf`.
+   */
+  awaitChain(unwinding?: unknown): readonly Frame[] {
+    const escaped = isObject(unwinding) ? this.#escaped.get(unwinding) : undefined;
+    const outermost = escaped ?? this.#running[0];
+    return outermost === undefined ? [] : this.awaitersOf(outermost);
+  }
+
+  /**
+   * The frames awaiting `awaited`, innermost first (§12): the call parked on its future, then the
+   * one parked on that call's, through one whose future nothing awaits (a `start`ed call). Read at
+   * trace time alone, from what each parked call holds for its wait (`awaiting`), which a snapshot
+   * keeps, so a segment run again reads the same chain; a caller link written on every async call
+   * was rejected as a cost on its hot path (tracker F35).
+   */
+  awaitersOf(awaited: Execution): readonly Frame[] {
+    const chain: Execution[] = [];
+    // Calls awaiting each other's futures wait forever, but their chain ends where it comes back.
+    for (
+      let awaiter = this.#awaiterOf(awaited);
+      awaiter !== undefined && !chain.includes(awaiter);
+      awaiter = this.#awaiterOf(awaiter)
+    ) {
+      chain.push(awaiter);
+    }
+    return chain.map(({ frame }) => frame);
+  }
+
+  /** The parked call awaiting `awaited`'s future, the oldest where several do. */
+  #awaiterOf(awaited: Execution): Execution | undefined {
+    const future = awaited.future as unknown as Value;
+    let oldest: Execution | undefined;
+    for (const execution of this.#live) {
+      if (
+        execution.parked &&
+        execution.awaiting.includes(future) &&
+        (oldest === undefined || execution.object < oldest.object)
+      ) {
+        oldest = execution;
+      }
+    }
+    return oldest;
+  }
 
   /**
    * Starts async entry `index` with `passed`: runs it until it parks or returns; its future. Its
@@ -124,8 +180,7 @@ export class Executions {
     if (execution.ended || instance.end !== undefined) {
       return;
     }
-    const outer = this.#running;
-    this.#running = execution;
+    this.#running.push(execution);
     const { frame } = execution;
     frame.decision = decision as Value;
     execution.parked = false;
@@ -145,8 +200,13 @@ export class Executions {
       if (result !== STOPPED && result !== undefined) {
         settle(execution.future, result as Value);
       }
+    } catch (error) {
+      if (this.#running.length === 1 && isObject(error)) {
+        this.#escaped.set(error, execution);
+      }
+      throw error;
     } finally {
-      this.#running = outer;
+      this.#running.pop();
     }
   }
 
@@ -158,14 +218,13 @@ export class Executions {
    */
   asCall<Result>(run: () => Result): Result | undefined {
     const { instance, newId, guarded } = this.#seams;
-    const outer = this.#running;
     const call = new Execution(newId(), newId(), instance);
-    this.#running = call;
+    this.#running.push(call);
     try {
       return guarded(run);
     } finally {
       call.ended = true;
-      this.#running = outer;
+      this.#running.pop();
     }
   }
 

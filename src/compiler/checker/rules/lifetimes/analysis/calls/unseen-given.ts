@@ -22,6 +22,7 @@ import { argumentPassing } from '../../../flow/passed-places.ts';
 import { nodesAreValues } from '../../type-facts/reach.ts';
 import { type At, nodesGiven } from '../state/bindings.ts';
 import type { NodeId } from '../state/node-numbering.ts';
+import type { GivenBackInput } from '../unseen/given-back.ts';
 
 /** One argument unseen code is given: the nodes filling it, and how it takes them. */
 export interface GivenArgument {
@@ -41,25 +42,31 @@ export interface UnseenGiven {
   readonly confined?: boolean;
   /** Whether its caller substitutes it (unseen/index.ts `UnseenCall`). */
   readonly substituted?: boolean;
+  /** What it may give back beside what it reaches (../unseen/given-back.ts). */
+  readonly givenBack: readonly GivenBackInput[];
 }
 
-/** What code nobody sees, through the function value `called` if any, is given of `args`. */
+/**
+ * What code nobody sees, through the function value `called` if any, is given of `args`, and what
+ * it may give back.
+ */
 export function unseenGiven(
   at: At,
   called: NodeId | undefined,
   args: readonly GivenArgument[],
+  givenBack: readonly GivenBackInput[] = [],
 ): UnseenGiven {
   const values = args.flatMap(({ nodes }) => nodes);
   const given = called === undefined ? values : [called, ...values];
   if (!nodesAreValues(at.analysis.context.facts.grain)) {
-    return { given, readOnly: [] };
+    return { given, readOnly: [], givenBack };
   }
   const readOnly = args.filter(({ taking }) => taking === 'read').flatMap(({ nodes }) => nodes);
   if (called === undefined) {
-    return { given, readOnly };
+    return { given, readOnly, givenBack };
   }
   const kept = values.filter((node) => !readOnly.includes(node));
-  return { given, readOnly: [called, ...readOnly], kept: { by: called, values: kept } };
+  return { given, readOnly: [called, ...readOnly], kept: { by: called, values: kept }, givenBack };
 }
 
 /** What `operation` gives code nobody sees: each argument, as the parameter it fills takes it. */

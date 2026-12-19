@@ -22,8 +22,8 @@ export class Execution extends RunObject {
   /** What it was called with, its closure among them, which it holds until it ends. */
   given: readonly Value[] = [];
   /**
-   * What holds the futures its wait's cases are registered on through their chains, which it holds
-   * until that wait is let go of (§16, prelude.ista `_awaiting`).
+   * The futures its wait's cases are registered on through their chains, which it holds until that
+   * wait is let go of (§16, prelude.ista `_awaiting`): a trace names it as awaiting each (§12).
    */
   awaiting: Value[] = [];
   /** The transients' cells its code sees (§7.1): those visible where it started, then its calls'. */

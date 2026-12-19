@@ -20,5 +20,5 @@ ista async fn crashing() -> Result<(Result<Int>, Result<Int>, Array<(Int,)>)>:
 @Suite{"b301"}
 fn suite() -> Array<Test>: [
   test("plain", async fn(): assertEq(await mockedGreeting(), (Ok(11), Ok(11), [(2,), (2,)])))
-  test("crashing", async fn(): assertEq(await crashing(), Ok((Ok(11), Ok(11), [(2,), (2,)]))))
+  test("crashing", async fn(): assertEq(await crashing(), Ok((Ok(11), Ok(11), [(2,), (2,), (2,), (2,)]))))
 ]

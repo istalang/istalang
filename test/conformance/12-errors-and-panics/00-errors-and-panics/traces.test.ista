@@ -3,6 +3,7 @@
 # panic's trace. A literal's frame stands at the literal; each call on the way at the call. A
 # default building an `Error` runs in its own function's entry, a struct's as any, so that frame
 # stands first, at the default; a call through a widened function value shows no wrapping frame.
+# After a wait, the frames since the call resumed are followed by each call awaiting the one before.
 
 import * as runtime from '/std/runtime'
 import * as strings from '/std/strings'
@@ -132,12 +133,14 @@ fn suite() -> Array<Test>: [
       fn frame: stands(frame, "lambdaCalling", 34, 3)
     ])
   )
-  # Whether the awaiting callers follow is spec-questions.md's Qp3g-1.
   test(
-    "names the frames of an async function resumed after a commit"
+    "after a wait, names the frames since it resumed, then each call awaiting the one before"
     async fn(): assertFrames(await asyncCalling(), [
       fn frame: stands(frame, "failure", 0, 24)
       fn frame: stands(frame, "asyncTraced", 38, 3)
+      fn frame: stands(frame, "asyncCalling", 40, 41)
+      fn frame: stands(frame, "suite", 126, 30)
+      fn frame: standsInStd(frame, "/std/testing", "_run")
     ])
   )
 ]

@@ -150,9 +150,14 @@ function declaringOf(
  * round a cycle (`type Mode in Self.Mode | Live`).
  */
 export function namesOneType(type: Type, reader: MemberUnionReader): boolean {
-  return membersOf(type).some(
-    (member) => isMemberParameter(member, reader) || member.kind === 'associated',
+  return (
+    namesMemberParameter(type, reader) || membersOf(type).some(({ kind }) => kind === 'associated')
   );
+}
+
+/** Whether a member of `type` is a member parameter, one type already (§8.1). */
+export function namesMemberParameter(type: Type, reader: MemberUnionReader): boolean {
+  return membersOf(type).some((member) => isMemberParameter(member, reader));
 }
 
 /** What says the union a type parameter stands for one member of: its condition, the checker's. */

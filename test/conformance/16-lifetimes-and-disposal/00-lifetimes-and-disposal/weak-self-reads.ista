@@ -1,0 +1,33 @@
+# A value read back through a `WeakRef` into a local no `await` outlives is no hold the cycle rule
+# counts (§16): a call keeping its own future in the keeper it reads back so may release that
+# future, as both a sync and an async caller see it. One holding the value across an `await` holds
+# it, and keeping its future there is a cycle.
+
+import * as runtime from '/std/runtime'
+
+shared struct Keeper:
+  running: Future<Unit, Ista>? = none
+ista fn dispose(self: Keeper): ()
+
+ista async fn releases(keeper: WeakRef<Keeper>):
+  await runtime.commit()
+  if keeper.deref() is Keeper as k: k->running = none
+  await runtime.commit()
+
+ista async fn fromAnAsyncCaller():
+  const keeper = new Keeper{}
+  keeper->running = releases(WeakRef(keeper))
+
+ista fn fromASyncCaller():
+  const keeper = new Keeper{}
+  keeper->running = releases(WeakRef(keeper))
+
+ista async fn holdsAcrossAWait(keeper: WeakRef<Keeper>):
+  if keeper.deref() is Keeper as k:
+    await runtime.commit()
+    k->running = none
+
+ista fn heldAcross():
+  const keeper = new Keeper{}
+  keeper->running = holdsAcrossAWait(WeakRef(keeper))
+  #~^ 5720 `keeper->running`

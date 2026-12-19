@@ -22,6 +22,7 @@ import { value } from '../../../definition/values/on-disk.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
+import { disposeFunction } from '../../../foundation/language/well-known/implicit-calls.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { lineMapOf } from '../../../foundation/text/line-map.ts';
@@ -205,14 +206,15 @@ export class DefinitionTables {
   }
 
   /**
-   * `untraced` where `declaration`, of `module`, is private to the prelude: the language's own
-   * machinery, which no trace shows, the functions it nests included (§12).
+   * `untraced` (`FunctionDefinition.untraced`) where `declaration`, of `module`, is the language's
+   * own machinery, the functions it nests included.
    */
   #tracing(module: ModuleId, declaration: FunctionDeclaration | undefined): { untraced?: true } {
+    const name = declaration?.name.text;
     const machinery =
-      declaration !== undefined &&
+      name !== undefined &&
       module === this.#checker.program.roles.prelude &&
-      isPrivate(declaration.name.text);
+      (isPrivate(name) || name === disposeFunction);
     return machinery ? { untraced: true } : {};
   }
 

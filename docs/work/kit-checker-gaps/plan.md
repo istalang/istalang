@@ -169,7 +169,7 @@ follows.
 
 ## P2a · Lifetimes through joins and cycles
 
-Acceptance: design/p2a-lifetimes.md L0, L1, L2, L4: B202's and B87's still-missed forms (joined
+Acceptance: design/p2a-lifetimes.md L0–L4: a future holds only the transients code handed to unseen calls may reach (L3, D24); B202's and B87's still-missed forms (joined
 argument, joined local, field callback, `any(Homed)` witness, joined callback) report 5720/5721;
 the weak-self `deref()` local (Qp3c-2) checks; the 6.x and 16 conformance cases keep their
 diagnostics otherwise.
@@ -211,7 +211,7 @@ receive losing a `select` consumes nothing (p1e debt).
 
 Acceptance: design/p2h-async-traces.md H1–H5: Qp3g-1's example lists the whole await chain before
 and after the commit, alike under `crashEveryAwait`; an un-awaited `start` ends at its own frame;
-the dropped-resolver panic names its `onAwait` with no string in runtime state; a deep value in a
+the dropped-resolver panic's trace stands where it was let go, with no `handedTo` string in runtime state; a deep value in a
 test panics through the form H5 chose.
 
 ## P2i · Std modules
