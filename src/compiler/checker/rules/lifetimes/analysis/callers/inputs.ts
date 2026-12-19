@@ -223,8 +223,18 @@ export function opened(
   { named, opener }: { readonly named: readonly NodeId[]; readonly opener?: NodeId | undefined },
   type: Type,
 ): void {
-  note(at, at.analysis.opens, openersOf(at.analysis, at.state, named), type);
+  openedLater(at, named, type);
   noteCopyOpenings(at, opener === undefined ? named : [opener], false);
+}
+
+/**
+ * Notes that the inputs opening any of `named` opens have an unbounded `type` node opened by code
+ * that may run any time on: a closure made here writing what it captures (../captures.ts). The copy
+ * demands find that opening where the closure runs (copy-openings `writtenByClosures`), or at the
+ * call handing its input over.
+ */
+export function openedLater(at: Located, named: readonly NodeId[], type: Type): void {
+  note(at, at.analysis.opens, openersOf(at.analysis, at.state, named), type);
 }
 
 /** Notes that the inputs holding or reaching any of `nodes` have the state of a `type` written. */

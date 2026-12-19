@@ -1,0 +1,32 @@
+# A `mut` parameter is the callee's own copy (§6.1), and a closure a callee makes and gives back
+# changes that copy after the call as a closure called in its body does: a caller still reading the
+# variable it passes keeps a holder of its own, so the closure's write copies, and the copy must be
+# written as a `clone` where the second holder appears (§7.2, 5230), however the closure reaches
+# the caller.
+
+fn growing(mut xs: Array<Int>) -> fn() -> Int:
+  fn go() -> Int:
+    xs.push(9)
+    xs.length()
+  go
+
+fn callerStillReadsAReturnedClosure() -> Int:
+  const xs = [1, 2]
+  const f = growing(xs)
+  #~^ 5230 `xs`
+  f() + xs.length()
+
+struct Grower:
+  grow: fn() -> Int
+
+fn growerOf(mut xs: Array<Int>) -> Grower:
+  fn go() -> Int:
+    xs.push(9)
+    xs.length()
+  Grower{grow: go}
+
+fn callerStillReadsAStoredClosure() -> Int:
+  const xs = [1, 2]
+  const g = growerOf(xs)
+  #~^ 5230 `xs`
+  g.grow() + xs.length()
