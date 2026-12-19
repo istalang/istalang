@@ -127,7 +127,8 @@ export class TypeExpansion {
 
   /**
    * Whether `field` of `declaration` is cut from the graph, which reports it once; while defaults
-   * are checked or a cut walks, whether the defaults checked already cut a field typed by its own.
+   * are checked or a cut walks, whether the defaults checked already cut a field typed by its own,
+   * reaching no default still to check (the entries' `anyRunning` exception).
    */
   isEndless(declaration: FieldedDeclaration, field: DeclaringField): boolean {
     if (field.kind !== 'DeclaredField') {

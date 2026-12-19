@@ -25,6 +25,13 @@
  *   itself: giving a table one decides what it answers in each of them.
  *   Reaching an entry of a table with no stand-in while it computes is a broken invariant; a table
  *   that can answer such a reach itself asks whether the entry is running first.
+ * - `anyRunning` is the one exception to answering alike whoever asked first: a reader asks
+ *   whether any of a table's entries computes, to avoid reaching entries that may lead back into
+ *   it, and answers as the cycle would, unknown. A stand-in can't take its place, since it
+ *   finalizes and reports every member of a cycle, and recursion legitimate there would be
+ *   reported (type `match`es, defaults typing their parameters); keeping such answers out of the
+ *   cache made later recomputes read the entries they fed, a cycle of their own. The checker's
+ *   revisions and editor sweeps guard what these answers leave cached.
  * - A note belongs to the entry computing when it is made, and is read back by walking what an
  *   entry read; a note made outside every entry is a broken invariant.
  */
@@ -57,7 +64,10 @@ export interface EntryTable<Note, Key, Value, Context = void> {
    * for it now reaches it running, which answers its table's stand-in.
    */
   readonly running: (key: Key) => boolean;
-  /** Whether any of this table's entries is running: among those computing now, outermost first. */
+  /**
+   * Whether any of this table's entries is running: among those computing now, outermost first.
+   * The one read whose answer depends on who asked first (the banner).
+   */
   readonly anyRunning: () => boolean;
   /** Whether `key`'s entry, done computing, lies on a cycle: answers its stand-in, reported. */
   readonly onCycle: (key: Key) => boolean;
