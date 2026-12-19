@@ -17,3 +17,13 @@ tags: [decisions, context-params]
 - **Why:** verify has to be green to merge, the fix is trivial, and a debt never carries over.
 - **Alternatives:** a todo.md item for the human (rejected: it would leave main's lint red).
 - **Shows in:** debts.md line 1, plus a refactor commit on the task branch.
+
+## Pre-existing: a wrapped function value doesn't hand a `mut` parameter over
+
+- **Question:** P2a's QA found that `wrappingEntry` copies on a callee's write to a `mut` parameter, under the holder test mode. The bug predates P1. Should this task fix it?
+- **Decided:** yes. An `expert` fixes it on the task branch after P2b merges, before the merge review.
+- **Why:** this task reworks the wrap (the context conversion goes through it), and debts don't carry over.
+- **Alternatives:**
+  - a todo.md item (rejected: the wrap is ours now);
+  - folding it into P2b (rejected: off P2b's scope, and it would mix with its review).
+- **Shows in:** debts.md line 2, plus a fix commit on the task branch.
