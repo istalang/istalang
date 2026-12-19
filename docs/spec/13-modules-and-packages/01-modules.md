@@ -23,7 +23,7 @@ import (
 import * as runtime from '/std/runtime'
 
 fn _normalize(id: String) -> String:     # private to this module
-    ...
+    …
 ```
 
 - **Exports.** Every top-level declaration is exported, except names starting with `_`, which only a test module (§18) of the same package may also name, from the modules it imports. A module can forward another module's public declarations with `export a, b from 'path'`, `export a as b from 'path'`, or `export * from 'path'`. A list may combine a bare star with named items, including renamed ones. Parentheses allow a multiline list as in an import. A re-export adds names to the public interface only. Code in that module imports any forwarded name it needs in its own scope. Multiple paths to the same declaration expose it once. Distinct functions with one public name form an overload set (§6.3). Conflicting overloads or non-function declarations are errors. Private names stay private across re-exports, including those written in test modules.

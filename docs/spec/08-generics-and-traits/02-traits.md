@@ -30,7 +30,7 @@ fn sum<T: Monoid>(xs: Array<T>) -> T:
     total
 
 fn maxSendable<T: Sendable & Comparable>(xs: Array<T>) -> T?:
-    ...
+    …
 ```
 
 - **Members** are a list, as a struct's fields are (§2.1): one per line in the trait's body, or separated by `,`, on one line of it or in braces: `trait Figure { fn area(self: Self) -> Float, type Measure }`. Nothing evaluates them in order.

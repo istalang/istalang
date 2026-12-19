@@ -132,7 +132,7 @@ src/
                                                                  (handle-declarations.ts), the variance lattice,
                                                                  and the rules building a type needs of the program (type-rules.ts), which the checker
                                                                  implements once and every type-building path takes;
-                                                                 the one representation of kinds, built and read beneath the printer (functions/code-marks.ts); `Answer`, yes, no or not yet
+                                                                 the one representation of marks, built and read beneath the printer (functions/code-marks.ts); `Answer`, yes, no or not yet
                                                                  (answers.ts); the structural forms' variance (form-variance.ts)
         identity/                                                identity as key equality (an anonymous struct is its fields in name order), what compares by key,
                                                                  and recursive types as minimized graphs, equi-recursive (closed by one constructor in
