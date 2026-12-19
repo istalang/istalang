@@ -1,16 +1,13 @@
 /**
  * A description list's view: its pairs in up to `columns` columns (1–3), as many as the box allows:
  * at most 2 from regular, 3 only wide, 1 compact. With one column, each label sits beside its value
- * from regular (description-item.tsx reads that from here); otherwise, above it.
+ * from regular (description-item.tsx reads that through description-list-context.ts); otherwise, above it.
  */
 
-import { createContext } from 'react';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import { descriptionList } from './description-list.schema.ts';
-
-/** Whether the list's labels sit beside their values (a one-column list). */
-export const LabelsBeside = createContext(false);
+import { LabelsBeside } from './description-list-context.ts';
 
 type Columns = 1 | 2 | 3;
 

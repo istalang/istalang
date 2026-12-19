@@ -3,7 +3,8 @@
  *
  * A list seen through the drawing as a person meets it: an item is pressed anywhere through its
  * title, its trailing buttons pressed on their own; an Avatar leads in place of the icon; it draws
- * what every collection does below: `empty` when it holds nothing and isn't loading, a pager.
+ * what every collection does below: placeholders while it loads with nothing yet, `empty` when it
+ * holds nothing and isn't loading, a pager.
  */
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
@@ -61,12 +62,15 @@ describe('a list item', () => {
 });
 
 describe("a list on the collections' foot", () => {
-  it('shows its empty content when it holds nothing, unless loading', () => {
+  it('shows its empty content when it holds nothing, placeholders instead while loading', () => {
     drawn(list([]));
     expect(screen.getByRole('button', { name: 'New request' })).not.toBeNull();
     cleanup();
-    drawn(list([], { loading: true }));
+    const { container } = drawn(list([], { loading: true }));
     expect(screen.queryByRole('button', { name: 'New request' })).toBeNull();
+    expect(
+      container.querySelector('[aria-hidden="true"].motion-safe\\:animate-pulse'),
+    ).not.toBeNull();
   });
 
   it('pages through a pager, handing on the page at its path', () => {

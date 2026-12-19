@@ -6,7 +6,7 @@
 import { useContext } from 'react';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../../layout/children.ts';
-import { LabelsBeside } from '../description-list/description-list.tsx';
+import { LabelsBeside } from '../description-list/description-list-context.ts';
 import { descriptionItem } from './description-item.schema.ts';
 
 function DescriptionItemView({ label, span, value }: Drawn<typeof descriptionItem>) {

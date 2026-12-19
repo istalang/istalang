@@ -2,11 +2,12 @@
  * @vitest-environment happy-dom
  *
  * A timeline as drawn: the view gives its events oldest first, and it draws them newest first unless
- * `order` says oldest; an event names its actor as the platform's profiles do, beside its time; its
- * dot takes its tone.
+ * `order` says oldest; an event names its actor as the platform's profiles do, beside its time in
+ * the person's locale; its dot takes its tone.
  */
 
 import { cleanup, render, screen } from '@testing-library/react';
+import { I18nProvider } from 'react-aria-components';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Node } from '../../components.ts';
 import { Profiles } from '../../content/avatar/profiles.ts';
@@ -20,7 +21,7 @@ type NodeOf<T extends Node['_type']> = Extract<Node, { _type: T }>;
 const event = (title: string, over: Partial<NodeOf<'TimelineItem'>> = {}): Node => ({
   _type: 'TimelineItem',
   title,
-  time: '12 May, 10:20',
+  time: '2026-05-12T10:20:00Z',
   description: null,
   actor: null,
   tone: { _type: 'Neutral' },
@@ -53,14 +54,20 @@ describe('a timeline', () => {
       items: [event('Approved', { actor: 'p-7' })],
     } as const satisfies Node;
     render(
-      <Profiles.Provider value={() => 'Sara Ahmadi'}>
-        <DrawingView
-          actions={{ edit: () => Promise.resolve(), press: () => undefined }}
-          drawing={drawing}
-        />
-      </Profiles.Provider>,
+      <I18nProvider locale="en-US">
+        <Profiles.Provider value={() => 'Sara Ahmadi'}>
+          <DrawingView
+            actions={{ edit: () => Promise.resolve(), press: () => undefined }}
+            drawing={drawing}
+          />
+        </Profiles.Provider>
+      </I18nProvider>,
     );
-    expect(screen.getByText('Sara Ahmadi · 12 May, 10:20')).not.toBeNull();
+    const when = new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date('2026-05-12T10:20:00Z'));
+    expect(screen.getByText(`Sara Ahmadi · ${when}`)).not.toBeNull();
   });
 
   it('tints its dot by its tone', () => {
