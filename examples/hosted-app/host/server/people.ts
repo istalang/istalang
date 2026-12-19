@@ -20,7 +20,6 @@ export function peopleOf(
 ) {
   const views = new Map<string, MovedView>();
   const browsers = new Map<string, Set<SSEStreamingApi>>();
-  const { write, sent, disconnected } = countedWrites((person) => browsers.get(person) ?? []);
   const viewsOf = (person: string): readonly MovedView[] =>
     [...views.values()].filter((view) => view.person === person);
   const listOf = (person: string) =>
@@ -35,7 +34,7 @@ export function peopleOf(
     );
   const tell = (person: string, event: 'views' | 'message', data: string) => {
     for (const browser of browsers.get(person) ?? []) {
-      write(browser, event, data);
+      browser.writeSSE({ event, data }).catch(() => browser.abort());
     }
   };
   const movedViews: MovedViews = {
@@ -55,8 +54,6 @@ export function peopleOf(
   };
   return {
     movedViews,
-    /** The events written to a person's browsers connected now, which they count as they read. */
-    sent,
     /** The live view `name`, or none. */
     live: (name: string) => views.get(name),
     viewsOf,
@@ -72,25 +69,9 @@ export function peopleOf(
     serve: async (person: string, browser: SSEStreamingApi) => {
       const connected = browsers.get(person) ?? new Set();
       browsers.set(person, connected.add(browser));
-      await write(browser, 'views', listOf(person));
+      await browser.writeSSE({ event: 'views', data: listOf(person) });
       await new Promise((closed) => browser.onAbort(() => closed(undefined)));
       connected.delete(browser);
-      disconnected(browser);
     },
-  };
-}
-
-/** Events written to browsers, counted per connected browser, so the tests see none is in flight. */
-function countedWrites(browsersOf: (person: string) => Iterable<SSEStreamingApi>) {
-  const written = new Map<SSEStreamingApi, number>();
-  return {
-    write: (browser: SSEStreamingApi, event: 'views' | 'message', data: string) => {
-      written.set(browser, (written.get(browser) ?? 0) + 1);
-      return browser.writeSSE({ event, data }).catch(() => browser.abort());
-    },
-    /** The events written to `person`'s browsers connected now. */
-    sent: (person: string) =>
-      [...browsersOf(person)].reduce((sum, browser) => sum + (written.get(browser) ?? 0), 0),
-    disconnected: (browser: SSEStreamingApi) => written.delete(browser),
   };
 }

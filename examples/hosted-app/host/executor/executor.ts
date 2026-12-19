@@ -23,7 +23,6 @@ import { stdNatives } from 'istalang/stdlib';
 import type { RemovableStore } from 'istalang/store';
 import type { Build } from '../build/build.ts';
 import { type BindOptions, bindExterns, type Deployed, type HostExterns } from './externs.ts';
-import { type Busy, inSequence } from './in-sequence.ts';
 import type { Message, MovedViews } from './messages.ts';
 import { wakeups } from './wakeups.ts';
 
@@ -44,7 +43,7 @@ export interface ExecutorOptions {
   readonly failed: (instance: string, reason: string) => void;
 }
 
-export interface Executor extends Busy {
+export interface Executor {
   /** Runs the start `key` of `app`'s build in the context `name`, made if new; resolves once it ran. */
   readonly start: (
     app: string,
@@ -61,6 +60,10 @@ export interface Executor extends Busy {
   readonly adopt: (name: string, snapshot: string) => void;
   /** Lets go of the instance `name`: its snapshot dropped, nothing of it woken again. */
   readonly forget: (name: string) => void;
+  /** Resolves once nothing runs or waits to. */
+  readonly idle: () => Promise<void>;
+  /** Whether something runs or waits to. */
+  readonly busy: () => boolean;
 }
 
 type Call = NonNullable<NonNullable<Parameters<Deployed['activate']>[1]>['call']>;
@@ -166,6 +169,36 @@ function deployedApps(
       return [program.hash, { app, program, bound }] as const;
     }),
   );
+}
+
+/** Work run one piece at a time, in order; a failure is reported, never thrown on. */
+function inSequence(failed: (name: string, error: unknown) => void) {
+  let last = Promise.resolve();
+  let waiting = 0;
+  return {
+    run: (name: string, work: () => Promise<void>): Promise<void> => {
+      waiting += 1;
+      last = last
+        .then(work)
+        .catch((error: unknown) => failed(name, error))
+        .finally(() => {
+          waiting -= 1;
+        });
+      return last;
+    },
+    /** Whether a piece runs or waits to. */
+    busy: () => waiting > 0,
+    /** Resolves once nothing runs or waits to. */
+    idle: async (): Promise<void> => {
+      for (let seen = last; ; seen = last) {
+        // biome-ignore lint/performance/noAwaitInLoops: a piece of work may queue another.
+        await seen;
+        if (seen === last) {
+          return;
+        }
+      }
+    },
+  };
 }
 
 /** A runtime over the store. */

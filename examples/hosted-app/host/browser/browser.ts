@@ -14,7 +14,6 @@
 import { EventSourceParserStream } from 'eventsource-parser/stream';
 import { decodeJson, encodeJson } from 'istalang/json';
 import { createExecutor, type ExecutorOptions } from '../executor/executor.ts';
-import { type Busy, inSequence } from '../executor/in-sequence.ts';
 import type { Message, MovedView, ViewSnapshot } from '../executor/messages.ts';
 import { localStorageStore } from './local-storage.ts';
 
@@ -38,15 +37,17 @@ export function connectBrowser(options: BrowserOptions) {
   const request = requester(options, stopped.signal);
   let views: readonly MovedView[] = [];
   const listeners = new Set<() => void>();
-  const posts = inSequence((from, error) => failed(from, String(error)));
+  let posted = Promise.resolve();
   const executor = createExecutor({
     ...options,
     store,
     externs: () => ({}),
     forward: (message: Message) => {
-      posts.run(message.from, async () => {
-        await request({ method: 'POST', body: encodeJson(message) });
-      });
+      posted = posted
+        .then(async () => {
+          await request({ method: 'POST', body: encodeJson(message) });
+        })
+        .catch((error: unknown) => failed(message.from, String(error)));
     },
   });
   const listed = (snapshots: readonly ViewSnapshot[]) => {
@@ -63,7 +64,7 @@ export function connectBrowser(options: BrowserOptions) {
       listener();
     }
   };
-  const stream = readEvents(
+  readEvents(
     request,
     stopped.signal,
     (event, data) =>
@@ -80,25 +81,6 @@ export function connectBrowser(options: BrowserOptions) {
       return () => listeners.delete(listener);
     },
     close: () => stopped.abort(),
-    person,
-    /** The events read from the server's stream open now, as the server counts them written. */
-    received: stream.received,
-    // Nothing runs here, nothing waits to be posted, and the stream isn't still opening.
-    ...together(executor, posts, stream),
-  };
-}
-
-/** `parts` as one: idle once none of them is busy, though one's work may give another more. */
-export function together(...parts: readonly Busy[]): Busy {
-  const busy = () => parts.some((part) => part.busy());
-  return {
-    busy,
-    idle: async () => {
-      do {
-        // biome-ignore lint/performance/noAwaitInLoops: one part's work may give another more.
-        await Promise.all(parts.map((part) => part.idle()));
-      } while (busy());
-    },
   };
 }
 
@@ -113,57 +95,30 @@ function requester({ url, session, fetch: fetched = fetch }: BrowserOptions, sto
   };
 }
 
-/**
- * Hands each event of the server's stream to `received`, opening it again until `stopped`. It is
- * busy while the stream opens, and counts the events it read since.
- */
-function readEvents(
+/** Hands each event of the server's stream to `received`, opening it again until `stopped`. */
+async function readEvents(
   request: () => Promise<Response>,
   stopped: AbortSignal,
   received: (event: string | undefined, data: unknown) => void,
   broke: (error: unknown) => void,
 ) {
-  let opened = Promise.withResolvers<void>();
-  let opening = true;
-  let read = 0;
-  const open = () => {
-    opening = false;
-    opened.resolve();
-  };
-  stopped.addEventListener('abort', () => {
-    read = 0;
-    open();
-  });
-  (async () => {
-    while (!stopped.aborted) {
-      try {
-        read = 0;
-        // biome-ignore lint/performance/noAwaitInLoops: one stream at a time, opened again once it ends.
-        const { body } = await request();
-        // Closing hangs up: the stream is cancelled, so the server lets go of the connection.
-        const events = body
-          ?.pipeThrough(new TextDecoderStream(), { signal: stopped })
-          .pipeThrough(new EventSourceParserStream());
-        for await (const { event, data } of events ?? []) {
-          read += 1;
-          received(event, decodeJson(data));
-          open();
-        }
-      } catch (error) {
-        if (stopped.aborted) {
-          return;
-        }
-        broke(error);
+  while (!stopped.aborted) {
+    try {
+      // biome-ignore lint/performance/noAwaitInLoops: one stream at a time, opened again once it ends.
+      const { body } = await request();
+      // Closing hangs up: the stream is cancelled, so the server lets go of the connection.
+      const events = body
+        ?.pipeThrough(new TextDecoderStream(), { signal: stopped })
+        .pipeThrough(new EventSourceParserStream());
+      for await (const { event, data } of events ?? []) {
+        received(event, decodeJson(data));
       }
-      open();
-      await new Promise((reopen) => setTimeout(reopen, REOPEN_AFTER_MS));
-      opened = Promise.withResolvers<void>();
-      opening = true;
+    } catch (error) {
+      if (stopped.aborted) {
+        return;
+      }
+      broke(error);
     }
-  })();
-  return {
-    received: () => read,
-    busy: () => opening,
-    idle: () => opened.promise,
-  } satisfies Busy & { readonly received: () => number };
+    await new Promise((reopen) => setTimeout(reopen, REOPEN_AFTER_MS));
+  }
 }

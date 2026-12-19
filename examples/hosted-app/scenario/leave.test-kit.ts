@@ -28,14 +28,19 @@ export async function leaveWorld(
   const world: World = { ...worldOf(build), builds: new Map([['leave', build], ...others]) };
   world.clock.set(NEW_YEAR);
   const backend = await createBackend({ ...world, store: memoryStore() });
-  const served = transport === 'http' ? await servedOverHttp(backend.app.fetch) : undefined;
-  const reach = served ?? {
-    api: 'http://backend',
-    fetch: ((input: string, init?: RequestInit) =>
-      backend.app.request(input, init)) as typeof fetch,
+  const { wire } = world;
+  const served =
+    transport === 'http'
+      ? await servedOverHttp(wire.serving((request) => backend.app.fetch(request as Request)))
+      : undefined;
+  const reach = {
+    api: served?.api ?? 'http://backend',
+    fetch: wire.fetching(
+      served ? fetch : wire.serving((input, init) => backend.app.request(input, init)),
+    ),
   };
   const people: ReturnType<typeof personIn>[] = [];
-  const settled = () => settle(backend, ...people.map((person) => person.browser));
+  const settled = () => settle({ ...backend, wire }, ...people.map((person) => person.browser));
   const connect = (id: string, storage: Storage = new MemoryStorage()) => {
     const person = personIn(connectPerson({ ...world, ...reach, storage }, id));
     people.push(person);
@@ -55,7 +60,7 @@ async function servedOverHttp(fetched: (request: Request) => Response | Promise<
   const { promise, resolve } = Promise.withResolvers<{ readonly port: number }>();
   const server = serve({ fetch: fetched, port: 0 }, resolve);
   const { port } = await promise;
-  return { api: `http://127.0.0.1:${port}`, fetch, close: () => server.close() };
+  return { api: `http://127.0.0.1:${port}`, close: () => server.close() };
 }
 
 /** A person as the page connects them, with what the tests read of their views. */

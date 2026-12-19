@@ -10,13 +10,14 @@ import type { Clock } from 'istalang/clock';
 import { memoryStore } from 'istalang/store';
 import { afterAll, beforeAll } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import { type BrowserOptions, connectBrowser, together } from './browser/browser.ts';
+import { type BrowserOptions, connectBrowser } from './browser/browser.ts';
 import type { Build } from './build/build.ts';
 import { buildApp, loadBuild } from './build/on-disk.ts';
+import type { Executor } from './executor/executor.ts';
 import type { HostExterns } from './executor/externs.ts';
-import type { Busy } from './executor/in-sequence.ts';
 import type { Message } from './executor/messages.ts';
 import { createServer } from './server/server.ts';
+import { type Wire, wireOf } from './wire.test-kit.ts';
 
 /**
  * The app in `ista/<folder>`, built once for the test file calling this at its top level and removed
@@ -110,6 +111,8 @@ export interface World {
   readonly seed: Uint8Array;
   readonly failures: string[];
   readonly failed: (instance: string, reason: string) => void;
+  /** What crosses between the world's server and browsers. */
+  readonly wire: Wire;
 }
 
 export function worldOf(build: Build): World {
@@ -120,6 +123,7 @@ export function worldOf(build: Build): World {
     seed: new Uint8Array(32),
     failures,
     failed: (instance, reason) => failures.push(`${instance}: ${reason}`),
+    wire: wireOf(),
   };
 }
 
@@ -128,12 +132,13 @@ export const SESSION = 'x-person';
 
 /** A server binding the platform's `externs`. */
 export function serverOf(world: World, externs: HostExterns = {}) {
-  return createServer({
+  const server = createServer({
     ...world,
     store: memoryStore(),
     externs: () => externs,
     personOf: (request) => request.headers.get(SESSION) ?? undefined,
   });
+  return { ...server, wire: world.wire };
 }
 
 export type Server = ReturnType<typeof serverOf>;
@@ -151,7 +156,9 @@ export function browserOf(
     person,
     url: 'http://server/messages',
     session: { headers: { [SESSION]: person } },
-    fetch: ((input: string, init?: RequestInit) => server.app.request(input, init)) as typeof fetch,
+    fetch: world.wire.fetching(
+      world.wire.serving((input, init) => server.app.request(input, init)),
+    ),
   };
   const browser = connectBrowser(options);
   const screen: Message[] = [];
@@ -168,26 +175,19 @@ export function browserOf(
 }
 
 /**
- * Waits until nothing is left to run on `server` or `browsers`: each idle, and every event the server
- * wrote to their people's browsers read, so nothing is on its way from one side to the other. A
- * person's open browsers are all given, or the events of those left out are never seen read.
+ * Waits until nothing is left to run on `server` or `browsers`: each executor idle, and nothing on
+ * its way between them (`server.wire`), still so once a turn of the event loop has let it cross.
  */
 export async function settle(
-  server: Busy & { readonly sent: (person: string) => number },
-  ...browsers: readonly (Busy & { readonly person: string; readonly received: () => number })[]
+  server: { readonly executor: Executor; readonly wire: Wire },
+  ...browsers: readonly { readonly executor: Executor }[]
 ): Promise<void> {
-  const all = together(server, ...browsers);
-  const receivedBy = (person: string) =>
-    browsers.reduce(
-      (sum, browser) => sum + (browser.person === person ? browser.received() : 0),
-      0,
-    );
-  const crossing = () => browsers.some(({ person }) => server.sent(person) !== receivedBy(person));
+  const executors = [server.executor, ...browsers.map(({ executor }) => executor)];
   do {
     // biome-ignore lint/performance/noAwaitInLoops: what crossed in a turn may have run something.
-    await all.idle();
+    await Promise.all(executors.map((executor) => executor.idle()));
     await new Promise((crossed) => setTimeout(crossed, 0));
-  } while (all.busy() || crossing());
+  } while (server.wire.busy() || executors.some((executor) => executor.busy()));
 }
 
 /** A server with Sara's page started, her browser connected and her view opened. */

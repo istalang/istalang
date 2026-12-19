@@ -323,7 +323,7 @@ neither blank nor comment. Against the bridge's 1,135.
 ## 5. Server and browser
 
 `createServer({ ...ExecutorOptions without forward/movedViews, personOf })` gives
-`{ executor, app, viewsOf(person), idle(), busy() }`, `app` a hono app the platform mounts or serves:
+`{ executor, app, viewsOf(person) }`, `app` a hono app the platform mounts or serves:
 
 - `GET /messages` streams server-sent events to a browser of the session's person: `views`, all of
   their live views, each with the snapshot the executor's store holds of it, on connecting and on
@@ -339,7 +339,7 @@ neither blank nor comment. Against the bridge's 1,135.
 - A message for a view no browser has open is dropped: the view asks again when opened.
 
 `connectBrowser({ ...ExecutorOptions without store/externs/forward/movedViews, storage, person,
-url, session?, fetch? })` gives `{ executor, views(), onViews(listener), close(), idle(), busy() }`:
+url, session?, fetch? })` gives `{ executor, views(), onViews(listener), close() }`:
 
 - On a `views` event its executor adopts every listed view it lacks and forgets every stored view
   not listed (retired, maybe while it was away); a view it already runs keeps its own state. On a `message` event it sends the message to its executor.
@@ -348,8 +348,10 @@ url, session?, fetch? })` gives `{ executor, views(), onViews(listener), close()
   a second after it ends or is refused.
 - It binds no platform extern: a view takes its data as props, and moves nothing.
 - `fetch` is the global one in a page; tests give one calling the server's app in process.
-- **Whether a side has work left is observable** (`idle`, `busy`: activations, posts, events still to
-  write), so tests wait until nothing is left to run on any side, never a count of rounds.
+- Closing a browser hangs up its event stream, so the server lets go of the connection.
+- **Tests wait until nothing is left to run**, never a count of rounds: each executor's `idle` and
+  `busy`, and what crosses between the sides, watched by the test kit around the fetch it injects
+  (`host/wire.test-kit.ts`: requests unanswered, event bytes written and not yet read).
 
 ## 6. appkit (`ista/appkit/`), by feature
 

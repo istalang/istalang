@@ -76,9 +76,9 @@ describe('the executor', () => {
     const { browser } = await saraOpened(world, server);
     browser.input(viewOf('sara'), 'slow');
     // The server waits on the job, so only the browser settles until it is answered.
-    await browser.idle();
+    await browser.executor.idle();
     const omid = server.executor.start(APP, pageOf('omid'), PAGE_START, [viewerOf('omid')]);
-    await browser.idle();
+    await browser.executor.idle();
     expect(server.viewsOf('omid')).toEqual([]);
     job.resolve(5n);
     await omid;

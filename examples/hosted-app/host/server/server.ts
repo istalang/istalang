@@ -69,9 +69,6 @@ export function createServer(options: ServerOptions) {
     executor,
     app,
     viewsOf: people.viewsOf,
-    idle: executor.idle,
-    busy: executor.busy,
-    sent: people.sent,
   };
 }
 
