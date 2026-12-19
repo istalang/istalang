@@ -246,6 +246,21 @@ export function matchFunctionParts(
   if (!(policy === 'fixedSlots' ? sameArity(first, second) : qualifiers())) {
     return 'differs';
   }
+  const parameters = alignParameters([first, one], [second, other], visit);
+  if (parameters !== 'aligned') {
+    return parameters;
+  }
+  return visit(pair(one.result, other.result.type)) && (policy === 'bindPack' || qualifiers())
+    ? 'aligned'
+    : 'differs';
+}
+
+/** Visits two function types' parameters, the fixed ones slot by slot, then their packs' suffixes. */
+function alignParameters(
+  [first, one]: readonly [FunctionType, FunctionSlots<FormPosition>],
+  [second, other]: readonly [FunctionType, FunctionSlots<FormPosition>],
+  visit: (part: TypePair) => boolean,
+): FunctionAlignment {
   const fixed = Math.min(one.parameters.length, other.parameters.length);
   for (let index = 0; index < fixed; index += 1) {
     const left = one.parameters[index] as FormPosition;
@@ -254,26 +269,20 @@ export function matchFunctionParts(
       return 'differs';
     }
   }
-  if (one.pack !== undefined || other.pack !== undefined) {
-    const left = suffixOf(first, one, fixed);
-    const right = suffixOf(second, other, fixed);
-    if (left === 'unpackable' || right === 'unpackable') {
-      return 'differs';
-    }
-    // Parameters left before a pack align with what the other's pack becomes, once known; a side
-    // with no pack has run out of parameters for them.
-    if (left === 'prefixed' || right === 'prefixed') {
-      return one.pack !== undefined && other.pack !== undefined ? 'waits' : 'differs';
-    }
-    if (!visit(pair(formPosition('pack', left), right))) {
-      return 'differs';
-    }
-  } else if (one.parameters.length !== other.parameters.length) {
+  if (one.pack === undefined && other.pack === undefined) {
+    return one.parameters.length === other.parameters.length ? 'aligned' : 'differs';
+  }
+  const left = suffixOf(first, one, fixed);
+  const right = suffixOf(second, other, fixed);
+  if (left === 'unpackable' || right === 'unpackable') {
     return 'differs';
   }
-  return visit(pair(one.result, other.result.type)) && (policy === 'bindPack' || qualifiers())
-    ? 'aligned'
-    : 'differs';
+  // Parameters left before a pack align with what the other's pack becomes, once known; a side
+  // with no pack has run out of parameters for them.
+  if (left === 'prefixed' || right === 'prefixed') {
+    return one.pack !== undefined && other.pack !== undefined ? 'waits' : 'differs';
+  }
+  return visit(pair(formPosition('pack', left), right)) ? 'aligned' : 'differs';
 }
 
 /**
