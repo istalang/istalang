@@ -245,3 +245,15 @@ Scope: `items.md` p3.
 
 Acceptance: no punned `Kind`/`simpleKind` name left in source or spec (D29); `check.test.ts` with
 an empty `uncheckedExamples`; citations check passes.
+
+## P4 · Lead debts
+
+Scope: the open `debts.md` lines owned by the lead or left unpaid by a merged phase: `callValue.async`
+beside `isAsyncCall` (wave-1 review); `Result<Int, Never>` overload choice (p2j QA); cohesion's three
+hits (p2l); a whole program's markers fitted by its chapter's runner (p2j reopen); ambient
+`running`/`anyRunning` answers kept out of memoized consumers, or the pattern removed (p2d review);
+the `revisions-2` type-matches crash, seed `659750202` (p2a). Runs beside P3 in its own worktree.
+
+Acceptance: each line's repro or case passes and the line is ticked with where it was paid;
+`npm run cohesion` passes with `tsm` on `PATH`; the chapter runner fails on an unmarked warning in a
+`whole` program.
