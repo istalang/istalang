@@ -217,15 +217,6 @@ export function DrawingView({
 }
 
 /** Each node of `node` in order, as a line of text each; those reading as nothing left out. */
-function linesOf(node: Node, path: string): readonly string[] {
-  const line = uiFor(node).text(node as never);
-  return [
-    ...(line === '' ? [] : [line]),
-    ...nestedOf(node, path).flatMap(([below, child]) => linesOf(child, below)),
-  ];
-}
-
-/** `drawing` as one line of text, its nodes in order. */
 /** Every node of `drawing`, the root first, each before the nodes nested in it. */
 export function nodesOf(drawing: Node | null | undefined): readonly Node[] {
   const below = (node: Node, path: string): readonly Node[] => [
@@ -235,5 +226,9 @@ export function nodesOf(drawing: Node | null | undefined): readonly Node[] {
   return drawing ? below(drawing, '') : [];
 }
 
+/** `drawing` as one line of text, its nodes in order. */
 export const textOf = (drawing: Node | null | undefined): string =>
-  drawing ? linesOf(drawing, '').join(' | ') : '';
+  nodesOf(drawing)
+    .map((node) => uiFor(node).text(node as never))
+    .filter((line) => line !== '')
+    .join(' | ');
