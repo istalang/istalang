@@ -28,21 +28,15 @@ import {
   TagList,
 } from 'react-aria-components';
 import { focusRing } from '../../../actions/button/button.tsx';
-import type { Drawn } from '../../../kit/ui.ts';
+import type { DrawnProps, Edited } from '../../../kit/ui.ts';
 import { Overlay } from '../../../overlays/overlay.tsx';
 import { type Option, OptionLabel } from '../../../values/option/option.tsx';
 import { controlClass } from '../../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
-import type { singleSelect } from './single-select/single-select.schema.ts';
+import type { listProps } from './list-props.ts';
 
-/**
- * What a list is drawn with besides its field props (single-select/single-select.schema.ts
- * `listProps`).
- */
-type List = Pick<
-  Drawn<typeof singleSelect>,
-  'options' | 'groups' | 'searchable' | 'search' | 'creatable' | 'placeholder' | 'loading'
->;
+/** What a list is drawn with besides its field props. */
+type List = DrawnProps<typeof listProps>;
 
 /** How many options a list holds before it is searchable unless told. */
 const SEARCHABLE_PAST = 8;
@@ -159,13 +153,13 @@ export interface PickerProps {
   readonly frame: FieldFrame;
   readonly list: List;
   readonly multiple: boolean;
-  readonly picked: readonly string[];
-  readonly pick: (values: string[]) => void;
+  /** What is picked: one value at most unless `multiple`. */
+  readonly picked: Edited<string[]>;
 }
 
 /** A select's or a multi-select's picker, in its frame. */
 export function ListPicker(props: PickerProps) {
-  const { frame, list, multiple, picked, pick } = props;
+  const { frame, list, multiple, picked } = props;
   const id = useId();
   const options = everyOption(list);
   const searchable = list.search !== null || (list.searchable ?? options.length > SEARCHABLE_PAST);
@@ -173,7 +167,7 @@ export function ListPicker(props: PickerProps) {
     <Field frame={frame} id={id}>
       {searchable ? <Searched {...props} id={id} /> : <Listed {...props} id={id} />}
       {multiple ? (
-        <Tags disabled={fixed(frame)} options={options} picked={picked} pick={pick} />
+        <Tags disabled={fixed(frame)} options={options} pick={picked.edit} picked={picked.value} />
       ) : null}
     </Field>
   );
@@ -181,32 +175,26 @@ export function ListPicker(props: PickerProps) {
 
 /** What picking `keys` hands on: what was typed, where the create item was picked. */
 const picking =
-  (pick: PickerProps['pick'], created: string) => (keys: Key | readonly Key[] | null) =>
-    pick(valuesOf(keys).map((each) => (each === CREATE ? created : each)));
+  ({ edit }: PickerProps['picked'], created: string) =>
+  (keys: Key | readonly Key[] | null) =>
+    edit(valuesOf(keys).map((each) => (each === CREATE ? created : each)));
 
 /** A list opened from a button showing what is picked. */
-function Listed({
-  frame,
-  list,
-  multiple,
-  picked,
-  pick,
-  id,
-}: PickerProps & { readonly id: string }) {
+function Listed({ frame, list, multiple, picked, id }: PickerProps & { readonly id: string }) {
   const options = everyOption(list);
   const shown: ReactNode =
-    picked.length === 0 ? (
+    picked.value.length === 0 ? (
       <span className="text-ink-3">{list.placeholder}</span>
     ) : (
-      picked.map((each) => labelOf(options, each)).join(', ')
+      picked.value.map((each) => labelOf(options, each)).join(', ')
     );
   return (
     <Select
       aria-label={frame.label}
       isDisabled={fixed(frame)}
-      onChange={picking(pick, '')}
+      onChange={picking(picked, '')}
       selectionMode={multiple ? 'multiple' : 'single'}
-      value={multiple ? picked : (picked[0] ?? null)}
+      value={multiple ? picked.value : (picked.value[0] ?? null)}
     >
       <Button
         {...describedBy(id, frame)}
@@ -222,31 +210,38 @@ function Listed({
   );
 }
 
-/** A list searched by what is typed into its control. */
+/**
+ * A list searched by what is typed into its control: what was typed while it is being edited, else
+ * the picked value's label (a select's), drawn from what is picked now, so a view that changes it is
+ * shown.
+ */
 function Searched(props: PickerProps & { readonly id: string }) {
-  const { frame, list, multiple, picked, pick } = props;
+  const { frame, list, multiple, picked } = props;
   const options = everyOption(list);
-  const [typed, setTyped] = useState(
-    multiple || picked[0] === undefined ? '' : labelOf(options, picked[0]),
-  );
+  const [typed, setTyped] = useState<string | null>(null);
+  const [first] = picked.value;
+  const text = typed ?? (multiple || first === undefined ? '' : labelOf(options, first));
   const creating =
-    list.creatable && typed !== '' && !options.some(({ label }) => label === typed) ? typed : null;
+    list.creatable && text !== '' && !options.some(({ label }) => label === text) ? text : null;
   return (
     <ComboBox
       allowsEmptyCollection={true}
       aria-label={frame.label}
       {...(list.search === null ? {} : { defaultFilter: () => true })}
-      inputValue={typed}
+      inputValue={text}
       isDisabled={fixed(frame)}
       isReadOnly={frame.readOnly}
       menuTrigger="focus"
-      onChange={picking(pick, typed)}
-      onInputChange={(text) => {
-        setTyped(text);
-        list.search?.edit(text);
+      onChange={(keys) => {
+        setTyped(null);
+        picking(picked, text)(keys);
+      }}
+      onInputChange={(input) => {
+        setTyped(input);
+        list.search?.edit(input);
       }}
       selectionMode={multiple ? 'multiple' : 'single'}
-      value={multiple ? picked : (picked[0] ?? null)}
+      value={multiple ? picked.value : (picked.value[0] ?? null)}
     >
       <div
         className={`${controlClass} flex items-center gap-2 focus-within:ring-3 focus-within:ring-focus-ring`}
@@ -254,6 +249,7 @@ function Searched(props: PickerProps & { readonly id: string }) {
         <Input
           {...describedBy(props.id, frame)}
           className="min-w-0 flex-1 bg-transparent outline-none"
+          onBlur={() => setTyped(null)}
           placeholder={list.loading ? LOADING : list.placeholder}
         />
         <Button className={`rounded-sm ${focusRing}`}>{chevron}</Button>

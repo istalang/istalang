@@ -24,7 +24,7 @@ const NOT_TAKEN = /Not taken: b\.png, c\.pdf/u;
 
 const upload = {
   accept: ['pdf'],
-  maxSize: '1 KB',
+  maxSize: 1024n,
   variant: { _type: 'Dropzone' as const },
 };
 
@@ -90,6 +90,20 @@ describe('a file upload', () => {
     await pick(fileOf('f.pdf', 1));
     const [[, attached]] = edit.mock.calls as [[string, string[]]];
     expect(attached.map((each) => fakeFiles.describe(each).name)).toEqual(['e.pdf', 'f.pdf']);
+  });
+});
+
+describe('two picks one after another', () => {
+  it('both attach, the second added to what the first attached', async () => {
+    const attached: string[] = [];
+    const { edit } = drawn(several(attached));
+    edit.mockImplementation((_, value) => {
+      attached.splice(0, attached.length, ...(value as string[]));
+      return Promise.resolve();
+    });
+    await pick(fileOf('g.pdf', 1));
+    await pick(fileOf('h.pdf', 1));
+    expect(attached.map((each) => fakeFiles.describe(each).name)).toEqual(['g.pdf', 'h.pdf']);
   });
 });
 

@@ -1,43 +1,59 @@
 /**
- * A field whose control is a group of its own (radios, checkboxes): the field frame around it, the
- * group named by the frame's label and described by its note, and its state handed to the group as
- * react-aria's group props take it.
+ * A field whose control is a group of the browser's own choices (radios, checkboxes): the field
+ * frame around it, the group (a fieldset) named by the frame's label and described by its note, each choice a
+ * mark before its option (the kit's `markClass`, as a lone checkbox draws), off while the field is
+ * fixed.
  */
 
 import { type ReactNode, useId } from 'react';
-import { describedBy, Field, type FieldFrame } from '../field/field.tsx';
+import { type Option, OptionLabel } from '../../values/option/option.tsx';
+import { markClass } from '../field/control.ts';
+import { describedBy, Field, type FieldFrame, fixed } from '../field/field.tsx';
 
-/** What a react-aria group takes of its frame. */
-interface GroupProps {
-  readonly id: string;
-  readonly 'aria-label': string;
-  readonly 'aria-describedby': string;
-  readonly isInvalid: boolean;
-  readonly isDisabled: boolean;
-  readonly isReadOnly: boolean;
-  readonly isRequired: boolean;
+/** One option drawn as a choice: its mark, checked or not, and its label. */
+export interface Choice {
+  readonly option: Option;
+  readonly checked: boolean;
+  readonly change: (checked: boolean) => void;
 }
 
 export function FieldGroup({
   frame,
-  children,
+  kind,
+  className,
+  choices,
 }: {
   readonly frame: FieldFrame;
-  readonly children: (group: GroupProps) => ReactNode;
-}) {
+  readonly kind: 'radio' | 'checkbox';
+  readonly className: string;
+  readonly choices: readonly Choice[];
+}): ReactNode {
   const id = useId();
-  const { id: groupId, 'aria-describedby': describes } = describedBy(id, frame);
+  const { id: groupId, ...described } = describedBy(id, frame);
   return (
     <Field frame={frame} id={id}>
-      {children({
-        id: groupId,
-        'aria-label': frame.label,
-        'aria-describedby': describes,
-        isInvalid: frame.error !== null,
-        isDisabled: frame.disabled,
-        isReadOnly: frame.readOnly,
-        isRequired: frame.required,
-      })}
+      <fieldset
+        {...described}
+        aria-label={frame.label}
+        className={`m-0 min-w-0 border-0 p-0 ${className}`}
+        id={groupId}
+      >
+        {choices.map(({ option, checked, change }) => (
+          <label className="flex items-start gap-2.5 text-row text-ink-1" key={option.value}>
+            <input
+              checked={checked}
+              className={`mt-0.5 ${markClass}`}
+              disabled={fixed(frame)}
+              name={groupId}
+              onChange={(event) => change(event.target.checked)}
+              required={kind === 'radio' && frame.required}
+              type={kind}
+              value={option.value}
+            />
+            <OptionLabel option={option} />
+          </label>
+        ))}
+      </fieldset>
     </Field>
   );
 }

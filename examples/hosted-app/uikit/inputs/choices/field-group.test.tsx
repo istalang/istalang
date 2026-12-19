@@ -27,12 +27,12 @@ describe('a radio group', () => {
     label: 'Priority',
     value,
     options,
-    orientation: { _type: 'Auto' },
+    layout: { _type: 'Auto' },
   });
 
   it('hands on the option picked, named by its label', () => {
     const { edit } = drawn(radios(null));
-    expect(screen.getByRole('radiogroup', { name: 'Priority' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Priority' })).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Urgent' }));
     expect(edit.mock.calls).toEqual([['/value', 'urgent']]);
   });

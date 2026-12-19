@@ -112,10 +112,14 @@ export const avatar = (person: string): Node => ({
   showName: false,
 });
 
-/** `drawing` rendered, with the edits and presses it hands on. */
+/** `drawing` rendered, with the edits and presses it hands on, and drawn again as its view would
+ * (`redraw`). */
 export function drawn(drawing: Node) {
   const edit = vi.fn<(path: string, value: unknown) => Promise<unknown>>(() => Promise.resolve());
   const press = vi.fn<(path: string) => void>();
-  const { container } = render(<DrawingView actions={{ edit, press }} drawing={drawing} />);
-  return { edit, press, container };
+  const { container, rerender } = render(
+    <DrawingView actions={{ edit, press }} drawing={drawing} />,
+  );
+  const redraw = (next: Node) => rerender(<DrawingView actions={{ edit, press }} drawing={next} />);
+  return { edit, press, container, redraw };
 }

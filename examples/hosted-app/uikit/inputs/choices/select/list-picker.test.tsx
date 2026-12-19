@@ -85,6 +85,13 @@ describe('a single select', () => {
     fireEvent.click(screen.getByRole('option', { name: 'Add "new"' }));
     expect(edit.mock.calls).toEqual([['/value', 'new']]);
   });
+
+  it('shows the label of what its view picks now, whatever was picked before', () => {
+    const { redraw } = drawn(single({ searchable: true, value: 'a' }));
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('A');
+    redraw(single({ searchable: true, value: 'b' }));
+    expect((screen.getByRole('combobox') as HTMLInputElement).value).toBe('B');
+  });
 });
 
 describe('a multi select', () => {

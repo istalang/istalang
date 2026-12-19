@@ -27,20 +27,17 @@ import { progress } from './feedback/progress/progress.schema.ts';
 import { spinner } from './feedback/spinner/spinner.schema.ts';
 import { checkbox } from './inputs/checkbox/checkbox.schema.ts';
 import { checkboxGroup } from './inputs/choices/checkbox-group/checkbox-group.schema.ts';
-import { multiSelect } from './inputs/choices/select/multi-select/multi-select.schema.ts';
-import {
-  orientation as radioOrientation,
-  radioGroup,
-} from './inputs/choices/radio-group/radio-group.schema.ts';
+import { choiceLayout, radioGroup } from './inputs/choices/radio-group/radio-group.schema.ts';
 import { segmentedControl } from './inputs/choices/segmented-control/segmented-control.schema.ts';
+import { multiSelect } from './inputs/choices/select/multi-select/multi-select.schema.ts';
 import { singleSelect } from './inputs/choices/select/single-select/single-select.schema.ts';
-import { switchInput } from './inputs/switch/switch.schema.ts';
 import { dateMode, datePicker } from './inputs/date-picker/date-picker.schema.ts';
 import { fileUpload } from './inputs/files/file-upload/file-upload.schema.ts';
-import { uploadVariant } from './inputs/files/upload-props.ts';
 import { multiFileUpload } from './inputs/files/multi-file-upload/multi-file-upload.schema.ts';
+import { uploadVariant } from './inputs/files/upload-props.ts';
 import { form } from './inputs/form/form.schema.ts';
 import { numberFormat, numberInput } from './inputs/number-input/number-input.schema.ts';
+import { switchInput } from './inputs/switch/switch.schema.ts';
 import { textArea } from './inputs/text-area/text-area.schema.ts';
 import { textInput, textKind } from './inputs/text-input/text-input.schema.ts';
 import { toastDuration } from './kit/toast.schema.ts';
@@ -117,7 +114,7 @@ export const TYPES = {
   'inputs/text-input': [textKind],
   'inputs/number-input': [numberFormat],
   'inputs/date-picker': [dateMode],
-  'inputs/choices/radio-group': [radioOrientation],
+  'inputs/choices/radio-group': [choiceLayout],
   'inputs/files': [uploadVariant],
   'layout/card': [cardVariant],
   'layout/page': [pageWidth],

@@ -16,7 +16,7 @@ struct FileUpload:
   readOnly: Reactive<Bool>
   span: Reactive<Span>
   accept: Reactive<Array<String>>
-  maxSize: Reactive<String>?
+  maxSize: Reactive<Int>?
   variant: Reactive<UploadVariant>
 
 fn toJson(self: FileUpload) -> Json:
@@ -35,7 +35,7 @@ fn fileUpload(
   readOnly: Reactive<Bool> = false
   span: Reactive<Span> = Span.Cell
   accept: Reactive<Array<String>> = []
-  maxSize: Reactive<String>? = none
+  maxSize: Reactive<Int>? = none
   variant: Reactive<UploadVariant> = UploadVariant.Dropzone
 ) -> Node<Never>:
   FileUpload{

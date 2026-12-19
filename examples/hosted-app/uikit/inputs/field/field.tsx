@@ -74,7 +74,7 @@ export function Field({
 }
 
 /** An input as a line of text: its label and its value as JSON, with its error. */
-export const inputLine = ({ label, value, error }: FieldFrame) =>
+export const inputLine = ({ label, value, error }: Pick<FieldFrame, 'label' | 'value' | 'error'>) =>
   `${label}=${encodeJson(value)}${error === null ? '' : ` (${error})`}`;
 
 /**

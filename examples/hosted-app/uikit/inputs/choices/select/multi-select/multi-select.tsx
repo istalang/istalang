@@ -1,4 +1,4 @@
-/** A multi-select's view: every value picked from its list, shown as tags (select/list-picker.tsx). */
+/** A multi-select's view: every value picked from its list, shown as tags (../list-picker.tsx). */
 
 import { uiOf } from '../../../../kit/ui.ts';
 import { inputLine } from '../../../field/field.tsx';
@@ -11,8 +11,7 @@ export const multiSelectUi = uiOf(multiSelect, {
       frame={{ ...props, value: value.value }}
       list={props}
       multiple={true}
-      pick={(values) => value.edit(values)}
-      picked={value.value}
+      picked={value}
     />
   ),
   text: inputLine,
