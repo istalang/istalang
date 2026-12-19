@@ -29,7 +29,7 @@ import type { Summary } from '../summaries/summary.ts';
 import { BodyAnalysis } from './body.ts';
 import { type Ends, type Return, summarize } from './callers/summarize.ts';
 import type { AnalysisContext } from './context.ts';
-import type { CopyOpening } from './copy-openings/index.ts';
+import { type CopyOpening, noteCopyOpenings } from './copy-openings/index.ts';
 import { noteDisposalOpening } from './copy-openings/state-openings.ts';
 import { runOperation } from './operations.ts';
 import { entryState } from './state/entry-state.ts';
@@ -71,6 +71,11 @@ interface AnalyzeOptions {
    * unbounded.
    */
   readonly recursive?: boolean;
+  /**
+   * Whether the value it returns fills a holder of its own that opens it: a default's, filling a
+   * parameter its function's body opens (§6.1).
+   */
+  readonly resultOpened?: boolean;
 }
 
 /** Analyses `flow`, reading what it calls through `context`. */
@@ -216,6 +221,9 @@ function runRecording(
       .live()
       .filter((node) => node >= 0 && node < flow.values.length && !flow.captures.includes(node));
     noteDisposalOpening({ analysis, state }, { handedOn: () => false, letting: values });
+    if (analysis.resultOpened && block.exit.value !== undefined) {
+      noteCopyOpenings({ analysis, state }, [block.exit.value], false);
+    }
     analysis.copies.exited(block);
     ends.returns.push({ state, value: block.exit.value });
   } else if (isAsync && block.exit.kind === 'stop') {

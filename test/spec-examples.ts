@@ -35,11 +35,6 @@ export function isSpecDocument(document: string): boolean {
   return document.startsWith(specFolder);
 }
 
-/** An example's section as tests key it, `document › section`, naming the spec as one document. */
-export function sectionKey({ document, section }: SpecExample): string {
-  return `${isSpecDocument(document) ? 'docs/spec' : document} › ${section}`;
-}
-
 /** The documents holding examples, relative to the repository's root, the spec's in reading order. */
 export const documentPaths: readonly string[] = [
   ...readdirSync(new URL(specFolder, repositoryRoot), { recursive: true, encoding: 'utf8' })

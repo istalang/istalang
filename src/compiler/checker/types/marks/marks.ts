@@ -3,7 +3,7 @@
  * future's `K` hold. A mark is a set of kinds, a type within the prelude's `Persistence`: `Never`,
  * an unmarked function's, which either kind may call, `Live` or `Ista`, or a mark variable, a type
  * whose bounds hold it within `Persistence` (`M: Persistence`, `K in Persistence`,
- * `type Mode in Persistence`). A kind admits the kinds within it, as the algebra says
+ * `type Mode in Persistence`). A mark admits the marks within it, as the algebra says
  * (`isWithin`); whether one holds both kinds is read of its members here (Rule 3).
  */
 
@@ -12,7 +12,7 @@ import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { openTypeBoundOf, unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { sameNormalForm } from '../identity/identity.ts';
-import { isSimpleKind, persistenceOf, simpleKind } from '../type/functions/code-kinds.ts';
+import { isSimpleMark, persistenceOf, simpleMark } from '../type/functions/code-marks.ts';
 import { membersOf, parameterType, type Type } from '../type/index.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
@@ -22,19 +22,19 @@ export interface MarkLookup {
 }
 
 /**
- * Whether the kind `kind` holds both kinds (Rule 3): two kinds or kind variables among its members
- * (`Persistence`, `M | Live`, `M | N`); a lone kind variable stands for one kind.
+ * Whether the mark `mark` holds both kinds (Rule 3): two kinds or mark variables among its members
+ * (`Persistence`, `M | Live`, `M | N`); a lone mark variable stands for one kind.
  */
-export function holdsBothKinds(kind: Type): boolean {
-  return membersOf(kind).length > 1;
+export function holdsBothKinds(mark: Type): boolean {
+  return membersOf(mark).length > 1;
 }
 
 /**
- * Whether the kind `kind` is one of the two: `Live`, `Ista`, or a kind variable standing for one
- * (`K in Persistence`, or an associated type `type Mode in Persistence`).
+ * Whether the mark `mark` is one of the two kinds: `Live`, `Ista`, or a mark variable standing for
+ * one (`K in Persistence`, or an associated type `type Mode in Persistence`).
  */
-export function isOneKind(lookup: MarkLookup, kind: Type): boolean {
-  const union = persistenceOf(kind) === undefined ? unionStoodFor(kind, lookup.typeRules) : kind;
+export function isOneKind(lookup: MarkLookup, mark: Type): boolean {
+  const union = persistenceOf(mark) === undefined ? unionStoodFor(mark, lookup.typeRules) : mark;
   return union !== undefined && holdsOnlyKinds(union);
 }
 
@@ -64,8 +64,8 @@ export function oneKindHeldBy(
   types: readonly Type[],
 ): Type | undefined {
   const kinds = types.flatMap((type) => membersOf(checker.valueKindsOf(type)));
-  const [first = simpleKind, ...others] = distinctItems(
-    kinds.filter((kind) => !isSimpleKind(kind)),
+  const [first = simpleMark, ...others] = distinctItems(
+    kinds.filter((kind) => !isSimpleMark(kind)),
     sameNormalForm,
   );
   return others.length > 0 ? undefined : first;

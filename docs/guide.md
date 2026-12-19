@@ -19,7 +19,7 @@ The spec, `docs/spec/`, is the source of truth; `§` numbers point into it.
 
 Istalang is a Python-shaped, statically typed language for **durable workflows**: programs that wait for days on a person, a timer or another system, and survive restarts while they wait. At every `await` the runtime saves the program's whole state, so it can resume from that line later, even on another machine. The program reaches the outside world only through host functions declared `extern`.
 
-```ista
+```ista fragment
 ista async fn remindLater(role: String):
     await time.delay(1d)              # saved here; resumes a day later, even after a restart
     notifications(role).send(Notice{text: "Reminder"})
@@ -48,9 +48,13 @@ ista async fn remindLater(role: String):
 ```ista
 import * as time from '/std/time'
 import * as runtime from '/std/runtime'
+import Decodable from '/std/json'
 
 struct PurchaseRequest { id: String, amount: Int }
 struct Verdict { role: String, ok: Bool }
+
+extern sendable struct Queue<T: Sendable>                # a queue type the host provides
+extern live async fn receive<T: Sendable & Decodable>(self: Queue<T>) -> T
 
 extern purchaseRequests: Queue<PurchaseRequest>          # provided by the host
 extern fn verdicts(id: String) -> Queue<Verdict>
@@ -93,7 +97,7 @@ const a, b = (1, "x")          # destructuring
 | `T?` | sugar for `T \| None` (like TS `T \| null`, **not** Rust's `Option` — there is no `Some`) |
 | `(A, B)`, `{ a: Int, b: String }` | tuples (`t.0`, `t.1`) and anonymous struct types |
 | `Array<T>`, `Map<K, V>`, `Range` | value collections, copied like structs |
-| `fn(A) -> R`, `live fn(A) -> R`, `ista async fn(A) -> R`, `sendable fn(A) -> R` | function types, all `Fn<Args, Result, Kind, Send>`; plain `fn(A) -> R` converts to `ista async fn(A) -> R`, unmarked to `live`/`ista`, and `sendable` to plain |
+| `fn(A) -> R`, `live fn(A) -> R`, `ista async fn(A) -> R`, `sendable fn(A) -> R` | function types, all `Fn<Args, Result, Mark, Send>`; plain `fn(A) -> R` converts to `ista async fn(A) -> R`, unmarked to `live`/`ista`, and `sendable` to plain |
 | `any(Trait)`, `any(A & B)` | existential trait object (`Array<any(View<Sc>)>`, `any(Showable)?`) |
 | `Future<T, K>` `Slot<T>` `Inbox<T>` `Shared<T>` `WeakRef<T>` `Instance<T>` | **handles**: copying copies the handle, and `==` compares identity |
 
@@ -180,6 +184,8 @@ ista async fn fetch(id: String) -> User: …     # may await; inside it, return 
 ### 2.5 Generics, traits, operators (§8.1, §10.2, §8.2)
 
 ```ista
+struct Pair<A, B> { first: A, second: B }
+
 fn swap<A, B>(p: Pair<A, B>) -> Pair<B, A>: Pair{first: p.second, second: p.first}
 
 trait Monoid:
@@ -251,6 +257,9 @@ Patterns: a variant's fields as a call gives them, `case Rejected("legal", reaso
 ### 2.7 Errors (§12)
 
 ```ista
+struct Req { id: String, amount: Int }
+extern fn chargeCard(id: String, amount: Int) -> Result<String>
+
 ista async fn pay(req: Req) -> Result<String>:
     const receipt = chargeCard(req.id, req.amount)?   # on Err, return the Err from pay
     Ok(receipt)
@@ -267,7 +276,7 @@ ista async fn pay(req: Req) -> Result<String>:
 
 ### 2.9 Concurrency (§15.1, §15.4, §17.1)
 
-```ista
+```ista statements
 const a = fetchA()          # started already; runs alongside
 const b = fetchB()
 const both = (await a, await b)
@@ -313,7 +322,7 @@ ista async fn approve(req: Req, roles: Array<String>) -> String:
 
 ### 2.11 Modules, host, JSON, tools (§13, §17)
 
-```ista
+```ista fragment
 import approve, Verdict from '/pkg/purchase/approve'   # a project file: purchase/approve.ista
 import * as time from '/std/time'                      # a standard-library module
 import helper from './helper'                     # relative to this file
@@ -334,7 +343,7 @@ import helper from './helper'                     # relative to this file
 
 ### 2.12 Testing (§18)
 
-```ista
+```ista fragment
 @Suite{"purchase"}
 ista fn suite() -> Array<Test>: [
     test("expires after 5 days", withPurchaseEnv, async fn(env): {

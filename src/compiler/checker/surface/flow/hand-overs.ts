@@ -22,6 +22,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { SignatureParameter } from '../../check.ts';
 import { parameterOfArgument } from '../calls/call-bindings.ts';
+import type { ResolvedCall } from '../calls/resolved-call.ts';
 import { handsOver, ownsParameter } from '../declared/owned-parameters.ts';
 import { successorsOf } from './flow-graph.ts';
 import type { FlowFunction, OperationOf, ValueId } from './flow-ir.ts';
@@ -131,9 +132,8 @@ export function handedToCallAt(
 
 /**
  * Whether `call` hands its argument at `index` over (owned-parameters.ts), as lowering surely passes
- * it: to a parameter a declared function with a body owns, or a function value's parameter taking
- * it `mut` or `esc`. A native's or a requirement's call (its function known per instance) claims
- * none, so nothing lets go where lowering may borrow.
+ * it: to a parameter a declared function with a body owns (`handsOverParameter`), or a function
+ * value's parameter taking it `mut` or `esc` (`handsOverToValue`).
  */
 function handedArgument(
   flow: FlowFunction,
@@ -144,22 +144,45 @@ function handedArgument(
   parametersOf: ParametersOf,
 ): boolean {
   if (call.op === 'callValue') {
-    const callee = flow.values[call.callee]?.type;
-    const passing = callee?.kind === 'function' ? callee.parameters[index]?.passing : undefined;
-    return !call.spreads.includes(index) && passing !== undefined && handsOver(passing);
+    return handsOverToValue(flow, call, index);
   }
-  const { binding, function: declaration } = call.call;
-  if (call.call.kind !== 'function' || declaration.isExtern) {
+  const filled = parameterOfArgument(call.call.binding).get(index);
+  return filled !== undefined && handsOverParameter(call.call, filled, parametersOf);
+}
+
+/**
+ * Whether a call `call` resolved to hands over what fills its callee's `parameter`: one a declared
+ * function with a body owns, filled by an argument. A native's or a requirement's call (its function
+ * known per instance) claims none, so nothing lets go where lowering may borrow.
+ */
+export function handsOverParameter(
+  call: Pick<ResolvedCall, 'kind' | 'binding' | 'function'>,
+  parameter: number,
+  parametersOf: ParametersOf,
+): boolean {
+  if (call.kind !== 'function' || call.function.isExtern) {
     return false;
   }
-  const filled = parameterOfArgument(binding).get(index);
-  const parameter = filled === undefined ? undefined : parametersOf(declaration)[filled];
+  const declared = parametersOf(call.function)[parameter];
   return (
-    parameter !== undefined &&
-    ownsParameter(parameter) &&
-    filled !== undefined &&
-    binding[filled]?.kind === 'argument'
+    declared !== undefined &&
+    ownsParameter(declared) &&
+    call.binding[parameter]?.kind === 'argument'
   );
+}
+
+/**
+ * Whether `call`, of a function value of `flow`, hands over its argument at `index`: one its callee's
+ * type takes `mut` or `esc`, a pack's spread tuple never.
+ */
+export function handsOverToValue(
+  flow: FlowFunction,
+  call: OperationOf<'callValue'>,
+  index: number,
+): boolean {
+  const callee = flow.values[call.callee]?.type;
+  const passing = callee?.kind === 'function' ? callee.parameters[index]?.passing : undefined;
+  return !call.spreads.includes(index) && passing !== undefined && handsOver(passing);
 }
 
 /**

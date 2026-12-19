@@ -17,7 +17,7 @@
  * - `&T` is a parameter's type, or an item of the tuple of an `Fn`'s parameters; here it denotes
  *   `T`, and the signature, or `fnType`, records the reference. The parser lets a tuple's item be
  *   one, which this reports unless the tuple is an `Fn`'s.
- * - The prelude's `Fn<Args, Result, Kind, Send>` names the function type it is, built through the
+ * - The prelude's `Fn<Args, Result, Mark, Send>` names the function type it is, built through the
  *   one constructor (`fnType`), its `Args` a tuple or a pack, reported otherwise.
  * - Fields, of a struct, an enum's variant or an anonymous struct type, resolve in the module
  *   writing them (keys/declared-fields.ts).
@@ -54,8 +54,8 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { substitute } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
 import { ownAssociatedType } from '../type/computed-types.ts';
-import { isSimpleKind } from '../type/functions/code-kinds.ts';
-import { kindSlotOf, sendSlotOf } from '../type/functions/function-qualifiers.ts';
+import { isSimpleMark } from '../type/functions/code-marks.ts';
+import { markSlotOf, sendSlotOf } from '../type/functions/function-qualifiers.ts';
 import { functionType, headResult, isPack } from '../type/functions/function-types.ts';
 import { byReference, byValueWith, type Passing, plainValue } from '../type/functions/passing.ts';
 import { type PackType, parameterType, type Type } from '../type/index.ts';
@@ -212,8 +212,8 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
   const rest = last?.kind === 'RestType' ? last : undefined;
   const written = node.returnType === undefined ? unitType : resolve(resolution, node.returnType);
   // An unmarked function type is simple (proposal 8, Rule 4), but its future must be of a kind.
-  const kind = kindSlotOf(resolution.checker.typeRules, node.qualifiers);
-  if (awaits(node.qualifiers) && isSimpleKind(kind)) {
+  const kind = markSlotOf(resolution.checker.typeRules, node.qualifiers);
+  if (awaits(node.qualifiers) && isSimpleMark(kind)) {
     reportWritten(resolution, checkerDiagnostics.unkindedFuture(node.span, 'type'));
   }
   return functionType({

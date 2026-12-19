@@ -25,7 +25,7 @@ import type {
   OperationOf,
   ValueId,
 } from '../../../checker/surface/flow/flow-ir.ts';
-import { persistenceOf } from '../../../checker/types/type/functions/code-kinds.ts';
+import { persistenceOf } from '../../../checker/types/type/functions/code-marks.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import { intType } from '../../../checker/types/type/primitives.ts';
 import { selectCasesOf } from '../../../syntax/expressions/control/select.ts';

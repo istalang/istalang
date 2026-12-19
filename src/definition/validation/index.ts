@@ -16,7 +16,7 @@
  *   captures it, as a start follows it there (§18).
  * - The call rule (foundation/language/call-rule.ts) over the entries the purpose names, which the
  *   runtime calls itself: a test's runner and suites as ista code, the job server as live code. Any
- *   other call is checked by the run, against the kind of code running it.
+ *   other call is checked by the run, against the mark of code running it.
  * - Ownership (./ownership.ts): every register owning something is let go of once on every path.
  *
  * Issues name where they are, so a bad Definition is refused with the first thing wrong in it.

@@ -188,7 +188,7 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
     }
   },
   callValue: (at, operation) => {
-    const { into, callee, arguments: args, site } = operation;
+    const { into, callee, site } = operation;
     const { analysis, state } = at;
     const known = state.callees.get(callee);
     noteLends(at, operation, lendingCalleeOf(at, known, callee));
@@ -199,14 +199,14 @@ const handlers: HandlersBy<'op', At, Operation, [], void> = {
       }
     } else if (known?.kind === 'closure') {
       const made = { site, into, instance: { kind: 'body' }, isAsync: known.isAsync } as const;
-      applySummary(at, made, known.summary, closureBindings(at, known, callee, args));
+      applySummary(at, made, known.summary, closureBindings(at, known, callee, operation));
     } else if (known?.kind === 'function') {
       const summary = analysis.context.calleeSummary(known.call);
       if (summary === undefined) {
         unknownValueCall(at, operation);
       } else {
         const made = { site, into, ...calledAs(known.call) };
-        applySummary(at, made, summary, parameterBindings(at, args));
+        applySummary(at, made, summary, parameterBindings(at, operation));
       }
     } else if (known?.kind === 'parameter') {
       invokedParameter(at, operation, known.index);

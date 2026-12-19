@@ -245,3 +245,27 @@ Scope: `items.md` p3.
 
 Acceptance: no punned `Kind`/`simpleKind` name left in source or spec (D29); `check.test.ts` with
 an empty `uncheckedExamples`; citations check passes.
+
+## P4 · Lead debts
+
+Scope: the open `debts.md` lines owned by the lead or left unpaid by a merged phase: `callValue.async`
+beside `isAsyncCall` (wave-1 review); `Result<Int, Never>` overload choice (p2j QA); cohesion's three
+hits (p2l); a whole program's markers fitted by its chapter's runner (p2j reopen); ambient
+`running`/`anyRunning` answers kept out of memoized consumers, or the pattern removed (p2d review);
+the `revisions-2` type-matches crash, seed `659750202` (p2a). Runs beside P3 in its own worktree.
+
+Acceptance: each line's repro or case passes and the line is ticked with where it was paid;
+`npm run cohesion` passes with `tsm` on `PATH`; the chapter runner fails on an unmarked warning in a
+`whole` program.
+
+## P5 · Last debts
+
+Scope: the open `debts.md` lines left after P4: the mapped field read by no source and its rename
+(was P3's); a borrowed parameter's local alias written by a closure given back (p2f reopen, a test
+build panics); member completion leaving state behind its probe (p2f reopen, `member.test.ts` fails
+on the task branch).
+
+Acceptance: each line's repro is a case that passes, and the line is ticked with where it was paid;
+`aliasOf`'s caller gets its copy demand (no test-build panic); completing `self.n` in
+`invalid-getters.ista` offers the same after any other probe as alone; renaming `S`'s field renames
+a `[F in keyof(S)]` field's reads.

@@ -7,11 +7,14 @@ import * as runtime from '/std/runtime'
 type Status = "draft" | "sent"
 struct Email { to: String }
 
+# A `Status` read from a call, which a written literal would narrow to itself (§4.3)
+fn sent() -> Status: "sent"
+
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
 ista async fn _main() -> String:
-  const s: Status = "sent"
+  const s = sent()
   const name = "sent"
   const a = 1 as Int | String
   const b = none as Int | String | None

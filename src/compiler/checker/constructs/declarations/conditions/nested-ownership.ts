@@ -7,7 +7,7 @@
 
 import type { SyntaxNode, SyntaxTree } from '../../../../syntax/tree/index.ts';
 import { fieldChildrenOf } from '../../../../syntax/tree/traversal.ts';
-import { type ConditionNode, fieldsKindOf } from '../../../../syntax/types/conditions.ts';
+import { type ConditionNode, fieldsMarkOf } from '../../../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../../../syntax/types/index.ts';
 import { isWrittenType } from '../../../../syntax/types/readings.ts';
 import type { NestedCondition } from '../../../types/type/index.ts';
@@ -37,7 +37,7 @@ function ownsNothing(tree: SyntaxTree, node: SyntaxNode): boolean {
     case 'InferType':
       return true;
     case 'Fields':
-      return fieldsKindOf(tree, node) === 'shape';
+      return fieldsMarkOf(tree, node) === 'shape';
     default:
       return false;
   }

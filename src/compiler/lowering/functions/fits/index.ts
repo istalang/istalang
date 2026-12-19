@@ -194,7 +194,7 @@ function convertingCall(
  * `value`, a function of type `from`, wrapped as one of `to`: a closure of their wrapping entry,
  * `entry` where the caller found it already (`wrappingOf`).
  */
-function wrappedClosure(
+export function wrappedClosure(
   context: CodeContext,
   value: Register,
   wrapping: { readonly from: FunctionType; readonly to: FunctionType; readonly entry?: FunctionId },
@@ -206,7 +206,7 @@ function wrappedClosure(
 }
 
 /** A closure of `entry`, of `type`, capturing `captures`. */
-function closureOf(
+export function closureOf(
   context: CodeContext,
   { entry, captures }: { readonly entry: FunctionId; readonly captures: readonly Register[] },
   type: TypeReference,
@@ -318,7 +318,8 @@ function convertedInEntry(
  * `typed`, what a function's call gave, made what one giving `to` gives where that function fits
  * (§6.4): converted as a value, or followed into a future of a wider value. A requirement's witness
  * gives it so (proposal 22, Rule 1), as a wrapper does. A plain result made a future is an async
- * entry's to return, a wrapper's or a dispatch's (synthesized/trait-objects.ts), never converted.
+ * entry's to return, a wrapper's or a dispatch's (synthesized/trait-objects.ts), never converted: a
+ * plain witness's call giving one runs through a wrapper (calls/fitted-calls.ts).
  */
 export function fittedResult(
   code: CodeContext,

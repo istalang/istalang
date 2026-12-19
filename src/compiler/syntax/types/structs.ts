@@ -37,7 +37,7 @@ export interface StructTypeField {
 }
 
 /**
- * `entry`, of braces `fieldsKindOf` reads as a struct type, as the field it declares; undefined
+ * `entry`, of braces `fieldsMarkOf` reads as a struct type, as the field it declares; undefined
  * for a shape's entry (`[_]`, or a relation written), which a struct type has none of and the
  * checker reports.
  */

@@ -5,12 +5,15 @@
  * another is written once and each reader only asks its own question of it.
  *
  * - **A copy** is the value it copies; **a part read** is read out of its whole, a handle's state
- *   or a future's value among them; **a value made** holds its parts where they are inside its own
- *   node (`holdsPartsInside`), a collection's items being nodes of their own.
+ *   among them; **a value made** holds its parts where they are inside its own node
+ *   (`holdsPartsInside`), a collection's items being nodes of their own.
  * - **A call's result** relates to each input its summary lists, its own and its items' alike, at
  *   the argument filling the parameter the input is read out of; **unseen** where a function's
  *   summary isn't known. A requirement's call, its function known per instance, lists none. A
  *   handle given reaching an argument's own value keeps it in its state (`keptInResultState`).
+ * - **What a future gives** relates as what its async calls' summaries say it settles with
+ *   (`Summary.gives`), as a call's result does: awaited or not, one value from one call; a part
+ *   read out of a future of a function value nobody names.
  * - **An item a cursor's call gives** comes from what its `iterate` was given, where the reader
  *   knows the cursor's `iterate` (`cursorOf`).
  *
@@ -25,8 +28,15 @@
  */
 
 import type { FunctionCall } from '../../../surface/calls/resolved-call.ts';
-import type { Operation, OperationOf, Part, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type {
+  FlowFunction,
+  Operation,
+  OperationOf,
+  Part,
+  ValueId,
+} from '../../../surface/flow/flow-ir.ts';
 import { isBehindPart } from '../../flow/behind-parts.ts';
+import { futuresOf } from '../../flow/given-values.ts';
 import { parameterFilledBy } from '../../flow/passed-places.ts';
 import { type Input, isBehind } from '../input.ts';
 import type { Summary } from './summary.ts';
@@ -55,6 +65,8 @@ export interface ResultSource extends ResultRelation {
 
 /** What `sourcesOf` reads beside the operation. */
 interface SourceReading {
+  /** The flow the operation is of. */
+  readonly flow: FlowFunction;
   /** A function's call's summary, where known. */
   readonly summaryOf: (call: FunctionCall) => Summary | undefined;
   /** The `iterate` call the cursor `callee` came from, where the reader knows it. */
@@ -80,7 +92,7 @@ export function sourcesOf(operation: Operation, reading: SourceReading): readonl
     case 'copy':
       return [{ kind: 'copy', from: operation.from }];
     case 'read':
-      return [{ kind: 'part', from: operation.from, part: operation.part }];
+      return readSources(operation, reading);
     case 'make':
       return holdsPartsInside(operation.made)
         ? operation.parts.map((from) => ({ kind: 'made', from }))
@@ -97,8 +109,24 @@ export function sourcesOf(operation: Operation, reading: SourceReading): readonl
   }
 }
 
-/** How a call's result relates to its inputs, its items' relations among them (the banner). */
-function resultSources(call: OperationOf<'call'>, reading: SourceReading): readonly ValueSource[] {
+/** Where a part read comes from: what a future gives, as its calls give it, or its whole. */
+function readSources(read: OperationOf<'read'>, reading: SourceReading): readonly ValueSource[] {
+  const calls = read.part.kind === 'given' ? futuresOf(reading.flow).get(read.from) : undefined;
+  const named = calls?.filter((call) => call.op === 'call');
+  return named === undefined || named.length === 0 || named.length < (calls?.length ?? 0)
+    ? [{ kind: 'part', from: read.from, part: read.part }]
+    : named.flatMap((call) => resultSources(call, reading, 'gives'));
+}
+
+/**
+ * How a call's result, or what its future settles with (`gives`), relates to its inputs, its items'
+ * relations among them (the banner).
+ */
+function resultSources(
+  call: OperationOf<'call'>,
+  reading: SourceReading,
+  given: 'result' | 'gives' = 'result',
+): readonly ValueSource[] {
   if (call.call.kind !== 'function') {
     return [];
   }
@@ -106,7 +134,7 @@ function resultSources(call: OperationOf<'call'>, reading: SourceReading): reado
   if (summary === undefined) {
     return [{ kind: 'unseen' }];
   }
-  const { result } = summary;
+  const result = summary[given];
   const sourced = (items: boolean) => (relation: ResultRelation) => {
     const parameter = rootParameterOf(relation.input);
     return {

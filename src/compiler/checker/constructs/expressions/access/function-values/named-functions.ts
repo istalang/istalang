@@ -26,7 +26,7 @@
 import { declaredFunctionName } from '../../../../../syntax/declarations/field-defaults.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { searchSite, type UseSite } from '../../../../contexts/use-site.ts';
-import { markMaking } from '../../../../resolution/applying/call-kinds.ts';
+import { markMaking } from '../../../../resolution/applying/call-marks.ts';
 import type { CallArgument } from '../../../../resolution/choosing/binding/call-arguments.ts';
 import { callMade } from '../../../../resolution/choosing/calls-made.ts';
 import type { Candidate } from '../../../../resolution/choosing/candidates.ts';
@@ -91,7 +91,7 @@ export function openedValue(
   const placed = (declared: Type) => inference.open(declared);
   return {
     application,
-    type: functionValueType(application, placed, placed(signature.kind())),
+    type: functionValueType(application, placed, { mark: placed(signature.mark()) }),
   };
 }
 
@@ -190,9 +190,9 @@ export function madeValue(
   const mark = markMaking(
     checker,
     { call, holder, report: site.report },
-    placed(application.signature.kind()),
+    placed(application.signature.mark()),
   );
-  return { instantiation, type: functionValueType(application, placed, mark) };
+  return { instantiation, type: functionValueType(application, placed, { mark }) };
 }
 
 /**

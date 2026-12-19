@@ -8,7 +8,7 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
-import { simpleKind } from '../../../types/type/functions/code-kinds.ts';
+import { simpleMark } from '../../../types/type/functions/code-marks.ts';
 import { sendableSend } from '../../../types/type/functions/function-qualifiers.ts';
 import { functionType } from '../../../types/type/functions/function-types.ts';
 import { plainValue } from '../../../types/type/functions/passing.ts';
@@ -216,13 +216,13 @@ type SlotKind = 'call' | 'function' | 'value';
 const typeOfKind: Record<SlotKind, Type> = {
   call: functionType({
     send: sendableSend,
-    mark: simpleKind,
+    mark: simpleMark,
     parameters: [],
     result: intType,
   }),
   function: functionType({
     send: sendableSend,
-    mark: simpleKind,
+    mark: simpleMark,
     parameters: [{ type: intType, passing: plainValue }],
     result: intType,
   }),

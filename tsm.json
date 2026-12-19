@@ -72,10 +72,6 @@
       "src/foundation/diagnostics/diagnostic.ts",
       // How a Diagnostic reads as terminal text: one home for the CLI and the test harnesses.
       "src/foundation/diagnostics/render.ts",
-      // The tree's node contract: what every phase reads of a node, including whether a name is
-      // written (`isWrittenName`). An implicit node, the parser's sugar, has no text, and every
-      // name-keyed feature must skip it, whichever phase it sits in.
-      "src/compiler/syntax/tree/node.ts",
       // The contexts every check runs in.
       "src/compiler/checker/contexts/**",
       // Checked models and type-model files later phases read, listed here only where the scan
@@ -249,6 +245,10 @@
       // One reading of a named type's path (§5.2, §13.1), every reader's: what it names and the
       // associated types past it (`namedPathOf`), and whether it is a parameter's bare use.
       "src/compiler/checker/types/written/names/named-paths.ts",
+      // One walk over written operands (`operandsJoinedIn`) and the join sets it is read through
+      // (`boundJoins`, `unionJoins`, `bareJoins`): each reader names its joins from this vocabulary,
+      // so how `&`, `|`, `?` and parentheses are taken apart has one home.
+      "src/compiler/checker/types/written/names/operand-kinds.ts",
       // A spelling's digest and the check of its form share one home: lowering writes callers' keys
       // (§6.1) and function keys by it, the prelude's natives read a caller's back.
       "src/definition/keys/digests.ts",
@@ -271,6 +271,9 @@
       // One rule (§5.2, §5.3): a struct's defaults and a variant's fields read as one function's
       // parameters, for checker, lowering and editor.
       "src/compiler/syntax/declarations/field-defaults.ts",
+      // The declaration nodes, each type beside the guard that narrows to it (`isConstantDeclaration`
+      // to `ConstantDeclaration`), so a phase narrowing a node reads the one guard its type states.
+      "src/compiler/syntax/declarations/index.ts",
       // `TypeLevel` derives from `typeLevels` (§4.2) and must sit beside it; the other readings
       // serve binder, checker, formatter and editor alike.
       "src/compiler/syntax/types/readings.ts",
@@ -318,9 +321,6 @@
       // one costs one diagnostic anywhere.
       "src/compiler/parser/grammar/parts/bodies/blocks.ts",
       // Lowering's one-rule modules: each is the single home of its rule, judged whole.
-      // `ownerInstance` and `ownerModule` read `BodyOwner` through `hasInstance`, so every reader
-      // asks one owner type which instance and module it has.
-      "src/compiler/lowering/tables/instances/index.ts",
       // One rule (definition.md "Names"): how an instance of an owner or of a nested body is keyed
       // and spelled.
       "src/compiler/lowering/tables/instances/instance-keys.ts",
@@ -354,7 +354,7 @@
       "src/compiler/checker/types/inference/variables.ts",
       // One call rule (proposal 8, Rule 2): which callees code of a kind may call, judged and
       // inferred alike, with one message per failure.
-      "src/compiler/checker/resolution/applying/call-kinds.ts",
+      "src/compiler/checker/resolution/applying/call-marks.ts",
       // One §8.1 rule: `standsForMember` applies `isOneMember`, and `namesMemberParameter` refuses
       // a union already one type; its readers span the checker.
       "src/compiler/checker/types/fitting/member-arguments.ts",
@@ -485,9 +485,6 @@
       // One §5.3 rule: a variant's enum comes from the expected type (`enumsExpected`), alike for a
       // name, a call, braces and a waiting argument.
       "src/compiler/checker/constructs/expressions/structs/variants.ts",
-      // Chains, `??` and propagation take the value beside `none` through `optionalOperand`, the
-      // one redundancy report (proposal 19, Rule 4).
-      "src/compiler/checker/constructs/expressions/access/optionals.ts",
       // Field loops and comprehensions both compute passes (`checkedFieldPasses`) and run them
       // (`inFieldPasses`), the pair one §11.2 rule.
       "src/compiler/checker/constructs/loops/field-passes.ts",
@@ -622,10 +619,6 @@
       "src/compiler/checker/types/type/type-children.ts=11",
       // The cursor's regions, one shape per kind side by side: a new kind is one more constructor here.
       "src/compiler/parser/cursor/regions.ts=11",
-      // What a call closed inside an instance is and runs, lowering's one home of it: closing it
-      // (by call, function value, witness or dispatch), and the readers of what it runs (its
-      // declaration, parameters and result), which a call, a wait and a function value each ask.
-      "src/compiler/lowering/calls/closed-calls.ts=11",
       // Closing a call inside an instance, as lowering runs it: the witness each requirement
       // resolves to, as an instance gives it (which the lifetimes analysis substitutes at a generic
       // call too), a union member's through its dispatch among them.

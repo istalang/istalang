@@ -28,7 +28,7 @@ type Captures = Tethered | Disposing        # a Send is a type within it (§6.4)
 extern struct Fn<
   takes Args
   gives Result
-  gives Kind: Persistence = Never
+  gives Mark: Persistence = Never
   # what tethers its values (§6.4)
   gives Send: Captures = Captures
 >

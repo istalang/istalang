@@ -8,6 +8,7 @@
 import { decimalKey, sameDecimal } from '../../../../foundation/language/values/decimal.ts';
 import { type MapOf, ValueSemantics } from '../../../../foundation/language/values/index.ts';
 import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Annotation } from '../../../syntax/items.ts';
@@ -209,6 +210,7 @@ function formStep(
  * as the runtime's values do (definition/values/equality.ts).
  */
 export const formSemantics = new ValueSemantics<ConstantForm>({
+  seenAs: convertedSource,
   shapeOf: (form) => {
     switch (form.kind) {
       case 'primitive':
@@ -245,10 +247,16 @@ export const formSemantics = new ValueSemantics<ConstantForm>({
   headKey: (form) => (form.kind === 'decimal' ? decimalKey(form) : form.kind),
 });
 
+/** `form`, a converted function value seen as the value it converts, as `==` sees it (§6.4). */
+function convertedSource(form: ConstantForm): ConstantForm {
+  return form.kind === 'function' && form.code.kind === 'converted'
+    ? convertedSource(form.code.value)
+    : form;
+}
+
 /**
  * Whether two function values run one body, as `==` tells closures apart (§6.4): one lambda, or
- * one named function whatever its instance; a converted value its pair's wrapper, whose capture,
- * the value it converts, is its part.
+ * one named function whatever its instance; `==` sees a converted one as its source (`seenAs`).
  */
 function sameBody(first: ConstantCode, second: ConstantCode): boolean {
   switch (first.kind) {
@@ -257,11 +265,7 @@ function sameBody(first: ConstantCode, second: ConstantCode): boolean {
     case 'named':
       return second.kind === 'named' && first.call.function === second.call.function;
     case 'converted':
-      return (
-        second.kind === 'converted' &&
-        sameNormalForm(first.from, second.from) &&
-        sameNormalForm(first.to, second.to)
-      );
+      return unreachable('`==` sees a converted function value as the value it converts.');
     default: {
       const unhandled: never = first;
       return unhandled;

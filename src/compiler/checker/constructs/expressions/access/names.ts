@@ -18,12 +18,12 @@ import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { checkCallKind } from '../../../resolution/applying/call-kinds.ts';
+import { checkCallMark } from '../../../resolution/applying/call-marks.ts';
 import { openTypeBoundOf, unionStoodFor } from '../../../types/conditions/reading/open-bounds.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { kindType } from '../../../types/type/functions/code-kinds.ts';
+import { kindType } from '../../../types/type/functions/code-marks.ts';
 import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
 import { isLiteralLike } from '../../../types/type/literals.ts';
 import { errorType } from '../../../types/type/primitives.ts';
@@ -141,10 +141,10 @@ function contextConstantRead(
 ): Type {
   const frame = context.functions.current;
   if (frame.function !== undefined) {
-    checkCallKind(context, {
+    checkCallMark(context, {
       at: node.span,
       frame,
-      calleeKind: kindType(context.checker.typeRules, 'ista'),
+      calleeMark: kindType(context.checker.typeRules, 'ista'),
       callee: `'${node.text}'`,
     });
   }

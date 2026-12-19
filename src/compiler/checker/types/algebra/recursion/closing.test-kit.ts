@@ -22,7 +22,7 @@ import type {
 } from '../../../../syntax/declarations/type-declarations.ts';
 import { handMadeSpan } from '../../../../syntax/tree/tree.test-kit.ts';
 import { answerFor } from '../../type/answers.ts';
-import { simpleKind } from '../../type/functions/code-kinds.ts';
+import { simpleMark } from '../../type/functions/code-marks.ts';
 import { sendableSend } from '../../type/functions/function-qualifiers.ts';
 import { functionType } from '../../type/functions/function-types.ts';
 import { plainValue } from '../../type/functions/passing.ts';
@@ -281,7 +281,7 @@ export function bodiesOf(
       case 'function':
         return functionType({
           send: sendableSend,
-          mark: simpleKind,
+          mark: simpleMark,
           parameters: [{ type: slot(each.parameter), passing: plainValue }],
           result: slot(each.result),
         });

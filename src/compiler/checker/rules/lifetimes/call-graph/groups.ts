@@ -1,5 +1,5 @@
 /**
- * The recursive groups of the call graph (lifetimes.ts): functions calling each other are summed
+ * The recursive groups of the call graph (../lifetimes.ts): functions calling each other are summed
  * up together, from analyses that do nothing, until none changes.
  *
  * - **Its nodes are the functions running code of their own,** a body or defaults: a default may
@@ -9,15 +9,15 @@
  *   declaration order, module by module, so every member finds it alike and shares its entry.
  */
 
-import { compareOrdered } from '../../../../foundation/language/values/order.ts';
-import { sameItems } from '../../../../foundation/structures/equality.ts';
-import { cyclicEdges } from '../../../../foundation/structures/graphs/strongly-connected.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { defaultValuesOf } from '../../../syntax/expressions/closures/parameters.ts';
-import { hasBody } from '../flow/function-code.ts';
-import type { Analysis } from './analysis/index.ts';
-import { type DefaultsFound, noDefaults } from './declared.ts';
-import { emptySummary, sameSummary } from './summaries/summary.ts';
+import { compareOrdered } from '../../../../../foundation/language/values/order.ts';
+import { sameItems } from '../../../../../foundation/structures/equality.ts';
+import { cyclicEdges } from '../../../../../foundation/structures/graphs/strongly-connected.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import { defaultValuesOf } from '../../../../syntax/expressions/closures/parameters.ts';
+import { hasBody } from '../../flow/function-code.ts';
+import type { Analysis } from '../analysis/index.ts';
+import { type DefaultsFound, noDefaults } from '../declared.ts';
+import { emptySummary, sameSummary } from '../summaries/summary.ts';
 
 /** A call between two functions running code of their own: an edge of the call graph. */
 export interface Call {

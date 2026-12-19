@@ -31,8 +31,7 @@ import type { Expression } from '../../../syntax/expressions/index.ts';
 import { defaultFloat, signedNumberOf } from '../../../syntax/expressions/literals/numbers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { CheckedConstant } from '../../check.ts';
-import { signatureOf } from '../../resolution/choosing/choice.ts';
-import { functionValueType } from '../../resolution/choosing/function-values.ts';
+import { closureTypeOf } from '../../resolution/choosing/function-values.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { isSugar } from '../../surface/body/sugars.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
@@ -47,10 +46,17 @@ import {
 } from '../../surface/calls/witness-closing/index.ts';
 import { type ConstantForm, formSemantics } from '../../surface/declared/constant-form.ts';
 import { literalForm, literalTypeForm, unitForm } from '../../surface/declared/literal-forms.ts';
-import { substitute } from '../../types/parts/substitution.ts';
-import type { FunctionType, Type } from '../../types/type/index.ts';
 import { fieldlessForm, structForm, variantCall } from './constructors.ts';
-import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
+import {
+  computed,
+  convertedFunction,
+  fittedBy,
+  itemsOf,
+  type Outcome,
+  pairOf,
+  refused,
+  unknown,
+} from './forms.ts';
 import type { ComputationScope } from './scope.ts';
 
 /** What compile time computes (§5.1), as a message lists it: what `Computation`'s walk takes. */
@@ -176,7 +182,9 @@ class Computation {
 
   /**
    * A function named as a value (§6.4), closed inside the instance computing it; undefined where
-   * the name names no function. A requirement it doesn't close to a function is refused.
+   * the name names no function. A requirement's witness converts to the requirement's type, as a
+   * body's value of it does (lowering/flow/operations.ts); a requirement it doesn't close to one
+   * function is refused.
    */
   #namedFunction(node: Identifier | MemberAccess | TypeApplication): Outcome | undefined {
     const named = this.scope.body.functionValues.get(node);
@@ -184,30 +192,33 @@ class Computation {
       return undefined;
     }
     const closed = closedInside(named, this.#closing, this.scope.checker);
-    if (closed.kind === 'function') {
+    if (named.kind === 'function' && closed.kind === 'function') {
       return computed({ kind: 'function', code: { kind: 'named', call: closed } });
     }
     const to = this.scope.body.typeOf(node);
-    const witness = this.#soleWitness(closed);
-    return witness === undefined || to?.kind !== 'function'
-      ? refused(node)
-      : computed({
-          kind: 'function',
-          code: {
-            kind: 'converted',
-            from: this.#valueTypeOf(witness),
+    const witness = closed.kind === 'function' ? closed : this.#soleWitness(closed);
+    const converted =
+      witness === undefined || to?.kind !== 'function'
+        ? undefined
+        : convertedFunction(
+            {
+              form: { kind: 'function', code: { kind: 'named', call: witness } },
+              from: closureTypeOf(this.scope.checker, {
+                instance: instanceOf(witness),
+                binding: witness.binding,
+              }),
+            },
             to,
-            value: { kind: 'function', code: { kind: 'named', call: witness } },
-          },
-        });
+          );
+    return converted === undefined ? refused(node) : computed(converted);
   }
 
   /**
    * The one function a dispatch left by closing runs, where the instance made the type it
-   * dispatches on known, as lowering's dispatch runs it (`dispatchedWitnesses`): a plain witness
-   * of an async requirement, or a meet meeting its trait through its variance. Its value converts
-   * to the requirement's type, as the dispatch converts its call; undefined for a dispatch on a
-   * value only the runtime has, a union's or an `any` value's.
+   * dispatches on known, as lowering's dispatch runs it (`dispatchedWitnesses`): a meet meeting
+   * its trait through its variance. Its value converts to the requirement's type, as the dispatch
+   * converts its call; undefined for a dispatch on a value only the runtime has, a union's or an
+   * `any` value's.
    */
   #soleWitness(closed: ResolvedCall): FunctionCall | undefined {
     if (closed.kind !== 'requirement') {
@@ -215,19 +226,6 @@ class Computation {
     }
     const [witness, ...others] = dispatchedWitnesses(closed, this.scope.checker);
     return witness?.kind === 'function' && others.length === 0 ? witness : undefined;
-  }
-
-  /** The type of `call`'s function as a value, as a body naming it types it (§6.4). */
-  #valueTypeOf(call: FunctionCall): FunctionType {
-    const { checker } = this.scope;
-    const signature = signatureOf(checker, call.function);
-    const substitution = substitutionOf(instanceOf(call));
-    const placed = (declared: Type) => substitute(declared, substitution, checker.typeRules);
-    return functionValueType(
-      { signature, binding: call.binding },
-      placed,
-      placed(signature.kind()),
-    );
   }
 
   /** A refused field default is reported at the construction that omitted it. */

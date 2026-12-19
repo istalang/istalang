@@ -5,7 +5,7 @@
  * edit of its tree, finds what walking it afresh finds.
  */
 
-import { globSync, mkdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { globSync, mkdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
@@ -113,6 +113,18 @@ describe('loadProject', () => {
         [],
       );
       expect([...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics)).toEqual([]);
+    });
+
+    it('is that std module through a link to it, and no std module as an unsaved file', () => {
+      const root = tempProject({});
+      symlinkSync(toolchainFile(time), join(root, 'time-link.ista'));
+      const linked = loadProject(root, ['time-link.ista']);
+      expect(linked.named).toEqual([stdModuleId('time')]);
+      const draft = join(root, 'time.ista');
+      const unsaved = loadProject(root, ['time.ista'], {
+        files: overlaidFiles(new Map([[draft, 'fn d(): 3']])),
+      });
+      expect(unsaved.named).toEqual([projectModuleId('time')]);
     });
 
     it('is read from the disk, and checked whole though nothing uses it', () => {

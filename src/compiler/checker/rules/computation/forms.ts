@@ -27,6 +27,7 @@ import {
   type PartRules,
 } from '../../types/fitting/conversion-parts.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
 import type { AnyType, FunctionType, Type } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
@@ -194,12 +195,21 @@ function partsForm(
   }
 }
 
-/** A function value of `from` taken as one of `to`, which runs it (`ConstantCode`). */
-function convertedFunction({ form, from }: TypedForm, to: FunctionType): ConstantForm | undefined {
+/**
+ * A function value of `from` taken as one of `to`, which runs it (`ConstantCode`): the value itself
+ * where the two types are one, so a value has one form whatever names it.
+ */
+export function convertedFunction(
+  { form, from }: TypedForm,
+  to: FunctionType,
+): ConstantForm | undefined {
   const source = unfolded(from);
-  return form.kind === 'function' && source.kind === 'function'
-    ? { kind: 'function', code: { kind: 'converted', from: source, to, value: form } }
-    : undefined;
+  if (form.kind !== 'function' || source.kind !== 'function') {
+    return undefined;
+  }
+  return sameNormalForm(source, to)
+    ? form
+    : { kind: 'function', code: { kind: 'converted', from: source, to, value: form } };
 }
 
 /**

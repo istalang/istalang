@@ -55,6 +55,7 @@ function filesWith(importer: string, importerText: string): ProjectFiles {
   return {
     isFile: (path) => texts.has(path),
     read: (path) => texts.get(path) ?? '',
+    resolvedPath: () => undefined,
   };
 }
 

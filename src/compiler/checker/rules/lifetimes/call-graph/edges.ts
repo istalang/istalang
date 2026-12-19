@@ -3,7 +3,7 @@
  * defaults call, witnesses included, and those of what they put into an `any`; and whether it also
  * calls code it can't see, a function value or a requirement no instance names a witness of yet.
  * One home for the edges and their incompleteness, so they never disagree: summaries read the
- * callees analyzed for callers among them (lifetimes.ts), a future's transients every one
+ * callees analyzed for callers among them (../lifetimes.ts), a future's transients every one
  * (type-facts/transients.ts).
  *
  * - **What code can't see may run** is only what some code hands it (`handedOn`, §16): a function
@@ -12,14 +12,14 @@
  *   requirement named as a value is one of those witnesses where none is known here.
  */
 
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import { callsMadeWith, functionCallsWithin } from '../../surface/calls/call-walks.ts';
-import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
-import type { FlowFunction, Operation } from '../../surface/flow/flow-ir.ts';
-import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../flow/function-code.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { callsMadeWith, functionCallsWithin } from '../../../surface/calls/call-walks.ts';
+import type { FunctionCall, ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import type { FlowFunction, Operation } from '../../../surface/flow/flow-ir.ts';
+import { codeBodiesOf, codeFlowsOf, nestedFlowsOf } from '../../flow/function-code.ts';
+import { type DispatchRules, witnessesConvertedBy, witnessesOf } from '../summaries/dispatch.ts';
 import { hasCode } from './groups.ts';
-import { witnessesConvertedIn, witnessesOf } from './summaries/dispatch.ts';
 
 /** What a function's code calls (the banner). */
 export interface CallsMade {
@@ -108,4 +108,13 @@ function withNested(flows: readonly FlowFunction[]): readonly FlowFunction[] {
 
 function operationsOf(flow: FlowFunction): readonly Operation[] {
   return flow.blocks.flatMap(({ operations }) => operations);
+}
+
+/** The witnesses `flow`'s copies put into an `any`, its nested functions' among them. */
+function witnessesConvertedIn(rules: DispatchRules, flow: FlowFunction): readonly FunctionCall[] {
+  return [flow, ...nestedFlowsOf(flow)].flatMap((each) =>
+    each.blocks.flatMap(({ operations }) =>
+      operations.flatMap((operation) => witnessesConvertedBy(rules, each, operation)),
+    ),
+  );
 }

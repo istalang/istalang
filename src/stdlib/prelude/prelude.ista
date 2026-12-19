@@ -40,7 +40,7 @@ extern shared struct WeakRef<T: Disposable>
 # Data is simple, live or ista, and code is marked with the set of kinds it may handle (proposals 8,
 # 23): `live` code waits in memory and never commits, `ista` code commits at every wait, and
 # unmarked code handles neither, `Never`. `Persistence` is the two kinds, a mark is within it and
-# holds one at most, and a future is of the kind of the code waiting on it, its `Mode`.
+# holds one at most, and a future is of the mark of the code waiting on it, its `Mode`.
 extern struct Live
 extern struct Ista
 type Persistence = Live | Ista
@@ -53,7 +53,7 @@ extern shared struct Future<T, K in Persistence> { type Mode = K }
 
 # What `await x` and a `select`'s case wait on (proposal 8, Rule 5): the waiting code makes `done`,
 # a resolver for that one wait, and calls `x.onAwait(done)`, which can't itself wait; the waiting
-# code resumes with what `done` is resolved with, waiting in `Mode`, its code's kind. A type meets it
+# code resumes with what `done` is resolved with, waiting in `Mode`, its code's mark. A type meets it
 # with a `Mode` of its own, so its work starts only once it is awaited.
 trait Awaitable<T>:
   type Mode in Persistence
@@ -599,7 +599,7 @@ type Captures = Tethered | Disposing
 extern struct Fn<
   takes Args
   gives Result
-  gives Kind: Persistence = Never
+  gives Mark: Persistence = Never
   # what tethers its values, a type within `Captures`
   gives Send: Captures = Captures
 >
@@ -1149,7 +1149,7 @@ trait Sendable
 
 trait Inert
 
-trait DataKind<K: Persistence>
+trait DataKind<M: Persistence>
 
 trait Disposable { fn dispose(self: Self) }
 

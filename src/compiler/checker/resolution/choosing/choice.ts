@@ -37,7 +37,7 @@ import { withinBudget } from '../../types/algebra/emptiness/measures.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
 import type { Inference } from '../../types/inference/infer.ts';
-import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { markOfFunction } from '../../types/marks/function-marks.ts';
 import {
   noSubstitution,
   type Substitution,
@@ -71,8 +71,8 @@ export interface Signature {
   readonly typeParameters: readonly TypeBinder[];
   readonly parameters: readonly SignatureSlot[];
   readonly result: () => Type;
-  /** The kind of the function's code (§9.1), a requirement's trait mapped. */
-  readonly kind: () => Type;
+  /** The mark of the function's code (§9.1), a requirement's trait mapped. */
+  readonly mark: () => Type;
 }
 
 /**
@@ -93,7 +93,7 @@ export type Choice =
 /** What reading a signature asks of the checker. */
 export type SignatureReader = Pick<
   CheckerContext,
-  'functionAliasOf' | 'parametersOf' | 'resultOf' | 'kindOf' | 'typeRules'
+  'functionAliasOf' | 'parametersOf' | 'resultOf' | 'markOf' | 'typeRules'
 >;
 
 /**
@@ -131,7 +131,7 @@ export function signatureOf(
         ? memo(ownSlots, parameters, () => slotsOf(parameters, receives, substitution, rules))
         : slotsOf(parameters, receives, substitution, rules),
     result: () => substitute(checker.resultOf(declaration), substitution, rules),
-    kind: () => substitute(kindOfFunction(checker, declaration), substitution, rules),
+    mark: () => substitute(markOfFunction(checker, declaration), substitution, rules),
   };
 }
 

@@ -26,7 +26,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { IterationRecord } from '../../contexts/body/unit-records.ts';
 import type { Pass, Passes, PassTable } from '../../contexts/passes/passes.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { checkCallKind } from '../../resolution/applying/call-kinds.ts';
+import { checkCallMark } from '../../resolution/applying/call-marks.ts';
 import { implicitCall } from '../../resolution/applying/implicit.ts';
 import { topLevelCandidates } from '../../resolution/choosing/candidates.ts';
 import type { Iteration, IterationForm } from '../../surface/body/checked-iteration.ts';
@@ -112,11 +112,11 @@ export function iteratedItem(
     context.report(failure());
   }
   if (cursor?.kind === 'function' && item !== undefined) {
-    // The loop calls the cursor each step, in its code's kind (proposal 8, Rule 2).
-    checkCallKind(context, {
+    // The loop calls the cursor each step, in its code's mark (proposal 8, Rule 2).
+    checkCallMark(context, {
       at: iterable.span,
       frame: context.functions.current,
-      calleeKind: cursor.mark,
+      calleeMark: cursor.mark,
       callee: 'the cursor it iterates with',
     });
   }

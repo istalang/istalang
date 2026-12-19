@@ -61,6 +61,7 @@ const diskTexts = new DiskReadings<string>(keptTexts);
 const disk: ProjectFiles = {
   isFile: diskFiles.isFile,
   read: (path) => diskTexts.read(path, () => ({ value: diskFiles.read(path), paths: [path] })),
+  resolvedPath: diskFiles.resolvedPath,
 };
 
 /** The root package's own open texts, by set of open texts and root: they place no copy's. */

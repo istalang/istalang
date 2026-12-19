@@ -98,8 +98,14 @@ export type Subject = ProgramSubject | SuiteSubject | ScenarioSubject | CheckedS
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const stdlib = `${root}src/stdlib/`;
 
-/** A spec example declaring the `main` a host starts. */
-const declaresMain = /^(?:live async )?fn main\(/mu;
+/** A spec example declaring the `main` a host starts (§17.1); a plain `fn main` is no such main. */
+const declaresMain = /^live async fn main\(/mu;
+
+/**
+ * A spec example declaring an extern function or value, which only its host implements, so it runs
+ * nowhere but beside that host; an extern type needs no host.
+ */
+const servedByHost = /^extern (?!(?:(?:sendable|shared|live|ista) )*struct\b)/mu;
 
 /** The tree's whole programs, a chapter's compiled as one batch, as the tree's runner does. */
 function conformanceSubjects(): ProgramSubject[] {
@@ -152,7 +158,13 @@ function specExampleSubjects(): ProgramSubject[] {
     const key = `${document} § ${section}`;
     const place = (places.get(key) ?? 0) + 1;
     places.set(key, place);
-    if (form !== 'module' || elided || !declaresMain.test(code) || !checksAlone(code)) {
+    if (
+      form !== 'module' ||
+      elided ||
+      !declaresMain.test(code) ||
+      servedByHost.test(code) ||
+      !checksAlone(code)
+    ) {
       return [];
     }
     const name = `${key} #${place}`;

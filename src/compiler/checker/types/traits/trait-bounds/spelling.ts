@@ -10,7 +10,7 @@ import { wellKnown } from '../../../../../foundation/language/well-known/index.t
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import type { ConditionSpelling } from '../../text/condition-text.ts';
-import { isSimpleKind } from '../../type/functions/code-kinds.ts';
+import { isSimpleMark } from '../../type/functions/code-marks.ts';
 import type { OpenKey, TraitBound, Type } from '../../type/index.ts';
 import { traitParametersOf } from '../../type/traits/trait.ts';
 import { isWellKnownTrait } from '../../type/well-known.ts';
@@ -59,7 +59,7 @@ function isSimpleKindBound(checker: CheckerContext, traitBound: TraitBound): boo
   const [marks] = traitBound.arguments;
   return (
     marks !== undefined &&
-    isSimpleKind(marks) &&
+    isSimpleMark(marks) &&
     isWellKnownTrait(checker, traitBound.trait, wellKnown.dataKind)
   );
 }

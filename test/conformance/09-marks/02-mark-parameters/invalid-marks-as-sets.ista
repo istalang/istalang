@@ -1,8 +1,8 @@
 # A mark is a type within `Persistence` (§9.1, §9.2): `Never` for simple code, `Live` or `Ista`, so
 # a struct over a simple mark fits where one over a kind is expected, never one over the other kind.
 # A mark parameter stands for one kind at most, as every mark does: `Persistence` written as a mark,
-# or reached through type arguments, and a `Kind` built of two marks, `M | Live`, are errors where
-# they are written. Marks are types, never strings, and `Mark` names nothing.
+# or reached through type arguments, and an `Fn`'s `Mark` built of two marks, `M | Live`, are
+# errors where they are written. Marks are types, never strings, and `Mark` names no type.
 
 struct Box<M: Persistence> { f: Fn<(), Int, M> }
 fn liveBox() -> Box<Live>: Box<Live>{f: live fn(): 1}

@@ -190,9 +190,9 @@ function heapWritten(at: At, place: Place, holder: Holder, value: NodeId | undef
       : placeNodeOf(at, items, (each) => materialize(analysis.nodes, state, each));
   const type = node === undefined ? undefined : analysis.nodes.typeOf(node);
   if (node === undefined || type === undefined) {
-    opened(at, [holder.node], holder.type);
+    opened(at, { named: [holder.node] }, holder.type);
   } else {
-    opened(at, [node], type);
+    opened(at, { named: [node] }, type);
   }
 }
 
@@ -231,7 +231,10 @@ export function sharedWithState(at: At, value: NodeId | undefined): void {
  * to a call whose result holds it inside.
  */
 function cameFrom(at: At, value: NodeId): ReadonlySet<NodeId> {
-  const reading = { summaryOf: (call: FunctionCall) => at.analysis.context.calleeSummary(call) };
+  const reading = {
+    flow: at.analysis.nodes.flow,
+    summaryOf: (call: FunctionCall) => at.analysis.context.calleeSummary(call),
+  };
   return walkedBack(at.analysis.nodes.flow, value, (operation) => {
     const sources = sourcesOf(operation, reading).flatMap((source) => stepBack(source, sharing));
     // A collection made holds its parts as items, nodes of their own `sourcesOf` steps over.
@@ -280,7 +283,7 @@ export function nodeOrigins(at: At, operation: Operation): void {
     return;
   }
   const summaryOf = (call: FunctionCall) => at.analysis.context.calleeSummary(call);
-  const sources = sourcesOf(operation, { summaryOf });
+  const sources = sourcesOf(operation, { flow: at.analysis.nodes.flow, summaryOf });
   if (readsState(at, sources, into)) {
     at.state.stateShares.add(into);
   } else {

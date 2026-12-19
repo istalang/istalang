@@ -4,6 +4,8 @@
  * runtime would tell it, and reading it runs nothing. One spawned that hasn't run yet is ready.
  */
 
+import { parkAt } from '../../../definition/tables/functions.ts';
+import { frameOf } from '../../../definition/tables/run-tables.ts';
 import type {
   Advanced,
   Inspection,
@@ -11,11 +13,16 @@ import type {
   LogRecord,
   WaitingPoint,
 } from '../../instance-state.ts';
+import {
+  instructionLocation,
+  type ParkedFrame,
+  parkedFrameOf,
+  type TracedFrame,
+} from '../../run/compiled/traces.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import type { Resident } from '../instances/resident.ts';
 import type { Snapshot } from '../instances/snapshot/format.ts';
-import { parkedAt } from '../instances/waiting.ts';
-import type { WorldProgram } from '../program.ts';
+import { tracedOf, type WorldProgram } from '../program.ts';
 
 /**
  * What a host call running `resident` in `world` did (`Advanced`): where it stands, the instances
@@ -93,4 +100,30 @@ function waitingAt(
     const at = execution?.parked === true ? parkedAt(program, execution) : undefined;
     return at === undefined ? [] : [{ waypoint: at.waypoint, location: at.location }];
   });
+}
+
+/** Where a frame parked at the `park` labeled `at` waits; undefined before it first parks. */
+function parkedAt(
+  program: WorldProgram,
+  { function: index, parkedAt: at }: ParkedFrame,
+):
+  | (WaitingPoint & {
+      /** The frame as a trace names it, where the build keeps names. */
+      readonly frame: TracedFrame | undefined;
+    })
+  | undefined {
+  if (at === undefined) {
+    return undefined;
+  }
+  const frame = frameOf(program.tables, index);
+  const park = frame === undefined ? undefined : parkAt(frame, at);
+  if (park === undefined) {
+    return undefined;
+  }
+  const traced = tracedOf(program);
+  return {
+    waypoint: park.waypoint,
+    location: instructionLocation(traced, index, at),
+    frame: parkedFrameOf(traced, { function: index, parkedAt: at }),
+  };
 }

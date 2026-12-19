@@ -4,7 +4,7 @@
  * recognized by its declaration's entity, the one the prelude or `time` declares, so a program's
  * own `Array` would be a different type. A prelude declaration the printer must recognize, having
  * no program at hand, is recognized by its name everywhere (`hasPreludeName`), which no module may
- * reuse (§13.1): `Future`, and the kinds and `Send` atoms (code-kinds.ts, function-qualifiers.ts),
+ * reuse (§13.1): `Future`, and the kinds and `Send` atoms (code-marks.ts, function-qualifiers.ts),
  * so each has one recognizer.
  */
 

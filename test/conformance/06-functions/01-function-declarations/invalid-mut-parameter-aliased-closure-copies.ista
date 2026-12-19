@@ -1,0 +1,17 @@
+# A `mut` parameter is the callee's own copy (§6.1), and a local the callee binds to it is the same
+# array: a closure the callee gives back that changes the local changes the parameter's copy after
+# the call, so a caller still reading the variable it passes keeps a holder of its own, and the
+# copy must be written as a `clone` where the second holder appears (§7.2, 5230).
+
+fn growing(mut xs: Array<Int>) -> fn() -> Int:
+  let ys = xs
+  fn go() -> Int:
+    ys.push(9)
+    ys.length()
+  go
+
+fn callerStillReadsAnAliasedClosure() -> Int:
+  const xs = [1, 2]
+  const f = growing(xs)
+  #~^ 5230 `xs`
+  f() + xs.length()

@@ -63,10 +63,10 @@ export interface UseSite {
    */
   readonly seeksWitness: (sought: SoughtWitness) => void;
   /**
-   * The kind of the code at the site, which a kind parameter nothing fixes settles to (proposal 8,
+   * The mark of the code at the site, which a mark parameter nothing fixes settles to (proposal 8,
    * Rule 3); none outside code, where only what fixes one does.
    */
-  readonly codeKind?: Type | undefined;
+  readonly codeMark?: Type | undefined;
   /**
    * `type`, an instantiation's type argument whose constraints choose witnesses now, settled first
    * where a local's uses still decide it (proposal 21, Rule 2; `Locals.settledNow`); as it is
@@ -82,7 +82,7 @@ export interface UseSite {
 interface BodyPlace {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
-  readonly codeKind: Type;
+  readonly codeMark: Type;
   readonly scopes: { readonly settledNow: (type: Type, site: NodeOf<string>) => Type };
 }
 
@@ -94,7 +94,7 @@ export function bodySite(place: BodyPlace, node: NodeOf<string>, at = node.span)
   const { scopes } = place;
   return {
     ...useSite(place.checker, place.module, at),
-    codeKind: place.codeKind,
+    codeMark: place.codeMark,
     settled: (type) => scopes.settledNow(type, node),
   };
 }

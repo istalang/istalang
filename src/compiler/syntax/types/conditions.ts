@@ -7,7 +7,7 @@
  *   parenthesized condition, kept as written so it prints back; the resolver distributes `and` over
  *   a group's `or`. A part written with no relation is bare, and its site reads it.
  * - Braces keep only whether `struct` was written. Whether they are a struct type or a shape is
- *   their site's to say (proposal 22, decision 32), so it is derived (`fieldsKindOf`), never
+ *   their site's to say (proposal 22, decision 32), so it is derived (`fieldsMarkOf`), never
  *   stored: one parse serves every site, and the rule deciding it has this one home. A site
  *   assigns its kind, nested braces inherit it, and `struct` switches to a struct type. Its parent
  *   lookups are a few steps in the tree's memoized parent map.
@@ -51,7 +51,7 @@ export interface ConditionPartNode extends NodeOf<'ConditionPart'> {
 
 /**
  * Braces, `struct` braces, bare `struct`, or an indented block of fields under a field: a struct
- * type or a shape, as `fieldsKindOf` says. One entry of a struct type may map a union of keys to
+ * type or a shape, as `fieldsMarkOf` says. One entry of a struct type may map a union of keys to
  * fields (`{ id: String, [F in keyof(S)]: S[F]? }`, §5.2), which makes it a mapped struct type.
  */
 export interface FieldsNode extends NodeOf<'Fields'> {
@@ -88,14 +88,14 @@ type FieldsKind = 'structType' | 'shape';
 export type Site = 'type' | 'condition';
 
 /** Whether `node` is a struct type or a shape in `tree`, by its site (`siteOf`). */
-export function fieldsKindOf(tree: SyntaxTree, node: FieldsNode): FieldsKind {
+export function fieldsMarkOf(tree: SyntaxTree, node: FieldsNode): FieldsKind {
   return siteOf(tree, node) === 'condition' && !node.isStruct ? 'shape' : 'structType';
 }
 
 /** What the braces holding `entry` are; undefined where none hold it. */
 export function entryBracesKindOf(tree: SyntaxTree, entry: FieldEntry): FieldsKind | undefined {
   const braces = parentOf(tree, entry);
-  return braces?.kind === 'Fields' ? fieldsKindOf(tree, braces) : undefined;
+  return braces?.kind === 'Fields' ? fieldsMarkOf(tree, braces) : undefined;
 }
 
 /**

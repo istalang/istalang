@@ -211,7 +211,7 @@ export interface BodyContext extends CheckedModule {
   /** Whether the innermost function is async, the only kind that may `await` (§14). */
   readonly inAsync: boolean;
   /** The kind of the innermost function's code (proposal 8, Rule 2). */
-  readonly codeKind: Type;
+  readonly codeMark: Type;
   readonly variables: Variables;
   readonly literals: LiteralSources;
   /** The functions being checked, the body's own and nested ones (§6.4), innermost current. */

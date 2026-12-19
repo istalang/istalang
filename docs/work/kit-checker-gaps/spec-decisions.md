@@ -401,3 +401,13 @@ shared struct A:
 - **Breaks:** programs writing such a union, accepted silently before.
 
 Reply `defaults` to accept every Recommended.
+
+### D35 · p4 · a type `match` whose subject reaches it through another alias
+- **Decided (2026-12-19):** such a match names no type: 5106 at the match reached again and at each alias whose body the cycle resolved (§4.6), as `keyof(A)` follows the "known first" rule. (lead)
+```ista
+type P<T> = match Q<T>: case _: Int
+type Q<U> = Array<P<U>>   # 5106 at P and at Q
+```
+- **Today (before p4):** the checker crashed ('type matches' had no stand-in).
+- Note: the report position follows resolution order; revisit §4.6 if resolution is reordered.
+- **Breaks:** nothing; a crash becomes a diagnostic.

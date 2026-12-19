@@ -38,7 +38,7 @@ import { sameNormalForm } from '../identity/identity.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { openKeysIn } from '../parts/type-parts.ts';
 import { isComputed } from '../type/computed-types.ts';
-import { kindType, simpleKind } from '../type/functions/code-kinds.ts';
+import { kindType, simpleMark } from '../type/functions/code-marks.ts';
 import { type NominalEntity, type NominalType, ownInstanceOf, type Type } from '../type/index.ts';
 import { isTethered, staysInProcess } from './handles.ts';
 import { handledView, heldPartsOf, typesHeld } from './value-walk.ts';
@@ -46,12 +46,12 @@ import { handledView, heldPartsOf, typesHeld } from './value-walk.ts';
 /**
  * What the values of a nominal type's declaration hold of kinds, its own type parameters standing
  * for its arguments, found by one walk over what they hold (value-walk.ts), kept per declaration:
- * the kinds of the parts no argument decides (`marks`), and each part an argument decides that may
+ * the kinds of the parts no argument decides (`kinds`), and each part an argument decides that may
  * add a kind once instantiated (`dependent`), read again for each instantiation
  * (`composedKindsOf`), so a type's kinds compose without walking its layout again.
  */
 interface DeclaredKinds {
-  readonly marks: Type;
+  readonly kinds: Type;
   readonly dependent: readonly Type[];
 }
 
@@ -62,9 +62,9 @@ export function declaredKindsOf(checker: CheckerContext, entity: NominalEntity):
   const parts = typesHeld(handledView(checker), own);
   const decided = decidedBy(parameters);
   return {
-    marks: kindsUnion(
+    kinds: kindsUnion(
       checker,
-      parts.map((part) => (decided(part) ? simpleKind : ownValueKindsOf(checker, part))),
+      parts.map((part) => (decided(part) ? simpleMark : ownValueKindsOf(checker, part))),
     ),
     dependent: dependentAmong(parts, decided),
   };
@@ -110,7 +110,7 @@ function dependentAmong(parts: readonly Type[], decided: (part: Type) => boolean
  */
 export function heldKindsOf(checker: CheckerContext, type: Type, kept: KeptKinds): Type {
   if (holdsNoKind(type)) {
-    return simpleKind;
+    return simpleMark;
   }
   if (type.kind === 'recursive') {
     return kept.walkedOf(type);
@@ -150,7 +150,7 @@ export function composedKindsOf(checker: CheckerContext, type: Type, kept: KeptK
     type.arguments,
   );
   return kindsUnion(checker, [
-    declared.marks,
+    declared.kinds,
     ...declared.dependent.map((part) =>
       instantiatedKindsOf(checker, kept, part, substitute(part, substitution, checker.typeRules)),
     ),
@@ -220,7 +220,7 @@ function ownValueKindsOf(checker: CheckerContext, part: Type): Type {
     return checker.boundKindsOf(part);
   }
   if (!mayOwnKind(part)) {
-    return simpleKind;
+    return simpleMark;
   }
   if (staysInProcess(part.entity.declaration)) {
     return kindType(checker.typeRules, 'live');

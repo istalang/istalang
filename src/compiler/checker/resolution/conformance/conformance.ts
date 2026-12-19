@@ -77,7 +77,7 @@ import { neverRuns } from './derived/never-traits.ts';
 import { computedRequirement, traitBoundRequirements } from './known-requirements.ts';
 import { admitting } from './settling/admits.ts';
 import { instantiated } from './settling/instantiated.ts';
-import { headKindSettledAt } from './settling/kind-settling.ts';
+import { headKindSettledAt } from './settling/mark-settling.ts';
 import { associatedShortfall } from './shortfalls/associated-types.ts';
 import { type MembersMeeting, membersRequirementFor, membersShortfall } from './union-traits.ts';
 import {

@@ -25,14 +25,12 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { TraitObjects } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { lookupSite } from '../../contexts/use-site.ts';
-import { instanceOf, substitutionOf } from '../../surface/calls/witness-closing/index.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
-import { resultFitBetween } from '../../types/fitting/conversion-parts.ts';
 import { meetsEach } from '../../types/fitting/fit/conversions/any-entry.ts';
 import { sameTraitBound } from '../../types/identity/identity.ts';
 import { mentionsAnyVariable } from '../../types/inference/variables.ts';
 import { isKnown } from '../../types/parts/knowing.ts';
-import { type Substitution, substitute, substitutionFor } from '../../types/parts/substitution.ts';
+import { type Substitution, substitutionFor } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { positionOf } from '../../types/traits/trait-record.ts';
@@ -74,16 +72,6 @@ export function traitObjectsOf(checker: CheckerContext): TraitObjects {
     },
     callSubstitution: (through, on, call) =>
       callSubstitution(checker, { through, member: on }, call),
-    resolvesFuture: (witness, through, on, call) => {
-      const substitution = callSubstitution(checker, { through, member: on }, call);
-      const wanted = substitute(checker.resultOf(call.required), substitution, checker.typeRules);
-      const given = substitute(
-        checker.resultOf(witness.function),
-        substitutionOf(instanceOf(witness)),
-        checker.typeRules,
-      );
-      return resultFitBetween(checker, given, wanted)?.kind === 'resolved';
-    },
     memberFieldMeeting: (through, member, getter) => {
       const { trait } = soleTraitBound(through);
       const position = positionOf(checker.traitRecordOf(trait), 'getter', getter.name);

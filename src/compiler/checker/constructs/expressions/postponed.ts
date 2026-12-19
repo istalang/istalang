@@ -37,7 +37,7 @@ import {
   takingUnfolded,
 } from '../../types/fitting/expected.ts';
 import { unfolded } from '../../types/type/computed-types.ts';
-import { isSimpleKind } from '../../types/type/functions/code-kinds.ts';
+import { isSimpleMark } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
 import { placeholderOf } from '../agreement/placeholders.ts';
@@ -221,7 +221,7 @@ function judgeLambda(context: BodyContext, node: Lambda, expected: Type | undefi
   // that bound alone (`id(fn(): live())` in live code).
   if (shape !== undefined && isPrimitive(shape.result, 'Never')) {
     const { parameters, pack, mark } = shape;
-    return context.inferLambda(node, isSimpleKind(mark) ? { parameters, pack } : shape);
+    return context.inferLambda(node, isSimpleMark(mark) ? { parameters, pack } : shape);
   }
   if (shape === undefined || !context.scopes.holds(shape.result)) {
     return checkLambda(context, node, expected);

@@ -197,17 +197,26 @@ export class Parameters {
     return this.#defaulted.get(parameter, declaration);
   }
 
-  /** Whether `parameter`'s typing by its default lies on a cycle, still running or done. */
+  /**
+   * Whether `parameter`'s typing by its default lies on a cycle, still running or done (the
+   * entries' order-dependent reads, entries/index.ts).
+   */
   #typedOnCycle(parameter: Parameter): boolean {
     return this.#defaulted.running(parameter) || this.#defaulted.onCycle(parameter);
   }
 
-  /** Whether `parameter`'s default is being checked now to type it. */
+  /**
+   * Whether `parameter`'s default is being checked now to type it (the entries' order-dependent
+   * reads, entries/index.ts).
+   */
   typingDefaultOf(parameter: Parameter): boolean {
     return this.#defaulted.running(parameter);
   }
 
-  /** Whether a function's defaults are being checked to type its parameters. */
+  /**
+   * Whether a function's defaults are being checked to type its parameters (the entries'
+   * order-dependent reads, entries/index.ts).
+   */
   typingDefaults(): boolean {
     return this.#defaulted.anyRunning();
   }

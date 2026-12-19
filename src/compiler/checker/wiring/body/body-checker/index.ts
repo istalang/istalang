@@ -68,7 +68,7 @@ import type { Enclosing, Returns } from '../../../contexts/body/function-frames.
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FieldPassType, PassTable } from '../../../contexts/passes/passes.ts';
 import { keyBinding, Passes } from '../../../contexts/passes/passes.ts';
-import { handledBy } from '../../../resolution/applying/call-kinds.ts';
+import { handledBy } from '../../../resolution/applying/call-marks.ts';
 import { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
 import { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
@@ -174,8 +174,8 @@ export class BodyChecker implements BodyContext {
     return this.functions.current.isAsync;
   }
 
-  get codeKind(): Type {
-    return this.functions.current.codeKind;
+  get codeMark(): Type {
+    return this.functions.current.codeMark;
   }
 
   get returns(): Returns {

@@ -1,7 +1,7 @@
 /**
  * A plain function made async where one giving a future of its result is expected (§6.4), the
  * conversion a fit tries first (../index.ts): its call then gives a future already resolved, of the
- * expected function's kind.
+ * expected function's mark.
  */
 
 import { functionType } from '../../../type/functions/function-types.ts';

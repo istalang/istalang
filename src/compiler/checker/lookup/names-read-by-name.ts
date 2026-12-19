@@ -14,7 +14,7 @@
 import type { ModuleId } from '../../program/module-ids.ts';
 import { nameDeclaredBy } from '../../syntax/declarations/index.ts';
 import { nodesUnder } from '../../syntax/tree/traversal.ts';
-import { fieldsKindOf } from '../../syntax/types/conditions.ts';
+import { fieldsMarkOf } from '../../syntax/types/conditions.ts';
 import type { TypeNode } from '../../syntax/types/index.ts';
 import { structShapeOf } from '../constructs/declarations/conditions/shapes/struct-shapes.ts';
 import type { CheckerContext } from '../contexts/context.ts';
@@ -44,7 +44,7 @@ export function namesReadByName(
             member.kind === 'Invalid' ? [] : [nameDeclaredBy(member).text],
           );
         case 'Fields':
-          return fieldsKindOf(written.tree, node) === 'shape'
+          return fieldsMarkOf(written.tree, node) === 'shape'
             ? node.entries.flatMap((entry) =>
                 entry.kind === 'FieldEntry' && entry.field.kind === 'Identifier'
                   ? [entry.field.text]

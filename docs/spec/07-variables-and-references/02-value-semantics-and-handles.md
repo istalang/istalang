@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-12-13
-last_updated: 2026-12-13
+last_updated: 2026-12-19
 tags: [language, spec]
 ---
 
@@ -14,14 +14,14 @@ tags: [language, spec]
 
 **Visible copies.** Copying a value shares it: an array or a map is copied only when a write changes it while another holder still holds it (a *copy event*). Every such copy is written in the source: of the holders a write finds, all but one must come from `clone` (§19.1), whose holder is made in O(1) and causes the copy the write later pays. The checker demands it where the extra holder appears, with a quick fix writing `clone(…)` there:
 
-```ista
+```ista fragment
 fn grown(xs: Array<Int>) -> Int:
   let ys = xs        # error: a second holder of xs, which ys.push(1) copies: write clone(xs)
   ys.push(1)
   xs.length()
 ```
 
-- **The holders counted** are the flow's own variables and the values it still uses, a collection an element was read out of, what a call keeps of what it was given (its summary, §16), an async call's frame, which holds what it was given until its future is awaited alone or dropped (a `select` ends only the futures its own cases made), and state behind a handle or in a transient, which code running meanwhile (a call nobody sees, a callback, a wait, a `dispose` a release runs) may change. Each lets go where §16 says: a variable at its last use, one whose type may reach a disposable, or a `mut` or `esc` parameter of such a type, at its block's end unless its last use hands its value over; the function's result once its caller is done with it. A release of a value that may reach a disposable (a block's or the function's end, a `drop`, a reassignment, a write replacing a part) may run `dispose`, so a function returning `log->value` while such a variable lives to its end writes `clone(log->value)`. A handle is never copied, so it is never a second holder.
+- **The holders counted** are the flow's own variables and the values it still uses, a collection an element was read out of, what a call keeps of what it was given (its summary, §16), an async call's frame, which holds what it was given until its future is awaited alone or dropped (a `select` ends only the futures its own cases made), and state behind a handle or in a transient, which code running meanwhile (a call nobody sees, a callback, a wait, a `dispose` a release runs) may change. Each lets go where §16 says: a variable at its last use, one whose type may reach a disposable, or a `mut` or `esc` parameter of such a type, at its block's end unless its last use hands its value over; the function's result once its caller is done with it. A release of a value that may reach a disposable (a block's or the function's end, a `drop`, a reassignment, a write replacing a part) may run `dispose`, so a function returning `log->value` while such a variable lives to its end writes `clone(log->value)`. So a call keeping what it is given in a handle's state needs no `clone` where its caller never reads that value again and nothing runs meanwhile (`const kept = keeps(held)`), but does where a wait comes while two holders remain: `const kept = await keepsLater(held)`, whose frame holds `held` through the wait, or `keeps(held)` followed by a wait while `held` lives. A handle is never copied, so it is never a second holder.
 - **At most one holder leaves:** keeping one value in state twice, in two handles' state or in one, directly or inside a value the function made, writes `clone` at the second keep.
 - **One holder keeping a value twice** (`batch.push(o); batch.push(o)`, `(xs, xs)`) is two holders: the second keep writes `clone`.
 - **A `clone` counting for nothing** warns: one of a handle, and one of a variable at its last use holding only what the function made.

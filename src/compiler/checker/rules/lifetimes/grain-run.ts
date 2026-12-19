@@ -35,8 +35,6 @@ import { bodyFlowOf, hasBody } from '../flow/function-code.ts';
 import type { AnalysisContext } from './analysis/context.ts';
 import { grainPolicies } from './analysis/grains/policy.ts';
 import { type Analysis, analyze } from './analysis/index.ts';
-import { defaultsFound, withCode, withDefaults } from './declared.ts';
-import { typeFactsOf } from './facts.ts';
 import {
   type DefaultResults,
   doesNothing,
@@ -44,7 +42,9 @@ import {
   type GroupAnalyses,
   hasCode,
   sameGroupAnalyses,
-} from './groups.ts';
+} from './call-graph/groups.ts';
+import { defaultsFound, withCode, withDefaults } from './declared.ts';
+import { typeFactsOf } from './facts.ts';
 import type { Input, WitnessInput } from './input.ts';
 import { bodilessSummary, clonedSummary } from './summaries/declaration-summaries.ts';
 import {
@@ -225,7 +225,12 @@ export class GrainRun {
       defaultResult: (callee, index) => this.#defaultResult(callee, index, group),
     };
     const own = this.#ownAnalysis(declaration, context, recursive);
-    const defaults = defaultsFound(this.#deps.checker, context, declaration, recursive);
+    const defaults = defaultsFound(
+      this.#deps.checker,
+      context,
+      { declaration, own: own.summary },
+      recursive,
+    );
     return {
       ...own,
       ...withCode([own, defaults.code]),

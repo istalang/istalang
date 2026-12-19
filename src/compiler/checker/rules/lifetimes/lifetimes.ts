@@ -41,12 +41,12 @@ import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
 import { hasBody } from '../flow/function-code.ts';
 import type { CopyOpening } from './analysis/copy-openings/index.ts';
-import { type CallsMade, callsMadeBy, handedOn } from './call-graph.ts';
+import { type CallsMade, callsMadeBy, handedOn } from './call-graph/edges.ts';
+import { type Call, groupOf, hasCode } from './call-graph/groups.ts';
 import { constantFlow, Declared } from './declared.ts';
 import type { FindingDeclaration, Violation } from './findings/finding.ts';
 import { diagnosticOf, reportedViolations } from './findings/reports.ts';
 import { analyzedForCallers, GrainRun } from './grain-run.ts';
-import { type Call, groupOf, hasCode } from './groups.ts';
 import { mappedSummary, type Summary } from './summaries/summary.ts';
 import { transientReach } from './type-facts/transients.ts';
 

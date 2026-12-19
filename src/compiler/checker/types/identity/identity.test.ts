@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { handMadeSpan } from '../../../syntax/tree/tree.test-kit.ts';
 import type { FieldsNode } from '../../../syntax/types/conditions.ts';
 import { anonymousStructType } from '../type/fields/anonymous-structs.ts';
-import { simpleKind } from '../type/functions/code-kinds.ts';
+import { simpleMark } from '../type/functions/code-marks.ts';
 import { sendableSend } from '../type/functions/function-qualifiers.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import { plainValue } from '../type/functions/passing.ts';
@@ -37,7 +37,7 @@ const types: fc.Arbitrary<Type> = fc.letrec<{ type: Type }>((tie) => ({
       ({ parameters, result }): Type =>
         functionType({
           send: sendableSend,
-          mark: simpleKind,
+          mark: simpleMark,
           parameters: parameters.map((type) => ({ type, passing: plainValue })),
           result,
         }),

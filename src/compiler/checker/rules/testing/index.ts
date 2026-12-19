@@ -43,11 +43,11 @@ import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-ca
 import { callSubstitution } from '../../surface/calls/witness-closing/index.ts';
 import { isHostType } from '../../surface/declared/host-externs.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
-import { kindOfFunction } from '../../types/marks/function-kinds.ts';
+import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { isHandleType } from '../../types/properties/handles.ts';
 import { typeText } from '../../types/text/type-text.ts';
-import { kindType } from '../../types/type/functions/code-kinds.ts';
+import { kindType } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';
 import { arrayElement } from '../../types/type/well-known.ts';
 
@@ -161,7 +161,7 @@ export function checkSuite(
     !(awaits(declaration.qualifiers) || declaration.isExtern) &&
     // The runner calls a suite in each test's instance, in ista code (testing.ista `_list`).
     isWithin(
-      kindOfFunction(checker, declaration),
+      markOfFunction(checker, declaration),
       kindType(checker.typeRules, 'ista'),
       checker.typeRules,
     ) &&

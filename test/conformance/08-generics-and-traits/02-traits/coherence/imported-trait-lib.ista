@@ -1,4 +1,5 @@
-# What imported-trait-overlap.ista imports: a trait, and a function beside it.
+# What imported-trait-overlap.ista and imported-trait-orphans.ista import: a trait, and a function
+# beside it.
 
 trait Describe { fn describe(self: Self) -> String }
 

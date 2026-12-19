@@ -32,10 +32,12 @@ A method can also be called as a plain function: `push(&s, 3)` is the same call 
 **Static functions.** A function without `self` can be declared on a type, and is called through it:
 
 ```ista
+struct Duration { value: Int }
+
 fn Duration.zero() -> Duration:
     Duration{value: 0}
 
-const nothing = Duration.zero()
+fn nothing() -> Duration: Duration.zero()
 ```
 
 The type before the dot selects the function, so static functions never need overloading by return type. A static function is visible where a function would be: declared in the calling module, in the module of its type, in the prelude, or in a module the caller imports. Several visible static functions of one name on one type are overloads. In generic code, a type parameter takes the type's place: `T.zero()` (§8.2). A host starts a static function as it starts a top-level one (§17.3), by a key naming its type: `/pkg/time.Duration.zero()`.

@@ -49,6 +49,7 @@ function errorsWith(...edits: readonly (readonly [string, string])[]): string {
   const files: ProjectFiles = {
     isFile: diskFiles.isFile,
     read: (path) => (path === forms ? text : diskFiles.read(path)),
+    resolvedPath: diskFiles.resolvedPath,
   };
   const { program } = loadProject(library, [forms], { files });
   return renderDiagnostics(diagnose(program), isError).join('\n');

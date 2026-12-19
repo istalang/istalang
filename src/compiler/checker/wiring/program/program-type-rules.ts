@@ -330,7 +330,7 @@ function partsOf(
     | 'resultOf'
     | 'resolveType'
     | 'moduleOf'
-    | 'kindOf'
+    | 'markOf'
     | 'wellKnownType'
     | 'conditionOf'
     | 'traitRecordOf'

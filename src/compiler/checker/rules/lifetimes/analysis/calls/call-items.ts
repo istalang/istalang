@@ -41,7 +41,8 @@ export function openedAndWritten(
     if (owner?.kind === 'heap') {
       heapOpened(at, { ...given, owner }, type);
     } else {
-      opened(at, owner === undefined ? nodes : [...nodes, owner.variable], type);
+      const named = owner === undefined ? nodes : [...nodes, owner.variable];
+      opened(at, { named, opener: given.handed }, type);
     }
   }
   for (const input of summary.reassigns) {
@@ -93,7 +94,7 @@ function heapOpened(
   if (value === undefined || isOwnCell(at, owner.holder.node)) {
     noteCopyOpenings(at, value === undefined ? nodes : [value], false);
   } else {
-    opened(at, [value], type);
+    opened(at, { named: [value] }, type);
   }
   written(at, [owner.holder.node], owner.holder.type);
 }

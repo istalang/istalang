@@ -8,14 +8,13 @@
 
 import type { Argument as DefinitionArgument } from '../../../definition/instructions/calls.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { handsOver } from '../../checker/surface/declared/owned-parameters.ts';
 import type { Argument, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
 import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall, emitFunctionCall } from '../calls/emit-call.ts';
 import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import { packElementsOf } from '../calls/packs.ts';
-import { handedArgument } from '../functions/owned-parameters.ts';
+import { argumentPassed } from '../functions/owned-parameters.ts';
 import { listKeyOfStart } from './key-of-starts.ts';
 import { passedArguments } from './places/index.ts';
 import { caseResolverOf } from './waits/index.ts';
@@ -88,10 +87,7 @@ export function calledValue(writer: FlowWriter, operation: OperationOf<'callValu
         span,
       }).map((register) => ({ kind: 'value', register }));
     }
-    const passing = parameters[index]?.passing;
-    return argument.kind === 'value' && passing !== undefined && handsOver(passing)
-      ? [handedArgument(context.code, argument.register, span)]
-      : [argument];
+    return [argumentPassed(context.code, { argument, passing: parameters[index]?.passing }, span)];
   });
   const target = { kind: 'value', register: writer.registerOf(callee) } as const;
   const result = context.tables.types.reference(writer.typeOf(into));

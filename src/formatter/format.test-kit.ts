@@ -18,7 +18,7 @@ import { isBlockLambda } from '../compiler/syntax/expressions/closures/lambdas.t
 import { bodyOf, type SyntaxNode, type SyntaxTree } from '../compiler/syntax/tree/index.ts';
 import { extentIn, nodesUnder } from '../compiler/syntax/tree/traversal.ts';
 import { dump, dumpViewed } from '../compiler/syntax/tree/tree.test-kit.ts';
-import { fieldsKindOf } from '../compiler/syntax/types/conditions.ts';
+import { fieldsMarkOf } from '../compiler/syntax/types/conditions.ts';
 import { namedTypeText } from '../compiler/syntax/types/readings.ts';
 import type { FieldDeclaration } from '../compiler/syntax/types/structs.ts';
 import { simplifiedImportOf } from '../foundation/language/names/import-paths.ts';
@@ -124,7 +124,7 @@ function asFormatted(tree: SyntaxTree, node: SyntaxNode): SyntaxNode {
     return asFormatted(tree, inner);
   }
   if (node.kind === 'Fields') {
-    return { ...node, isStruct: fieldsKindOf(tree, node) === 'structType' };
+    return { ...node, isStruct: fieldsMarkOf(tree, node) === 'structType' };
   }
   if (node.kind === 'AnyType' && takesEveryOperand(node)) {
     return { ...node, form: 'call' };

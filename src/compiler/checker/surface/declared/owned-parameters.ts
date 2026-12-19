@@ -4,8 +4,8 @@
  * its own holder of the value, so a caller passing its last use hands it over instead of keeping a
  * second holder. The one rule lowering's frames and calls and the checker's copy demands read.
  *
- * - **Never one a call may leave out:** its prologue owns a copy of what the call gave, or its
- *   default's value, on every path (§6.1), so the argument stays borrowed.
+ * - **One a call may leave out too:** the call hands over what it gives; its prologue computes
+ *   the default only where it gives none (§6.1), so the parameter owns its value on every path.
  * - **Never a rest parameter's,** which takes no word (§6.1), nor an extern's: a native holds what
  *   it keeps itself (§5.5), so its every argument is borrowed.
  */
@@ -18,18 +18,7 @@ export function handsOver(passing: Passing): boolean {
   return passing.kind === 'value' && (passing.mut || passing.esc);
 }
 
-/**
- * Whether a call may leave `parameter` out, the prologue computing it: one with a default, or an
- * array's rest parameter, empty without its items (§6.1, §6.4).
- */
-export function mayBeLeftOut(parameter: NestedParameter): boolean {
-  return (
-    parameter.passing.kind === 'value' &&
-    (parameter.node.defaultValue !== undefined || parameter.rest?.kind === 'array')
-  );
-}
-
 /** Whether a code entry owns `parameter`, its call handing its value over (the banner). */
 export function ownsParameter(parameter: NestedParameter): boolean {
-  return handsOver(parameter.passing) && parameter.rest === undefined && !mayBeLeftOut(parameter);
+  return handsOver(parameter.passing) && parameter.rest === undefined;
 }

@@ -39,7 +39,7 @@ ista fn approvalSuite() -> Array<Test>: [
 
 **Environments.** A setup is an "around" function of type `Setup<E> = ista async fn(ista async fn(E) -> Unit) -> Unit`: it prepares an environment, runs the test inside it, and tears it down afterwards. Teardown is ordinary code, so it may `await`, and holdings such as mocks are released when the function ends, even if the test fails:
 
-```ista
+```ista fragment
 ista async fn withPurchaseEnv(test: ista async fn(PurchaseEnv)):
     const clock = FakeClock{start: Time{value: 0}}
     const nowMock = mock(time.now, clock.now)
