@@ -47,8 +47,8 @@ import type {
   RestType,
   TypeNode,
 } from '../../../syntax/types/index.ts';
-import type { ReferenceType, WordedType } from '../../../syntax/types/passed-types.ts';
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
+import type { ReferenceType, WordedType } from '../../../syntax/types/signatures.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { substitute } from '../parts/substitution.ts';

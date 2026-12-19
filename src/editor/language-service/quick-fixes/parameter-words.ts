@@ -15,7 +15,7 @@ import {
 import type { SyntaxTree } from '../../../compiler/syntax/tree/index.ts';
 import { type AnchoredSpan, spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesAt } from '../../../compiler/syntax/tree/traversal.ts';
-import type { ParameterWords } from '../../../compiler/syntax/types/passed-types.ts';
+import type { ParameterWords } from '../../../compiler/syntax/types/signatures.ts';
 import type { Edit } from '../../../foundation/text/edits.ts';
 import { leadingSpaceCount } from '../../../foundation/text/line-map.ts';
 import type { Span } from '../../../foundation/text/span.ts';

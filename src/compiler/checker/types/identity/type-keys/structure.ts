@@ -180,11 +180,10 @@ function anonymousStructKeyOf(
  * out.
  */
 function functionKeyOf(type: FunctionType, key: (type: Type) => string): string {
-  const { parameters, pack, result, qualifiers } = functionSlots(type, (role, child, passing) => {
-    const prefix = role === 'pack' ? '...' : passing === undefined ? '' : passingText(passing);
-    return `${prefix}${key(child)}`;
-  });
-  const listed = pack === undefined ? parameters : [...parameters, pack];
+  const { parameters, pack, result, qualifiers } = functionSlots(type, (_role, child, passing) =>
+    passing === undefined ? key(child) : `${passingText(passing)}${key(child)}`,
+  );
+  const listed = pack === undefined ? parameters : [...parameters, `...${pack}`];
   return `fn<${qualifiers.join(',')}>(${listed.join(',')})->${result}`;
 }
 

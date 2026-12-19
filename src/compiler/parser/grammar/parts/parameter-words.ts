@@ -10,7 +10,7 @@
  */
 
 import { isParameterWord } from '../../../syntax/tokens/words/parameter-words.ts';
-import type { ParameterWords } from '../../../syntax/types/passed-types.ts';
+import type { ParameterWords } from '../../../syntax/types/signatures.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';

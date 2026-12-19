@@ -34,6 +34,24 @@ export interface Functions {
   readonly checkedOf: (node: NestedFunction) => CheckedFunction | undefined;
 }
 
+/**
+ * What `pick` finds in the nearest frame it finds anything in, innermost first, with the frames
+ * around that one: a name lexical scoping resolves, nearest wins, such as a block's `it` (§6.5).
+ */
+export function nearestFrame<Found>(
+  frames: readonly FunctionFrame[],
+  pick: (frame: FunctionFrame) => Found | undefined,
+): { readonly found: Found; readonly outer: readonly FunctionFrame[] } | undefined {
+  for (let index = frames.length - 1; index >= 0; index -= 1) {
+    const frame = frames[index];
+    const found = frame === undefined ? undefined : pick(frame);
+    if (found !== undefined) {
+      return { found, outer: frames.slice(0, index) };
+    }
+  }
+  return undefined;
+}
+
 /** A variable a function captures, and where it first uses it. */
 export interface CapturedUse {
   readonly entity: VariableEntity;

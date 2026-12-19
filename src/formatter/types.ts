@@ -41,6 +41,7 @@ import {
   type TypeLevel,
   typeLevelOf,
 } from '../compiler/syntax/types/readings.ts';
+import type { SignatureTail } from '../compiler/syntax/types/signatures.ts';
 import { selfType } from '../foundation/language/well-known/index.ts';
 import { annotated, indentedBody } from './layout/bodies.ts';
 import {
@@ -72,7 +73,7 @@ export const typePrinters: Printers<TypeKind> = {
     modifiersText(node.qualifiers),
     'fn',
     bracketed(printer, node, ['(', ')'], node.parameters),
-    node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)],
+    signatureTailDoc(printer, node),
   ],
   RestType: (printer, node) => [isPackInfer(node.type) ? '' : '...', printer.print(node.type)],
   AnyType: (printer, node) => anyDoc(printer, node),
@@ -242,4 +243,9 @@ function termDoc(printer: Printer, term: ConditionTerm, level: 'meet' | 'union')
   return bindsLooser(printedLevelOf(printer, operand), level) || readsOn(printer, operand)
     ? parenthesized(printer.print(term))
     : printer.print(term);
+}
+
+/** What follows a signature's parameters, as `parseSignatureTail` reads it: ` -> R` where written. */
+export function signatureTailDoc(printer: Printer, node: SignatureTail): builders.Doc {
+  return node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)];
 }

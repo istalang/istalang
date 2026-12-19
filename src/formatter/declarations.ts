@@ -46,7 +46,7 @@ import { bracedOrIndented, compactGroup } from './layout/compact.ts';
 import { itemLines, keepsItsLines, spacedDeclaration } from './layout/item-lines.ts';
 import { angled, bracketed } from './layout/lists.ts';
 import type { Printer, Printers } from './printer.ts';
-import { printedRelation } from './types.ts';
+import { printedRelation, signatureTailDoc } from './types.ts';
 
 const { hardline, join } = builders;
 
@@ -119,7 +119,7 @@ function functionDoc(printer: Printer, node: FunctionDeclaration): builders.Doc 
     node.owner === undefined ? '' : [printer.print(node.owner), '.'],
     named(printer, node.name, writtenTypeParametersOf(node.typeParameters)),
     bracketed(printer, node, ['(', ')'], node.parameters),
-    node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)],
+    signatureTailDoc(printer, node),
   ];
   const body = bodyOf(printer.tree, node);
   return body === undefined

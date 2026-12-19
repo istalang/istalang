@@ -8,7 +8,7 @@
  */
 
 import type { TypeNode } from '../../../../syntax/types/index.ts';
-import type { ReferenceType } from '../../../../syntax/types/passed-types.ts';
+import type { ReferenceType } from '../../../../syntax/types/signatures.ts';
 import { parserDiagnostics } from '../../../diagnostics.ts';
 import type { Parser } from '../../../parser.ts';
 import { parseParameterWords } from '../parameter-words.ts';

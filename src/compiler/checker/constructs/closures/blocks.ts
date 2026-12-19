@@ -27,7 +27,11 @@ import { encloses } from '../../../syntax/tree/span-order.ts';
 import { fieldChildrenOf } from '../../../syntax/tree/traversal.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { BlockFrame, FunctionFrame } from '../../contexts/body/function-frames.ts';
+import {
+  type BlockFrame,
+  type FunctionFrame,
+  nearestFrame,
+} from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
@@ -79,27 +83,26 @@ export function blockAccepts(context: BodyContext, block: BlockLambda): Admits {
  */
 export function implicitParameterUse(context: BodyContext, name: Identifier): Entity | undefined {
   const bound = context.checker.bindings.entityOf(context.module, name);
-  const frames = [...context.functions.frames].reverse();
-  for (const [index, frame] of frames.entries()) {
-    if (bound !== undefined && declaresWithin(bound, frame)) {
-      return bound;
+  const { frames } = context.functions;
+  const nearest = nearestFrame(frames, (frame) =>
+    bound !== undefined && declaresWithin(bound, frame) ? bound : frame.block?.implicit,
+  );
+  if (nearest === undefined) {
+    const innermost = nearestFrame(frames, (frame) => frame.block)?.found;
+    if (bound === undefined && innermost !== undefined) {
+      context.report(checkerDiagnostics.itUnbound(name.span, innermost.arity));
     }
-    const implicit = frame.block?.implicit;
-    if (implicit !== undefined) {
-      // An enclosing block's `it` is reachable from here too, as a declared one is.
-      const outer = frames.slice(index + 1).some((each) => each.block?.implicit !== undefined);
-      if (bound !== undefined || outer) {
-        context.report(checkerDiagnostics.itHides(name.span));
-      }
-      context.recordChosen(name, implicit);
-      return implicit;
-    }
+    return bound;
   }
-  const innermost = frames.find((frame) => frame.block !== undefined)?.block;
-  if (bound === undefined && innermost !== undefined) {
-    context.report(checkerDiagnostics.itUnbound(name.span, innermost.arity));
+  if (nearest.found === bound) {
+    return bound;
   }
-  return bound;
+  // An enclosing block's `it` is reachable from here too, as a declared one is.
+  if (bound !== undefined || nearest.outer.some((each) => each.block?.implicit !== undefined)) {
+    context.report(checkerDiagnostics.itHides(name.span));
+  }
+  context.recordChosen(name, nearest.found);
+  return nearest.found;
 }
 
 /** Whether `entity` is declared inside `frame`'s function, nearer a use there than its block. */

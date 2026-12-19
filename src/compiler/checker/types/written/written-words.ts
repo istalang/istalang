@@ -11,7 +11,7 @@ import type {
   ParameterWords,
   ReferenceType,
   WordedType,
-} from '../../../syntax/types/passed-types.ts';
+} from '../../../syntax/types/signatures.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { typeText } from '../text/type-text.ts';
 import { wordsTakenBy } from '../type/functions/words-taken.ts';

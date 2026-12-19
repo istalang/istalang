@@ -16,17 +16,16 @@ import type { SyntaxNode } from '../../tree/index.ts';
 import type { Identifier, Invalid, NodeOf } from '../../tree/node.ts';
 import type { AnchoredSpan } from '../../tree/positions.ts';
 import { bodyChildrenOf } from '../../tree/traversal.ts';
-import type { TypeNode } from '../../types/index.ts';
+import type { SignatureTail } from '../../types/signatures.ts';
 import type { Expression } from '../index.ts';
 import type { Parameter } from './parameters.ts';
 
 /** `fn(x): x * 2`, `async fn(msg): …`, and `fn f(n): …`, whose name is visible only inside. */
-export interface DeclaredLambda extends NodeOf<'Lambda'> {
+export interface DeclaredLambda extends NodeOf<'Lambda'>, SignatureTail {
   readonly form: 'declared';
   readonly qualifiers: FunctionQualifiers;
   readonly name: Identifier | undefined;
   readonly parameters: readonly (Parameter | Invalid)[];
-  readonly returnType: TypeNode | undefined;
   readonly body: Expression;
 }
 

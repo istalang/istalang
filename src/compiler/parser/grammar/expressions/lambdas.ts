@@ -15,7 +15,7 @@ import { headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import { qualifiersOf } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { Parser } from '../../parser.ts';
-import { parseParameters } from '../parts/functions.ts';
+import { parseParameters, parseSignatureTail } from '../parts/functions.ts';
 import { parseHead } from '../parts/heads.ts';
 
 /** A lambda, starting at its head. */
@@ -26,7 +26,7 @@ export function parseLambda(parser: Parser): DeclaredLambda {
   const named = cursor.at('identifier') && cursor.kindAt(1) === '(';
   const name = named ? parser.identifier() : undefined;
   const parameters = parseLambdaParameters(parser);
-  const returnType = cursor.eat('->') === undefined ? undefined : parser.type();
+  const { returnType } = parseSignatureTail(parser);
   parser.expect(':');
   const body = parser.expression();
   const span = parser.spanFrom(start);

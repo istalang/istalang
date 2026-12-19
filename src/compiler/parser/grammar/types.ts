@@ -39,6 +39,7 @@ import { parserDiagnostics } from '../diagnostics.ts';
 import type { Parser } from '../parser.ts';
 import { atPostfix, continues } from './layout/item-breaks.ts';
 import { parseDelimited, parseEnclosed, parseGroup } from './layout/lists.ts';
+import { parseSignatureTail } from './parts/functions.ts';
 import { headAhead, parseHead } from './parts/heads.ts';
 import { type Negatable, parseLiteral, parseNegativeLiteral } from './parts/literals.ts';
 import { namedTypeFrom, parseQualifiedName } from './parts/names.ts';
@@ -322,7 +323,7 @@ function parseFunctionType(parser: Parser): TypeNode {
   const { start } = cursor.token.span;
   const qualifiers = qualifiersOf(parseHead(parser, headForms.functionType));
   const parameters = parseParameterTypes(parser);
-  const returnType = cursor.eat('->') === undefined ? undefined : parser.type();
+  const { returnType } = parseSignatureTail(parser);
   return { kind: 'FunctionType', span: parser.spanFrom(start), qualifiers, parameters, returnType };
 }
 

@@ -28,6 +28,7 @@ import { angled, bracketed, enclosed, hugging, parenthesized, tupleList } from '
 import { lastCodeText } from '../layout/printed-text.ts';
 import { oneLine } from '../layout/widths.ts';
 import type { Printer, Printers } from '../printer.ts';
+import { signatureTailDoc } from '../types.ts';
 import { isClarified } from './clarifying-parentheses.ts';
 import { isBracketedValue } from './collections.ts';
 import { opened } from './indented-values.ts';
@@ -62,7 +63,7 @@ function declaredLambdaDoc(printer: Printer, node: DeclaredLambda): builders.Doc
     'fn',
     node.name === undefined ? '' : [' ', printer.print(node.name)],
     lambdaParameters(printer, node),
-    node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)],
+    signatureTailDoc(printer, node),
     ': ',
     printer.print(node.body),
   ];

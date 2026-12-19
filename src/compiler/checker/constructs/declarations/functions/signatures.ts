@@ -84,8 +84,8 @@ export function declaredParameters(
   let afterDefault = false;
   const inOrder = takesArgumentsInOrder(declaration);
   const parameters = declaration.parameters.filter((node) => node.kind === 'Parameter');
-  // Its `__caller` follows the written ones, which alone decide what is last.
-  const taken = declaration.caller === undefined ? parameters : [...parameters, declaration.caller];
+  // Its hidden ones follow the written ones, which alone decide what is last.
+  const taken = takenParametersOf(declaration).filter((node) => node.kind === 'Parameter');
   const declaredTypes = taken.map((node) =>
     writtenTypeOf(checker, module, node, (written) => checker.resolveType(module, written)),
   );

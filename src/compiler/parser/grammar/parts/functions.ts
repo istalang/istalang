@@ -20,11 +20,17 @@ import type { Pattern } from '../../../syntax/patterns/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
+import type { SignatureTail } from '../../../syntax/types/signatures.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { parseDelimited } from '../layout/lists.ts';
 import { parseParameterWords } from './parameter-words.ts';
+
+/** What follows a signature's parameters: `-> R` where written. */
+export function parseSignatureTail(parser: Parser): SignatureTail {
+  return { returnType: parser.cursor.eat('->') === undefined ? undefined : parser.type() };
+}
 
 /** `(a: Int, b = 1, Point{x, y}, ...rest: Array<T>)`, starting at the `(`. */
 export function parseParameters(parser: Parser): readonly (Parameter | Invalid)[] {

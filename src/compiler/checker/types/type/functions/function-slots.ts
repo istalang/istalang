@@ -5,6 +5,7 @@
  */
 
 import type { FunctionType, Type } from '../index.ts';
+import { functionType } from './function-types.ts';
 import type { Passing } from './passing.ts';
 
 export type FunctionRole = 'parameter' | 'reference' | 'pack' | 'result' | 'mark' | 'send';
@@ -42,4 +43,27 @@ export function orderedSlots<Slot>({
   qualifiers,
 }: FunctionSlots<Slot>): readonly Slot[] {
   return [...parameters, ...(pack === undefined ? [] : [pack]), result, ...qualifiers];
+}
+
+/**
+ * `type` rebuilt with each child replaced by `next`'s, called in `orderedSlots`' order with the
+ * child's role, so a walk rebuilding from `typeChildren` takes its children back in theirs.
+ */
+export function functionTypeMapped(
+  type: FunctionType,
+  next: (role: FunctionRole, child: Type) => Type,
+): FunctionType {
+  const slots = functionSlots(type, next);
+  const [mark = type.mark, send = type.send] = slots.qualifiers;
+  return functionType({
+    ...type,
+    parameters: type.parameters.map((parameter, index) => ({
+      ...parameter,
+      type: slots.parameters[index] ?? parameter.type,
+    })),
+    pack: slots.pack,
+    result: slots.result,
+    mark,
+    send,
+  });
 }

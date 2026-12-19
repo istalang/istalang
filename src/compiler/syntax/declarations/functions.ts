@@ -11,7 +11,8 @@ import type { Modifiers } from '../tokens/words/modifiers.ts';
 import type { FunctionQualifiers } from '../tokens/words/qualifiers.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import { type AnchoredSpan, spanAcross } from '../tree/positions.ts';
-import type { NamedType, TypeNode } from '../types/index.ts';
+import type { NamedType } from '../types/index.ts';
+import type { SignatureTail } from '../types/signatures.ts';
 import type { TypeBinder, TypeParameters } from './binders.ts';
 import type { Documented, Module } from './index.ts';
 
@@ -23,7 +24,8 @@ import type { Documented, Module } from './index.ts';
 export interface FunctionDeclaration
   extends NodeOf<'FunctionDeclaration'>,
     Annotatable,
-    Documented {
+    Documented,
+    SignatureTail {
   /** Written `confined`: it writes no input but its parameters and their parts (§6.1). */
   readonly isConfined: boolean;
   readonly isExtern: boolean;
@@ -43,7 +45,6 @@ export interface FunctionDeclaration
    * ones, so what reads a head as written, or asks for its last parameter, never meets it.
    */
   readonly caller: Parameter | undefined;
-  readonly returnType: TypeNode | undefined;
 }
 
 /**

@@ -14,8 +14,8 @@ import { patternHead, targetNames, unparenthesizedPattern } from '../../patterns
 import type { StructPattern } from '../../patterns/structs.ts';
 import { cutShort, type Identifier, type Invalid, type NodeOf } from '../../tree/node.ts';
 import type { NamedType, TypeNode } from '../../types/index.ts';
-import type { ParameterWords } from '../../types/passed-types.ts';
 import { unparenthesizedType } from '../../types/readings.ts';
+import type { ParameterWords } from '../../types/signatures.ts';
 import type { Expression } from '../index.ts';
 
 /** What a diagnostic about `parameter` points at: its name, or else the pattern it is instead. */

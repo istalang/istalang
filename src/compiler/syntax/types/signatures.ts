@@ -1,7 +1,8 @@
 /**
- * The types only a parameter or a function type's item writes (§7.3, §6.1, §6.4): `&T`, the
- * caller's place, and the words of a by-value one, `mut A`. Where each may stand is the parser's
- * (parser/grammar/parts/types/parameter-types.ts).
+ * What only a signature writes (§6.1, §6.4, §7.3): the types only a parameter or a function type's
+ * item writes, `&T`, the caller's place, and the words of a by-value one, `mut A`, where each may
+ * stand being the parser's (parser/grammar/parts/types/parameter-types.ts); and what follows the
+ * parameters, alike on a function declaration, a function type and a lambda.
  */
 
 import type { WordsWritten } from '../tokens/words/parameter-words.ts';
@@ -26,4 +27,12 @@ export interface ParameterWords extends NodeOf<'ParameterWords'>, WordsWritten {
 export interface WordedType extends NodeOf<'WordedType'> {
   readonly words: ParameterWords;
   readonly item: TypeNode;
+}
+
+/**
+ * What follows a signature's parameters, read and printed alike for a function declaration, a
+ * function type and a lambda: its result type where written (§6.1, §6.4).
+ */
+export interface SignatureTail {
+  readonly returnType: TypeNode | undefined;
 }

@@ -26,7 +26,7 @@ import type {
   OtherFields,
 } from './conditions.ts';
 import type { ConditionType } from './nested-positions.ts';
-import type { ParameterWords, ReferenceType, WordedType } from './passed-types.ts';
+import type { ParameterWords, ReferenceType, SignatureTail, WordedType } from './signatures.ts';
 import type { FieldDeclaration, MappedField } from './structs.ts';
 import type { TypeCase, TypeMatch } from './type-matches.ts';
 
@@ -53,10 +53,9 @@ interface ParenthesizedType extends NodeOf<'ParenthesizedType'> {
  * `fn(A) -> R` or `async fn(A)`, either maybe `sendable` or `inert` (§6.4); an absent return type
  * means unit.
  */
-export interface FunctionType extends NodeOf<'FunctionType'> {
+export interface FunctionType extends NodeOf<'FunctionType'>, SignatureTail {
   readonly qualifiers: FunctionQualifiers;
   readonly parameters: readonly (TypeNode | RestType)[];
-  readonly returnType: TypeNode | undefined;
 }
 
 /** `...A` among a function type's parameters: the rest, an array or a pack (§6.1, §8.1). */

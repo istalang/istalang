@@ -15,8 +15,7 @@
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { functionSlots, orderedSlots } from './functions/function-slots.ts';
-import { functionTypeMapped } from './functions/function-types.ts';
+import { functionSlots, functionTypeMapped, orderedSlots } from './functions/function-slots.ts';
 import type { NominalType, ParameterKey, Type } from './index.ts';
 import type { RecursiveGraph } from './recursive-types.ts';
 

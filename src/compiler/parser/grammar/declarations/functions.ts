@@ -31,7 +31,7 @@ import type { Parser } from '../../parser.ts';
 import { parseDocstringBelow } from '../layout/bodies.ts';
 import { documentedBy, type WithDocstring } from '../layout/docstrings.ts';
 import { parseDocumentedStatementBody } from '../parts/bodies/blocks.ts';
-import { parseParameters } from '../parts/functions.ts';
+import { parseParameters, parseSignatureTail } from '../parts/functions.ts';
 import { parseFunctionHead } from '../parts/heads.ts';
 import { callerPlace, implicitCaller } from './implicit-callers.ts';
 import { withImplicitMark } from './implicit-marks.ts';
@@ -72,7 +72,7 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
   const hasParameters = cursor.at('(');
   const parameters = hasParameters ? parseParameters(parser) : missingParameters(parser);
   const callerAt = hasParameters ? callerPlace(parser, { isExtern, isLocal }) : undefined;
-  const returnType = cursor.eat('->') === undefined ? undefined : parser.type();
+  const { returnType } = parseSignatureTail(parser);
   const { value: body, doc, headerEnd } = parseFunctionBody(parser, form, start);
   const declaration: FunctionDeclaration = {
     kind: 'FunctionDeclaration',
