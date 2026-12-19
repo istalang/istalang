@@ -24,6 +24,7 @@ import type { RemovableStore } from 'istalang/store';
 import type { Build } from '../build/build.ts';
 import { type BindOptions, bindExterns, type Deployed, type HostExterns } from './externs.ts';
 import type { Message, MovedViews } from './messages.ts';
+import { isWithin } from './names.ts';
 import { wakeups } from './wakeups.ts';
 
 export interface ExecutorOptions {
@@ -58,7 +59,7 @@ export interface Executor {
   readonly has: (name: string) => boolean;
   /** Takes in the instance `name` from its snapshot, which runs here from then on. */
   readonly adopt: (name: string, snapshot: string) => void;
-  /** Lets go of the instance `name`: its snapshot dropped, nothing of it woken again. */
+  /** Lets go of the instance `name` and every instance it spawned: their snapshots dropped, nothing of them woken again. */
   readonly forget: (name: string) => void;
   /** Resolves once nothing runs or waits to. */
   readonly idle: () => Promise<void>;
@@ -73,7 +74,9 @@ export function createExecutor(options: ExecutorOptions): Executor {
   const runtime = runtimeOf(options);
   const moved = movedViews?.has ?? (() => false);
   const has = (name: string) => store.readSnapshot(name) !== undefined;
-  const apps = deployedApps(runtime, options, { send, movedViews });
+  // A parent retiring its child: a moved view off its list (server), else let go of here (a modal).
+  const retire = (view: string) => (movedViews ? movedViews.retire(view) : held.forget(view));
+  const apps = deployedApps(runtime, options, { send, movedViews, retire });
   const appNamed = (app: string) => [...apps.values()].find((each) => each.app === app);
   const appOf = (name: string) => (has(name) ? apps.get(runtime.programOf(name).hash) : undefined);
   const listeners = new Map<string, (message: Message) => void>();
@@ -108,6 +111,7 @@ export function createExecutor(options: ExecutorOptions): Executor {
     }
   }
 
+  const held = holding(store, wakes);
   store.instances().forEach(wakes.arm);
   return {
     start: (app, name, key, args) =>
@@ -122,7 +126,7 @@ export function createExecutor(options: ExecutorOptions): Executor {
       return () => listeners.delete(name);
     },
     has,
-    ...holding(store, wakes),
+    ...held,
     idle: queue.idle,
     busy: queue.busy,
   };
@@ -139,8 +143,10 @@ function holding(
       wakes.arm(name);
     },
     forget: (name) => {
-      wakes.disarm(name);
-      store.remove(name);
+      for (const each of store.instances().filter((instance) => isWithin(instance, name))) {
+        wakes.disarm(each);
+        store.remove(each);
+      }
     },
   };
 }
@@ -160,7 +166,7 @@ type InstalledApp = ReturnType<typeof deployedApps> extends Map<string, infer Ap
 function deployedApps(
   runtime: ReturnType<typeof runtimeOf>,
   { builds, externs }: ExecutorOptions,
-  own: Pick<BindOptions, 'send' | 'movedViews'>,
+  own: Pick<BindOptions, 'send' | 'movedViews' | 'retire'>,
 ) {
   return new Map(
     [...builds].map(([app, build]) => {

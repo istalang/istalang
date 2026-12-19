@@ -1,21 +1,26 @@
-# What a press does, read when it is pressed (`responds`, `calls`), or run as a handler of its own
-# (`run`), and what a handler does by plain calls (`respond`, `call`, `perform`), with the modals it
-# awaits (`modal`, `confirm`). Drawn as `true`: the renderer only needs to know it is pressable.
+# What a press does, read when it is pressed: respond (`responds`), have the view's process run a
+# function (`calls`), or run a handler of the view's own (`runs`). Drawn as `true`: the renderer only
+# needs to know it is pressable.
 #
-# - **A builder names the action it makes** (`responds`, `calls`), a handler's effect is the verb
-#   (`respond`, `call`): same parameters, so the names keep them apart (kit-design.md §4).
-# - `run`, the handler effects and the modals are this phase's contracts (kit-design.md §4); their
-#   bodies are P2b's, which runs a handler as a task of its view's instance.
+# - **A builder names the action it makes** (`responds`, `calls`, `runs`), a handler's effect is the verb
+#   (`respond`, `call`, appkit's views/handlers.ista): same parameters, so the names keep them apart
+#   (kit-design.md §4).
+# - **A handler runs as a task of its view's instance** (appkit's views/view-instance.ista): the kit
+#   only marks the press as one; what a handler does by plain calls is appkit's, which speaks the
+#   views' protocol.
 
-import * as json, Decodable, Encodable, Json from '/std/json'
+import * as json, Encodable, Json from '/std/json'
 import Viewer from '/lib/contract/people'
-import Handled, Node, nothingThere from './component'
+import Handled, nothingThere from './component'
 import Reactive, valueOf from './state'
 import wireKey from './wire-key'
 
-# What a press asks of the view: respond `value`, or have its process run the function keyed `run`
-# with `arg`.
-enum Act<E> { Respond(value: E), Call(run: String, arg: Json) }
+# What a press asks of the view: respond `value`, have its process run the function keyed `run`
+# with `arg`, or run `handler` as a task of its own.
+enum Act<E>:
+  Respond(value: E)
+  Call(run: String, arg: Json)
+  Run(handler: inert ista async fn() -> Unit)
 
 struct Action<E> { act: inert fn() -> Act<E> }
 
@@ -31,42 +36,13 @@ fn calls<X: Inert & Encodable, R>(
   const key = wireKey(run)
   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
 
+# Runs `handler` when pressed, as a task of the view's instance: it may set states and await. What
+# it responds it says by a call (`respond`), so the action itself responds nothing.
+fn runs(esc handler: inert ista async fn() -> Unit) -> Action<Never>:
+  Action{act: fn(): Act.Run(handler)}
+
 fn drawn<E>(self: Action<E>) -> Json: json.encode(true)
 
 fn handle<E>(self: Action<E>, path: Array<String>, value: Json) -> Handled<E>:
   if path.length() > 0: nothingThere()
   else: Handled.Press((self.act)())
-
-# ---- handlers (P2b)
-
-# Runs `handler` when pressed, as a task of the view's instance: it may set states and await.
-fn run<E: Inert>(handler: inert ista async fn() -> Unit) -> Action<E>: todo()
-
-# Inside a handler: answers the code awaiting the view with `value`.
-fn respond<E: Inert & Encodable>(value: E): todo()
-
-# Inside a handler: has the view's process run `run` with `arg`, as the person the view is shown to.
-ista async fn call<X: Inert & Encodable, R: Decodable>(
-  run: ista async fn(Viewer, X) -> R
-  arg: X
-) -> R: todo()
-
-# Inside a handler: does what `action` does when pressed.
-ista async fn perform<E: Inert>(action: Action<E>): todo()
-
-# Shows `view` with `props` as a dialog over the view's pane: what it responds, or none if closed.
-ista async fn modal<P: Encodable & Decodable, R: Inert & Encodable & Decodable>(
-  view: sendable fn(P) -> Node<R>
-  props: P
-) -> R?: todo()
-
-# Asks a yes or no question in a dialog: whether the person confirmed.
-ista async fn confirm(
-  title: String
-  description: String? = none
-  confirmLabel: String = "Confirm"
-  danger: Bool = false
-) -> Bool: todo()
-
-# `action`, done only once the person confirmed `question`.
-fn confirmed<E: Inert>(question: String, action: Action<E>) -> Action<E>: todo()

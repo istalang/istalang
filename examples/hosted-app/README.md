@@ -39,7 +39,9 @@ scenario/     the leave story and several apps installed, in process and over HT
   person opens it, a service's when started, a schedule's run when due. Several apps install at once.
 - **Processes run on the server, views in browsers.** A view is an instance its process spawns,
   which moves to its person's browsers at its first commit; the two talk only by messages, and a view reaches the server only
-  through its process, which runs what the view calls or queries if it was listed as served.
+  through its process, which runs what the view calls or queries if it was listed as served. A
+  view's handlers run as tasks of its instance, and a modal it opens is a view of its own beside it
+  in the browser, reaching the process only through the view.
 - **The host checks identity only**: a message from a browser comes from a view of the session's
   person, to that view's process, stamped with the person. Roles are checked in ista; the platform
   reads the roles an app registers only to filter what it lists.

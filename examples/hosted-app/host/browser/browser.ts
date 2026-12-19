@@ -3,8 +3,9 @@
  * the server's `/messages` with fetch (server/server.ts).
  *
  * - **Views come as a list**: on every `views` event it runs those it lacks from their snapshots and
- *   forgets those no longer listed (retired, maybe while it was away). A view it already runs keeps
- *   its own state: the server's copy is only the view's first.
+ *   forgets those no longer listed (retired, maybe while it was away), with what they spawned here
+ *   (their modals, named below them, `<view>/<n>`, which a view also retires itself once answered).
+ *   A view it already runs keeps its own state: the server's copy is only the view's first.
  * - **Messages up are posted one after another**, so a view's reach its parent in order; one that
  *   fails is reported and the next is posted still. The event stream is opened again a second after
  *   it ends or is refused.
@@ -18,6 +19,7 @@ import { atom, readonlyType } from 'nanostores';
 import { createExecutor, type ExecutorOptions } from '../executor/executor.ts';
 import type { HostExterns } from '../executor/externs.ts';
 import type { Message, MovedView, ViewSnapshot } from '../executor/messages.ts';
+import { isWithin } from '../executor/names.ts';
 import { localStorageStore } from './local-storage.ts';
 
 export interface BrowserOptions
@@ -61,7 +63,7 @@ export function connectBrowser(options: BrowserOptions) {
     }
     for (const name of store
       .instances()
-      .filter((each) => !moved.some((view) => view.name === each))) {
+      .filter((each) => !moved.some((view) => isWithin(each, view.name)))) {
       executor.forget(name);
     }
     views.set(moved);

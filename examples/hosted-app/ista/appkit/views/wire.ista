@@ -1,22 +1,28 @@
-# What a view and the process that showed it say to each other (show.ista and view-instance.ista),
-# as the bodies of their messages. The process knows a view by the name its messages come from, once
-# its `Started` named its number.
+# What a view and its parent say to each other (parent.ista and view-instance.ista), as the bodies of
+# their messages. The parent is the process that showed the view (show.ista) or the view that opened
+# it as a modal (handlers.ista); it knows a view by the name its messages come from, once its
+# `Started` named its number.
+#
+# - A call carries a key its answer comes back under, so several may be in flight at once: a
+#   handler's, a press's, and a modal child's forwarded ones (kit-design.md §3).
 
 import Json from '/std/json'
 
-# From a view to its process.
+# From a view to its parent.
 enum Up:
   Started(view: Int)
   Opened
-  # A button's response.
+  # What the view responds to the code awaiting it.
   Did(value: Json)
+  # The person closed the view (a modal's dialog) without a response.
+  Dismissed
   # A query, keyed by its function's key and argument.
   Ask(key: String, run: String, arg: Json)
-  # A button's call.
-  Call(run: String, arg: Json)
+  # A call, keyed by its view for its answer.
+  Call(key: String, run: String, arg: Json)
 
-# From a process to a view.
+# From a parent to a view.
 enum Down:
   Props(props: Json)
   Answered(key: String, result: Result<Json, String>)
-  Called(result: Result<Json, String>)
+  Called(key: String, result: Result<Json, String>)

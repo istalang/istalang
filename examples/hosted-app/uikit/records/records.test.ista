@@ -8,9 +8,9 @@ import button from '../actions/button/button'
 import avatarGroup from '../content/avatar-group/avatar-group'
 import avatar from '../content/avatar/avatar'
 import text from '../content/text/text'
-import Act, responds from '../kit/action'
+import responds from '../kit/action'
 import Node from '../kit/component'
-import nodeAt from '../kit/drawing-nodes.test'
+import nodeAt, responded from '../kit/drawing-nodes.test'
 import mount from '../kit/mount'
 import descriptionItem from './description-item/description-item'
 import descriptionList from './description-list/description-list'
@@ -80,14 +80,17 @@ ista fn listDrawing():
 
 ista fn listEvents():
   const mounted = mount(requests, 0)
-  assertEq(mounted.input("/items/0/press", none), Ok(Act.Respond(Picked.Open)))
-  assertEq(mounted.input("/items/0/trailing/0/press", none), Ok(Act.Respond(Picked.Approve)))
+  assertEq(responded(mounted.input("/items/0/press", none)), Ok(Picked.Open))
+  assertEq(responded(mounted.input("/items/0/trailing/0/press", none)), Ok(Picked.Approve))
 
 ista fn listRefusals():
   const mounted = mount(requests, 0)
-  assertEq(mounted.input("/items/1/press", none), Err("Nothing there takes it"))
-  assertEq(mounted.input("/items/0/title", json.encode("x")), Err("Nothing there takes it"))
-  assertEq(mounted.input("/items/2/press", none), Err("Nothing there takes it"))
+  assertEq(responded(mounted.input("/items/1/press", none)), Err("Nothing there takes it"))
+  assertEq(
+    responded(mounted.input("/items/0/title", json.encode("x")))
+    Err("Nothing there takes it")
+  )
+  assertEq(responded(mounted.input("/items/2/press", none)), Err("Nothing there takes it"))
 
 ista fn descriptionDrawing():
   const drawing = mount(record, 0).drawing()

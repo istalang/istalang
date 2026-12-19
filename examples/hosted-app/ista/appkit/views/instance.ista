@@ -1,0 +1,151 @@
+# A view instance's own state, one per instance (a context is the instance, so `ista const` here is
+# this view's alone), shared by its loop (view-instance.ista) and its handlers' tasks
+# (handlers.ista): its parent and placement, its calls in flight, how it draws, what a press does,
+# and the modal it opened.
+#
+# - **A call is keyed** and answered under its key, so a handler's, a press's and a forwarded one
+#   may be in flight at once; the loop hands each answer to the code awaiting it (`answered`).
+# - **The view draws before it awaits** (`callUp`, the modal), and after each handler: a handler's
+#   state changes show while it waits, and once it ends. Code awaiting anything else is drawn at
+#   its next such point.
+# - **What a press does is decided here alone** (`act`), for the loop and a handler's `perform`
+#   alike; so is a modal's end: once it responded or was dismissed it takes nothing more and draws
+#   nothing, until its opener retires it (`close`).
+# - **One modal at a time** over a view: a second, opened while one shows, is refused.
+
+import * as json, Encodable, Json from '/std/json'
+import * as mailbox, Listing, Message from '/lib/contract/mailbox'
+import PersonId from '/lib/contract/people'
+import Act from '/lib/uikit/kit/action'
+import Covering from '/lib/uikit/kit/screen'
+import toast from '/lib/uikit/kit/toast'
+import Size from '/lib/uikit/values/size/size'
+import Tone from '/lib/uikit/values/tone/tone'
+import Inbox from '/std/inbox'
+import Child, Children from './parent'
+import Up from './wire'
+
+# Where a view instance runs: at its person's, listed (its process moves it there), or as a modal,
+# beside the view that opened it.
+enum Placement { Listed(listing: Listing), Modal }
+
+# The modal open over this view: its child's number, and the dialog it shows in.
+struct OpenModal { child: Int, title: String, description: String?, size: Size }
+
+# What the loop gives the instance once mounted: drawing what stands now (with the queries it
+# asks), and asking its queries again.
+struct Drawn { flush: inert ista fn() -> Unit, reask: inert ista fn() -> Unit }
+
+shared struct _Here:
+  parent: String = ""
+  person: PersonId = ""
+  placement: Placement = Placement.Modal
+  # A modal that responded or was dismissed.
+  done: Bool = false
+  drawn: Drawn? = none
+  calls: Int = 0
+  pending: Map<String, Inbox<Result<Json, String>>> = [:]
+  children: Children = new Children{}
+  modal: OpenModal? = none
+
+ista const _here = new _Here{}
+
+ista fn begin(parent: String, person: PersonId, placement: Placement):
+  _here->parent = parent
+  _here->person = person
+  _here->placement = placement
+
+ista fn mounted(drawn: Drawn): _here->drawn = drawn
+
+ista fn person() -> PersonId: clone(_here->person)
+
+ista fn tellParent(up: Up): mailbox.send(clone(_here->parent), json.encode(up))
+
+# Draws the view as it stands, and asks its queries; a modal done draws nothing.
+ista fn flush():
+  if _here->done: return
+  if _here->drawn is Drawn as drawn: (drawn.flush)()
+
+# Has the view's parent run `run` with `arg`: its answer, drawn first so what the code set shows.
+ista async fn callUp(run: String, arg: Json) -> Result<Json, String>:
+  _here->calls += 1
+  const key = `${_here->calls}`
+  const answer = Inbox.create<Result<Json, String>>()
+  _here->pending[key] = answer
+  tellParent(Up.Call(key, run, arg))
+  flush()
+  const result = await answer.receive()
+  _ = _here->pending.delete(key)
+  if _here->drawn is Drawn as drawn: (drawn.reask)()
+  result
+
+# Hands the answer of the call `key` to the code awaiting it; one awaited by none (a forged one) is
+# told if it refused.
+ista fn answered(key: String, esc result: Result<Json, String>):
+  match _here->pending.get(key):
+    case None:
+      if result is Err(why): refused(why)
+    case answer: answer.send(result)
+
+# Does what a press does: respond, have the parent run a function, or run a handler.
+ista async fn act<E: Inert & Encodable>(act: Act<E>):
+  if _here->done: return
+  match act:
+    case Respond(value): respond(json.encode(value))
+    case Call(run, arg):
+      if await callUp(run, arg) is Err(why): refused(why)
+    case Run(handler): await handler()
+
+# Answers the code awaiting the view; a modal is done then.
+ista fn respond(value: Json):
+  if _here->done: return
+  tellParent(Up.Did(value))
+  _end()
+
+# The person closed the dialog the view shows in; a modal is done then.
+ista fn dismiss():
+  if _here->done: return
+  tellParent(Up.Dismissed)
+  _end()
+
+ista fn _end():
+  if _here->placement == Placement.Modal: _here->done = true
+
+# Tells the person why what they did did nothing.
+fn refused(why: String): toast(why, Tone.Danger)
+
+# ---- the modal this view opens
+
+# Numbers `child`, opened as `modal` over this view, drawn once it started; none while another
+# modal shows.
+ista fn open(child: Child, title: String, description: String?, size: Size) -> Int?:
+  if _here->modal != none: return none
+  const number = _here->children.add(child)
+  _here->modal = OpenModal{child: number, title, description, size}
+  number
+
+# Ends the modal `number`: its instance retired, its dialog gone from this view.
+ista fn close(number: Int):
+  if _here->children.get(number) is Child as child and child->name is String as name:
+    mailbox.retire(name)
+  _here->children.remove(number)
+  if _here->modal is OpenModal as open and open.child == number: _here->modal = none
+  flush()
+
+# The modal over this view now, as the renderer draws it: none until its child started.
+ista fn covering() -> Covering?:
+  match _here->modal:
+    case None: none
+    case open:
+      match _here->children.get(open.child):
+        case None: none
+        case child:
+          if child->name is String as name:
+            Covering{view: name, title: open.title, description: open.description, size: open.size}
+          else: none
+
+# Answers what this view's modal said: its only children; anything else is passed over.
+ista async fn childSaid(esc message: Message):
+  match await _here->children.take(message):
+    case Started(...): flush()
+    case _: ()
