@@ -28,11 +28,18 @@ fn counter(start: Int) -> Node<Picked>:
     button("Pick", responds(computed { Picked.Count(count()) }))
   ]}
 
+# A number field whose `error` is a `String?` that comes and goes with its own value.
+fn checked(start: Int) -> Node<Never>:
+  const count = state(start)
+  const error = computed { if count() > 3: "Too many" else: none }
+  card("Checked") {[ numberInput("Count", count.bind(), error: error) ]}
+
 @Suite{"a mounted view"}
 fn drawingSuite() -> Array<Test>: [
   test("encodes its tree as the drawing", encodesTree)
   test("edits the bind at a path", editsAtPath)
   test("decides a press as the tree stands", decidesPress)
+  test("draws a nullable prop as null, then its text, then null again", drawsComingAndGoingError)
   test("draws a query's failure once it is answered", drawsFailure)
   test("asks a query again once reopened, drawing its last answer meanwhile", asksAgain)
   test("asks a query once until asked again", asksOnce)
@@ -50,6 +57,15 @@ ista fn editsAtPath():
   const mounted = mount(counter, 1)
   assertEq(responded(mounted.input("/children/2/value", json.encode(2))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("2"))
+
+ista fn drawsComingAndGoingError():
+  const mounted = mount(checked, 1)
+  const error = ["children", "0", "error"]
+  assertEq(nodeAt(mounted.drawing(), error), none)
+  _ = mounted.input("/children/0/value", json.encode(5))
+  assertEq(nodeAt(mounted.drawing(), error), json.encode("Too many"))
+  _ = mounted.input("/children/0/value", json.encode(2))
+  assertEq(nodeAt(mounted.drawing(), error), none)
 
 ista fn decidesPress():
   const mounted = mount(counter, 2)
