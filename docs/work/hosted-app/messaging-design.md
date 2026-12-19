@@ -226,23 +226,21 @@ no function for, in one place.
 
 ```ts
 // host/host.ts
-export interface Envelope { readonly to: string; readonly from: string; readonly by?: string; readonly body: Json }
-
 export interface HostOptions {
-  readonly build: Build;                 // host/build.ts: the built module and its interface
+  readonly build: Build;                 // host/build.ts: the built module and its `app` constant
   readonly store: InstanceStore;         // istalang/store
   readonly clock: Clock;                 // istalang/clock
   readonly seed: Uint8Array;
   readonly externs: HostExterns;         // the platform's; the host adds send, runAt, retire
-  readonly link: Link;                   // §5; `noLink` where there is none
-  readonly failed: (instance: string, panic: { message: string; trace: string }) => void;
+  readonly link: Link;                   // §5
+  readonly failed: (instance: string, message: string) => void;
 }
 
 export interface Host {
   /** The `const app` value of the build, functions as start keys. */
-  readonly app: Json;
-  /** Runs the start `key` in the context `name`, made if new. Resolves when the host is idle again. */
-  readonly start: (name: string, key: string, args: readonly Json[]) => Promise<void>;
+  readonly app: Readonly<Record<string, unknown>>;
+  /** Runs the start `key` in the context `name`, made if new; resolves once its activation ran. */
+  readonly start: (name: string, key: string, args: readonly unknown[]) => Promise<void>;
   /** Routes one envelope (see Routing). */
   readonly send: (envelope: Envelope) => void;
   /** Registers an endpoint: envelopes sent to `address` reach `handler`. Gives its removal. */
@@ -251,9 +249,6 @@ export interface Host {
   readonly has: (name: string) => boolean;
   /** Resolves once no activation runs and nothing is queued. Tests and the scenario wait on it. */
   readonly idle: () => Promise<void>;
-  /** For the link only: takes in a moved instance's snapshot; drops an instance. */
-  readonly adopt: (name: string, snapshot: string) => void;
-  readonly drop: (name: string) => void;
 }
 export function createHost(options: HostOptions): Host;
 ```
@@ -268,7 +263,8 @@ view (research §2, §7).
 
 - **Deliver** = `activate(to, { call: { id, start: app.deliver, arguments: [message], create: false } })`.
 - **Start** = `activate(name, { call: { id, start: key, arguments, create: true } })`.
-- **One activation per instance at a time** (a queue per name), any number of instances at once.
+- **One activation at a time, host-wide** (`host/turns.ts`): an activation of a parent runs what it
+  spawns, so two never race over one instance, with no lease per instance.
 - **After each activation**, in this order:
   1. take what its externs queued (below) and apply it;
   2. for the activated instance and every name in `spawned`: if its state is `waiting` with an
@@ -289,8 +285,8 @@ activation's commits are written. A discarded segment's records are discarded wi
 | Extern | Recorded | Applied after commit |
 |---|---|---|
 | `send(to, body)` | `{to, from: call.instance, body}` | `host.send(envelope)` |
-| `runAt(person, listing)` | `{name: call.instance, person, listing}` | refuse unless the name holds a `/`; `link.moved({name, parent, person, listing}, store.readSnapshot(name))`; the instance is *moved* from now on |
-| `retire(view)` | `{view, by: call.instance}` | refuse unless `by` is the view's parent; `link.retired(view)`; `drop(view)` |
+| `runAt(person, listing)` | `{name: call.instance, person, listing}` | refuse unless the name holds a `/`; `link.moved({name, parent, person, listing})`; the instance is *moved* from now on |
+| `retire(view)` | `{view, by: call.instance}` | refuse unless `by` is the view's parent; `link.retired(view)` |
 
 `parent` is the name with its last `/<n>` removed (the runtime's naming of spawned instances).
 
@@ -310,86 +306,92 @@ everything else goes up the link. An envelope nothing takes is reported to `fail
 
 ### Files
 
-| File | Holds | Target lines |
+| File | Holds | Lines built (design's target) |
 |---|---|---|
-| `host/host.ts` | `createHost`: deploy, driving, outbox, routing, endpoints | 150 |
-| `host/externs.ts` | the three host externs; refusing every unbound key | 40 |
-| `host/build.ts` | `Build`; `loadBuild` for Node (files) and for the page (Vite glob) | 45 |
-| `host/local-storage-store.ts` | `InstanceStore` over `localStorage` under one key prefix | 30 |
-| `host/link/link.ts` | `Link`, `Frame`, `Channel`, `noLink` | 30 |
-| `host/link/server.ts` | the server's end: records, sessions, stamping (§5) | 90 |
-| `host/link/browser.ts` | the browser's end: adopting, dropping, carrying (§5) | 50 |
-| `host/link/http.ts` | a `Channel` over SSE down and POST up, both ends | 80 |
+| `host/host.ts` | `createHost`: deploy, activating, routing, endpoints | 117 (150, with the next two) |
+| `host/turns.ts` | activations one at a time, and `idle` | 18 |
+| `host/waking.ts` | timers and watchers, from committed states | 41 |
+| `host/externs.ts` | the three host externs, applying what they recorded, refusing every unbound key | 80 (40) |
+| `host/build.ts` | `Build`, read from a build's module and interface | 16 (45, with the next) |
+| `host/node.ts` | building an app and loading its build on Node | 25 |
+| `host/local-storage-store.ts` | `InstanceStore` over `localStorage`, prefixed by build and person | 27 (30) |
+| `host/link/link.ts` | `Link`, `Envelope`, `ViewRecord`, `Frame` | 31 (30) |
+| `host/link/server.ts` | the server's end: records, browsers, stamping (§5) | 97 (90) |
+| `host/link/browser.ts` | the browser's end: adopting, dropping, carrying (§5) | 64 (50) |
+| `host/link/http.ts` | SSE down and POST up, both ends | 83 (80) |
 
-About 515 lines against today's 1,135, and the number is an estimate: the first thing built is the
-skeleton of §10, and its count is reported before anything is ported.
+About 600 lines (515 designed) against the bridge's 1,135. The lint's 50 lines per function split
+`turns.ts` and `waking.ts` out of `host.ts`.
 
-The Node disk store is the toolchain's `directoryStore`, today unexported in `src/cli/`; export it
-as `istalang/directory-store`. Export from `istalang/runtime`, as types, what a host needs and
-today mirrors by hand: `HostExterns`, `HostCall`, `Activation`, `ActivationOptions`,
-`InstanceState`, `DeployedProgram`, and `ProgramInterface` from the interface format. These are the
-only toolchain changes; `docs/arch/boundary.md` and `docs/reuse/runtime-and-persistence.md` gain
-their lines.
+The Node disk store is the toolchain's `directoryStore`, exported as `istalang/directory-store`;
+`docs/arch/boundary.md` and `docs/reuse/runtime-and-persistence.md` say so. That is the only
+toolchain change. The runtime's host types are derived from `istalang/runtime`'s exported `Runtime`
+(`ReturnType<Runtime['deploy']>` and the like), not exported again: no mirror, and no re-export
+the codebase's rules forbid.
+
+A build is one `ista build app.ista --const app --interface …`: its starts are the constant's
+functions and what they reach, which is all a host starts.
 
 ## 5. The link (`host/link/`)
 
 ```ts
-export interface ViewRecord { readonly name: string; readonly parent: string; readonly person: string; readonly listing: Json }
+export interface ViewRecord { readonly name: string; readonly parent: string; readonly person: string; readonly listing: unknown }
 
 /** What a host asks of its link. */
 export interface Link {
   readonly carry: (envelope: Envelope) => void;
-  readonly moved: (record: ViewRecord, snapshot: string) => void;   // server only
-  readonly retired: (name: string) => void;                         // server only
+  readonly moved: (record: ViewRecord) => void;       // the server's; a browser reports it
+  readonly retired: (name: string) => void;           // the server's; a browser reports it
   readonly runsElsewhere: (name: string) => boolean;
 }
 
 export type Frame =
-  | { kind: 'views'; views: readonly (ViewRecord & { snapshot: string })[] }  // down, on connect: all of the person's
-  | { kind: 'moved'; view: ViewRecord & { snapshot: string } }                // down
-  | { kind: 'retired'; name: string }                                         // down
-  | { kind: 'message'; envelope: Envelope };                                  // both ways
-
-/** One connected browser, as either end sees the other. */
-export interface Channel { readonly send: (frame: Frame) => void; readonly onFrame: (handler: (frame: Frame) => void) => void; readonly onClose: (handler: () => void) => void }
+  | { kind: 'views'; views: readonly Moved[] }   // down, on connect: all of the person's
+  | { kind: 'moved'; view: Moved }               // down
+  | { kind: 'retired'; name: string }            // down
+  | { kind: 'message'; envelope: Envelope };     // both ways
+// Moved = ViewRecord & { snapshot: string }
 ```
 
 ### The server's end
 
-- Keeps the **records**: every moved view not retired, by name. They are persisted through a small
-  seam `Records { all(): ViewRecord[]; put(record): void; delete(name): void }` that the composition
-  root gives it (a JSON file beside the store on Node, memory in tests). A view's first snapshot
-  is not copied: it stays in the host's store under the view's name, which the server never
-  activates.
-- `connect(person, channel)`: the platform calls this once it knows whose browser it is. The link
-  sends `views` (the person's records, each with its stored snapshot) and keeps the channel until
-  it closes.
-- `moved` → store the record, send `moved` to the person's channels.
-- `retired` → delete the record, send `retired` to the person's channels.
+- Keeps the **records**: every moved view, by name. They are persisted through a small seam
+  `Records { get(name), put(record), all() }` that the composition root gives it (a JSON file
+  beside the store on Node, memory in tests). A view's first snapshot is not copied: it stays in
+  the host's store under the view's name, which the server never activates.
+- **A retired view keeps its record, marked `retired`**: the store can't forget an instance, so the
+  mark is what keeps the host from ever running its stored snapshot (`runsElsewhere`).
+- `connect(person, browser)`: the platform calls this once it knows whose browser it is. The link
+  sends `views` (the person's live records, each with its stored snapshot) and keeps the browser
+  until the removal it gives is called. `received(person, frame)` takes a frame up.
+- `moved` → store the record, send `moved` to the person's browsers.
+- `retired` → mark the record, send `retired` to the person's browsers.
 - `carry(envelope)` (process → view) → send `message` to the channels of the record's person. A
   view nobody has open gets nothing; it asks again when opened (§6).
-- A `message` frame from a channel (view → process) is accepted only if `from` names a record of
-  the channel's person and `to` is that record's `parent`; then it is stamped `by = person` and
+- A `message` frame from a browser (view → process) is accepted only if `from` names a live record
+  of the browser's person and `to` is that record's `parent`; then it is stamped `by = person` and
   handed to `host.send`. Anything else is dropped and reported.
 - `views(person)` gives the person's records, for the platform's listings.
 
 ### The browser's end
 
-- `views` → adopt every view the store lacks; drop every stored instance the list lacks (retired
-  while away). `moved` → adopt. `retired` → drop.
+- It writes its own store, a `ForgettingStore` (`InstanceStore` plus `forget`): `views` → adopt
+  every view the store lacks, forget every stored instance the list lacks (retired while away);
+  `moved` → adopt; `retired` → forget.
 - `message` → `host.send(envelope)` (it names a local view).
 - `carry` → send `message` up.
-- Exposes `views()` and `subscribe(listener)` (the person's records, for the page's lists) and
-  `connected` changes (so open panes send `Opened` again on reconnect).
-- A stored snapshot of another build (its hash is not the deployed one) is dropped before adopting;
-  the host's banner says versioning across deploys is not handled: stores are wiped when the build
-  changes.
+- Exposes `views()` and `subscribe(listener)`: the person's records, for the page's lists; a
+  listener is called on every `views` frame too, so open panes send `Opened` again on reconnect.
+- The localStorage store's keys are prefixed by the build's hash and the person, so a new build
+  starts empty and the link fills it again from the server: no snapshot of another build is read.
 
 ### HTTP
 
-`GET /link` is an SSE stream of frames down; `POST /link` carries one frame up. The platform's
-session mock names the person of a request (`platform/sessions.ts`); the link never reads a person
-from a frame. Tests and the scenario use an in-memory `Channel` pair instead of HTTP.
+`serveLink(link, base, personOf)` answers `GET <base>` with an SSE stream of frames down and takes
+one frame up per `POST <base>`; `linkOverHttp({ url, session, received, stopped, broke })` is the
+browser's end, its `session` (a cookie or header) on every request, reopening a stream that ended.
+The platform's session mock names the person of a request (`personOf`); the link never reads a
+person from a frame. Tests and the scenario join the two ends in memory instead.
 
 ## 6. appkit (`ista/appkit/`), by feature
 

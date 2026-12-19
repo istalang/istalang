@@ -1,0 +1,58 @@
+# Messages, the only way instances talk (messaging-design.md §1): a process and the views it shows,
+# a view and the renderer (`"screen"`), wherever each runs. The host routes a message by the name it
+# is sent to and delivers it through the app's `deliver` start (app.ista `App.deliver`), one
+# invocation per message, so a context takes messages for as long as it exists, after the code that
+# began it returned too.
+#
+# - What a message means is its receiver's: the host carries a body it never reads.
+# - A library takes the messages it understands before they queue (`intercept`), handled in the
+#   delivering invocation with no code waiting; what it leaves queues for `receive`.
+# - `send`, `runAt` and `retire` are the host's externs: each takes effect once the segment calling
+#   it commits, so a segment run again repeats none of them twice in what it leaves.
+
+import Inbox from '/std/inbox'
+import Json from '/std/json'
+import Time from '/std/time'
+import PersonId from './people'
+
+# What an instance receives. `by` is the person whose browser sent it, stamped by the server's host
+# from the session; none for a message sent on the same side.
+struct Message { from: String, by: PersonId? = none, body: Json }
+
+# Sends `body` to the instance or endpoint named `to`.
+extern fn send(to: String, body: Json)
+
+# Moves the calling instance to `person`'s browsers from its next commit on, listed as `listing`.
+# Only a spawned instance may call it, once; its parent, the instance that spawned it, is the only
+# instance on the server it may send to after.
+extern fn runAt(person: PersonId, listing: Listing)
+
+# Ends the moved instance `view`: off its person's listing, dropped by their browsers. Only its
+# parent may call it.
+extern fn retire(view: String)
+
+# How the platform lists a moved instance: its title, and where (`Here` is where the process that
+# showed it was started: a service's chat, a page's pane).
+struct Listing { title: String, place: Place }
+enum Place { Here, Todo(due: Time? = none), Following }
+
+shared struct _Box:
+  queue: Inbox<Message>
+  taken: (ista async fn(Message) -> Bool)? = none
+
+ista const _box = new _Box{queue: Inbox.create<Message>()}
+
+# The start the host delivers each message through.
+ista async fn deliver(esc message: Message):
+  match _box->taken:
+    case None: _box->queue.send(message)
+    case taken:
+      if not await taken(clone(message)):
+        _box->queue.send(message)
+
+# Has `taken` see every message first, handling it by returning true; one taker per instance.
+ista fn intercept(esc taken: ista async fn(Message) -> Bool):
+  _box->taken = taken
+
+# The next message no taker handled.
+ista fn receive() -> Future<Message, Ista>: _box->queue.receive()

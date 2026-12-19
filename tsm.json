@@ -55,12 +55,6 @@
       // The sources every sample form imports, mocked once for the app and the demos' hosts
       // (examples/FormBuilder/README.md): shared by the forms, so beside their folders, not in one.
       "examples/FormBuilder/src/sources/mocks.ts",
-      // hosted-app's bridge is what a platform drives (examples/hosted-app/README.md): the app
-      // contract as the host's TypeScript reads it, met wherever the host meets the app; the tab a
-      // platform's page opens views in; and document sync, whose two ends are the tab and the server.
-      "examples/hosted-app/bridge/contract.ts",
-      "examples/hosted-app/bridge/mirror/index.ts",
-      "examples/hosted-app/bridge/sync/document.ts",
       // The host externs a Definition holds: a reading of the Definition, as its validation and
       // analysis are, which the build's interface lists.
       "src/definition/analysis/host-externs.ts",
@@ -566,8 +560,6 @@
     "max-exports-for": [
       // The tree a served form shows: one type per node kind and event, the renderer's contract.
       "examples/FormBuilder/form-builder/renderer/tree.ts=18",
-      // The app contract as the host reads it: one type per shape of contract/*.ista.
-      "examples/hosted-app/bridge/contract.ts=15",
       // The renderer's class recipes, one per kind of surface, so every view draws from one table.
       "examples/FormBuilder/form-builder/renderer/styles.ts=17",
       // The function table's entry vocabulary: each kind of entry and how the tables tell two

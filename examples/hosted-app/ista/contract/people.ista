@@ -1,0 +1,9 @@
+# Who acts. The person arrives as a value the host supplies, never as authority: app code checks
+# what a person may do itself.
+
+type PersonId = String
+
+struct Person { id: PersonId, name: String }
+
+# The person an entry runs for, as the platform's session says.
+struct Viewer { person: Person, lang: String }

@@ -223,28 +223,12 @@ export default {
       to: { path: `^(node:)?(${nodeBuiltins.join('|')})(/|$)`, reachable: true },
     },
     {
-      // hosted-app's bridge is what an integration keeps; its platform/ is a mock a real platform
-      // replaces, so the bridge reaches it only through the seam the platform implements.
-      name: 'hosted-app-bridge-imports-platform',
+      // hosted-app's host runs any app's build and is what an integration keeps: it knows no
+      // platform, no scenario and no app (messaging-design.md §2).
+      name: 'hosted-app-host-imports-beside',
       severity: 'error',
-      from: { path: '^examples/hosted-app/bridge/' },
-      to: { path: '^examples/hosted-app/(platform|scenario)/' },
-    },
-    {
-      // What hosted-app's bridge keeps to itself: its server's parts and what its two ends share.
-      // Anything else beside it (a platform, the composition roots) uses its public modules.
-      name: 'hosted-app-bridge-internals-imported',
-      severity: 'error',
-      from: { path: '^examples/hosted-app/', pathNot: '^examples/hosted-app/bridge/' },
-      to: { path: '^examples/hosted-app/bridge/(server/(running|calls)|serially)\\.ts$' },
-    },
-    {
-      // hosted-app's sync keeps JSON documents in step knowing nothing of Istalang or the host:
-      // its diff library and the canonical JSON text, nothing of the bridge or the toolchain else.
-      name: 'hosted-app-sync-knows-istalang',
-      severity: 'error',
-      from: { path: '^examples/hosted-app/bridge/sync/' },
-      to: { path: '^(examples/hosted-app/bridge/(?!sync/)|src/(?!definition/formats/codec\\.ts$))' },
+      from: { path: '^examples/hosted-app/host/' },
+      to: { path: '^examples/hosted-app/(?!host/)' },
     },
   ],
   allowed: [

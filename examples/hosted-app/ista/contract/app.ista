@@ -1,0 +1,38 @@
+# What an app declares: one typed value, `const app = App: …` in its `app.ista`, a compile-time value
+# (§5.1) the host reads from the build's interface (`ista build … --const app`), every function in
+# it as its start key. Its slots are the only functions the platform starts.
+#
+# `R` is the app's role enum. `who` is for listing only: the platform lists a page or a service to
+# the people it admits and enforces nothing with it; code that must refuse a person checks itself.
+
+import deliver, Message from './mailbox'
+import Viewer from './people'
+
+enum Who<R> { Everyone, Roles(roles: Array<R>) }
+
+struct RoleInfo { title: String }
+
+# A page in the app's navigation: a process the platform starts once per person, on their first
+# visit, which shows its view and serves it for as long as its context lives.
+struct Page<R>:
+  title: String
+  who: Who<R> = Everyone
+  run: ista async fn(Viewer)
+
+# A service a person starts from the platform's list, in a new context each time. It takes no
+# arguments: what it needs, it asks for in a view.
+struct Service<R>:
+  title: String
+  description: String
+  who: Who<R> = Everyone
+  run: ista async fn(Viewer)
+
+struct App<R, Pages, Services, Schedules>:
+  title: String
+  summary: String
+  roles: fn(R) -> RoleInfo
+  pages: Pages
+  services: Services
+  schedules: Schedules
+  # The host's wiring, which an app never writes.
+  deliver: ista async fn(esc Message) = deliver

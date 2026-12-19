@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-18
+last_updated: 2026-12-19
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
 ---
 
@@ -51,7 +51,7 @@ How the run works: docs/arch/runtime.md.
 - run a program's live code to its end with a store of its own → `startLive` (`src/runtime/program.ts`), its code a built module's or compiled in process → `compiledInProcess` (`src/runtime/run/compiled/in-process.ts`); as a built module does → `program` (`src/live/program.ts`); write a built module, debug or release → `builtModule`, `releaseModule` (`src/codegen/build/built-module.ts`)
 - what a host binds every program to (natives, clock, seed, store, reports, budget) → `HostBinding`, `HostReports`, `Budget`; what each host call that runs code binds of its own (externs, its budget, laid over the runtime's field by field and checked by `Hosting`) → `HostEntry` (`src/runtime/host/binding.ts`); a program as a host runs it, its identity and code → `WorldProgram` (`src/runtime/host/program.ts`); count a step's fuel, refilled where the world starts a step → `Fuel` (`src/runtime/run/executions/fuel.ts`), `Resident.beginSegment`; drive a world until something is done, a deadline passes, nothing can wake it, or a signal stops a wait for the host → `runUntil` (`src/runtime/host/world-driving.ts`)
 - read or wait on time, real or manual → `Clock`, `realTime`, `ManualClock` (`src/runtime/clock.ts`)
-- store Definitions and snapshots in memory → `memoryStore`, `InstanceStore` (`src/runtime/store.ts`); atomically in a directory → `directoryStore` (`src/cli/directory-store.ts`)
+- store Definitions and snapshots in memory → `memoryStore`, `InstanceStore` (`src/runtime/store.ts`); atomically in a directory → `directoryStore` (`src/cli/directory-store.ts`, a host imports it as `istalang/directory-store`)
 - where an instance stands, what advancing it did, where it waits → `InstanceState`, `Advanced`, `Inspection`, `WaitingPoint`, `LogRecord` (`src/runtime/instance-state.ts`)
 
 ## One-way rules

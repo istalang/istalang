@@ -30,6 +30,7 @@ export default defineConfig([
       'src/runtime/clock.ts',
       'src/definition/formats/codec.ts',
       'src/runtime/refusal.ts',
+      'src/cli/directory-store.ts',
     ],
     root: 'src',
     outDir: 'dist',
