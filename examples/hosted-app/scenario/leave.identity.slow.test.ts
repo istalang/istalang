@@ -1,0 +1,99 @@
+/**
+ * Identity inside a process that shows several views (messaging-design.md §6: "a view speaks only
+ * for itself"): an approver's view saying it is another approver's view must not take that view
+ * over, whatever its browser sends. Each view is known by the name its `Started` came from.
+ */
+
+import { beforeAll, describe, expect, it } from 'vitest';
+import { longTestTimeout } from '../../../test/timeouts.ts';
+import type { Build } from '../host/build/build.ts';
+import { type Member, members } from '../platform/installation/installation.ts';
+import { leaveBuild, leaveWorld } from './leave.test-kit.ts';
+
+let build: Build;
+beforeAll(async () => {
+  build = await leaveBuild();
+}, longTestTimeout);
+
+const OMAR: Member = { id: 'omar', name: 'Omar', roles: ['Approvers'] };
+
+describe.each(['in process', 'http'] as const)('the views of one process, %s', (transport) => {
+  it(
+    "keeps Ali on his own view when Omar's view claims to be it",
+    async () => {
+      (members as Member[]).push(OMAR);
+      try {
+        const { connect, settled, close, world } = await leaveWorld(build, transport);
+        const sara = connect('sara');
+        const context = await sara.openPage('leave');
+        await settled();
+        const [home] = sara.browser.views().filter(({ parent }) => parent === context);
+        if (home === undefined) {
+          throw new Error('The Leave page showed no view.');
+        }
+        sara.screen.open(home.name);
+        await settled();
+        await sara.screen.edit(home.name, '/0/1', '2027-01-10');
+        await sara.screen.edit(home.name, '/0/2', 3n);
+        sara.screen.press(home.name, '/2');
+        await settled();
+        const ali = connect('ali');
+        const omar = connect('omar');
+        await settled();
+        const [aliView] = ali.placed('Todo');
+        const [omarView] = omar.placed('Todo');
+        if (aliView === undefined || omarView === undefined) {
+          throw new Error('The request reached not both approvers.');
+        }
+        // Views are numbered in the order they were shown: Sara's tracking 1, Ali's 2, Omar's 3.
+        omar.browser.executor.send({
+          to: omarView.parent,
+          from: omarView.name,
+          body: { _type: 'Started', view: 2 },
+        });
+        await settled();
+        ali.screen.open(aliView.name);
+        await settled();
+        ali.screen.press(aliView.name, '/2/0');
+        await settled();
+        expect(ali.placed('Todo')).toEqual([]);
+        expect(omar.placed('Todo')).toEqual([]);
+        expect(world.failures).toEqual([]);
+        close();
+      } finally {
+        (members as Member[]).pop();
+      }
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'answers a call its view was not given with a refusal on the view, running nothing',
+    async () => {
+      const { connect, settled, backend, close } = await leaveWorld(build, transport);
+      const sara = connect('sara');
+      const context = await sara.openPage('leave');
+      await settled();
+      const [home] = sara.browser.views();
+      if (home === undefined) {
+        throw new Error('The Leave page showed no view.');
+      }
+      sara.screen.open(home.name);
+      await settled();
+      sara.browser.executor.send({
+        to: context,
+        from: home.name,
+        body: {
+          _type: 'Call',
+          run: '/pkg/balances/balances.reset(/lib/contract/people.Viewer, String)',
+          arg: 'sara',
+        },
+      });
+      await settled();
+      expect(sara.screen.output(home.name)?.refused).toBe("This view can't call that");
+      expect(backend.installation.rows).toEqual([]);
+      close();
+    },
+    longTestTimeout,
+  );
+});

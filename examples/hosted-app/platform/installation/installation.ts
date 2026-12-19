@@ -48,11 +48,14 @@ export const viewerOf = (id: string) => ({
   lang: 'en',
 });
 
+/** Whether `person` holds the role named `role`. */
+export const holds = (person: string, role: string) =>
+  members.some((member) => member.id === person && member.roles.includes(role));
+
+/** A role as it crosses: its variant. */
 interface Role {
   readonly _type: string;
 }
-
-const holding = (role: Role) => members.filter((member) => member.roles.includes(role._type));
 
 /** The installation's externs, its notices and its table rows, on `clock`. */
 export function installationOf(clock: Clock) {
@@ -60,9 +63,9 @@ export function installationOf(clock: Clock) {
   const tables = tableStore(clock);
   const externs: HostExterns = {
     '/lib/contract/people.holds(String, R)': (person: string, role: Role) =>
-      holding(role).some((member) => member.id === person),
+      holds(person, role._type),
     '/lib/contract/people.membersOf(R)': (role: Role) =>
-      holding(role).map((member) => viewerOf(member.id)),
+      members.filter(({ id }) => holds(id, role._type)).map(({ id }) => viewerOf(id)),
     '/lib/contract/people.viewerOf(String)': viewerOf,
     '/lib/contract/people.notify(String, String)': (person: string, text: string) => {
       notices.set(person, [...(notices.get(person) ?? []), text]);
@@ -70,7 +73,8 @@ export function installationOf(clock: Clock) {
     },
     // The yearly reset falls on Nowruz, as Tehran's wall clock reads it.
     '/lib/contract/schedules.zone': () => 'Asia/Tehran',
-    '/pkg/settings.settings': () => ({ yearlyDays: 26n, remindAfter: 'P2D' }),
+    // The app's own defaults (leave/settings.ista).
+    '/pkg/settings.settings': () => ({}),
     '/pkg/balances/balances.balances': () => ({ key: 'balances' }),
     ...tables.externs,
   };

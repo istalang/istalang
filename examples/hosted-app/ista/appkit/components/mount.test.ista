@@ -32,24 +32,26 @@ fn drawingSuite() -> Array<Test>: [
   test("decides a press as the tree stands", decidesPress)
   test("draws a query's failure once it is answered", drawsFailure)
   test("asks a query again once reopened, drawing its last answer meanwhile", asksAgain)
+  test("asks a query once until asked again", asksOnce)
+  test("remounts keeping states and answers, its queries asked again", remountsAsking)
 ]
 
 fn _paths(drawing: drawn.Drawing) -> Array<String>: [for (path, _) in drawing: path]
 
 ista fn drawsShown():
-  const mounted = mount(counter, 1, [:])
+  const mounted = mount(counter, 1)
   assertEq(_paths(mounted.drawing()), ["", "/0", "/2", "/3"])
   assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "1"))
 
 ista fn editsAtPath():
-  const mounted = mount(counter, 1, [:])
+  const mounted = mount(counter, 1)
   assertEq(mounted.input("/2", json.encode(2)), Ok(none))
   assertEq(_paths(mounted.drawing()), ["", "/0", "/1", "/1/0", "/2", "/3"])
   assertEq(mounted.input("/0", json.encode(2)), Err("Nothing there takes it"))
   assertEq(mounted.input("/2", json.encode("two")), Err("The value doesn't fit the input"))
 
 ista fn decidesPress():
-  const mounted = mount(counter, 2, [:])
+  const mounted = mount(counter, 2)
   assertEq(mounted.input("/3", none), Ok(Act.Respond(Picked.Count(2))))
   _ = mounted.input("/2", json.encode(5))
   assertEq(mounted.input("/3", none), Err("An input shows an error"))
@@ -69,17 +71,33 @@ fn asking(start: Int) -> Node<Never>:
   ]}
 
 ista fn drawsFailure():
-  const mounted = mount<Int, Never>(asking, 1, [:])
+  const mounted = mount<Int, Never>(asking, 1)
   assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "…"))
-  for (cached, _) in mounted.scope.unanswered():
+  for (cached, _) in mounted.scope.toAsk():
     mounted.scope.answer(cached, Err("Not yours to start"))
   assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "Not yours to start"))
 
 ista fn asksAgain():
-  const mounted = mount<Int, Never>(asking, 1, [:])
-  for (cached, _) in mounted.scope.unanswered():
-    mounted.scope.answer(cached, Ok(json.encode(2)))
-  assertEq(mounted.scope.unanswered().size(), 0)
+  const mounted = mount<Int, Never>(asking, 1)
+  for (key, _) in mounted.scope.toAsk():
+    mounted.scope.answer(key, Ok(json.encode(2)))
+  assertEq(mounted.scope.toAsk().size(), 0)
   mounted.scope.reask()
-  assertEq(mounted.scope.unanswered().size(), 1)
+  assertEq(mounted.scope.toAsk().size(), 1)
   assertEq(mounted.drawing().get("/0"), drawn.Node.Text(markdown: "2"))
+
+ista fn asksOnce():
+  const mounted = mount<Int, Never>(asking, 1)
+  assertEq(mounted.scope.toAsk().size(), 1)
+  assertEq(mounted.scope.toAsk().size(), 0)
+
+ista fn remountsAsking():
+  const mounted = mount(counter, 1)
+  _ = mounted.input("/2", json.encode(3))
+  const asked = mount<Int, Never>(asking, 1)
+  for (key, _) in asked.scope.toAsk():
+    asked.scope.answer(key, Ok(json.encode(2)))
+  const again = asked.remount(asking, 1)
+  assertEq(again.drawing().get("/0"), drawn.Node.Text(markdown: "2"))
+  assertEq(again.scope.toAsk().size(), 1)
+  assertEq(mounted.remount(counter, 1).drawing().get("/0"), drawn.Node.Text(markdown: "3"))

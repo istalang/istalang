@@ -383,19 +383,24 @@ enum Down:                                 # process → view
   Called(result: Result<Json, String>)
 ```
 
-The process knows a view by the name its messages come from, once its `Started` named its number,
-so a view speaks only for itself.
+The process knows a view by the name its messages come from, once its `Started` named its number.
+A view sends `Started` in its first segment, on the server, before it moves, so the process takes
+one only from its own side (no `by`) and only for a number not yet named: a view speaks only for
+itself, whatever its browser sends. A function is named on the wire by `wireKey(f)`.
 
 ### `views/view-instance.ista`: the view's half
 
 `viewInstance(parent, view, person, listing, draws, props)`, spawned by `show`: sends `Started`,
 calls `runAt`, mounts, and from its first commit runs in the browser, one message at a time:
 
-- from the parent: `Props` remounts on new props, keeping the states (the same props change nothing);
+- from the parent: `Props` remounts on new props (`remount`), keeping the states and the queries'
+  last answers, every query asked again (the same props change nothing);
   `Answered` gives a query its answer; `Called` refuses with its error, then asks every query again.
 - from the screen: `Opened` asks every query again and tells the parent; `Event` is an edit, a
   response (`Did`) or a call (`Call`), or refused.
-- then it asks each query the drawing reads and nobody asked since, and sends the screen its `Output`.
+- then it asks each query the drawing reads and nobody asked since (`Scope.toAsk`, which marks them:
+  what was asked lives in the scope, so a remount asks again), and sends the screen its `Output`,
+  whose `refused` stays until the person's next input.
 
 ### `views/show.ista`: the process's half
 
@@ -471,6 +476,8 @@ const app = App:
 
 How the old shapes map:
 
+- **Request leave** is the Leave page's process run as a service, its view in the chat: one way to
+  send a request.
 - **A view is written as before.** The Team page's view keeps `query(findBalances, search)` and its
   rows' `button("Reset", call: reset, callArg: line.person)`; the Leave page's `button("Send", call:
   sendRequest, callArg: request)`. Search runs as HR types.

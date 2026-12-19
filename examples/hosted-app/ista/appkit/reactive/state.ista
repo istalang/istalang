@@ -1,7 +1,7 @@
 # A view's state, Vue's way: its setup runs once, inside its mount, and each `state` is a source in
 # the mount's graph (computed.ista), made once and passed boxed. Only a `computed` reads it, so an
 # event re-evaluates only what depends on what it changed. A `query` is state its view's process
-# answers: the view asks for what the drawing reads (views/instance.ista) and draws the last answer.
+# answers: the view asks for what the drawing reads (views/view-instance.ista) and draws the last answer.
 #
 # - A state is keyed by its order in the setup, so a remount on new props keeps each state's value
 #   under the same key; an instance keeps its build for life (§14), so the keys hold while it lives.
@@ -11,8 +11,8 @@
 #   whatever its view's types.
 
 import * as json, Decodable, Encodable from '/std/json'
-import * as runtime from '/std/runtime'
 import Viewer from '/lib/contract/people'
+import wireKey from '../views/wire'
 import Computed, Graph, Source from './computed'
 
 # What a query asks its process: the key of the function to run, and its argument.
@@ -31,16 +31,18 @@ shared struct Scope:
   # Each query's answer by its ask's key: what it returned, or why it gave none; drawn until a
   # fresher one comes.
   answers: Source<Map<String, Result<json.Json, String>>>
-  # The queries answered since the view was last opened: the others are asked (again).
-  answered: Map<String, Bool> = [:]
+  # The queries asked since the last `reask`: the others are asked (again).
+  asked: Map<String, Bool> = [:]
   # Each query, asked what it needs now: what the drawing reads, never what it once read.
   queries: Array<inert fn() -> (String, Ask)?> = []
   # States are made while this is set: during the setup, never while a computed draws.
   setting: Bool = false
 
-fn scope(given: Map<String, json.Json>) -> Scope:
+# A mount's scope, each state starting at `given`'s value for its key and each query at its answer
+# in `answered`, if they have one: what a remount carries over.
+fn scope(given: Map<String, json.Json>, answered: Map<String, Result<json.Json, String>>) -> Scope:
   const graph = new Graph{}
-  new Scope{graph, given, answers: graph.source([:])}
+  new Scope{graph, given, answers: graph.source(answered)}
 
 enum _Op { Run(scope: Scope, body: fn() -> Unit), Current }
 
@@ -191,14 +193,14 @@ fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
   const here = _here()
   if not here->setting:
     panic("A query is made in a view's setup, never in a computed.")
-  const name = runtime.keyOf(run) ?? panic("A query names a top-level function.")
+  const name = wireKey(run)
   fn keyed() -> (String, json.Json):
     const given = json.encode(valueOf(arg))
     (`${name} ${json.stringify(given)}`, given)
 
   fn unanswered() -> (String, Ask)?:
     const (key, given) = keyed()
-    if here->answered.get(key) == none:
+    if here->asked.get(key) == none:
       (key, Ask{run: name, arg: given})
     else: none
 
@@ -213,21 +215,26 @@ fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
           case Err(e): Fetched.Failed(e.message)
   }
 
-# The queries the drawing reads that no answer since the last `reask` answers, by key.
-fn unanswered(self: Scope) -> Map<String, Ask>:
+# The queries the drawing reads that nobody asked since the last `reask`, by key, marked asked now.
+fn toAsk(self: Scope) -> Map<String, Ask>:
   let out: Map<String, Ask> = [:]
   for q in clone(self->queries):
     match q():
       case None: ()
-      case (key, ask): out[key] = ask
+      case (key, ask):
+        self->asked[clone(key)] = true
+        out[key] = ask
   out
 
 # The answer to the query keyed `key`: what it returned, or why it gave nothing.
 fn answer(self: Scope, key: String, esc value: Result<json.Json, String>):
-  self->answered[clone(key)] = true
   let all = clone(self->answers.read())
   all[key] = value
   self->answers.set(all)
 
-# Marks every query unanswered: each is asked again, its last answer drawn until the new one comes.
-fn reask(self: Scope): self->answered = [:]
+# Each query is asked again, its last answer drawn until the new one comes.
+fn reask(self: Scope): self->asked = [:]
+
+# Every query's last answer, to keep across a remount.
+fn answered(self: Scope) -> Map<String, Result<json.Json, String>>:
+  clone(self->answers.read())

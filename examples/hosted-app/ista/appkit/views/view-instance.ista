@@ -24,26 +24,22 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
   esc draws: sendable fn(P) -> Node<E>
   esc props: P
 ):
-  send(parent, json.encode(Up.Started(view)))
+  fn tell(up: Up): send(parent, json.encode(up))
+
+  tell(Up.Started(view))
   runAt(person, listing)
   let given = json.encode(props)
-  let mounted = mount(draws, props, [:])
-  let asked: Map<String, Bool> = [:]
+  let mounted = mount(draws, props)
+  # Why the person's last input did nothing, shown until their next one.
+  let refused: String? = none
   while true:
     const message = await receive()
-    let refused: String? = none
-    fn tell(up: Up): send(parent, json.encode(up))
-
-    fn askAgain():
-      mounted.scope.reask()
-      asked = [:]
-
     if message.from == parent:
       match json.decode<Down>(message.body):
         case Ok(Props(props)) if props != given:
           match json.decode<P>(props):
             case Ok(decoded):
-              mounted = mount(draws, decoded, mounted.scope.values())
+              mounted = mounted.remount(draws, decoded)
               given = props
             case Err(e):
               refused = `Props that don't fit the view: ${e.message}`
@@ -51,13 +47,14 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
           mounted.scope.answer(key, result)
         case Ok(Called(Err(why))):
           refused = why
-          askAgain()
-        case Ok(Called(...)): askAgain()
+          mounted.scope.reask()
+        case Ok(Called(...)): mounted.scope.reask()
         case _: ()
     else:
+      refused = none
       match json.decode<Input>(message.body):
         case Ok(Opened):
-          askAgain()
+          mounted.scope.reask()
           tell(Up.Opened)
         case Ok(Event(node, value)):
           match mounted.input(node, value):
@@ -67,10 +64,8 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
             case Ok(Act.Call(run, arg)): tell(Up.Call(run, arg))
             case Ok(None): ()
         case Err(...): refused = "Nothing here takes it"
-    for (key, ask) in mounted.scope.unanswered():
-      if asked.get(key) == none:
-        asked[key] = true
-        tell(Up.Ask(key, ask.run, ask.arg))
+    for (key, ask) in mounted.scope.toAsk():
+      tell(Up.Ask(key, ask.run, ask.arg))
     send(
       "screen"
       json.encode(Output{drawing: mounted.drawing(), refused})

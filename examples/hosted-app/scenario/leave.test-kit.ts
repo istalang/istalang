@@ -13,6 +13,7 @@ import { buildApp, loadBuild } from '../host/build/on-disk.ts';
 import { MemoryStorage, settle, type World, worldOf } from '../host/host.test-kit.ts';
 import { createBackend } from '../platform/backend.ts';
 import { textOf } from '../platform/components/nodes.ts';
+import { type Place, placedAt } from '../platform/slots/places.ts';
 import { connectPerson } from '../platform/web/connect.ts';
 
 /** Builds the leave app into the package's `build/`, where a page test's module loader finds it. */
@@ -73,10 +74,7 @@ async function servedOverHttp(fetched: (request: Request) => Response | Promise<
 /** A person as the page connects them, with what the tests read of their views. */
 function personIn(person: ReturnType<typeof connectPerson>) {
   /** The views moved to the person, placed as `place`. */
-  const placed = (place: string) =>
-    person.browser
-      .views()
-      .filter((view) => (view.listing as { place: { _type: string } }).place._type === place);
+  const placed = (place: Place) => placedAt(person.browser.views(), place);
   return {
     ...person,
     placed,

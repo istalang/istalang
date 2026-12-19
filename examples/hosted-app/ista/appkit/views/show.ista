@@ -6,8 +6,8 @@
 #
 # - **What a view may call is listed where it is shown** (`serves`): its calls and queries run here,
 #   as the person it is shown to, only if listed. What such a function permits, it checks itself.
-# - A view is known by the name its messages come from, once its `Started` gave its number: a view
-#   speaks only for itself, whatever it says.
+# - A view is known by the name its messages come from, once its `Started`, sent here before it
+#   moved, gave its number: a view speaks only for itself, whatever it says.
 # - Releasing a `Shown` retires its views, off their people's lists; one released before it started
 #   is retired once it does.
 
@@ -19,7 +19,7 @@ import PersonId, Viewer from '/lib/contract/people'
 import Inbox from '/std/inbox'
 import Node from '../components/component'
 import viewInstance from './view-instance'
-import Down, Up from './wire'
+import Down, Up, wireKey from './wire'
 
 # What a view's buttons responded: who pressed, when, and the value.
 struct Acted<E> { by: PersonId, at: Time, value: E }
@@ -30,7 +30,7 @@ struct Served:
   run: inert ista async fn(Viewer, Json) -> Result<Json, String>
 
 fn serve<X: Decodable, R: Encodable>(esc run: inert ista async fn(Viewer, X) -> R) -> Served:
-  const key = runtime.keyOf(run) ?? panic("A served function is a top-level function.")
+  const key = wireKey(run)
   ista async fn decoded(viewer: Viewer, arg: Json) -> Result<Json, String>:
     match json.decode<X>(arg):
       case Ok(x): Ok(json.encode(await run(viewer, x)))
@@ -159,8 +159,10 @@ ista async fn _served(message: Message) -> Bool:
   const from = clone(message.from)
   match json.decode<Up>(clone(message.body)):
     case Err(...): return false
-    case Ok(Started(number)):
-      if _showing->views.get(number) is _View as kept:
+    # A view says it started in its first segment, here, before it moves: one from a browser, or
+    # naming a view already named, is another view's claim, taken from no one.
+    case Ok(Started(number)) if message.by == none:
+      if _showing->views.get(number) is _View as kept and kept->name == none:
         kept->name = clone(from)
         _showing->byName[clone(from)] = number
         if kept->released: _retire(number, from)

@@ -1,0 +1,73 @@
+# The app appkit's views are tested on (views/show.slow.test.ts), run by the host: one page whose
+# view queries and calls its process, and a service that shows a view and lets go of it at once.
+#
+# - The view draws its query's answer (`doubled`): who it ran as, and `n` doubled plus the calls
+#   made so far, so a call re-asking it shows.
+# - "Call" calls `bump`, served; "Free" calls `free`, which no view is given; "Done" responds, and the
+#   page then gives the view new props (`n: 2`).
+
+import button from '/lib/appkit/components/button'
+import card from '/lib/appkit/components/containers'
+import text from '/lib/appkit/components/content'
+import computed, query from '/lib/appkit/reactive/state'
+import keep, next, serve, show, update from '/lib/appkit/views/show'
+import App, Page, RoleInfo, Service from '/lib/contract/app'
+import Viewer from '/lib/contract/people'
+
+enum Role { Everyone }
+
+fn roleInfo(role: Role) -> RoleInfo: RoleInfo{title: "Everyone"}
+
+shared struct Calls { made: Int = 0 }
+
+ista const calls = new Calls{}
+
+struct Props { n: Int }
+
+ista async fn doubled(viewer: Viewer, n: Int) -> String:
+  `${viewer.person.id}:${n * 2 + calls->made}`
+
+ista async fn bump(viewer: Viewer, by: Int): calls->made += by
+
+ista async fn free(viewer: Viewer, by: Int): calls->made += by
+
+fn probeView(p: Props):
+  const found = query(doubled, p.n)
+  card("Probe") {[
+    computed {
+      match found():
+        case Ready(shown): text(shown)
+        case _: text("…")
+    }
+    button("Call", call: bump, callArg: 1)
+    button("Free", call: free, callArg: 100)
+    button("Done", respond: 0)
+  ]}
+
+ista async fn probe(viewer: Viewer):
+  const shown = show(
+    "Probe"
+    probeView
+    Props{n: 1}
+    viewer
+    serves: [serve(doubled), serve(bump)]
+  )
+  keep(shown)
+  _ = await shown.next()
+  shown.update(Props{n: 2})
+
+ista async fn fleeting(viewer: Viewer):
+  const shown = show("Fleeting", probeView, Props{n: 1}, viewer)
+  drop shown
+
+const app = App:
+  title: "Probe"
+  summary: "appkit's views' tests' app"
+  roles: roleInfo
+  pages: struct{probe: Page<Role>{title: "Probe", run: probe}}
+  services:
+    fleeting: Service<Role>:
+      title: "Fleeting"
+      description: "Shows a view and lets go of it"
+      run: fleeting
+  schedules: struct{}

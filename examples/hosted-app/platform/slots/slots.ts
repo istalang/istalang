@@ -4,7 +4,7 @@
  *
  * - `GET /me` lists the pages and services whose `who` admits the session's person, and their
  *   notices. `who` only filters what is listed: what a person may do, the app's code checks.
- * - `POST /pages/:page` starts the page's context for the person, once (`page:<page>:<person>`);
+ * - `POST /pages/:page` starts the page's context for the person, once (places.ts);
  *   `POST /services/:service` starts the service in a new context each time. Each answers the
  *   context's name, whose views the page shows.
  * - Schedules: each schedule's `keep` runs in a context of its own, started once, and tells the
@@ -14,7 +14,8 @@
 import { Hono } from 'hono';
 import type { Executor } from '../../host/executor/executor.ts';
 import type { Message } from '../../host/executor/messages.ts';
-import { members, personOf, viewerOf } from '../installation/installation.ts';
+import { holds, personOf, viewerOf } from '../installation/installation.ts';
+import { pageContext, serviceContext } from './places.ts';
 
 type Who =
   | { readonly _type: 'Everyone' }
@@ -35,8 +36,7 @@ interface AppValue {
 }
 
 const admits = (who: Who, person: string) =>
-  who._type === 'Everyone' ||
-  who.roles.some((role) => members.find(({ id }) => id === person)?.roles.includes(role._type));
+  who._type === 'Everyone' || who.roles.some((role) => holds(person, role._type));
 
 const listed = (slots: Readonly<Record<string, Slot>>, person: string) =>
   Object.entries(slots)
@@ -76,14 +76,13 @@ export function slotRoutes(executor: Executor, noticesOf: (person: string) => re
     .post('/pages/:page', async (c) => {
       const page = c.req.param('page');
       const person = c.get('person');
-      const context = await started(`page:${page}:${person}`, app.pages[page], person);
+      const context = await started(pageContext(page, person), app.pages[page], person);
       return context === undefined ? c.body(null, NOT_FOUND) : c.json({ context });
     })
     .post('/services/:service', async (c) => {
       const service = c.req.param('service');
       const person = c.get('person');
-      const name = `service:${service}:${person}:${crypto.randomUUID()}`;
-      const context = await started(name, app.services[service], person);
+      const context = await started(serviceContext(service, person), app.services[service], person);
       return context === undefined ? c.body(null, NOT_FOUND) : c.json({ context });
     });
 }

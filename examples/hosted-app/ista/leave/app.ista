@@ -5,7 +5,6 @@ import yearlyReset from './balances/balances'
 import daysLeft from './balances/days-left'
 import setLeft from './balances/set-left'
 import team from './balances/team'
-import requestLeave from './request/form'
 import home from './request/home'
 import Role, roleInfo from './roles'
 
@@ -23,11 +22,12 @@ const app = App:
       who: Roles([Role.Hr])
       run: team
   services:
+    # The Leave page's view, in the chat.
     requestLeave: Service:
       title: "Request leave"
       description: "Shows the leave request form; a sent request goes to the approvers"
       who: Roles([Role.Employees])
-      run: requestLeave
+      run: home
     daysLeft: Service<Role>:
       title: "Days left"
       description: "The person's days of leave left"

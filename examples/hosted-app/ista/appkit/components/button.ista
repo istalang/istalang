@@ -1,12 +1,12 @@
 # A button: it responds to the code awaiting its view, or calls a function its view's process runs
-# (views/shown.ista `serve`). What it does is read when it is pressed; one that `checks` is pressed
+# (views/show.ista `serve`). What it does is read when it is pressed; one that `checks` is pressed
 # only while no input in the tree shows an error.
 
 import * as screen, Tone from '/lib/contract/screen'
 import * as json, Encodable from '/std/json'
-import * as runtime from '/std/runtime'
 import Viewer from '/lib/contract/people'
 import Reactive, valueOf from '../reactive/state'
+import wireKey from '../views/wire'
 import Act, Canvas, Node, Pressable from './component'
 
 struct _Button<E>:
@@ -37,7 +37,7 @@ fn button<X: Inert & Encodable, R>(
   tone: Reactive<Tone> = Neutral
   checks: Reactive<Bool> = true
 ) -> Node<Never>:
-  const run = runtime.keyOf(call) ?? panic("A call names a top-level function.")
+  const run = wireKey(call)
   _Button{
     label
     tone

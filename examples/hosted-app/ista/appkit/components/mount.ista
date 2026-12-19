@@ -12,14 +12,18 @@ struct Mounted<E: Inert>:
   # The tree its setup gave.
   _root: Shared<Node<E>?>
 
-# Runs `view(props)`'s setup once, each state starting at `given`'s value for its key if it has one.
-fn mount<P, E: Inert>(
-  esc view: fn(P) -> Node<E>
-  esc props: P
-  given: Map<String, json.Json>
-) -> Mounted<E>:
+# Runs `view(props)`'s setup once.
+fn mount<P, E: Inert>(esc view: fn(P) -> Node<E>, esc props: P) -> Mounted<E>:
+  _mounted(view, props, state.scope([:], [:]))
+
+# `view` set up again on new props, each state keeping its value and each query its last answer;
+# every query is asked again.
+fn remount<P, E: Inert>(self: Mounted<E>, esc view: fn(P) -> Node<E>, esc props: P) -> Mounted<E>:
+  _mounted(view, props, state.scope(self.scope.values(), self.scope.answered()))
+
+fn _mounted<P, E: Inert>(esc view: fn(P) -> Node<E>, esc props: P, scope: Scope) -> Mounted<E>:
   const mounted = Mounted:
-    scope: state.scope(clone(given))
+    scope
     _root: new Shared<Node<E>?>{value: none}
   const root = mounted._root
   fn setup(): root->value = view(props)

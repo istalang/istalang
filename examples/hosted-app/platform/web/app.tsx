@@ -14,6 +14,7 @@ import type { MovedView } from '../../host/executor/messages.ts';
 import { Profiles } from '../components/profiles.ts';
 import { DrawingView } from '../components/views.tsx';
 import type { Member } from '../installation/installation.ts';
+import { isServiceContext, listingOf, placedAt } from '../slots/places.ts';
 import type { connectPerson } from './connect.ts';
 import type { Screen } from './screen.ts';
 
@@ -29,13 +30,6 @@ interface Me {
   readonly services: readonly Listed[];
   readonly notices: readonly string[];
 }
-
-interface Listing {
-  readonly title: string;
-  readonly place: { readonly _type: 'Here' | 'Todo' | 'Following' };
-}
-
-const listingOf = (view: MovedView) => view.listing as Listing;
 
 function ViewPane({ screen, view }: { readonly screen: Screen; readonly view: MovedView }) {
   useEffect(() => screen.open(view.name), [screen, view]);
@@ -78,8 +72,7 @@ function PersonPage({ person }: { readonly person: Person }) {
   useEffect(() => {
     person.me().then(setMe);
   }, [person]);
-  const placed = (place: Listing['place']['_type']) =>
-    views.filter((view) => listingOf(view).place._type === place);
+  const placed = (place: Parameters<typeof placedAt>[1]) => placedAt(views, place);
   const button = (label: string, act: () => Promise<unknown>) => (
     <button
       className="text-left text-sky-700"
@@ -108,7 +101,7 @@ function PersonPage({ person }: { readonly person: Person }) {
         <Section title="Chat">
           <Panes
             person={person}
-            views={placed('Here').filter(({ parent }) => parent.startsWith('service:'))}
+            views={placed('Here').filter(({ parent }) => isServiceContext(parent))}
           />
         </Section>
         <Section title="To do">

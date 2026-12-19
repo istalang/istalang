@@ -1,4 +1,5 @@
-# The Leave page: a request filled in and sent, with the days left and the leave rules.
+# The Leave page, and the Request leave service, which shows it in the chat: a request filled in and
+# sent, with the days left and the leave rules.
 
 import button from '/lib/appkit/components/button'
 import card from '/lib/appkit/components/containers'
