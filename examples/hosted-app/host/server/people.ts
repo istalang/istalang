@@ -4,8 +4,8 @@
  *
  * - Every change to a person's views sends their browsers the whole list again, each view with its
  *   snapshot: one event, which a browser reconciles with what it runs, instead of one per change.
- * - **A retired view stays in the store, marked**: its snapshot stays in the executor's store, which
- *   can't forget an instance, so the mark is what keeps the server from ever running it.
+ * - **A retired view is let go of**: off its person's list, its snapshot forgotten (`forget`).
+ * - Views live in memory: persistence across a server restart is out of scope.
  */
 
 import type { SSEStreamingApi } from 'hono/streaming';
@@ -13,23 +13,15 @@ import { encodeJson } from 'istalang/json';
 import type { InstanceStore } from 'istalang/store';
 import type { Message, MovedView, MovedViews, ViewSnapshot } from '../executor/messages.ts';
 
-/** A moved view, and whether its parent retired it. */
-export interface StoredView extends MovedView {
-  readonly retired?: true;
-}
-
-/** Where the server keeps moved views: a `Map` in memory, or one the composition root persists. */
-export type ViewStore = Pick<Map<string, StoredView>, 'get' | 'set' | 'values'>;
-
-/** The people's views in `views`, their snapshots in the executor's `store`. */
-export function peopleOf(views: ViewStore, store: InstanceStore) {
+/** The people's views, their snapshots in `store`; `forget` lets go of a retired one's. */
+export function peopleOf(
+  store: Pick<InstanceStore, 'readSnapshot'>,
+  forget: (name: string) => void,
+) {
+  const views = new Map<string, MovedView>();
   const browsers = new Map<string, Set<SSEStreamingApi>>();
-  const live = (name: string) => {
-    const view = views.get(name);
-    return view?.retired === true ? undefined : view;
-  };
   const viewsOf = (person: string): readonly MovedView[] =>
-    [...views.values()].filter((view) => view.retired !== true && view.person === person);
+    [...views.values()].filter((view) => view.person === person);
   const listOf = (person: string) =>
     encodeJson(
       viewsOf(person).map((view): ViewSnapshot => {
@@ -51,22 +43,23 @@ export function peopleOf(views: ViewStore, store: InstanceStore) {
       tell(view.person, 'views', listOf(view.person));
     },
     retire: (name) => {
-      const view = live(name);
+      const view = views.get(name);
       if (view !== undefined) {
-        views.set(name, { ...view, retired: true });
+        views.delete(name);
+        forget(name);
         tell(view.person, 'views', listOf(view.person));
       }
     },
-    has: (name) => views.get(name) !== undefined,
+    has: (name) => views.has(name),
   };
   return {
     movedViews,
     /** The live view `name`, or none. */
-    live,
+    live: (name: string) => views.get(name),
     viewsOf,
     /** Tells the browsers of the person a view is moved to of a message for it; whether one is. */
     sendToView: (message: Message): boolean => {
-      const view = live(message.to);
+      const view = views.get(message.to);
       if (view !== undefined) {
         tell(view.person, 'message', encodeJson(message));
       }

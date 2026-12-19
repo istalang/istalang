@@ -1,8 +1,7 @@
 # An app written with appkit: its entry declares `ista async fn init(): await run(App: …)`, the
 # app's one durable process (contract/app.ista). `run` registers the app with the platform, then
 # serves it for good: each `Open` spawns the person's page process (once per page and person), each
-# `Start` a service's, each `Boot` registers again, and each schedule's code is spawned when it falls
-# due. Every function is held by reference here; nothing is run by its key.
+# `Start` a service's, and each schedule's code is spawned when it falls due. Every function is held by reference here; nothing is run by its key.
 
 import * as json, Encodable from '/std/json'
 import * as time from '/std/time'
@@ -43,7 +42,7 @@ ista async fn run<R: Encodable, P: { [_]: Page<R> }, S: { [_]: Service<R> }, D: 
   app: App<R, P, S, D>
 ):
   _register(app)
-  let opened: Map<String, Bool> = [:]
+  let opened: Array<_Opened> = []
   let after = time.now()
   while true:
     match dueAfter(app.schedules, after):
@@ -74,21 +73,24 @@ fn _listedTo<R>(who: Who<R>) -> Array<R>?:
     case Everyone: none
     case Roles(roles): roles
 
-# What `message` asks of the app, done; the pages opened since, by page and person. Only the
+# A page a person opened, whose process runs for good.
+struct _Opened { page: String, person: String }
+
+# What `message` asks of the app, done; the pages opened since. Only the
 # platform, on this side, speaks to the app's process.
 ista fn _taken<R: Encodable, P: { [_]: Page<R> }, S: { [_]: Service<R> }, D: { [_]: Schedule }>(
   app: App<R, P, S, D>
   message: Message
-  opened: Map<String, Bool>
-) -> Map<String, Bool>:
+  opened: Array<_Opened>
+) -> Array<_Opened>:
   let now = clone(opened)
   if message.by != none: return now
   match json.decode<ToApp>(message.body):
     case Ok(Open(page, viewer)):
-      const key = `${page} ${viewer.person.id}`
+      const visit = _Opened{page, person: viewer.person.id}
       for name, shown in ...app.pages:
-        if name == page and now.get(key) == none:
-          now[key] = true
+        if name == page and not now.includes(visit):
+          now.push(visit)
           const here = Place.Page(page)
           const runs = shown.run
           _ = spawn process(runs, viewer, here)
@@ -98,6 +100,5 @@ ista fn _taken<R: Encodable, P: { [_]: Page<R> }, S: { [_]: Service<R> }, D: { [
           const here = Place.Here
           const runs = started.run
           _ = spawn process(runs, viewer, here)
-    case Ok(Boot): _register(app)
     case Err(...): ()
   now

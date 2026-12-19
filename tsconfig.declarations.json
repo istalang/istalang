@@ -15,7 +15,6 @@
     "src/live/program.ts",
     "src/runtime/store.ts",
     "src/runtime/clock.ts",
-    "src/cli/directory-store.ts",
     "src/stdlib/ista-source.d.ts",
     "src/definition/formats/avro/avsc-entry.d.ts"
   ]

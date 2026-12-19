@@ -7,7 +7,7 @@
 import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Clock } from 'istalang/clock';
-import { type InstanceStore, memoryStore } from 'istalang/store';
+import { memoryStore } from 'istalang/store';
 import { afterAll, beforeAll } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import { type BrowserOptions, connectBrowser } from './browser/browser.ts';
@@ -16,8 +16,8 @@ import { buildApp, loadBuild } from './build/on-disk.ts';
 import type { Executor } from './executor/executor.ts';
 import type { HostExterns } from './executor/externs.ts';
 import type { Message } from './executor/messages.ts';
-import type { StoredView, ViewStore } from './server/people.ts';
 import { createServer } from './server/server.ts';
+import { type Wire, wireOf } from './wire.test-kit.ts';
 
 /**
  * The app in `ista/<folder>`, built once for the test file calling this at its top level and removed
@@ -111,6 +111,8 @@ export interface World {
   readonly seed: Uint8Array;
   readonly failures: string[];
   readonly failed: (instance: string, reason: string) => void;
+  /** What crosses between the world's server and browsers. */
+  readonly wire: Wire;
 }
 
 export function worldOf(build: Build): World {
@@ -121,30 +123,22 @@ export function worldOf(build: Build): World {
     seed: new Uint8Array(32),
     failures,
     failed: (instance, reason) => failures.push(`${instance}: ${reason}`),
+    wire: wireOf(),
   };
 }
 
 /** The header standing for a session in the tests: it names the person. */
 export const SESSION = 'x-person';
 
-export interface ServerParts {
-  readonly store?: InstanceStore;
-  readonly views?: ViewStore;
-  readonly externs?: HostExterns;
-}
-
-/** A server over `parts`, as after a restart when they are an earlier server's. */
-export function serverOf(world: World, parts: ServerParts = {}) {
-  const store = parts.store ?? memoryStore();
-  const views = parts.views ?? new Map<string, StoredView>();
+/** A server binding the platform's `externs`. */
+export function serverOf(world: World, externs: HostExterns = {}) {
   const server = createServer({
     ...world,
-    store,
-    views,
-    externs: () => parts.externs ?? {},
+    store: memoryStore(),
+    externs: () => externs,
     personOf: (request) => request.headers.get(SESSION) ?? undefined,
   });
-  return { ...server, store, views };
+  return { ...server, wire: world.wire };
 }
 
 export type Server = ReturnType<typeof serverOf>;
@@ -162,7 +156,9 @@ export function browserOf(
     person,
     url: 'http://server/messages',
     session: { headers: { [SESSION]: person } },
-    fetch: ((input: string, init?: RequestInit) => server.app.request(input, init)) as typeof fetch,
+    fetch: world.wire.fetching(
+      world.wire.serving((input, init) => server.app.request(input, init)),
+    ),
   };
   const browser = connectBrowser(options);
   const screen: Message[] = [];
@@ -179,23 +175,27 @@ export function browserOf(
 }
 
 /**
- * Lets requests cross and executors run, round after round, ten rounds outlasting the longest chain
- * a test makes (a press: browser, server, browser).
+ * Waits until nothing is left to run on `server` or `browsers`: each executor idle, and nothing on
+ * its way between them (`server.wire`), still so once a turn of the event loop has let it cross.
  */
-export async function settle(...executors: readonly Executor[]): Promise<void> {
-  for (let round = 0; round < 10; round += 1) {
-    // biome-ignore lint/performance/noAwaitInLoops: each round lets the last one's requests cross.
+export async function settle(
+  server: { readonly executor: Executor; readonly wire: Wire },
+  ...browsers: readonly { readonly executor: Executor }[]
+): Promise<void> {
+  const executors = [server.executor, ...browsers.map(({ executor }) => executor)];
+  do {
+    // biome-ignore lint/performance/noAwaitInLoops: what crossed in a turn may have run something.
     await Promise.all(executors.map((executor) => executor.idle()));
     await new Promise((crossed) => setTimeout(crossed, 0));
-  }
+  } while (server.wire.busy() || executors.some((executor) => executor.busy()));
 }
 
 /** A server with Sara's page started, her browser connected and her view opened. */
 export async function saraOpened(world: World, server = serverOf(world)) {
   await server.executor.start(APP, pageOf('sara'), PAGE_START, [viewerOf('sara')]);
   const browser = browserOf(world, server, 'sara');
-  await settle(server.executor, browser.executor);
+  await settle(server, browser);
   browser.input(viewOf('sara'), 'opened');
-  await settle(server.executor, browser.executor);
+  await settle(server, browser);
   return { server, browser };
 }

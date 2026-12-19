@@ -1,7 +1,7 @@
 /**
  * What the installed apps registered (contract/app.ista): each app's title and summary, its roles,
  * pages and services, filed under the app whose process called, since each app's externs are bound
- * for it. An app registers again on every server start (`Boot`), so nothing here is stored.
+ * for it, in memory as everything of the backend is.
  */
 
 import type { HostExterns } from '../../host/executor/externs.ts';

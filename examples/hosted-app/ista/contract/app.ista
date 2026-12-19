@@ -18,12 +18,11 @@ extern fn addRole<R: Encodable>(role: R, title: String)
 extern fn addPage<R: Encodable>(name: String, title: String, roles: Array<R>?)
 extern fn addService<R: Encodable>(name: String, title: String, description: String, roles: Array<R>?)
 
-# What the platform sends the app's context: open a person's page (once per page and person), start
-# a service, or register again (`Boot`, each time the server starts).
+# What the platform sends the app's context: open a person's page (once per page and person), or
+# start a service.
 enum ToApp:
   Open(page: String, viewer: Viewer)
   Start(service: String, viewer: Viewer)
-  Boot
 
 # The installation's time zone, whose wall clock an app's schedules read.
 extern zone: Zone

@@ -22,8 +22,14 @@ export interface InstanceStore {
   readonly instances: () => readonly string[];
 }
 
+/** A store a host lets go of instances from, which the runtime itself never does. */
+export interface RemovableStore extends InstanceStore {
+  /** Drops `instance`'s snapshot. */
+  readonly remove: (instance: string) => void;
+}
+
 /** A store in memory, for tests and for runs that don't outlive their process. */
-export function memoryStore(): InstanceStore {
+export function memoryStore(): RemovableStore {
   const definitions = new Map<string, Uint8Array>();
   const snapshots = new Map<string, string>();
   return {
@@ -38,5 +44,8 @@ export function memoryStore(): InstanceStore {
       }
     },
     instances: () => [...snapshots.keys()],
+    remove: (instance) => {
+      snapshots.delete(instance);
+    },
   };
 }

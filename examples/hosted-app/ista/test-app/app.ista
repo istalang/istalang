@@ -12,7 +12,7 @@
 #   - `panic`: sends `before`, then panics.
 # - Sent to the page by the tests alone: `runAt` (the page would move itself), `{"retire": name}`
 #   (retire another page's view), `twice` and `broken` (spawn an instance that runs at a person twice,
-#   or then panics).
+#   or then panics), `delayed` (spawn a view that moves to Sara, then awaits a second).
 # - The view reads `limit` itself on `limit`, which a browser doesn't bind.
 
 import * as mailbox, Listing, Message, Place from '/lib/contract/mailbox'
@@ -59,6 +59,7 @@ ista async fn served(message: Message) -> Bool:
       panic("boom")
     case "runAt": mailbox.runAt("sara", _listing("Page"))
     case "twice": _ = spawn twice()
+    case "delayed": _ = spawn delayed()
     case "broken": _ = spawn broken()
     case Map<String, Json> as fields:
       match fields.get("retire"):
@@ -77,6 +78,11 @@ ista async fn work() -> Int:
 ista async fn twice():
   mailbox.runAt("sara", _listing("Twice"))
   mailbox.runAt("omid", _listing("Twice"))
+
+ista async fn delayed():
+  mailbox.runAt("sara", _listing("Delayed"))
+  await time.delay(1s)
+  mailbox.send("screen", "woke")
 
 ista async fn broken():
   mailbox.runAt("sara", _listing("Broken"))

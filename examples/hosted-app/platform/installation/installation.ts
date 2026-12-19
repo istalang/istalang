@@ -14,6 +14,9 @@ import type { HostExterns } from '../../host/executor/externs.ts';
 import { type Role, registryOf } from '../slots/registry.ts';
 import { tableStore } from './tables.ts';
 
+/** The apps this installation runs, each named as its package's folder under `ista/` is. */
+export const INSTALLED: readonly string[] = ['leave'];
+
 export interface Member {
   readonly id: string;
   readonly name: string;

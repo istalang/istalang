@@ -138,6 +138,10 @@ async function start(
   if ('exit' in compiled) {
     return compiled.exit;
   }
+  if (!compiled.hasMain) {
+    environment.writeError(`ista: ${compiled.path} declares no 'live async fn main()'.\n`);
+    return exitCodes.problems;
+  }
   const outcome = await unlessRefused(environment, async () => {
     const deployed = runtime.deploy(encodeDefinition(compiled.definition));
     const name = randomUUID();

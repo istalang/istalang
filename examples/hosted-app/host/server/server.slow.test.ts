@@ -98,7 +98,7 @@ describe("the server's GET /messages", () => {
     const { server, browser } = await saraOpened(world);
     const second = browserOf(world, server, 'sara');
     browser.input(viewOf('sara'), 'press');
-    await settle(server.executor, browser.executor, second.executor);
+    await settle(server, browser, second);
     expect([browser.shown(), second.shown()]).toEqual([1n, 1n]);
   });
 });

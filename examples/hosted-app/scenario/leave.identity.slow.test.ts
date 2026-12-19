@@ -1,7 +1,8 @@
 /**
  * Identity inside a process that shows several views (messaging-design.md §6: "a view speaks only
  * for itself"): an approver's view saying it is another approver's view must not take that view
- * over, whatever its browser sends. Each view is known by the name its `Started` came from.
+ * over, whatever its browser sends. Each view is known by the name its `Started` came from. A page
+ * checks who may see it itself: the platform's listing filters only what is shown.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -89,6 +90,19 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
       await settled();
       expect(sara.screen.output(home.name)?.refused).toBe("This view can't call that");
       expect(backend.installation.rows).toEqual([]);
+      close();
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'shows the Leave page to no one but employees, whatever is posted',
+    async () => {
+      const { connect, settled, close, world } = await leaveWorld(build(), transport);
+      const hana = connect('hana');
+      await hana.openPage('leave', 'leave');
+      await settled();
+      expect([hana.pageOf('leave', 'leave'), world.failures]).toEqual([[], []]);
       close();
     },
     longTestTimeout,

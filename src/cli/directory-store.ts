@@ -10,13 +10,13 @@
  * instance name can reach outside its directory.
  */
 
-import { mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { isSystemError } from '../project/errno.ts';
-import type { InstanceStore } from '../runtime/store.ts';
+import type { RemovableStore } from '../runtime/store.ts';
 
-export function directoryStore(directory: string): InstanceStore {
+export function directoryStore(directory: string): RemovableStore {
   const definitions = join(directory, 'definitions');
   const instances = join(directory, 'instances');
   return {
@@ -31,6 +31,7 @@ export function directoryStore(directory: string): InstanceStore {
       }
     },
     instances: () => storedNames(instances),
+    remove: (instance) => rmSync(fileIn(instances, instance, json), { force: true }),
   };
 }
 

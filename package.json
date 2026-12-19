@@ -45,10 +45,6 @@
       "types": "./dist/definition/formats/codec.d.ts",
       "default": "./dist/definition/formats/codec.js"
     },
-    "./directory-store": {
-      "types": "./dist/cli/directory-store.d.ts",
-      "default": "./dist/cli/directory-store.js"
-    },
     "./refusal": {
       "types": "./dist/runtime/refusal.d.ts",
       "default": "./dist/runtime/refusal.js"

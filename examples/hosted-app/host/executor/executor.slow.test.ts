@@ -1,6 +1,6 @@
 /**
  * The executor (executor.ts, externs.ts, wakeups.ts) on the test app, a server and Sara's browser:
- * views moved, opened, pressed, resumed after restarts and retired; deliveries awaiting other
+ * views moved, opened, pressed, resumed after a reload and retired; deliveries awaiting other
  * instances and jobs; one activation at a time; the host's externs' rules; a panicked instance's
  * effects dropped; the platform's externs bound on the server and refused in a browser.
  */
@@ -30,7 +30,7 @@ const listed = (titles: readonly { readonly listing: unknown }[]) =>
   titles.map(({ listing }) => (listing as { readonly title: string }).title);
 
 describe('the executor', () => {
-  it('moves a view to its person, which counts, resumes after both sides restart, and retires', async () => {
+  it('moves a view to its person, which counts, resumes after a reload, and retires', async () => {
     const world = worldOf(build());
     const server = serverOf(world);
     const storage = new MemoryStorage();
@@ -40,21 +40,20 @@ describe('the executor', () => {
       [viewOf('sara'), pageOf('sara')],
     ]);
     const browser = browserOf(world, server, 'sara', storage);
-    await settle(server.executor, browser.executor);
+    await settle(server, browser);
     browser.input(viewOf('sara'), 'press');
-    await settle(server.executor, browser.executor);
+    await settle(server, browser);
     expect(browser.shown()).toBe(1n);
 
     browser.close();
-    const restarted = serverOf(world, server);
-    const reloaded = browserOf(world, restarted, 'sara', storage);
+    const reloaded = browserOf(world, server, 'sara', storage);
     reloaded.input(viewOf('sara'), 'press');
-    await settle(restarted.executor, reloaded.executor);
+    await settle(server, reloaded);
     expect(reloaded.shown()).toBe(2n);
 
     reloaded.input(viewOf('sara'), 'close');
-    await settle(restarted.executor, reloaded.executor);
-    expect([restarted.viewsOf('sara'), reloaded.executor.has(viewOf('sara'))]).toEqual([[], false]);
+    await settle(server, reloaded);
+    expect([server.viewsOf('sara'), reloaded.executor.has(viewOf('sara'))]).toEqual([[], false]);
     expect(world.failures).toEqual([]);
   });
 
@@ -63,41 +62,27 @@ describe('the executor', () => {
     const { server, browser } = await saraOpened(world);
     browser.input(viewOf('sara'), 'work');
     browser.input(viewOf('sara'), 'press');
-    await settle(server.executor, browser.executor);
+    await settle(server, browser);
     expect(browser.shown()).toBe(1n);
     world.clock.set(1000n);
-    await settle(server.executor, browser.executor);
+    await settle(server, browser);
     expect(browser.shown()).toBe(100n);
-  });
-
-  it('arms timers and awaited ends again from its store after a restart', async () => {
-    const world = worldOf(build());
-    const { server, browser } = await saraOpened(world);
-    browser.input(viewOf('sara'), 'work');
-    await settle(server.executor, browser.executor);
-    browser.close();
-    const restarted = serverOf(world, server);
-    const reloaded = browserOf(world, restarted, 'sara');
-    await settle(restarted.executor, reloaded.executor);
-    world.clock.set(1000n);
-    await settle(restarted.executor, reloaded.executor);
-    expect(reloaded.shown()).toBe(100n);
   });
 
   it('runs one activation at a time: a job the platform answers holds the next back', async () => {
     const world = worldOf(build());
     const job = Promise.withResolvers<bigint>();
-    const server = serverOf(world, { externs: { [SLOW_JOB]: () => job.promise } });
+    const server = serverOf(world, { [SLOW_JOB]: () => job.promise });
     const { browser } = await saraOpened(world, server);
     browser.input(viewOf('sara'), 'slow');
     // The server waits on the job, so only the browser settles until it is answered.
-    await settle(browser.executor);
+    await browser.executor.idle();
     const omid = server.executor.start(APP, pageOf('omid'), PAGE_START, [viewerOf('omid')]);
-    await settle(browser.executor);
+    await browser.executor.idle();
     expect(server.viewsOf('omid')).toEqual([]);
     job.resolve(5n);
     await omid;
-    await settle(server.executor, browser.executor);
+    await settle(server, browser);
     expect([server.viewsOf('omid').length, browser.shown()]).toEqual([1, 5n]);
   });
 
@@ -113,7 +98,7 @@ describe("the host's externs", () => {
     const world = worldOf(build());
     const { server } = await saraOpened(world);
     server.executor.send({ to: pageOf('sara'), from: 'test', body: 'runAt' });
-    await settle(server.executor);
+    await settle(server);
     expect(world.failures).toEqual([
       `${pageOf('sara')}: Error: Only a spawned instance runs at a person.`,
     ]);
@@ -123,7 +108,7 @@ describe("the host's externs", () => {
     const world = worldOf(build());
     const { server } = await saraOpened(world);
     server.executor.send({ to: pageOf('sara'), from: 'test', body: 'twice' });
-    await settle(server.executor);
+    await settle(server);
     expect(world.failures).toEqual([expect.stringContaining('runs at a person once')]);
     expect(listed([...server.viewsOf('sara'), ...server.viewsOf('omid')])).toEqual(['Counter']);
   });
@@ -133,7 +118,7 @@ describe("the host's externs", () => {
     const { server } = await saraOpened(world);
     await server.executor.start(APP, pageOf('omid'), PAGE_START, [viewerOf('omid')]);
     server.executor.send({ to: pageOf('sara'), from: 'test', body: { retire: viewOf('omid') } });
-    await settle(server.executor);
+    await settle(server);
     expect(world.failures).toEqual([
       `${pageOf('sara')}: Error: Only its parent retires ${viewOf('omid')}.`,
     ]);
@@ -145,7 +130,7 @@ describe("the host's externs", () => {
     const { server, browser } = await saraOpened(world);
     browser.input(viewOf('sara'), 'panic');
     server.executor.send({ to: pageOf('sara'), from: 'test', body: 'broken' });
-    await settle(server.executor, browser.executor);
+    await settle(server, browser);
     expect(browser.screen.map(({ body }) => body)).not.toContain('before');
     expect(listed(server.viewsOf('sara'))).toEqual(['Counter']);
   });
@@ -154,13 +139,13 @@ describe("the host's externs", () => {
 describe("the platform's externs", () => {
   it('are bound on the server and refused in a browser, where a view reads none', async () => {
     const bound = worldOf(build());
-    const served = await saraOpened(bound, serverOf(bound, { externs: { [LIMIT]: () => 9n } }));
+    const served = await saraOpened(bound, serverOf(bound, { [LIMIT]: () => 9n }));
     served.browser.input(viewOf('sara'), 'platform');
-    await settle(served.server.executor, served.browser.executor);
+    await settle(served.server, served.browser);
     expect([served.browser.shown(), bound.failures]).toEqual([9n, []]);
 
     served.browser.input(viewOf('sara'), 'limit');
-    await settle(served.server.executor, served.browser.executor);
+    await settle(served.server, served.browser);
     expect(bound.failures).toEqual([expect.stringContaining(`${LIMIT} isn't bound on this side`)]);
   });
 });

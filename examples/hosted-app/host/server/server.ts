@@ -15,11 +15,10 @@ import { Hono } from 'hono';
 import { streamSSE } from 'hono/streaming';
 import { decodeJson } from 'istalang/json';
 import { z } from 'zod';
-import { createExecutor, type ExecutorOptions } from '../executor/executor.ts';
-import { peopleOf, type ViewStore } from './people.ts';
+import { createExecutor, type Executor, type ExecutorOptions } from '../executor/executor.ts';
+import { peopleOf } from './people.ts';
 
 export interface ServerOptions extends Omit<ExecutorOptions, 'forward' | 'movedViews'> {
-  readonly views: ViewStore;
   /** The person whose session a request belongs to, or none. */
   readonly personOf: (request: Request) => string | undefined;
 }
@@ -34,8 +33,8 @@ const sentUp = z.object({ to: z.string(), from: z.string(), body: z.unknown() })
 
 export function createServer(options: ServerOptions) {
   const { personOf, failed } = options;
-  const people = peopleOf(options.views, options.store);
-  const executor = createExecutor({
+  const people = peopleOf(options.store, (name) => executor.forget(name));
+  const executor: Executor = createExecutor({
     ...options,
     movedViews: people.movedViews,
     forward: (message) =>
@@ -66,7 +65,11 @@ export function createServer(options: ServerOptions) {
       executor.send({ ...sent.data, by: person });
       return c.body(null, NO_CONTENT);
     });
-  return { executor, app, viewsOf: people.viewsOf };
+  return {
+    executor,
+    app,
+    viewsOf: people.viewsOf,
+  };
 }
 
 /** `text` decoded as JSON, integers exact, or none when it isn't JSON. */

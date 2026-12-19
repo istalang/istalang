@@ -31,20 +31,10 @@ export interface BrowserOptions
 const REOPEN_AFTER_MS = 1000;
 
 export function connectBrowser(options: BrowserOptions) {
-  const { builds, storage, person, url, session, failed } = options;
+  const { builds, storage, person, failed } = options;
   const store = localStorageStore(storage, [...builds.values()], person);
   const stopped = new AbortController();
-  const request = async (init: RequestInit = {}) => {
-    const response = await (options.fetch ?? fetch)(url, {
-      ...session,
-      ...init,
-      signal: stopped.signal,
-    });
-    if (!response.ok) {
-      throw new Error(`${url} answered ${response.status}.`);
-    }
-    return response;
-  };
+  const request = requester(options, stopped.signal);
   let views: readonly MovedView[] = [];
   const listeners = new Set<() => void>();
   let posted = Promise.resolve();
@@ -63,12 +53,12 @@ export function connectBrowser(options: BrowserOptions) {
   const listed = (snapshots: readonly ViewSnapshot[]) => {
     views = snapshots.map(({ snapshot, ...view }) => view);
     for (const { name, snapshot } of snapshots.filter((view) => !executor.has(view.name))) {
-      store.writeSnapshots(new Map([[name, snapshot]]));
+      executor.adopt(name, snapshot);
     }
     for (const name of store
       .instances()
       .filter((each) => !views.some((view) => view.name === each))) {
-      store.forget(name);
+      executor.forget(name);
     }
     for (const listener of listeners) {
       listener();
@@ -94,6 +84,17 @@ export function connectBrowser(options: BrowserOptions) {
   };
 }
 
+/** Requests to the server's `/messages`, with the session, until `stopped`; refused unless OK. */
+function requester({ url, session, fetch: fetched = fetch }: BrowserOptions, stopped: AbortSignal) {
+  return async (init: RequestInit = {}) => {
+    const response = await fetched(url, { ...session, ...init, signal: stopped });
+    if (!response.ok) {
+      throw new Error(`${url} answered ${response.status}.`);
+    }
+    return response;
+  };
+}
+
 /** Hands each event of the server's stream to `received`, opening it again until `stopped`. */
 async function readEvents(
   request: () => Promise<Response>,
@@ -105,8 +106,9 @@ async function readEvents(
     try {
       // biome-ignore lint/performance/noAwaitInLoops: one stream at a time, opened again once it ends.
       const { body } = await request();
+      // Closing hangs up: the stream is cancelled, so the server lets go of the connection.
       const events = body
-        ?.pipeThrough(new TextDecoderStream())
+        ?.pipeThrough(new TextDecoderStream(), { signal: stopped })
         .pipeThrough(new EventSourceParserStream());
       for await (const { event, data } of events ?? []) {
         received(event, decodeJson(data));
