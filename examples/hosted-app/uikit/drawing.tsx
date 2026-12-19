@@ -22,6 +22,9 @@ import { statUi } from './content/stat/stat.tsx';
 import { tableUi } from './content/table/table.tsx';
 import { tableRowUi } from './content/table-row/table-row.tsx';
 import { textUi } from './content/text/text.tsx';
+import { alertUi } from './feedback/alert/alert.tsx';
+import { progressUi } from './feedback/progress/progress.tsx';
+import { spinnerUi } from './feedback/spinner/spinner.tsx';
 import { checkboxUi } from './inputs/checkbox/checkbox.tsx';
 import { datePickerUi } from './inputs/date-picker/date-picker.tsx';
 import { numberInputUi } from './inputs/number-input/number-input.tsx';
@@ -36,7 +39,13 @@ import { rowUi } from './layout/row/row.tsx';
 import { sectionUi } from './layout/section/section.tsx';
 import { stackUi } from './layout/stack/stack.tsx';
 import { whenUi } from './layout/when/when.tsx';
+import { breadcrumbUi } from './navigation/breadcrumb/breadcrumb.tsx';
+import { breadcrumbsUi } from './navigation/breadcrumbs/breadcrumbs.tsx';
 import { paginationUi } from './navigation/pagination/pagination.tsx';
+import { stepsUi } from './navigation/steps/steps.tsx';
+import { tabPanelUi } from './navigation/tab-panel/tab-panel.tsx';
+import { tabsUi } from './navigation/tabs/tabs.tsx';
+import { dialogUi } from './overlays/dialog/dialog.tsx';
 
 type Kit = (typeof COMPONENTS)[number];
 
@@ -65,6 +74,15 @@ export const UIS: { readonly [C in Kit as C['name']]: Ui<C> } = {
   When: whenUi,
   EmptyState: emptyStateUi,
   Pagination: paginationUi,
+  Steps: stepsUi,
+  Tabs: tabsUi,
+  TabPanel: tabPanelUi,
+  Breadcrumbs: breadcrumbsUi,
+  Breadcrumb: breadcrumbUi,
+  Alert: alertUi,
+  Progress: progressUi,
+  Spinner: spinnerUi,
+  Dialog: dialogUi,
 };
 
 /** `node`'s component's React side, as any component's: the table holds one per name. */

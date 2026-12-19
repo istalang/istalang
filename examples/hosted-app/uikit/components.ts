@@ -17,6 +17,9 @@ import { change, direction, stat } from './content/stat/stat.schema.ts';
 import { column, columnWidth, priority, sort, table } from './content/table/table.schema.ts';
 import { tableRow } from './content/table-row/table-row.schema.ts';
 import { text } from './content/text/text.schema.ts';
+import { alert } from './feedback/alert/alert.schema.ts';
+import { progress } from './feedback/progress/progress.schema.ts';
+import { spinner } from './feedback/spinner/spinner.schema.ts';
 import { checkbox } from './inputs/checkbox/checkbox.schema.ts';
 import { dateMode, datePicker } from './inputs/date-picker/date-picker.schema.ts';
 import { numberFormat, numberInput } from './inputs/number-input/number-input.schema.ts';
@@ -30,7 +33,13 @@ import { row } from './layout/row/row.schema.ts';
 import { section } from './layout/section/section.schema.ts';
 import { stack } from './layout/stack/stack.schema.ts';
 import { when } from './layout/when/when.schema.ts';
+import { breadcrumb } from './navigation/breadcrumb/breadcrumb.schema.ts';
+import { breadcrumbs } from './navigation/breadcrumbs/breadcrumbs.schema.ts';
 import { pagination } from './navigation/pagination/pagination.schema.ts';
+import { steps } from './navigation/steps/steps.schema.ts';
+import { tabPanel } from './navigation/tab-panel/tab-panel.schema.ts';
+import { tabs } from './navigation/tabs/tabs.schema.ts';
+import { dialog } from './overlays/dialog/dialog.schema.ts';
 import { align } from './values/align/align.schema.ts';
 import { icon } from './values/icon/icon.schema.ts';
 import { justify } from './values/justify/justify.schema.ts';
@@ -44,7 +53,9 @@ export const GROUPS = {
   inputs: [textInput, textArea, numberInput, datePicker, checkbox, switchInput],
   content: [text, badge, stat, avatar, table, tableRow, emptyState],
   layout: [card, section, row, stack, when],
-  navigation: [pagination],
+  navigation: [pagination, steps, tabs, tabPanel, breadcrumbs, breadcrumb],
+  feedback: [alert, progress, spinner],
+  overlays: [dialog],
 } as const;
 
 /** Each kit type by the folder its module is generated in. */

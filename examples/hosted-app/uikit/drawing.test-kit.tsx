@@ -91,6 +91,18 @@ export const card = (over: Partial<NodeOf<'Card'>> = {}): Node => ({
   ...over,
 });
 
+/** Plain text reading `shown`. */
+export const textNode = (shown: string): Node => ({
+  _type: 'Text',
+  text: shown,
+  size: { _type: 'Md' },
+  tone: { _type: 'Neutral' },
+  muted: false,
+  strong: false,
+  lines: null,
+  align: { _type: 'Start' },
+});
+
 /** `drawing` rendered, with the edits and presses it hands on. */
 export function drawn(drawing: Node) {
   const edit = vi.fn<(path: string, value: unknown) => Promise<unknown>>(() => Promise.resolve());
