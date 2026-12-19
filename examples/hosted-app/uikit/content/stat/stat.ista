@@ -8,8 +8,8 @@ import Json from '/std/json'
 struct Stat:
   label: Reactive<String>
   value: Reactive<String>
-  help: Reactive<String>?
-  change: Reactive<Change>?
+  help: Reactive<String?>
+  change: Reactive<Change?>
 
 fn toJson(self: Stat) -> Json: encodeComponent("Stat", self)
 
@@ -19,7 +19,7 @@ fn handle<E: Inert>(self: Stat, path: Array<String>, value: Json) -> Handled<E>:
 fn stat(
   label: Reactive<String>
   value: Reactive<String>
-  help: Reactive<String>? = none
-  change: Reactive<Change>? = none
+  help: Reactive<String?> = none
+  change: Reactive<Change?> = none
 ) -> Node<Never>:
   Stat{label, value, help, change}

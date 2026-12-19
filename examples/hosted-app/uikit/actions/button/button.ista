@@ -13,7 +13,7 @@ struct Button<E: Inert>:
   press: Action<E>?
   variant: Reactive<ButtonVariant>
   size: Reactive<Size>
-  icon: Reactive<Icon>?
+  icon: Reactive<Icon?>
   loading: Reactive<Bool>
   disabled: Reactive<Bool>
 
@@ -28,7 +28,7 @@ fn button<E: Inert = Never>(
   press: Action<E>? = none
   variant: Reactive<ButtonVariant> = ButtonVariant.Secondary
   size: Reactive<Size> = Size.Md
-  icon: Reactive<Icon>? = none
+  icon: Reactive<Icon?> = none
   loading: Reactive<Bool> = false
   disabled: Reactive<Bool> = false
 ) -> Node<E>:

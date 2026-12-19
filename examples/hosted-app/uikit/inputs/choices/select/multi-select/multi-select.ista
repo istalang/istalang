@@ -10,15 +10,15 @@ import Json from '/std/json'
 struct MultiSelect:
   label: Reactive<String>
   value: Bind<Array<String>>
-  help: Reactive<String>?
-  error: Reactive<String>?
+  help: Reactive<String?>
+  error: Reactive<String?>
   required: Reactive<Bool>
   disabled: Reactive<Bool>
   readOnly: Reactive<Bool>
   span: Reactive<Span>
   options: Reactive<Array<Option>>
   groups: Reactive<Array<OptionGroup>>
-  searchable: Reactive<Bool>?
+  searchable: Reactive<Bool?>
   search: Bind<String>?
   creatable: Reactive<Bool>
   placeholder: Reactive<String>
@@ -33,15 +33,15 @@ fn handle<E: Inert>(self: MultiSelect, path: Array<String>, value: Json) -> Hand
 fn multiSelect(
   label: Reactive<String>
   value: Bind<Array<String>>
-  help: Reactive<String>? = none
-  error: Reactive<String>? = none
+  help: Reactive<String?> = none
+  error: Reactive<String?> = none
   required: Reactive<Bool> = false
   disabled: Reactive<Bool> = false
   readOnly: Reactive<Bool> = false
   span: Reactive<Span> = Span.Cell
   options: Reactive<Array<Option>> = []
   groups: Reactive<Array<OptionGroup>> = []
-  searchable: Reactive<Bool>? = none
+  searchable: Reactive<Bool?> = none
   search: Bind<String>? = none
   creatable: Reactive<Bool> = false
   placeholder: Reactive<String> = "Choose…"

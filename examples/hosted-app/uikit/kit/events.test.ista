@@ -11,6 +11,8 @@ import numberInput from '../inputs/number-input/number-input'
 import card from '../layout/card/card'
 import row from '../layout/row/row'
 import when from '../layout/when/when'
+import steps from '../navigation/steps/steps'
+import Option from '../values/option/option'
 import responds from './action'
 import Node from './component'
 import nodeAt, responded from './drawing-nodes.test'
@@ -63,11 +65,12 @@ fn gated(shown: Bool) -> Node<Picked>:
     numberInput("Unpoison", poison.bind())
   ]}
 
-# A number field showing twice `n`, which it never edits, beside the field that edits `n`.
+# Steps at twice `n`, a stage they show and never move (no revisit), beside the field that edits `n`.
 fn doubled(start: Int) -> Node<Picked>:
   const n = state(start)
+  const stages = [for i in 0..12: Option{value: `${i}`, label: `Stage ${i}`}]
   card("Shown") {[
-    numberInput("Twice", shows(computed { n() * 2 }))
+    steps(stages, shows(computed { n() * 2 }))
     numberInput("N", n.bind())
   ]}
 
@@ -151,10 +154,10 @@ ista fn refusals():
 
 ista fn shownRefuses():
   const mounted = mount(doubled, 3)
-  assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(6))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "current"]), json.encode(6))
   assertEq(
-    responded(mounted.input("/children/0/value", json.encode(1)))
+    responded(mounted.input("/children/0/current", json.encode(1)))
     Err("This value is shown, not edited")
   )
   assertEq(responded(mounted.input("/children/1/value", json.encode(5))), Ok(none))
-  assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(10))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "current"]), json.encode(10))

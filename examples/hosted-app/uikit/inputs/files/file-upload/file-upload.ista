@@ -9,14 +9,14 @@ import Json from '/std/json'
 struct FileUpload:
   label: Reactive<String>
   value: Bind<String?>
-  help: Reactive<String>?
-  error: Reactive<String>?
+  help: Reactive<String?>
+  error: Reactive<String?>
   required: Reactive<Bool>
   disabled: Reactive<Bool>
   readOnly: Reactive<Bool>
   span: Reactive<Span>
   accept: Reactive<Array<String>>
-  maxSize: Reactive<Int>?
+  maxSize: Reactive<Int?>
   variant: Reactive<UploadVariant>
 
 fn toJson(self: FileUpload) -> Json:
@@ -28,14 +28,14 @@ fn handle<E: Inert>(self: FileUpload, path: Array<String>, value: Json) -> Handl
 fn fileUpload(
   label: Reactive<String>
   value: Bind<String?>
-  help: Reactive<String>? = none
-  error: Reactive<String>? = none
+  help: Reactive<String?> = none
+  error: Reactive<String?> = none
   required: Reactive<Bool> = false
   disabled: Reactive<Bool> = false
   readOnly: Reactive<Bool> = false
   span: Reactive<Span> = Span.Cell
   accept: Reactive<Array<String>> = []
-  maxSize: Reactive<Int>? = none
+  maxSize: Reactive<Int?> = none
   variant: Reactive<UploadVariant> = UploadVariant.Dropzone
 ) -> Node<Never>:
   FileUpload{

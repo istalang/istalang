@@ -10,7 +10,7 @@ struct Badge:
   label: Reactive<String>
   tone: Reactive<Tone>
   dot: Reactive<Bool>
-  icon: Reactive<Icon>?
+  icon: Reactive<Icon?>
 
 fn toJson(self: Badge) -> Json: encodeComponent("Badge", self)
 
@@ -21,6 +21,6 @@ fn badge(
   label: Reactive<String>
   tone: Reactive<Tone> = Tone.Neutral
   dot: Reactive<Bool> = false
-  icon: Reactive<Icon>? = none
+  icon: Reactive<Icon?> = none
 ) -> Node<Never>:
   Badge{label, tone, dot, icon}

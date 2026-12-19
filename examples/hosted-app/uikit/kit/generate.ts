@@ -11,8 +11,9 @@
  *   nested components; otherwise its constructor gives a `Node<Never>`, which fits any tree.
  * - **Its constructor** takes the props without a default first, then those with one (ista's rule),
  *   each in the schema's order, and the trailing nested prop last, as the block a call ends with.
- * - **An optional prop** is a `Reactive<T>?`, never a `Reactive<T?>`: the kit's overloads meet the
- *   first and no union inference meets the second (research/encoder-probe.md, probe 2).
+ * - **A nullable prop** is a `Reactive<T?>` defaulting to none, so a value that comes and goes (an
+ *   input's error) is a `State<T?>`; the kit draws it through its own overload (component.ista).
+ *   An optional bind or action is a `Bind<T>?` or `Action<E>?`, left out as none.
  * - The Istalang formatter lays the text out, so a generated module is canonical. A generated module
  *   imports the kit, and the enums, by their path in the package (`/pkg/…`), wherever it lies.
  *
@@ -183,7 +184,7 @@ const istaProps = {
   reactive: (prop, imports) => {
     use(imports, `${KIT}/state`, 'Reactive');
     const { inner, optional, fallback } = peeled(prop as z.ZodType);
-    const type = `Reactive<${istaTypeOf(inner, imports)}>${optional ? '?' : ''}`;
+    const type = `Reactive<${istaTypeOf(inner, imports)}${optional ? '?' : ''}>`;
     return {
       field: type,
       type,

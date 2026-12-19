@@ -10,8 +10,8 @@ import Json from '/std/json'
 struct RadioGroup:
   label: Reactive<String>
   value: Bind<String?>
-  help: Reactive<String>?
-  error: Reactive<String>?
+  help: Reactive<String?>
+  error: Reactive<String?>
   required: Reactive<Bool>
   disabled: Reactive<Bool>
   readOnly: Reactive<Bool>
@@ -29,8 +29,8 @@ fn radioGroup(
   label: Reactive<String>
   value: Bind<String?>
   options: Reactive<Array<Option>>
-  help: Reactive<String>? = none
-  error: Reactive<String>? = none
+  help: Reactive<String?> = none
+  error: Reactive<String?> = none
   required: Reactive<Bool> = false
   disabled: Reactive<Bool> = false
   readOnly: Reactive<Bool> = false

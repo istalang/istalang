@@ -6,7 +6,7 @@ import Json from '/std/json'
 
 struct Pagination:
   page: Bind<Int>
-  total: Reactive<Int>?
+  total: Reactive<Int?>
   pageSize: Reactive<Int>
 
 fn toJson(self: Pagination) -> Json:
@@ -17,7 +17,7 @@ fn handle<E: Inert>(self: Pagination, path: Array<String>, value: Json) -> Handl
 
 fn pagination(
   page: Bind<Int>
-  total: Reactive<Int>? = none
+  total: Reactive<Int?> = none
   pageSize: Reactive<Int> = 25
 ) -> Node<Never>:
   Pagination{page, total, pageSize}

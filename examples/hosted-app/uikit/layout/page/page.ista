@@ -7,7 +7,7 @@ import Json from '/std/json'
 
 struct Page<E: Inert>:
   title: Reactive<String>
-  description: Reactive<String>?
+  description: Reactive<String?>
   back: Array<Node<E>>
   status: Array<Node<E>>
   actions: Array<Node<E>>
@@ -22,7 +22,7 @@ fn handle<E: Inert>(self: Page<E>, path: Array<String>, value: Json) -> Handled<
 
 fn page<E: Inert = Never>(
   title: Reactive<String>
-  description: Reactive<String>? = none
+  description: Reactive<String?> = none
   back: Children<Node<E>> = none
   status: Children<Node<E>> = none
   actions: Children<Node<E>> = none

@@ -8,7 +8,7 @@ import Json from '/std/json'
 struct Dialog<E: Inert>:
   title: Reactive<String>
   open: Bind<Bool>
-  description: Reactive<String>?
+  description: Reactive<String?>
   size: Reactive<Size>
   actions: Array<Node<E>>
   children: Array<Node<E>>
@@ -22,7 +22,7 @@ fn handle<E: Inert>(self: Dialog<E>, path: Array<String>, value: Json) -> Handle
 fn dialog<E: Inert = Never>(
   title: Reactive<String>
   open: Bind<Bool>
-  description: Reactive<String>? = none
+  description: Reactive<String?> = none
   size: Reactive<Size> = Size.Md
   actions: Children<Node<E>> = none
   children: fn() -> Children<Node<E>>

@@ -6,8 +6,8 @@ import Tone from '/pkg/values/tone/tone'
 import Json from '/std/json'
 
 struct Progress:
-  value: Reactive<Int>?
-  label: Reactive<String>?
+  value: Reactive<Int?>
+  label: Reactive<String?>
   tone: Reactive<Tone>
 
 fn toJson(self: Progress) -> Json:
@@ -17,8 +17,8 @@ fn handle<E: Inert>(self: Progress, path: Array<String>, value: Json) -> Handled
   handleComponent(self, path, value)
 
 fn progress(
-  value: Reactive<Int>? = none
-  label: Reactive<String>? = none
+  value: Reactive<Int?> = none
+  label: Reactive<String?> = none
   tone: Reactive<Tone> = Tone.Neutral
 ) -> Node<Never>:
   Progress{value, label, tone}

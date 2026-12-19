@@ -160,7 +160,9 @@ fn bind<T: Inert>(self: State<T>) -> Bind<T>:
   Bind{edits: Edits{key: self.key, path: ""}, value: computed { self._read() }}
 
 # `value` where a component takes a bind, shown and never edited: a stage a process owns, drawn by a
-# component that could also move it (Steps' `current`).
+# component that could also move it (Steps' `current`). Only for a component that offers no edit
+# while showing it (Steps with `revisit` off): its drawing doesn't say the bind is shown, so an
+# input shown read-only takes its own bind and `readOnly: true` instead.
 fn shows<T: Inert>(esc value: Reactive<T>) -> Bind<T>:
   Bind{edits: none, value: computed { valueOf(value) }}
 

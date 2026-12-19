@@ -70,6 +70,14 @@ fn drawn<T: Inert & Encodable>(self: Reactive<T>) -> Json:
 fn handle<T: Inert, E>(self: Reactive<T>, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()
 
+# A nullable one, `Reactive<T?>`, has overloads of its own: the union isn't inferred as a
+# `Reactive<T>` with a `T?`, its members being split between the two.
+fn drawn<T: Inert & Encodable>(self: Reactive<T?>) -> Json:
+  json.encode(valueOf(self))
+
+fn handle<T: Inert, E>(self: Reactive<T?>, path: Array<String>, value: Json) -> Handled<E>:
+  nothingThere()
+
 # An input's value draws as it is now; an edit at its own path sets its state's field.
 fn drawn<T: Inert & Encodable>(self: Bind<T>) -> Json:
   json.encode(self.value())
@@ -80,8 +88,7 @@ fn handle<T: Inert, E>(self: Bind<T>, path: Array<String>, value: Json) -> Handl
     case Edits as edits: Handled.Edit(edits.key, edits.path)
     case None: Handled.Refused("This value is shown, not edited")
 
-# An optional prop, whatever it holds (`Reactive<T>?`, never `Reactive<T?>`, which nothing here
-# meets; `Bind<T>?`, `Action<E>?`, …): none draws as nothing and takes nothing.
+# An optional bind or action (`Bind<T>?`, `Action<E>?`): none draws as nothing and takes nothing.
 fn drawn<P: Drawn>(self: P?) -> Json:
   match clone(self):
     case None: json.encode(none)

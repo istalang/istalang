@@ -6,7 +6,7 @@ import Orientation from '/pkg/layout/separator/orientation'
 import Json from '/std/json'
 
 struct Separator:
-  label: Reactive<String>?
+  label: Reactive<String?>
   orientation: Reactive<Orientation>
 
 fn toJson(self: Separator) -> Json:
@@ -16,7 +16,7 @@ fn handle<E: Inert>(self: Separator, path: Array<String>, value: Json) -> Handle
   handleComponent(self, path, value)
 
 fn separator(
-  label: Reactive<String>? = none
+  label: Reactive<String?> = none
   orientation: Reactive<Orientation> = Orientation.Horizontal
 ) -> Node<Never>:
   Separator{label, orientation}

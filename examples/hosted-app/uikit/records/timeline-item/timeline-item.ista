@@ -10,10 +10,10 @@ import Json from '/std/json'
 struct TimelineItem:
   title: Reactive<String>
   time: Reactive<String>
-  description: Reactive<String>?
-  actor: Reactive<PersonId>?
+  description: Reactive<String?>
+  actor: Reactive<PersonId?>
   tone: Reactive<Tone>
-  icon: Reactive<Icon>?
+  icon: Reactive<Icon?>
 
 fn toJson(self: TimelineItem) -> Json:
   encodeComponent("TimelineItem", self)
@@ -24,9 +24,9 @@ fn handle<E: Inert>(self: TimelineItem, path: Array<String>, value: Json) -> Han
 fn timelineItem(
   title: Reactive<String>
   time: Reactive<String>
-  description: Reactive<String>? = none
-  actor: Reactive<PersonId>? = none
+  description: Reactive<String?> = none
+  actor: Reactive<PersonId?> = none
   tone: Reactive<Tone> = Tone.Neutral
-  icon: Reactive<Icon>? = none
+  icon: Reactive<Icon?> = none
 ) -> Node<Never>:
   TimelineItem{title, time, description, actor, tone, icon}

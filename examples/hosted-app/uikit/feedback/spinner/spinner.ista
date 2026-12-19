@@ -5,12 +5,12 @@ import Reactive from '/pkg/kit/state'
 import Size from '/pkg/values/size/size'
 import Json from '/std/json'
 
-struct Spinner { label: Reactive<String>?, size: Reactive<Size> }
+struct Spinner { label: Reactive<String?>, size: Reactive<Size> }
 
 fn toJson(self: Spinner) -> Json: encodeComponent("Spinner", self)
 
 fn handle<E: Inert>(self: Spinner, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
-fn spinner(label: Reactive<String>? = none, size: Reactive<Size> = Size.Md) -> Node<Never>:
+fn spinner(label: Reactive<String?> = none, size: Reactive<Size> = Size.Md) -> Node<Never>:
   Spinner{label, size}

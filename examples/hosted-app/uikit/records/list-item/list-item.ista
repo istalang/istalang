@@ -8,8 +8,8 @@ import Json from '/std/json'
 
 struct ListItem<E: Inert>:
   title: Reactive<String>
-  description: Reactive<String>?
-  icon: Reactive<Icon>?
+  description: Reactive<String?>
+  icon: Reactive<Icon?>
   press: Action<E>?
   leading: Array<Node<E>>
   trailing: Array<Node<E>>
@@ -22,8 +22,8 @@ fn handle<E: Inert>(self: ListItem<E>, path: Array<String>, value: Json) -> Hand
 
 fn listItem<E: Inert = Never>(
   title: Reactive<String>
-  description: Reactive<String>? = none
-  icon: Reactive<Icon>? = none
+  description: Reactive<String?> = none
+  icon: Reactive<Icon?> = none
   press: Action<E>? = none
   leading: Children<Node<E>> = none
   trailing: Children<Node<E>> = none

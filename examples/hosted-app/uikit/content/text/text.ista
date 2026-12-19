@@ -13,7 +13,7 @@ struct Text:
   tone: Reactive<Tone>
   muted: Reactive<Bool>
   strong: Reactive<Bool>
-  lines: Reactive<Int>?
+  lines: Reactive<Int?>
   align: Reactive<Align>
 
 fn toJson(self: Text) -> Json: encodeComponent("Text", self)
@@ -27,7 +27,7 @@ fn text(
   tone: Reactive<Tone> = Tone.Neutral
   muted: Reactive<Bool> = false
   strong: Reactive<Bool> = false
-  lines: Reactive<Int>? = none
+  lines: Reactive<Int?> = none
   align: Reactive<Align> = Align.Start
 ) -> Node<Never>:
   Text{text, size, tone, muted, strong, lines, align}

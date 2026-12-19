@@ -13,7 +13,7 @@ struct Table<E: Inert>:
   sort: Bind<Sort>?
   page: Bind<Int>?
   pageSize: Reactive<Int>
-  total: Reactive<Int>?
+  total: Reactive<Int?>
   loading: Reactive<Bool>
   empty: Array<Node<E>>
   rows: Array<Node<E>>
@@ -31,7 +31,7 @@ fn table<E: Inert = Never>(
   sort: Bind<Sort>? = none
   page: Bind<Int>? = none
   pageSize: Reactive<Int> = 25
-  total: Reactive<Int>? = none
+  total: Reactive<Int?> = none
   loading: Reactive<Bool> = false
   empty: Children<Node<E>> = none
   rows: fn() -> Children<Node<E>>

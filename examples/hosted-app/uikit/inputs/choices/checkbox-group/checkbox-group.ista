@@ -9,8 +9,8 @@ import Json from '/std/json'
 struct CheckboxGroup:
   label: Reactive<String>
   value: Bind<Array<String>>
-  help: Reactive<String>?
-  error: Reactive<String>?
+  help: Reactive<String?>
+  error: Reactive<String?>
   required: Reactive<Bool>
   disabled: Reactive<Bool>
   readOnly: Reactive<Bool>
@@ -28,8 +28,8 @@ fn checkboxGroup(
   label: Reactive<String>
   value: Bind<Array<String>>
   options: Reactive<Array<Option>>
-  help: Reactive<String>? = none
-  error: Reactive<String>? = none
+  help: Reactive<String?> = none
+  error: Reactive<String?> = none
   required: Reactive<Bool> = false
   disabled: Reactive<Bool> = false
   readOnly: Reactive<Bool> = false

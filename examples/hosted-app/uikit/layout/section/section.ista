@@ -5,8 +5,8 @@ import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
 struct Section<E: Inert>:
-  title: Reactive<String>?
-  description: Reactive<String>?
+  title: Reactive<String?>
+  description: Reactive<String?>
   actions: Array<Node<E>>
   collapsible: Reactive<Bool>
   defaultOpen: Reactive<Bool>
@@ -19,8 +19,8 @@ fn handle<E: Inert>(self: Section<E>, path: Array<String>, value: Json) -> Handl
   handleComponent(self, path, value)
 
 fn section<E: Inert = Never>(
-  title: Reactive<String>? = none
-  description: Reactive<String>? = none
+  title: Reactive<String?> = none
+  description: Reactive<String?> = none
   actions: Children<Node<E>> = none
   collapsible: Reactive<Bool> = false
   defaultOpen: Reactive<Bool> = true

@@ -7,7 +7,7 @@ import Json from '/std/json'
 
 struct Link<E: Inert>:
   text: Reactive<String>
-  href: Reactive<String>?
+  href: Reactive<String?>
   press: Action<E>?
   external: Reactive<Bool>
 
@@ -19,7 +19,7 @@ fn handle<E: Inert>(self: Link<E>, path: Array<String>, value: Json) -> Handled<
 
 fn link<E: Inert = Never>(
   text: Reactive<String>
-  href: Reactive<String>? = none
+  href: Reactive<String?> = none
   press: Action<E>? = none
   external: Reactive<Bool> = false
 ) -> Node<E>:

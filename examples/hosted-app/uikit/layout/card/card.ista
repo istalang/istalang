@@ -7,8 +7,8 @@ import CardVariant from '/pkg/layout/card/card-variant'
 import Json from '/std/json'
 
 struct Card<E: Inert>:
-  title: Reactive<String>?
-  description: Reactive<String>?
+  title: Reactive<String?>
+  description: Reactive<String?>
   actions: Array<Node<E>>
   footer: Array<Node<E>>
   variant: Reactive<CardVariant>
@@ -23,8 +23,8 @@ fn handle<E: Inert>(self: Card<E>, path: Array<String>, value: Json) -> Handled<
   handleComponent(self, path, value)
 
 fn card<E: Inert = Never>(
-  title: Reactive<String>? = none
-  description: Reactive<String>? = none
+  title: Reactive<String?> = none
+  description: Reactive<String?> = none
   actions: Children<Node<E>> = none
   footer: Children<Node<E>> = none
   variant: Reactive<CardVariant> = CardVariant.Default

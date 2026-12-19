@@ -5,7 +5,7 @@ import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
 struct MenuGroup<E: Inert>:
-  title: Reactive<String>?
+  title: Reactive<String?>
   items: Array<Node<E>>
 
 fn toJson<E: Inert>(self: MenuGroup<E>) -> Json:
@@ -15,7 +15,7 @@ fn handle<E: Inert>(self: MenuGroup<E>, path: Array<String>, value: Json) -> Han
   handleComponent(self, path, value)
 
 fn menuGroup<E: Inert = Never>(
-  title: Reactive<String>? = none
+  title: Reactive<String?> = none
   items: fn() -> Children<Node<E>>
 ) -> Node<E>:
   MenuGroup{title, items: flatten(items())}

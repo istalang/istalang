@@ -9,10 +9,10 @@ import Json from '/std/json'
 struct MenuItem<E: Inert>:
   label: Reactive<String>
   press: Action<E>
-  icon: Reactive<Icon>?
+  icon: Reactive<Icon?>
   danger: Reactive<Bool>
   disabled: Reactive<Bool>
-  shortcut: Reactive<String>?
+  shortcut: Reactive<String?>
 
 fn toJson<E: Inert>(self: MenuItem<E>) -> Json:
   encodeComponent("MenuItem", self)
@@ -23,9 +23,9 @@ fn handle<E: Inert>(self: MenuItem<E>, path: Array<String>, value: Json) -> Hand
 fn menuItem<E: Inert = Never>(
   label: Reactive<String>
   press: Action<E>
-  icon: Reactive<Icon>? = none
+  icon: Reactive<Icon?> = none
   danger: Reactive<Bool> = false
   disabled: Reactive<Bool> = false
-  shortcut: Reactive<String>? = none
+  shortcut: Reactive<String?> = none
 ) -> Node<E>:
   MenuItem{label, press, icon, danger, disabled, shortcut}
