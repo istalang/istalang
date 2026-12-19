@@ -18,7 +18,7 @@ ported (no computed module). The final state is `design.md`. The research is in 
 **P1 (merged) and P2a, then P2b, run in sequence in the task's worktree. P2c runs in parallel
 with P2a in a worktree of its own and shares no code surface with it: P2c is a struct-declaration
 rule, and every call-binding rule stays in P2a or P2b. A merge review closes the task.** *Why:* P2c (fields spread
-from a type parameter, and a struct spread filling a context) is a general struct rule in its own
+from a type parameter) is a general struct rule in its own
 area, and it only needs to exist before P2b. P2a and P2b share one subsystem and build on each
 other. Revised 2026-12-20 by the human: a packed shape clause, named entries, and the `Using`
 provider.
