@@ -11,7 +11,7 @@ import { avatar } from './avatar.schema.ts';
 import { Profiles } from './profiles.ts';
 
 const sizes: Readonly<Record<z.output<typeof size>['_type'], string>> = {
-  Sm: 'size-6 text-[0.6rem]',
+  Sm: 'size-6 text-[0.625em]',
   Md: 'size-8 text-xs',
   Lg: 'size-11 text-sm',
 };
@@ -33,7 +33,7 @@ function AvatarView({ person, size: sized, showName }: Drawn<typeof avatar>) {
     <span className="inline-flex items-center gap-2" title={name}>
       <span
         aria-hidden={showName}
-        className={`inline-flex items-center justify-center rounded-full bg-slate-200 font-semibold text-sky-900 ${sizes[sized._type]}`}
+        className={`inline-flex items-center justify-center rounded-full bg-surface-container font-semibold text-ink-2 ${sizes[sized._type]}`}
       >
         {initialsOf(name)}
       </span>

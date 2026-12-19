@@ -4,6 +4,7 @@
  */
 
 import { useState } from 'react';
+import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
 import { TitledHeader } from '../titled-header.tsx';
@@ -14,13 +15,13 @@ function SectionView(props: Drawn<typeof section>) {
   const [open, setOpen] = useState(defaultOpen);
   const shown = !collapsible || open;
   return (
-    <section className="flex flex-col gap-4">
+    <section className={`flex flex-col gap-4 ${SIZE_CLASS}`}>
       <TitledHeader
         actions={actions}
         description={description}
         title={
           title === null ? null : (
-            <h2 className="font-semibold text-lg">
+            <h2 className="font-semibold text-ink-1 text-pane-title">
               {collapsible ? (
                 <button aria-expanded={open} onClick={() => setOpen(!open)} type="button">
                   {title}

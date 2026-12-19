@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { enumOf, int } from '../../kit/ista-types.ts';
 import { defineComponent } from '../../kit/schema.ts';
-import { field } from '../field.schema.ts';
+import { field } from '../field/field.schema.ts';
 
 export const textKind = enumOf('TextKind', ['Text', 'Email', 'Phone', 'Url', 'Password']);
 

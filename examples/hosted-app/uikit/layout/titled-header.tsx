@@ -24,7 +24,7 @@ export function TitledHeader({
     <header className="flex items-start justify-between gap-2">
       <div className="flex flex-col">
         {title}
-        {description === null ? null : <p className="text-slate-500 text-sm">{description}</p>}
+        {description === null ? null : <p className="text-ink-2 text-sm">{description}</p>}
       </div>
       {actions.length === 0 ? null : <div className="flex gap-2">{elementsOf(actions)}</div>}
     </header>

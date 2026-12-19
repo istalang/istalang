@@ -48,14 +48,14 @@ export function Field({
 }) {
   const { label, help, error, required } = frame;
   return (
-    <div className="flex flex-col gap-1 text-sm">
+    <div className="flex flex-col gap-1.5">
       {ownsLabel ? null : (
-        <span className="flex gap-1">
-          <label className="font-medium text-slate-700" htmlFor={id}>
+        <span className="flex gap-1 text-badge">
+          <label className="font-medium text-ink-caption" htmlFor={id}>
             {label}
           </label>
           {required ? (
-            <span aria-hidden="true" className="text-rose-600">
+            <span aria-hidden="true" className="text-(--danger-text)">
               {REQUIRED_MARK}
             </span>
           ) : null}
@@ -63,7 +63,7 @@ export function Field({
       )}
       {children}
       <span
-        className={`text-xs ${error === null ? 'text-slate-500' : 'text-rose-600'}`}
+        className={`text-badge leading-normal ${error === null ? 'text-ink-3' : 'text-(--danger-text)'}`}
         id={`${id}-note`}
       >
         {error ?? help ?? ''}
@@ -95,11 +95,11 @@ export function LabelledControl({
   const id = useId();
   return (
     <Field frame={frame} id={id} ownsLabel={true}>
-      <label className="flex items-start gap-2 text-sm" htmlFor={id}>
+      <label className="flex items-start gap-2.5 text-row text-ink-1" htmlFor={id}>
         {control({ ...describedBy(id, frame), disabled: fixed(frame) })}
         <span className="flex flex-col">
           <span>{frame.label}</span>
-          {description === null ? null : <span className="text-slate-500">{description}</span>}
+          {description === null ? null : <span className="text-ink-3 text-sm">{description}</span>}
         </span>
       </label>
     </Field>

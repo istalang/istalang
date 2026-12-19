@@ -1,12 +1,20 @@
 /*
  * The page's stylesheet: Tailwind, scanning this example's folder only (`source("../..")`, the
  * renderer's views and the page's), since the examples share one Vite root and another example's
- * classes have no place here (examples/vite.config.ts).
+ * classes have no place here (examples/vite.config.ts); then the kit's look (uikit/styles/kit.css).
+ * Inter stands in for the Geist face chysta's host sets, which this page doesn't ship.
  */
 
 @import "tailwindcss" source("../..");
 @import "@fontsource-variable/inter";
+@import "../../uikit/styles/kit.css";
 
-@theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+:root {
+  --font-geist-sans: "Inter Variable";
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-ui);
 }

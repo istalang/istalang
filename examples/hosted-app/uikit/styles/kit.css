@@ -1,0 +1,16 @@
+/*
+ * The kit's stylesheet: chysta's tokens, motion and theme (copied beside this file, never edited
+ * here) and the one thing the kit adds: its size classes as container widths, so a component reads
+ * the box it sits in (kit-design.md §2). A box that sets a size class is an `@container`
+ * (kit/size-class.ts); `@regular:` applies from 520 px wide, `@wide:` from 840, compact below both.
+ * The page imports this after Tailwind.
+ */
+
+@import "./tokens.css";
+@import "./motion.css";
+@import "./theme.css";
+
+@theme {
+  --container-regular: 520px;
+  --container-wide: 840px;
+}

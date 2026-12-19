@@ -13,10 +13,12 @@ import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react
 import type { MovedView } from '../../host/executor/messages.ts';
 import { Profiles } from '../../uikit/content/avatar/profiles.ts';
 import { DrawingView } from '../../uikit/drawing.tsx';
+import { SIZE_CLASS } from '../../uikit/kit/size-class.ts';
 import type { Member } from '../installation/installation.ts';
 import type { connectPerson, Me } from './connect.ts';
 import { listingOf, type Place, pageViews, placedAt } from './places.ts';
 import type { Screen } from './screen.ts';
+import { ToastList } from './toast-list.tsx';
 
 type Person = ReturnType<typeof connectPerson>;
 
@@ -26,8 +28,10 @@ function ViewPane({ screen, view }: { readonly screen: Screen; readonly view: Mo
   useEffect(() => screen.open(view.name), [screen, view]);
   const output = useSyncExternalStore(screen.subscribe, () => screen.output(view.name));
   return (
-    <article className="flex flex-col gap-1">
-      <h3 className="text-slate-500 text-xs uppercase">{listingOf(view).title}</h3>
+    <article className={`flex flex-col gap-1 ${SIZE_CLASS}`}>
+      <h3 className="font-mono font-medium text-badge text-ink-3 uppercase tracking-wider">
+        {listingOf(view).title}
+      </h3>
       <DrawingView
         actions={{
           edit: (node, value) => screen.edit(view.name, node, value),
@@ -48,36 +52,16 @@ function Panes(props: { readonly person: Person; readonly views: readonly MovedV
 function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
   return (
     <section className="flex flex-col gap-3">
-      <h2 className="font-semibold">{title}</h2>
+      <h2 className="font-semibold text-ink-1 text-pane-title">{title}</h2>
       {children}
     </section>
-  );
-}
-
-/** The person's toasts, newest last, each dismissed by a press. */
-function Toasts({ toasts }: { readonly toasts: Person['toasts'] }) {
-  const shown = useSyncExternalStore(toasts.subscribe, toasts.shown);
-  return (
-    <ul className="fixed inset-x-0 bottom-4 flex flex-col items-center gap-2">
-      {shown.map(({ id, message, tone }) => (
-        <li key={id}>
-          <button
-            className={`rounded-md px-4 py-2 text-sm text-white ${tone === 'Danger' ? 'bg-rose-700' : 'bg-slate-900'}`}
-            onClick={() => toasts.dismiss(id)}
-            type="button"
-          >
-            {message}
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }
 
 function PersonPage({ person }: { readonly person: Person }) {
   const [me, setMe] = useState<Me>({ pages: [], services: [], notices: [] });
   const [page, setPage] = useState<Listed | undefined>(undefined);
-  const views = useSyncExternalStore(person.browser.onViews, person.browser.views);
+  const views = useSyncExternalStore(person.browser.views.listen, person.browser.views.get);
   const refresh = () => person.me().then(setMe);
   useEffect(() => {
     person.me().then(setMe);
@@ -85,7 +69,7 @@ function PersonPage({ person }: { readonly person: Person }) {
   const placed = (place: Place) => placedAt(views, place);
   const button = (label: string, act: () => Promise<unknown>) => (
     <button
-      className="text-left text-sky-700"
+      className="rounded-(--radius) px-3 py-2 text-start text-row text-ink-2 hover:bg-surface-container-low hover:text-ink-1"
       key={label}
       onClick={() => act().then(refresh)}
       type="button"
@@ -94,25 +78,25 @@ function PersonPage({ person }: { readonly person: Person }) {
     </button>
   );
   return (
-    <div className="grid grid-cols-[14rem_1fr] gap-6">
-      <nav className="flex flex-col gap-2">
+    <div className="grid min-h-dvh md:grid-cols-[14.5rem_1fr]">
+      <nav className="flex flex-col gap-1 border-hairline bg-inner-nav p-3 max-md:border-b md:border-e">
         {me.pages.map((listed) =>
           button(listed.title, () =>
             person.openPage(listed.app, listed.key).then(() => setPage(listed)),
           ),
         )}
-        <hr />
+        <hr className="my-2 border-hairline" />
         {me.services.map(({ app, key, title }) =>
           button(title, () => person.startService(app, key)),
         )}
-        <hr />
+        <hr className="my-2 border-hairline" />
         {me.notices.map((notice) => (
-          <p className="text-sm" key={notice}>
+          <p className="px-3 text-ink-3 text-sm" key={notice}>
             {notice}
           </p>
         ))}
       </nav>
-      <main className="flex flex-col gap-6">
+      <main className="flex flex-col gap-8 p-4 md:p-8">
         <Panes person={person} views={page ? pageViews(views, page.app, page.key) : []} />
         <Section title="Chat">
           <Panes person={person} views={placed('Here')} />
@@ -124,7 +108,7 @@ function PersonPage({ person }: { readonly person: Person }) {
           <Panes person={person} views={placed('Following')} />
         </Section>
       </main>
-      <Toasts toasts={person.toasts} />
+      <ToastList toasts={person.toasts} />
     </div>
   );
 }
@@ -143,8 +127,13 @@ export function App(props: {
   const nameOf = (id: string) => props.people.find((each) => each.id === id)?.name ?? id;
   return (
     <Profiles.Provider value={nameOf}>
-      <div className="flex flex-col gap-6 p-6">
-        <select onChange={(event) => setPicked(event.target.value)} value={picked}>
+      <div className="flex flex-col">
+        <select
+          aria-label="Person"
+          className="m-3 self-start rounded-(--radius) border border-hairline-control bg-surface-elevated px-3 py-2 text-row"
+          onChange={(event) => setPicked(event.target.value)}
+          value={picked}
+        >
           {props.people.map(({ id, name }) => (
             <option key={id} value={id}>
               {name}

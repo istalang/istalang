@@ -1,7 +1,18 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-  "files": { "includes": ["**", "!**/*.md"] },
+  // chysta's styles, copied into the hosted-app's kit as they are (uikit/styles/kit.css says why):
+  // formatting or linting them would make them drift from what they copy.
+  "files": {
+    "includes": [
+      "**",
+      "!**/*.md",
+      "!examples/hosted-app/uikit/styles/tokens.css",
+      "!examples/hosted-app/uikit/styles/theme.css",
+      "!examples/hosted-app/uikit/styles/motion.css",
+      "!examples/hosted-app/uikit/styles/brand.css"
+    ]
+  },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
   "javascript": { "formatter": { "quoteStyle": "single" } },
   "linter": {

@@ -1,48 +1,67 @@
 /**
- * A button's view: its variant's colours, its size, a leading icon (a spinner while `loading`, when
- * presses are ignored).
+ * A button's view: its variant's colours (chysta's button roles: the accent for the one primary
+ * action, the primary ink for a secondary, a hairline for a ghost, the error colour for danger), its
+ * size, a leading icon (a spinner while `loading`, when presses are ignored).
+ *
+ * - It is react-aria's button, so a menu or a dialog it sits in as the trigger opens on its press
+ *   (react-aria's press responder) whatever its own action, which a trigger leaves out.
  */
 
 import { LoaderCircle } from 'lucide-react';
+import { Button } from 'react-aria-components';
 import type { z } from 'zod';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
 import type { size } from '../../values/size/size.schema.ts';
 import { button, type buttonVariant } from './button.schema.ts';
 
-const variants: Readonly<Record<z.output<typeof buttonVariant>['_type'], string>> = {
-  Primary: 'bg-amber-400 text-slate-950 hover:bg-amber-300',
-  Secondary: 'border border-slate-300 bg-white text-slate-900 hover:bg-slate-50',
-  Ghost: 'text-sky-900 hover:bg-slate-100',
-  Danger: 'bg-rose-700 text-white hover:bg-rose-600',
+type Variant = z.output<typeof buttonVariant>['_type'];
+
+const variants: Readonly<Record<Variant, string>> = {
+  Primary: 'bg-action text-accent-fg hover:bg-accent-hover',
+  Secondary: 'bg-ink-2 text-canvas hover:bg-ink-1',
+  Ghost: 'border border-hairline-strong text-ink-2 hover:bg-surface-container-low',
+  Danger: 'border border-status-error text-status-error hover:bg-status-error/10',
 };
 
 const sizes: Readonly<Record<z.output<typeof size>['_type'], string>> = {
-  Sm: 'h-8 px-3 text-xs',
-  Md: 'h-10 px-4 text-sm',
-  Lg: 'h-12 px-5 text-base',
+  Sm: 'h-8 px-3.5 text-sm',
+  Md: 'h-10 px-4.5 text-base',
+  Lg: 'h-12 px-5 text-lg',
 };
+
+/** The look every kit button shares (a row action's, a pager's too): its shape, focus and disabled. */
+const buttonShape =
+  'inline-flex items-center justify-center gap-2 rounded-(--radius) font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-focus-ring disabled:cursor-not-allowed disabled:opacity-45';
+
+/** A button's classes, by its variant and size. */
+export const buttonClass = (variant: Variant, sized: z.output<typeof size>['_type']) =>
+  `${buttonShape} ${variants[variant]} ${sizes[sized]}`;
 
 /** What leads the label: a spinner while loading, else the icon, if any. */
 function Leading({ loading, icon }: Pick<Drawn<typeof button>, 'loading' | 'icon'>) {
   if (loading) {
-    return <LoaderCircle aria-hidden="true" className="size-[1.1em] animate-spin" />;
+    return (
+      <LoaderCircle
+        aria-hidden="true"
+        className="size-[1.1em] animate-spin motion-reduce:animate-none"
+      />
+    );
   }
   return icon === null ? null : <Icon name={icon._type} />;
 }
 
 export const buttonUi = uiOf(button, {
   view: ({ label, press, variant, size: sized, icon, loading, disabled }) => (
-    <button
+    <Button
       aria-busy={loading}
-      className={`inline-flex items-center gap-2 rounded-md font-semibold disabled:opacity-50 ${variants[variant._type]} ${sizes[sized._type]}`}
-      disabled={disabled}
-      onClick={loading ? undefined : press}
-      type="button"
+      className={buttonClass(variant._type, sized._type)}
+      isDisabled={disabled}
+      {...(loading || press === null ? {} : { onPress: press })}
     >
       <Leading icon={icon} loading={loading} />
       {label}
-    </button>
+    </Button>
   ),
   text: ({ label }) => `<${label}>`,
 });

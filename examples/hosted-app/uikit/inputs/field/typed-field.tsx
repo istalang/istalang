@@ -7,7 +7,8 @@
  */
 
 import { type ReactNode, useId, useState } from 'react';
-import type { Edited } from '../kit/ui.ts';
+import type { Edited } from '../../kit/ui.ts';
+import { controlClass } from './control.ts';
 import { describedBy, Field, type FieldFrame } from './field.tsx';
 
 /** What was last typed into an input, and whether it was handed on as an edit. */
@@ -45,9 +46,6 @@ function useEcho(
   };
   return { shown: held ? typed.value : drawn, type, leave };
 }
-
-const fieldClass =
-  'w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-sky-500 focus:outline-none disabled:bg-slate-50 read-only:bg-slate-50';
 
 /** What a typed field draws beside what is typed. */
 export interface TypedOptions {
@@ -110,7 +108,7 @@ export function TypedField<V>({
   const id = useId();
   const control = {
     ...describedBy(id, frame),
-    className: fieldClass,
+    className: controlClass,
     disabled,
     readOnly,
     placeholder: placeholder ?? undefined,

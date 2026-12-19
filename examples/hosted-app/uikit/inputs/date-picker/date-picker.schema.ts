@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { enumOf } from '../../kit/ista-types.ts';
 import { defineComponent } from '../../kit/schema.ts';
-import { field } from '../field.schema.ts';
+import { field } from '../field/field.schema.ts';
 
 export const dateMode = enumOf('DateMode', ['Date', 'DateTime', 'Range']);
 

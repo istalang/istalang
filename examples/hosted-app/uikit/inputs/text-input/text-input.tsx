@@ -6,8 +6,8 @@
 import type { z } from 'zod';
 import { uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
-import { inputLine } from '../field.tsx';
-import { TypedField } from '../typed-field.tsx';
+import { inputLine } from '../field/field.tsx';
+import { TypedField } from '../field/typed-field.tsx';
 import { textInput, type textKind } from './text-input.schema.ts';
 
 const inputTypes = {

@@ -3,7 +3,7 @@
 import { z } from 'zod';
 import { int } from '../../kit/ista-types.ts';
 import { defineComponent } from '../../kit/schema.ts';
-import { field } from '../field.schema.ts';
+import { field } from '../field/field.schema.ts';
 
 /** How many lines a text area is high at first (the kit's default). */
 const STARTING_ROWS = 3n;

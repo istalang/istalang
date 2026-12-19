@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { defineComponent } from '../../kit/schema.ts';
-import { field } from '../field.schema.ts';
+import { field } from '../field/field.schema.ts';
 
 export const switchInput = defineComponent('Switch', {
   ...field(z.boolean()),

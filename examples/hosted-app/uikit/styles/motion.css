@@ -1,0 +1,74 @@
+/* Copied from chysta (wisdomise/chysta, packages/libs/shared-components/src/styles/motion.css at daa43ff5ed): the look the kit draws with, so a view
+   looks the same here as in the product it moves to (kit-design.md §1). Never edited here: replace the whole file with a newer copy. */
+/* The page's shared motion, beside the tokens, so a package's component and the host's own classes draw the same: a
+   placeholder's shimmer (`ui/Skeleton`, and any loading block drawn with `animation: appShimmer`); a step or a panel
+   fading in (`appFade`), a dialog's backdrop (`appBackdrop`), a spinner (`appSpin`), a live dot's pulse (`appPulse`);
+   and a field's small signals, drawn with Tailwind's `animate-[name_…]`: a caret's blink (`appBlink`, at `steps(1)`), a
+   refused entry's shake (`appShake`), a mark popping in (`appPop`). Their callers turn them off where motion is
+   reduced (`motion-reduce:animate-none`). */
+@keyframes appShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+@keyframes appBlink {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes appShake {
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+@keyframes appPop {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes appFade {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes appBackdrop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes appSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes appPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.5;
+    transform: scale(1.25);
+  }
+}

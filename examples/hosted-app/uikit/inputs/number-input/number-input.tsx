@@ -6,9 +6,13 @@
 import type { z } from 'zod';
 import { uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
-import { fixed, inputLine } from '../field.tsx';
-import { TypedField } from '../typed-field.tsx';
+import { fixed, inputLine } from '../field/field.tsx';
+import { TypedField } from '../field/typed-field.tsx';
 import { type numberFormat, numberInput } from './number-input.schema.ts';
+
+/** A stepper's − and +: small square buttons in the control's row. */
+const stepClass =
+  'inline-flex size-10 shrink-0 items-center justify-center rounded-(--radius) border border-hairline-control text-ink-2 hover:bg-surface-container-low disabled:cursor-not-allowed disabled:opacity-45';
 
 const wholeNumber = /^-?\d+$/u;
 
@@ -44,18 +48,30 @@ export const numberInputUi = uiOf(numberInput, {
           min: min === null ? null : String(min),
           max: max === null ? null : String(max),
           before: stepper ? (
-            <button aria-label="Less" disabled={unchangeable} onClick={by(-step)} type="button">
+            <button
+              aria-label="Less"
+              className={stepClass}
+              disabled={unchangeable}
+              onClick={by(-step)}
+              type="button"
+            >
               <Icon name="Minus" />
             </button>
           ) : null,
           after: (
             <>
               {stepper ? (
-                <button aria-label="More" disabled={unchangeable} onClick={by(step)} type="button">
+                <button
+                  aria-label="More"
+                  className={stepClass}
+                  disabled={unchangeable}
+                  onClick={by(step)}
+                  type="button"
+                >
                   <Icon name="Plus" />
                 </button>
               ) : null}
-              {suffix === null ? null : <span className="text-slate-500">{suffix}</span>}
+              {suffix === null ? null : <span className="text-ink-3">{suffix}</span>}
             </>
           ),
         }}

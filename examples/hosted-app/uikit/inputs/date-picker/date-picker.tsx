@@ -6,8 +6,8 @@
  */
 
 import { type Drawn, uiOf } from '../../kit/ui.ts';
-import { inputLine } from '../field.tsx';
-import { TypedField } from '../typed-field.tsx';
+import { inputLine } from '../field/field.tsx';
+import { TypedField } from '../field/typed-field.tsx';
 import { datePicker } from './date-picker.schema.ts';
 
 const SATURDAY = 6;

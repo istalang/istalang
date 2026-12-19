@@ -5,12 +5,14 @@
  */
 
 import type { ReactNode } from 'react';
+import { SIZE_CLASS } from '../../kit/size-class.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
 import { TitledHeader } from '../titled-header.tsx';
 import { card } from './card.schema.ts';
 
-const panel = 'flex flex-col gap-4 rounded-xl border border-slate-200 p-6 text-start';
+/** Padding steps down with the card's own width: 16 compact, 24 from regular (the kit's table). */
+const panel = `flex flex-col gap-4 rounded-lg border border-hairline p-4 text-start @regular:p-6 ${SIZE_CLASS}`;
 
 /** The card's box: a section, or one button when it is pressable. */
 function Box({
@@ -19,7 +21,7 @@ function Box({
   loading,
   children,
 }: Pick<Drawn<typeof card>, 'variant' | 'press' | 'loading'> & { readonly children: ReactNode }) {
-  const fill = variant._type === 'Muted' ? 'bg-slate-50' : 'bg-white';
+  const fill = variant._type === 'Muted' ? 'bg-panel' : 'bg-surface-elevated';
   return press === null ? (
     <section aria-busy={loading} className={`${panel} ${fill}`}>
       {children}
@@ -27,7 +29,7 @@ function Box({
   ) : (
     <button
       aria-busy={loading}
-      className={`${panel} ${fill} hover:border-sky-800/50`}
+      className={`${panel} ${fill} cursor-pointer transition-colors hover:border-outline-variant focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-focus-ring`}
       onClick={press}
       type="button"
     >
@@ -42,11 +44,13 @@ export const cardUi = uiOf(card, {
       <TitledHeader
         actions={actions}
         description={description}
-        title={title === null ? null : <h3 className="font-semibold">{title}</h3>}
+        title={
+          title === null ? null : <h3 className="font-semibold text-ink-1 text-row">{title}</h3>
+        }
       />
       {elementsOf(children)}
       {footer.length === 0 ? null : (
-        <footer className="flex justify-end gap-2 border-slate-200 border-t pt-4">
+        <footer className="flex justify-end gap-2 border-hairline border-t pt-4">
           {elementsOf(footer)}
         </footer>
       )}

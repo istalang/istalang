@@ -4,16 +4,8 @@
 import type { z } from 'zod';
 import { uiOf } from '../../kit/ui.ts';
 import type { align } from '../../values/align/align.schema.ts';
-import type { ToneName } from '../../values/tone/tone.ts';
+import { toneColours } from '../../values/tone/tone.ts';
 import { text } from './text.schema.ts';
-
-const tones: Readonly<Record<ToneName, string>> = {
-  Neutral: 'text-slate-900',
-  Info: 'text-sky-800',
-  Success: 'text-emerald-800',
-  Warning: 'text-amber-800',
-  Danger: 'text-rose-700',
-};
 
 const aligns: Readonly<Record<z.output<typeof align>['_type'], string>> = {
   Start: 'text-start',
@@ -29,8 +21,8 @@ export const textUi = uiOf(text, {
   view: ({ text: shown, size, tone, muted, strong, lines, align: aligned }) => (
     <p
       className={[
-        size._type === 'Sm' ? 'text-xs' : 'text-sm',
-        muted ? 'text-slate-500' : tones[tone._type],
+        size._type === 'Sm' ? 'text-sm' : 'text-base',
+        muted ? 'text-ink-2' : toneColours[tone._type].text,
         strong ? 'font-semibold' : '',
         lines === null ? '' : (clamps[Number(lines)] ?? 'line-clamp-3'),
         aligns[aligned._type],

@@ -5,8 +5,8 @@
  */
 
 import { z } from 'zod';
-import { bind } from '../kit/props.ts';
-import { span } from '../values/span/span.schema.ts';
+import { bind } from '../../kit/props.ts';
+import { span } from '../../values/span/span.schema.ts';
 
 /** An input's props, binding a value of `value`'s schema. */
 export const field = <T extends z.ZodType>(value: T) => ({
