@@ -6,7 +6,7 @@ import PageWidth from '/pkg/layout/page/page-width'
 import Json from '/std/json'
 
 struct Page<E: Inert>:
-  title: Reactive<String>
+  title: Reactive<String?>
   description: Reactive<String?>
   back: Array<Node<E>>
   status: Array<Node<E>>
@@ -21,7 +21,7 @@ fn handle<E: Inert>(self: Page<E>, path: Array<String>, value: Json) -> Handled<
   handleComponent(self, path, value)
 
 fn page<E: Inert = Never>(
-  title: Reactive<String>
+  title: Reactive<String?> = none
   description: Reactive<String?> = none
   back: Children<Node<E>> = none
   status: Children<Node<E>> = none

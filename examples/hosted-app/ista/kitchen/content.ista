@@ -26,7 +26,7 @@ ista async fn contentPage(viewer: Viewer):
   await shelfPage(viewer, contentView)
 
 fn contentView(_: NoProps):
-  page("Content", description: "Type, badges, stats, people and the empty state") {[
+  page(description: "Type, badges, stats, people and the empty state") {[
     shelf("Heading, Text, Caption, Code") {[
       heading("Heading level 1", level: 1)
       heading("Heading level 2")

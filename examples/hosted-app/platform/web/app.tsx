@@ -7,7 +7,9 @@
  *   views), To do and Following.
  * - A pane sends its view `Opened` when it mounts and whenever the browser lists views again, as on
  *   reconnecting, so the view's process gives it fresh props.
- * - A pane draws its view and the modal over it (view-drawing.tsx).
+ * - A pane draws its view and the modal over it (view-drawing.tsx), under the title the view is
+ *   listed under (`ListedTitle`), which the kit's Page shows: a page's pane draws no title of its
+ *   own, so a page's title shows once; elsewhere (the chat, To do) the pane names its view.
  * - **A page's pane has no padding of its own**: the kit's Page pads itself by its size class, so
  *   its body is as wide as the design's (a page 840 wide is wide). The menu is a sidebar from `lg`
  *   and a row of links above the pane below it, so a tablet's page reads regular, as the design's
@@ -20,6 +22,7 @@ import type { MovedView } from '../../host/executor/messages.ts';
 import { focusRing } from '../../uikit/actions/button/button.tsx';
 import { Profiles } from '../../uikit/content/avatar/profiles.ts';
 import { SIZE_CLASS } from '../../uikit/kit/styling/size-class.ts';
+import { ListedTitle } from '../../uikit/layout/page/listed-title.ts';
 import type { Member } from '../installation/installation.ts';
 import type { connectPerson, Me } from './connect.ts';
 import { listingOf, type Place, pageViews, placedAt } from './places.ts';
@@ -31,20 +34,38 @@ type Person = ReturnType<typeof connectPerson>;
 
 type Listed = Me['pages'][number];
 
-function ViewPane({ screen, view }: { readonly screen: Screen; readonly view: MovedView }) {
+/** A view in its pane; `named` when the pane shows its title above it (not on its page). */
+function ViewPane({
+  screen,
+  view,
+  named,
+}: {
+  readonly screen: Screen;
+  readonly view: MovedView;
+  readonly named: boolean;
+}) {
+  const { title } = listingOf(view);
   return (
     <article className={`flex flex-col gap-1 ${SIZE_CLASS}`}>
-      <h3 className="px-4 font-mono font-medium text-badge text-ink-3 uppercase tracking-wider md:px-8">
-        {listingOf(view).title}
-      </h3>
-      <ViewDrawing listed={view} name={view.name} screen={screen} />
+      {named ? (
+        <h3 className="px-4 font-mono font-medium text-badge text-ink-3 uppercase tracking-wider md:px-8">
+          {title}
+        </h3>
+      ) : null}
+      <ListedTitle.Provider value={title}>
+        <ViewDrawing listed={view} name={view.name} screen={screen} />
+      </ListedTitle.Provider>
     </article>
   );
 }
 
-function Panes(props: { readonly person: Person; readonly views: readonly MovedView[] }) {
+function Panes(props: {
+  readonly person: Person;
+  readonly views: readonly MovedView[];
+  readonly named: boolean;
+}) {
   return props.views.map((view) => (
-    <ViewPane key={view.name} screen={props.person.screen} view={view} />
+    <ViewPane key={view.name} named={props.named} screen={props.person.screen} view={view} />
   ));
 }
 
@@ -95,15 +116,19 @@ function PersonPage({ person }: { readonly person: Person }) {
         ))}
       </nav>
       <main className="flex min-w-0 flex-col gap-8 py-4 md:py-8">
-        <Panes person={person} views={page ? pageViews(views, page.app, page.key) : []} />
+        <Panes
+          named={false}
+          person={person}
+          views={page ? pageViews(views, page.app, page.key) : []}
+        />
         <Section title="Chat">
-          <Panes person={person} views={placed('Here')} />
+          <Panes named={true} person={person} views={placed('Here')} />
         </Section>
         <Section title="To do">
-          <Panes person={person} views={placed('Todo')} />
+          <Panes named={true} person={person} views={placed('Todo')} />
         </Section>
         <Section title="Following">
-          <Panes person={person} views={placed('Following')} />
+          <Panes named={true} person={person} views={placed('Following')} />
         </Section>
       </main>
       <ToastList toasts={person.toasts} />

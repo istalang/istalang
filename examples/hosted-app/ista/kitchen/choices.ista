@@ -79,7 +79,7 @@ fn choicesView(_: NoProps):
   const tags = state<Array<String>>([])
   const receipt = state<String?>(none)
   const files = state<Array<String>>([])
-  page("Choices and uploads", description: "Pickers bound to states of this page") {[
+  page(description: "Pickers bound to states of this page") {[
     shelf("RadioGroup") {[
       radioGroup("Size", size.bind(), _sizes)
       radioGroup("Size, stacked", state<String?>(none).bind(), _sizes, layout: ChoiceLayout.Stacked)

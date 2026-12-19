@@ -36,7 +36,6 @@ fn inputsView(_: NoProps):
   const agreed = state(false)
   const live = state(true)
   page(
-    "Inputs"
     description: "Each input bound to a state of this page, its value echoed below it"
   ) {[
     shelf("TextInput") {[

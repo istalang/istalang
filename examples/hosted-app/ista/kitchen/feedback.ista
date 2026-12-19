@@ -61,7 +61,6 @@ fn feedbackView(_: NoProps):
 
   ista async fn bad(): toast("Could not save", Tone.Danger)
   page(
-    "Feedback and overlays"
     description: "Alerts, progress, toasts, a tooltip, dialogs and modals"
   ) {[
     shelf("Alert") {[
