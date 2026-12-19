@@ -12,8 +12,8 @@
 
 import * as json, Decodable, Encodable from '/std/json'
 import Viewer from '/lib/contract/people'
-import wireKey from './wire-key'
 import Computed, Graph, Source from './computed'
+import wireKey from './wire-key'
 
 # What a query asks its process: the key of the function to run, and its argument.
 struct Ask { run: String, arg: json.Json }

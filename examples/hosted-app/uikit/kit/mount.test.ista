@@ -1,0 +1,136 @@
+# A mounted view encodes its tree as the drawing; what a person does at a field path goes to the
+# bind or the button there, decided as the tree stands; a hidden `when` encodes and takes nothing
+# below it; queries are asked as the drawing reads them.
+
+import * as json, Json from '/std/json'
+import Viewer from '/lib/contract/people'
+import assertEq, Suite, Test, test from '/std/testing'
+import badge from '../content/badge/badge.gen'
+import text from '../content/text/text.gen'
+import button from '../inputs/button/button.gen'
+import numberField from '../inputs/number-field/number-field.gen'
+import card from '../layout/card/card.gen'
+import when from '../layout/when/when'
+import Act, respond from './action'
+import Node from './component'
+import mount, Mounted from './mount'
+import computed, query, state from './state'
+
+enum Picked { Count(n: Int) }
+
+fn counter(start: Int) -> Node<Picked>:
+  const count = state(start)
+  card("Count") {[
+    text(computed { `${count()}` })
+    when(computed { count() > 1 }) { badge("many") }
+    numberField("Count", count.bind(), max: 3)
+    button("Pick", respond(computed { Picked.Count(count()) }))
+  ]}
+
+@Suite{"a mounted view"}
+fn drawingSuite() -> Array<Test>: [
+  test("encodes its tree as the drawing", encodesTree)
+  test("edits the bind at a path, refusing a path nothing takes", editsAtPath)
+  test("decides a press as the tree stands", decidesPress)
+  test("encodes and takes nothing below a hidden when", hiddenWhen)
+  test("draws a query's failure once it is answered", drawsFailure)
+  test("asks a query again once reopened, drawing its last answer meanwhile", asksAgain)
+  test("asks a query once until asked again", asksOnce)
+  test("remounts keeping states and answers, its queries asked again", remountsAsking)
+]
+
+# The node at `path` (field names and indices) below `drawing`.
+fn _at(drawing: Json, path: Array<String>) -> Json:
+  if path.length() == 0: return drawing
+  const below = match drawing:
+    case Map<String, Json> as fields: fields.get(path[0]) ?? none
+    case Array<Json> as items:
+      match Int.parse(path[0]):
+        case Ok(index): items[index]
+        case Err(...): none
+    case _: none
+  _at(below, path[1..])
+
+fn _text(markdown: String) -> Json:
+  json.encode(["_type": json.encode("Text"), "markdown": json.encode(markdown)])
+
+ista fn encodesTree():
+  const mounted = mount(counter, 1)
+  assertEq(_at(mounted.drawing(), ["_type"]), json.encode("Card"))
+  assertEq(_at(mounted.drawing(), ["children", "0"]), _text("1"))
+  assertEq(_at(mounted.drawing(), ["children", "2", "value"]), json.encode(1))
+  assertEq(_at(mounted.drawing(), ["children", "3", "press"]), json.encode(true))
+
+ista fn editsAtPath():
+  const mounted = mount(counter, 1)
+  assertEq(mounted.input("/children/2/value", json.encode(2)), Ok(none))
+  assertEq(_at(mounted.drawing(), ["children", "0"]), _text("2"))
+  assertEq(mounted.input("/children/0/markdown", json.encode(2)), Err("Nothing there takes it"))
+  assertEq(
+    mounted.input("/children/2/value", json.encode("two"))
+    Err("The value doesn't fit the input")
+  )
+
+ista fn decidesPress():
+  const mounted = mount(counter, 2)
+  assertEq(mounted.input("/children/3/press", none), Ok(Act.Respond(Picked.Count(2))))
+  _ = mounted.input("/children/2/value", json.encode(5))
+  assertEq(mounted.input("/children/3/press", none), Ok(Act.Respond(Picked.Count(5))))
+  assertEq(mounted.input("/children/9/press", none), Err("Nothing there takes it"))
+  assertEq(mounted.input("", none), Err("Nothing there takes it"))
+
+ista fn hiddenWhen():
+  const mounted = mount(counter, 1)
+  const empty: Array<Json> = []
+  assertEq(_at(mounted.drawing(), ["children", "1", "children"]), json.encode(empty))
+  assertEq(mounted.input("/children/1/children/0/label", none), Err("Nothing there takes it"))
+  _ = mounted.input("/children/2/value", json.encode(2))
+  assertEq(_at(mounted.drawing(), ["children", "1", "children", "0", "label"]), json.encode("many"))
+
+ista async fn doubled(viewer: Viewer, n: Int) -> Int: n * 2
+
+fn asking(start: Int) -> Node<Never>:
+  const found = query(doubled, start)
+  card("Doubled") {[
+    computed {
+      match found():
+        case Loading: text("…")
+        case Failed(why): text(why)
+        case Ready(n): text(`${n}`)
+    }
+  ]}
+
+fn _shown(mounted: Mounted<Never>) -> Json:
+  _at(mounted.drawing(), ["children", "0"])
+
+ista fn drawsFailure():
+  const mounted = mount<Int, Never>(asking, 1)
+  assertEq(_shown(mounted), _text("…"))
+  for (cached, _) in mounted.scope.toAsk():
+    mounted.scope.answer(cached, Err("Not yours to start"))
+  assertEq(_shown(mounted), _text("Not yours to start"))
+
+ista fn asksAgain():
+  const mounted = mount<Int, Never>(asking, 1)
+  for (key, _) in mounted.scope.toAsk():
+    mounted.scope.answer(key, Ok(json.encode(2)))
+  assertEq(mounted.scope.toAsk().size(), 0)
+  mounted.scope.reask()
+  assertEq(mounted.scope.toAsk().size(), 1)
+  assertEq(_shown(mounted), _text("2"))
+
+ista fn asksOnce():
+  const mounted = mount<Int, Never>(asking, 1)
+  assertEq(mounted.scope.toAsk().size(), 1)
+  assertEq(mounted.scope.toAsk().size(), 0)
+
+ista fn remountsAsking():
+  const mounted = mount(counter, 1)
+  _ = mounted.input("/children/2/value", json.encode(3))
+  const asked = mount<Int, Never>(asking, 1)
+  for (key, _) in asked.scope.toAsk():
+    asked.scope.answer(key, Ok(json.encode(2)))
+  const again = asked.remount(asking, 1)
+  assertEq(_shown(again), _text("2"))
+  assertEq(again.scope.toAsk().size(), 1)
+  assertEq(_at(mounted.remount(counter, 1).drawing(), ["children", "0"]), _text("3"))
