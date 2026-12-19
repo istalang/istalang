@@ -18,7 +18,7 @@ import { conditionOf, shapeOf, unconstrained } from '../../conditions/condition/
 import { implies } from '../../conditions/implication.ts';
 import { guaranteedBy } from '../../conditions/reading/guarantees.ts';
 import { sameNormalForm, sameTraitBound } from '../../identity/identity.ts';
-import { isOpaque } from '../../type/computed-types.ts';
+import { isOpaque } from '../../type/computed/computed-types.ts';
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
 import type { FieldMember, Type } from '../../type/index.ts';
 import { keyName } from '../../type/literals.ts';

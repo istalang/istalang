@@ -15,7 +15,7 @@ import {
   type MappedConstruction,
   type MappedParts,
   type MappedType,
-} from '../../type/computed-types.ts';
+} from '../../type/computed/computed-types.ts';
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
 import { anonymousStructType } from '../../type/fields/anonymous-structs.ts';
 import { type FieldMember, keyParameter, type Type } from '../../type/index.ts';

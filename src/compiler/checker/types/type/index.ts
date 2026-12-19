@@ -74,11 +74,11 @@ import type {
   KeysType,
   MappedType,
   MatchType,
-  RecursiveType,
-} from './computed-types.ts';
+} from './computed/computed-types.ts';
 import type { Condition, FieldSource } from './conditions/conditions.ts';
 import type { ErrorType } from './error-type.ts';
 import type { Passing } from './functions/passing.ts';
+import type { RecursiveType } from './recursive-types.ts';
 import type { ConvertedParameter, Trait } from './traits/trait.ts';
 
 /** What every type carries beside its kind: the alias it was written through, if any. */

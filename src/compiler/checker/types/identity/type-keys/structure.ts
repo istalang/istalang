@@ -27,7 +27,7 @@
 import { type Handlers, handlerOf } from '../../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import type { MappedType, MatchType } from '../../type/computed-types.ts';
+import type { MappedType, MatchType } from '../../type/computed/computed-types.ts';
 import type { FieldSource } from '../../type/conditions/conditions.ts';
 import type { UnreducedUse } from '../../type/error-type.ts';
 import { passingText, plainValue } from '../../type/functions/passing.ts';

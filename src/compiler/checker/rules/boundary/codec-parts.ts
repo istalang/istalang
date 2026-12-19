@@ -7,7 +7,7 @@
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';
 import type { CodecSearch, DerivedForm, JsonField } from '../../surface/declared/json-form.ts';
 import { mentionsError } from '../../types/parts/type-parts.ts';
-import type { MappedType } from '../../types/type/computed-types.ts';
+import type { MappedType } from '../../types/type/computed/computed-types.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import { isHandleDeclaration } from '../../types/type/handle-declarations.ts';
 import type { TraitBound, Type } from '../../types/type/index.ts';

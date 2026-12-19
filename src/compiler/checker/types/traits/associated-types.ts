@@ -18,7 +18,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import { aliasedAs } from '../type/alias-uses.ts';
-import { isMatchAlias } from '../type/computed-types.ts';
+import { isMatchAlias } from '../type/computed/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { errorType, isPrimitive } from '../type/primitives.ts';
 import { aliasAtArguments } from '../written/matches/type-match.ts';

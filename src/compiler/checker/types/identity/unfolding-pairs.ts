@@ -6,8 +6,8 @@
  * arguments (types/inference/infer.ts) both read recursive types by.
  */
 
-import { unfolded } from '../type/computed-types.ts';
 import type { Type } from '../type/index.ts';
+import { unfolded } from '../type/recursive-types.ts';
 import { sameNormalForm } from './identity.ts';
 import { typeKeys } from './type-keys/index.ts';
 

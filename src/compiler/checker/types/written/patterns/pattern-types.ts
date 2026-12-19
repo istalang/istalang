@@ -36,9 +36,9 @@ import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { laidOutElementsOf } from '../../algebra/layout.ts';
 import { coverJudged } from '../../algebra/patterns/coverage.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
-import { outerLayoutOf, unfoldRecursive } from '../../type/computed-types.ts';
 import { membersOf, type Type, typeParameterOf } from '../../type/index.ts';
 import { isPrimitive } from '../../type/primitives.ts';
+import { outerLayoutOf, unfoldRecursive } from '../../type/recursive-types.ts';
 import { arrayElement } from '../../type/well-known.ts';
 import { type Aliases, entityType } from '../names/named-types.ts';
 

@@ -42,9 +42,10 @@ import {
   someAsked,
   yesAnswer,
 } from '../../type/answers.ts';
-import { isOpaque, unfoldRecursive } from '../../type/computed-types.ts';
+import { isOpaque } from '../../type/computed/computed-types.ts';
 import type { AnyType, Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
+import { unfoldRecursive } from '../../type/recursive-types.ts';
 import type { AlgebraRules } from '../algebra-rules.ts';
 import { canonical, clauseKey } from '../keys.ts';
 import { basicEmpty } from './basic-sets.ts';

@@ -49,7 +49,7 @@ import {
   type YesAnswer,
   yesAnswer,
 } from '../../types/type/answers.ts';
-import { isOpaque } from '../../types/type/computed-types.ts';
+import { isOpaque } from '../../types/type/computed/computed-types.ts';
 import type {
   Alternative,
   Condition,

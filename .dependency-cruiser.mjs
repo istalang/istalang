@@ -244,7 +244,9 @@ export default {
       name: 'hosted-app-sync-knows-istalang',
       severity: 'error',
       from: { path: '^examples/hosted-app/bridge/sync/' },
-      to: { path: '^(examples/hosted-app/bridge/(?!sync/)|src/(?!definition/formats/codec\\.ts$))' },
+      to: {
+        path: '^(examples/hosted-app/bridge/(?!sync/)|src/(?!definition/formats/codec\\.ts$))',
+      },
     },
   ],
   allowed: [

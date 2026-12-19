@@ -20,13 +20,13 @@ import { builtFrom } from '../../../types/fitting/expected.ts';
 import { literalOrBase } from '../../../types/parts/literal-types.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';
 import { aliasedAs } from '../../../types/type/alias-uses.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
 import {
   type AnonymousStructType,
   isNominalEntity,
   type NominalEntity,
   type Type,
 } from '../../../types/type/index.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 import { typeArgumentsFor } from '../../../types/written/type-arguments.ts';
 import { writtenLiteral } from '../../../types/written/written-literals.ts';
 import type { LiteralShape } from './literal-fields/items.ts';

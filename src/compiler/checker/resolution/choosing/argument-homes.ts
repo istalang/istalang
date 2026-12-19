@@ -5,7 +5,7 @@ import { namedFunctions } from '../../../binder/function-names.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import { type ComputedType, isComputed } from '../../types/type/computed-types.ts';
+import { type ComputedType, isComputed } from '../../types/type/computed/computed-types.ts';
 import { type Type, typeParameterOf } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
 import { type StaticOwner, staticOwnerOf } from '../../types/written/names/static-owners.ts';

@@ -81,9 +81,9 @@ import { statementPlace } from '../../../surface/declared/checked-annotation.ts'
 import type { FieldRead, FieldReading } from '../../../surface/fields/checked-field.ts';
 import { type Admits, collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
 import type { FunctionType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 import { type BodyKind, ownScopeOf } from '../body-kinds.ts';
 import { bodyRecords, type Keep } from '../body-records.ts';
 import { checkedAt } from '../facts/index.ts';

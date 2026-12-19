@@ -15,10 +15,10 @@
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { RecursiveGraph } from './computed-types.ts';
 import { functionSlots, orderedSlots } from './functions/function-slots.ts';
 import { functionType } from './functions/function-types.ts';
 import type { NominalType, ParameterKey, Type } from './index.ts';
+import type { RecursiveGraph } from './recursive-types.ts';
 
 /** Each graph's parts, which never change: a graph is immutable. */
 const graphPartsOf = new WeakMap<RecursiveGraph, readonly Type[]>();

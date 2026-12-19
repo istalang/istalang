@@ -33,11 +33,12 @@ import { fixedFieldTypeOf } from '../../types/traits/fields/field-reads.ts';
 import { recordRowOfPart } from '../../types/traits/fields/field-types.ts';
 import { isStructType } from '../../types/traits/fields/struct-keys.ts';
 import { pendingAnswer, yesAnswer } from '../../types/type/answers.ts';
-import { isOpaque, unfolded } from '../../types/type/computed-types.ts';
+import { isOpaque } from '../../types/type/computed/computed-types.ts';
 import type { Condition, Shape } from '../../types/type/conditions/conditions.ts';
 import type { Shortfall } from '../../types/type/conditions/shortfalls.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
+import { unfolded } from '../../types/type/recursive-types.ts';
 import { askLaidOut, valueLayoutOf } from '../../types/type/value-guarantees.ts';
 import { bindToError, type Judged, lacking, type Matching, mentionsVariable } from './matching.ts';
 

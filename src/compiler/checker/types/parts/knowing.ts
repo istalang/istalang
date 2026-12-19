@@ -3,7 +3,7 @@
  * program's progress, not a walk, so it sits apart from type-parts.ts, whose walks it reads.
  */
 
-import { isComputed, isOpaque } from '../type/computed-types.ts';
+import { isComputed, isOpaque } from '../type/computed/computed-types.ts';
 import type { Type } from '../type/index.ts';
 import { computedTypesIn, openKeysIn } from './type-parts.ts';
 

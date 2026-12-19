@@ -26,9 +26,9 @@ import { differenceOf, sampleOf, unionOf } from '../../../types/algebra/index.ts
 import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { FieldMember, LiteralValue, Type } from '../../../types/type/index.ts';
 import { isLiteralOrNone, literalType } from '../../../types/type/literals.ts';
+import { outerLayoutOf } from '../../../types/type/recursive-types.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 import { arrayElement } from '../../../types/type/well-known.ts';
 import { type Constructors, constructorsOf, constructorsTaken } from './constructors-of.ts';

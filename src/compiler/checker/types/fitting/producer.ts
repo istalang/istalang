@@ -2,8 +2,8 @@
  * spelling is materialized. Other producers are fully described by their static type. */
 import type { NumericSource } from '../../../syntax/expressions/literals/numbers.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
-import { outerLayoutOf } from '../type/computed-types.ts';
 import type { LiteralType, Type } from '../type/index.ts';
+import { outerLayoutOf } from '../type/recursive-types.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 
 export interface TypedProducer {

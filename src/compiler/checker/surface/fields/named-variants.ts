@@ -12,8 +12,8 @@ import { calledName } from '../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Checker } from '../../check.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { outerLayoutOf } from '../../types/type/computed-types.ts';
 import { type FieldMember, ownInstanceOf, type Type } from '../../types/type/index.ts';
+import { outerLayoutOf } from '../../types/type/recursive-types.ts';
 import { entityInBody, type NameScope } from '../body/chosen-names.ts';
 import type { VariantMember } from '../declared/checked-layout.ts';
 

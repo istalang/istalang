@@ -46,7 +46,7 @@ import {
   waitsOn,
 } from '../../../../types/inference/system-reading.ts';
 import { computedTypesIn, openKeysIn } from '../../../../types/parts/type-parts.ts';
-import { formDecidedBy } from '../../../../types/type/computed-types.ts';
+import { formDecidedBy } from '../../../../types/type/computed/computed-types.ts';
 import type { OpenKey, Type } from '../../../../types/type/index.ts';
 import type { OpenLocals } from '../open-locals.ts';
 import { type Lender, type SettlingNow, settledNow } from '../settle-now.ts';

@@ -37,7 +37,7 @@ import { meetOfAll, unionOf } from '../../algebra/index.ts';
 import { isWithin } from '../../conditions/implication.ts';
 import { isTethered } from '../../properties/handles.ts';
 import { foldValue, heldView } from '../../properties/value-walk.ts';
-import { isOpaque } from '../../type/computed-types.ts';
+import { isOpaque } from '../../type/computed/computed-types.ts';
 import { sendableSend, sendType } from '../../type/functions/function-qualifiers.ts';
 import type { Type } from '../../type/index.ts';
 import { knownTraitsOf } from '../conditions/known.ts';

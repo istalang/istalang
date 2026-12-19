@@ -18,8 +18,8 @@ import { numericType } from '../../../surface/declared/literal-forms.ts';
 import type { PartPair } from '../../../types/fitting/conversion-parts.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 
 /**
  * The steps `step`, recorded in the generic body's own types, takes at the instantiation `concrete`

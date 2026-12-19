@@ -22,7 +22,7 @@ import type {
 import { targetNames } from '../../syntax/patterns/readings.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { IdentitySpelling } from '../types/identity/type-keys/structure.ts';
-import type { MappedType, MatchType } from '../types/type/computed-types.ts';
+import type { MappedType, MatchType } from '../types/type/computed/computed-types.ts';
 import type { VariableType } from '../types/type/index.ts';
 import { isTrait, type Trait, traitNameOf } from '../types/type/traits/trait.ts';
 

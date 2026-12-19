@@ -27,7 +27,7 @@ import type { WellKnownDeclaration } from '../../../../foundation/language/well-
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { AliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
 import type { Answer } from './answers.ts';
-import type { MappedConstruction } from './computed-types.ts';
+import type { MappedConstruction } from './computed/computed-types.ts';
 import type { Condition } from './conditions/conditions.ts';
 import type { AwaitedType } from './functions/futures.ts';
 import type {

@@ -26,7 +26,7 @@ import type { Site } from '../../../syntax/types/conditions.ts';
 import { folded } from '../identity/folding.ts';
 import { writtenTraitBounds } from '../identity/trait-bound-sets.ts';
 import { type AliasUse, namedSpelling } from '../type/alias-uses.ts';
-import { type MappedParts, type RecursiveType, unfoldRecursive } from '../type/computed-types.ts';
+import type { MappedParts } from '../type/computed/computed-types.ts';
 import { modifiersOf } from '../type/functions/function-qualifiers.ts';
 import { passingText, plainValue } from '../type/functions/passing.ts';
 import {
@@ -44,6 +44,7 @@ import {
   type VariableType,
 } from '../type/index.ts';
 import { literalText } from '../type/literals.ts';
+import { type RecursiveType, unfoldRecursive } from '../type/recursive-types.ts';
 import {
   type ConvertedTrait,
   convertedParameterNameOf,

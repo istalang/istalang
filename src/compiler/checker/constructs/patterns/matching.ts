@@ -13,8 +13,8 @@ import {
   type FieldsPattern,
   namesBound,
 } from '../../surface/patterns/checked-pattern.ts';
-import { unfolded } from '../../types/type/computed-types.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
+import { unfolded } from '../../types/type/recursive-types.ts';
 import { type WalkedPattern, walkPattern } from './walk/index.ts';
 import { knownAs } from './walk/taking/parts.ts';
 

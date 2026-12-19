@@ -93,7 +93,7 @@
       "src/compiler/checker/surface/declared/literal-forms.ts",
       // The type model lowering and tools read.
       "src/compiler/checker/types/type/alias-uses.ts",
-      "src/compiler/checker/types/type/computed-types.ts",
+      "src/compiler/checker/types/type/computed/computed-types.ts",
       "src/compiler/checker/types/type/functions/function-types.ts",
       "src/compiler/checker/types/type/literals.ts",
       "src/compiler/checker/types/type/functions/futures.ts",
@@ -271,6 +271,9 @@
       // One rule (§5.2, §5.3): a struct's defaults and a variant's fields read as one function's
       // parameters, for checker, lowering and editor.
       "src/compiler/syntax/declarations/field-defaults.ts",
+      // The roles a function plays, read off what is written, one rule for every phase: a getter's
+      // shape (`readsAsGetter`) sits beside `isMethod`, though only the checker asks it.
+      "src/compiler/syntax/declarations/function-roles.ts",
       // The declaration nodes, each type beside the guard that narrows to it (`isConstantDeclaration`
       // to `ConstantDeclaration`), so a phase narrowing a node reads the one guard its type states.
       "src/compiler/syntax/declarations/index.ts",
@@ -637,8 +640,9 @@
       "src/compiler/checker/types/type/primitives.ts=11",
       // One interned Kleene vocabulary: values and combinators change together.
       "src/compiler/checker/types/type/answers.ts=20",
-      // The computed-type variants, with their readers.
-      "src/compiler/checker/types/type/computed-types.ts=19",
+      // The computed-type vocabulary: each variant, the parts a mapped type is built from, and the
+      // questions every phase asks of one (opaque, decided by, an associated type's own).
+      "src/compiler/checker/types/type/computed/computed-types.ts=14",
       // The system's readings of open types, one function per question, where a value goes among
       // them (see the contract entry), whether one met the error type among them.
       "src/compiler/checker/types/inference/system-reading.ts=13",
@@ -655,8 +659,6 @@
       "src/compiler/checker/types/written/patterns/pattern-types.ts=14",
       // How arguments bind: the one rule (surface).
       "src/compiler/checker/resolution/choosing/binding/binding.ts=13",
-      // One search whose entries and private helpers call each other both ways: a split would export them or cycle.
-      "src/compiler/checker/resolution/choosing/candidates.ts=13",
       // The witness search's state and outcome unions.
       "src/compiler/checker/resolution/conformance/witnesses/witness-outcomes.ts=13",
       // The items a summary lists, each beside its identity.

@@ -15,7 +15,7 @@ import { anyOf, differenceOf, meetOf, unionOf } from '../algebra/index.ts';
 import type { Fitting } from '../fitting/fit/index.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
 import { noAnswer, pendingAnswer } from '../type/answers.ts';
-import type { AssociatedOfType } from '../type/computed-types.ts';
+import type { AssociatedOfType } from '../type/computed/computed-types.ts';
 import { type TraitBound, type Type, variableOf, variableType } from '../type/index.ts';
 import { intType, stringType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';

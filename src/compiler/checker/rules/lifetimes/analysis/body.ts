@@ -40,7 +40,7 @@ import {
 } from '../summaries/summary-items.ts';
 import { liftedPairs, partWholes } from './callers/inputs.ts';
 import type { AnalysisContext } from './context.ts';
-import { CopyRecord } from './copy-openings/index.ts';
+import { CopyRecord } from './copy-openings/copy-record.ts';
 import { cycleOf } from './cycles/cycles.ts';
 import type { FlowState } from './state/flow-state/facts.ts';
 import type { NodeId } from './state/node-numbering.ts';

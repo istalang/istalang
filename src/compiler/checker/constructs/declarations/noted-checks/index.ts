@@ -43,7 +43,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import { objectUnsafety } from '../../../types/traits/object-safety.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { mustHold } from '../../../types/type/answers.ts';
-import { isOpaque } from '../../../types/type/computed-types.ts';
+import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { parameterType, type Type } from '../../../types/type/index.ts';
 import { type Trait, traitNameOf } from '../../../types/type/traits/trait.ts';
 import { AnyEntries } from './any-entries.ts';

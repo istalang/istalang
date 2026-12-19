@@ -17,9 +17,9 @@ import { laidOutElementsOf } from '../../../types/algebra/layout.ts';
 import { isBelow, isEmpty } from '../../../types/algebra/questions.ts';
 import { unionStoodFor } from '../../../types/conditions/reading/open-bounds.ts';
 import { mustHold } from '../../../types/type/answers.ts';
-import { outerLayoutOf } from '../../../types/type/computed-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { baseOf, literalType } from '../../../types/type/literals.ts';
+import { outerLayoutOf } from '../../../types/type/recursive-types.ts';
 import type { NominalVariant } from '../../../types/type/type-rules.ts';
 
 /**

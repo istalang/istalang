@@ -19,9 +19,9 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { Checker } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { unfolded } from '../../type/computed-types.ts';
 import { isNominalEntity, membersOf, type NominalEntity, type Type } from '../../type/index.ts';
 import { errorType } from '../../type/primitives.ts';
+import { unfolded } from '../../type/recursive-types.ts';
 import { typeOfEntity } from './entity-types.ts';
 
 export type Aliases = Pick<Checker, 'aliasedType' | 'typeRules' | 'wellKnownEntity' | 'bindings'>;

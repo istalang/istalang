@@ -31,7 +31,8 @@ import type { NodeId } from '../state/node-numbering.ts';
 import type { Nodes } from '../state/nodes.ts';
 import { readsBehindHandle } from '../state/paths.ts';
 import type { Via } from '../state/reach-state/via.ts';
-import type { Located, OpeningBase } from './index.ts';
+import type { OpeningBase } from './copy-record.ts';
+import type { Located } from './index.ts';
 
 /** State the flow doesn't own, all one holder to the demands (the banner). */
 export const stateHolder: CopyHolder = { kind: 'kept' };

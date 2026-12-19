@@ -27,8 +27,7 @@ import {
   type ComputedType,
   keySourcesOf,
   type MappedParts,
-  type RecursiveType,
-} from '../type/computed-types.ts';
+} from '../type/computed/computed-types.ts';
 import { functionType } from '../type/functions/function-types.ts';
 import type {
   AnyType,
@@ -46,6 +45,7 @@ import type {
 } from '../type/index.ts';
 import { anyOfTrait, isBareOpen, parameterType } from '../type/index.ts';
 import { errorType } from '../type/primitives.ts';
+import type { RecursiveType } from '../type/recursive-types.ts';
 import { tupleType } from '../type/tuples.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 import { mapChildren, mapParts } from './type-parts.ts';

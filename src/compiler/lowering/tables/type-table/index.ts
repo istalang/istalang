@@ -41,7 +41,6 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { folded } from '../../../checker/types/identity/folding.ts';
 import { sameNormalForm } from '../../../checker/types/identity/identity.ts';
-import { type RecursiveType, unfoldRecursive } from '../../../checker/types/type/computed-types.ts';
 import type {
   AnyType,
   FunctionType,
@@ -50,6 +49,10 @@ import type {
   UnionType,
 } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/literals.ts';
+import {
+  type RecursiveType,
+  unfoldRecursive,
+} from '../../../checker/types/type/recursive-types.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { tableKey } from '../keys/names.ts';
 import type { TableRequests } from '../requests.ts';

@@ -59,9 +59,10 @@ import { errorIn } from '../../types/parts/type-parts.ts';
 import { selfHoldingField } from '../../types/properties/finiteness.ts';
 import type { RecursiveLabel } from '../../types/type/alias-uses.ts';
 import { budgetAnswer, type NotYet, pendingAnswer } from '../../types/type/answers.ts';
-import { type MatchType, unfoldRecursive } from '../../types/type/computed-types.ts';
+import type { MatchType } from '../../types/type/computed/computed-types.ts';
 import { nominalType, type RecursiveUse, type Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive, neverType } from '../../types/type/primitives.ts';
+import { unfoldRecursive } from '../../types/type/recursive-types.ts';
 import { writtenUnion } from '../../types/written/keys/literal-key.ts';
 import { caseMet, instantiated, type MatchInstance, mayBecomeUnion } from './case-matching.ts';
 import {

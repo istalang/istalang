@@ -35,7 +35,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { anyTypesIn, computedTypesIn, meetsIn, openKeysIn } from '../../types/parts/type-parts.ts';
 import { keyedCandidates } from '../../types/traits/conditions/common-conditions.ts';
 import type { Requirement } from '../../types/traits/trait-bounds/index.ts';
-import type { ComputedType } from '../../types/type/computed-types.ts';
+import type { ComputedType } from '../../types/type/computed/computed-types.ts';
 import type { AnyType, MeetType, Type } from '../../types/type/index.ts';
 import { requirementsOn } from '../conformance/known-requirements.ts';
 import { type TraitCallOrigin, traitCallsOn } from '../conformance/union-traits.ts';

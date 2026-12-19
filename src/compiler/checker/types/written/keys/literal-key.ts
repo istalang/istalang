@@ -23,7 +23,7 @@ import {
   type KeysUse,
   type OperatorUse,
 } from '../../type/alias-uses.ts';
-import { ownAssociatedType } from '../../type/computed-types.ts';
+import { ownAssociatedType } from '../../type/computed/computed-types.ts';
 import type { Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import type { TypeRules } from '../../type/type-rules.ts';

@@ -32,10 +32,10 @@ import {
   type PartialBinding,
   parameterOfArgument,
 } from '../../../surface/calls/call-bindings.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import { plainValue } from '../../../types/type/functions/passing.ts';
 import type { ParameterSlot, Type } from '../../../types/type/index.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 
 /**
  * What binding needs to know of a parameter: its name, if it can be named, its kind, and its type,

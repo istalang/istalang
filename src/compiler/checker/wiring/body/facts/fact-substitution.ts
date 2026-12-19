@@ -22,7 +22,6 @@ import {
   substituteTraitBound,
 } from '../../../types/parts/substitution.ts';
 import { keyedFieldRead, namedFieldRead } from '../../../types/traits/fields/field-reads.ts';
-import { unfolded } from '../../../types/type/computed-types.ts';
 import { withFieldType } from '../../../types/type/fields/field-projections.ts';
 import {
   type AnyType,
@@ -31,6 +30,7 @@ import {
   type TraitBound,
   type Type,
 } from '../../../types/type/index.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 import type { TypeRules } from '../../../types/type/type-rules.ts';
 
 /** A fact's declared types and the two forms whose outer constructors the slot promises. */

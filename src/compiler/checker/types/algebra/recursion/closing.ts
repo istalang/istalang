@@ -29,9 +29,10 @@ import { TermGraph } from '../../identity/recursive-terms.ts';
 import type { Slot } from '../../identity/term-signatures.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import type { RecursiveLabel } from '../../type/alias-uses.ts';
-import { reducedComputed } from '../../type/computed-reduction.ts';
-import { isComputed, type RecursiveGraph, type RecursiveType } from '../../type/computed-types.ts';
+import { reducedComputed } from '../../type/computed/computed-reduction.ts';
+import { isComputed } from '../../type/computed/computed-types.ts';
 import type { Type } from '../../type/index.ts';
+import type { RecursiveGraph, RecursiveType } from '../../type/recursive-types.ts';
 import {
   holdsRecursion,
   namesNodeOf,
@@ -51,7 +52,7 @@ export interface RecursiveGroup {
   readonly labels: readonly (RecursiveLabel | undefined)[];
   /**
    * The rules of the program, which reduce computed types built from its nodes
-   * (../../type/computed-reduction.ts).
+   * (../../type/computed/computed-reduction.ts).
    */
   readonly rules: TypeRules;
 }

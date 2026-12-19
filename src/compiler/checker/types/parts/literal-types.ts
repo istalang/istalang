@@ -7,9 +7,9 @@
 import type { AlgebraRules } from '../algebra/algebra-rules.ts';
 import { unionOf } from '../algebra/index.ts';
 import { unionStoodFor } from '../conditions/reading/open-bounds.ts';
-import { unfolded } from '../type/computed-types.ts';
 import { type LiteralValue, membersOf, type Type } from '../type/index.ts';
 import { baseOf, literalBase, literalType } from '../type/literals.ts';
+import { unfolded } from '../type/recursive-types.ts';
 import { singleElement } from '../type/tuples.ts';
 import type { TypeRules } from '../type/type-rules.ts';
 

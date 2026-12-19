@@ -40,7 +40,7 @@ import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction } from '../../surface/flow/flow-ir.ts';
 import type { Type } from '../../types/type/index.ts';
 import { hasBody } from '../flow/function-code.ts';
-import type { CopyOpening } from './analysis/copy-openings/index.ts';
+import type { CopyOpening } from './analysis/copy-openings/copy-record.ts';
 import { type CallsMade, callsMadeBy, handedOn } from './call-graph/edges.ts';
 import { type Call, groupOf, hasCode } from './call-graph/groups.ts';
 import { constantFlow, Declared } from './declared.ts';

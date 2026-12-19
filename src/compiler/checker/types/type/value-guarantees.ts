@@ -15,8 +15,9 @@
  * A union is none of these forms: a value of `A | B` is a value of one member.
  */
 
-import { isOpaque, type LaidOutType, laidOutThrough, unfolded } from './computed-types.ts';
+import { isOpaque } from './computed/computed-types.ts';
 import type { DifferenceType, MeetType, Type } from './index.ts';
+import { type LaidOutType, laidOutThrough, unfolded } from './recursive-types.ts';
 
 /**
  * A type a value is a value of that is no meet, nor a difference but one narrowing an open type

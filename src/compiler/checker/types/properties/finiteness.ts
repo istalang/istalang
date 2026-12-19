@@ -13,8 +13,8 @@
 
 import type { StructDeclaration } from '../../../syntax/declarations/structs.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
-import type { RecursiveType } from '../type/computed-types.ts';
 import type { FieldMember, Type } from '../type/index.ts';
+import type { RecursiveType } from '../type/recursive-types.ts';
 import { foldValue, type HeldReader, heldView } from './value-walk.ts';
 
 /** What a value must never hold by value: a struct declaration's values, or a recursive type's. */

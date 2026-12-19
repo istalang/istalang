@@ -28,9 +28,9 @@ import {
 } from '../../types/fitting/conversion-parts.ts';
 import type { Fit } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
-import { unfolded } from '../../types/type/computed-types.ts';
 import type { AnyType, FunctionType, Type } from '../../types/type/index.ts';
 import { baseOf } from '../../types/type/literals.ts';
+import { unfolded } from '../../types/type/recursive-types.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 
 /** How computing a part of an initializer went: computed, refused, or already in error. */

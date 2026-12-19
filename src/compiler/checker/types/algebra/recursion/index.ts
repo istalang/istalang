@@ -11,9 +11,9 @@ import { mappedItems } from '../../../../../foundation/structures/equality.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
 import { mapAliasUse } from '../../type/alias-uses.ts';
-import type { RecursiveType } from '../../type/computed-types.ts';
 import type { DifferenceType, MeetType, ParameterKey, Type } from '../../type/index.ts';
 import { membersOf } from '../../type/index.ts';
+import type { RecursiveType } from '../../type/recursive-types.ts';
 import {
   boundWithin,
   graphParts,

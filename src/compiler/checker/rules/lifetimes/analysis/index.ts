@@ -29,11 +29,8 @@ import type { Summary } from '../summaries/summary.ts';
 import { BodyAnalysis } from './body.ts';
 import { type Ends, type Return, summarize } from './callers/summarize.ts';
 import type { AnalysisContext } from './context.ts';
-import {
-  type CopyOpening,
-  noteCopyOpenings,
-  noteOutlivingOpenings,
-} from './copy-openings/index.ts';
+import type { CopyOpening } from './copy-openings/copy-record.ts';
+import { noteCopyOpenings, noteOutlivingOpenings } from './copy-openings/index.ts';
 import { noteDisposalOpening } from './copy-openings/state-openings.ts';
 import { runOperation } from './operations.ts';
 import { entryState } from './state/entry-state.ts';

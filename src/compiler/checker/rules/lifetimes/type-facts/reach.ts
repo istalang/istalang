@@ -23,7 +23,7 @@ import { anyTypesIn, computedTypesIn, openKeysIn } from '../../../types/parts/ty
 import { isHandleType } from '../../../types/properties/handles.ts';
 import { foldValue, heldView, type ValueFold } from '../../../types/properties/value-walk.ts';
 import { ownRelevance } from '../../../types/traits/derived/sendability.ts';
-import { isOpaque } from '../../../types/type/computed-types.ts';
+import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import type { NominalEntity, NominalType, Type } from '../../../types/type/index.ts';
 
 /** What the analysis counts as a node: handles alone, or unbounded values' nodes too (the banner). */

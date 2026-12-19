@@ -15,6 +15,7 @@
 import type { ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { isHandleType } from '../../../../types/properties/handles.ts';
 import type { NodeId } from '../state/node-numbering.ts';
+import type { LetGo, OpenedBy } from './copy-record.ts';
 import {
   type CopyHolder,
   holderOf,
@@ -23,7 +24,7 @@ import {
   nodeHoldersOf,
   stateHolder,
 } from './holders.ts';
-import { type LetGo, type Located, noteOpenings, type OpenedBy, records } from './index.ts';
+import { type Located, noteOpenings, records } from './index.ts';
 
 /**
  * Notes, where code nobody sees runs, that it may open state the flow shares a node with whatever

@@ -40,8 +40,8 @@ import type {
 } from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { optionalInner } from '../../../../checker/types/identity/identity.ts';
-import { unfolded } from '../../../../checker/types/type/computed-types.ts';
 import type { LiteralType, Type } from '../../../../checker/types/type/index.ts';
+import { unfolded } from '../../../../checker/types/type/recursive-types.ts';
 import { arrayElement, wellKnownArguments } from '../../../../checker/types/type/well-known.ts';
 import { stdModuleId } from '../../../../program/module-ids.ts';
 import type { LoweringChecker } from '../../../declared-types.ts';

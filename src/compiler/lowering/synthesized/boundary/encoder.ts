@@ -18,10 +18,10 @@ import {
   type JsonField,
   variantTagKey,
 } from '../../../checker/surface/declared/json-form.ts';
-import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import type { Type, UnionType } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/literals.ts';
 import { isPrimitive, stringType } from '../../../checker/types/type/primitives.ts';
+import { unfolded } from '../../../checker/types/type/recursive-types.ts';
 import { arrayElement, wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import { closeCall } from '../../calls/closed-calls.ts';
 import type { TypedValue } from '../../context.ts';

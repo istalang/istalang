@@ -30,9 +30,10 @@ import type { FieldRead } from '../../surface/fields/checked-field.ts';
 import { linkReadsPerMember } from '../../types/properties/handles.ts';
 import { fixedFieldTypeOf } from '../../types/traits/fields/field-reads.ts';
 import { sharedFieldOf } from '../../types/traits/fields/field-types.ts';
-import { isOpaque, outerLayoutOf } from '../../types/type/computed-types.ts';
+import { isOpaque } from '../../types/type/computed/computed-types.ts';
 import { membersOf, type Type } from '../../types/type/index.ts';
 import { literalType } from '../../types/type/literals.ts';
+import { outerLayoutOf } from '../../types/type/recursive-types.ts';
 import { type ValueLayout, valueLayoutOf } from '../../types/type/value-guarantees.ts';
 
 /** Whether a field or tuple item read may be written, and why not (the banner). */

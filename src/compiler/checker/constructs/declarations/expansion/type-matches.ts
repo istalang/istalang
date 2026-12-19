@@ -35,7 +35,7 @@ import { variablesOf } from '../../../types/conditions/condition/index.ts';
 import { guaranteedBy, holdingTypeOf } from '../../../types/conditions/reading/guarantees.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { mentions, openKeysIn } from '../../../types/parts/type-parts.ts';
-import type { MatchType } from '../../../types/type/computed-types.ts';
+import type { MatchType } from '../../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../../types/type/conditions/conditions.ts';
 import type { OpenKey, Type } from '../../../types/type/index.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';

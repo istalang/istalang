@@ -42,7 +42,7 @@ import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { TypeCase, TypeMatch } from '../../../../syntax/types/type-matches.ts';
 import { inferTypesIn } from '../../../../syntax/types/type-matches.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
-import { isMatchAlias } from '../../../types/type/computed-types.ts';
+import { isMatchAlias } from '../../../types/type/computed/computed-types.ts';
 import { namedPathOf, namesBare } from '../../../types/written/names/named-paths.ts';
 import { type BodyReference, componentThrough } from './body-cycles.ts';
 import {

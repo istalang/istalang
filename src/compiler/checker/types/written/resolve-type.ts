@@ -53,7 +53,7 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { substitute } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
-import { ownAssociatedType } from '../type/computed-types.ts';
+import { ownAssociatedType } from '../type/computed/computed-types.ts';
 import { isSimpleMark } from '../type/functions/code-marks.ts';
 import { markSlotOf, sendSlotOf } from '../type/functions/function-qualifiers.ts';
 import { functionType, headResult, isPack } from '../type/functions/function-types.ts';

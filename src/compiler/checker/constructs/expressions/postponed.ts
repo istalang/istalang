@@ -36,10 +36,10 @@ import {
   expectedFunction,
   takingUnfolded,
 } from '../../types/fitting/expected.ts';
-import { unfolded } from '../../types/type/computed-types.ts';
 import { isSimpleMark } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType, isPrimitive } from '../../types/type/primitives.ts';
+import { unfolded } from '../../types/type/recursive-types.ts';
 import { placeholderOf } from '../agreement/placeholders.ts';
 import { checkLambda, lambdaAccepts, writtenInputs } from '../closures/lambdas.ts';
 import { namedFunctionsAccepted, recordedValue } from './access/function-values/function-values.ts';

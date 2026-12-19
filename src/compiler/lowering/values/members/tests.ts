@@ -9,7 +9,6 @@
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { hasMember, sameNormalForm } from '../../../checker/types/identity/identity.ts';
-import { unfolded } from '../../../checker/types/type/computed-types.ts';
 import {
   type AnyType,
   type LiteralType,
@@ -19,6 +18,7 @@ import {
 } from '../../../checker/types/type/index.ts';
 import { baseOf } from '../../../checker/types/type/literals.ts';
 import { boolType } from '../../../checker/types/type/primitives.ts';
+import { unfolded } from '../../../checker/types/type/recursive-types.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import type { Branch, Label } from '../../functions/code/written-code.ts';

@@ -9,8 +9,8 @@ import type { NominalDeclaration } from '../../../../syntax/declarations/associa
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { sameNormalForm } from '../../identity/identity.ts';
-import { unfolded } from '../../type/computed-types.ts';
 import { membersOf, type Type } from '../../type/index.ts';
+import { unfolded } from '../../type/recursive-types.ts';
 import { typeOfEntity } from '../names/entity-types.ts';
 import {
   instanceOf,

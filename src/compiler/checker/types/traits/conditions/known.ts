@@ -43,7 +43,7 @@ import {
   typeBoundOf,
 } from '../../conditions/reading/guarantees.ts';
 import { traitBoundOn } from '../../parts/substitution.ts';
-import { isOpaque } from '../../type/computed-types.ts';
+import { isOpaque } from '../../type/computed/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions/conditions.ts';
 import type { TraitBound, Type, TypeParameterType, VariableType } from '../../type/index.ts';
 import { standingTypeParameterOf } from '../../type/index.ts';

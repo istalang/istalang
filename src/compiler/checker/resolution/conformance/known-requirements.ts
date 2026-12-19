@@ -15,7 +15,7 @@ import { traitAsAny } from '../../types/parts/substitution.ts';
 import { knownTraitsOf } from '../../types/traits/conditions/known.ts';
 import { type Requirement, traitBoundSubstitution } from '../../types/traits/trait-bounds/index.ts';
 import { requiredFunctionsOf } from '../../types/traits/trait-record.ts';
-import type { ComputedType } from '../../types/type/computed-types.ts';
+import type { ComputedType } from '../../types/type/computed/computed-types.ts';
 import {
   type AnyType,
   type MeetType,
