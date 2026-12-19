@@ -15,10 +15,8 @@ import type { Child } from '../kit/ui.ts';
 import { elementsOf } from '../layout/children.ts';
 import { Overlay } from '../overlays/overlay.tsx';
 import type { justify } from '../values/justify/justify.schema.ts';
+import { OVERFLOW } from './actions/actions.schema.ts';
 import { buttonClass } from './button/button.tsx';
-
-/** How many buttons show before the rest fold into More (the kit's default). */
-const OVERFLOW = 3;
 
 type Justify = z.output<typeof justify>['_type'];
 
@@ -68,7 +66,7 @@ function More({ folded }: { readonly folded: readonly Child[] }) {
 export function ActionsRow({
   buttons,
   justify: justified = 'End',
-  overflow = OVERFLOW,
+  overflow = Number(OVERFLOW),
 }: {
   readonly buttons: readonly Child[];
   readonly justify?: Justify;

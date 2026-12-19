@@ -10,14 +10,19 @@
  */
 
 import type { ReactNode } from 'react';
+import { actionsUi } from './actions/actions/actions.tsx';
 import { buttonUi } from './actions/button/button.tsx';
+import { iconButtonUi } from './actions/icon-button/icon-button.tsx';
 import { menuUi } from './actions/menu/menu.tsx';
 import { menuGroupUi } from './actions/menu-group/menu-group.tsx';
 import { menuItemUi } from './actions/menu-item/menu-item.tsx';
 import type { COMPONENTS, Node } from './components.ts';
 import { avatarUi } from './content/avatar/avatar.tsx';
 import { badgeUi } from './content/badge/badge.tsx';
+import { captionUi } from './content/caption/caption.tsx';
+import { codeUi } from './content/code/code.tsx';
 import { emptyStateUi } from './content/empty-state/empty-state.tsx';
+import { headingUi } from './content/heading/heading.tsx';
 import { statUi } from './content/stat/stat.tsx';
 import { tableUi } from './content/table/table.tsx';
 import { tableRowUi } from './content/table-row/table-row.tsx';
@@ -32,17 +37,24 @@ import { type Kind, kindOf } from './kit/props.ts';
 import type { Component } from './kit/schema.ts';
 import type { Child, Ui } from './kit/ui.ts';
 import { cardUi } from './layout/card/card.tsx';
+import { gridUi } from './layout/grid/grid.tsx';
+import { pageUi } from './layout/page/page.tsx';
 import { rowUi } from './layout/row/row.tsx';
 import { sectionUi } from './layout/section/section.tsx';
+import { separatorUi } from './layout/separator/separator.tsx';
 import { stackUi } from './layout/stack/stack.tsx';
 import { whenUi } from './layout/when/when.tsx';
+import { linkUi } from './navigation/link/link.tsx';
 import { paginationUi } from './navigation/pagination/pagination.tsx';
+import { tooltipUi } from './overlays/tooltip/tooltip.tsx';
 
 type Kit = (typeof COMPONENTS)[number];
 
 /** Each component's React side, by its name. */
 export const UIS: { readonly [C in Kit as C['name']]: Ui<C> } = {
   Button: buttonUi,
+  IconButton: iconButtonUi,
+  Actions: actionsUi,
   Menu: menuUi,
   MenuItem: menuItemUi,
   MenuGroup: menuGroupUi,
@@ -52,18 +64,26 @@ export const UIS: { readonly [C in Kit as C['name']]: Ui<C> } = {
   DatePicker: datePickerUi,
   Checkbox: checkboxUi,
   Switch: switchUi,
+  Heading: headingUi,
   Text: textUi,
+  Caption: captionUi,
+  Code: codeUi,
+  Tooltip: tooltipUi,
   Badge: badgeUi,
   Stat: statUi,
   Avatar: avatarUi,
   Table: tableUi,
   TableRow: tableRowUi,
+  Page: pageUi,
   Card: cardUi,
+  Grid: gridUi,
+  Separator: separatorUi,
   Section: sectionUi,
   Row: rowUi,
   Stack: stackUi,
   When: whenUi,
   EmptyState: emptyStateUi,
+  Link: linkUi,
   Pagination: paginationUi,
 };
 
