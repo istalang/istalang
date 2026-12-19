@@ -23,13 +23,13 @@ export interface Bound<T extends z.ZodType = z.ZodType, O extends boolean = bool
 }
 
 /** What a press does, an `Action<E>` in ista: drawn as `true`, run by a press at its path. */
-export interface Pressed<O extends boolean = boolean> {
+interface Pressed<O extends boolean = boolean> {
   readonly kind: 'action';
   readonly optional: O;
 }
 
 /** Components below, an `Array<Node<E>>` in ista, each drawn as its own node. */
-export interface Nested {
+interface Nested {
   readonly kind: 'nested';
   readonly trailing: boolean;
 }

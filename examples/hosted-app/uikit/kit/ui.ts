@@ -1,13 +1,12 @@
 /**
  * A component's React side, beside its schema: its view, given its props as drawn (each prop by its
- * kind: a value, an input's value and its edit, a press, the children drawn), the line of text it
- * reads as (tests read drawings as text), and, for an input, the errors it shows. Errors are derived
- * from the props the view draws (`required`, `min`, `max`), never sent by the view's ista: a checking
- * button can't be pressed while any input of its drawing shows one (`Blocked`).
+ * kind: a value, an input's value and its edit, a press, the nested components drawn), and the line
+ * of text it reads as (tests read drawings as text). The kit decides nothing about a value: an input
+ * shows the `error` its view's ista gives it.
  */
 
-import { createContext, type ReactNode } from 'react';
-import type { KindOf, Prop } from './props.ts';
+import type { ReactNode } from 'react';
+import type { KindOf, OptionalOf, Prop } from './props.ts';
 import type { Component } from './schema.ts';
 import type { WireNode, WireOf } from './wire.ts';
 
@@ -17,34 +16,36 @@ export interface Edited<T> {
   readonly edit: (value: T) => Promise<unknown>;
 }
 
-/** A child drawn, keyed by its path. */
+/** A nested component drawn, keyed by its path. */
 export interface Child {
   readonly path: string;
   readonly element: ReactNode;
 }
 
+/** `T`, or `null` where `P` was left out (an optional bind or action). */
+type MaybeOf<P extends Prop, T> = OptionalOf<P> extends true ? T | null : T;
+
 /** How a view is given `prop`, by its kind: what crosses, with what a person does to it. */
-export type DrawnOf<P extends Prop> = {
+type DrawnOf<P extends Prop> = {
   readonly reactive: WireOf<P, never>;
-  readonly bind: Edited<WireOf<P, never>>;
-  readonly action: () => void;
-  readonly children: readonly Child[];
+  readonly bind: MaybeOf<P, Edited<NonNullable<WireOf<P, never>>>>;
+  readonly action: MaybeOf<P, () => void>;
+  readonly nested: readonly Child[];
 }[KindOf<P>];
 
-/** What `C`'s view is given: its props as drawn, and the errors it shows. */
+/** What `C`'s view is given: its props as drawn. */
 export type Drawn<C extends Component> = {
   readonly [K in keyof C['props']]: DrawnOf<C['props'][K]>;
-} & { readonly errors: readonly string[] };
+};
 
-/** `C`'s node as it crosses; its children aren't read here. */
-export type NodeOf<C extends Component> = WireNode<C, readonly unknown[]>;
+/** `C`'s node as it crosses; what is nested in it isn't read here. */
+type NodeOf<C extends Component> = WireNode<C, readonly unknown[]>;
 
 export interface Ui<C extends Component> {
   readonly component: C;
   readonly view: (props: Drawn<C>) => ReactNode;
   /** The node as one line of text: empty for one that reads as nothing (a container). */
-  readonly text: (node: NodeOf<C>, errors: readonly string[]) => string;
-  readonly errors?: (node: NodeOf<C>) => readonly string[];
+  readonly text: (node: NodeOf<C>) => string;
 }
 
 /** `component`'s React side. */
@@ -55,6 +56,3 @@ export const uiOf = <C extends Component>(
   component,
   ...parts,
 });
-
-/** Whether an input of the drawing shows an error, which keeps a checking button from a press. */
-export const Blocked = createContext(false);

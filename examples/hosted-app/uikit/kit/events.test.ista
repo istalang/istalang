@@ -6,12 +6,12 @@
 import * as json, Json from '/std/json'
 import assertEq, Suite, Test, test from '/std/testing'
 import text from '../content/text/text'
-import button from '../inputs/button/button'
-import numberField from '../inputs/number-field/number-field'
+import button from '../actions/button/button'
+import numberInput from '../inputs/number-input/number-input'
 import card from '../layout/card/card'
 import row from '../layout/row/row'
 import when from '../layout/when/when'
-import Act, respond from './action'
+import Act, responds from './action'
 import Node from './component'
 import nodeAt from './drawing-nodes.test'
 import mount from './mount'
@@ -27,8 +27,8 @@ fn nested(start: Int) -> Node<Picked>:
   const count = state(start)
   card("Nested") {[
     row {[
-      numberField("Count", count.bind())
-      button("Pick", respond(computed { Picked.Count(count()) }))
+      numberInput("Count", count.bind())
+      button("Pick", responds(computed { Picked.Count(count()) }))
     ]}
     text("after")
   ]}
@@ -38,11 +38,11 @@ fn computedPart(start: Int) -> Node<Picked>:
   const count = state(start)
   const other = state(0)
   card("Computed") {[
-    numberField("Count", count.bind())
+    numberInput("Count", count.bind())
     computed {
       if count() < 5:
-        button("Pick", respond(computed { Picked.Count(count()) }))
-      else: numberField("Other", other.bind())
+        button("Pick", responds(computed { Picked.Count(count()) }))
+      else: numberInput("Other", other.bind())
     }
   ]}
 
@@ -56,11 +56,11 @@ fn gated(shown: Bool) -> Node<Picked>:
         if poison() == 1: panic("a hidden child was evaluated")
         else: text("revealed")
       }
-      numberField("Inside", state(0).bind())
-      button("Inside", respond(Picked.Count(1)))
+      numberInput("Inside", state(0).bind())
+      button("Inside", responds(Picked.Count(1)))
     ]}
-    numberField("Show", showing.bind())
-    numberField("Unpoison", poison.bind())
+    numberInput("Show", showing.bind())
+    numberInput("Unpoison", poison.bind())
   ]}
 
 @Suite{"events through a mounted tree"}
@@ -85,7 +85,7 @@ ista fn routesIntoComputed():
   assertEq(mounted.input("/children/1/press", none), Ok(Act.Respond(Picked.Count(1))))
   assertEq(mounted.input("/children/1/value", json.encode(3)), _nothing())
   assertEq(mounted.input("/children/0/value", json.encode(6)), Ok(none))
-  assertEq(nodeAt(mounted.drawing(), ["children", "1", "_type"]), json.encode("NumberField"))
+  assertEq(nodeAt(mounted.drawing(), ["children", "1", "_type"]), json.encode("NumberInput"))
   assertEq(mounted.input("/children/1/press", none), _nothing())
   assertEq(mounted.input("/children/1/value", json.encode(3)), Ok(none))
 
@@ -105,7 +105,7 @@ ista fn shownTakesEvents():
   assertEq(mounted.input("/children/2/value", json.encode(0)), Ok(none))
   assertEq(mounted.input("/children/1/value", json.encode(1)), Ok(none))
   assertEq(
-    nodeAt(mounted.drawing(), ["children", "0", "children", "0", "markdown"])
+    nodeAt(mounted.drawing(), ["children", "0", "children", "0", "text"])
     json.encode("revealed")
   )
   assertEq(mounted.input("/children/0/children/2/press", none), Ok(Act.Respond(Picked.Count(1))))
@@ -121,7 +121,7 @@ ista fn refusals():
   assertEq(mounted.input("/children/x", none), _nothing())
   assertEq(mounted.input("/children/0/children/9/press", none), _nothing())
   assertEq(mounted.input("/title", json.encode("x")), _nothing())
-  assertEq(mounted.input("/children/1/markdown", json.encode("x")), _nothing())
+  assertEq(mounted.input("/children/1/text", json.encode("x")), _nothing())
   assertEq(mounted.input("/children/0/children/1/press/more", none), _nothing())
   assertEq(mounted.input("/children/0/children/0/value/more", json.encode(1)), _nothing())
   assertEq(

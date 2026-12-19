@@ -88,7 +88,9 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
         },
       });
       await settled();
-      expect(sara.screen.output(home.name)?.refused).toBe("This view can't call that");
+      expect(sara.toasts.shown().map(({ message, tone }) => [message, tone])).toEqual([
+        ["This view can't call that", 'Danger'],
+      ]);
       expect(backend.installation.rows).toEqual([]);
       close();
     },

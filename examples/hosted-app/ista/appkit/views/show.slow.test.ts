@@ -19,6 +19,7 @@ import { installationOf } from '../../../platform/installation/installation.ts';
 import { INIT } from '../../../platform/slots/slots.ts';
 import type { Node } from '../../../uikit/components.ts';
 import { textOf } from '../../../uikit/drawing.tsx';
+import { toastsOf } from '../../../uikit/kit/toast.ts';
 
 const build = appBuild('views-test-app');
 
@@ -36,17 +37,20 @@ async function opened(world: World) {
   const tell = (body: unknown) => server.executor.send({ to: APP, from: 'platform', body });
   await server.executor.start(APP, APP, INIT, []);
   tell({ _type: 'Open', page: 'probe', viewer: viewerOf('sara') });
-  const sara = browserOf(world, server, 'sara');
+  const toasts = toastsOf();
+  const sara = browserOf(world, server, 'sara', { externs: toasts.externs });
   const settled = () => settle(server, sara);
   await settled();
   const shown = () => {
     const output = sara.screen.findLast(({ from }) => from === VIEW)?.body;
-    return output as { readonly drawing: Node; readonly refused: string | null } | undefined;
+    return output as { readonly drawing: Node } | undefined;
   };
+  /** What the person was last told in a toast, if anything. */
+  const told = () => toasts.shown().at(-1)?.message;
   const send = async (body: unknown) => {
     sara.input(VIEW, body);
     await settled();
-    return { text: textOf(shown()?.drawing), refused: shown()?.refused };
+    return { text: textOf(shown()?.drawing), told: told() };
   };
   const press = (node: string) => send({ _type: 'Event', node, value: null });
   return { server, tell, sara, settled, send, press, open: () => send({ _type: 'Opened' }) };
@@ -71,7 +75,7 @@ describe("a view's process", () => {
       await open();
       expect(await press('/children/2/press')).toMatchObject({
         text: expect.stringContaining('sara:2'),
-        refused: "This view can't call that",
+        told: "This view can't call that",
       });
       const free = '/pkg/app.free(/lib/contract/people.Viewer, Int)';
       sara.executor.send({

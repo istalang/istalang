@@ -39,14 +39,14 @@ describe('the executor', () => {
     expect(server.viewsOf('sara').map(({ name, parent }) => [name, parent])).toEqual([
       [viewOf('sara'), pageOf('sara')],
     ]);
-    const browser = browserOf(world, server, 'sara', storage);
+    const browser = browserOf(world, server, 'sara', { storage });
     await settle(server, browser);
     browser.input(viewOf('sara'), 'press');
     await settle(server, browser);
     expect(browser.shown()).toBe(1n);
 
     browser.close();
-    const reloaded = browserOf(world, server, 'sara', storage);
+    const reloaded = browserOf(world, server, 'sara', { storage });
     reloaded.input(viewOf('sara'), 'press');
     await settle(server, reloaded);
     expect(reloaded.shown()).toBe(2n);

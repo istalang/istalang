@@ -1,6 +1,5 @@
 /**
- * An input typed into as text (text, date and number fields): its label above it and its errors
- * below, which describe it.
+ * An input typed into as text (text, number and date inputs), in the field frame (field.tsx).
  *
  * - **It echoes what is typed** at once, and shows the drawn value once every edit typed is settled
  *   (`useEcho`): never an older keystroke's, so text never goes back. Text that is no value (`read`
@@ -9,6 +8,7 @@
 
 import { type ReactNode, useId, useState } from 'react';
 import type { Edited } from '../kit/ui.ts';
+import { describedBy, Field, type FieldFrame } from './field.tsx';
 
 /** What was last typed into an input, and whether it was handed on as an edit. */
 interface Typed {
@@ -46,52 +46,59 @@ function useEcho(
   return { shown: held ? typed.value : drawn, type, leave };
 }
 
-/** An input's label above it, and its errors below, which describe it. */
-export function Field({
-  label,
-  errors,
-  id,
-  children,
-}: {
-  readonly label: string;
-  readonly errors: readonly string[];
-  readonly id: string;
-  readonly children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-1 text-sm">
-      <label className="font-medium text-slate-700" htmlFor={id}>
-        {label}
-      </label>
-      {children}
-      <span className="text-rose-600 text-xs" id={`${id}-errors`}>
-        {errors.join(' · ')}
-      </span>
-    </div>
-  );
+const fieldClass =
+  'w-full rounded-md border border-slate-300 px-2 py-1.5 focus:border-sky-500 focus:outline-none disabled:bg-slate-50 read-only:bg-slate-50';
+
+/** What a typed field draws beside what is typed. */
+export interface TypedOptions {
+  readonly type?:
+    | 'text'
+    | 'email'
+    | 'tel'
+    | 'url'
+    | 'password'
+    | 'date'
+    | 'datetime-local'
+    | 'number';
+  readonly lines?: number;
+  readonly placeholder?: string | null;
+  readonly maxLength?: bigint | null;
+  readonly min?: string | null;
+  readonly max?: string | null;
+  readonly disabled?: boolean;
+  readonly readOnly?: boolean;
+  /** Drawn before and after the control, inside the frame: an icon, a unit, a stepper. */
+  readonly before?: ReactNode;
+  readonly after?: ReactNode;
 }
 
-const fieldClass =
-  'rounded-md border border-slate-300 px-2 py-1.5 focus:border-sky-500 focus:outline-none';
-
-/** A field typed into as text, `lines` high: `read` gives what it hands on of the text, if anything. */
+/**
+ * A field typed into as text, in its frame: `read` gives what it hands on of the text, if anything.
+ * `maxLength` stops typing at the limit, as the browser's attribute does.
+ */
 export function TypedField<V>({
-  label,
-  errors,
+  frame,
   value,
   shows,
   read,
-  type,
-  lines = 1,
+  options = {},
 }: {
-  readonly label: string;
-  readonly errors: readonly string[];
+  readonly frame: FieldFrame;
   readonly value: Edited<V>;
   readonly shows: (value: V) => string;
   readonly read: (typed: string) => { readonly value: V } | undefined;
-  readonly type: 'text' | 'date' | 'number';
-  readonly lines?: number;
+  readonly options?: TypedOptions;
 }) {
+  const {
+    type = 'text',
+    lines = 1,
+    placeholder,
+    maxLength,
+    min,
+    max,
+    disabled,
+    readOnly,
+  } = options;
   const {
     shown,
     type: onTyped,
@@ -101,36 +108,33 @@ export function TypedField<V>({
     return handed === undefined ? undefined : value.edit(handed.value);
   });
   const id = useId();
-  const described = { id, 'aria-describedby': `${id}-errors`, 'aria-invalid': errors.length > 0 };
+  const control = {
+    ...describedBy(id, frame),
+    className: fieldClass,
+    disabled,
+    readOnly,
+    placeholder: placeholder ?? undefined,
+    maxLength: maxLength === null || maxLength === undefined ? undefined : Number(maxLength),
+    onBlur: leave,
+    value: shown,
+  };
   return (
-    <Field errors={errors} id={id} label={label}>
-      {lines > 1 ? (
-        <textarea
-          {...described}
-          className={fieldClass}
-          onBlur={leave}
-          onChange={(event) => onTyped(event.target.value)}
-          rows={lines}
-          value={shown}
-        />
-      ) : (
-        <input
-          {...described}
-          className={fieldClass}
-          onBlur={leave}
-          onChange={(event) => onTyped(event.target.value)}
-          type={type}
-          value={shown}
-        />
-      )}
+    <Field frame={frame} id={id}>
+      <div className="flex items-center gap-2">
+        {options.before}
+        {lines > 1 ? (
+          <textarea {...control} onChange={(event) => onTyped(event.target.value)} rows={lines} />
+        ) : (
+          <input
+            {...control}
+            max={max ?? undefined}
+            min={min ?? undefined}
+            onChange={(event) => onTyped(event.target.value)}
+            type={type}
+          />
+        )}
+        {options.after}
+      </div>
     </Field>
   );
 }
-
-/** What a required field shows while it is blank. */
-export const requiredErrors = (required: boolean, value: string): readonly string[] =>
-  required && value.trim() === '' ? ['Required'] : [];
-
-/** An input as a line of text: its label and value, with its errors. */
-export const inputLine = (label: string, value: string, errors: readonly string[]) =>
-  `${label}=${value}${errors.length > 0 ? ` (${errors.join(', ')})` : ''}`;

@@ -2,27 +2,27 @@
 
 import stat from '/lib/uikit/content/stat/stat'
 import text from '/lib/uikit/content/text/text'
-import dateField from '/lib/uikit/inputs/date-field/date-field'
-import numberField from '/lib/uikit/inputs/number-field/number-field'
-import textField from '/lib/uikit/inputs/text-field/text-field'
-import toggle from '/lib/uikit/inputs/toggle/toggle'
+import datePicker from '/lib/uikit/inputs/date-picker/date-picker'
+import numberInput from '/lib/uikit/inputs/number-input/number-input'
+import switch from '/lib/uikit/inputs/switch/switch'
+import textArea from '/lib/uikit/inputs/text-area/text-area'
 import computed, State, state from '/lib/uikit/kit/state'
-import column from '/lib/uikit/layout/column/column'
+import stack from '/lib/uikit/layout/stack/stack'
 import when from '/lib/uikit/layout/when/when'
 import Request from './request'
 
 fn requestFields(request: State<Request>, left: Int):
-  column {[
+  stack {[
     stat("Days left", `${left}`)
-    dateField("From", request.bind("from"), required: true)
-    numberField("Days", request.bind("days"), min: 1, max: left)
-    textField("Reason", request.bind("reason"), lines: 3)
+    datePicker("From", request.bind("from"), required: true)
+    numberInput("Days", request.bind("days"), min: 1, max: left)
+    textArea("Reason", request.bind("reason"), rows: 3)
   ]}
 
 fn leaveRules():
   const open = state(false)
-  column {[
-    toggle(
+  stack {[
+    switch(
       computed {
         if open(): "Hide the leave rules"
         else: "Show the leave rules"

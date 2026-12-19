@@ -4,11 +4,11 @@
  */
 
 import { z } from 'zod';
-import { children } from '../../kit/props.ts';
+import { nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
 
 export const when = defineComponent(
   'When',
-  { shown: z.boolean(), children: children() },
+  { shown: z.boolean(), children: nested({ trailing: true }) },
   { handWritten: true },
 );

@@ -1,16 +1,23 @@
 /**
- * A button: what it does is read when it is pressed (`respond` or `call`, kit/action.ista). One that
- * `checks` can't be pressed while an input of its pane shows an error.
+ * Starts what its label says (kit: Button). What a press does is its action (`responds`, `calls`,
+ * `run`, kit/action.ista); one primary per Page, Card or Dialog is the app's rule to keep.
  */
 
 import { z } from 'zod';
-import { tone } from '../../content/tone/tone.schema.ts';
+import { enumOf } from '../../kit/ista-types.ts';
 import { action } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
+import { icon } from '../../values/icon/icon.schema.ts';
+import { size } from '../../values/size/size.schema.ts';
+
+export const buttonVariant = enumOf('ButtonVariant', ['Primary', 'Secondary', 'Ghost', 'Danger']);
 
 export const button = defineComponent('Button', {
   label: z.string(),
   press: action(),
-  tone: tone.default({ _type: 'Neutral' }),
-  checks: z.boolean().default(true),
+  variant: buttonVariant.default({ _type: 'Secondary' }),
+  size: size.default({ _type: 'Md' }),
+  icon: icon.nullable(),
+  loading: z.boolean().default(false),
+  disabled: z.boolean().default(false),
 });

@@ -3,17 +3,18 @@
 import page from '/lib/appkit/pages/page'
 import serve from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
-import personName from '/lib/uikit/content/person-name/person-name'
+import button from '/lib/uikit/actions/button/button'
+import avatar from '/lib/uikit/content/avatar/avatar'
 import stat from '/lib/uikit/content/stat/stat'
+import Column from '/lib/uikit/content/table/column'
+import table from '/lib/uikit/content/table/table'
+import tableRow from '/lib/uikit/content/table-row/table-row'
 import text from '/lib/uikit/content/text/text'
-import Tone from '/lib/uikit/content/tone/tone'
-import button from '/lib/uikit/inputs/button/button'
-import textField from '/lib/uikit/inputs/text-field/text-field'
-import call from '/lib/uikit/kit/action'
+import textInput from '/lib/uikit/inputs/text-input/text-input'
+import calls from '/lib/uikit/kit/action'
 import computed, query, state from '/lib/uikit/kit/state'
 import card from '/lib/uikit/layout/card/card'
-import tableRow from '/lib/uikit/layout/table-row/table-row'
-import table from '/lib/uikit/layout/table/table'
+import Align from '/lib/uikit/values/align/align'
 import settings from '../settings'
 import Balance, findBalances, reset from './balances'
 
@@ -29,7 +30,7 @@ fn teamView(p: TeamProps):
   const found = query(findBalances, search)
   card("Days left") {[
     stat("Yearly days", `${p.yearlyDays}`)
-    textField("Search", search.bind())
+    textInput("Search", search.bind(), search: true)
     computed {
       match found():
         case Loading: text("Searching…")
@@ -39,10 +40,15 @@ fn teamView(p: TeamProps):
   ]}
 
 fn _teamTable(lines: Array<Balance>):
-  table(["Person", "Days left", ""]) {[
-    for line in lines: tableRow {[
-      personName(line.person)
+  const columns = [
+    Column{header: "Person"}
+    Column{header: "Days left", align: Align.End}
+    Column{header: ""}
+  ]
+  table(columns) {[
+    for line in lines: tableRow(line.person) {[
+      avatar(line.person, showName: true)
       text(`${line.left}`)
-      button("Reset", call(reset, line.person), tone: Tone.Warning)
+      button("Reset", calls(reset, line.person))
     ]}
   ]}

@@ -7,11 +7,11 @@ import Viewer from '/lib/contract/people'
 import assertEq, Suite, Test, test from '/std/testing'
 import badge from '../content/badge/badge'
 import text from '../content/text/text'
-import button from '../inputs/button/button'
-import numberField from '../inputs/number-field/number-field'
+import button from '../actions/button/button'
+import numberInput from '../inputs/number-input/number-input'
 import card from '../layout/card/card'
 import when from '../layout/when/when'
-import Act, respond from './action'
+import Act, responds from './action'
 import Node from './component'
 import nodeAt, textNode from './drawing-nodes.test'
 import mount, Mounted from './mount'
@@ -24,8 +24,8 @@ fn counter(start: Int) -> Node<Picked>:
   card("Count") {[
     text(computed { `${count()}` })
     when(computed { count() > 1 }) { badge("many") }
-    numberField("Count", count.bind(), max: 3)
-    button("Pick", respond(computed { Picked.Count(count()) }))
+    numberInput("Count", count.bind(), max: 3)
+    button("Pick", responds(computed { Picked.Count(count()) }))
   ]}
 
 @Suite{"a mounted view"}

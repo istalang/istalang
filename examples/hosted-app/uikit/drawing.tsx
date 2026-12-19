@@ -1,56 +1,59 @@
 /**
- * A view's drawing, as the renderer reads it: its root component's node, children nested below
- * (kit/screen.ista). Each node is drawn by its component's React side (`UIS`, one per component of
- * components.ts, so a component with none fails to compile), given each prop as its kind draws it
+ * A view's drawing, as the renderer reads it: its root component's node, the components nested in it
+ * below (kit/screen.ista). Each node is drawn by its component's React side (`UIS`, one per component
+ * of components.ts, so a component with none fails to compile), given each prop as its kind draws it
  * (kit/ui.ts `Drawn`): what a person does is handed on with the field path it lands on
  * (`/children/1/value`), which the view's ista decides.
  *
- * - **A checking button is blocked** while any input of the drawing shows an error (`Blocked`):
- *   the errors are each input's own (`Ui.errors`), derived from the drawing.
- * - `textOf` reads a drawing as one line of text, its nodes in order, for tests.
+ * - Every prop holding components (`nested`, a container's children or a slot) is reached alike, so
+ *   `textOf` reads a drawing's nodes in order wherever they sit.
  */
 
 import type { ReactNode } from 'react';
+import { buttonUi } from './actions/button/button.tsx';
 import type { COMPONENTS, Node } from './components.ts';
+import { avatarUi } from './content/avatar/avatar.tsx';
 import { badgeUi } from './content/badge/badge.tsx';
-import { personNameUi } from './content/person-name/person-name.tsx';
 import { statUi } from './content/stat/stat.tsx';
+import { tableUi } from './content/table/table.tsx';
+import { tableRowUi } from './content/table-row/table-row.tsx';
 import { textUi } from './content/text/text.tsx';
-import { buttonUi } from './inputs/button/button.tsx';
-import { dateFieldUi } from './inputs/date-field/date-field.tsx';
-import { numberFieldUi } from './inputs/number-field/number-field.tsx';
-import { textFieldUi } from './inputs/text-field/text-field.tsx';
-import { toggleUi } from './inputs/toggle/toggle.tsx';
+import { checkboxUi } from './inputs/checkbox/checkbox.tsx';
+import { datePickerUi } from './inputs/date-picker/date-picker.tsx';
+import { numberInputUi } from './inputs/number-input/number-input.tsx';
+import { switchUi } from './inputs/switch/switch.tsx';
+import { textAreaUi } from './inputs/text-area/text-area.tsx';
+import { textInputUi } from './inputs/text-input/text-input.tsx';
 import { type Kind, kindOf } from './kit/props.ts';
 import type { Component } from './kit/schema.ts';
-import { Blocked, type Child, type Ui } from './kit/ui.ts';
+import type { Child, Ui } from './kit/ui.ts';
 import { cardUi } from './layout/card/card.tsx';
-import { columnUi } from './layout/column/column.tsx';
 import { rowUi } from './layout/row/row.tsx';
 import { sectionUi } from './layout/section/section.tsx';
-import { tableUi } from './layout/table/table.tsx';
-import { tableRowUi } from './layout/table-row/table-row.tsx';
+import { stackUi } from './layout/stack/stack.tsx';
 import { whenUi } from './layout/when/when.tsx';
 
 type Kit = (typeof COMPONENTS)[number];
 
 /** Each component's React side, by its name. */
 export const UIS: { readonly [C in Kit as C['name']]: Ui<C> } = {
-  TextField: textFieldUi,
-  DateField: dateFieldUi,
-  NumberField: numberFieldUi,
-  Toggle: toggleUi,
   Button: buttonUi,
+  TextInput: textInputUi,
+  TextArea: textAreaUi,
+  NumberInput: numberInputUi,
+  DatePicker: datePickerUi,
+  Checkbox: checkboxUi,
+  Switch: switchUi,
+  Text: textUi,
   Badge: badgeUi,
   Stat: statUi,
-  PersonName: personNameUi,
-  Text: textUi,
-  Card: cardUi,
-  Section: sectionUi,
+  Avatar: avatarUi,
   Table: tableUi,
   TableRow: tableRowUi,
+  Card: cardUi,
+  Section: sectionUi,
   Row: rowUi,
-  Column: columnUi,
+  Stack: stackUi,
   When: whenUi,
 };
 
@@ -60,24 +63,17 @@ const uiFor = (node: Node) => UIS[node._type] as unknown as Ui<Component>;
 /** A node's props by name, as they cross. */
 const fieldsOf = (node: Node) => node as unknown as Readonly<Record<string, unknown>>;
 
-/** The nodes below `node`, with each one's path. */
-function childrenOf(node: Node, path: string): readonly (readonly [string, Node])[] {
+/** The nodes nested in `node`, in its props' order, with each one's path. */
+function nestedOf(node: Node, path: string): readonly (readonly [string, Node])[] {
   const fields = fieldsOf(node);
   return Object.entries(uiFor(node).component.props)
-    .filter(([, prop]) => kindOf(prop) === 'children')
+    .filter(([, prop]) => kindOf(prop) === 'nested')
     .flatMap(([key]) =>
       (fields[key] as readonly Node[]).map(
         (child, index) => [`${path}/${key}/${index}`, child] as const,
       ),
     );
 }
-
-const errorsOf = (node: Node) => uiFor(node).errors?.(node as never) ?? [];
-
-/** Whether `node`, or a node below it, shows an error. */
-const showsError = (node: Node, path: string): boolean =>
-  errorsOf(node).length > 0 ||
-  childrenOf(node, path).some(([below, child]) => showsError(child, below));
 
 /** What the person does to a drawing, by the field path it lands on. */
 export interface DrawingActions {
@@ -86,12 +82,14 @@ export interface DrawingActions {
   readonly press: (path: string) => void;
 }
 
-/** Each kind of prop as its view is given it (kit/ui.ts `DrawnOf`), from what crossed at `at`. */
+/** Each kind of prop as its view is given it (kit/ui.ts `DrawnOf`), from what crossed at `at`: an
+ * optional bind or action left out crossed as `null`, and is given as `null`. */
 const drawnProps = {
   reactive: (value) => value,
-  bind: (value, at, actions) => ({ value, edit: (edited: unknown) => actions.edit(at, edited) }),
-  action: (_value, at, actions) => () => actions.press(at),
-  children: (value, at, actions) =>
+  bind: (value, at, actions) =>
+    value === null ? null : { value, edit: (edited: unknown) => actions.edit(at, edited) },
+  action: (value, at, actions) => (value === null ? null : () => actions.press(at)),
+  nested: (value, at, actions) =>
     (value as readonly Node[]).map(
       (child, index): Child => ({
         path: `${at}/${index}`,
@@ -118,7 +116,7 @@ function NodeView({
       drawnProps[kindOf(prop)](fields[key], `${path}/${key}`, actions),
     ]),
   );
-  return ui.view({ ...drawn, errors: errorsOf(node) } as never);
+  return ui.view(drawn as never);
 }
 
 /** `drawing`, a view's root node, as React elements; nothing before its view first drew. */
@@ -132,19 +130,15 @@ export function DrawingView({
   if (drawing === null) {
     return null;
   }
-  return (
-    <Blocked.Provider value={showsError(drawing, '')}>
-      <NodeView actions={actions} node={drawing} path="" />
-    </Blocked.Provider>
-  );
+  return <NodeView actions={actions} node={drawing} path="" />;
 }
 
 /** Each node of `node` in order, as a line of text each; those reading as nothing left out. */
 function linesOf(node: Node, path: string): readonly string[] {
-  const line = uiFor(node).text(node as never, errorsOf(node));
+  const line = uiFor(node).text(node as never);
   return [
     ...(line === '' ? [] : [line]),
-    ...childrenOf(node, path).flatMap(([below, child]) => linesOf(child, below)),
+    ...nestedOf(node, path).flatMap(([below, child]) => linesOf(child, below)),
   ];
 }
 

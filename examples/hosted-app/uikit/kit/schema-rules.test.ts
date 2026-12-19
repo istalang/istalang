@@ -1,6 +1,7 @@
 /**
  * What a component's schema promises its two sides. Its ista takes exactly the props it declares,
- * children the one trailing block (`defineComponent` refuses a second, or one not last), so a prop
+ * one nested prop at most as the trailing block (`defineComponent` refuses a second, or one not
+ * last), the others named, so a prop
  * deleted from a schema is a compile error where an ista view still passes it; its React view is
  * typed from the same props, so a view still reading a deleted prop fails typecheck (`tsc -p
  * examples`, which also holds `@ts-expect-error` lines to being errors). A schema the kit can't
@@ -10,7 +11,7 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { componentModule } from './generate.ts';
-import { action, children } from './props.ts';
+import { action, bind, nested } from './props.ts';
 import { defineComponent } from './schema.ts';
 import { uiOf } from './ui.ts';
 
@@ -26,17 +27,47 @@ describe("a component's generated ista", () => {
     expect(after).toContain('fn chip(label: Reactive<String>) -> Node<Never>');
   });
 
-  it('takes its children as the constructor trailing block, after the other props', () => {
+  it('takes its trailing nested prop as the constructor trailing block, after the other props', () => {
     const { text } = componentModule(
       'layout',
-      defineComponent('Box', { title: z.string(), inner: children() }),
+      defineComponent('Box', { title: z.string(), inner: nested({ trailing: true }) }),
     );
     expect(text).toContain('fn box<E: Inert = Never>(title: Reactive<String>, inner: fn()');
   });
 
-  it('refuses a second children prop, or one not last: one block trails a constructor', () => {
-    expect(() => defineComponent('Two', { a: children(), b: children() })).toThrow();
-    expect(() => defineComponent('Early', { inner: children(), title: z.string() })).toThrow();
+  it('takes a nested prop that does not trail as a named parameter, empty by default', () => {
+    const { text } = componentModule(
+      'layout',
+      defineComponent('Box', { actions: nested(), inner: nested({ trailing: true }) }),
+    );
+    expect(text).toContain('actions: Children<Node<E>> = none');
+    expect(text).toContain('actions: flatten(actions)');
+  });
+
+  it('takes the props without a default before those with one, as ista requires', () => {
+    const { text } = componentModule(
+      'content',
+      defineComponent('Pick', { shown: z.boolean().default(true), label: z.string() }),
+    );
+    expect(text).toContain('fn pick(label: Reactive<String>, shown: Reactive<Bool> = true)');
+  });
+
+  it('takes an optional bind or action as none by default', () => {
+    const { text } = componentModule(
+      'content',
+      defineComponent('Pick', {
+        picked: bind(z.string(), { optional: true }),
+        go: action({ optional: true }),
+      }),
+    );
+    expect(text).toContain('picked: Bind<String>? = none');
+    expect(text).toContain('go: Action<E>? = none');
+  });
+
+  it('refuses a second trailing nested prop, or one not last: one block trails a constructor', () => {
+    const trailing = () => nested({ trailing: true });
+    expect(() => defineComponent('Two', { a: trailing(), b: trailing() })).toThrow();
+    expect(() => defineComponent('Early', { inner: trailing(), title: z.string() })).toThrow();
   });
 });
 
@@ -50,8 +81,8 @@ describe("a component's React view", () => {
     expect(ui.component).toBe(withoutTone);
   });
 
-  it('is given an action as a press and children as drawn children', () => {
-    const ui = uiOf(defineComponent('Pane', { go: action(), inside: children() }), {
+  it('is given an action as a press and nested components as drawn children', () => {
+    const ui = uiOf(defineComponent('Pane', { go: action(), inside: nested({ trailing: true }) }), {
       view: ({ go, inside }) => {
         const press: () => void = go;
         const first: string | undefined = inside[0]?.path;
@@ -59,6 +90,25 @@ describe("a component's React view", () => {
       },
       text: () => '',
     });
+    expect(ui.view).toBeDefined();
+  });
+
+  it('is given an optional bind or action as possibly null', () => {
+    const ui = uiOf(
+      defineComponent('Pane', {
+        picked: bind(z.string(), { optional: true }),
+        go: action({ optional: true }),
+      }),
+      {
+        view: ({ picked, go }) => {
+          // @ts-expect-error An optional bind may be left out: null, so it can't be read unchecked.
+          const value: string = picked.value;
+          const press: (() => void) | null = go;
+          return `${value}${String(press)}`;
+        },
+        text: () => '',
+      },
+    );
     expect(ui.view).toBeDefined();
   });
 });

@@ -6,7 +6,7 @@
  *   encodes, `when`), so the generator writes none for it.
  */
 
-import type { Nested, Prop } from './props.ts';
+import type { Prop } from './props.ts';
 
 export type Props = Readonly<Record<string, Prop>>;
 
@@ -16,7 +16,7 @@ export interface Component<N extends string = string, P extends Props = Props> {
   readonly handWritten: boolean;
 }
 
-const trails = (prop: Prop) => (prop as Partial<Nested>).trailing === true;
+const trails = (prop: Prop) => (prop as { readonly trailing?: boolean }).trailing === true;
 
 /**
  * Component `name`, its props in the order its ista constructor takes them. At most one nested prop

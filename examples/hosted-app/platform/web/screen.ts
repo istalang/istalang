@@ -9,7 +9,6 @@ import type { Node } from '../../uikit/components.ts';
 
 export interface Output {
   readonly drawing: Node;
-  readonly refused: string | null;
 }
 
 export type Screen = ReturnType<typeof screenOf>;

@@ -75,7 +75,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       hana.screen.open(teamView.name);
       await settled();
       expect(hana.shown(teamView.name)).toContain('sara | 23');
-      hana.screen.press(teamView.name, '/children/2/children/0/children/2/press');
+      hana.screen.press(teamView.name, '/children/2/rows/0/cells/2/press');
       await settled();
       expect(hana.shown(teamView.name)).toContain('sara | 26');
 

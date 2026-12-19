@@ -1,6 +1,6 @@
 /**
  * Each component's ista, written from its schema (schema.ts) into `<group>/<folder>/<folder>.ista`
- * as the catalog places it (components.ts), and each kit enum's beside its schema: the struct, its
+ * as the catalog places it (components.ts), and each kit enum's and struct's in its folder: the struct, its
  * codec and event routing (one line each, calling the kit's generic `encodeComponent` and
  * `handleComponent`), and the constructor views call, so no component has ista written for it by
  * hand but a `handWritten` one. A module is named alike either way, so an app's import never says
@@ -8,7 +8,9 @@
  * are; generate.test.ts fails when one differs from what this writes, or is left over.
  *
  * - **Generic in `E`**, what its view's buttons respond, only when a component holds an action or
- *   children; otherwise its constructor gives a `Node<Never>`, which fits any tree.
+ *   nested components; otherwise its constructor gives a `Node<Never>`, which fits any tree.
+ * - **Its constructor** takes the props without a default first, then those with one (ista's rule),
+ *   each in the schema's order, and the trailing nested prop last, as the block a call ends with.
  * - **An optional prop** is a `Reactive<T>?`, never a `Reactive<T?>`: the kit's overloads meet the
  *   first and no union inference meets the second (research/encoder-probe.md, probe 2).
  * - The Istalang formatter lays the text out, so a generated module is canonical. A generated module
@@ -22,10 +24,14 @@ import { join } from 'node:path';
 import process from 'node:process';
 import { formatText } from 'istalang/formatter';
 import type { z } from 'zod';
-import { ENUMS, GROUPS, type Group } from '../components.ts';
+import { GROUPS, TYPES } from '../components.ts';
 import { type IstaName, istaNames } from './ista-types.ts';
-import { type Kind, kindOf, type Prop } from './props.ts';
+import { type Bound, type Kind, kindOf, type Prop } from './props.ts';
+
 import type { Component } from './schema.ts';
+
+/** The prop of kind `K`. */
+type PropOf<K extends Kind> = Extract<Prop, { readonly kind: K }>;
 
 /** A generated file: its path below uikit/, and its text. */
 export interface Generated {
@@ -37,16 +43,20 @@ export interface Generated {
 const folderOf = (name: string) =>
   name.replace(/(?<=.)(?<upper>[A-Z])/gu, '-$<upper>').toLowerCase();
 
-/** Where `name`, of the catalog's `group`, is generated: its path below uikit/, and its module. */
-function placeOf(group: Group, name: string) {
-  const stem = `${group}/${folderOf(name)}/${folderOf(name)}`;
-  return { path: `${stem}.ista`, module: `/pkg/${stem}` };
-}
+/** A generated module's path below uikit/ and its import path, from its stem (no extension). */
+const placed = (stem: string) => ({ path: `${stem}.ista`, module: `/pkg/${stem}` });
 
-/** The group the catalog places each kit enum in, by its schema. */
-const enumGroups = new Map<z.ZodType, Group>(
-  Object.entries(ENUMS).flatMap(([group, enums]) =>
-    enums.map((schema): [z.ZodType, Group] => [schema, group as Group]),
+/** Where component `name`, of the catalog's `group`, is generated: `<group>/<folder>/<folder>`. */
+const componentPlace = (group: string, name: string) =>
+  placed(`${group}/${folderOf(name)}/${folderOf(name)}`);
+
+/** Where kit type `name`, listed under `folder`, is generated: `<folder>/<name's file>`. */
+const typePlace = (folder: string, name: string) => placed(`${folder}/${folderOf(name)}`);
+
+/** The folder group the catalog places each kit type in, by its schema. */
+const typeGroups = new Map<z.ZodType, string>(
+  Object.entries(TYPES).flatMap(([group, types]) =>
+    types.map((schema): [z.ZodType, string] => [schema, group]),
   ),
 );
 
@@ -55,11 +65,11 @@ function moduleOf(schema: z.ZodType, named: IstaName): string {
   if (named.kind === 'foreign') {
     return named.module;
   }
-  const group = enumGroups.get(schema);
+  const group = typeGroups.get(schema);
   if (group === undefined) {
-    throw new Error(`${named.name} is in no catalog's ENUMS`);
+    throw new Error(`${named.name} is in no catalog's TYPES`);
   }
-  return placeOf(group, named.name).module;
+  return typePlace(group, named.name).module;
 }
 
 export const HEADER =
@@ -110,6 +120,13 @@ function istaValueOf(schema: z.ZodType, value: unknown): string {
   if (named !== undefined && typeof value === 'object' && '_type' in value) {
     return `${named.name}.${String(value._type)}`;
   }
+  if (named?.kind === 'struct' && typeof value === 'object') {
+    const shape = def(schema).shape as Record<string, z.ZodType>;
+    const fields = Object.entries(value as Record<string, unknown>).map(
+      ([key, each]) => `${key}: ${istaValueOf(peeled(shape[key] as z.ZodType).inner, each)}`,
+    );
+    return `${named.name}{${fields.join(', ')}}`;
+  }
   if (Array.isArray(value)) {
     const element = def(schema).element as z.ZodType;
     return `[${value.map((each) => istaValueOf(element, each)).join(', ')}]`;
@@ -141,15 +158,23 @@ function peeled(schema: z.ZodType): {
 
 const KIT = '/pkg/kit';
 
-/** A prop as the struct's field type, the constructor's parameter (with its default), and the
- * field's value in the struct the constructor builds. */
+/** A prop as the struct's field type, the constructor's parameter (with its default, if any), and
+ * the field's value in the struct the constructor builds. */
 interface IstaProp {
   readonly field: string;
-  readonly param: string;
+  readonly type: string;
+  readonly fallback?: string;
+  readonly trailing?: boolean;
   readonly value: (key: string) => string;
 }
 
 const asGiven = (key: string) => key;
+
+/** A bind's or an action's ista type, none by default where it is optional. */
+const maybe = (type: string, optional: boolean): IstaProp =>
+  optional
+    ? { field: `${type}?`, type: `${type}?`, fallback: 'none', value: asGiven }
+    : { field: type, type, value: asGiven };
 
 /** Each kind of prop as ista, recording what it imports. */
 const istaProps = {
@@ -157,30 +182,52 @@ const istaProps = {
     use(imports, `${KIT}/state`, 'Reactive');
     const { inner, optional, fallback } = peeled(prop as z.ZodType);
     const type = `Reactive<${istaTypeOf(inner, imports)}>${optional ? '?' : ''}`;
-    const param = fallback === undefined ? type : `${type} = ${istaValueOf(inner, fallback)}`;
-    return { field: type, param, value: asGiven };
+    return {
+      field: type,
+      type,
+      ...(fallback !== undefined && { fallback: istaValueOf(inner, fallback) }),
+      value: asGiven,
+    };
   },
   bind: (prop, imports) => {
     use(imports, `${KIT}/state`, 'Bind');
-    const type = `Bind<${istaTypeOf((prop as { value: z.ZodType }).value, imports)}>`;
-    return { field: type, param: type, value: asGiven };
+    const { value, optional } = prop as Bound;
+    return maybe(`Bind<${istaTypeOf(value, imports)}>`, optional);
   },
-  action: (_prop, imports) => {
+  action: (prop, imports) => {
     use(imports, `${KIT}/action`, 'Action');
-    return { field: 'Action<E>', param: 'Action<E>', value: asGiven };
+    return maybe('Action<E>', (prop as PropOf<'action'>).optional);
   },
-  children: (_prop, imports) => {
+  nested: (prop, imports) => {
     use(imports, `${KIT}/component`, 'Children');
     use(imports, `${KIT}/component`, 'flatten');
-    return {
-      // biome-ignore lint/security/noSecrets: ista types, whose brackets read as entropy.
-      field: 'Array<Node<E>>',
-      // biome-ignore lint/security/noSecrets: ista types, whose brackets read as entropy.
-      param: 'fn() -> Children<Node<E>>',
-      value: (key) => `${key}: flatten(${key}())`,
-    };
+    // biome-ignore lint/security/noSecrets: ista types, whose brackets read as entropy.
+    const field = 'Array<Node<E>>';
+    return (prop as PropOf<'nested'>).trailing
+      ? {
+          field,
+          // biome-ignore lint/security/noSecrets: ista types, whose brackets read as entropy.
+          type: 'fn() -> Children<Node<E>>',
+          trailing: true,
+          value: (key) => `${key}: flatten(${key}())`,
+        }
+      : {
+          field,
+          // biome-ignore lint/security/noSecrets: ista types, whose brackets read as entropy.
+          type: 'Children<Node<E>>',
+          fallback: 'none',
+          value: (key) => `${key}: flatten(${key})`,
+        };
   },
 } satisfies Record<Kind, (prop: Prop, imports: Imports) => IstaProp>;
+
+/** Constructor parameters in ista's order: those without a default, those with one, the block. */
+function rank({ fallback, trailing }: IstaProp): number {
+  if (trailing === true) {
+    return 2;
+  }
+  return fallback === undefined ? 0 : 1;
+}
 
 const importLines = (imports: Imports) =>
   [...imports]
@@ -199,8 +246,8 @@ const formatted = (text: string, path: string): Generated => {
   return { path, text: laidOut };
 };
 
-/** `component`'s module, of the catalog's `group`. */
-export function componentModule(group: Group, component: Component): Generated {
+/** `component`'s module, in the catalog's `group` folder. */
+export function componentModule(group: string, component: Component): Generated {
   const { name } = component;
   const imports: Imports = new Map();
   use(imports, '/std/json', 'Json');
@@ -213,7 +260,8 @@ export function componentModule(group: Group, component: Component): Generated {
     kind: kindOf(prop),
     ...istaProps[kindOf(prop)](prop, imports),
   }));
-  const generic = props.some(({ kind }) => kind === 'action' || kind === 'children');
+  const generic = props.some(({ kind }) => kind === 'action' || kind === 'nested');
+  const params = props.toSorted((a, b) => rank(a) - rank(b));
   const self = `${name}${generic ? '<E>' : ''}`;
   const fields = props.map(({ key, value }) => value(key));
   const text = [
@@ -230,33 +278,58 @@ export function componentModule(group: Group, component: Component): Generated {
     '  handleComponent(self, path, value)',
     '',
     `fn ${camel(name)}${generic ? '<E: Inert = Never>' : ''}(`,
-    ...props.map(({ key, param }) => `  ${key}: ${param}`),
+    ...params.map(({ key, type, fallback }) =>
+      fallback === undefined ? `  ${key}: ${type}` : `  ${key}: ${type} = ${fallback}`,
+    ),
     `) -> Node<${generic ? 'E' : 'Never'}>:`,
     `  ${name}{${fields.join(', ')}}`,
   ].join('\n');
-  return formatted(text, placeOf(group, name).path);
+  return formatted(text, componentPlace(group, name).path);
 }
 
-/** A kit enum's module, of the catalog's `group`, from its schema. */
-export function enumModule(group: Group, schema: z.ZodType): Generated {
+/** A struct field's ista declaration, its default if it has one. */
+function structField(key: string, schema: z.ZodType, imports: Imports): string {
+  const { inner, optional, fallback } = peeled(schema);
+  const type = `${istaTypeOf(inner, imports)}${optional ? '?' : ''}`;
+  return fallback === undefined
+    ? `${key}: ${type}`
+    : `${key}: ${type} = ${istaValueOf(inner, fallback)}`;
+}
+
+/** A kit enum's or struct's module, in the catalog's `group` folder, from its schema. */
+export function typeModule(group: string, schema: z.ZodType): Generated {
   const named = istaNames.get(schema);
-  const tag = def(schema).shape as { readonly _type: z.ZodEnum } | undefined;
-  if (named === undefined || tag === undefined) {
-    throw new Error('an enum is made by enumOf');
+  const shape = def(schema).shape as Record<string, z.ZodType> | undefined;
+  if (named === undefined || named.kind === 'foreign' || shape === undefined) {
+    throw new Error('a kit type is made by enumOf or structOf');
   }
-  const text = `${HEADER}\n\nenum ${named.name} { ${tag._type.options.join(', ')} }`;
-  return formatted(text, placeOf(group, named.name).path);
+  const { path } = typePlace(group, named.name);
+  if (named.kind === 'enum') {
+    const { _type: tag } = shape as unknown as { readonly _type: z.ZodEnum };
+    return formatted(`${HEADER}\n\nenum ${named.name} { ${tag.options.join(', ')} }`, path);
+  }
+  const imports: Imports = new Map();
+  const fields = Object.entries(shape).map(([key, field]) => structField(key, field, imports));
+  const text = [
+    HEADER,
+    '',
+    importLines(imports),
+    '',
+    `struct ${named.name}:`,
+    ...fields.map((field) => `  ${field}`),
+  ].join('\n');
+  return formatted(text, path);
 }
 
 /** Every generated file. */
 export const generated = (): readonly Generated[] => [
-  ...Object.entries(ENUMS).flatMap(([group, enums]) =>
-    enums.map((schema) => enumModule(group as Group, schema)),
+  ...Object.entries(TYPES).flatMap(([group, types]) =>
+    types.map((schema) => typeModule(group, schema)),
   ),
   ...Object.entries(GROUPS).flatMap(([group, components]) =>
     components
       .filter(({ handWritten }) => !handWritten)
-      .map((component) => componentModule(group as Group, component)),
+      .map((component) => componentModule(group, component)),
   ),
 ];
 

@@ -143,16 +143,24 @@ export function serverOf(world: World, externs: HostExterns = {}) {
 
 export type Server = ReturnType<typeof serverOf>;
 
-/** `person`'s browser over `storage`, its fetch calling `server`'s app in process. */
+/** What a test browser is given beyond its person: its `localStorage`, and the page's externs. */
+interface BrowserParts {
+  readonly storage?: Storage;
+  readonly externs?: HostExterns;
+}
+
+/** `person`'s browser over `storage`, binding the page's `externs`, its fetch calling `server`'s
+ * app in process. */
 export function browserOf(
   world: World,
   server: Server,
   person: string,
-  storage: Storage = new MemoryStorage(),
+  { storage = new MemoryStorage(), externs = {} }: BrowserParts = {},
 ) {
   const options: BrowserOptions = {
     ...world,
     storage,
+    externs,
     person,
     url: 'http://server/messages',
     session: { headers: { [SESSION]: person } },

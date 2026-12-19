@@ -48,10 +48,9 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
-      // hosted-app's uikit: its catalog (every component and enum, by group) and the vocabulary every
-      // component's schema declares itself with, each piece used by whichever components need it.
+      // hosted-app's uikit: its catalog (every component and kit type, by group) and the vocabulary
+      // every component's schema declares itself with, each piece used by whichever needs it.
       "examples/hosted-app/uikit/components.ts",
-      "examples/hosted-app/uikit/kit/props.ts",
       "examples/hosted-app/uikit/kit/ista-types.ts",
       // hosted-app's host is what a platform composes (examples/hosted-app/README.md): a server and
       // a browser of it are its API, whichever platform runs them.

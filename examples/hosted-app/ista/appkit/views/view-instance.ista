@@ -7,6 +7,7 @@
 # - Its queries are asked again when it is opened and after each of its calls, so what a call
 #   changed is drawn; each is asked once until then.
 # - New props remount it, its states kept by their order; the same props again change nothing.
+# - What the person did that did nothing is told to them as a danger toast (uikit kit/toast.ista).
 
 import * as json, Decodable, Encodable from '/std/json'
 import Listing, receive, runAt, send from '/lib/contract/mailbox'
@@ -15,6 +16,8 @@ import Act from '/lib/uikit/kit/action'
 import Node from '/lib/uikit/kit/component'
 import mount from '/lib/uikit/kit/mount'
 import Input, Output from '/lib/uikit/kit/screen'
+import toast from '/lib/uikit/kit/toast'
+import Tone from '/lib/uikit/values/tone/tone'
 import Down, Up from './wire'
 
 ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
@@ -31,8 +34,6 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
   runAt(person, listing)
   let given = json.encode(props)
   let mounted = mount(draws, props)
-  # Why the person's last input did nothing, shown until their next one.
-  let refused: String? = none
   while true:
     const message = await receive()
     if message.from == parent:
@@ -43,31 +44,33 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
               mounted = mounted.remount(draws, decoded)
               given = props
             case Err(e):
-              refused = `Props that don't fit the view: ${e.message}`
+              _refused(`Props that don't fit the view: ${e.message}`)
         case Ok(Answered(key, result)):
           mounted.scope.answer(key, result)
         case Ok(Called(Err(why))):
-          refused = why
+          _refused(why)
           mounted.scope.reask()
         case Ok(Called(...)): mounted.scope.reask()
         case _: ()
     else:
-      refused = none
       match json.decode<Input>(message.body):
         case Ok(Opened):
           mounted.scope.reask()
           tell(Up.Opened)
         case Ok(Event(node, value)):
           match mounted.input(node, value):
-            case Err(why): refused = why
+            case Err(why): _refused(why)
             case Ok(Act.Respond(value)):
               tell(Up.Did(json.encode(value)))
             case Ok(Act.Call(run, arg)): tell(Up.Call(run, arg))
             case Ok(None): ()
-        case Err(...): refused = "Nothing here takes it"
+        case Err(...): _refused("Nothing here takes it")
     for (key, ask) in mounted.scope.toAsk():
       tell(Up.Ask(key, ask.run, ask.arg))
     send(
       "screen"
-      json.encode(Output{drawing: mounted.drawing(), refused})
+      json.encode(Output{drawing: mounted.drawing()})
     )
+
+# Tells the person why what they did did nothing.
+fn _refused(why: String): toast(why, Tone.Danger)

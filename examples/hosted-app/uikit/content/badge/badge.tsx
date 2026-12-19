@@ -1,7 +1,8 @@
-/** A badge's view: a pill in its tone. */
+/** A badge's view: its label in its tone, after a dot or an icon. */
 
-import type { ToneName } from '../../content/tone/tone.ts';
-import { uiOf } from '../../kit/ui.ts';
+import { type Drawn, uiOf } from '../../kit/ui.ts';
+import { Icon } from '../../values/icon/icon.tsx';
+import type { ToneName } from '../../values/tone/tone.ts';
 import { badge } from './badge.schema.ts';
 
 const tones: Readonly<Record<ToneName, string>> = {
@@ -12,9 +13,20 @@ const tones: Readonly<Record<ToneName, string>> = {
   Danger: 'bg-rose-100 text-rose-800',
 };
 
+/** What leads the label: the icon, else the dot, if either. */
+function Leading({ dot, icon }: Pick<Drawn<typeof badge>, 'dot' | 'icon'>) {
+  if (icon !== null) {
+    return <Icon name={icon._type} />;
+  }
+  return dot ? <span aria-hidden="true" className="size-1.5 rounded-full bg-current" /> : null;
+}
+
 export const badgeUi = uiOf(badge, {
-  view: ({ label, tone }) => (
-    <span className={`rounded-full px-2 py-0.5 font-medium text-xs ${tones[tone._type]}`}>
+  view: ({ label, tone, dot, icon }) => (
+    <span
+      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 font-medium text-xs ${tones[tone._type]}`}
+    >
+      <Leading dot={dot} icon={icon} />
       {label}
     </span>
   ),

@@ -1,10 +1,11 @@
 /**
  * A person's connection to the backend at `api`: their browser (host/browser) over `storage`, its
- * screen, and the platform's routes, every request carrying the mock session's header.
+ * screen and its toasts, and the platform's routes, every request carrying the mock session's header.
  */
 
 import { hc } from 'hono/client';
 import { type BrowserOptions, connectBrowser } from '../../host/browser/browser.ts';
+import { toastsOf } from '../../uikit/kit/toast.ts';
 import { SESSION } from '../installation/installation.ts';
 import type { slotRoutes } from '../slots/slots.ts';
 import { screenOf } from './screen.ts';
@@ -12,13 +13,21 @@ import { screenOf } from './screen.ts';
 /** The platform's routes, as the page's client calls them. */
 type SlotRoutes = ReturnType<typeof slotRoutes>;
 
-export interface ConnectOptions extends Omit<BrowserOptions, 'person' | 'url' | 'session'> {
+export interface ConnectOptions
+  extends Omit<BrowserOptions, 'person' | 'url' | 'session' | 'externs'> {
   readonly api: string;
 }
 
 export function connectPerson(options: ConnectOptions, person: string) {
   const session = { headers: { [SESSION]: person } };
-  const browser = connectBrowser({ ...options, person, url: `${options.api}/messages`, session });
+  const toasts = toastsOf();
+  const browser = connectBrowser({
+    ...options,
+    person,
+    url: `${options.api}/messages`,
+    session,
+    externs: toasts.externs,
+  });
   const routes = hc<SlotRoutes>(options.api, {
     ...session,
     ...(options.fetch && { fetch: options.fetch }),
@@ -26,6 +35,7 @@ export function connectPerson(options: ConnectOptions, person: string) {
   return {
     browser,
     screen: screenOf(browser.executor),
+    toasts,
     me: async () => (await answered(routes.me.$get())).json(),
     /** Has `app` show the person its page `page`, its process started on the first visit. */
     openPage: (app: string, page: string) =>

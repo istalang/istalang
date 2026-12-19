@@ -11,7 +11,7 @@
 
 import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
 import type { MovedView } from '../../host/executor/messages.ts';
-import { Profiles } from '../../uikit/content/person-name/profiles.ts';
+import { Profiles } from '../../uikit/content/avatar/profiles.ts';
 import { DrawingView } from '../../uikit/drawing.tsx';
 import type { Member } from '../installation/installation.ts';
 import type { connectPerson, Me } from './connect.ts';
@@ -35,7 +35,6 @@ function ViewPane({ screen, view }: { readonly screen: Screen; readonly view: Mo
         }}
         drawing={output?.drawing ?? null}
       />
-      {output?.refused ? <p className="text-rose-600 text-sm">{output.refused}</p> : null}
     </article>
   );
 }
@@ -52,6 +51,26 @@ function Section({ title, children }: { readonly title: string; readonly childre
       <h2 className="font-semibold">{title}</h2>
       {children}
     </section>
+  );
+}
+
+/** The person's toasts, newest last, each dismissed by a press. */
+function Toasts({ toasts }: { readonly toasts: Person['toasts'] }) {
+  const shown = useSyncExternalStore(toasts.subscribe, toasts.shown);
+  return (
+    <ul className="fixed inset-x-0 bottom-4 flex flex-col items-center gap-2">
+      {shown.map(({ id, message, tone }) => (
+        <li key={id}>
+          <button
+            className={`rounded-md px-4 py-2 text-sm text-white ${tone === 'Danger' ? 'bg-rose-700' : 'bg-slate-900'}`}
+            onClick={() => toasts.dismiss(id)}
+            type="button"
+          >
+            {message}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -105,6 +124,7 @@ function PersonPage({ person }: { readonly person: Person }) {
           <Panes person={person} views={placed('Following')} />
         </Section>
       </main>
+      <Toasts toasts={person.toasts} />
     </div>
   );
 }

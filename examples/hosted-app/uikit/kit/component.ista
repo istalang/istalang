@@ -10,7 +10,7 @@
 #   can't be named by a function that doesn't know it (research/encoder-probe.md, probe 2).
 
 import * as json, Encodable, Json from '/std/json'
-import Act from './action'
+import Act, Action from './action'
 import Computed from './computed'
 import Bind, Reactive, State, valueOf from './state'
 
@@ -87,7 +87,28 @@ fn handle<T: Inert, E>(self: Bind<T>, path: Array<String>, value: Json) -> Handl
   if path.length() > 0: nothingThere()
   else: Handled.Edit(self.key, self.path)
 
-# Children: each drawn as its node; a path's first segment is the child's index.
+# An optional bind, or action: none draws as nothing, and takes nothing.
+fn drawn<T: Inert & Encodable>(self: Bind<T>?) -> Json:
+  match clone(self):
+    case None: json.encode(none)
+    case bound: bound.drawn()
+
+fn handle<T: Inert, E>(self: Bind<T>?, path: Array<String>, value: Json) -> Handled<E>:
+  match clone(self):
+    case None: nothingThere()
+    case bound: bound.handle(path, value)
+
+fn drawn<E>(self: Action<E>?) -> Json:
+  match clone(self):
+    case None: json.encode(none)
+    case action: action.drawn()
+
+fn handle<E>(self: Action<E>?, path: Array<String>, value: Json) -> Handled<E>:
+  match clone(self):
+    case None: nothingThere()
+    case action: action.handle(path, value)
+
+# Nested components: each drawn as its node; a path's first segment is the component's index.
 fn drawn<E>(self: Array<Node<E>>) -> Json:
   json.encode([for child in self: child.toJson()])
 
@@ -98,7 +119,7 @@ fn handle<E>(self: Array<Node<E>>, path: Array<String>, value: Json) -> Handled<
       self[index].handle(path[1..], value)
     case _: nothingThere()
 
-# What a container takes as its children: none, one, or arrays of them, nested as written, so a
+# What a nested prop takes: none, one, or arrays of them, nested as written, so a
 # child that is there only sometimes is `none` and a component's own children spread as they are.
 # A child is kept as given, never read: a computed of a component is a component, encoded again
 # when what it reads changes, where reading it here, at setup, would encode it once.

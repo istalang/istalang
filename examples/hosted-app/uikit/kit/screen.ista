@@ -1,13 +1,13 @@
 # What a view and the platform's renderer exchange, as messages between the view and the endpoint
 # named `"screen"` in the person's browser: the renderer sends an `Input`, the view answers each
 # with an `Output`. A drawing is the view's root component as its node (component.ista): `_type`
-# and its props, children nested as arrays. An event names a field path from the root
+# and its props, nested components as arrays. An event names a field path from the root
 # (`/children/1/value`); the renderer reads the nodes by the kit's schemas (uikit/components.ts).
+# What did nothing is told as a toast (toast.ista), never kept in the output.
 
 import Json from '/std/json'
 
 # `Opened` when a pane shows the view, and again whenever the browser reconnects.
 enum Input { Opened, Event(node: String, value: Json) }
 
-# `refused`: why the last input did nothing, for the person to read.
-struct Output { drawing: Json, refused: String? = none }
+struct Output { drawing: Json }

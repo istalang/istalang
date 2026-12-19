@@ -1,10 +1,15 @@
-# What a button does, read when it is pressed: respond to the code awaiting the view, or have the
-# view's process run a top-level function it serves (appkit views/show.ista `serve`), as the person
-# the view is shown to. Drawn as `true`: the renderer only needs to know it is pressable.
+# What a press does, read when it is pressed (`responds`, `calls`), or run as a handler of its own
+# (`run`), and what a handler does by plain calls (`respond`, `call`, `perform`), with the modals it
+# awaits (`modal`, `confirm`). Drawn as `true`: the renderer only needs to know it is pressable.
+#
+# - **A builder names the action it makes** (`responds`, `calls`), a handler's effect is the verb
+#   (`respond`, `call`): same parameters, so the names keep them apart (kit-design.md §4).
+# - `run`, the handler effects and the modals are this phase's contracts (kit-design.md §4); their
+#   bodies are P2b's, which runs a handler as a task of its view's instance.
 
-import * as json, Encodable, Json from '/std/json'
+import * as json, Decodable, Encodable, Json from '/std/json'
 import Viewer from '/lib/contract/people'
-import Handled, nothingThere from './component'
+import Handled, Node, nothingThere from './component'
 import Reactive, valueOf from './state'
 import wireKey from './wire-key'
 
@@ -15,11 +20,11 @@ enum Act<E> { Respond(value: E), Call(run: String, arg: Json) }
 struct Action<E> { act: inert fn() -> Act<E> }
 
 # Responds with what `value` holds when pressed.
-fn respond<E: Inert>(value: Reactive<E>) -> Action<E>:
+fn responds<E: Inert>(value: Reactive<E>) -> Action<E>:
   Action{act: fn(): Act.Respond(valueOf(value))}
 
 # Calls `run` with what `arg` holds when pressed.
-fn call<X: Inert & Encodable, R>(
+fn calls<X: Inert & Encodable, R>(
   run: ista async fn(Viewer, X) -> R
   arg: Reactive<X>
 ) -> Action<Never>:
@@ -31,3 +36,37 @@ fn drawn<E>(self: Action<E>) -> Json: json.encode(true)
 fn handle<E>(self: Action<E>, path: Array<String>, value: Json) -> Handled<E>:
   if path.length() > 0: nothingThere()
   else: Handled.Press((self.act)())
+
+# ---- handlers (P2b)
+
+# Runs `handler` when pressed, as a task of the view's instance: it may set states and await.
+fn run<E: Inert>(handler: inert ista async fn() -> Unit) -> Action<E>: todo()
+
+# Inside a handler: answers the code awaiting the view with `value`.
+fn respond<E: Inert & Encodable>(value: E): todo()
+
+# Inside a handler: has the view's process run `run` with `arg`, as the person the view is shown to.
+ista async fn call<X: Inert & Encodable, R: Decodable>(
+  run: ista async fn(Viewer, X) -> R
+  arg: X
+) -> R: todo()
+
+# Inside a handler: does what `action` does when pressed.
+ista async fn perform<E: Inert>(action: Action<E>): todo()
+
+# Shows `view` with `props` as a dialog over the view's pane: what it responds, or none if closed.
+ista async fn modal<P: Encodable & Decodable, R: Inert & Encodable & Decodable>(
+  view: sendable fn(P) -> Node<R>
+  props: P
+) -> R?: todo()
+
+# Asks a yes or no question in a dialog: whether the person confirmed.
+ista async fn confirm(
+  title: String
+  description: String? = none
+  confirmLabel: String = "Confirm"
+  danger: Bool = false
+) -> Bool: todo()
+
+# `action`, done only once the person confirmed `question`.
+fn confirmed<E: Inert>(question: String, action: Action<E>) -> Action<E>: todo()

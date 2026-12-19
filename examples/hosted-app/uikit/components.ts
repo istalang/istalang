@@ -1,40 +1,63 @@
 /**
- * The kit's catalog: every component by group, and every kit enum its props hold, by the folder
- * each lives in (`<group>/<folder>/`). The generator writes ista for each (kit/generate.ts), and a
- * drawing's nodes are its components' (`Node`), so a component's React view is required by the
- * type of the renderer's table (drawing.tsx).
+ * The kit's catalog: every component by group, and every kit type its props hold, by the folder
+ * each lives in. The generator writes ista for each (kit/generate.ts): a component's at
+ * `<group>/<folder>/<folder>.ista`, a type's at `<folder>/<name>.ista`; a drawing's nodes are its
+ * components' (`Node`), so a component's React view is required by the type of the renderer's table
+ * (drawing.tsx).
  */
 
+import { button, buttonVariant } from './actions/button/button.schema.ts';
+import { avatar } from './content/avatar/avatar.schema.ts';
 import { badge } from './content/badge/badge.schema.ts';
-import { personName } from './content/person-name/person-name.schema.ts';
-import { stat } from './content/stat/stat.schema.ts';
+import { change, direction, stat } from './content/stat/stat.schema.ts';
+import { column, columnWidth, priority, sort, table } from './content/table/table.schema.ts';
+import { tableRow } from './content/table-row/table-row.schema.ts';
 import { text } from './content/text/text.schema.ts';
-import { tone } from './content/tone/tone.schema.ts';
-import { button } from './inputs/button/button.schema.ts';
-import { dateField } from './inputs/date-field/date-field.schema.ts';
-import { numberField } from './inputs/number-field/number-field.schema.ts';
-import { textField } from './inputs/text-field/text-field.schema.ts';
-import { toggle } from './inputs/toggle/toggle.schema.ts';
+import { checkbox } from './inputs/checkbox/checkbox.schema.ts';
+import { dateMode, datePicker } from './inputs/date-picker/date-picker.schema.ts';
+import { numberFormat, numberInput } from './inputs/number-input/number-input.schema.ts';
+import { switchInput } from './inputs/switch/switch.schema.ts';
+import { textArea } from './inputs/text-area/text-area.schema.ts';
+import { textInput, textKind } from './inputs/text-input/text-input.schema.ts';
 import type { WireNode } from './kit/wire.ts';
-import { card } from './layout/card/card.schema.ts';
-import { column } from './layout/column/column.schema.ts';
-import { row } from './layout/row/row.schema.ts';
+import { card, cardVariant } from './layout/card/card.schema.ts';
+import { justify, row } from './layout/row/row.schema.ts';
 import { section } from './layout/section/section.schema.ts';
-import { table } from './layout/table/table.schema.ts';
-import { tableRow } from './layout/table-row/table-row.schema.ts';
+import { stack } from './layout/stack/stack.schema.ts';
 import { when } from './layout/when/when.schema.ts';
+import { align } from './values/align/align.schema.ts';
+import { icon } from './values/icon/icon.schema.ts';
+import { option, optionGroup } from './values/option/option.schema.ts';
+import { size } from './values/size/size.schema.ts';
+import { span } from './values/span/span.schema.ts';
+import { tone } from './values/tone/tone.schema.ts';
 
 export const GROUPS = {
-  inputs: [textField, dateField, numberField, toggle, button],
-  content: [badge, stat, personName, text],
-  layout: [card, section, table, tableRow, row, column, when],
+  actions: [button],
+  inputs: [textInput, textArea, numberInput, datePicker, checkbox, switchInput],
+  content: [text, badge, stat, avatar, table, tableRow],
+  layout: [card, section, row, stack, when],
 } as const;
 
-export const ENUMS = { content: [tone] } as const;
+/** Each kit type by the folder its module is generated in. */
+export const TYPES = {
+  'values/tone': [tone],
+  'values/size': [size],
+  'values/span': [span],
+  'values/align': [align],
+  'values/icon': [icon],
+  'values/option': [option, optionGroup],
+  'actions/button': [buttonVariant],
+  'content/stat': [direction, change],
+  'content/table': [columnWidth, priority, column, sort],
+  'inputs/text-input': [textKind],
+  'inputs/number-input': [numberFormat],
+  'inputs/date-picker': [dateMode],
+  'layout/card': [cardVariant],
+  'layout/row': [justify],
+} as const;
 
-export type Group = keyof typeof GROUPS;
-
-type Kit = (typeof GROUPS)[Group][number];
+type Kit = (typeof GROUPS)[keyof typeof GROUPS][number];
 
 export const COMPONENTS: readonly Kit[] = Object.values(GROUPS).flat();
 
@@ -42,4 +65,4 @@ export const COMPONENTS: readonly Kit[] = Object.values(GROUPS).flat();
 export type Node = { readonly [C in Kit as C['name']]: WireNode<C, Nodes> }[Kit['name']];
 
 /** The nodes below one: an interface, so `Node` may name itself through it. */
-export interface Nodes extends ReadonlyArray<Node> {}
+interface Nodes extends ReadonlyArray<Node> {}
