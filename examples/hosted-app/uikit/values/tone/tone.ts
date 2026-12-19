@@ -4,6 +4,10 @@
  * every toned component draws a tone alike. Success, warning and danger take the tokens' status
  * roles whole; info has a fill, a wash and a border there but no text colour, so its text is the
  * primary ink; neutral takes the page's own ink and surface.
+ *
+ * - **A tone under a state names its token itself** (a field's error border and ring under
+ *   `data-invalid:`, a danger button's `hover:`): Tailwind builds only the classes it reads whole
+ *   in the source, so a state prefix can't be put before one of this table's classes.
  */
 
 import type { z } from 'zod';

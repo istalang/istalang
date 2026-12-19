@@ -5,7 +5,8 @@
  * - **The box holds what adorns its text** (a search icon, a clear button, a unit, a stepper), so
  *   the text is a bare element in it (`controlText`) and the box takes focus within.
  * - **Its states are data attributes** (`controlStates`), set from the field's frame, never the
- *   `:read-only` pseudo-class, which a disabled input and every button match too.
+ *   `:read-only` pseudo-class, which a disabled input and every button match too. An error's
+ *   border and ring name the danger tone's tokens under `data-invalid:` (values/tone/tone.ts).
  * - Text is 14 px, 16 px on a touch screen, since a phone zooms into a field whose text is smaller
  *   as it takes focus.
  */

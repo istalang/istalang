@@ -19,6 +19,7 @@ import { SpinnerRing } from '../../feedback/spinner/spinner.tsx';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { Icon } from '../../values/icon/icon.tsx';
 import type { SizeName } from '../../values/size/size.ts';
+import { toneColours } from '../../values/tone/tone.ts';
 import { button, type buttonVariant } from './button.schema.ts';
 
 type Variant = z.output<typeof buttonVariant>['_type'];
@@ -28,8 +29,7 @@ const variants: Readonly<Record<Variant, string>> = {
   Secondary: 'border-hairline-control bg-surface-elevated font-medium text-ink-1 hover:bg-panel',
   Ghost:
     'border-transparent font-medium text-ink-2 hover:bg-surface-container-low hover:text-ink-1',
-  Danger:
-    'border-transparent bg-(--danger-fill) font-semibold text-canvas hover:bg-(--danger-text)',
+  Danger: `border-transparent ${toneColours.Danger.fill} font-semibold text-canvas hover:bg-(--danger-text)`,
 };
 
 const sizes: Readonly<Record<SizeName, string>> = {
