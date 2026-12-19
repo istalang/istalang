@@ -1,3 +1,6 @@
 phases:
   - id: p1
     title: Kitchen app
+  - id: p2
+    title: Visual parity and page titles once
+    needs: [p1]
