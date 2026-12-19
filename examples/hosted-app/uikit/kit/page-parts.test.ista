@@ -22,7 +22,7 @@ import Node from './component'
 import nodeAt from './drawing-nodes.test'
 import mount from './mount'
 
-enum Pressed { Back, Save, Edit, Cancel, Docs }
+enum Pressed { Save, Edit, Cancel, Docs }
 
 fn screen(_: Int) -> Node<Pressed>:
   page(
