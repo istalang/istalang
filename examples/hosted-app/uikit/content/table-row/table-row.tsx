@@ -12,7 +12,7 @@ import { useContext } from 'react';
 import { Button } from 'react-aria-components';
 import { buttonClass } from '../../actions/button/button.tsx';
 import { MenuFrame } from '../../actions/menu/menu.tsx';
-import { checkboxClass } from '../../inputs/checkbox/checkbox.tsx';
+import { checkboxClass } from '../../inputs/choices/checkbox/checkbox.tsx';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import { cellAlign, shownBy } from '../table/table.tsx';

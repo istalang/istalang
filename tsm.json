@@ -52,9 +52,6 @@
       // every component's schema declares itself with, each piece used by whichever needs it.
       "examples/hosted-app/uikit/components.ts",
       "examples/hosted-app/uikit/kit/ista-types.ts",
-      // Its floating frames (docs/work/uikit-schema/kit-design.md §4): what every group's floating
-      // part draws in, the parallel partitions' (a select's list, a tooltip, a dialog) among them.
-      "examples/hosted-app/uikit/overlays/**",
       // Its shared values' looks (a tone's colours, an alignment's text): beside the value they draw,
       // for whichever group's component takes it.
       "examples/hosted-app/uikit/values/**",

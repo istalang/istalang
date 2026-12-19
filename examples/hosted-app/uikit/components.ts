@@ -1,7 +1,8 @@
 /**
- * The kit's catalog: every component by group, and every kit type its props hold, by the folder
- * each lives in. The generator writes ista for each (kit/generate.ts): a component's at
- * `<group>/<folder>/<folder>.ista`, a type's at `<folder>/<name>.ista`; a drawing's nodes are its
+ * The kit's catalog: every component by group (a group may sit in another's folder:
+ * `inputs/choices`), and every kit type its props hold, by the folder each lives in. The generator
+ * writes ista for each (kit/generate.ts): a component's at `<group>/<folder>/<folder>.ista`, a
+ * type's at `<folder>/<name>.ista`; a drawing's nodes are its
  * components' (`Node`), so a component's React view is required by the type of the renderer's table
  * (drawing.tsx).
  */
@@ -17,10 +18,18 @@ import { change, direction, stat } from './content/stat/stat.schema.ts';
 import { column, columnWidth, priority, sort, table } from './content/table/table.schema.ts';
 import { tableRow } from './content/table-row/table-row.schema.ts';
 import { text } from './content/text/text.schema.ts';
-import { checkbox } from './inputs/checkbox/checkbox.schema.ts';
+import { checkbox } from './inputs/choices/checkbox/checkbox.schema.ts';
+import { checkboxGroup } from './inputs/choices/checkbox-group/checkbox-group.schema.ts';
+import { multiSelect } from './inputs/choices/multi-select/multi-select.schema.ts';
+import { orientation, radioGroup } from './inputs/choices/radio-group/radio-group.schema.ts';
+import { segmentedControl } from './inputs/choices/segmented-control/segmented-control.schema.ts';
+import { singleSelect } from './inputs/choices/single-select/single-select.schema.ts';
+import { switchInput } from './inputs/choices/switch/switch.schema.ts';
 import { dateMode, datePicker } from './inputs/date-picker/date-picker.schema.ts';
+import { fileUpload, uploadVariant } from './inputs/files/file-upload/file-upload.schema.ts';
+import { multiFileUpload } from './inputs/files/multi-file-upload/multi-file-upload.schema.ts';
+import { form } from './inputs/form/form.schema.ts';
 import { numberFormat, numberInput } from './inputs/number-input/number-input.schema.ts';
-import { switchInput } from './inputs/switch/switch.schema.ts';
 import { textArea } from './inputs/text-area/text-area.schema.ts';
 import { textInput, textKind } from './inputs/text-input/text-input.schema.ts';
 import { toastDuration } from './kit/toast.schema.ts';
@@ -41,7 +50,17 @@ import { tone } from './values/tone/tone.schema.ts';
 
 export const GROUPS = {
   actions: [button, menu, menuItem, menuGroup],
-  inputs: [textInput, textArea, numberInput, datePicker, checkbox, switchInput],
+  inputs: [textInput, textArea, numberInput, datePicker, form],
+  'inputs/choices': [
+    checkbox,
+    switchInput,
+    singleSelect,
+    multiSelect,
+    radioGroup,
+    checkboxGroup,
+    segmentedControl,
+  ],
+  'inputs/files': [fileUpload, multiFileUpload],
   content: [text, badge, stat, avatar, table, tableRow, emptyState],
   layout: [card, section, row, stack, when],
   navigation: [pagination],
@@ -62,6 +81,8 @@ export const TYPES = {
   'inputs/text-input': [textKind],
   'inputs/number-input': [numberFormat],
   'inputs/date-picker': [dateMode],
+  'inputs/choices/radio-group': [orientation],
+  'inputs/files/file-upload': [uploadVariant],
   'layout/card': [cardVariant],
   kit: [toastDuration],
 } as const;

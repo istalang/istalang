@@ -22,13 +22,21 @@ import { statUi } from './content/stat/stat.tsx';
 import { tableUi } from './content/table/table.tsx';
 import { tableRowUi } from './content/table-row/table-row.tsx';
 import { textUi } from './content/text/text.tsx';
-import { checkboxUi } from './inputs/checkbox/checkbox.tsx';
+import { checkboxUi } from './inputs/choices/checkbox/checkbox.tsx';
+import { checkboxGroupUi } from './inputs/choices/checkbox-group/checkbox-group.tsx';
+import { multiSelectUi } from './inputs/choices/multi-select/multi-select.tsx';
+import { radioGroupUi } from './inputs/choices/radio-group/radio-group.tsx';
+import { segmentedControlUi } from './inputs/choices/segmented-control/segmented-control.tsx';
+import { singleSelectUi } from './inputs/choices/single-select/single-select.tsx';
+import { switchUi } from './inputs/choices/switch/switch.tsx';
 import { datePickerUi } from './inputs/date-picker/date-picker.tsx';
+import { fileUploadUi } from './inputs/files/file-upload/file-upload.tsx';
+import { multiFileUploadUi } from './inputs/files/multi-file-upload/multi-file-upload.tsx';
+import { formUi } from './inputs/form/form.tsx';
 import { numberInputUi } from './inputs/number-input/number-input.tsx';
-import { switchUi } from './inputs/switch/switch.tsx';
 import { textAreaUi } from './inputs/text-area/text-area.tsx';
 import { textInputUi } from './inputs/text-input/text-input.tsx';
-import { type Kind, kindOf } from './kit/props.ts';
+import { type Kind, kindOf, leftOut, type Prop } from './kit/props.ts';
 import type { Component } from './kit/schema.ts';
 import type { Child, Ui } from './kit/ui.ts';
 import { cardUi } from './layout/card/card.tsx';
@@ -52,6 +60,14 @@ export const UIS: { readonly [C in Kit as C['name']]: Ui<C> } = {
   DatePicker: datePickerUi,
   Checkbox: checkboxUi,
   Switch: switchUi,
+  Form: formUi,
+  SingleSelect: singleSelectUi,
+  MultiSelect: multiSelectUi,
+  RadioGroup: radioGroupUi,
+  CheckboxGroup: checkboxGroupUi,
+  SegmentedControl: segmentedControlUi,
+  FileUpload: fileUploadUi,
+  MultiFileUpload: multiFileUploadUi,
   Text: textUi,
   Badge: badgeUi,
   Stat: statUi,
@@ -93,12 +109,13 @@ export interface DrawingActions {
 }
 
 /** Each kind of prop as its view is given it (kit/ui.ts `DrawnOf`), from what crossed at `at`: an
- * optional bind or action left out crossed as `null`, and is given as `null`. */
+ * optional bind or action left out crossed as `null`, and is given as `null` (a bind that isn't
+ * optional may hold `null` itself, an input with nothing picked). */
 const drawnProps = {
   reactive: (value) => value,
-  bind: (value, at, actions) =>
-    value === null ? null : { value, edit: (edited: unknown) => actions.edit(at, edited) },
-  action: (value, at, actions) => (value === null ? null : () => actions.press(at)),
+  bind: (value, at, actions, prop) =>
+    leftOut(prop, value) ? null : { value, edit: (edited: unknown) => actions.edit(at, edited) },
+  action: (value, at, actions, prop) => (leftOut(prop, value) ? null : () => actions.press(at)),
   nested: (value, at, actions) =>
     (value as readonly Node[]).map(
       (child, index): Child => ({
@@ -107,7 +124,10 @@ const drawnProps = {
         element: <NodeView actions={actions} key={index} node={child} path={`${at}/${index}`} />,
       }),
     ),
-} satisfies Record<Kind, (value: unknown, at: string, actions: DrawingActions) => unknown>;
+} satisfies Record<
+  Kind,
+  (value: unknown, at: string, actions: DrawingActions, prop: Prop) => unknown
+>;
 
 /** `node`, at `path`, as its component's view draws it. */
 function NodeView({
@@ -124,7 +144,7 @@ function NodeView({
   const drawn = Object.fromEntries(
     Object.entries(ui.component.props).map(([key, prop]) => [
       key,
-      drawnProps[kindOf(prop)](fields[key], `${path}/${key}`, actions),
+      drawnProps[kindOf(prop)](fields[key], `${path}/${key}`, actions, prop),
     ]),
   );
   return ui.view(drawn as never);
