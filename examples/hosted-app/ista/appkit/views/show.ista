@@ -19,6 +19,7 @@ import PersonId, Viewer from '/lib/contract/people'
 import Node from '/lib/uikit/kit/component'
 import wireKey from '/lib/uikit/kit/wire-key'
 import Inbox from '/std/inbox'
+import * as parent, Child, Outcome from './parent'
 import viewInstance from './view-instance'
 import Down, Up from './wire'
 
@@ -42,18 +43,12 @@ fn serve<X: Decodable, R: Encodable>(esc run: inert ista async fn(Viewer, X) -> 
 # A view shown to one or several people, each their own instance of it, awaited as one.
 struct Shown<P, E>:
   views: Array<Int>
-  acted: Inbox<Acted<Json>>
+  outcomes: Inbox<Outcome>
   _released: Deferred<Ista>
 
+# A view this process showed: the parent's side of it (parent.ista), and whether it was let go of.
 shared struct _View:
-  viewer: Viewer
-  props: Json
-  serves: Array<Served>
-  acted: Inbox<Acted<Json>>
-  # Loads its props again each time it is opened: a page's.
-  reload: (inert ista async fn() -> Json)? = none
-  # The name its messages come from, once it started.
-  name: String? = none
+  child: Child
   released: Bool = false
   # Shown for as long as the context lives, whatever releases its `Shown`.
   kept: Bool = false
@@ -95,30 +90,36 @@ ista fn showToEach<P: Encodable & Decodable & Sendable, E: Inert & Encodable = N
   const reload: (inert ista async fn() -> Json)? = match load:
     case None: none
     case loads: ista async fn(): json.encode(await loads())
-  const acted = Inbox.create<Acted<Json>>()
-  const parent = runtime.id()
+  const outcomes = Inbox.create<Outcome>()
+  const parentName = runtime.id()
   let numbers: Array<Int> = []
   for viewer in people:
     _showing->count += 1
     const number = _showing->count
     numbers.push(number)
+    const served = clone(serves)
+    const runner = clone(viewer)
+    ista async fn runs(run: String, arg: Json) -> Result<Json, String>:
+      await _run(clone(served), clone(runner), run, arg)
+
     _showing->views[number] = new _View:
-      viewer: clone(viewer)
-      props: json.encode(clone(props))
-      serves: clone(serves)
-      acted
-      reload: clone(reload)
+      child: new Child:
+        person: clone(viewer.person.id)
+        props: json.encode(clone(props))
+        runs
+        outcomes
+        reload: clone(reload)
     const person = clone(viewer.person.id)
     const listing = mailbox.Listing:
       title: clone(title)
       place: if place == Place.Here: clone(_showing->here)
       else: clone(place)
     const given = clone(props)
-    _ = spawn viewInstance(parent, number, person, listing, view, given)
+    _ = spawn viewInstance(parentName, number, person, listing, view, given)
   const released = clone(numbers)
   Shown{
     views: numbers
-    acted
+    outcomes
     _released: onExit {
       for number in released: _release(number)
     }
@@ -129,16 +130,20 @@ ista fn update<P: Encodable, E>(self: Shown<P, E>, props: P):
   const given = json.encode(props)
   for number in self.views:
     if _showing->views.get(number) is _View as kept:
-      kept->props = clone(given)
-      _tell(kept, Down.Props(clone(given)))
+      kept->child->props = clone(given)
+      parent.tell(kept->child, Down.Props(clone(given)))
 
-# What one of its views' buttons responds next.
+# What one of its views responds next; a view closed without a response is passed over.
 ista async fn next<P, E: Decodable>(self: Shown<P, E>) -> Acted<E>:
-  const acted = await self.acted.receive()
-  match json.decode<E>(acted.value):
-    case Ok(value): Acted{by: acted.by, at: acted.at, value}
-    case Err(e):
-      panic(`A response that doesn't fit the view: ${e.message}`)
+  while true:
+    match await self.outcomes.receive():
+      case Did(by, at, value):
+        match json.decode<E>(value):
+          case Ok(decoded): return Acted{by, at, value: decoded}
+          case Err(e):
+            panic(`A response that doesn't fit the view: ${e.message}`)
+      case Dismissed: ()
+  panic("unreachable")
 
 # Keeps it shown for as long as the context lives.
 ista fn keep<P, E>(shown: Shown<P, E>):
@@ -146,14 +151,10 @@ ista fn keep<P, E>(shown: Shown<P, E>):
     if _showing->views.get(number) is _View as kept:
       kept->kept = true
 
-ista fn _tell(kept: _View, down: Down):
-  if kept->name is String as name:
-    mailbox.send(name, json.encode(down))
-
 ista fn _release(number: Int):
   if _showing->views.get(number) is _View as kept and not kept->kept:
     kept->released = true
-    if kept->name is String as name: _retire(number, name)
+    if kept->child->name is String as name: _retire(number, name)
 
 ista fn _retire(number: Int, name: String):
   mailbox.retire(name)
@@ -169,41 +170,20 @@ ista async fn _served(message: Message) -> Bool:
     # A view says it started in its first segment, here, before it moves: one from a browser, or
     # naming a view already named, is another view's claim, taken from no one.
     case Ok(Started(number)) if message.by == none:
-      if _showing->views.get(number) is _View as kept and kept->name == none:
-        kept->name = clone(from)
+      if _showing->views.get(number) is _View as kept and kept->child->name == none:
+        kept->child->name = clone(from)
         _showing->byName[clone(from)] = number
         if kept->released: _retire(number, from)
     case Ok(up):
       if _showing->byName.get(from) is Int as number:
         if _showing->views.get(number) is _View as kept:
-          await _answered(kept, up)
+          await parent.answer(kept->child, up)
   true
 
-ista async fn _answered(kept: _View, esc up: Up):
-  match up:
-    case Opened:
-      match kept->reload:
-        case None: ()
-        case reload: kept->props = await reload()
-      _tell(kept, Down.Props(clone(kept->props)))
-    case Did(value):
-      kept->acted.send(
-        Acted{
-          by: clone(kept->viewer.person.id)
-          at: time.now()
-          value
-        }
-      )
-    case Ask(key, run, arg):
-      _tell(kept, Down.Answered(key, await _run(kept, run, arg)))
-    case Call(run, arg):
-      _tell(kept, Down.Called(await _run(kept, run, arg)))
-    case Started(...): ()
-
-ista async fn _run(kept: _View, run: String, arg: Json) -> Result<Json, String>:
-  match clone(kept->serves).find(fn served: served.key == run):
+ista async fn _run(serves: Array<Served>, viewer: Viewer, run: String, arg: Json) -> Result<Json, String>:
+  match serves.find(fn served: served.key == run):
     case None: Err("This view can't call that")
-    case served: await served.run(clone(kept->viewer), arg)
+    case served: await served.run(viewer, arg)
 
 # A page's or a service's process (app/app.ista `run`): `run` for `viewer`, its `Here` being `here`;
 # then it lives for as long as a view it showed does, which a view's messages need.

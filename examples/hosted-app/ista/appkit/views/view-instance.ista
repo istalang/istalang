@@ -47,7 +47,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
               _refused(`Props that don't fit the view: ${e.message}`)
         case Ok(Answered(key, result)):
           mounted.scope.answer(key, result)
-        case Ok(Called(Err(why))):
+        case Ok(Called(_, Err(why))):
           _refused(why)
           mounted.scope.reask()
         case Ok(Called(...)): mounted.scope.reask()
@@ -62,7 +62,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
             case Err(why): _refused(why)
             case Ok(Act.Respond(value)):
               tell(Up.Did(json.encode(value)))
-            case Ok(Act.Call(run, arg)): tell(Up.Call(run, arg))
+            case Ok(Act.Call(run, arg)): tell(Up.Call("", run, arg))
             case Ok(None): ()
         case Err(...): _refused("Nothing here takes it")
     for (key, ask) in mounted.scope.toAsk():

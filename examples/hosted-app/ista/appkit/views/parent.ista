@@ -1,0 +1,48 @@
+# A parent's side of the views it opened, the one protocol a process (show.ista) and a view opening a
+# modal (handlers.ista) both serve: each view known by the name its `Started` came from, its props
+# given when it opens, what it responds kept in its outcomes, and its queries and calls run as the
+# parent decides (`runs`): a process runs those it serves, a view passes them to its own parent.
+
+import * as json, Json from '/std/json'
+import * as mailbox from '/lib/contract/mailbox'
+import PersonId from '/lib/contract/people'
+import * as time, Time from '/std/time'
+import Inbox from '/std/inbox'
+import Down, Up from './wire'
+
+# What a view came to: a response, by whom and when, or closed without one.
+enum Outcome { Did(by: PersonId, at: Time, value: Json), Dismissed }
+
+# How a parent runs what a view queries or calls: by its function's key, on JSON.
+type Runs = inert ista async fn(String, Json) -> Result<Json, String>
+
+# One view a parent opened.
+shared struct Child:
+  person: PersonId
+  props: Json
+  runs: Runs
+  outcomes: Inbox<Outcome>
+  # Loads its props again each time it is opened: a page's.
+  reload: (inert ista async fn() -> Json)? = none
+  # The name its messages come from, once it started.
+  name: String? = none
+
+ista fn tell(child: Child, down: Down):
+  if child->name is String as name: mailbox.send(name, json.encode(down))
+
+# Answers what `child` said, but its `Started`, which the parent's registry takes.
+ista async fn answer(child: Child, esc up: Up):
+  match up:
+    case Opened:
+      match child->reload:
+        case None: ()
+        case reload: child->props = await reload()
+      tell(child, Down.Props(clone(child->props)))
+    case Did(value):
+      child->outcomes.send(Outcome.Did(by: clone(child->person), at: time.now(), value: value))
+    case Dismissed: child->outcomes.send(Outcome.Dismissed)
+    case Ask(key, run, arg):
+      tell(child, Down.Answered(key, await (child->runs)(run, arg)))
+    case Call(key, run, arg):
+      tell(child, Down.Called(key, await (child->runs)(run, arg)))
+    case Started(...): ()
