@@ -7,9 +7,9 @@
  */
 
 import { useSyncExternalStore } from 'react';
-import { CloseButton } from '../../uikit/actions/glyph-buttons.tsx';
-import { toneColours } from '../../uikit/values/tone/tone.ts';
-import { toneIcons } from '../../uikit/values/tone/tone-icons.ts';
+import { CloseButton } from '../../../uikit/actions/glyph-buttons.tsx';
+import { toneColours } from '../../../uikit/values/tone/tone.ts';
+import { toneIcons } from '../../../uikit/values/tone/tone-icons.ts';
 import type { toastsOf } from './toasts.ts';
 
 export function ToastList({ toasts }: { readonly toasts: ReturnType<typeof toastsOf> }) {

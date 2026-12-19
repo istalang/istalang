@@ -8,7 +8,7 @@ import { type BrowserOptions, connectBrowser } from '../../host/browser/browser.
 import { SESSION } from '../installation/installation.ts';
 import type { slotRoutes } from '../slots/slots.ts';
 import { screenOf } from './screen.ts';
-import { toastsOf } from './toasts.ts';
+import { toastsOf } from './toasts/toasts.ts';
 
 /** The platform's routes, as the page's client calls them. */
 type SlotRoutes = ReturnType<typeof slotRoutes>;
