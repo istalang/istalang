@@ -411,3 +411,14 @@ type Q<U> = Array<P<U>>   # 5106 at P and at Q
 - **Today (before p4):** the checker crashed ('type matches' had no stand-in).
 - Note: the report position follows resolution order; revisit §4.6 if resolution is reordered.
 - **Breaks:** nothing; a crash becomes a diagnostic.
+
+### D36 · F39 · a type `match` binds a function type's parameters as one tuple
+- **Decided (2026-12-19):** an `infer` at `Fn`'s `Args`, or as a function type's rest (`fn(...infer A) -> infer R`), binds the parameters as one tuple, each item with its words (§6.4); over a generic `Fn<A, R, M>` with a pack `A` it binds the pack (§4.6, §8.1). A `&` parameter matches nothing. Option (b) of research/f39-options.md; the spelling is proposal 12's. (human)
+```ista
+type ArgsOf<F> = match F:
+  case Fn<infer A, infer R, infer M, infer S>: A
+ArgsOf<fn(String, mut Int) -> Bool>   # (String, mut Int)
+```
+- **Today:** 5690 (`infer A` is neither a tuple nor a pack), so `/std/testing` reads calls back through the transient `_metCalls`, behind B910.
+- **Rejected:** (a) a struct taking a pack (users still write the tuple, bigger change); (c) `Mock<A>` over the argument tuple (11 annotations change, a `mut`/`esc` target's mock type can't be written).
+- **Breaks:** `Mock<F>` turns invariant in `F` (a type `match` over it, §8.1); no written test changes.
