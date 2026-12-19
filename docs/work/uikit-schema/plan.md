@@ -69,3 +69,14 @@ Acceptance: as P3a's; a Dialog closes through its bind; Tabs selects by bind; to
 ## P4 · The K7 example
 Scope: the catalog's purchase-review screen (§3) as a view in views-test-app, with a process behind it (approve; reject with a reason asked in a `modal`).
 Acceptance: it renders with the catalog's components and nesting; reject asks for a reason in a modal and the process receives it; the human checks it at 375, 768 and 1280 px on the dev server.
+
+## P5 · Merge-review cleanup
+Added on autopilot after the merge review (nuhe, r31): structural, no behaviour change. Scope: every must-fix, correctness, integration and doc point of the merge review, and both debts it filed:
+- one parent-side child lifecycle in parent.ista (start and end a child; show.ista and handlers.ista use it);
+- one owner for each leaf piece: `CloseButton`, one overflow trigger, the Spinner part (Button, uploader), `OptionLabel` for every option drawn (Steps, Tabs, SegmentedControl), the choice row, a list-toggle helper, `justifies` in values/justify, `focusRing` and `elementsOf` imported, DialogFrame on `TitledHeader`, one `clamp`;
+- `paging()` prop group spread by Pagination and collections;
+- group tests moved beside their groups, phase names dropped;
+- `Column.width` drawn; `Priority`/`Sort`/`Column` renamed `ColumnPriority`/`TableSort`/`TableColumn`;
+- screen protocol (Output, Covering, Input) and the toast extern key derived from the generator (no hand-written TS mirror);
+- design.md §5, tsm.json's comment, kit-design §4 (leaf-piece owners) brought up to date.
+Acceptance: the merge reviewer re-approves; grep finds one definition for each item above; all checks and the hosted-app suite pass. Review: yes. QA: no, the hosted-app suite covers behaviour and the change is structural.

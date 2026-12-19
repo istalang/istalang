@@ -68,3 +68,9 @@ last_updated: 2026-12-19
 ## P4's two kit debts paid in P4
 - **`shows()` on inputs:** limited by contract to components that offer no edit themselves; an input shown read-only uses `readOnly: true`. Alternative (renderer detects a shown bind) changes the bind's wire shape for one case.
 - **`error` that comes and goes:** every input's `error` becomes `Reactive<String?>` (default none), so a `State<String?>` drives it. Alternative (refusals only in the form's `errors`) would leave field errors unusable for live checks.
+
+## A cleanup phase P5 after the merge review
+- **Question:** the merge review found duplicated leaf UI pieces across partitions, two copies of the parent lifecycle, hand-mirrored protocol TS, and filed two debts.
+- **Decided:** all of it is fixed in a new structural phase P5 (review yes, QA skipped: the hosted-app suite covers behaviour), then the merge reviewer rechecks.
+- **Alternatives:** fix in the task worktree myself (too large for the lead's context); defer to todo.md (no debt may outlive the task).
+- **Shows in:** plan.md § P5.
