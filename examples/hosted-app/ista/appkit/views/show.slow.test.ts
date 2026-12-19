@@ -179,6 +179,7 @@ describe("a view's handlers", () => {
       const { text } = await press('/children/2/press', MODAL);
       expect(text).toContain('step:asked:7');
       expect(lastOutput(sara.screen, VIEW)?.covered).toBeNull();
+      expect(sara.executor.has(MODAL)).toBe(false);
     },
     longTestTimeout,
   );

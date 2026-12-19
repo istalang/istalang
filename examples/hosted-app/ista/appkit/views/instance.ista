@@ -10,7 +10,7 @@
 #   its next such point.
 # - **What a press does is decided here alone** (`act`), for the loop and a handler's `perform`
 #   alike; so is a modal's end: once it responded or was dismissed it takes nothing more and draws
-#   nothing, its opener having closed it.
+#   nothing, until its opener retires it (`close`).
 # - **One modal at a time** over a view: a second, opened while one shows, is refused.
 
 import * as json, Encodable, Json from '/std/json'
@@ -124,7 +124,10 @@ ista fn open(child: Child, title: String, description: String?, size: Size) -> I
   _here->modal = OpenModal{child: number, title, description, size}
   number
 
+# Ends the modal `number`: its instance retired, its dialog gone from this view.
 ista fn close(number: Int):
+  if _here->children.get(number) is Child as child and child->name is String as name:
+    mailbox.retire(name)
   _here->children.remove(number)
   if _here->modal is OpenModal as open and open.child == number: _here->modal = none
   flush()

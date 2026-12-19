@@ -8,7 +8,9 @@
  *   the outbox until the activation committed (§14: an extern is no part of its segment's
  *   transaction); the effects of an instance that panicked are dropped, its panicking segment never
  *   having happened (the host can't tell it from that activation's earlier segments).
- * - `runAt` and `retire` are bound only where views are moved from (the server's `MovedViews`).
+ * - `runAt` is bound only where views are moved from (the server's `MovedViews`); `retire`, a parent
+ *   ending an instance it spawned, on both sides: the server takes a moved view off its person's
+ *   list, a browser drops a view's modal (`BindOptions.retire`).
  * - The host's externs are bound by exact key, at the contract's mount `/lib/contract/`, where every
  *   app and library mounts the contract package (§13.2).
  */
@@ -16,6 +18,7 @@
 import type { Runtime } from 'istalang/runtime';
 import { stdNatives } from 'istalang/stdlib';
 import type { Message, MovedViews } from './messages.ts';
+import { parentOf } from './names.ts';
 
 /** A program deployed to a runtime. */
 export type Deployed = ReturnType<Runtime['deploy']>;
@@ -32,12 +35,6 @@ interface Caller {
   readonly instance: string;
 }
 
-/** The instance that spawned `name`, or none for a context: the runtime names a child `<parent>/<n>`. */
-function parentOf(name: string): string | undefined {
-  const last = name.lastIndexOf('/');
-  return last === -1 ? undefined : name.slice(0, last);
-}
-
 interface Effect {
   readonly instance: string;
   readonly run: () => void;
@@ -47,6 +44,8 @@ export interface BindOptions {
   readonly platform: HostExterns;
   readonly send: (message: Message) => void;
   readonly movedViews: MovedViews | undefined;
+  /** Ends the instance `view`, its caller's child, once the caller's activation committed. */
+  readonly retire: (view: string) => void;
   /** The app whose build the externs are bound for. */
   readonly app: string;
 }
@@ -54,7 +53,7 @@ export interface BindOptions {
 /** The externs of the program `tables` describe (the std's aside), and the outbox their effects wait in. */
 export function bindExterns(
   tables: Deployed['tables'],
-  { platform, send, movedViews, app }: BindOptions,
+  { platform, send, movedViews, retire, app }: BindOptions,
 ) {
   let outbox: Effect[] = [];
   const movedNow = new Set<string>();
@@ -65,6 +64,12 @@ export function bindExterns(
   const own: HostExterns = {
     [SEND]: (to: string, body: unknown, { instance }: Caller) =>
       later(instance, () => send({ to, from: instance, body })),
+    [RETIRE]: (view: string, { instance }: Caller) => {
+      if (parentOf(view) !== instance) {
+        throw new Error(`Only its parent retires ${view}.`);
+      }
+      return later(instance, () => retire(view));
+    },
     ...(movedViews && {
       [RUN_AT]: (person: string, listing: unknown, { instance }: Caller) => {
         const parent = parentOf(instance);
@@ -78,12 +83,6 @@ export function bindExterns(
         return later(instance, () =>
           movedViews.add({ name: instance, app, parent, person, listing }),
         );
-      },
-      [RETIRE]: (view: string, { instance }: Caller) => {
-        if (parentOf(view) !== instance) {
-          throw new Error(`Only its parent retires ${view}.`);
-        }
-        return later(instance, () => movedViews.retire(view));
       },
     }),
   };
