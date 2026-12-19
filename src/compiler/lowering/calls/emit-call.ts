@@ -29,11 +29,15 @@ import { externValue } from '../../../definition/values/builders.ts';
 import { wellKnown } from '../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
-import type { RestItem } from '../../checker/surface/calls/call-bindings.ts';
-import { ownsParameter } from '../../checker/surface/declared/owned-parameters.ts';
+import type { Binding, RestItem } from '../../checker/surface/calls/call-bindings.ts';
+import type { FunctionInstance } from '../../checker/surface/calls/witness-closing/index.ts';
+import { handsOverParameter } from '../../checker/surface/flow/hand-overs.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { arrayElement } from '../../checker/types/type/well-known.ts';
-import { isCallerParameter } from '../../syntax/declarations/functions.ts';
+import {
+  type FunctionDeclaration,
+  isCallerParameter,
+} from '../../syntax/declarations/functions.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { CodeContext } from '../context.ts';
 import { handedArgument } from '../functions/owned-parameters.ts';
@@ -139,7 +143,7 @@ function emitBoundCall(
   if (parameters.some(isOmitted)) {
     // A code entry, computing what the call leaves out (tables/tables.ts `leavingOutIndex`).
     const callee = context.tables.leavingOutIndex(instance);
-    const handed = handedTo(context, toEmit, parameters);
+    const handed = handedTo(context, { span, instance, binding: call.binding }, parameters);
     return emitCall(context, { span, callee, arguments: handed }, result);
   }
   const own = ownEntryOf(context, instance);
@@ -161,30 +165,38 @@ function emitBoundCall(
     }
     default: {
       const callee = context.tables.index({ kind: 'instance', instance });
-      const handed = handedTo(context, toEmit, parameters);
+      const handed = handedTo(context, { span, instance, binding: call.binding }, parameters);
       return emitCall(context, { span, callee, arguments: handed }, result);
     }
   }
 }
 
 /**
- * `parameters`, those `toEmit` passes a code entry's owned parameters (functions/owned-parameters.ts)
- * handed over: moved in where nothing reads them again, else copied (`CodeWriter.take`).
+ * `parameters`, those a call of `instance` bound by `binding` hands over (the checker's
+ * `handsOverParameter`) handed: moved in where nothing reads them again, else copied
+ * (`CodeWriter.take`).
  */
 function handedTo(
   context: CodeContext,
-  { span, call }: FunctionCallToEmit,
+  {
+    span,
+    instance,
+    binding,
+  }: {
+    readonly span: AnchoredSpan;
+    readonly instance: FunctionInstance;
+    readonly binding: Binding;
+  },
   parameters: readonly (Register | Argument)[],
 ): (Register | Argument)[] {
-  const declared = calledParameters(context, call);
-  return parameters.map((argument, index) => {
-    const parameter = declared[index];
-    return parameter !== undefined &&
-      ownsParameter(parameter) &&
-      call.binding[index]?.kind === 'argument'
+  const call = { kind: 'function', binding, function: instance.declaration } as const;
+  const parametersOf = (declaration: FunctionDeclaration) =>
+    context.tables.declared.writtenSignatureOf(declaration).parameters;
+  return parameters.map((argument, index) =>
+    handsOverParameter(call, index, parametersOf)
       ? handedArgument(context.code, registerOf(argument), span)
-      : argument;
-  });
+      : argument,
+  );
 }
 
 /** Writes the primitive operation `op` over `operands`, inline (primitive-ops.ts); `dst` holds it. */
