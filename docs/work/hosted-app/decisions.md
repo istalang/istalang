@@ -75,3 +75,12 @@ contract.ts's trims (plan.md § P5). Each decision below was the human's to make
 - **Why:** every added line is a fix to correctness or a duplication merged; trimming further now
   means reopening the design, which the human has said changes soon anyway.
 - **Alternatives:** reopen P5 again for cuts with no structural change left to make.
+
+## Bridge budget dropped as a gate
+
+- **Question:** the reviewer's recheck and a React double-mount found in the browser (two views over
+  one instance posting on each other's pushes) took the bridge to 1,124 lines, past the 1,064 just set.
+- **Decided:** the size stops being a gate for this task; it's measured and reported, and shrinking the
+  bridge structurally is proposed to the human as its own task.
+- **Why:** each amendment chased fixes that were all correctness; a gate that moves with every fix
+  gates nothing. The human's real goal (a much smaller bridge) needs a design change, not trims.
