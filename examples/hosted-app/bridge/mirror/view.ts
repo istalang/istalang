@@ -10,6 +10,8 @@
  *   tab of the person's moved the document first), the server's document is adopted and what was
  *   local dropped, inputs and calls alike; the outcomes of calls the server already ran are fed
  *   again on the adopted document, so none is lost.
+ * - **A post that fails** (`unsent`) tells its callers, and the next post, at the next input or push,
+ *   resyncs: its calls are never sent again.
  * - **Pushes**: new props are an input. A patch on `at`'s version moves it on while nothing is local
  *   or in flight; otherwise the highest version pushed is kept (`seen`), and once a reply leaves the
  *   tab behind it, it resyncs. A patch past a gap resyncs at once. A resync is a post of nothing on
@@ -54,6 +56,7 @@ export interface Link {
 }
 
 const STALE = 'The view changed elsewhere first';
+const UNSENT = "The change didn't reach the server";
 
 /** Counts changes and tells each listener of every one. */
 function announcer() {
@@ -157,6 +160,19 @@ function received(s: ViewState, sent: Sent, reply: PostReply): readonly Input[] 
   return reply.results.map(({ id, outcome }) => ({ _type: 'Answer', id, outcome }));
 }
 
+/**
+ * What a post of `sent` that failed (the network, the server) does: none is in flight, its callers
+ * are told, and the next post resyncs: the server may have run it, so its calls are never sent again
+ * and the server's document, if it moved, is adopted.
+ */
+function unsent(s: ViewState, sent: Sent): void {
+  s.inFlight = false;
+  s.resyncing = true;
+  for (const each of sent.told) {
+    each(UNSENT);
+  }
+}
+
 /** What a patch push does: whether a resync is now to post. */
 function patched(s: ViewState, push: Extract<Push, { _type: 'Patch' }>): boolean {
   s.seen = Math.max(s.seen, push.version);
@@ -175,6 +191,8 @@ function patched(s: ViewState, push: Extract<Push, { _type: 'Patch' }>): boolean
 /** Posts what is local, one post at a time, until nothing is, telling each input's caller. */
 function poster(link: Link, s: ViewState) {
   let posting: Promise<void> | undefined;
+  /** Whether the last loop ended on a failed post: the next input or push tries again, not a loop. */
+  let failed = false;
   const send = async () => {
     for (;;) {
       // biome-ignore lint/performance/noAwaitInLoops: one post in flight at a time.
@@ -183,11 +201,12 @@ function poster(link: Link, s: ViewState) {
         return;
       }
       const { at, document, calls } = sent;
-      const reply = await link.post({
-        base: at.version,
-        patch: diff(at.document, document),
-        calls,
-      });
+      const reply = await link
+        .post({ base: at.version, patch: diff(at.document, document), calls })
+        .catch(async (error: unknown) => {
+          await link.turn(() => Promise.resolve(unsent(s, sent)));
+          throw error;
+        });
       const outcomes = await link.turn(() => Promise.resolve(received(s, sent, reply)));
       const refusals = await Promise.all(outcomes.map((each) => link.turn(() => s.run(each))));
       if (reply._type === 'Accepted') {
@@ -199,12 +218,19 @@ function poster(link: Link, s: ViewState) {
     }
   };
   const pump = (): Promise<void> => {
-    posting ??= send()
-      .catch(link.onFailed)
+    if (posting !== undefined) {
+      return posting;
+    }
+    failed = false;
+    posting = send()
+      .catch((error: unknown) => {
+        failed = true;
+        link.onFailed(error);
+      })
       .finally(() => {
         posting = undefined;
         // Something made as the loop ended is sent by a loop of its own.
-        if (s.pending()) {
+        if (s.pending() && !failed) {
           pump();
         }
       });

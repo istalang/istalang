@@ -37,10 +37,14 @@ const reasonValue = (drawing: unknown): string => {
 const leavePage = pageView('leave', sara);
 
 /** Sara's leave page open in a tab of `world` over `transport`, and its Reason field typed into. */
-async function saraTab(world: World, transport: Transport) {
-  const opened = await createTab(world, transport, sara, (error) => {
+async function saraTab(
+  world: World,
+  transport: Transport,
+  onFailed: (error: unknown) => void = (error) => {
     throw error;
-  }).open(leavePage);
+  },
+) {
+  const opened = await createTab(world, transport, sara, onFailed).open(leavePage);
   if (opened._type === 'Refused') {
     throw new Error(opened.why);
   }
@@ -145,5 +149,32 @@ describe('a view opened twice in one tab', { timeout: longTestTimeout }, () => {
     expect(reasonValue(second.drawing())).toBe('from another tab');
     second.close();
     other.opened.close();
+  });
+});
+
+describe('a post that fails', { timeout: longTestTimeout }, () => {
+  it('tells its caller, and the view posts again on the next input, its calls not sent twice', async () => {
+    const { world, server } = inProcess(scenarioWorld(build));
+    /** The posts to drop: one, once armed. */
+    const dropping = new Set<'next'>();
+    const flaky: Transport = {
+      ...server,
+      post: (person, view, posted) => {
+        if (dropping.delete('next')) {
+          return Promise.reject(new Error('The network dropped it.'));
+        }
+        return server.post(person, view, posted);
+      },
+    };
+    const failures: unknown[] = [];
+    const { opened, type } = await saraTab(world, flaky, (error) => failures.push(error));
+    dropping.add('next');
+    expect(await type('lost')).toBe("The change didn't reach the server");
+    await expect.poll(() => failures.length).toBe(1);
+    expect(await type('kept')).toBeNull();
+    await opened.settled();
+    const fresh = await server.open(sara, leavePage);
+    expect(fresh._type === 'Opened' && reasonValue(fresh.document.drawing)).toBe('kept');
+    opened.close();
   });
 });
