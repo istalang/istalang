@@ -49,6 +49,23 @@ describe('a form', () => {
     ]);
   });
 
+  it('gives a Section and a Separator a row of their own', () => {
+    const section: Node = {
+      _type: 'Section',
+      title: 'More',
+      description: null,
+      actions: [],
+      collapsible: false,
+      defaultOpen: true,
+      children: [],
+    };
+    const { container } = drawn(form({ children: [numberInput(), section] }));
+    expect(cellsOf(container)).toEqual([
+      expect.not.stringContaining('col-span'),
+      expect.stringContaining('col-span-full'),
+    ]);
+  });
+
   it('keeps one column when it asks for one', () => {
     const { container } = drawn(form({ columns: 1n }));
     expect(container.querySelector('.grid')?.className).not.toContain('grid-cols-2');

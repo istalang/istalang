@@ -2,7 +2,8 @@
  * Equal columns that narrow with their box: Grid's, which Form and DescriptionList draw through too,
  * and nothing else lays children side by side: as many as given when wide, at most 2 when regular, 1
  * when compact; each component caps what it may be given (`most`: Form 2, DescriptionList 3, Grid
- * 4). A child whose node has a Full `span` takes the whole row, read here once.
+ * 4). A child takes the whole row when its node's `span` is Full, or when it is a Section or a
+ * Separator (a group's title, a line between groups, which never sit in one cell): read here once.
  */
 
 import type { ReactNode } from 'react';
@@ -18,7 +19,11 @@ const columnSteps = [
 ] as const satisfies readonly [string, ...string[]];
 
 /** Whether `child`'s node takes the whole row: one with a span (an input's, an item's) that is Full. */
+/** The components that always take a row of their own. */
+const WHOLE_ROW: ReadonlySet<string> = new Set(['Section', 'Separator']);
+
 const spansRow = ({ node }: Child) =>
+  WHOLE_ROW.has(node._type) ||
   (node as { readonly span?: { readonly _type: string } }).span?._type === 'Full';
 
 export function Columns({
