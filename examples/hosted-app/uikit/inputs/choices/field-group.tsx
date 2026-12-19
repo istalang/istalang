@@ -25,11 +25,11 @@ export interface Choice {
 /** How a group lays its choices out: its own classes, or in a row only while they fit. */
 export type Arrangement = { readonly className: string } | 'Fit';
 
-const ROW = 'flex flex-wrap gap-x-5 gap-y-2.5';
-const STACK = 'flex flex-col items-start gap-2.5';
-
-/** The gap between choices in a row, in rem (`gap-x-5`). */
-const ROW_GAP_REM = 1.25;
+/** Both layouts carry the row's gap across, so measuring reads it whichever one shows (a column's
+ * `column-gap` only parts flex lines, which a stack that doesn't wrap has none of). */
+const GAPS = 'gap-x-5 gap-y-2.5';
+const ROW = `flex flex-wrap ${GAPS}`;
+const STACK = `flex flex-col items-start ${GAPS}`;
 
 /** The group's classes: its own, or a row while its choices fit and a stack once they don't. */
 const classOf = (arrangement: Arrangement, fits: boolean) => {
@@ -48,8 +48,7 @@ function useFitsInRow(group: RefObject<HTMLFieldSetElement | null>, measured: bo
       return;
     }
     const measure = () => {
-      const gap =
-        ROW_GAP_REM * Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
+      const gap = Number.parseFloat(getComputedStyle(box).columnGap);
       const widths = [...box.children].map((choice) => choice.getBoundingClientRect().width);
       const needed = widths.reduce((sum, width) => sum + width, 0) + gap * (widths.length - 1);
       setFits(needed <= box.clientWidth);
