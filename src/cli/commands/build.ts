@@ -92,7 +92,6 @@ async function build(
     starts,
     describe,
     release: options.release === true,
-    hosted: true,
   });
   if ('exit' in compiled) {
     return compiled.exit;

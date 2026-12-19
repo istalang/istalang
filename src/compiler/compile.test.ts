@@ -265,13 +265,16 @@ describe('compileProgram', () => {
     ]);
   });
 
-  it('refuses to build a program with no main whole, as a run of it needs one', () => {
-    expect(compileProgram(noMain, idOf('main')).kind).toBe('noMain');
+  it('builds a program with no main whole, saying it has none, which only a run needs', () => {
+    expect(compileProgram(noMain, idOf('main'))).toMatchObject({
+      kind: 'compiled',
+      hasMain: false,
+    });
   });
 
   it("takes no unmarked 'async fn main()' for main: it is generic over its mark (§9.2)", () => {
     const unmarked = stdProgramOf({ main: 'async fn main() -> Int: 1' });
-    expect(compileProgram(unmarked, idOf('main')).kind).toBe('noMain');
+    expect(compileProgram(unmarked, idOf('main'))).toMatchObject({ hasMain: false });
   });
 
   it("names an unmarked async head's implicit mark as its code's, `async` (§9.2)", () => {

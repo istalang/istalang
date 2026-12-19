@@ -160,13 +160,13 @@ type Compilation =
   | {
       readonly kind: 'compiled';
       readonly definition: Definition;
+      /** Whether the entry declares `live async fn main()` (§17.1), which only a run needs. */
+      readonly hasMain: boolean;
       /** Its interface, when asked to describe it (`ista build --interface`). */
       readonly described?: DescribedBuild;
     }
   /** Some module has errors; `diagnose` lists them. */
   | { readonly kind: 'failed' }
-  /** The entry module declares no `live async fn main()` (§17.1), and no start was named. */
-  | { readonly kind: 'noMain' }
   /** Each of `names` names no function a host may start (§17.3). */
   | { readonly kind: 'unstartable'; readonly names: readonly UnnamedStart[] }
   /** Each of `clashes` is a key of starts of several functions, which no host tells apart. */
@@ -194,8 +194,6 @@ export interface BuildRequest {
   readonly describe?: { readonly constants: readonly string[] } | undefined;
   /** Built for release: a use of a function marked `@BlocksRelease` refuses it (§17.3). */
   readonly release?: boolean | undefined;
-  /** Built for a host (`ista build`), which starts it by key: it needs no `main` (§17.3). */
-  readonly hosted?: boolean | undefined;
 }
 
 const compiled = new WeakMap<Program, Map<string, Compilation>>();
@@ -219,23 +217,24 @@ export function compileProgram(
 }
 
 function compile(program: Program, entry: ModuleId, build: BuildRequest): Compilation {
-  const { starts, describe, release = false, hosted = false } = build;
+  const { starts, describe, release = false } = build;
   if (hasErrors(release ? diagnoseForRelease(program) : diagnose(program))) {
     return { kind: 'failed' };
   }
+  // A build needs no `main`: a host starts it by key, and only `ista run` starts `main` (§17.3).
   const main = mainOf(program, entry);
-  // A host starts a build by key, so it needs no `main`; a build exporting constants keeps their
-  // functions as starts whatever it names, and with no names every start besides (§17.3).
-  if (!hosted && starts === undefined && main === undefined && !describe?.constants.length) {
-    return { kind: 'noMain' };
-  }
+  const hasMain = main !== undefined;
   const names = starts === undefined ? undefined : { entry, written: starts };
   if (describe !== undefined) {
-    return compiledDescribed(program, { main, names, constants: describe.constants });
+    return compiledDescribed(program, { main, names, constants: describe.constants }, hasMain);
   }
   const { definition, unnamed, clashes } = lowerStarts(checkProgram(program), main, { names });
   return (
-    refusedStarts({ unnamed, clashes }) ?? { kind: 'compiled', definition: optimize(definition) }
+    refusedStarts({ unnamed, clashes }) ?? {
+      kind: 'compiled',
+      definition: optimize(definition),
+      hasMain,
+    }
   );
 }
 
@@ -251,7 +250,7 @@ function refusedStarts({
 }
 
 /** `program` compiled from `roots` with its interface described (`compileProgram`). */
-function compiledDescribed(program: Program, roots: DescribedRoots): Compilation {
+function compiledDescribed(program: Program, roots: DescribedRoots, hasMain: boolean): Compilation {
   const lowered = describeProgram(checkProgram(program), roots);
   const refused = refusedStarts(lowered);
   if (refused !== undefined) {
@@ -265,6 +264,7 @@ function compiledDescribed(program: Program, roots: DescribedRoots): Compilation
   return {
     kind: 'compiled',
     definition,
+    hasMain,
     described: {
       leaves: leaves && { ...leaves, definition: optimize(leaves.definition) },
       interfaceOf: (written) => interfaceOf({ packages: program.packages, written }),

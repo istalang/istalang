@@ -54,14 +54,22 @@ export function compiledEntry(
   environment: CliEnvironment,
   entry: string | undefined,
   build: BuildRequest = {},
-): { readonly definition: Definition; readonly described?: DescribedBuild } | Stopped {
+):
+  | {
+      readonly definition: Definition;
+      readonly hasMain: boolean;
+      readonly described?: DescribedBuild;
+      /** The entry module's path, as messages name it. */
+      readonly path: string;
+    }
+  | Stopped {
   const loaded = loadedEntry(environment, entry, build.release === true);
   if ('exit' in loaded) {
     return loaded;
   }
   const compilation = compileProgram(loaded.program, loaded.root, build);
   return compilation.kind === 'compiled'
-    ? compilation
+    ? { ...compilation, path: loaded.path }
     : stoppedBy(environment, loaded.path, compilation);
 }
 
@@ -99,9 +107,6 @@ function stoppedBy(
 ): Stopped {
   switch (compilation.kind) {
     case 'failed':
-      return { exit: exitCodes.problems };
-    case 'noMain':
-      environment.writeError(`ista: ${path} declares no 'live async fn main()'.\n`);
       return { exit: exitCodes.problems };
     case 'unstartable':
       for (const { text, reasons } of compilation.names) {
