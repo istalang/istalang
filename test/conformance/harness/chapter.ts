@@ -1,7 +1,7 @@
 /**
  * A conformance chapter's tests (docs/work/language-coverage/design.md §2): registered by a slice
  * file named for its chapter, `<chapter>-<n>.test.ts` beside the chapter's folder (../../slices.ts),
- * one test per checked module and suite for its markers, per whole program and per test of a suite.
+ * one test per module for its markers, per whole program for its ending and per test of a suite.
  *
  * - Each kind is one batch (batch.ts): the chapter's checked modules diagnosed as one program,
  *   its whole programs compiled into one Definition and started each, its suites run as one test
@@ -56,12 +56,19 @@ export async function registerChapter(file: string): Promise<void> {
     conformanceModules,
     suiteFiles.map(({ name }) => moduleKeyOf(name)),
   );
-  // A suite checks clean as a checked module does: its warnings are marked (design §2).
+  const wholeFiles = ofKind('whole');
+  const wholeBatch = batchOf(
+    conformanceModules,
+    wholeFiles.map(({ name }) => moduleKeyOf(name)),
+  );
+  // A suite and a whole program check clean as a checked module does: their warnings are marked
+  // (design §2).
   const checked = [
     ...fitsOf(ofKind('checked')),
     ...fitsOf(suiteFiles, conformanceModules, suiteBatch),
+    ...fitsOf(wholeFiles, conformanceModules, wholeBatch),
   ];
-  const wholes = await endingsOf(ofKind('whole'));
+  const wholes = await endingsOf(wholeFiles, wholeBatch);
   const suites = await reportsOf(suiteFiles, suiteBatch);
   describe(chapter, () => {
     it.each(checked)('$name reports exactly what it marks', ({ fit }) => {
@@ -138,16 +145,13 @@ function rewritten(
 type Shown = Partial<Ending> | string;
 
 /**
- * How each of `files`, whole programs, ended run, beside how it states it ends, its directive
- * rewritten to state what it showed when updating.
+ * How each of `files`, whole programs run as `batch`, ended, beside how it states it ends, its
+ * directive rewritten to state what it showed when updating.
  */
 async function endingsOf(
   files: readonly ConformanceFile[],
+  batch: Batch,
 ): Promise<readonly { name: string; shown: Shown; stated: Shown }[]> {
-  const batch = batchOf(
-    conformanceModules,
-    files.map(({ name }) => moduleKeyOf(name)),
-  );
   return await Promise.all(
     files.map(async (file) => {
       const stated = runProgramOf(file)?.stated ?? 'no ending stated';

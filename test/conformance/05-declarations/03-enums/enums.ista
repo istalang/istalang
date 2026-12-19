@@ -11,6 +11,9 @@ enum Shape { Circle(radius: Int), Square(side: Int) }
 
 fn favorite() -> Color: Green
 
+# A `Color` taken as a parameter, which a written variant would narrow to itself
+fn isRed(color: Color) -> Bool: color == Color.Red
+
 live async fn main() -> String:
   await runtime.run(runtime.id()) _main()
 
@@ -20,4 +23,4 @@ ista async fn _main() -> String:
   const same: Shape = Circle(2)
   const result = Result.Ok(1)
   const expected: Result<Int> = Ok(1)
-  String(color == Color.Red) + " " + String(favorite() == Color.Blue) + " " + String(shape == same) + " " + String(result == expected) + " " + String(favorite() == Green)
+  String(isRed(color)) + " " + String(favorite() == Color.Blue) + " " + String(shape == same) + " " + String(result == expected) + " " + String(favorite() == Green)
