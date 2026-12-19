@@ -3,10 +3,10 @@
  * state across a reload, and one retired while it was away is forgotten when it connects again.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
-import type { Build } from '../build/build.ts';
+import { describe, expect, it } from 'vitest';
 import {
   APP,
+  appBuild,
   browserOf,
   MemoryStorage,
   PAGE_START,
@@ -14,20 +14,16 @@ import {
   saraOpened,
   serverOf,
   settle,
-  testAppBuild,
   viewerOf,
   viewOf,
   worldOf,
 } from '../host.test-kit.ts';
 
-let build: Build;
-beforeAll(async () => {
-  build = await testAppBuild();
-}, 60_000);
+const build = appBuild('test-app');
 
 describe('a browser', () => {
   it('keeps what its view showed across a reload, not the view as the server first had it', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const storage = new MemoryStorage();
     const { server, browser } = await saraOpened(world);
     const first = browserOf(world, server, 'sara', storage);
@@ -43,7 +39,7 @@ describe('a browser', () => {
   });
 
   it('forgets on connecting a view retired while it was away', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const storage = new MemoryStorage();
     const server = serverOf(world);
     await server.executor.start(APP, pageOf('sara'), PAGE_START, [viewerOf('sara')]);

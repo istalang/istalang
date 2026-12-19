@@ -1,29 +1,17 @@
 /**
- * The leave app's world for the scenario tests: its build made once per test file, the backend
+ * The leave app's world for the scenario tests: the backend
  * (platform/backend.ts) on a clock that stands still until a test moves it, and people connected to
  * it as the page connects them (platform/web/connect.ts), over HTTP or calling it in process.
  */
 
-import { mkdirSync, mkdtempSync } from 'node:fs';
-import { join } from 'node:path';
 import { serve } from '@hono/node-server';
 import { memoryStore } from 'istalang/store';
 import type { Build } from '../host/build/build.ts';
-import { buildApp, loadBuild } from '../host/build/on-disk.ts';
 import { MemoryStorage, settle, type World, worldOf } from '../host/host.test-kit.ts';
 import { createBackend } from '../platform/backend.ts';
 import { textOf } from '../platform/components/nodes.ts';
 import { connectPerson } from '../platform/web/connect.ts';
 import { type Place, pageViews, placedAt } from '../platform/web/places.ts';
-
-/** Builds the app in `ista/<folder>` into the package's `build/`, where a page test's loader finds it. */
-export function appBuild(folder = 'leave'): Promise<Build> {
-  const tests = join(import.meta.dirname, '../build/tests');
-  mkdirSync(tests, { recursive: true });
-  const out = mkdtempSync(join(tests, `${folder}-`));
-  buildApp(join(import.meta.dirname, '../ista', folder), out);
-  return loadBuild(out);
-}
 
 /** 2027-01-01, before the yearly reset falls. */
 const NEW_YEAR = BigInt(Date.parse('2027-01-01T00:00:00Z'));

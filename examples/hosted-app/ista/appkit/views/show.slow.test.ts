@@ -4,13 +4,10 @@
  * opened view is given, and a view let go of before it started.
  */
 
-import { mkdirSync, mkdtempSync } from 'node:fs';
-import { join } from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import type { Build } from '../../../host/build/build.ts';
-import { buildApp, loadBuild } from '../../../host/build/on-disk.ts';
 import {
+  appBuild,
   browserOf,
   serverOf,
   settle,
@@ -22,14 +19,7 @@ import { textOf } from '../../../platform/components/nodes.ts';
 import { installationOf } from '../../../platform/installation/installation.ts';
 import { INIT } from '../../../platform/slots/slots.ts';
 
-let build: Build;
-beforeAll(async () => {
-  const tests = join(import.meta.dirname, '../../../build/tests');
-  mkdirSync(tests, { recursive: true });
-  const out = mkdtempSync(join(tests, 'views-'));
-  buildApp(join(import.meta.dirname, '../../views-test-app'), out);
-  build = await loadBuild(out);
-}, longTestTimeout);
+const build = appBuild('views-test-app');
 
 const APP = 'probe';
 /** The probe page's process, the app's first spawn, and its view. */
@@ -37,7 +27,7 @@ const PAGE = `${APP}/1`;
 const VIEW = `${PAGE}/1`;
 
 /** A world with the probe app installed alone. */
-const probeWorld = () => ({ ...worldOf(build), builds: new Map([[APP, build]]) });
+const probeWorld = () => ({ ...worldOf(build()), builds: new Map([[APP, build()]]) });
 
 /** The probe app installed, Sara's probe page opened, her browser connected and its view opened. */
 async function opened(world: World) {

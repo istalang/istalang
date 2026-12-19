@@ -7,25 +7,21 @@
  */
 
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
-import type { Build } from '../../host/build/build.ts';
-import { MemoryStorage } from '../../host/host.test-kit.ts';
-import { appBuild, leaveWorld } from '../../scenario/leave.test-kit.ts';
+import { appBuild, MemoryStorage } from '../../host/host.test-kit.ts';
+import { leaveWorld } from '../../scenario/leave.test-kit.ts';
 import { members } from '../installation/installation.ts';
 import { App } from './app.tsx';
 
-let build: Build;
-beforeAll(async () => {
-  build = await appBuild();
-}, longTestTimeout);
+const build = appBuild('leave');
 afterEach(cleanup);
 
 describe('the page', () => {
   it(
     'takes a request from the Leave page to its approval, person by person',
     async () => {
-      const { connect, settled, close } = await leaveWorld(build);
+      const { connect, settled, close } = await leaveWorld(build());
       const storages = new Map(members.map(({ id }) => [id, new MemoryStorage()]));
       render(<App connect={(person) => connect(person, storages.get(person))} people={members} />);
       const pick = async (name: string) => {

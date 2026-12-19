@@ -3,25 +3,22 @@
  * list their services together, and each page or service a person starts runs in its own app.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import type { Build } from '../host/build/build.ts';
-import { appBuild, leaveWorld } from './leave.test-kit.ts';
+import { appBuild } from '../host/host.test-kit.ts';
+import { leaveWorld } from './leave.test-kit.ts';
 
-let leave: Build;
-let probe: Build;
-beforeAll(async () => {
-  [leave, probe] = await Promise.all([appBuild(), appBuild('views-test-app')]);
-}, longTestTimeout);
+const leave = appBuild('leave');
+const probe = appBuild('views-test-app');
 
 describe('two apps installed', () => {
   it(
     'list their services together, each reaching its own app',
     async () => {
       const { connect, settled, close, world } = await leaveWorld(
-        leave,
+        leave(),
         'in process',
-        new Map([['probe', probe]]),
+        new Map([['probe', probe()]]),
       );
       const sara = connect('sara');
       await settled();

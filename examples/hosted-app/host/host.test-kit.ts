@@ -1,14 +1,15 @@
 /**
- * The host's tests' world: the test app (ista/test-app) built once per test file, a server and
+ * The host's tests' world: an app's build made once per test file (`appBuild`), a server and
  * people's browsers whose fetch calls the server's hono app in process, on a clock that stands still
  * until a test moves it. Restarting a side makes a new one over the same stores.
  */
 
-import { mkdtempSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Clock } from 'istalang/clock';
 import { type InstanceStore, memoryStore } from 'istalang/store';
+import { afterAll, beforeAll } from 'vitest';
+import { longTestTimeout } from '../../../test/timeouts.ts';
 import { type BrowserOptions, connectBrowser } from './browser/browser.ts';
 import type { Build } from './build/build.ts';
 import { buildApp, loadBuild } from './build/on-disk.ts';
@@ -18,11 +19,32 @@ import type { Message } from './executor/messages.ts';
 import type { StoredView, ViewStore } from './server/people.ts';
 import { createServer } from './server/server.ts';
 
-/** Builds the test app, as a test file does once. */
-export function testAppBuild(): Promise<Build> {
-  const out = mkdtempSync(join(tmpdir(), 'hosted-app-host-'));
-  buildApp(join(import.meta.dirname, '../ista/test-app'), out);
-  return loadBuild(out);
+/**
+ * The app in `ista/<folder>`, built once for the test file calling this at its top level and removed
+ * once its tests end; read it inside a test. Built into the package's gitignored `build/`, where a
+ * page test's module loader finds it.
+ */
+export function appBuild(folder: string): () => Build {
+  let built: Build | undefined;
+  let out: string | undefined;
+  beforeAll(async () => {
+    const tests = join(import.meta.dirname, '../build/tests');
+    mkdirSync(tests, { recursive: true });
+    out = mkdtempSync(join(tests, `${folder}-`));
+    buildApp(join(import.meta.dirname, '../ista', folder), out);
+    built = await loadBuild(out);
+  }, longTestTimeout);
+  afterAll(() => {
+    if (out !== undefined) {
+      rmSync(out, { recursive: true, force: true });
+    }
+  });
+  return () => {
+    if (built === undefined) {
+      throw new Error(`${folder} is read before its build, outside a test.`);
+    }
+    return built;
+  };
 }
 
 export const viewerOf = (person: string) => ({

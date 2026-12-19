@@ -5,10 +5,10 @@
  * effects dropped; the platform's externs bound on the server and refused in a browser.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
-import type { Build } from '../build/build.ts';
+import { describe, expect, it } from 'vitest';
 import {
   APP,
+  appBuild,
   browserOf,
   MemoryStorage,
   PAGE_START,
@@ -16,16 +16,12 @@ import {
   saraOpened,
   serverOf,
   settle,
-  testAppBuild,
   viewerOf,
   viewOf,
   worldOf,
 } from '../host.test-kit.ts';
 
-let build: Build;
-beforeAll(async () => {
-  build = await testAppBuild();
-}, 60_000);
+const build = appBuild('test-app');
 
 const LIMIT = '/pkg/app.limit';
 const SLOW_JOB = '/pkg/app.slowJob()';
@@ -35,7 +31,7 @@ const listed = (titles: readonly { readonly listing: unknown }[]) =>
 
 describe('the executor', () => {
   it('moves a view to its person, which counts, resumes after both sides restart, and retires', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const server = serverOf(world);
     const storage = new MemoryStorage();
     await server.executor.start(APP, pageOf('sara'), PAGE_START, [viewerOf('sara')]);
@@ -63,7 +59,7 @@ describe('the executor', () => {
   });
 
   it('serves later messages while one awaits another instance', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const { server, browser } = await saraOpened(world);
     browser.input(viewOf('sara'), 'work');
     browser.input(viewOf('sara'), 'press');
@@ -75,7 +71,7 @@ describe('the executor', () => {
   });
 
   it('arms timers and awaited ends again from its store after a restart', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const { server, browser } = await saraOpened(world);
     browser.input(viewOf('sara'), 'work');
     await settle(server.executor, browser.executor);
@@ -89,7 +85,7 @@ describe('the executor', () => {
   });
 
   it('runs one activation at a time: a job the platform answers holds the next back', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const job = Promise.withResolvers<bigint>();
     const server = serverOf(world, { externs: { [SLOW_JOB]: () => job.promise } });
     const { browser } = await saraOpened(world, server);
@@ -106,7 +102,7 @@ describe('the executor', () => {
   });
 
   it('forwards nowhere a message to an instance no side runs', () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     serverOf(world).executor.send({ to: 'nobody', from: 'test', body: null });
     expect(world.failures).toEqual(['test: Nothing takes a message to nobody.']);
   });
@@ -114,7 +110,7 @@ describe('the executor', () => {
 
 describe("the host's externs", () => {
   it('refuse a context running at a person', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const { server } = await saraOpened(world);
     server.executor.send({ to: pageOf('sara'), from: 'test', body: 'runAt' });
     await settle(server.executor);
@@ -124,7 +120,7 @@ describe("the host's externs", () => {
   });
 
   it('refuse an instance running at a person twice, which then runs nowhere', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const { server } = await saraOpened(world);
     server.executor.send({ to: pageOf('sara'), from: 'test', body: 'twice' });
     await settle(server.executor);
@@ -133,7 +129,7 @@ describe("the host's externs", () => {
   });
 
   it("refuse retiring another's view, which stays", async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const { server } = await saraOpened(world);
     await server.executor.start(APP, pageOf('omid'), PAGE_START, [viewerOf('omid')]);
     server.executor.send({ to: pageOf('sara'), from: 'test', body: { retire: viewOf('omid') } });
@@ -145,7 +141,7 @@ describe("the host's externs", () => {
   });
 
   it('send nothing and move nothing of an instance that panicked', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const { server, browser } = await saraOpened(world);
     browser.input(viewOf('sara'), 'panic');
     server.executor.send({ to: pageOf('sara'), from: 'test', body: 'broken' });
@@ -157,7 +153,7 @@ describe("the host's externs", () => {
 
 describe("the platform's externs", () => {
   it('are bound on the server and refused in a browser, where a view reads none', async () => {
-    const bound = worldOf(build);
+    const bound = worldOf(build());
     const served = await saraOpened(bound, serverOf(bound, { externs: { [LIMIT]: () => 9n } }));
     served.browser.input(viewOf('sara'), 'platform');
     await settle(served.server.executor, served.browser.executor);

@@ -5,28 +5,24 @@
  */
 
 import { encodeJson } from 'istalang/json';
-import { beforeAll, describe, expect, it } from 'vitest';
-import type { Build } from '../build/build.ts';
+import { describe, expect, it } from 'vitest';
 import {
+  appBuild,
   browserOf,
   pageOf,
   SESSION,
   type Server,
   saraOpened,
   settle,
-  testAppBuild,
   viewOf,
   worldOf,
 } from '../host.test-kit.ts';
 
-let build: Build;
-beforeAll(async () => {
-  build = await testAppBuild();
-}, 60_000);
+const build = appBuild('test-app');
 
 /** Sara's server, with what reaches her page taken before her page does. */
 async function sarasPage() {
-  const world = worldOf(build);
+  const world = worldOf(build());
   const { server } = await saraOpened(world);
   const heard: unknown[] = [];
   server.executor.listen(pageOf('sara'), (message) => heard.push(message));
@@ -98,7 +94,7 @@ describe("the server's GET /messages", () => {
   });
 
   it('tells every browser of a person what its view is sent', async () => {
-    const world = worldOf(build);
+    const world = worldOf(build());
     const { server, browser } = await saraOpened(world);
     const second = browserOf(world, server, 'sara');
     browser.input(viewOf('sara'), 'press');

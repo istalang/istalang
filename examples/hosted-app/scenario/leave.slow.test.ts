@@ -5,16 +5,12 @@
  * view was never given runs nothing. Each runs in process and over HTTP.
  */
 
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../test/timeouts.ts';
-import type { Build } from '../host/build/build.ts';
-import { MemoryStorage } from '../host/host.test-kit.ts';
-import { appBuild, leaveWorld } from './leave.test-kit.ts';
+import { appBuild, MemoryStorage } from '../host/host.test-kit.ts';
+import { leaveWorld } from './leave.test-kit.ts';
 
-let build: Build;
-beforeAll(async () => {
-  build = await appBuild();
-}, longTestTimeout);
+const build = appBuild('leave');
 
 const NOWRUZ = BigInt(Date.parse('2027-03-21T00:00:00+03:30'));
 
@@ -22,7 +18,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
   it(
     'runs from a request to its approval, the days left falling, and HR resetting them',
     async () => {
-      const { connect, settled, world, backend, close } = await leaveWorld(build, transport);
+      const { connect, settled, world, backend, close } = await leaveWorld(build(), transport);
       const sarasStorage = new MemoryStorage();
       const sara = connect('sara', sarasStorage);
       await sara.openPage('leave', 'leave');
@@ -101,7 +97,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
   it(
     'runs no function a view was not given, whatever its browser sends',
     async () => {
-      const { connect, settled, backend, close } = await leaveWorld(build, transport);
+      const { connect, settled, backend, close } = await leaveWorld(build(), transport);
       const sara = connect('sara');
       await sara.openPage('leave', 'leave');
       await settled();
