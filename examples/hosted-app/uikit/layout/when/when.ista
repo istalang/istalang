@@ -2,8 +2,8 @@
 # (kit/generate.ts): hidden, it encodes no child, so no child's computeds or queries are evaluated,
 # and takes no event below it. Its children are set up once, so they keep their states while hidden.
 
-import * as json, Json from '/std/json'
 import Reactive, valueOf from '/pkg/kit/state'
+import Json from '/std/json'
 import (
   Children, encodeComponent, flatten, handleComponent, Handled
   Node, nothingThere
@@ -16,12 +16,7 @@ struct When<E: Inert>:
 fn toJson<E: Inert>(self: When<E>) -> Json:
   if valueOf(self.shown): encodeComponent("When", self)
   else:
-    const hidden: Array<Json> = []
-    json.encode([
-      "_type": json.encode("When")
-      "shown": json.encode(false)
-      "children": json.encode(hidden)
-    ])
+    encodeComponent("When", When<E>{shown: false, children: []})
 
 fn handle<E: Inert>(self: When<E>, path: Array<String>, value: Json) -> Handled<E>:
   if valueOf(self.shown): handleComponent(self, path, value)

@@ -22,7 +22,7 @@ ista/
   views-test-app/  appkit's views' tests' app, and a second app installed beside leave
   test-app/   the host's tests' app, with no appkit
 uikit/        the components, each declared once (`<group>/<name>/`: its zod schema, its generated
-              `.gen.ista`, its React view): inputs/, content/, layout/; kit/ holds the generic ista
+              `.ista`, its React view): inputs/, content/, layout/; kit/ holds the generic ista
               (component, reactive state, mount, the screen format), the schema helpers, the generator
 host/         the execution host: executor/, server/ (hono), browser/ (fetch, localStorage), build/
 platform/     mocks of a platform: installation/ (people, tables), slots/ (listing and starting),
@@ -48,7 +48,7 @@ scenario/     the leave story and several apps installed, in process and over HT
   `build/<app>/`, which the backend loads and the page bundles; `npm run dev` (examples/) runs it,
   the backend mounted at `/hosted-app/api`.
 - `npm run hosted-app:check` and `npm run hosted-app:test` check and test the ista packages.
-- `npm run hosted-app:generate` writes each component's `.gen.ista` from its schema
+- `npm run hosted-app:generate` writes each component's `.ista` from its schema
   (uikit/kit/generate.ts); `uikit/kit/generate.test.ts` fails when a committed one differs.
 - The story's tests: `scenario/leave.slow.test.ts` (in process and over HTTP),
   `scenario/apps.slow.test.ts` (two apps installed) and `platform/web/app.slow.test.tsx` (the page

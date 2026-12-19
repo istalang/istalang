@@ -7,10 +7,9 @@
  */
 
 import { createContext, type ReactNode } from 'react';
-import type { z } from 'zod';
-import type { Bound, Nested, Pressed, Prop } from './props.ts';
+import type { KindOf, Prop } from './props.ts';
 import type { Component } from './schema.ts';
-import type { WireNode } from './wire.ts';
+import type { WireNode, WireOf } from './wire.ts';
 
 /** An input's value as drawn, and handing on an edit of it, which settles once the view drew it. */
 export interface Edited<T> {
@@ -24,17 +23,13 @@ export interface Child {
   readonly element: ReactNode;
 }
 
-/** How a view is given `prop`. */
-export type DrawnOf<P extends Prop> =
-  P extends Bound<infer T>
-    ? Edited<z.output<T>>
-    : P extends Pressed
-      ? () => void
-      : P extends Nested
-        ? readonly Child[]
-        : P extends z.ZodType
-          ? z.output<P>
-          : never;
+/** How a view is given `prop`, by its kind: what crosses, with what a person does to it. */
+export type DrawnOf<P extends Prop> = {
+  readonly reactive: WireOf<P, never>;
+  readonly bind: Edited<WireOf<P, never>>;
+  readonly action: () => void;
+  readonly children: readonly Child[];
+}[KindOf<P>];
 
 /** What `C`'s view is given: its props as drawn, and the errors it shows. */
 export type Drawn<C extends Component> = {

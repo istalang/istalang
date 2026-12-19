@@ -4,20 +4,20 @@
  */
 
 import type { z } from 'zod';
-import type { Bound, Nested, Pressed, Prop } from './props.ts';
+import type { Bound, KindOf, Prop } from './props.ts';
 import type { Component } from './schema.ts';
 
-/** How `prop` crosses, `Ns` being the nodes below. */
-export type WireOf<P extends Prop, Ns> =
-  P extends Bound<infer T>
-    ? z.output<T>
-    : P extends Pressed
-      ? true
-      : P extends Nested
-        ? Ns
-        : P extends z.ZodType
-          ? z.output<P>
-          : never;
+/** What a reactive prop or a bind holds, as it crosses. */
+type HeldBy<P extends Prop> =
+  P extends Bound<infer T> ? z.output<T> : P extends z.ZodType ? z.output<P> : never;
+
+/** How `prop` crosses, by its kind, `Ns` being the nodes below. */
+export type WireOf<P extends Prop, Ns> = {
+  readonly reactive: HeldBy<P>;
+  readonly bind: HeldBy<P>;
+  readonly action: true;
+  readonly children: Ns;
+}[KindOf<P>];
 
 /** `C`'s node, `Ns` being the nodes below. */
 export type WireNode<C extends Component, Ns> = { readonly _type: C['name'] } & {

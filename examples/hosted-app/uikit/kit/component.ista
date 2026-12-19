@@ -74,9 +74,7 @@ fn handle<T: Inert, E>(self: Reactive<T>, path: Array<String>, value: Json) -> H
 fn drawn<T: Inert & Encodable>(self: Reactive<T>?) -> Json:
   match clone(self):
     case None: json.encode(none)
-    case Computed<T> as changing: json.encode(changing())
-    case State<T> as kept: json.encode(kept())
-    case fixed: json.encode(fixed)
+    case held: json.encode(valueOf(held))
 
 fn handle<T: Inert, E>(self: Reactive<T>?, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()

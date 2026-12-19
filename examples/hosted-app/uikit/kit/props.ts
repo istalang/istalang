@@ -30,6 +30,14 @@ export const children = (): Nested => ({ kind: 'children' });
 
 export type Prop = z.ZodType | Bound | Pressed | Nested;
 
+export type Kind = 'reactive' | 'bind' | 'action' | 'children';
+
 /** Which kind `prop` is. */
-export const kindOf = (prop: Prop): 'reactive' | 'bind' | 'action' | 'children' =>
-  prop instanceof z.ZodType ? 'reactive' : prop.kind;
+export const kindOf = (prop: Prop): Kind => (prop instanceof z.ZodType ? 'reactive' : prop.kind);
+
+/** Which kind `P` is, as a type. */
+export type KindOf<P extends Prop> = P extends z.ZodType
+  ? 'reactive'
+  : P extends { readonly kind: infer K extends Kind }
+    ? K
+    : never;

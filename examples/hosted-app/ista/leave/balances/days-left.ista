@@ -2,8 +2,8 @@
 
 import keep, show from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
-import stat from '/lib/uikit/content/stat/stat.gen'
-import card from '/lib/uikit/layout/card/card.gen'
+import stat from '/lib/uikit/content/stat/stat'
+import card from '/lib/uikit/layout/card/card'
 import leftOf from './balances'
 
 ista async fn daysLeft(viewer: Viewer):

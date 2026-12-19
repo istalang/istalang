@@ -1,14 +1,14 @@
 # What the request process shows: the approver's view and the requester's tracking of it.
 
-import badge from '/lib/uikit/content/badge/badge.gen'
-import stat from '/lib/uikit/content/stat/stat.gen'
-import text from '/lib/uikit/content/text/text.gen'
-import Tone from '/lib/uikit/content/tone/tone.gen'
-import button from '/lib/uikit/inputs/button/button.gen'
-import textField from '/lib/uikit/inputs/text-field/text-field.gen'
+import badge from '/lib/uikit/content/badge/badge'
+import stat from '/lib/uikit/content/stat/stat'
+import text from '/lib/uikit/content/text/text'
+import Tone from '/lib/uikit/content/tone/tone'
+import button from '/lib/uikit/inputs/button/button'
+import textField from '/lib/uikit/inputs/text-field/text-field'
 import respond from '/lib/uikit/kit/action'
 import computed, state from '/lib/uikit/kit/state'
-import row from '/lib/uikit/layout/row/row.gen'
+import row from '/lib/uikit/layout/row/row'
 import panel from '../panel'
 import Decision, Did, LeaveStatus, Request from './request'
 

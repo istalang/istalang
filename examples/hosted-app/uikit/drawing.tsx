@@ -21,7 +21,7 @@ import { dateFieldUi } from './inputs/date-field/date-field.tsx';
 import { numberFieldUi } from './inputs/number-field/number-field.tsx';
 import { textFieldUi } from './inputs/text-field/text-field.tsx';
 import { toggleUi } from './inputs/toggle/toggle.tsx';
-import { kindOf } from './kit/props.ts';
+import { type Kind, kindOf } from './kit/props.ts';
 import type { Component } from './kit/schema.ts';
 import { Blocked, type Child, type Ui } from './kit/ui.ts';
 import { cardUi } from './layout/card/card.tsx';
@@ -86,6 +86,20 @@ export interface DrawingActions {
   readonly press: (path: string) => void;
 }
 
+/** Each kind of prop as its view is given it (kit/ui.ts `DrawnOf`), from what crossed at `at`. */
+const drawnProps = {
+  reactive: (value) => value,
+  bind: (value, at, actions) => ({ value, edit: (edited: unknown) => actions.edit(at, edited) }),
+  action: (_value, at, actions) => () => actions.press(at),
+  children: (value, at, actions) =>
+    (value as readonly Node[]).map(
+      (child, index): Child => ({
+        path: `${at}/${index}`,
+        element: <NodeView actions={actions} key={index} node={child} path={`${at}/${index}`} />,
+      }),
+    ),
+} satisfies Record<Kind, (value: unknown, at: string, actions: DrawingActions) => unknown>;
+
 /** `node`, at `path`, as its component's view draws it. */
 function NodeView({
   node,
@@ -99,29 +113,10 @@ function NodeView({
   const ui = uiFor(node);
   const fields = fieldsOf(node);
   const drawn = Object.fromEntries(
-    Object.entries(ui.component.props).map(([key, prop]) => {
-      const at = `${path}/${key}`;
-      switch (kindOf(prop)) {
-        case 'bind':
-          return [key, { value: fields[key], edit: (value: unknown) => actions.edit(at, value) }];
-        case 'action':
-          return [key, () => actions.press(at)];
-        case 'children':
-          return [
-            key,
-            (fields[key] as readonly Node[]).map(
-              (child, index): Child => ({
-                path: `${at}/${index}`,
-                element: (
-                  <NodeView actions={actions} key={index} node={child} path={`${at}/${index}`} />
-                ),
-              }),
-            ),
-          ];
-        default:
-          return [key, fields[key]];
-      }
-    }),
+    Object.entries(ui.component.props).map(([key, prop]) => [
+      key,
+      drawnProps[kindOf(prop)](fields[key], `${path}/${key}`, actions),
+    ]),
   );
   return ui.view({ ...drawn, errors: errorsOf(node) } as never);
 }

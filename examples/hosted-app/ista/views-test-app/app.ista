@@ -10,11 +10,11 @@
 import App, Page, run, Service from '/lib/appkit/app/app'
 import keep, next, serve, show, update from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
-import text from '/lib/uikit/content/text/text.gen'
-import button from '/lib/uikit/inputs/button/button.gen'
+import text from '/lib/uikit/content/text/text'
+import button from '/lib/uikit/inputs/button/button'
 import call, respond from '/lib/uikit/kit/action'
 import computed, query from '/lib/uikit/kit/state'
-import card from '/lib/uikit/layout/card/card.gen'
+import card from '/lib/uikit/layout/card/card'
 
 enum Role { Everyone }
 
