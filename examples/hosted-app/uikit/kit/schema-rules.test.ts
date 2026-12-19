@@ -1,10 +1,10 @@
 /**
  * What a component's schema promises its two sides. Its ista takes exactly the props it declares,
- * children the one trailing block (`defineComponent` refuses a second, or one not last), so a
- * prop deleted from a schema is a compile error where an ista view still passes it; its React view is typed from the same props, so a view still reading a
- * deleted prop fails typecheck (`tsc -p examples`, which also holds `@ts-expect-error` lines to
- * being errors). A schema the kit can't express is refused by the generator, never silently
- * written.
+ * children the one trailing block (`defineComponent` refuses a second, or one not last), so a prop
+ * deleted from a schema is a compile error where an ista view still passes it; its React view is
+ * typed from the same props, so a view still reading a deleted prop fails typecheck (`tsc -p
+ * examples`, which also holds `@ts-expect-error` lines to being errors). A schema the kit can't
+ * express is refused, never silently written.
  */
 
 import { describe, expect, it } from 'vitest';

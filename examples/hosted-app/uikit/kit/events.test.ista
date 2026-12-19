@@ -1,6 +1,7 @@
 # Events find their way through a mounted tree by field path: through nested containers, into a
 # computed component as it stands now, never below a hidden `when` (whose children are not even
-# evaluated), and refused, with the reason, wherever nothing there takes them.
+# evaluated), and refused, with the reason, wherever nothing there takes them. What encoding,
+# edits and queries do once an event lands: mount.test.ista.
 
 import * as json, Json from '/std/json'
 import assertEq, Suite, Test, test from '/std/testing'
@@ -12,6 +13,7 @@ import row from '../layout/row/row'
 import when from '../layout/when/when'
 import Act, respond from './action'
 import Node from './component'
+import nodeAt from './drawing-nodes.test'
 import mount from './mount'
 import computed, state from './state'
 
@@ -70,39 +72,28 @@ fn eventsSuite() -> Array<Test>: [
   test("are refused, with the reason, where nothing takes them", refusals)
 ]
 
-fn _at(drawing: Json, path: Array<String>) -> Json:
-  if path.length() == 0: return drawing
-  const below = match drawing:
-    case Map<String, Json> as fields: fields.get(path[0]) ?? none
-    case Array<Json> as items:
-      match Int.parse(path[0]):
-        case Ok(index): items[index]
-        case Err(...): none
-    case _: none
-  _at(below, path[1..])
-
 ista fn routesThroughNesting():
   const mounted = mount(nested, 2)
   assertEq(mounted.input("/children/0/children/1/press", none), Ok(Act.Respond(Picked.Count(2))))
   assertEq(mounted.input("/children/0/children/0/value", json.encode(7)), Ok(none))
-  assertEq(_at(mounted.drawing(), ["children", "0", "children", "0", "value"]), json.encode(7))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "children", "0", "value"]), json.encode(7))
   assertEq(mounted.input("/children/0/children/1/press", none), Ok(Act.Respond(Picked.Count(7))))
 
 ista fn routesIntoComputed():
   const mounted = mount(computedPart, 1)
-  assertEq(_at(mounted.drawing(), ["children", "1", "_type"]), json.encode("Button"))
+  assertEq(nodeAt(mounted.drawing(), ["children", "1", "_type"]), json.encode("Button"))
   assertEq(mounted.input("/children/1/press", none), Ok(Act.Respond(Picked.Count(1))))
   assertEq(mounted.input("/children/1/value", json.encode(3)), _nothing())
   assertEq(mounted.input("/children/0/value", json.encode(6)), Ok(none))
-  assertEq(_at(mounted.drawing(), ["children", "1", "_type"]), json.encode("NumberField"))
+  assertEq(nodeAt(mounted.drawing(), ["children", "1", "_type"]), json.encode("NumberField"))
   assertEq(mounted.input("/children/1/press", none), _nothing())
   assertEq(mounted.input("/children/1/value", json.encode(3)), Ok(none))
 
 ista fn hiddenTakesNothing():
   const mounted = mount(gated, false)
   const empty: Array<Json> = []
-  assertEq(_at(mounted.drawing(), ["children", "0", "shown"]), json.encode(false))
-  assertEq(_at(mounted.drawing(), ["children", "0", "children"]), json.encode(empty))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "shown"]), json.encode(false))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "children"]), json.encode(empty))
   assertEq(mounted.input("/children/0/children/0/label", none), _nothing())
   assertEq(mounted.input("/children/0/children/1/value", json.encode(1)), _nothing())
   assertEq(mounted.input("/children/0/children/2/press", none), _nothing())
@@ -114,7 +105,7 @@ ista fn shownTakesEvents():
   assertEq(mounted.input("/children/2/value", json.encode(0)), Ok(none))
   assertEq(mounted.input("/children/1/value", json.encode(1)), Ok(none))
   assertEq(
-    _at(mounted.drawing(), ["children", "0", "children", "0", "markdown"])
+    nodeAt(mounted.drawing(), ["children", "0", "children", "0", "markdown"])
     json.encode("revealed")
   )
   assertEq(mounted.input("/children/0/children/2/press", none), Ok(Act.Respond(Picked.Count(1))))

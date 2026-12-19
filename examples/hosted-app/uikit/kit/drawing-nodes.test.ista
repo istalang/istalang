@@ -1,0 +1,19 @@
+# Reading a mounted view's drawing in tests: the node at a field path, and a text node as it encodes.
+
+import * as json, Json from '/std/json'
+
+# The node at `path` (field names and indices) below `drawing`; none where nothing is.
+fn nodeAt(drawing: Json, path: Array<String>) -> Json:
+  if path.length() == 0: return drawing
+  const below = match drawing:
+    case Map<String, Json> as fields: fields.get(path[0]) ?? none
+    case Array<Json> as items:
+      match Int.parse(path[0]):
+        case Ok(index): items[index]
+        case Err(...): none
+    case _: none
+  nodeAt(below, path[1..])
+
+# A `text(markdown)` as its node.
+fn textNode(markdown: String) -> Json:
+  json.encode(["_type": json.encode("Text"), "markdown": json.encode(markdown)])
