@@ -66,9 +66,4 @@ phases:
       title: Kind slot rename and docs,
       needs: [p1d, p2a, p2b, p2c, p2d, p2f, p2g, p2h, p2i, p2j, p2k, p2l],
     }
-  - {
-      id: p4,
-      title: Lead debts,
-      worktree: own,
-      needs: [p2a, p2c, p2d, p2f, p2g, p2h, p2j],
-    }
+  - { id: p4, title: Lead debts, worktree: own, needs: [p2a, p2c, p2d, p2f, p2g, p2h, p2j] }
