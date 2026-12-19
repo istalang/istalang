@@ -36,6 +36,7 @@ import type { BodyLocals } from './body-locals.ts';
 import { ConstraintScope, type ScopeSettling } from './constraint-scope/index.ts';
 import type { Here } from './here.ts';
 import { placeOf, standingOf } from './scope-protocol.ts';
+import { ScopeStack } from './scope-stack.ts';
 import type { Lender, SettlingNow } from './settle-now.ts';
 import type { VariableReporting } from './undecided.ts';
 
@@ -63,9 +64,7 @@ interface FitAt {
 export class BodyScopes implements Scopes {
   readonly #settling: ScopeSettling;
   readonly #seams: ScopeSeams;
-  #current: ConstraintScope | undefined;
-  /** The scopes still open but made not current around the current one, innermost last. */
-  readonly #around: ConstraintScope[] = [];
+  readonly #stack = new ScopeStack();
   /** How many trial solves of choices made now are running (`#probing`), which commit nothing. */
   #probes = 0;
 
@@ -78,33 +77,33 @@ export class BodyScopes implements Scopes {
   }
 
   get isOpen(): boolean {
-    return this.#current !== undefined;
+    return this.#stack.current !== undefined;
   }
 
   here(): InScope {
-    const scope = this.#current;
+    const scope = this.#stack.current;
     return (check) => {
       scope?.includeLocals(this.#lender());
-      return this.#current === scope ? check() : this.#within(scope, check);
+      return this.#stack.current === scope ? check() : this.#stack.inside(scope, check);
     };
   }
 
   holds(type: Type | undefined): boolean {
-    return type !== undefined && this.#current?.holds(type) === true;
+    return type !== undefined && this.#stack.current?.holds(type) === true;
   }
 
   awaitsJudging(type: Type): boolean {
-    return this.#current?.awaitsJudging(type) === true;
+    return this.#stack.current?.awaitsJudging(type) === true;
   }
 
   whenJudged(type: Type, then: (judged: Type) => void): boolean {
     const here = this.#seams.here();
-    return this.#current?.whenJudged(type, (judged) => here(() => then(judged))) === true;
+    return this.#stack.current?.whenJudged(type, (judged) => here(() => then(judged))) === true;
   }
 
   /** The inference holding the current scope's system; undefined while none is open. */
   get root(): Inference | undefined {
-    return this.#current?.root;
+    return this.#stack.current?.root;
   }
 
   /**
@@ -124,9 +123,9 @@ export class BodyScopes implements Scopes {
       case 'decided':
         return this.suspended(() => check(given));
       case 'joins':
-        return this.#current === undefined ? check(closed(given)) : check(given);
+        return this.#stack.current === undefined ? check(closed(given)) : check(given);
       default:
-        if (this.#current !== undefined) {
+        if (this.#stack.current !== undefined) {
           return check(given);
         }
         return this.#seams.locals.isDeclaring(node)
@@ -167,30 +166,15 @@ export class BodyScopes implements Scopes {
     );
   }
 
-  /**
-   * The open scope whose system owns every variable open in the body now, the open locals' and
-   * every outer scope's: the innermost one with a system, which borrowed from the one before it
-   * (constraint-scope/index.ts); undefined where none has one, the open locals then owning theirs.
-   */
-  #live(): ConstraintScope | undefined {
-    return this.#openScopes().find((scope) => scope.lending !== undefined);
-  }
-
-  /** The system of the live scope (`#live`), which the body's open locals act on while it is open. */
+  /** The system of the live scope (scope-stack.ts `live`), which the body's open locals act on while it is open. */
   get live(): Inference | undefined {
-    return this.#live()?.lending;
+    return this.#stack.live()?.lending;
   }
 
   /** What a scope opened now borrows from: the live scope, else the open locals, if any. */
   #lender(): Lender | undefined {
     const locals = this.#seams.locals.held;
-    return this.#live()?.asLender ?? locals?.asLender;
-  }
-
-  /** The scopes open, the current one first, then those around it, innermost first. */
-  #openScopes(): readonly ConstraintScope[] {
-    const current = this.#current === undefined ? [] : [this.#current];
-    return [...current, ...this.#around.toReversed()];
+    return this.#stack.live()?.asLender ?? locals?.asLender;
   }
 
   /**
@@ -204,7 +188,7 @@ export class BodyScopes implements Scopes {
       type = check();
       return type;
     };
-    return this.#inside(scope, checked, () =>
+    return this.#stack.inside(scope, checked, () =>
       scope.settle(
         this.#settling,
         type === undefined ? undefined : { type, locals: () => this.#seams.locals.opened() },
@@ -223,7 +207,7 @@ export class BodyScopes implements Scopes {
 
   /** Runs `check` with no scope current: what it gives. */
   suspended<Result>(check: () => Result): Result {
-    return this.#within(undefined, check);
+    return this.#stack.inside(undefined, check);
   }
 
   /** An operation needing open inference can share a scope its caller already opened. */
@@ -239,33 +223,33 @@ export class BodyScopes implements Scopes {
   }
 
   commit(inference: Inference): void {
-    this.#current?.commit(inference);
+    this.#stack.current?.commit(inference);
   }
 
   /** Joins `member` to the current scope: its type, open; with none open, settles it: its type. */
   join(member: ScopeMember): Type {
     const bound = this.#bound(member);
-    if (this.#current !== undefined) {
-      return this.#current.join(bound);
+    if (this.#stack.current !== undefined) {
+      return this.#stack.current.join(bound);
     }
     let completed = member.type;
     const complete = () => {
       completed = bound.complete();
       return completed;
     };
-    this.#opening(this.#newScope(), () => this.#current?.join({ ...bound, complete }));
+    this.#opening(this.#newScope(), () => this.#stack.current?.join({ ...bound, complete }));
     return completed;
   }
 
   postpone(member: PostponedMember): Type {
-    const scope = this.#current ?? unreachable('A placeholder joins only an open scope.');
+    const scope = this.#stack.current ?? unreachable('A placeholder joins only an open scope.');
     const here = this.#seams.here();
     scope.postpone({ ...member, judge: (expected) => here(() => member.judge(expected)) });
     return member.type;
   }
 
   guided(type: Type): Type {
-    return this.#current?.guided(type) ?? type;
+    return this.#stack.current?.guided(type) ?? type;
   }
 
   settledNow(type: Type, site: NodeOf<string>): Type {
@@ -284,7 +268,7 @@ export class BodyScopes implements Scopes {
       holdsLocals(type) ? this.#settledNow(type, site, { among: local }) : type,
     );
     const open = byUses.filter((type): type is Type => this.holds(type));
-    const defaulted = this.#current?.fixDefaults(open) === true;
+    const defaulted = this.#stack.current?.fixDefaults(open) === true;
     if (!(defaulted || types.some(holdsLocals))) {
       return undefined;
     }
@@ -309,7 +293,7 @@ export class BodyScopes implements Scopes {
       return type;
     }
     const probing = (solve: () => void) => this.#probing(solve);
-    const live = this.#live();
+    const live = this.#stack.live();
     if (live !== undefined) {
       return live.settledNow(type, site, { among, headsOnly, probing });
     }
@@ -344,7 +328,7 @@ export class BodyScopes implements Scopes {
 
   /** Gives the error type where each of `types` still open in the current scope goes. */
   abandon(types: readonly (Type | undefined)[]): void {
-    const scope = this.#current;
+    const scope = this.#stack.current;
     for (const type of types) {
       if (type !== undefined && scope?.holds(type) === true) {
         scope.root?.abandon(type);
@@ -353,11 +337,11 @@ export class BodyScopes implements Scopes {
   }
 
   whenSolved(work: (solved: (type: Type) => Type) => void): void {
-    if (this.#current === undefined) {
+    if (this.#stack.current === undefined) {
       work((type) => type);
     } else {
       const here = this.#seams.here();
-      this.#current.whenSolved((solved) => here(() => work(solved)));
+      this.#stack.current.whenSolved((solved) => here(() => work(solved)));
     }
   }
 
@@ -367,7 +351,7 @@ export class BodyScopes implements Scopes {
    * with none current records what its parameters hold of the scope it was judged in.
    */
   recorded(type: Type, write: (solved: Type) => void): void {
-    const holding = this.#openScopes().find((scope) => scope.holds(type));
+    const holding = this.#stack.open().find((scope) => scope.holds(type));
     if (holding !== undefined) {
       const here = this.#seams.here();
       holding.whenSolved((solved) => here(() => write(solved(type))));
@@ -392,11 +376,6 @@ export class BodyScopes implements Scopes {
     return { ...member, complete };
   }
 
-  /** Runs `check` with `scope` current, the outer one current again after. */
-  #within<Result>(scope: ConstraintScope | undefined, check: () => Result): Result {
-    return this.#inside(scope, check, () => undefined);
-  }
-
   /**
    * `check`'s type where `expected` is what it is checked against, the scope it opened told so
    * before it settles, which only advises (types/inference/system/bounding/bounds/index.ts), as a
@@ -413,35 +392,7 @@ export class BodyScopes implements Scopes {
 
   /** Runs `check` in `scope`, settling it once done, on every path; the outer one current again. */
   #opening<Result>(scope: ConstraintScope, check: () => Result): Result {
-    return this.#inside(scope, check, () => scope.settle(this.#settling));
-  }
-
-  /**
-   * Runs `check` with `scope` current, the outer one around it, then `after` on every path; the
-   * outer one current again.
-   */
-  #inside<Result>(
-    scope: ConstraintScope | undefined,
-    check: () => Result,
-    after: () => void,
-  ): Result {
-    const outer = this.#current;
-    if (outer !== undefined) {
-      this.#around.push(outer);
-    }
-    this.#current = scope;
-    try {
-      return check();
-    } finally {
-      try {
-        after();
-      } finally {
-        this.#current = outer;
-        if (outer !== undefined) {
-          this.#around.pop();
-        }
-      }
-    }
+    return this.#stack.inside(scope, check, () => scope.settle(this.#settling));
   }
 }
 
