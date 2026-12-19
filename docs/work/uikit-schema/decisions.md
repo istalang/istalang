@@ -52,3 +52,9 @@ last_updated: 2026-12-19
 - **Decided:** a Section or Separator in a Form or Grid always takes the whole row, drawn so by the one `Columns` frame; no `span` prop added to them.
 - **Alternatives:** a `span` prop on every component (more surface for a case with one answer).
 - **Shows in:** layout/grid/columns.tsx.
+
+## Select and FileUpload split in two
+- **Question:** `select` is an ista keyword, so a `select(...)` constructor can't exist.
+- **Decided:** SingleSelect + MultiSelect (one React picker), FileUpload + MultiFileUpload; the single/multiple choice is the component, not a flag.
+- **Alternatives:** rename to `picker(...)` with a `multiple` flag (a flag changing the bind's type).
+- **Shows in:** inputs/choices/select/, inputs/upload/.
