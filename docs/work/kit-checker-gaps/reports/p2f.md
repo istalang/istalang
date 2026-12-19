@@ -75,6 +75,24 @@ ADDENDUM (zona #138932):
 - REVIEW (r75, recheck of 07addc917, fc291645c, c666b8b8f): "approve. fc291645c pays the handedTo debt: it now calls handsOverParameter, and the debt is closed. 07addc917 adds a §7.2 sentence that follows from rules already there (an async frame keeps holding its argument, and a wait counts as code running), and three cases pin it. It settles the QA open question as implied by the spec rather than through a recorded decision, so tell the human it was settled that way."
 - QA (r76, recheck): "VERDICT: pass. I recorded the approve verdict again with `herd verdict p2f approve`. The two new commits don't change it. 07addc917 (spec §7.2) settles the sync-versus-async ambiguity from my first report: a call keeping its argument needs no `clone` where the caller never reads it again and nothing runs meanwhile, while a wait with two holders remaining needs one, the async call's frame counting as a holder. invalid-kept-trait-objects.ista pins this with keepsUnread, keepsUnreadThenWaits and keepsLaterUnread. fc291645c (lowering refactor): the 06-functions and 07-variables-and-references conformance suites, the lowering and holders tests, and the golden tests all pass (454 tests)."
 
+REOPEN (zona #139986, slow tier on the task branch):
+- Cause: 1a3f81f64 (QA's returned-closure fix) opened every cell a closure made writes, local or parameter, for every input that merely reaches it. FormBuilder's views write locals derived from their inputs (`let errors = fieldErrors(self.field, …)`), so every caller was asked for a clone: the 46 × 5230 and 39 × 5231 at form.ista:80/95, views.ista:59, variant-views.ista:66, supplier-demo.ista:35, supplier.gen.ista:914 and order.gen.ista:211. That was an over-report, so the rule is fixed.
+  - The fix (ae2e15567, then fa3448006 after QA's B500c): a written captured variable opens only the inputs it is or aliases (`openedThroughAliases`). A part it merely reaches stays shared by a write of the variable itself.
+  - A returned closure over a `mut` parameter, or over a local bound to one, still gives 5230 at the caller's call.
+- appkit `data.ista:48` `self.compare(…)`: F1's rule is right there. `eq`'s `self` was borrowed and handed to `compare`'s `mut self`, which pushes to `conds`. That copies the array `eq`'s caller still holds, with no clone causing it. Fixed in the example by making `eq` take `mut self` (3ac8237d9), so ownership passes down the builder chain and nothing copies; a `clone` would have copied `conds` on every call. (`esc self` warns 5183 "never kept".)
+- release-size: supplier brotli 53,061 against a 53,000 budget. p2f's share is +87 brotli (raw −63), from a59dba4e7: a defaulted `mut` parameter's prologue now moves in what its call hands over. The banner records it, and the budget is now 53,100 (623009383).
+- Slow tier run here, after `npm install` (the cloned install lacked `eventsource-parser`):
+  - examples/, test/examples.slow.test.ts, src/live: 19 files, 83 tests, all pass.
+  - checker rules and conformance (quick tier): 4,528 tests, all pass.
+- Not p2f, left for zona:
+  - test/sweep: spec examples §6.4 #3/#4 (`noMain`) and docs/guide.md §2.1 #1 (missing natives) fail. They come from cdbc775a3 (B14, "every doc module example checks clean"), merged after p2f.
+  - member.test.ts "at member accesses of the corpus" (fixed seed): completing `p.boxed` and then `self.n` in invalid-getters.ista offers `a`. It reproduces on the task branch before p2f merged; p2f's new corpus files only shifted the sample. Filed in debts.md for the human.
+- Debts:
+  - The plain-parameter alias (`fn f(xs) … let ys = xs`, with a returned closure writing `ys`) is filed as pre-existing. Its demand belongs at the callee's `let`.
+  - B500c is paid.
+- REVIEW (r75): "approve. When a closure made here writes a captured variable, it now opens the inputs that variable is or aliases, not the ones it merely reaches. That is the right line… It undoes the ae2e15567 regression (B500c), with a case for it, and narrows the open debt to the plain-parameter alias. Nit, not blocking: openedThroughAliases spells node === x || reach.aliases(node, x) again… a named isOrAliases on reach would own it." Earlier recheck: "3ac8237d9 is the right repair in user code… 623009383 raises the brotli budget to 53,100 for a measured 53,061, with the reason in the banner."
+- QA (r76): changes on ae2e15567 (B500c, a returned closure writing a local bound to a `mut` parameter no longer refused); after fa3448006, approve.
+
 RISK:
 - Every static call of a plain witness through an async requirement now makes a wrapper closure and frame. The rejected alternative is recorded beside `emitResolvingCall`.
 - A closure made writing a captured `mut` parameter gives 5230 even when it never escapes and never runs. This over-rejects conservatively; `clone` is the workaround.
