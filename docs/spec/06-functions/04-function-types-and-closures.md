@@ -59,7 +59,9 @@ bus.subscribe(fn(msg): {
 ```ista
 fn main():
     const result = fn(): 5
+```
 
+```ista
 fn main():
     fn result(): 5
 ```

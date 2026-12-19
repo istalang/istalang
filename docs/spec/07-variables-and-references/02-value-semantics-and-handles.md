@@ -14,7 +14,7 @@ tags: [language, spec]
 
 **Visible copies.** Copying a value shares it: an array or a map is copied only when a write changes it while another holder still holds it (a *copy event*). Every such copy is written in the source: of the holders a write finds, all but one must come from `clone` (§19.1), whose holder is made in O(1) and causes the copy the write later pays. The checker demands it where the extra holder appears, with a quick fix writing `clone(…)` there:
 
-```ista
+```ista fragment
 fn grown(xs: Array<Int>) -> Int:
   let ys = xs        # error: a second holder of xs, which ys.push(1) copies: write clone(xs)
   ys.push(1)

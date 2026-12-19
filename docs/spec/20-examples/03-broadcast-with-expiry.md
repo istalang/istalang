@@ -13,8 +13,6 @@ tags: [language, spec]
 Each subscriber gets its own copy. The revertible sends give the announcement a natural expiry: when `announce` returns, every unread copy is retracted.
 
 ```ista
-import * as time from '/std/time'
-
 struct Announcement:
     text: String
 
