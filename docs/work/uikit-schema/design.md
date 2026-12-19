@@ -80,7 +80,7 @@ Proved by `research/encoder-probe.md`; tested by `kit/mount.test.ista`.
 examples/hosted-app/uikit/
   package.ista       ista package, linked as /lib/uikit
   components.ts      the catalog
-  drawing.tsx        the renderer; drawing.test.tsx
+  drawing.tsx        the renderer; drawing.test.tsx, drawing.test-kit.tsx
   kit/               props.ts, ista-types.ts, schema.ts, wire.ts, ui.ts, generate.ts (+ test), *.ista kit
   inputs/            text-field, date-field, number-field, toggle, button; typed-field.tsx
   content/           badge, stat, person-name (+ profiles.ts), text, tone (enum)

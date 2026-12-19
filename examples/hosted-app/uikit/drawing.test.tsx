@@ -10,80 +10,34 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Node } from './components.ts';
+import { button, card, drawn, frame, numberInput } from './drawing.test-kit.tsx';
 import { DrawingView, textOf, UIS } from './drawing.tsx';
 
 afterEach(cleanup);
 
-/** What every input's frame holds, its label aside. */
-const frame = {
-  help: null,
-  error: null,
-  required: false,
-  disabled: false,
-  readOnly: false,
-  span: { _type: 'Cell' },
-} as const;
+const days = (value: bigint, error: string | null = null): Node =>
+  numberInput({ value, error, max: 26n });
 
-const days = (value: bigint, error: string | null = null): Node => ({
-  _type: 'NumberInput',
-  ...frame,
-  label: 'Days',
-  value,
-  error,
-  format: { _type: 'Number' },
-  currency: null,
-  min: 1n,
-  max: 26n,
-  step: 1n,
-  unit: null,
-  stepper: false,
-});
-
-const button = (label: string): Node => ({
-  _type: 'Button',
-  label,
-  press: true,
-  variant: { _type: 'Secondary' },
-  size: { _type: 'Md' },
-  icon: null,
-  loading: false,
-  disabled: false,
-});
-
-const leave = (value: bigint, error: string | null = null): Node => ({
-  _type: 'Card',
-  title: 'Leave',
-  description: null,
-  actions: [button('Help')],
-  footer: [],
-  variant: { _type: 'Default' },
-  press: null,
-  loading: false,
-  children: [
-    days(value, error),
-    {
-      _type: 'Row',
-      gap: { _type: 'Sm' },
-      align: { _type: 'Center' },
-      justify: { _type: 'Start' },
-      wrap: true,
-      children: [button('Send')],
-    },
-  ],
-});
+const leave = (value: bigint, error: string | null = null): Node =>
+  card({
+    title: 'Leave',
+    actions: [button('Help')],
+    children: [
+      days(value, error),
+      {
+        _type: 'Row',
+        gap: { _type: 'Sm' },
+        align: { _type: 'Center' },
+        justify: { _type: 'Start' },
+        wrap: true,
+        children: [button('Send')],
+      },
+    ],
+  });
 
 const TYPED_DAYS = 12n;
-const TITLE_LENGTH = 60;
+const SLOT_DAYS = 7n;
 const FEW_DAYS = 3n;
-const PAST_MOST = '30';
-const MOST_DAYS = 26n;
-
-function drawn(drawing: Node) {
-  const edit = vi.fn<(path: string, value: unknown) => Promise<unknown>>(() => Promise.resolve());
-  const press = vi.fn<(path: string) => void>();
-  const { container } = render(<DrawingView actions={{ edit, press }} drawing={drawing} />);
-  return { edit, press, container };
-}
 
 const buttonNamed = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
 
@@ -101,10 +55,10 @@ describe('a drawing drawn', () => {
     expect(edit.mock.calls).toEqual([['/children/0/value', TYPED_DAYS]]);
   });
 
-  it('holds a number typed past its most to its most', () => {
-    const { edit } = drawn(leave(1n));
-    fireEvent.change(screen.getByLabelText('Days'), { target: { value: PAST_MOST } });
-    expect(edit.mock.calls).toEqual([['/children/0/value', MOST_DAYS]]);
+  it("hands on an edit at its bind's path in a slot that is not the trailing block", () => {
+    const { edit } = drawn(card({ footer: [numberInput()] }));
+    fireEvent.change(screen.getByLabelText('Days'), { target: { value: '7' } });
+    expect(edit.mock.calls).toEqual([['/footer/0/value', SLOT_DAYS]]);
   });
 
   it("hands on a press at its action's path, in a slot as in children", () => {
@@ -118,20 +72,6 @@ describe('a drawing drawn', () => {
     drawn(leave(1n, 'Too few'));
     expect(screen.getByText('Too few')).toBeDefined();
     expect(buttonNamed('Send').disabled).toBe(false);
-  });
-
-  it('stops typing a text at its most length', () => {
-    drawn({
-      _type: 'TextInput',
-      ...frame,
-      label: 'Title',
-      value: '',
-      kind: { _type: 'Text' },
-      placeholder: null,
-      maxLength: BigInt(TITLE_LENGTH),
-      search: false,
-    });
-    expect((screen.getByLabelText('Title') as HTMLInputElement).maxLength).toBe(TITLE_LENGTH);
   });
 
   it('has a view for every component, or fails to compile', () => {

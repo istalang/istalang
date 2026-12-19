@@ -1,0 +1,71 @@
+/**
+ * Drawings for the renderer's tests (drawing.test.tsx, drawing-inputs.test.tsx): nodes as they cross,
+ * built with the kit's defaults and only what a test means overridden, and a drawing rendered with
+ * the edits and presses it hands on recorded.
+ */
+
+import { render } from '@testing-library/react';
+import { vi } from 'vitest';
+import type { Node } from './components.ts';
+import { DrawingView } from './drawing.tsx';
+
+/** What every input's frame holds, its label aside. */
+export const frame = {
+  help: null,
+  error: null,
+  required: false,
+  disabled: false,
+  readOnly: false,
+  span: { _type: 'Cell' },
+} as const;
+
+type NodeOf<T extends Node['_type']> = Extract<Node, { _type: T }>;
+
+/** A number input labelled `Days`, of 5 between 1 and 10. */
+export const numberInput = (over: Partial<NodeOf<'NumberInput'>> = {}): Node => ({
+  _type: 'NumberInput',
+  ...frame,
+  label: 'Days',
+  value: 5n,
+  format: { _type: 'Number' },
+  currency: null,
+  min: 1n,
+  max: 10n,
+  step: 1n,
+  unit: null,
+  stepper: false,
+  ...over,
+});
+
+export const button = (label: string): Node => ({
+  _type: 'Button',
+  label,
+  press: true,
+  variant: { _type: 'Secondary' },
+  size: { _type: 'Md' },
+  icon: null,
+  loading: false,
+  disabled: false,
+});
+
+/** A card titled `Box`, empty. */
+export const card = (over: Partial<NodeOf<'Card'>> = {}): Node => ({
+  _type: 'Card',
+  title: 'Box',
+  description: null,
+  actions: [],
+  footer: [],
+  variant: { _type: 'Default' },
+  press: null,
+  loading: false,
+  children: [],
+  ...over,
+});
+
+/** `drawing` rendered, with the edits and presses it hands on. */
+export function drawn(drawing: Node) {
+  const edit = vi.fn<(path: string, value: unknown) => Promise<unknown>>(() => Promise.resolve());
+  const press = vi.fn<(path: string) => void>();
+  const { container } = render(<DrawingView actions={{ edit, press }} drawing={drawing} />);
+  return { edit, press, container };
+}
