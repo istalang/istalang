@@ -29,7 +29,7 @@ import { keyedFieldType, knownKeys } from '../../../../types/type/type-rules.ts'
 import { guardShape } from '../../exhaustiveness/shape-forms.ts';
 import type { Refusing } from '../outcomes/refusals.ts';
 import type { HeadName } from '../taking/covers.ts';
-import { structFieldStep, structParts } from '../taking/element-parts.ts';
+import { isStructHead, structFieldStep, structParts } from '../taking/element-parts.ts';
 import { takenApart, type ValuePart } from '../taking/parts.ts';
 import { byHead, type KindTake, shapedTake } from '../taking/takes.ts';
 import { partTaken, type Reporting, type Taking, takeStructFields } from '../taking/taking.ts';
@@ -131,10 +131,14 @@ export function takeStruct(
   const items = node.fields.flatMap((item) =>
     item.kind === 'Invalid' ? [] : [{ name: item.field, span: item.span, target: item }],
   );
-  const take =
-    node.type === undefined && isStructNotKnown(walk.context, part.type)
-      ? takeFieldsByName(walk, items, part)
-      : takeStructFields(walk, items, namedFields(walk, node, part, name), part);
+  // A struct whose fields aren't known yet, a type parameter's or one spreading one (§5.2), is
+  // taken apart by its fields' names, its head, if written, naming its own struct.
+  const byName =
+    isStructNotKnown(walk.context, part.type) &&
+    (node.type === undefined || isStructHead(walk, name, part.type, node.span));
+  const take = byName
+    ? takeFieldsByName(walk, items, part)
+    : takeStructFields(walk, items, namedFields(walk, node, part, name), part);
   const { rest } = node;
   if (rest !== undefined) {
     const type = restType(

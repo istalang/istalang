@@ -334,5 +334,5 @@ export interface CheckedBody extends BodyFacts {
  */
 export type InstantiationReads = Pick<
   Checker,
-  'fieldNamed' | 'fitOf' | 'openSpreadOf' | 'typeRules'
+  'fieldNamed' | 'fitOf' | 'fieldNamesOf' | 'typeRules'
 >;

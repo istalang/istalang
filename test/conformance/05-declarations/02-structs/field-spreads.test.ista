@@ -17,6 +17,14 @@ fn takenApart(x: Tagged<{n: Int}>) -> Int:
 
 fn readInGeneric<S: {}>(x: Tagged<S>) -> String: x.tag
 
+fn takenApartInGeneric<S: {}>(x: Tagged<S>) -> String:
+  const Tagged{tag} = x
+  match x:
+    case Tagged{tag == "g"}: tag + tag
+    case _: tag
+
+fn copiedInGeneric<S: {}>(x: Tagged<S>) -> Tagged<S>: Tagged{...x, tag: "copied"}
+
 fn written() -> Spread<{a: Int}>: Spread<{a: Int}>{a: 3}
 
 @Suite{"field spreads"}
@@ -27,5 +35,7 @@ fn suite() -> Array<Test>: [
   test("a pattern takes its fields apart", fn(): assertEq(takenApart(Tagged{tag: "ab", n: 1}), 3))
   test("a generic body reads its own fields", fn(): assertEq(readInGeneric(Tagged{tag: "g", x: 1}), "g"))
   test("written type arguments decide it", fn(): assertEq(written().a, 3))
+  test("a generic body takes its fields apart", fn(): assertEq(takenApartInGeneric(Tagged{tag: "g", x: 1}), "gg"))
+  test("a generic body copies it", fn(): assertEq(copiedInGeneric(Tagged{tag: "g", x: 1}).tag, "copied"))
   test("two values of one spread compare by fields", fn(): assertEq(Spread{a: 1} == Spread{a: 1}, true))
 ]

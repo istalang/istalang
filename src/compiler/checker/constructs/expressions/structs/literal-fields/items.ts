@@ -78,7 +78,7 @@ export interface LiteralItems {
    * Whether its values were checked already, as a `struct{…}`'s are before what it builds is
    * decided (../structs.ts): each is then read as checked, never checked again.
    */
-  readonly checked: boolean;
+  readonly checked: (value: Expression) => boolean;
   /** Whether every item so far gave a field of its own. */
   fits: boolean;
 }
@@ -178,7 +178,7 @@ function checkedValue(
   value: Expression,
   expected: Type | undefined,
 ): Type {
-  const checked = items.checked ? context.checkedTypeOf(value) : undefined;
+  const checked = items.checked(value) ? context.checkedTypeOf(value) : undefined;
   return checked ?? context.expression(value, expected);
 }
 
@@ -246,7 +246,9 @@ export function defaultCalls(
   given: ReadonlyMap<number, GivenField>,
   typeArguments: readonly Type[],
 ): readonly (FunctionCall | undefined)[] {
-  const { defaults, fields } = shape;
+  const { defaults } = shape;
+  // The fields function takes the struct's own fields, which lead its shape; a spread's follow.
+  const fields = shape.fields.filter((field) => field.declared !== undefined);
   const isLeftOut = (index: number) => !given.has(index) && declaresDefault(shape.fields[index]);
   if (defaults === undefined || !fields.some((_, index) => isLeftOut(index))) {
     return [];

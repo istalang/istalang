@@ -2,7 +2,7 @@
 # second spread (2061) and one in a shared struct, whose fields are its value's (5034), are
 # refused, and so is a type argument that is no struct (5134). `S` decided before a literal's items
 # is given whole (5014) and only its fields (5013), and it names none of the struct's own fields
-# (5035). A spread's fields are held as the struct's own: a value of it is sendable where they are
+# (5035), a field given twice (5015), as the struct's own, and its own fields take no defaults (5036). A spread's fields are held as the struct's own: a value of it is sendable where they are
 # (5101), and a spread growing at each instantiation is endless (5125).
 
 struct Spread<S: {}> { ...S }
@@ -21,6 +21,14 @@ fn unknown() -> Spread<{a: Int}>: Spread<{a: Int}>{a: 1, c: 2}
 #~^ 5013 `c`
 fn clashing() -> Tagged<{tag: Int}>?: none
 #~^ 5035 `Tagged<{tag: Int}>`
+fn twice() -> Spread<{n: Int}>: Spread{n: 1, n: 2}
+#~^ 5015 `n`
+fn unknownInGeneric<S: {}>(x: Tagged<S>) -> Tagged<S>: Tagged{...x, nope: 1}
+#~^ 5013 `nope`
+
+struct Defaulted<S: {}> { tag: String = "d", ...S }
+#~^ 5036 `tag`
+
 fn notStruct(x: Spread<Int>) -> Int: 0
 #~^ 5134 `Spread<Int>`
 

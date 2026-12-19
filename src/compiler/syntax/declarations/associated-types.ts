@@ -58,21 +58,23 @@ export function isNominalDeclaration(node: NodeOf<string>): node is NominalDecla
 export function membersAsWritten(
   declaration: NominalDeclaration,
 ): readonly (DeclaredField | FieldSpread | Variant | AssociatedType | Invalid)[] {
-  const spread =
-    'spread' in declaration && declaration.spread !== undefined ? [declaration.spread] : [];
-  return [...listedMembers(declaration), ...spread, ...declaration.associatedTypes].toSorted(
+  return [...listedMembers(declaration), ...declaration.associatedTypes].toSorted(
     (first, second) => first.span.from - second.span.from,
   );
 }
 
-/** A declaration's fields or variants, as listed. */
+/** A declaration's fields or variants, and a struct's spread, as listed. */
 function listedMembers(
   declaration: NominalDeclaration,
-): readonly (DeclaredField | Variant | Invalid)[] {
+): readonly (DeclaredField | FieldSpread | Variant | Invalid)[] {
   switch (declaration.kind) {
     case 'EnumDeclaration':
       return declaration.variants;
-    default:
+    case 'ExternStructDeclaration':
       return declaration.fields;
+    default:
+      return declaration.spread === undefined
+        ? declaration.fields
+        : [...declaration.fields, declaration.spread];
   }
 }

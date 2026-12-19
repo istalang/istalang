@@ -19,7 +19,7 @@ export interface ComputationScope {
     Pick<
       CheckerContext,
       | 'fieldNamed'
-      | 'openSpreadOf'
+      | 'fieldNamesOf'
       | 'defaultsOf'
       | 'moduleOf'
       | 'bindings'

@@ -7,6 +7,7 @@
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import { validFields } from '../../../../syntax/declarations/fields.ts';
 import type { DeclaredStruct, StructDeclaration } from '../../../../syntax/declarations/structs.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
@@ -78,7 +79,9 @@ export function openSpread(
 
 /**
  * Reports a struct's spread that isn't a struct type (§5.2), or stands in a shared struct, whose
- * fields are its value's, never spread (§5.4).
+ * fields are its value's, never spread (§5.4); and each default of a field of a struct spreading
+ * one: a literal leaving it out builds through the fields function, which takes the struct's own
+ * fields alone (syntax/declarations/field-defaults.ts).
  */
 export function checkSpread(checker: CheckerContext, declaration: DeclaredStruct): void {
   const { spread } = declaration;
@@ -91,5 +94,10 @@ export function checkSpread(checker: CheckerContext, declaration: DeclaredStruct
     checker.report(module, checkerDiagnostics.sharedSpread(spread.span));
   } else if (knownKeys(checker.typeRules.keysOf(type, [])) === undefined && type.kind !== 'error') {
     checker.report(module, checkerDiagnostics.spreadNotStruct(spread.type.span, typeText(type)));
+  }
+  for (const field of validFields(declaration.fields)) {
+    if (field.defaultValue !== undefined) {
+      checker.report(module, checkerDiagnostics.spreadDefault(field.name.span, field.name.text));
+    }
   }
 }

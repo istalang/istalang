@@ -1,10 +1,11 @@
 /**
- * The items of a literal of a struct spreading `...S` (§5.2) that name none of its own fields:
- * each gives a field of `S`. Where `S` is decided before the items (written, or a leading spread's),
- * each is checked as that field and a name `S` lacks is reported; else they give `S`, the struct of
- * their names typed by their values (../named-items.ts), matched as a type argument is. Either way
- * each is given as the field `S["name"]`, which the literal's type arguments settle, so it is fitted
- * and recorded as the struct's own fields are (index.ts).
+ * The fields a literal of a struct spreading `...S` (§5.2) gives `S`, which follow the struct's own
+ * in the literal's shape, each `S["name"]`, so its items are checked, fitted, reported missing and
+ * recorded as the struct's own are (index.ts, items.ts). Where `S` is decided before the items
+ * (written, expected or a leading spread's), they are its fields, or, while those aren't known, the
+ * ones the items name that it has; else the items naming none of the struct's own fields give it,
+ * the struct of their names typed by their values (../named-items.ts), each value then read as
+ * checked.
  */
 
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
@@ -14,84 +15,58 @@ import type {
   FieldInitializer,
   FieldsLiteral,
 } from '../../../../../syntax/expressions/structs/index.ts';
-import { itemName, itemValue } from '../../../../../syntax/expressions/structs/index.ts';
+import { itemName } from '../../../../../syntax/expressions/structs/index.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
-import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { itemField } from '../../../../surface/fields/struct-items.ts';
+import type { Inference } from '../../../../types/inference/infer.ts';
 import { openKeysIn } from '../../../../types/parts/type-parts.ts';
-import { typeText } from '../../../../types/text/type-text.ts';
 import { anonymousStructType } from '../../../../types/type/fields/anonymous-structs.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
 import { namedItemsStruct } from '../named-items.ts';
-import { checkRefused, type LiteralItems, literalName } from './items.ts';
+import type { LiteralShape } from './items.ts';
 
-/** The items of `node` that name none of `fields`, which a spread takes; none without one. */
-export function spreadItemsOf(
-  node: FieldsLiteral,
-  fields: readonly FieldMember[],
-  spread: Type | undefined,
-): readonly FieldInitializer[] {
-  return spread === undefined
-    ? []
-    : node.items.filter(
-        (item): item is FieldInitializer =>
-          item.kind === 'FieldInitializer' && itemField(itemName(item), fields) < 0,
-      );
+/** The fields of a literal's spread, and the values typed already while giving it. */
+export interface SpreadFields {
+  readonly fields: readonly FieldMember[];
+  readonly checked: ReadonlySet<Expression>;
 }
 
-/** The field `name` of the spread `spread` gives, as declared: `S["name"]`. */
-function spreadField(spread: Type, name: string): FieldMember {
-  return { name, type: { kind: 'field', of: spread, key: literalType(name) } };
+/** What a literal of a struct spreading a type is checked with: its items' inference, and its leading spread's type. */
+interface SpreadLiteral {
+  readonly node: FieldsLiteral;
+  readonly shape: LiteralShape;
+  readonly inference: Inference;
+  readonly spreadType: Type | undefined;
 }
 
-/** A value an item gives the field `name` of a spread, and its type. */
-interface SpreadValue {
-  readonly name: string;
-  readonly value: Expression;
-  readonly type: Type;
-}
-
-/**
- * Checks `spreadItems`, the items `items`' literal gives its spread `spread`, adding each to the
- * given fields after the shape's own; the fields they give, in that order.
- */
-export function checkSpreadItems(
+/** The fields `node`, a literal of `shape`, gives its spread, after `inference` saw its written or spread type. */
+export function spreadFieldsOf(
   context: BodyContext,
-  items: LiteralItems,
-  spread: Type,
-  spreadItems: readonly FieldInitializer[],
-): readonly FieldMember[] {
-  const { inference, shape, given } = items;
+  { node, shape, inference, spreadType }: SpreadLiteral,
+): SpreadFields {
+  const { spread } = shape;
+  if (spread === undefined) {
+    return { fields: [], checked: new Set() };
+  }
+  const named = firstNamed(node, shape.fields);
   const decided = inference.settledIn(spread);
-  const isDecided = openKeysIn(decided).every((parameter) => !inference.isUnknown(parameter));
-  const known = isDecided ? context.checker.fieldsOf(decided) : undefined;
-  const values =
-    known === undefined
-      ? inferredValues(context, items, spread, spreadItems)
-      : decidedValues(context, items, known, spreadItems);
-  return values.map(({ name, value, type }, index) => {
-    const field = spreadField(spread, name);
-    given.set(shape.fields.length + index, {
-      node: value,
-      type,
-      declared: field.type,
-      isLiteral: false,
-    });
-    return field;
-  });
-}
-
-/** The values `spreadItems` give a spread not decided yet, which they give: their struct (§5.2). */
-function inferredValues(
-  context: BodyContext,
-  items: LiteralItems,
-  spread: Type,
-  spreadItems: readonly FieldInitializer[],
-): readonly SpreadValue[] {
-  const { inference, node, shape } = items;
-  const built = namedItemsStruct(context, spreadItems, undefined, node.items.length);
-  items.fits &&= built.fits;
+  // A leading spread's value has every field the literal builds, the struct's own and its spread's.
+  const isDecided =
+    !context.scopes.holds(decided) &&
+    openKeysIn(decided).every((parameter) => !inference.isUnknown(parameter));
+  const giving = isDecided ? decided : spreadType;
+  if (giving !== undefined) {
+    const { typeRules, fieldNamesOf } = context.checker;
+    const own = shape.fields.map((field) => field.name);
+    const names =
+      fieldNamesOf(giving)?.filter((name) => giving === decided || !own.includes(name)) ??
+      named
+        .map((item) => item.name.text)
+        .filter((name) => typeRules.fieldType(giving, literalType(name)) !== undefined);
+    return { fields: names.map((name) => spreadField(spread, name)), checked: new Set() };
+  }
+  const built = namedItemsStruct(context, named, undefined, node.items.length);
   const owner =
     shape.owner !== undefined && isDeclaredStruct(shape.owner)
       ? shape.owner
@@ -99,58 +74,28 @@ function inferredValues(
   // Built at the struct, as no relation reads where an anonymous struct was written.
   const fields = built.items.map((each) => each.field);
   inference.match(spread, anonymousStructType(owner, fields));
-  return built.items.map(({ name, field, source }) => ({
-    name,
-    value: source.value,
-    type: field.type,
-  }));
+  return {
+    fields: built.items.map(({ name }) => spreadField(spread, name)),
+    checked: new Set(built.items.map(({ source }) => source.value)),
+  };
 }
 
-/**
- * The values `spreadItems` give the `known` fields of a spread decided before them, each checked as
- * its field; one naming no field, or one given already, is reported.
- */
-function decidedValues(
-  context: BodyContext,
-  items: LiteralItems,
-  known: readonly FieldMember[],
-  spreadItems: readonly FieldInitializer[],
-): readonly SpreadValue[] {
-  const { node, shape } = items;
-  const values: SpreadValue[] = [];
-  for (const item of spreadItems) {
-    const name = item.name.text;
-    const value = itemValue(item);
-    const field = known.find((each) => each.name === name);
-    const repeated = values.some((each) => each.name === name);
-    if (field !== undefined && !repeated) {
-      values.push({ name, value, type: context.expression(value, field.type) });
-    } else {
-      context.report(
-        field === undefined
-          ? checkerDiagnostics.unknownField(item.name.span, literalName(node, shape), name)
-          : checkerDiagnostics.repeatedField(item.name.span, name),
-      );
-      checkRefused(context, value);
-      items.fits = false;
+/** The items of `node` naming none of `fields`, the first of each name, which a spread takes. */
+function firstNamed(node: FieldsLiteral, fields: readonly FieldMember[]): FieldInitializer[] {
+  const named: FieldInitializer[] = [];
+  for (const item of node.items) {
+    if (
+      item.kind === 'FieldInitializer' &&
+      itemField(itemName(item), fields) < 0 &&
+      !named.some((each) => each.name.text === item.name.text)
+    ) {
+      named.push(item);
     }
   }
-  return values;
+  return named;
 }
 
-/**
- * Reports each field of `spread`, as the literal's type arguments settled it, that a literal
- * without a leading spread leaves out: `S` decided before the items, they must give it whole.
- */
-export function reportMissingSpread(
-  context: BodyContext,
-  { node }: LiteralItems,
-  { spread, given, type }: { spread: Type; given: readonly FieldMember[]; type: Type },
-): void {
-  const at = node.type?.span ?? node.span;
-  for (const field of context.checker.fieldsOf(spread) ?? []) {
-    if (!given.some((each) => each.name === field.name)) {
-      context.report(checkerDiagnostics.missingField(at, typeText(type), field.name));
-    }
-  }
+/** The field `name` of the spread `spread` gives, as declared: `S["name"]`. */
+function spreadField(spread: Type, name: string): FieldMember {
+  return { name, type: { kind: 'field', of: spread, key: literalType(name) } };
 }

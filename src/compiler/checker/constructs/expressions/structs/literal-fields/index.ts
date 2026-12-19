@@ -27,11 +27,7 @@
  */
 
 import { typeParametersOf } from '../../../../../syntax/declarations/binders.ts';
-import type { Expression } from '../../../../../syntax/expressions/index.ts';
-import type {
-  FieldInitializer,
-  FieldsLiteral,
-} from '../../../../../syntax/expressions/structs/index.ts';
+import type { FieldsLiteral } from '../../../../../syntax/expressions/structs/index.ts';
 import type { BodyContext } from '../../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { typeMismatchOf } from '../../../../types/fitting/fit/index.ts';
@@ -39,7 +35,7 @@ import { completeInference, settlingOf } from '../../../../types/inference/compl
 import { Inference } from '../../../../types/inference/infer.ts';
 import { type Settling, settlesFreely } from '../../../../types/inference/settling/settle.ts';
 import { type Substitution, substitute } from '../../../../types/parts/substitution.ts';
-import type { FieldMember, ParameterKey, Type } from '../../../../types/type/index.ts';
+import type { ParameterKey, Type } from '../../../../types/type/index.ts';
 import { parameterType } from '../../../../types/type/index.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
 import { givenKeyType } from '../../../../types/written/keys/key-types.ts';
@@ -60,7 +56,7 @@ import {
   literalName,
   reportMissing,
 } from './items.ts';
-import { checkSpreadItems, reportMissingSpread, spreadItemsOf } from './spread-items.ts';
+import { spreadFieldsOf } from './spread-items.ts';
 
 /** Where a literal stands beside its shape: its leading spread, and what it is expected to be. */
 interface LiteralSetting {
@@ -78,40 +74,38 @@ interface LiteralSetting {
 export function checkLiteralFields(
   context: BodyContext,
   node: FieldsLiteral,
-  shape: LiteralShape,
+  declared: LiteralShape,
   { spread, expected, checked = false }: LiteralSetting = {},
 ): Type {
   const { checker } = context;
   const spreadType =
     spread === undefined ? undefined : (spread.type ?? context.expression(spread.node.expression));
-  const parameters = shape.owner === undefined ? [] : typeParametersOf(shape.owner.typeParameters);
-  const decided = decidedArguments(shape, parameters);
+  const parameters =
+    declared.owner === undefined ? [] : typeParametersOf(declared.owner.typeParameters);
+  const decided = decidedArguments(declared, parameters);
   const inference = new Inference(parameters, checker.fitting, decided, {
     site: { kind: 'at', node },
   });
   context.scopes.commit(inference);
   if (
     spreadType !== undefined &&
-    !inference.match(spreadOf(shape, parameters.map(parameterType)), spreadType)
+    !inference.match(spreadOf(declared, parameters.map(parameterType)), spreadType)
   ) {
     context.scopes.abandon([spreadType]);
   }
+  const spreadFields = spreadFieldsOf(context, { node, shape: declared, inference, spreadType });
+  const shape = { ...declared, fields: [...declared.fields, ...spreadFields.fields] };
   const items: LiteralItems = {
     node,
     shape,
     inference,
     given: new Map(),
-    checked,
+    checked: (value) => checked || spreadFields.checked.has(value),
     fits: true,
   };
-  const spreadItems = spreadItemsOf(node, shape.fields, shape.spread);
   for (const item of node.items) {
-    if (!spreadItems.includes(item as FieldInitializer)) {
-      checkItem(context, items, item, spread?.node);
-    }
+    checkItem(context, items, item, spread?.node);
   }
-  const spreadFields =
-    shape.spread === undefined ? [] : checkSpreadItems(context, items, shape.spread, spreadItems);
   // As a call's, once what its items give is bound, so it is checked against them (§8.1).
   inference.expect(shape.typeOf(parameters.map(parameterType)), expected);
   const comprehended = checkComprehended(context, node, {
@@ -121,7 +115,7 @@ export function checkLiteralFields(
     isGiven: (index) => items.given.has(index),
   });
   const settling = shape.owner === undefined ? settlesFreely : settlingOf(checker, parameters);
-  const literal = { items, comprehended, spread, spreadType, settling, spreadFields };
+  const literal = { items, comprehended, spread, spreadType, settling };
   return context.scopes.join({
     node,
     inference,
@@ -138,21 +132,20 @@ interface CheckedLiteral {
   readonly spread: LiteralSpread | undefined;
   readonly spreadType: Type | undefined;
   readonly settling: Settling;
-  /** The fields of the struct's spread its items give, after its own (spread-items.ts). */
-  readonly spreadFields: readonly FieldMember[];
 }
 
 /** Completes a literal once its system settles, recording what it builds; its type. */
 function completeLiteral(context: BodyContext, checked: CheckedLiteral): Type {
-  const { items, comprehended, spread, spreadType, settling, spreadFields } = checked;
+  const { items, comprehended, spread, spreadType, settling } = checked;
   const { node, shape, inference } = items;
   const completed = complete(context, items, settling);
   const found = completed?.substitution ?? inference.solution();
-  const rules = context.checker.typeRules;
-  const fields = builtFields(context, { shape, spread, found, given: spreadFields });
   context.literals.recordFields(
     node,
-    fields.map((field) => ({ ...field, type: substitute(field.type, found, rules) })),
+    shape.fields.map((field) => ({
+      ...field,
+      type: substitute(field.type, found, context.checker.typeRules),
+    })),
   );
   if (completed === undefined) {
     return errorType;
@@ -175,13 +168,9 @@ function completeLiteral(context: BodyContext, checked: CheckedLiteral): Type {
       ? defaultCalls(context, shape, items.given, completed.typeArguments)
       : [];
   reportMissing(context, items, type, comprehendedFields?.indices);
-  if (shape.spread !== undefined && spread === undefined) {
-    const solvedSpread = substitute(shape.spread, completed.substitution, rules);
-    reportMissingSpread(context, items, { spread: solvedSpread, given: spreadFields, type });
-  }
   const sources = sourcesOf({
-    fields,
-    given: givenByField(items, fields, spreadFields),
+    fields: shape.fields,
+    given: new Map([...items.given].map(([index, { node: value }]) => [index, value])),
     spread:
       spread === undefined
         ? undefined
@@ -220,60 +209,6 @@ function fitItems(
     context.fit(type, declared, value.node);
     context.recordKey(value.node, givenKeyType(context.checker, value.declared, substitution));
   }
-}
-
-/**
- * The fields a literal builds, in the order its values are evaluated: its shape's own, then, for a
- * struct spreading `...S`, `S`'s as `found` settles it, a leading spread giving those no item does
- * (spread-items.ts); the shape's alone for any other.
- */
-function builtFields(
-  context: BodyContext,
-  {
-    shape,
-    spread,
-    found,
-    given,
-  }: {
-    readonly shape: LiteralShape;
-    readonly spread: LiteralSpread | undefined;
-    readonly found: Substitution;
-    readonly given: readonly FieldMember[];
-  },
-): readonly FieldMember[] {
-  if (shape.spread === undefined) {
-    return shape.fields;
-  }
-  const solved = context.checker.fieldsOf(
-    substitute(shape.spread, found, context.checker.typeRules),
-  );
-  const others =
-    spread === undefined || solved === undefined
-      ? []
-      : solved.filter((field) => !given.some((each) => each.name === field.name));
-  return [...shape.fields, ...given, ...others];
-}
-
-/**
- * The value an item gives each of `fields` it names, by position: the shape's own fields keep
- * theirs, and the spread's, given after them (spread-items.ts), are found by name.
- */
-function givenByField(
-  { given, shape }: LiteralItems,
-  fields: readonly FieldMember[],
-  spreadFields: readonly FieldMember[],
-): ReadonlyMap<number, Expression> {
-  return new Map(
-    [...given].map(([index, { node: value }]) => {
-      const spreadField = spreadFields[index - shape.fields.length];
-      return [
-        spreadField === undefined
-          ? index
-          : fields.findIndex((field) => field.name === spreadField.name),
-        value,
-      ];
-    }),
-  );
 }
 
 /**

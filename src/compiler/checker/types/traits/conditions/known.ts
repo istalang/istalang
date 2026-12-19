@@ -167,6 +167,11 @@ const knownByKind: Handlers<Knowing, Guaranteed, [self: Type], Condition> = {
     return kindedShape(checker, shape);
   },
   ...noDeclaredBounds,
+  // A struct spreading a type not known yet is known by its row (§5.2).
+  nominal: (knowing, type) => {
+    const open = knowing.checker.openSpreadOf(type);
+    return open === undefined ? unconstrained : known(knowing, open.row);
+  },
 };
 
 /**

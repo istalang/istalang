@@ -432,7 +432,9 @@ function keyedText(
  * (§11.3, §5.2); a recursive alias's placeholder reads as the alias.
  */
 function boundName(declaration: MappedParts['parameter'] | TypeAliasDeclaration): string {
-  return 'name' in declaration ? declaration.name.text : 'F';
+  return declaration.kind === 'RestPattern' || declaration.kind === 'FieldSpread'
+    ? 'F'
+    : declaration.name.text;
 }
 
 /** A spelling as source writes it: an alias with its arguments, an associated type, or keys. */

@@ -115,6 +115,11 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
     message: () =>
       "A shared struct spreads no fields ('...S'): hold the struct in a field of its value (§5.2, §5.4).",
   },
+  spreadDefault: {
+    code: 5036,
+    message: (field: string) =>
+      `A struct spreading a type's fields gives its own no defaults, so '${field}' is given by every literal (§5.2).`,
+  },
   spreadFieldClash: {
     code: 5035,
     message: (type: string, field: string) =>

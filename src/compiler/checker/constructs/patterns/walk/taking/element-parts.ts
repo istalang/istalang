@@ -50,32 +50,47 @@ export function structParts(
   type: Type,
   span: AnchoredSpan,
 ): readonly FieldMember[] | undefined {
+  if (!isStructHead(taking, name, type, span)) {
+    return undefined;
+  }
+  const fields = taking.context.checker.fieldsOf(type);
+  if (fields === undefined) {
+    taking.report(checkerDiagnostics.notStructValue(span, typeText(type)));
+  }
+  return fields;
+}
+
+/**
+ * Whether a struct pattern's head `name`, if written, may take a value of `type` apart: it names
+ * `type`'s own struct, through no bare alias, and no variant; reported where it doesn't.
+ */
+export function isStructHead(
+  taking: Reporting,
+  name: HeadName | undefined,
+  type: Type,
+  span: AnchoredSpan,
+): boolean {
   const resolved = name?.binding;
-  const { context } = taking;
   const entity = resolved?.entity;
   if (entity?.kind === 'variant' || entity?.kind === 'variants') {
     taking.report(checkerDiagnostics.refutableTarget(span));
-    return undefined;
+    return false;
   }
   if (type.kind === 'error' || (name !== undefined && entity === undefined)) {
-    return undefined;
+    return false;
   }
   const bareAlias = bareAliasProblem(name);
   if (bareAlias !== undefined) {
     taking.report(bareAlias);
-    return undefined;
+    return false;
   }
   if (name !== undefined && resolved !== undefined && !namesOwnType(resolved.type, type)) {
     taking.report(
       checkerDiagnostics.typeMismatch(name.written.span, typeText(type), name.identifier.text),
     );
-    return undefined;
+    return false;
   }
-  const fields = context.checker.fieldsOf(type);
-  if (fields === undefined) {
-    taking.report(checkerDiagnostics.notStructValue(span, typeText(type)));
-  }
-  return fields;
+  return true;
 }
 
 /** The step into the field `name` of `part`'s struct, by its name (checked-pattern.ts). */
