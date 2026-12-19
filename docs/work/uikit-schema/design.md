@@ -6,6 +6,8 @@ last_updated: 2026-12-19
 ---
 # UIKit: one schema per component
 
+The full kit built on this (49 components, async handlers, modals): `kit-design.md`.
+
 ## 1. Source of truth
 Each component is declared once, in `uikit/<group>/<name>/<name>.schema.ts`:
 

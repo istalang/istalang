@@ -1,3 +1,29 @@
 phases:
   - id: p1
     title: Schema, generator and the 16 components moved
+  - id: p2
+    title: Foundations and the 16 redesigned
+    needs: [p1]
+  - id: p2b
+    title: Async handlers and modals
+    needs: [p2]
+    worktree: own
+  - id: p3a
+    title: Layout, text and actions
+    needs: [p2]
+    worktree: own
+  - id: p3b
+    title: Inputs and form
+    needs: [p2]
+    worktree: own
+  - id: p3c
+    title: Data
+    needs: [p2]
+    worktree: own
+  - id: p3d
+    title: Feedback and navigation
+    needs: [p2]
+    worktree: own
+  - id: p4
+    title: The K7 example
+    needs: [p2b, p3a, p3b, p3c, p3d]
