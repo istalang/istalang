@@ -7,13 +7,13 @@ import Viewer from '/lib/contract/people'
 import assertEq, Suite, Test, test from '/std/testing'
 import badge from '../content/badge/badge'
 import text from '../content/text/text'
-import button from '../inputs/button/button'
-import numberField from '../inputs/number-field/number-field'
+import button from '../actions/button/button'
+import numberInput from '../inputs/number-input/number-input'
 import card from '../layout/card/card'
 import when from '../layout/when/when'
-import Act, respond from './action'
+import responds from './action'
 import Node from './component'
-import nodeAt, textNode from './drawing-nodes.test'
+import nodeAt, responded, textNode from './drawing-nodes.test'
 import mount, Mounted from './mount'
 import computed, query, state from './state'
 
@@ -24,15 +24,22 @@ fn counter(start: Int) -> Node<Picked>:
   card("Count") {[
     text(computed { `${count()}` })
     when(computed { count() > 1 }) { badge("many") }
-    numberField("Count", count.bind(), max: 3)
-    button("Pick", respond(computed { Picked.Count(count()) }))
+    numberInput("Count", count.bind(), max: 3)
+    button("Pick", responds(computed { Picked.Count(count()) }))
   ]}
+
+# A number field whose `error` is a `String?` that comes and goes with its own value.
+fn checked(start: Int) -> Node<Never>:
+  const count = state(start)
+  const error = computed { if count() > 3: "Too many" else: none }
+  card("Checked") {[ numberInput("Count", count.bind(), error: error) ]}
 
 @Suite{"a mounted view"}
 fn drawingSuite() -> Array<Test>: [
   test("encodes its tree as the drawing", encodesTree)
   test("edits the bind at a path", editsAtPath)
   test("decides a press as the tree stands", decidesPress)
+  test("draws a nullable prop as null, then its text, then null again", drawsComingAndGoingError)
   test("draws a query's failure once it is answered", drawsFailure)
   test("asks a query again once reopened, drawing its last answer meanwhile", asksAgain)
   test("asks a query once until asked again", asksOnce)
@@ -48,14 +55,23 @@ ista fn encodesTree():
 
 ista fn editsAtPath():
   const mounted = mount(counter, 1)
-  assertEq(mounted.input("/children/2/value", json.encode(2)), Ok(none))
+  assertEq(responded(mounted.input("/children/2/value", json.encode(2))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("2"))
+
+ista fn drawsComingAndGoingError():
+  const mounted = mount<Int, Never>(checked, 1)
+  const error = ["children", "0", "error"]
+  assertEq(nodeAt(mounted.drawing(), error), none)
+  _ = mounted.input("/children/0/value", json.encode(5))
+  assertEq(nodeAt(mounted.drawing(), error), json.encode("Too many"))
+  _ = mounted.input("/children/0/value", json.encode(2))
+  assertEq(nodeAt(mounted.drawing(), error), none)
 
 ista fn decidesPress():
   const mounted = mount(counter, 2)
-  assertEq(mounted.input("/children/3/press", none), Ok(Act.Respond(Picked.Count(2))))
+  assertEq(responded(mounted.input("/children/3/press", none)), Ok(Picked.Count(2)))
   _ = mounted.input("/children/2/value", json.encode(5))
-  assertEq(mounted.input("/children/3/press", none), Ok(Act.Respond(Picked.Count(5))))
+  assertEq(responded(mounted.input("/children/3/press", none)), Ok(Picked.Count(5)))
 
 ista async fn doubled(viewer: Viewer, n: Int) -> Int: n * 2
 

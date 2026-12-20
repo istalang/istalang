@@ -1,0 +1,72 @@
+# A person's account settings, as the Settings page edits them (settings-view.ista): held by the
+# page's process, one per person, loaded when the page opens and saved whole.
+#
+# - **Saved whole, checked here**: the view sends every field and the process refuses what it
+#   can't keep, with why; the kit validates nothing (its rule).
+# - The API key is shown, never typed: regenerating it is the process's, so a new one shows in the
+#   next answer.
+
+import * as random from '/std/random'
+import PersonId, Viewer from '/lib/contract/people'
+
+# What a person may hear about by email.
+enum Topic { Decisions, Mentions, Budget }
+
+# How often a digest of it all is sent.
+enum Digest { Daily, Weekly }
+
+struct Settings:
+  name: String = ""
+  email: String = ""
+  phone: String = ""
+  # The uploaded photo's file id.
+  photo: String? = none
+  bio: String = ""
+  emailMe: Bool = true
+  about: Array<Topic> = [Topic.Decisions]
+  # None for no digest.
+  digest: Digest? = Digest.Weekly
+  copyLead: Bool = false
+  hoursPerWeek: Int = 40
+  # A date range, ISO 8601 dates as the DatePicker writes them.
+  away: String = ""
+  apiKey: String = ""
+
+shared struct _Held { byPerson: Map<PersonId, Settings> }
+
+ista const _held = new _Held{byPerson: [:]}
+
+# The viewer's settings, a first set made for them on their first visit.
+ista async fn settingsOf(viewer: Viewer) -> Settings:
+  const id = viewer.person.id
+  if _held->byPerson.get(id) is None:
+    _held->byPerson[id] = Settings:
+      name: viewer.person.name
+      email: `${id}@example.com`
+      apiKey: _newKey()
+  clone(_held->byPerson[id])
+
+# Keeps `settings` as the viewer's, or says why not. The API key stays the process's own.
+ista async fn saveSettings(viewer: Viewer, settings: Settings) -> Result<Unit, String>:
+  if settings.name.trim() == "":
+    return Err("Your name can't be empty.")
+  if not settings.email.includes("@"):
+    return Err("That email has no @.")
+  if settings.hoursPerWeek < 1 or settings.hoursPerWeek > 60:
+    return Err("Hours per week are between 1 and 60.")
+  const kept = (await settingsOf(viewer)).apiKey
+  _held->byPerson[viewer.person.id] = Settings:
+    ...clone(settings)
+    apiKey: kept
+  Ok(())
+
+# A new API key for the viewer; the old one stops working.
+ista async fn regenerateKey(viewer: Viewer, _: Unit) -> String:
+  const settings = await settingsOf(viewer)
+  const key = _newKey()
+  _held->byPerson[viewer.person.id] = Settings:
+    ...settings
+    apiKey: key
+  key
+
+ista fn _newKey() -> String: `sk_live_${random.uuid()}`

@@ -1,0 +1,35 @@
+/* Copied from chysta (wisdomise/chysta, packages/libs/brand/generated/brand.css at daa43ff5ed): the look the kit draws with, so a view
+   looks the same here as in the product it moves to (kit-design.md §1). Never edited here: replace the whole file with a newer copy. */
+/* Generated from brands/chysta/brand.json by @libs/brand on install (scripts/generate.ts). Edit the brand, not this file. */
+:root {
+  --brand-base: #000F26;
+  --brand-base-400: #001A39;
+  --brand-primary: #003566;
+  --brand-primary-400: #004482;
+  --brand-primary-300: #005FB3;
+  --brand-accent: #FFC500;
+  --brand-accent-400: #FCD531;
+  --brand-accent-300: #FEDD6A;
+  --brand-neutral: #A9ADB3;
+  --brand-neutral-400: #E5EAEE;
+  --brand-neutral-300: #F2F7FB;
+  --brand-neutral-200: #FBFBFB;
+}
+/* Chysta's dark theme is near-neutral: the brand's blues keep their lightness and hue but lose almost all their colour,
+   so the accent's yellow is the one brand colour on a dark page. The extra html specificity lets these override the
+   shared defaults in tokens.css, which imports this generated sheet first. */
+html:root[data-theme="dark"],
+html:root:has([data-dark-palette]) {
+  --dark-base: oklch(from var(--brand-base) l 0.012 h);
+  --dark-base-400: oklch(from var(--brand-base-400) l 0.012 h);
+  /* Content sits a step lighter than the menus around it. */
+  --dark-canvas: oklch(from var(--brand-base) calc(l + 0.04) 0.012 h);
+  --dark-primary: oklch(from var(--brand-primary) l 0.012 h);
+  --dark-primary-400: oklch(from var(--brand-primary-400) l 0.012 h);
+  --dark-primary-300: oklch(from var(--brand-primary-300) l 0.012 h);
+}
+
+html:root[data-theme="dark"] {
+  --info-bg: color-mix(in oklab, var(--dark-primary-300) 20%, transparent);
+  --info-border: color-mix(in oklab, var(--dark-primary-300) 38%, transparent);
+}

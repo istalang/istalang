@@ -1,38 +1,47 @@
-# A view's own instance, which its process spawns to show it to one person (show.ista). It moves to
-# their browsers at its first commit and runs only there from then on: it draws for the renderer
-# (`"screen"`), takes the person's edits itself, and sends its process what they press, call and
+# A view's own instance, which its parent spawns to show it to one person: a process (show.ista),
+# whose view moves to the person's browsers at its first commit and runs only there from then on, or
+# a view opening it as a modal (handlers.ista), beside it in the browser. It draws for the renderer
+# (`"screen"`), takes the person's edits itself, and sends its parent what they press, call and
 # query, taking back props and answers. Its state is the instance's, so a reload keeps a half-filled
-# form.
+# form, and a handler waiting in a modal.
 #
+# - **A handler runs as a task of the instance** (kit-design.md §3, research/async-handler-probe.md),
+#   as do a press's call and a modal child's forwarded queries and calls: the loop goes on taking
+#   what the person does while they wait.
 # - Its queries are asked again when it is opened and after each of its calls, so what a call
 #   changed is drawn; each is asked once until then.
 # - New props remount it, its states kept by their order; the same props again change nothing.
+# - A modal stays where it was spawned, beside its opener; once it responded or was dismissed it is
+#   done (instance.ista).
+# - What the person did that did nothing is told to them as a danger toast (uikit kit/toast.ista).
 
 import * as json, Decodable, Encodable from '/std/json'
-import Listing, receive, runAt, send from '/lib/contract/mailbox'
+import receive, runAt, send from '/lib/contract/mailbox'
 import PersonId from '/lib/contract/people'
-import Act from '/lib/uikit/kit/action'
 import Node from '/lib/uikit/kit/component'
-import mount from '/lib/uikit/kit/mount'
-import Input, Output from '/lib/uikit/kit/screen'
+import Act from '/lib/uikit/kit/action'
+import mount, Mounted from '/lib/uikit/kit/mount'
+import Input from '/lib/uikit/kit/input'
+import Output from '/lib/uikit/kit/output'
+import * as runtime from '/std/runtime'
+import Child, Children, Opening from './parent'
+import * as here, Drawn, Placement from './instance'
 import Down, Up from './wire'
 
 ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
   parent: String
   view: Int
   person: PersonId
-  listing: Listing
+  placement: Placement
   esc draws: sendable fn(P) -> Node<E>
   esc props: P
 ):
-  fn tell(up: Up): send(parent, json.encode(up))
-
-  tell(Up.Started(view))
-  runAt(person, listing)
+  here.begin(parent, person, placement)
+  here.tellParent(Up.Started(view))
+  if placement is Listed(listing): runAt(person, listing)
   let given = json.encode(props)
-  let mounted = mount(draws, props)
-  # Why the person's last input did nothing, shown until their next one.
-  let refused: String? = none
+  let mounted = _mounted(mount(draws, props))
+  const tasks = holder()
   while true:
     const message = await receive()
     if message.from == parent:
@@ -40,34 +49,65 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
         case Ok(Props(props)) if props != given:
           match json.decode<P>(props):
             case Ok(decoded):
-              mounted = mounted.remount(draws, decoded)
+              mounted = _mounted(mounted.remount(draws, decoded))
               given = props
             case Err(e):
-              refused = `Props that don't fit the view: ${e.message}`
+              here.refused(`Props that don't fit the view: ${e.message}`)
         case Ok(Answered(key, result)):
           mounted.scope.answer(key, result)
-        case Ok(Called(Err(why))):
-          refused = why
-          mounted.scope.reask()
-        case Ok(Called(...)): mounted.scope.reask()
+        case Ok(Called(key, result)): here.answered(key, result)
         case _: ()
+    elif message.from != "screen":
+      tasks start { await here.childSaid(message) }
     else:
-      refused = none
       match json.decode<Input>(message.body):
         case Ok(Opened):
           mounted.scope.reask()
-          tell(Up.Opened)
+          here.tellParent(Up.Opened)
+        case Ok(Dismissed): here.dismiss()
         case Ok(Event(node, value)):
           match mounted.input(node, value):
-            case Err(why): refused = why
-            case Ok(Act.Respond(value)):
-              tell(Up.Did(json.encode(value)))
-            case Ok(Act.Call(run, arg)): tell(Up.Call(run, arg))
+            case Err(why): here.refused(why)
             case Ok(None): ()
-        case Err(...): refused = "Nothing here takes it"
+            case Ok(Act<E> as act):
+              tasks start {
+                await here.act(act)
+                here.flush()
+              }
+        case Err(...): here.refused("Nothing here takes it")
+    here.flush()
+
+# `mounted`, made what the instance draws.
+ista fn _mounted<E: Inert>(mounted: Mounted<E>) -> Mounted<E>:
+  ista fn flush():
     for (key, ask) in mounted.scope.toAsk():
-      tell(Up.Ask(key, ask.run, ask.arg))
-    send(
-      "screen"
-      json.encode(Output{drawing: mounted.drawing(), refused})
-    )
+      here.tellParent(Up.Ask(key, ask.run, ask.arg))
+    send("screen", json.encode(Output{drawing: mounted.drawing(), covered: here.covering()}))
+
+  ista fn reask(): mounted.scope.reask()
+  here.mounted(Drawn{flush, reask})
+  mounted
+
+# Opens `view` on `props` at `placement`, as `opening` says, a child of the running instance: its
+# number in `children`, which its `Started` names. Every parent opens its views so (show.ista, a
+# modal in handlers.ista); the props it keeps are encoded here, once.
+ista fn openChild<P: Encodable & Decodable & Sendable, E: Inert & Encodable>(
+  children: Children
+  opening: Opening
+  placement: Placement
+  view: sendable fn(P) -> Node<E>
+  props: P
+) -> Int:
+  const person = clone(opening.person)
+  const opener = runtime.id()
+  const number = children.add(
+    new Child{
+      person: clone(opening.person)
+      props: json.encode(clone(props))
+      runs: opening.runs
+      outcomes: opening.outcomes
+      reload: opening.reload
+    }
+  )
+  _ = spawn viewInstance(opener, number, person, placement, view, props)
+  number

@@ -1,0 +1,13 @@
+# Moving along stages in order, as the showcase's processes do: the onboarding's steps, a purchase
+# request's approval stages. The order is the list's, written once; moving on or back reads it,
+# never a second ordering by hand.
+
+# The item after `item` in `items`, or none at the last (or for an item not among them).
+fn after<T>(items: Array<T>, item: T) -> T?:
+  const at = items.indexOf(item)
+  if at < 0: none else: items.at(at + 1)
+
+# The item before `item` in `items`, or none at the first (or for an item not among them).
+fn before<T>(items: Array<T>, item: T) -> T?:
+  const at = items.indexOf(item)
+  if at <= 0: none else: items.at(at - 1)

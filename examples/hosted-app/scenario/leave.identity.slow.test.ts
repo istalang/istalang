@@ -31,9 +31,13 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
         }
         sara.screen.open(home.name);
         await settled();
-        await sara.screen.edit(home.name, '/children/0/children/1/value', '2027-01-10');
-        await sara.screen.edit(home.name, '/children/0/children/2/value', 3n);
-        sara.screen.press(home.name, '/children/2/press');
+        await sara.screen.edit(
+          home.name,
+          '/children/1/children/0/children/0/children/0/value',
+          '2027-01-10',
+        );
+        await sara.screen.edit(home.name, '/children/1/children/0/children/0/children/1/value', 3n);
+        sara.screen.press(home.name, '/children/1/children/0/footer/0/children/0/press');
         await settled();
         const ali = connect('ali');
         const omar = connect('omar');
@@ -72,7 +76,7 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
       const sara = connect('sara');
       await sara.openPage('leave', 'leave');
       await settled();
-      const [home] = sara.browser.views();
+      const [home] = sara.browser.views.get();
       if (home === undefined) {
         throw new Error('The Leave page showed no view.');
       }
@@ -83,12 +87,15 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
         from: home.name,
         body: {
           _type: 'Call',
+          key: '',
           run: '/pkg/balances/balances.reset(/lib/contract/people.Viewer, String)',
           arg: 'sara',
         },
       });
       await settled();
-      expect(sara.screen.output(home.name)?.refused).toBe("This view can't call that");
+      expect(sara.toasts.shown().map(({ message, tone }) => [message, tone])).toEqual([
+        ["This view can't call that", 'Danger'],
+      ]);
       expect(backend.installation.rows).toEqual([]);
       close();
     },

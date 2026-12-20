@@ -1,41 +1,35 @@
 /**
- * The renderer's end of a person's views (uikit/kit/screen.ista): the endpoint `"screen"` of their
- * browser's executor, keeping each view's latest `Output` by the view's name, and what a pane sends
- * a view: `Opened` when it shows it, an `Event` for an edit or a press.
+ * The renderer's end of a person's views (uikit/kit/screen.schema.ts): the endpoint `"screen"` of their
+ * browser's executor, keeping each view's latest `Output` by the view's name (an observable map,
+ * nanostores'), and what a pane sends a view: `Opened` when it shows it, an `Event` for an edit or a
+ * press, `Dismissed` when the person closes the dialog a modal view shows in.
  */
 
+import { map } from 'nanostores';
+import type { z } from 'zod';
 import type { Executor } from '../../host/executor/executor.ts';
-import type { Node } from '../../uikit/components.ts';
+import type { covering, input, output } from '../../uikit/kit/screen.schema.ts';
 
-export interface Output {
-  readonly drawing: Node;
-  readonly refused: string | null;
-}
+export type Covering = z.output<typeof covering>;
+export type Output = z.output<typeof output>;
+type Input = z.output<typeof input>;
 
 export type Screen = ReturnType<typeof screenOf>;
 
 export function screenOf(executor: Executor) {
-  const outputs = new Map<string, Output>();
-  const listeners = new Set<() => void>();
-  executor.listen('screen', ({ from, body }) => {
-    outputs.set(from, body as Output);
-    for (const listener of listeners) {
-      listener();
-    }
-  });
-  const input = (view: string, body: unknown) => executor.send({ to: view, from: 'screen', body });
+  const outputs = map<Record<string, Output>>({});
+  executor.listen('screen', ({ from, body }) => outputs.setKey(from, body as Output));
+  const send = (view: string, body: Input) => executor.send({ to: view, from: 'screen', body });
   return {
-    output: (view: string) => outputs.get(view),
-    subscribe: (listener: () => void) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    open: (view: string) => input(view, { _type: 'Opened' }),
+    output: (view: string): Output | undefined => outputs.get()[view],
+    subscribe: outputs.listen,
+    open: (view: string) => send(view, { _type: 'Opened' }),
     /** Settles once the view drew the edit. */
     edit: (view: string, node: string, value: unknown) => {
-      input(view, { _type: 'Event', node, value });
+      send(view, { _type: 'Event', node, value });
       return executor.idle();
     },
-    press: (view: string, node: string) => input(view, { _type: 'Event', node, value: null }),
+    press: (view: string, node: string) => send(view, { _type: 'Event', node, value: null }),
+    dismiss: (view: string) => send(view, { _type: 'Dismissed' }),
   };
 }

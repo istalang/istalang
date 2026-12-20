@@ -1,0 +1,26 @@
+# What every kitchen page shares: how a sample is shelved (a titled section, so each page reads as
+# the kit's catalog does), a press that says what was pressed, and a sample's value echoed under it.
+# A kitchen page loads nothing (appkit's `page` without props): what it shows is its own.
+
+import text from '/lib/uikit/content/text/text'
+import Action, runs from '/lib/uikit/kit/action'
+import Children, Node from '/lib/uikit/kit/component'
+import computed from '/lib/uikit/kit/state'
+import toast from '/lib/uikit/kit/toast'
+import section from '/lib/uikit/layout/section/section'
+import Tone from '/lib/uikit/values/tone/tone'
+
+# One component's samples, under its name.
+fn shelf(name: String, samples: fn() -> Children<Node<Never>>) -> Node<Never>:
+  section(name) {[
+    samples()
+  ]}
+
+# A press that says what was pressed.
+fn told(what: String) -> Action<Never>:
+  ista async fn tell(): toast(`Pressed ${what}`, Tone.Success)
+  runs(tell)
+
+# What a sample holds now, under it.
+fn echo<T: Inert & Stringable>(esc value: inert fn() -> T) -> Node<Never>:
+  text(computed { `Value: ${value()}` }, muted: true)

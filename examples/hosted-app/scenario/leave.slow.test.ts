@@ -31,8 +31,12 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       await settled();
       expect(sara.shown(home.name)).toContain('Days left: 26');
 
-      await sara.screen.edit(home.name, '/children/0/children/1/value', '2027-01-10');
-      await sara.screen.edit(home.name, '/children/0/children/2/value', 3n);
+      await sara.screen.edit(
+        home.name,
+        '/children/1/children/0/children/0/children/0/value',
+        '2027-01-10',
+      );
+      await sara.screen.edit(home.name, '/children/1/children/0/children/0/children/1/value', 3n);
       await settled();
       sara.browser.close();
       const reloaded = connect('sara', sarasStorage);
@@ -41,7 +45,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       await settled();
       expect(reloaded.shown(home.name)).toContain('From="2027-01-10" | Days=3');
 
-      reloaded.screen.press(home.name, '/children/2/press');
+      reloaded.screen.press(home.name, '/children/1/children/0/footer/0/children/0/press');
       await settled();
       const [tracking] = reloaded.placed('Following');
       const ali = connect('ali');
@@ -75,7 +79,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       hana.screen.open(teamView.name);
       await settled();
       expect(hana.shown(teamView.name)).toContain('sara | 23');
-      hana.screen.press(teamView.name, '/children/2/children/0/children/2/press');
+      hana.screen.press(teamView.name, '/children/1/children/1/rows/0/cells/2/press');
       await settled();
       expect(hana.shown(teamView.name)).toContain('sara | 26');
 
@@ -101,7 +105,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       const sara = connect('sara');
       await sara.openPage('leave', 'leave');
       await settled();
-      const [home] = sara.browser.views();
+      const [home] = sara.browser.views.get();
       if (home === undefined) {
         throw new Error('The Leave page showed no view.');
       }
@@ -109,7 +113,7 @@ describe.each(['in process', 'http'] as const)('the leave story, %s', (transport
       sara.browser.executor.send({
         to: home.parent,
         from: home.name,
-        body: { _type: 'Call', run: reset, arg: 'sara' },
+        body: { _type: 'Call', key: '', run: reset, arg: 'sara' },
       });
       await settled();
       expect(backend.installation.rows).toEqual([]);

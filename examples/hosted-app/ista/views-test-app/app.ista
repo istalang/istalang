@@ -1,47 +1,92 @@
 # The app appkit's views are tested on (views/show.slow.test.ts), and the second app installed beside
 # leave (scenario/apps.slow.test.ts): one page whose view queries and calls its process, and a
-# service that shows a view and lets go of it at once.
+# service that shows a view and lets go of it at once. The kit's product screens are the showcase
+# app's (ista/showcase), so these tests build only what they probe.
 #
 # - The view draws its query's answer (`doubled`): who it ran as, and `n` doubled plus the calls
 #   made so far, so a call re-asking it shows.
 # - "Call" calls `bump`, served; "Free" calls `free`, which no view is given; "Done" responds, and the
 #   page then gives the view new props (`n: 2`).
+# - Its handlers (appkit views/handlers.ista) write what they did in `step`: "Work" calls `bump` in
+#   between two writes; "Ask" opens `askView` as a modal, which queries and calls through the view,
+#   and writes what it responded; "Sure" writes only once the person confirmed.
 
 import App, Page, run, Service from '/lib/appkit/app/app'
+import call, confirmed, modal, respond from '/lib/appkit/views/handlers'
 import keep, next, serve, show, update from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
+import button from '/lib/uikit/actions/button/button'
 import text from '/lib/uikit/content/text/text'
-import button from '/lib/uikit/inputs/button/button'
-import call, respond from '/lib/uikit/kit/action'
-import computed, query from '/lib/uikit/kit/state'
+import numberInput from '/lib/uikit/inputs/number-input/number-input'
+import calls, responds, runs from '/lib/uikit/kit/action'
+import Node from '/lib/uikit/kit/component'
+import computed, query, state from '/lib/uikit/kit/state'
 import card from '/lib/uikit/layout/card/card'
 
 enum Role { Everyone }
 
 shared struct Calls { made: Int = 0 }
 
-ista const calls = new Calls{}
+ista const tally = new Calls{}
 
 struct Props { n: Int }
 
 ista async fn doubled(viewer: Viewer, n: Int) -> String:
-  `${viewer.person.id}:${n * 2 + calls->made}`
+  `${viewer.person.id}:${n * 2 + tally->made}`
 
-ista async fn bump(viewer: Viewer, by: Int): calls->made += by
+ista async fn bump(viewer: Viewer, by: Int): tally->made += by
 
-ista async fn free(viewer: Viewer, by: Int): calls->made += by
+ista async fn free(viewer: Viewer, by: Int): tally->made += by
+
+# The query's answer, drawn as it stands.
+fn _doubledText(n: Int):
+  const found = query(doubled, n)
+  computed {
+    match found():
+      case Ready(shown): text(shown)
+      case _: text("…")
+  }
 
 fn probeView(p: Props):
-  const found = query(doubled, p.n)
+  const step = state("idle")
+  const typed = state(0)
+  ista async fn work():
+    step.set("working")
+    const bumped = await call(bump, 1)
+    step.set(`worked:${bumped is Ok}`)
+
+  ista async fn ask():
+    const got = await modal(askView, Props{n: 5}, "Ask")
+    step.set(`asked:${got ?? -1}`)
+
+  ista async fn sure(): step.set("sure")
   card("Probe") {[
-    computed {
-      match found():
-        case Ready(shown): text(shown)
-        case _: text("…")
-    }
-    button("Call", call(bump, 1))
-    button("Free", call(free, 100))
-    button("Done", respond(0))
+    _doubledText(p.n)
+    button("Call", calls(bump, 1))
+    button("Free", calls(free, 100))
+    button("Done", responds(0))
+    text(computed { `step:${step()}` })
+    numberInput("Typed", typed.bind())
+    button("Work", runs(work))
+    button("Ask", runs(ask))
+    button("Sure", confirmed("Sure?", runs(sure)))
+  ]}
+
+# Opened by "Ask": its query and call go through the view that opened it; "Seven" responds by a
+# press, "Eight" from a handler; "Free" calls what no view is given; "Really" confirms in a modal of
+# its own, over this one, before writing `note`.
+fn askView(p: Props) -> Node<Int>:
+  const note = state("")
+  ista async fn eight(): respond(8)
+  ista async fn noted(): note.set("noted")
+  card("Asked") {[
+    _doubledText(p.n)
+    button("Bump", calls(bump, 10))
+    button("Seven", responds(7))
+    button("Eight", runs(eight))
+    button("Free", calls(free, 100))
+    button("Really", confirmed("Really?", runs(noted)))
+    text(computed { `note:${note()}` })
   ]}
 
 ista async fn probe(viewer: Viewer):
@@ -65,7 +110,9 @@ ista async fn init():
     title: "Probe"
     summary: "appkit's views' tests' app"
     roles: [Role.Everyone: "Everyone"]
-    pages: struct{probe: Page<Role>{title: "Probe", run: probe}}
+    pages: struct{
+      probe: Page<Role>{title: "Probe", run: probe}
+    }
     services:
       fleeting: Service<Role>:
         title: "Fleeting"

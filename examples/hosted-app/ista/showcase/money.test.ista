@@ -1,0 +1,14 @@
+# How `euros` writes amounts (money.ista): thousands grouped, a sign before the euro.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import euros from './money'
+
+@Suite{"euros"}
+fn moneySuite() -> Array<Test>: [test("groups thousands and keeps the sign", groups)]
+
+fn groups():
+  assertEq(euros(0), "€0")
+  assertEq(euros(640), "€640")
+  assertEq(euros(8640), "€8,640")
+  assertEq(euros(1234567), "€1,234,567")
+  assertEq(euros(-2500), "-€2,500")

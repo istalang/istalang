@@ -1,0 +1,38 @@
+# A Dialog as a view uses it, through a mounted tree: it closes through its `open` bind, and while
+# closed it still encodes its children and takes events (only `when` gates encoding).
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+import button from '../actions/button/button'
+import text from '../content/text/text'
+import responds from '../kit/action'
+import Node from '../kit/component'
+import nodeAt, responded, textNode from '../kit/drawing-nodes.test'
+import mount from '../kit/mount'
+import state from '../kit/state'
+import dialog from './dialog/dialog'
+
+enum Picked { Reject }
+
+# A dialog over a view whose `open` it shares with a button.
+fn confirming(shown: Bool) -> Node<Picked>:
+  const open = state(shown)
+  dialog("Reject?", open.bind(), actions: button("Reject", responds(Picked.Reject))) {[
+    text("Say why.")
+  ]}
+
+@Suite{"a dialog in a mounted view"}
+fn suite() -> Array<Test>: [
+  test("a dialog closes through its bind and still encodes closed", dialogCloses)
+]
+
+ista fn dialogCloses():
+  const mounted = mount(confirming, true)
+  assertEq(nodeAt(mounted.drawing(), ["open"]), json.encode(true))
+  assertEq(responded(mounted.input("/actions/0/press", none)), Ok(Picked.Reject))
+  assertEq(responded(mounted.input("/open", json.encode(false))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["open"]), json.encode(false))
+  assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("Say why."))
+  assertEq(responded(mounted.input("/actions/0/press", none)), Ok(Picked.Reject))
+  assertEq(responded(mounted.input("/open", json.encode(true))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["open"]), json.encode(true))

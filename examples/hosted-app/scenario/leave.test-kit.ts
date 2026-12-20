@@ -66,12 +66,12 @@ async function servedOverHttp(fetched: (request: Request) => Response | Promise<
 /** A person as the page connects them, with what the tests read of their views. */
 function personIn(person: ReturnType<typeof connectPerson>) {
   /** The views moved to the person, placed as `place`. */
-  const placed = (place: Place) => placedAt(person.browser.views(), place);
+  const placed = (place: Place) => placedAt(person.browser.views.get(), place);
   return {
     ...person,
     placed,
     /** The views of `app`'s page `page`. */
-    pageOf: (app: string, page: string) => pageViews(person.browser.views(), app, page),
+    pageOf: (app: string, page: string) => pageViews(person.browser.views.get(), app, page),
     /** What the view last drew, as text. */
     shown: (view: string) => textOf(person.screen.output(view)?.drawing),
   };

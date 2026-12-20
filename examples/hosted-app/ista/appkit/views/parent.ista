@@ -1,0 +1,107 @@
+# A parent's side of the views it opened, the one protocol a process (show.ista) and a view opening a
+# modal (handlers.ista) both serve, and the registry both keep (`Children`): each view numbered when
+# opened and known by the name its `Started` came from, its props given when it opens, what it
+# responds kept in its outcomes, and its queries and calls run as the parent decides (`runs`): a
+# process runs those it serves, a view passes them to its own parent.
+#
+# - A view is opened by `openChild` (view-instance.ista, which spawns it: this module can't import
+#   it) and ended here, by `Children.end`.
+# - A view says it started in its first segment, on its parent's side, before it moves: a `Started`
+#   from a browser (`by` set), or naming a view already named, is another view's claim, taken from
+#   no one.
+
+import * as json, Json from '/std/json'
+import * as mailbox, Message from '/lib/contract/mailbox'
+import PersonId from '/lib/contract/people'
+import * as time, Time from '/std/time'
+import Inbox from '/std/inbox'
+import Down, Up from './wire'
+
+# What a view came to: a response, by whom and when, or closed without one.
+enum Outcome { Did(by: PersonId, at: Time, value: Json), Dismissed }
+
+# How a parent runs what a view queries or calls: by its function's key, on JSON.
+type Runs = inert ista async fn(String, Json) -> Result<Json, String>
+
+# What a parent gives a view it opens, but its props, which opening it encodes (view-instance.ista
+# `openChild`): who it is shown to, how its queries and calls run, where its outcomes go.
+struct Opening:
+  person: PersonId
+  runs: Runs
+  outcomes: Inbox<Outcome>
+  reload: (inert ista async fn() -> Json)? = none
+
+# One view a parent opened.
+shared struct Child:
+  person: PersonId
+  props: Json
+  runs: Runs
+  outcomes: Inbox<Outcome>
+  # Loads its props again each time it is opened: a page's.
+  reload: (inert ista async fn() -> Json)? = none
+  # The name its messages come from, once it started.
+  name: String? = none
+
+ista fn tell(child: Child, down: Down):
+  if child->name is String as name: mailbox.send(name, json.encode(down))
+
+# Answers what `child` said, but its `Started`, which the parent's registry takes.
+ista async fn answer(child: Child, esc up: Up):
+  match up:
+    case Opened:
+      match child->reload:
+        case None: ()
+        case reload: child->props = await reload()
+      tell(child, Down.Props(clone(child->props)))
+    case Did(value):
+      child->outcomes.send(Outcome.Did(by: clone(child->person), at: time.now(), value: value))
+    case Dismissed: child->outcomes.send(Outcome.Dismissed)
+    case Ask(key, run, arg):
+      tell(child, Down.Answered(key, await (child->runs)(run, arg)))
+    case Call(key, run, arg):
+      tell(child, Down.Called(key, await (child->runs)(run, arg)))
+    case Started(...): ()
+
+# The views a parent opened: by number, and by name once each started.
+shared struct Children:
+  count: Int = 0
+  byNumber: Map<Int, Child> = [:]
+  byName: Map<String, Int> = [:]
+
+# Numbers `child`, opened now.
+ista fn add(self: Children, child: Child) -> Int:
+  self->count += 1
+  self->byNumber[self->count] = child
+  self->count
+
+ista fn get(self: Children, number: Int) -> Child?: self->byNumber.get(number)
+
+ista fn size(self: Children) -> Int: self->byNumber.size()
+
+# Ends the view `number`: its instance retired, if it started, and it off the registry.
+ista fn end(self: Children, number: Int):
+  if self->byNumber.get(number) is Child as child and child->name is String as name:
+    mailbox.retire(name)
+    _ = self->byName.delete(name)
+  _ = self->byNumber.delete(number)
+
+# What a message to the parent was: a child's `Started`, naming it; anything else of a view's
+# protocol (answered if a child's); or not of it at all.
+enum Taken { Started(number: Int, name: String), Said, Other }
+
+# Takes what one of its views said: a `Started` names the view its number opened, anything else a
+# named view says is answered.
+ista async fn take(self: Children, esc message: Message) -> Taken:
+  const from = clone(message.from)
+  match json.decode<Up>(clone(message.body)):
+    case Err(...): Taken.Other
+    case Ok(Started(number)) if message.by == none:
+      if self->byNumber.get(number) is Child as child and child->name == none:
+        child->name = clone(from)
+        self->byName[clone(from)] = number
+        Taken.Started(number, name: from)
+      else: Taken.Said
+    case Ok(up):
+      if self->byName.get(from) is Int as number and self->byNumber.get(number) is Child as child:
+        await answer(child, up)
+      Taken.Said

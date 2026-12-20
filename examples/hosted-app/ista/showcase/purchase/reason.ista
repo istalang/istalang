@@ -1,0 +1,31 @@
+# The modal a rejection opens (review.ista): it asks why, and responds the reason. An empty reason
+# is refused here too, as the field's error, so the person fixes it before the modal closes; `decide`
+# keeps the rule itself (request.ista). A form's errors are the whole form's (review.ista's refusals
+# from the process); this one is the field's.
+
+import respond from '/lib/appkit/views/handlers'
+import button from '/lib/uikit/actions/button/button'
+import ButtonVariant from '/lib/uikit/actions/button/button-variant'
+import textArea from '/lib/uikit/inputs/text-area/text-area'
+import runs from '/lib/uikit/kit/action'
+import Node from '/lib/uikit/kit/component'
+import state from '/lib/uikit/kit/state'
+import form from '/lib/uikit/inputs/form/form'
+
+fn reasonView() -> Node<String>:
+  const reason = state("")
+  const missing = state<String?>(none)
+  ista async fn reject():
+    const given = reason().trim()
+    if given == "": missing.set("Say why, so they can fix it.")
+    else: respond(given)
+
+  form(actions: button("Reject request", runs(reject), variant: ButtonVariant.Danger)) {[
+    textArea(
+      "Reason"
+      reason.bind()
+      required: true
+      help: "The requester sees this reason."
+      error: missing
+    )
+  ]}

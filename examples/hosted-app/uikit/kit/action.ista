@@ -1,6 +1,13 @@
-# What a button does, read when it is pressed: respond to the code awaiting the view, or have the
-# view's process run a top-level function it serves (appkit views/show.ista `serve`), as the person
-# the view is shown to. Drawn as `true`: the renderer only needs to know it is pressable.
+# What a press does, read when it is pressed: respond (`responds`), have the view's process run a
+# function (`calls`), or run a handler of the view's own (`runs`). Drawn as `true`: the renderer only
+# needs to know it is pressable.
+#
+# - **A builder names the action it makes** (`responds`, `calls`, `runs`), a handler's effect is the verb
+#   (`respond`, `call`, appkit's views/handlers.ista): same parameters, so the names keep them apart
+#   (kit-design.md §4).
+# - **A handler runs as a task of its view's instance** (appkit's views/view-instance.ista): the kit
+#   only marks the press as one; what a handler does by plain calls is appkit's, which speaks the
+#   views' protocol.
 
 import * as json, Encodable, Json from '/std/json'
 import Viewer from '/lib/contract/people'
@@ -8,23 +15,31 @@ import Handled, nothingThere from './component'
 import Reactive, valueOf from './state'
 import wireKey from './wire-key'
 
-# What a press asks of the view: respond `value`, or have its process run the function keyed `run`
-# with `arg`.
-enum Act<E> { Respond(value: E), Call(run: String, arg: Json) }
+# What a press asks of the view: respond `value`, have its process run the function keyed `run`
+# with `arg`, or run `handler` as a task of its own.
+enum Act<E>:
+  Respond(value: E)
+  Call(run: String, arg: Json)
+  Run(handler: inert ista async fn() -> Unit)
 
 struct Action<E> { act: inert fn() -> Act<E> }
 
 # Responds with what `value` holds when pressed.
-fn respond<E: Inert>(value: Reactive<E>) -> Action<E>:
+fn responds<E: Inert>(value: Reactive<E>) -> Action<E>:
   Action{act: fn(): Act.Respond(valueOf(value))}
 
 # Calls `run` with what `arg` holds when pressed.
-fn call<X: Inert & Encodable, R>(
+fn calls<X: Inert & Encodable, R>(
   run: ista async fn(Viewer, X) -> R
   arg: Reactive<X>
 ) -> Action<Never>:
   const key = wireKey(run)
   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+
+# Runs `handler` when pressed, as a task of the view's instance: it may set states and await. What
+# it responds it says by a call (`respond`), so the action itself responds nothing.
+fn runs(esc handler: inert ista async fn() -> Unit) -> Action<Never>:
+  Action{act: fn(): Act.Run(handler)}
 
 fn drawn<E>(self: Action<E>) -> Json: json.encode(true)
 

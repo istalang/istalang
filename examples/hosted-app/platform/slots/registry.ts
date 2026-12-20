@@ -68,8 +68,9 @@ export function registryOf() {
           return null;
         },
     }),
-    /** Every app's pages, and every app's services, those `admits` lets through. */
+    /** Every app's title, and every app's pages and services, those `admits` lets through. */
     listed: (admits: (slot: Slot) => boolean) => ({
+      apps: [...apps].map(([app, { title }]) => ({ app, title })),
       pages: [...apps.values()].flatMap(({ pages }) => [...pages.values()].filter(admits)),
       services: [...apps.values()].flatMap(({ services }) => [...services.values()].filter(admits)),
     }),

@@ -51,11 +51,14 @@
       // How an entry takes its parameters, both ways: lowering's calls lay them out, a wrapper takes
       // its own apart; one home, so no caller places the context itself (proposal 24).
       "src/compiler/lowering/tables/entry-parameters.ts",
-      // hosted-app's uikit: its catalog (every component and enum, by group) and the vocabulary every
-      // component's schema declares itself with, each piece used by whichever components need it.
+      // hosted-app's uikit: its catalog (every component and kit type, by group) and the vocabulary
+      // every component's schema declares itself with, each piece used by whichever needs it.
       "examples/hosted-app/uikit/components.ts",
-      "examples/hosted-app/uikit/kit/props.ts",
-      "examples/hosted-app/uikit/kit/ista-types.ts",
+      // The page's side of the kit's externs (key and implementation), for whichever page binds one.
+      "examples/hosted-app/uikit/kit/codegen/externs.ts",
+      // Its shared values' looks (a tone's colours, an alignment's text): beside the value they draw,
+      // for whichever group's component takes it.
+      "examples/hosted-app/uikit/values/**",
       // hosted-app's host is what a platform composes (examples/hosted-app/README.md): a server and
       // a browser of it are its API, whichever platform runs them.
       "examples/hosted-app/host/server/server.ts",
@@ -539,6 +542,11 @@
       // FormBuilder's renderer is one feature its consumers take whole: a view per node kind beside
       // the session and the styles they share.
       "examples/FormBuilder/form-builder/renderer=18",
+      // hosted-app's uikit: one folder per group of the kit's catalog (actions, content, feedback,
+      // inputs, layout, navigation, overlays, records), beside what every group shares (kit/, values/, styles/) and
+      // what reads every group: the catalog (components.ts) and the renderer with its tests, which
+      // in a folder of their own would leave every component's view used only from there.
+      "examples/hosted-app/uikit=14",
       // The Definition's tables: one module per table, and one folder per pass over them (instance
       // keys, key order, the std's reuse, type layouts, folding).
       "src/compiler/lowering/tables=11",

@@ -3,11 +3,12 @@
 
 import App, Page, run, Service from '/lib/appkit/app/app'
 import Schedule from '/lib/appkit/schedules/schedules'
-import yearlyReset from './balances/balances'
+import yearlyReset, yearlyResetWhen from './balances/balances'
 import daysLeft from './balances/days-left'
 import setLeft from './balances/set-left'
 import team from './balances/team'
 import home from './request/home'
+import requestLeave from './request/request-card'
 import Role from './roles'
 
 ista async fn init():
@@ -24,13 +25,12 @@ ista async fn init():
         title: "Team leave"
         who: Roles([Role.Hr])
         run: team
-    # `requestLeave` runs the Leave page's process, its view in the chat.
     services:
       requestLeave: Service:
         title: "Request leave"
         description: "Shows the leave request form; a sent request goes to the approvers"
         who: Roles([Role.Employees])
-        run: home
+        run: requestLeave
       daysLeft: Service<Role>:
         title: "Days left"
         description: "The person's days of leave left"
@@ -42,6 +42,6 @@ ista async fn init():
         run: setLeft
     schedules:
       yearlyReset: Schedule:
-        when: Yearly(month: Mar, day: 21)
+        when: yearlyResetWhen
         run: yearlyReset
   await run(app)

@@ -1,22 +1,47 @@
-/** A badge's view: a pill in its tone. */
+/**
+ * A badge's view: its label in its tone, after a dot or an icon. Its frame takes plain values, so
+ * the platform's own pages draw their badges (a part's count) through it too.
+ */
 
-import type { ToneName } from '../../content/tone/tone.ts';
-import { uiOf } from '../../kit/ui.ts';
+import { type Drawn, uiOf } from '../../kit/ui.ts';
+import { Icon } from '../../values/icon/icon.tsx';
+import { toneColours } from '../../values/tone/tone.ts';
 import { badge } from './badge.schema.ts';
 
-const tones: Readonly<Record<ToneName, string>> = {
-  Neutral: 'bg-slate-100 text-slate-700',
-  Info: 'bg-sky-100 text-sky-800',
-  Success: 'bg-emerald-100 text-emerald-800',
-  Warning: 'bg-amber-100 text-amber-800',
-  Danger: 'bg-rose-100 text-rose-800',
-};
+type BadgeProps = Drawn<typeof badge>;
 
-export const badgeUi = uiOf(badge, {
-  view: ({ label, tone }) => (
-    <span className={`rounded-full px-2 py-0.5 font-medium text-xs ${tones[tone._type]}`}>
+/** What leads the label: the icon, else the dot, if either. */
+function Leading({ dot, icon }: Pick<BadgeProps, 'dot' | 'icon'>) {
+  if (icon !== null) {
+    return <Icon name={icon._type} />;
+  }
+  return dot ? <span aria-hidden="true" className="size-1.5 rounded-full bg-current" /> : null;
+}
+
+export function BadgeFrame({
+  label,
+  tone = 'Neutral',
+  dot = false,
+  icon = null,
+}: {
+  readonly label: string;
+  readonly tone?: BadgeProps['tone']['_type'];
+  readonly dot?: boolean;
+  readonly icon?: BadgeProps['icon'];
+}) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-sm px-2 py-0.5 font-medium text-badge ${toneColours[tone].wash} ${toneColours[tone].text}`}
+    >
+      <Leading dot={dot} icon={icon} />
       {label}
     </span>
+  );
+}
+
+export const badgeUi = uiOf(badge, {
+  view: ({ label, tone, dot, icon }) => (
+    <BadgeFrame dot={dot} icon={icon} label={label} tone={tone._type} />
   ),
   text: ({ label }) => `[${label}]`,
 });

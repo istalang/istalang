@@ -1,0 +1,12 @@
+# A time as the showcase shows its day: "12 Nov 2026", read in UTC, the zone every sample is written
+# in. A timeline takes the time itself (the kit formats an instant), so only a day said in a
+# sentence or a row comes through here.
+
+import * as time, Time from '/std/time'
+
+const _months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+
+# The day `at` falls on, as a person reads it.
+fn dayOf(at: Time) -> String:
+  const read = at.inZone(time.utc())
+  `${read.day} ${_months[read.month - 1]} ${read.year}`

@@ -1,12 +1,45 @@
 /*
  * The page's stylesheet: Tailwind, scanning this example's folder only (`source("../..")`, the
  * renderer's views and the page's), since the examples share one Vite root and another example's
- * classes have no place here (examples/vite.config.ts).
+ * classes have no place here (examples/vite.config.ts); then the kit's look (uikit/styles/kit.css).
+ * Inter stands in for the Geist face chysta's host sets, which this page doesn't ship, and the
+ * system's monospace for Geist Mono: left unset, the tokens' mono stack is invalid as a whole and
+ * code, captions and table heads fall back to the body face.
  */
 
 @import "tailwindcss" source("../..");
 @import "@fontsource-variable/inter";
+@import "../../uikit/styles/kit.css";
 
+/* The shell's colours (shell/shell.tsx), the design's AppShell's: a deep bar on the brand's base (the
+   palette's dark base, the brand's own in light and chysta's near-neutral in dark), its ink
+   the white chysta writes on a brand fill (its chat bubble's), at steps of strength, the current
+   page on the brand's primary. */
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --color-shell: var(--dark-base);
+  --color-shell-current: var(--dark-primary);
+  --color-shell-ink: var(--user-bubble-color);
+  --color-shell-ink-2: color-mix(in srgb, var(--user-bubble-color) 78%, transparent);
+  --color-shell-ink-3: color-mix(in srgb, var(--user-bubble-color) 55%, transparent);
+  --color-shell-hover: color-mix(in srgb, var(--user-bubble-color) 8%, transparent);
+  --color-shell-chip: color-mix(in srgb, var(--user-bubble-color) 14%, transparent);
+}
+
+/* The faces (above), and the stage's glows (shell/stage.tsx): the accent's and the primary's, fainter on
+   a dark page, where a strong yellow wash reads as muddy rather than warm. */
+:root {
+  --font-geist-sans: "Inter Variable";
+  --font-geist-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --stage-glow-accent: color-mix(in srgb, var(--accent) 15%, transparent);
+  --stage-glow-primary: color-mix(in srgb, var(--brand-primary-300) 12%, transparent);
+}
+:root[data-theme="dark"] {
+  --stage-glow-accent: color-mix(in srgb, var(--accent) 5%, transparent);
+  --stage-glow-primary: color-mix(in srgb, var(--brand-primary-300) 10%, transparent);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-ui);
 }

@@ -1,0 +1,54 @@
+# The feedback components as a view uses them, through a mounted tree: an Alert's `dismiss` is an
+# action found at its path, one without it takes no press, and Progress and Spinner take nothing.
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+import button from '../actions/button/button'
+import text from '../content/text/text'
+import responds from '../kit/action'
+import Node from '../kit/component'
+import nodeAt, responded, untaken from '../kit/drawing-nodes.test'
+import mount from '../kit/mount'
+import stack from '../layout/stack/stack'
+import alert from './alert/alert'
+import progress from './progress/progress'
+import spinner from './spinner/spinner'
+
+enum Picked { Dismissed, Home }
+
+fn alerted(dismissible: Bool) -> Node<Picked>:
+  alert(
+    "Careful"
+    action: button("Look", responds(Picked.Home))
+    dismiss: if dismissible: responds(Picked.Dismissed) else: none
+  ) {[
+    text("It is close.")
+  ]}
+
+@Suite{"feedback components in a mounted view"}
+fn suite() -> Array<Test>: [
+  test("an alert is dismissed only when it can be", alertDismisses)
+  test("progress and spinner draw and take nothing", readOnly)
+]
+
+ista fn alertDismisses():
+  const dismissible = mount(alerted, true)
+  assertEq(nodeAt(dismissible.drawing(), ["dismiss"]), json.encode(true))
+  assertEq(responded(dismissible.input("/dismiss", none)), Ok(Picked.Dismissed))
+  assertEq(responded(dismissible.input("/action/0/press", none)), Ok(Picked.Home))
+  const fixed = mount(alerted, false)
+  assertEq(nodeAt(fixed.drawing(), ["dismiss"]), json.encode(none))
+  assertEq(responded(fixed.input("/dismiss", none)), untaken<Picked>())
+
+# Read-only components, held in a stack only to have a parent.
+fn plain(unused: Int) -> Node<Picked>:
+  stack {[
+    progress(104, label: "Budget")
+    spinner("Loading")
+  ]}
+
+ista fn readOnly():
+  const mounted = mount(plain, 0)
+  assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(104))
+  assertEq(responded(mounted.input("/children/0/value", json.encode(5))), untaken<Picked>())
+  assertEq(responded(mounted.input("/children/1/label", json.encode("x"))), untaken<Picked>())

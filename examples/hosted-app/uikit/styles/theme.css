@@ -1,0 +1,74 @@
+/* Copied from chysta (wisdomise/chysta, packages/libs/shared-components/src/styles/theme.css at daa43ff5ed): the look the kit draws with, so a view
+   looks the same here as in the product it moves to (kit-design.md §1). Never edited here: replace the whole file with a newer copy. */
+/*
+ * The Tailwind theme: the design tokens (tokens.css) as utilities (bg-canvas, text-ink-2, border-hairline, …), the one
+ * theme of the page (page.css). `inline` keeps each utility following tokens.css overrides such as [data-theme=dark].
+ */
+/* Below 860px a page that sets its two parts side by side (the sign-in screen's form and art) stacks them in one
+   column: `single-column:` is that width, spelled once. */
+@custom-variant single-column (@media (width < 860px));
+
+@utility bg-action {
+  background: var(--action-bg);
+}
+
+/* A hue's ink: the surface's `--tint` (`hueTint`, styles/hue.ts) mixed toward the text, so its glyph reads on any
+   surface. */
+@utility hue-ink {
+  color: color-mix(in srgb, var(--tint) 78%, var(--ink-1));
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-dense: var(--font-ui-dense);
+
+  --color-canvas: var(--canvas);
+  --color-panel: var(--panel);
+  --color-inner-nav: var(--inner-nav-bg);
+  --color-surface-container-lowest: var(--surface-container-lowest);
+  --color-surface-container-low: var(--surface-container-low);
+  --color-surface-container: var(--surface-container);
+  --color-surface-container-high: var(--surface-container-high);
+  --color-surface-container-highest: var(--surface-container-highest);
+  --color-surface-elevated: var(--surface-elevated);
+  --color-ink-1: var(--ink-1);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-hairline: var(--hairline);
+  --color-hairline-strong: var(--hairline-strong);
+  --color-paper: var(--paper);
+  --color-paper-ink: var(--paper-ink);
+  --color-paper-ink-2: var(--paper-ink-2);
+  --color-paper-rule: var(--paper-rule);
+  --color-paper-frame: var(--paper-frame);
+  --color-outline-variant: var(--outline-variant);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-text: var(--accent-text);
+  --color-focus-ring: var(--focus-ring);
+  --color-status-error: var(--status-error);
+  --color-user-bubble: var(--user-bubble-bg);
+  --color-user-bubble-fg: var(--user-bubble-color);
+  --shadow-popover: var(--shadow-float);
+  --shadow-dialog: var(--shadow-modal);
+
+  /* The app shell's colours (tokens.css) and its chrome type steps, which fall between the type scale's. */
+  --color-ink-caption: var(--ink-caption);
+  --color-hairline-control: var(--hairline-control);
+  --color-hairline-faint: var(--hairline-faint);
+  --color-switch-border: var(--switch-border);
+  --color-row-current: var(--row-current);
+  --color-strip: var(--strip);
+  --color-chat-surface: var(--chat-surface);
+  --color-grip: var(--grip);
+  --color-danger-menu-text: var(--danger-menu-text);
+  --text-badge: 11.5px;
+  --text-control: 12.5px;
+  --text-row: 13.5px;
+  --text-pane-title: 14.5px;
+}

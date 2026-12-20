@@ -1,111 +1,82 @@
 /**
  * The mock platform's page: a person picked, their browser connected to the backend (host/browser),
- * the app's pages and services they are admitted to, and every view moved to them, each in a pane
- * drawing what the view last sent the screen.
+ * and the shell (shell/shell.tsx) around what they opened: the Chat (chat-page.tsx) or one of the pages
+ * they are admitted to, each view drawing what it last sent the screen.
  *
- * - **Where a view shows** is its listing's (slots/places.ts): a page's pane, the chat (services'
- *   views), To do and Following.
- * - A pane sends its view `Opened` when it mounts and whenever the browser lists views again, as on
- *   reconnecting, so the view's process gives it fresh props.
+ * - **Where a view shows** is its listing's (places.ts): a page's pane, the chat (services' views),
+ *   To do and Following.
+ * - A view is sent `Opened` when it mounts and whenever the browser lists views again, as on
+ *   reconnecting, so the view's process gives it fresh props (view-drawing.tsx).
+ * - **Toasts sit outside the shell**, over the whole window: the stage's card moves as pages
+ *   change, and a fixed toast inside it would move with it.
+ * - **A page's pane draws its view alone**: the view's own Page gives it its title (the one it is
+ *   listed under, unless it writes its own) and its padding.
  */
 
-import { type ReactNode, useEffect, useState, useSyncExternalStore } from 'react';
-import type { MovedView } from '../../host/executor/messages.ts';
-import { Profiles } from '../../uikit/content/person-name/profiles.ts';
-import { DrawingView } from '../../uikit/drawing.tsx';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Profiles } from '../../uikit/content/avatar/profiles.ts';
 import type { Member } from '../installation/installation.ts';
+import { ChatPage } from './chat-page.tsx';
 import type { connectPerson, Me } from './connect.ts';
-import { listingOf, type Place, pageViews, placedAt } from './places.ts';
-import type { Screen } from './screen.ts';
+import { pageViews, placedAt } from './places.ts';
+import { type Current, Shell } from './shell/shell.tsx';
+import { ToastList } from './toasts/toast-list.tsx';
+import { ListedViewDrawing } from './view-drawing.tsx';
 
 type Person = ReturnType<typeof connectPerson>;
 
-type Listed = Me['pages'][number];
+const NOTHING: Me = { apps: [], pages: [], services: [], notices: [] };
 
-function ViewPane({ screen, view }: { readonly screen: Screen; readonly view: MovedView }) {
-  useEffect(() => screen.open(view.name), [screen, view]);
-  const output = useSyncExternalStore(screen.subscribe, () => screen.output(view.name));
-  return (
-    <article className="flex flex-col gap-1">
-      <h3 className="text-slate-500 text-xs uppercase">{listingOf(view).title}</h3>
-      <DrawingView
-        actions={{
-          edit: (node, value) => screen.edit(view.name, node, value),
-          press: (node) => screen.press(view.name, node),
-        }}
-        drawing={output?.drawing ?? null}
-      />
-      {output?.refused ? <p className="text-rose-600 text-sm">{output.refused}</p> : null}
-    </article>
-  );
-}
-
-function Panes(props: { readonly person: Person; readonly views: readonly MovedView[] }) {
-  return props.views.map((view) => (
-    <ViewPane key={view.name} screen={props.person.screen} view={view} />
-  ));
-}
-
-function Section({ title, children }: { readonly title: string; readonly children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-3">
-      <h2 className="font-semibold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function PersonPage({ person }: { readonly person: Person }) {
-  const [me, setMe] = useState<Me>({ pages: [], services: [], notices: [] });
-  const [page, setPage] = useState<Listed | undefined>(undefined);
-  const views = useSyncExternalStore(person.browser.onViews, person.browser.views);
-  const refresh = () => person.me().then(setMe);
+function PersonPage(props: {
+  readonly person: Person;
+  readonly people: readonly Member[];
+  readonly picked: string;
+  readonly pick: (person: string) => void;
+}) {
+  const { person } = props;
+  const [me, setMe] = useState<Me>(NOTHING);
+  const [current, setCurrent] = useState<Current>({ kind: 'Chat' });
+  const views = useSyncExternalStore(person.browser.views.listen, person.browser.views.get);
   useEffect(() => {
     person.me().then(setMe);
   }, [person]);
-  const placed = (place: Place) => placedAt(views, place);
-  const button = (label: string, act: () => Promise<unknown>) => (
-    <button
-      className="text-left text-sky-700"
-      key={label}
-      onClick={() => act().then(refresh)}
-      type="button"
-    >
-      {label}
-    </button>
-  );
+  const open = (next: Current) => {
+    setCurrent(next);
+    if (next.kind === 'Page') {
+      person.openPage(next.app, next.key);
+    }
+  };
+  const todo = placedAt(views, 'Todo');
   return (
-    <div className="grid grid-cols-[14rem_1fr] gap-6">
-      <nav className="flex flex-col gap-2">
-        {me.pages.map((listed) =>
-          button(listed.title, () =>
-            person.openPage(listed.app, listed.key).then(() => setPage(listed)),
-          ),
+    <>
+      <Shell
+        apps={me.apps}
+        current={current}
+        notices={me.notices}
+        open={open}
+        pages={me.pages}
+        people={props.people}
+        person={props.picked}
+        pick={props.pick}
+        waiting={todo.length}
+      >
+        {current.kind === 'Chat' ? (
+          <ChatPage
+            following={placedAt(views, 'Following')}
+            here={placedAt(views, 'Here')}
+            screen={person.screen}
+            services={me.services}
+            start={({ app, key }) => person.startService(app, key)}
+            todo={todo}
+          />
+        ) : (
+          pageViews(views, current.app, current.key).map((view) => (
+            <ListedViewDrawing key={view.name} screen={person.screen} view={view} />
+          ))
         )}
-        <hr />
-        {me.services.map(({ app, key, title }) =>
-          button(title, () => person.startService(app, key)),
-        )}
-        <hr />
-        {me.notices.map((notice) => (
-          <p className="text-sm" key={notice}>
-            {notice}
-          </p>
-        ))}
-      </nav>
-      <main className="flex flex-col gap-6">
-        <Panes person={person} views={page ? pageViews(views, page.app, page.key) : []} />
-        <Section title="Chat">
-          <Panes person={person} views={placed('Here')} />
-        </Section>
-        <Section title="To do">
-          <Panes person={person} views={placed('Todo')} />
-        </Section>
-        <Section title="Following">
-          <Panes person={person} views={placed('Following')} />
-        </Section>
-      </main>
-    </div>
+      </Shell>
+      <ToastList toasts={person.toasts} />
+    </>
   );
 }
 
@@ -123,16 +94,15 @@ export function App(props: {
   const nameOf = (id: string) => props.people.find((each) => each.id === id)?.name ?? id;
   return (
     <Profiles.Provider value={nameOf}>
-      <div className="flex flex-col gap-6 p-6">
-        <select onChange={(event) => setPicked(event.target.value)} value={picked}>
-          {props.people.map(({ id, name }) => (
-            <option key={id} value={id}>
-              {name}
-            </option>
-          ))}
-        </select>
-        {person === undefined ? null : <PersonPage key={picked} person={person} />}
-      </div>
+      {person === undefined ? null : (
+        <PersonPage
+          key={picked}
+          person={person}
+          people={props.people}
+          pick={setPicked}
+          picked={picked}
+        />
+      )}
     </Profiles.Provider>
   );
 }

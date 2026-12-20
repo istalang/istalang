@@ -1,7 +1,7 @@
 # What every component is: a struct of props that encodes itself as its node of the drawing, its
 # name in `_type` and each prop as it draws (`Drawn`), and takes what a person does at a field path
 # below it (`handle`), each prop taking the rest of the path (`Prop`). A component's struct, codec,
-# routing and constructor are generated from its schema (kit/generate.ts), the two methods calling
+# routing and constructor are generated from its schema (kit/codegen/generate.ts), the two methods calling
 # `encodeComponent` and `handleComponent` with no knowledge of its own.
 #
 # - `E`, what a view's buttons respond, occurs only in what `handle` gives, so `any(Component<E>)`
@@ -10,9 +10,12 @@
 #   can't be named by a function that doesn't know it (research/encoder-probe.md, probe 2).
 
 import * as json, Encodable, Json from '/std/json'
-import Act from './action'
+import Act, Action from './action'
 import Computed from './computed'
-import Bind, Reactive, State, valueOf from './state'
+import Bind, Edits, Reactive, State, valueOf from './state'
+
+# Why an event at a path no node takes does nothing.
+const untakenReason = "Nothing there takes it"
 
 # What a person's input at a path comes to: an edit of a state's field, a press's act, or why
 # nothing takes it.
@@ -37,7 +40,7 @@ trait Prop<E> extends Drawn:
   fn handle(self: Self, path: Array<String>, value: Json) -> Handled<E>
 
 fn nothingThere<E>() -> Handled<E>:
-  Handled.Refused("Nothing there takes it")
+  Handled.Refused(untakenReason)
 
 # `self` as its node: `name` in `_type`, then each prop drawn.
 fn encodeComponent<C: { [_]: Drawn }>(name: String, self: C) -> Json:
@@ -70,13 +73,12 @@ fn drawn<T: Inert & Encodable>(self: Reactive<T>) -> Json:
 fn handle<T: Inert, E>(self: Reactive<T>, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()
 
-# An optional prop: `Reactive<T>?`, never `Reactive<T?>`, which no overload here would meet.
-fn drawn<T: Inert & Encodable>(self: Reactive<T>?) -> Json:
-  match clone(self):
-    case None: json.encode(none)
-    case held: json.encode(valueOf(held))
+# A nullable one, `Reactive<T?>`, has overloads of its own: the union isn't inferred as a
+# `Reactive<T>` with a `T?`, its members being split between the two.
+fn drawn<T: Inert & Encodable>(self: Reactive<T?>) -> Json:
+  json.encode(valueOf(self))
 
-fn handle<T: Inert, E>(self: Reactive<T>?, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<T: Inert, E>(self: Reactive<T?>, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()
 
 # An input's value draws as it is now; an edit at its own path sets its state's field.
@@ -84,10 +86,23 @@ fn drawn<T: Inert & Encodable>(self: Bind<T>) -> Json:
   json.encode(self.value())
 
 fn handle<T: Inert, E>(self: Bind<T>, path: Array<String>, value: Json) -> Handled<E>:
-  if path.length() > 0: nothingThere()
-  else: Handled.Edit(self.key, self.path)
+  if path.length() > 0: return nothingThere()
+  match self.edits:
+    case Edits as edits: Handled.Edit(edits.key, edits.path)
+    case None: Handled.Refused("This value is shown, not edited")
 
-# Children: each drawn as its node; a path's first segment is the child's index.
+# An optional bind or action (`Bind<T>?`, `Action<E>?`): none draws as nothing and takes nothing.
+fn drawn<P: Drawn>(self: P?) -> Json:
+  match clone(self):
+    case None: json.encode(none)
+    case held: held.drawn()
+
+fn handle<P: Prop<E>, E>(self: P?, path: Array<String>, value: Json) -> Handled<E>:
+  match clone(self):
+    case None: nothingThere()
+    case held: held.handle(path, value)
+
+# Nested components: each drawn as its node; a path's first segment is the component's index.
 fn drawn<E>(self: Array<Node<E>>) -> Json:
   json.encode([for child in self: child.toJson()])
 
@@ -98,7 +113,7 @@ fn handle<E>(self: Array<Node<E>>, path: Array<String>, value: Json) -> Handled<
       self[index].handle(path[1..], value)
     case _: nothingThere()
 
-# What a container takes as its children: none, one, or arrays of them, nested as written, so a
+# What a nested prop takes: none, one, or arrays of them, nested as written, so a
 # child that is there only sometimes is `none` and a component's own children spread as they are.
 # A child is kept as given, never read: a computed of a component is a component, encoded again
 # when what it reads changes, where reading it here, at setup, would encode it once.

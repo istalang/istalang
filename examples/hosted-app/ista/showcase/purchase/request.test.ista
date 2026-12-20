@@ -1,0 +1,60 @@
+# The requests' rules (request.ista), apart from the table holding them: what `_decideOn` records on
+# one (an approval moves it a stage on, a rejection needs a reason that isn't blank, a decided request
+# takes no second decision) and what `_found` answers of the filed ones (the search and status
+# filter, the sort by amount, a page of `pageSize`, the total of every match). The table itself is
+# the platform's, driven through the host by showcase.pages.slow.test.ts.
+
+import Person, Viewer from '/lib/contract/people'
+import TableSort from '/lib/uikit/records/table/table-sort'
+import assertEq, Suite, Test, test from '/std/testing'
+import (
+  _decideOn, _found, ApprovalStage, Decision, Outcome, pageSize, RequestOrder, Shown, Status
+) from './request'
+import samples from './samples'
+
+const _ali = Viewer:
+  person: Person{id: "ali", name: "Ali"}
+  lang: "en"
+
+const _sara = Viewer:
+  person: Person{id: "sara", name: "Sara"}
+  lang: "en"
+
+@Suite{"deciding on a purchase request"}
+fn requestSuite() -> Array<Test>: [
+  test("moves on, refuses a blank reason, then takes no second decision", decides)
+]
+
+ista fn decides():
+  let request = samples()[0]
+  const approve = Decision{id: request.id, outcome: Outcome.Approve, comment: "Fine"}
+  assertEq(_decideOn(&request, _ali, approve), Ok(Status.InReview))
+  assertEq(request.stage, ApprovalStage.Finance)
+  assertEq(request.history.at(-1)?.description, "Fine")
+  const blank = Decision{id: request.id, outcome: Outcome.Reject, reason: "  "}
+  assertEq(_decideOn(&request, _ali, blank), Err("A rejection needs its reason."))
+  const rejected = Decision{id: request.id, outcome: Outcome.Reject, reason: "Over budget"}
+  assertEq(_decideOn(&request, _ali, rejected), Ok(Status.Rejected))
+  assertEq(_decideOn(&request, _ali, rejected), Err("This request was decided already."))
+
+@Suite{"finding requests"}
+fn findingSuite() -> Array<Test>: [
+  test("filters, sorts and pages, counting every match", finds)
+]
+
+fn finds():
+  const filed = samples()
+  const first = _found(filed, Shown{})
+  assertEq(first.total, 8)
+  assertEq(first.rows.length(), pageSize)
+  assertEq(first.rows[0].id, "PR-2041")
+  const second = _found(filed, Shown{page: 2})
+  assertEq(second.rows.length(), 8 - pageSize)
+  const cheapest = _found(filed, Shown{sort: TableSort{by: RequestOrder.Amount}})
+  assertEq(cheapest.rows[0].id, "PR-2046")
+  const approved = _found(filed, Shown{status: Status.Approved})
+  assertEq([for row in approved.rows: row.id], ["PR-2043", "PR-2042"])
+  const searched = _found(filed, Shown{search: " CHAIRS "})
+  assertEq([for row in searched.rows: row.id], ["PR-2043"])
+  const past = _found(filed, Shown{page: 9})
+  assertEq(past.rows, second.rows)

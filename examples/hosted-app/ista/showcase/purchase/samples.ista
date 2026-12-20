@@ -1,0 +1,210 @@
+# The showcase's purchase requests as the app is installed with them (request.ista keeps the rules):
+# one of several items with its whole history, and the rest one item each, at every status, so each
+# page has something to show and the overview something that happened.
+
+import * as tables from '/lib/appkit/tables/tables'
+import PersonId from '/lib/contract/people'
+import * as time, DateTime, Time from '/std/time'
+import Tone from '/lib/uikit/values/tone/tone'
+import ApprovalStage, Happened, Item, Request, requests, Status from './request'
+
+# Fills the table with the samples: the app's `init` calls it once, at install.
+ista async fn seedRequests():
+  for request in samples(): _ = await tables.insert(requests, request)
+
+# A sample's time, written in UTC.
+fn _at(year: Int, month: Int, day: Int, hour: Int, minute: Int) -> Time:
+  Time.of(DateTime{year, month, day, hour, minute}, time.utc())
+
+fn _submitted() -> Time: _at(2026, 11, 12, 9, 30)
+
+fn samples() -> Array<Request>: [
+  Request{
+    id: "PR-2041"
+    title: "Laptops for design team"
+    by: "sara"
+    submitted: _submitted()
+    department: "Design"
+    neededBy: "2026-12-20"
+    vendor: "Digikala Business"
+    costCentre: "DES-110"
+    justification: "The team's laptops are five years old and can't run the new design tools."
+    items: [
+      Item{
+        name: "MacBook Pro 14"
+        category: "Hardware"
+        quantity: 3
+        unitPrice: 2400
+      }
+      Item{
+        name: "USB-C dock"
+        category: "Accessories"
+        quantity: 3
+        unitPrice: 180
+      }
+      Item{
+        name: "AppleCare"
+        category: "Services"
+        quantity: 3
+        unitPrice: 300
+      }
+    ]
+    budget: 7500
+    history: [
+      Happened{
+        title: "Submitted"
+        time: _submitted()
+        actor: "sara"
+      }
+    ]
+  }
+  _sample(
+    "PR-2042"
+    "Conference tickets"
+    "ali"
+    _at(2026, 11, 15, 10, 0)
+    Item{
+      name: "Ticket"
+      category: "Events"
+      quantity: 3
+      unitPrice: 600
+    }
+    Status.Approved
+    Happened{
+      title: "Approved"
+      time: _at(2026, 11, 16, 9, 0)
+      actor: "ali"
+      tone: Tone.Success
+    }
+  )
+  _sample(
+    "PR-2043"
+    "Office chairs"
+    "hana"
+    _at(2026, 11, 18, 11, 20)
+    Item{
+      name: "Chair"
+      category: "Furniture"
+      quantity: 6
+      unitPrice: 400
+    }
+    Status.Approved
+    Happened{
+      title: "Approved"
+      time: _at(2026, 12, 8, 15, 40)
+      actor: "ali"
+      tone: Tone.Success
+    }
+  )
+  _sample(
+    "PR-2044"
+    "Cloud credits"
+    "sara"
+    _at(2026, 11, 20, 8, 45)
+    Item{
+      name: "Credits"
+      category: "Services"
+      quantity: 1
+      unitPrice: 5000
+    }
+    Status.InReview
+  )
+  _sample(
+    "PR-2045"
+    "Usability study incentives"
+    "hana"
+    _at(2026, 11, 24, 14, 10)
+    Item{
+      name: "Gift card"
+      category: "Research"
+      quantity: 18
+      unitPrice: 50
+    }
+    Status.SentBack
+    Happened{
+      title: "Sent back"
+      time: _at(2026, 12, 7, 10, 15)
+      actor: "hana"
+      tone: Tone.Warning
+    }
+  )
+  _sample(
+    "PR-2046"
+    "Font licences"
+    "ali"
+    _at(2026, 11, 27, 9, 5)
+    Item{
+      name: "Licence"
+      category: "Software"
+      quantity: 4
+      unitPrice: 160
+    }
+    Status.Rejected
+    Happened{
+      title: "Rejected: no budget left"
+      time: _at(2026, 11, 29, 17, 20)
+      actor: "hana"
+      tone: Tone.Danger
+    }
+  )
+  _sample(
+    "PR-2047"
+    "Standing desks"
+    "sara"
+    _at(2026, 12, 2, 16, 30)
+    Item{
+      name: "Desk"
+      category: "Furniture"
+      quantity: 6
+      unitPrice: 550
+    }
+    Status.InReview
+  )
+  _sample(
+    "PR-2048"
+    "Team offsite venue"
+    "ali"
+    _at(2026, 12, 5, 12, 0)
+    Item{
+      name: "Venue"
+      category: "Events"
+      quantity: 1
+      unitPrice: 4200
+    }
+    Status.InReview
+  )
+]
+
+# A request of one item, in the design team's budget, submitted by `by` and now `status`, `decided`
+# what moved it there when it isn't in review.
+fn _sample(
+  id: String
+  title: String
+  by: PersonId
+  submitted: Time
+  item: Item
+  status: Status
+  decided: Happened? = none
+) -> Request:
+  const filed = Happened:
+    title: "Submitted"
+    time: submitted
+    actor: by
+  Request{
+    id
+    title
+    by
+    submitted
+    department: "Design"
+    neededBy: "2026-12-31"
+    vendor: "Digikala Business"
+    costCentre: "DES-110"
+    justification: `${title} for the design team.`
+    items: [item]
+    budget: 10000
+    stage: if status == Status.InReview: ApprovalStage.TeamLead else: ApprovalStage.Requested
+    status
+    history: match decided:
+      case Happened as outcome: [filed, outcome]
+      case None: [filed]
+  }

@@ -31,6 +31,13 @@ fn set<R: { [_]: Encodable }, K in keyof(R)>(
   self.changes.push(Change{field, value: json.encode(value)})
   self
 
+# A patch setting every field of `row` on the row `id`: a record changed whole is written in one
+# update, so what a change touched is never listed apart from the change.
+fn replace<R: { [_]: Encodable }>(self: Table<R>, id: RowId, esc row: R) -> Patch<R>:
+  let patch = self.patch(id)
+  for field, value in ...row: patch.changes.push(Change{field, value: json.encode(value)})
+  patch
+
 ista async fn find<R: Encodable & Decodable>(
   esc query: Query<R>
   limit: Int = 100

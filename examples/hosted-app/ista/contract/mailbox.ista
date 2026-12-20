@@ -27,8 +27,9 @@ extern fn send(to: String, body: Json)
 # instance on the server it may send to after.
 extern fn runAt(person: PersonId, listing: Listing)
 
-# Ends the moved instance `view`: off its person's listing, dropped by their browsers. Only its
-# parent may call it.
+# Ends the instance `view`, with every instance it spawned: a moved one off its person's listing and
+# dropped by their browsers; one beside its caller (a view's modal, in the browser) dropped there.
+# Only its parent may call it.
 extern fn retire(view: String)
 
 # How the platform lists a moved instance: its title, and where: `Here`, a service's chat; the pane

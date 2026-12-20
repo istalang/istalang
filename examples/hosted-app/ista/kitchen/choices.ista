@@ -1,0 +1,115 @@
+# The kit's choices and uploads: radio and checkbox groups, a segmented control, single and multiple
+# selects (short lists, long searchable ones, groups, creating a value), and the uploads, whose store
+# is the platform's fake. Every one bound to a live state, echoed below it.
+
+import * as pages from '/lib/appkit/pages/page'
+import Viewer from '/lib/contract/people'
+import checkboxGroup from '/lib/uikit/inputs/choices/checkbox-group/checkbox-group'
+import ChoiceLayout from '/lib/uikit/inputs/choices/radio-group/choice-layout'
+import radioGroup from '/lib/uikit/inputs/choices/radio-group/radio-group'
+import segmentedControl from '/lib/uikit/inputs/choices/segmented-control/segmented-control'
+import multiSelect from '/lib/uikit/inputs/choices/select/multi-select/multi-select'
+import singleSelect from '/lib/uikit/inputs/choices/select/single-select/single-select'
+import fileUpload from '/lib/uikit/inputs/files/file-upload/file-upload'
+import multiFileUpload from '/lib/uikit/inputs/files/multi-file-upload/multi-file-upload'
+import UploadVariant from '/lib/uikit/inputs/files/upload-variant'
+import state from '/lib/uikit/kit/state'
+import grid from '/lib/uikit/layout/grid/grid'
+import page from '/lib/uikit/layout/page/page'
+import Icon from '/lib/uikit/values/icon/icon'
+import Option from '/lib/uikit/values/option/option'
+import OptionGroup from '/lib/uikit/values/option/option-group'
+import echo, shelf from './shelf'
+
+ista async fn choicesPage(viewer: Viewer):
+  await pages.page(viewer, choicesView)
+
+const _sizes = [
+  Option{value: "s", label: "Small"}
+  Option{value: "m", label: "Medium", description: "Fits most"}
+  Option{value: "l", label: "Large"}
+]
+
+const _views = [
+  Option{value: "list", label: "List", icon: Icon.Inbox}
+  Option{value: "board", label: "Board", icon: Icon.Calendar}
+  Option{value: "files", label: "Files", icon: Icon.File}
+]
+
+const _cityNames = [
+  "Tehran"
+  "Isfahan"
+  "Shiraz"
+  "Tabriz"
+  "Mashhad"
+  "Yazd"
+  "Kerman"
+  "Rasht"
+  "Qom"
+  "Ahvaz"
+]
+
+fn _cities() -> Array<Option>: [
+  for city in _cityNames: Option{value: city, label: city}
+]
+
+const _teams = [
+  OptionGroup{
+    group: "Engineering"
+    options: [
+      Option{value: "web", label: "Web"}
+      Option{value: "core", label: "Core"}
+    ]
+  }
+  OptionGroup{
+    group: "Business"
+    options: [
+      Option{value: "sales", label: "Sales"}
+      Option{value: "hr", label: "HR"}
+    ]
+  }
+]
+
+fn choicesView():
+  const size = state<String?>("m")
+  const extras = state<Array<String>>([])
+  const shown = state("list")
+  const city = state<String?>(none)
+  const cities = state<Array<String>>([])
+  const team = state<String?>(none)
+  const tags = state<Array<String>>([])
+  const receipt = state<String?>(none)
+  const files = state<Array<String>>([])
+  page(description: "Pickers bound to states of this page") {[
+    shelf("RadioGroup") {[
+      radioGroup("Size", size.bind(), _sizes)
+      radioGroup("Size, stacked", state<String?>(none).bind(), _sizes, layout: ChoiceLayout.Stacked)
+      echo { size() ?? "none" }
+    ]}
+    shelf("CheckboxGroup") {[
+      checkboxGroup("Extras", extras.bind(), _sizes, columns: 2)
+      echo { extras().join(", ") }
+    ]}
+    shelf("SegmentedControl") {[
+      segmentedControl("View", shown.bind(), _views)
+      echo { shown() }
+    ]}
+    shelf("SingleSelect and MultiSelect") {[
+      grid(columns: 2) {[
+        singleSelect("City (searchable past 8)", city.bind(), options: _cities())
+        multiSelect("Cities", cities.bind(), options: _cities())
+        singleSelect("Team (grouped)", team.bind(), groups: _teams)
+        multiSelect("Tags (creatable)", tags.bind(), options: _sizes, creatable: true)
+      ]}
+      echo {
+        `${city() ?? "none"} · ${cities().join(", ")} · ${team() ?? "none"} · ${tags().join(", ")}`
+      }
+    ]}
+    shelf("FileUpload and MultiFileUpload") {[
+      grid(columns: 2) {[
+        fileUpload("Receipt", receipt.bind(), accept: [".pdf", ".png"])
+        multiFileUpload("Attachments", files.bind(), variant: UploadVariant.Button)
+      ]}
+      echo { `${receipt() ?? "none"} · ${files().length()} files` }
+    ]}
+  ]}

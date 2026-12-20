@@ -1,0 +1,233 @@
+# The Requests page: a team's purchase requests as a filtered, sorted and paged table, the way a
+# real list screen pairs filters with records. What it shows (`Shown`) is one state of the view,
+# each filter bound to its field, and the process answers the page it asks for (request.ista).
+#
+# - **A row opens its request's review** in a modal (review.ista), served through this page, so a
+#   decision made there shows in the list's next answer.
+# - **Archiving asks first**, a row's as the selection's, then calls the process, which the next
+#   answer shows.
+# - A failed answer is told as a failure, never drawn as an empty list.
+# - **"New request" opens a dialog bound to a state**, its fields the draft's; saving tells in a
+#   toast, as this example keeps no drafts.
+
+import * as pages from '/lib/appkit/pages/page'
+import call, confirmed, modal from '/lib/appkit/views/handlers'
+import serve from '/lib/appkit/views/show'
+import Viewer from '/lib/contract/people'
+import button from '/lib/uikit/actions/button/button'
+import ButtonVariant from '/lib/uikit/actions/button/button-variant'
+import iconButton from '/lib/uikit/actions/icon-button/icon-button'
+import menuGroup from '/lib/uikit/actions/menu-group/menu-group'
+import menuItem from '/lib/uikit/actions/menu-item/menu-item'
+import menu from '/lib/uikit/actions/menu/menu'
+import avatar from '/lib/uikit/content/avatar/avatar'
+import badge from '/lib/uikit/content/badge/badge'
+import emptyState from '/lib/uikit/content/empty-state/empty-state'
+import text from '/lib/uikit/content/text/text'
+import alert from '/lib/uikit/feedback/alert/alert'
+import singleSelect from '/lib/uikit/inputs/choices/select/single-select/single-select'
+import datePicker from '/lib/uikit/inputs/date-picker/date-picker'
+import multiFileUpload from '/lib/uikit/inputs/files/multi-file-upload/multi-file-upload'
+import form from '/lib/uikit/inputs/form/form'
+import NumberFormat from '/lib/uikit/inputs/number-input/number-format'
+import numberInput from '/lib/uikit/inputs/number-input/number-input'
+import textArea from '/lib/uikit/inputs/text-area/text-area'
+import textInput from '/lib/uikit/inputs/text-input/text-input'
+import Action, calls, runs from '/lib/uikit/kit/action'
+import Node from '/lib/uikit/kit/component'
+import computed, Fetched, query, state from '/lib/uikit/kit/state'
+import toast from '/lib/uikit/kit/toast'
+import grid from '/lib/uikit/layout/grid/grid'
+import page from '/lib/uikit/layout/page/page'
+import dialog from '/lib/uikit/overlays/dialog/dialog'
+import tableRow from '/lib/uikit/records/table-row/table-row'
+import ColumnPriority from '/lib/uikit/records/table/column-priority'
+import ColumnWidth from '/lib/uikit/records/table/column-width'
+import table from '/lib/uikit/records/table/table'
+import TableColumn from '/lib/uikit/records/table/table-column'
+import Align from '/lib/uikit/values/align/align'
+import Icon from '/lib/uikit/values/icon/icon'
+import Option from '/lib/uikit/values/option/option'
+import Span from '/lib/uikit/values/span/span'
+import Tone from '/lib/uikit/values/tone/tone'
+import euros from '../money'
+import ReviewProps, reviewView, statusBadge from './review'
+import (
+  archive, decide, findRequests, Found, pageSize, Request
+  RequestOrder, requestOf, Shown, Status, statuses
+) from './request'
+
+# The page's process: it loads nothing up front, every row comes through the query.
+ista async fn requestsPage(viewer: Viewer):
+  await pages.page(
+    viewer
+    requestsView
+    serves: [serve(findRequests), serve(archive), serve(requestOf), serve(decide)]
+  )
+
+# What "New request" fills in.
+struct NewRequest:
+  title: String = ""
+  amount: Int = 0
+  neededBy: String = ""
+  justification: String = ""
+  # The uploaded quotes' file ids.
+  quotes: Array<String> = []
+
+const _columns: Array<TableColumn<RequestOrder>> = [
+  TableColumn{
+    header: "Request"
+    priority: ColumnPriority.Primary
+    sortBy: RequestOrder.Id
+    width: ColumnWidth.Wide
+  }
+  TableColumn{header: "By", priority: ColumnPriority.Low}
+  TableColumn{header: "Status"}
+  TableColumn{
+    header: "Amount"
+    align: Align.End
+    sortBy: RequestOrder.Amount
+    width: ColumnWidth.Narrow
+  }
+]
+
+fn requestsView():
+  const shown = state(Shown{})
+  const selected = state<Array<String>>([])
+  const composing = state(false)
+  const draft = state(NewRequest{})
+  const found = query(findRequests, shown)
+  ista async fn archiveSelected():
+    match await call(archive, selected()):
+      case Ok(_): selected.set([])
+      case Err(why): toast(why, Tone.Danger)
+
+  ista async fn saveDraft():
+    composing.set(false)
+    toast(`"${draft().title}" saved as a draft`, Tone.Success)
+    draft.set(NewRequest{})
+
+  ista async fn exported():
+    toast("The export is on its way to your email", Tone.Neutral)
+
+  ista async fn cleared(): shown.set(Shown{})
+  ista async fn opened(request: Request):
+    _ = await modal(
+      reviewView
+      ReviewProps{id: request.id}
+      request.title
+    )
+
+  page(
+    description: "Your team's purchase requests"
+    actions: [
+      menu(trigger: iconButton(Icon.Ellipsis, "More")) {[
+        menuGroup("Export") {[
+          menuItem("As CSV", runs(exported), icon: Icon.Download)
+          menuItem("As PDF", runs(exported), icon: Icon.File)
+        ]}
+      ]}
+      button(
+        "New request"
+        runs { composing.set(true) }
+        variant: ButtonVariant.Primary
+        icon: Icon.Plus
+      )
+    ]
+  ) {[
+    grid(columns: 2) {[
+      textInput("Search", shown.bind("search"), search: true, placeholder: "Title or id")
+      singleSelect(
+        "Status"
+        shown.bind("status")
+        options: _statusOptions()
+        placeholder: "Any status"
+      )
+    ]}
+    computed {
+      match found():
+        case Failed(why):
+          alert("The requests could not be loaded", tone: Tone.Danger) {[
+            text(why)
+          ]}
+        case _:
+          const answer = _found(found())
+          table(
+            _columns
+            selection: selected.bind()
+            selectionActions: button(
+              "Archive"
+              confirmed("Archive the selected requests?", runs(archiveSelected))
+              variant: ButtonVariant.Danger
+            )
+            sort: shown.bind("sort")
+            page: shown.bind("page")
+            pageSize: pageSize
+            total: answer.total
+            loading: found() is Loading
+            empty: emptyState(
+              "No requests match"
+              description: "Try another search or status."
+              icon: Icon.Search
+              action: button("Clear filters", runs(cleared))
+            )
+          ) {[
+            for request in answer.rows: _row(request, runs { await opened(request) })
+          ]}
+    }
+    dialog(
+      "New request"
+      composing.bind()
+      description: "Saved as a draft until you submit it"
+      actions: [
+        button("Cancel", runs { composing.set(false) })
+        button("Save draft", runs(saveDraft), variant: ButtonVariant.Primary)
+      ]
+    ) {[
+      form(columns: 2) {[
+        textInput("Title", draft.bind("title"), required: true, span: Span.Full)
+        numberInput(
+          "Amount"
+          draft.bind("amount")
+          format: NumberFormat.Currency
+          currency: "EUR"
+          min: 0
+        )
+        datePicker("Needed by", draft.bind("neededBy"), noWeekends: true)
+        textArea("Justification", draft.bind("justification"), span: Span.Full)
+        multiFileUpload("Quotes", draft.bind("quotes"), accept: [".pdf"], span: Span.Full)
+      ]}
+    ]}
+  ]}
+
+# A request's row: pressing it opens the request (`open`); archiving it asks first.
+fn _row(request: Request, open: Action<Never>) -> Node<Never>:
+  tableRow(
+    request.id
+    press: open
+    actions: [
+      menuItem("Open", open, icon: Icon.Eye)
+      menuItem(
+        "Archive"
+        confirmed(`Archive ${request.id}?`, calls(archive, [request.id]))
+        icon: Icon.Trash
+        danger: true
+      )
+    ]
+  ) {[
+    text(`${request.id} · ${request.title}`)
+    avatar(request.by, showName: true)
+    statusBadge(request.status)
+    text(euros(request.total))
+  ]}
+
+# The rows found, none while the first answer is on its way or when it failed.
+fn _found(fetched: Fetched<Found>) -> Found:
+  match fetched:
+    case Ready(answer): answer
+    case _: Found{rows: [], total: 0}
+
+fn _statusOptions() -> Array<Option<Status>>: [
+  for status in statuses: Option{value: status, label: status.label}
+]
+

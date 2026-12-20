@@ -1,0 +1,39 @@
+# The kitchen: every uikit component on show, one page per group of the kit's catalog, each
+# component in its main variants, sizes, tones and states, its inputs bound to live states. Written
+# as any app writes views, through the generated constructors only; open to everyone.
+
+import App, Page, run from '/lib/appkit/app/app'
+import actionsPage from './actions'
+import choicesPage from './choices'
+import contentPage from './content'
+import feedbackPage from './feedback'
+import inputsPage from './inputs'
+import layoutPage from './layout'
+import navigationPage from './navigation'
+import recordsPage from './records'
+
+enum Role { Everyone }
+
+ista async fn init():
+  const app = App:
+    title: "Kitchen"
+    summary: "Every uikit component, live"
+    roles: [Role.Everyone: "Everyone"]
+    pages:
+      layout: Page<Role>{title: "Layout", run: layoutPage}
+      content: Page<Role>{title: "Content", run: contentPage}
+      actions: Page<Role>{title: "Actions", run: actionsPage}
+      inputs: Page<Role>{title: "Inputs", run: inputsPage}
+      choices: Page<Role>:
+        title: "Choices and uploads"
+        run: choicesPage
+      records: Page<Role>{title: "Records", run: recordsPage}
+      navigation: Page<Role>:
+        title: "Navigation"
+        run: navigationPage
+      feedback: Page<Role>:
+        title: "Feedback and overlays"
+        run: feedbackPage
+    services: struct{}
+    schedules: struct{}
+  await run(app)
