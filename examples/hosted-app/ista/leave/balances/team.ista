@@ -1,42 +1,60 @@
-# HR's Team page: everyone's days left, searched as HR types, each with a reset.
+# HR's Team leave page: the yearly days and when they reset, then everyone's days left, searched as HR
+# types, each with a reset.
 
-import page from '/lib/appkit/pages/page'
+import * as pages from '/lib/appkit/pages/page'
 import serve from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
 import button from '/lib/uikit/actions/button/button'
 import avatar from '/lib/uikit/content/avatar/avatar'
+import emptyState from '/lib/uikit/content/empty-state/empty-state'
 import stat from '/lib/uikit/content/stat/stat'
-import TableColumn from '/lib/uikit/records/table/table-column'
-import table from '/lib/uikit/records/table/table'
-import tableRow from '/lib/uikit/records/table-row/table-row'
 import text from '/lib/uikit/content/text/text'
 import textInput from '/lib/uikit/inputs/text-input/text-input'
 import calls from '/lib/uikit/kit/action'
 import computed, query, state from '/lib/uikit/kit/state'
 import card from '/lib/uikit/layout/card/card'
+import CardVariant from '/lib/uikit/layout/card/card-variant'
+import grid from '/lib/uikit/layout/grid/grid'
+import page from '/lib/uikit/layout/page/page'
+import section from '/lib/uikit/layout/section/section'
+import tableRow from '/lib/uikit/records/table-row/table-row'
+import table from '/lib/uikit/records/table/table'
+import TableColumn from '/lib/uikit/records/table/table-column'
 import Align from '/lib/uikit/values/align/align'
 import settings from '../settings'
-import Balance, findBalances, reset from './balances'
+import Balance, findBalances, reset, resetsOn from './balances'
 
 struct TeamProps { yearlyDays: Int }
 
 ista async fn team(viewer: Viewer):
   ista async fn load(): TeamProps{yearlyDays: settings.yearlyDays}
 
-  await page(viewer, teamView, load, serves: [serve(findBalances), serve(reset)])
+  await pages.page(viewer, teamView, load, serves: [serve(findBalances), serve(reset)])
 
 fn teamView(p: TeamProps):
   const search = state("")
   const found = query(findBalances, search)
-  card("Days left") {[
-    stat("Yearly days", `${p.yearlyDays}`)
-    textInput("Search", search.bind(), search: true)
-    computed {
-      match found():
-        case Loading: text("Searching…")
-        case Failed(message): text(message)
-        case Ready(lines): _teamTable(lines)
-    }
+  page(description: "Everyone's days left, and a reset for anyone's") {[
+    grid {[
+      card(variant: CardVariant.Muted) {
+        stat("Yearly days", `${p.yearlyDays}`, help: "each person's, every year")
+      }
+      card(variant: CardVariant.Muted) {
+        stat("Resets", resetsOn, help: "everyone's days, every year")
+      }
+    ]}
+    section(
+      "People"
+      description: "Only those whose days were ever changed; the rest have the yearly days"
+    ) {[
+      textInput("Search", search.bind(), search: true)
+      computed {
+        match found():
+          case Loading: text("Searching…")
+          case Failed(message): text(message)
+          case Ready(lines): _teamTable(lines)
+      }
+    ]}
   ]}
 
 fn _teamTable(lines: Array<Balance>):
@@ -45,7 +63,11 @@ fn _teamTable(lines: Array<Balance>):
     TableColumn{header: "Days left", align: Align.End}
     TableColumn{header: ""}
   ]
-  table(columns) {[
+  const nobody = emptyState(
+    "No one's days were changed"
+    description: "Everyone has the yearly days"
+  )
+  table(columns, empty: nobody) {[
     for line in lines: tableRow(line.person) {[
       avatar(line.person, showName: true)
       text(`${line.left}`)
