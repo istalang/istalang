@@ -148,6 +148,30 @@ fn callerThroughValue() -> Caller?:
 
 ista async fn viaAwait() -> Int: await Using{g: 11} { await awaited() }
 
+struct Money { n: Int }
+fn op_add(a: Money, b: Money) using{g: Int} -> Money: Money{n: a.n + b.n + g}
+fn operatorProvided() -> Int: Using{g: 100} { (Money{n: 1} + Money{n: 2}).n }
+fn operatorInClause() using{g: Int} -> Int: (Money{n: 1} + Money{n: 2}).n
+fn op_compare(a: Money, b: Money) using{g: Int} -> Int: a.n - b.n - g
+fn comparedInBlock() -> Bool: Using{g: 5} { Money{n: 3} < Money{n: 0} }
+fn includes(self: Money, n: Int) using{g: Int} -> Bool: self.n + g == n
+fn includedInBlock() -> Bool: Using{g: 2} { 3 in Money{n: 1} }
+fn iterate(self: Money) using{g: Int} -> fn() -> Step<Int>:
+  let left = self.n + g
+  fn step() -> Step<Int>:
+    if left == 0:
+      return Done
+    left -= 1
+    Next(left)
+  step
+fn iteratedInBlock() -> Int:
+  let sum = 0
+  Using{g: 2} {
+    for n in Money{n: 1}:
+      sum += n
+  }
+  sum
+
 @Suite{"context parameters"}
 fn tests() -> Array<Test>: [
   test("a block provides its fields to the calls in it", fn(): assertEq(Using{g: 2} { passesOn() }, 21))
@@ -192,5 +216,10 @@ fn tests() -> Array<Test>: [
   test("a generic function's type arguments don't count its context", fn(): assertEq(genericExplicit(), 6))
   test("a generic function named as a value takes the call's context", fn(): assertEq(genericValue(), 7))
   test("a function value held across a commit reads the context of its call", async fn(): assertEq(await heldAcrossCommit(), 50))
+  test("an operator's function takes the context around it", fn(): assertEq(operatorProvided(), 103))
+  test("an ordering's op_compare takes the context around it", fn(): assert(comparedInBlock()))
+  test("'in''s includes takes the context around it", fn(): assert(includedInBlock()))
+  test("a 'for''s iterate takes the context around it", fn(): assertEq(iteratedInBlock(), 3))
+  test("an operator's function takes its caller's clause", fn(): assertEq(Using{g: 10} { operatorInClause() }, 13))
   test("a block's context survives a commit inside it", async fn(): assertEq(await blockAcrossCommit(), 50))
 ]

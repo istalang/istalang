@@ -16,7 +16,8 @@
  *   ambiguity (`5003`) and unmet trait constraints (`5101`) are reported as on a written call, and
  *   the construct's `failure` callback reports only when no candidate takes the arguments (`none`).
  * - Each call is recorded under the node of its construct and its role there, for lowering
- *   (check.ts, `CheckedBody.implicitCallOf`).
+ *   (check.ts, `CheckedBody.implicitCallOf`), and fills its callee's context as a written call does
+ *   (applying/context-provisions.ts), its provisions recorded under that node.
  */
 
 import type { Diagnostic } from '../../../../foundation/diagnostics/diagnostic.ts';
@@ -40,6 +41,7 @@ import type { CallArgument } from '../choosing/binding/call-arguments.ts';
 import { type Candidate, topLevelCandidates } from '../choosing/candidates.ts';
 import { type AppliedCall, applyCall } from './applied-call.ts';
 import { judgedCall } from './call-marks.ts';
+import { calleeContextOf, captureProviders, fillCalleeContext } from './context-provisions.ts';
 
 /** The implicit calls of one body, by construct and role. */
 export class ImplicitCalls implements ImplicitRecord {
@@ -192,4 +194,14 @@ export function recordImplicitCall(
   const frame = context.functions.current;
   const call = judgedCall(context, { at, frame, application, instantiation });
   context.implicit.record(request.node, request.role, call);
+  // Made at once, so it captures what provides it only once chosen, unlike a written call.
+  captureProviders(context, [calleeContextOf(context, { application, instantiation })]);
+  // No implicit call passes a spread, so none fills a context of one.
+  fillCalleeContext(context, {
+    site: request.node,
+    span: at,
+    application,
+    instantiation,
+    argumentOf: () => undefined,
+  });
 }

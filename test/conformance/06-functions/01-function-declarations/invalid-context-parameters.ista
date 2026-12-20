@@ -14,6 +14,15 @@ fn mistyped() -> String: Using{g: 1} { texts() }
 fn shadowedByWrongType() using{g: String} -> Int: Using{g: 1} { texts().length() }
 #~^ 5554 `texts()`
 
+struct Money { n: Int }
+fn op_add(a: Money, b: Money) using{g: Int} -> Money: Money{n: a.n + b.n + g}
+fn operatorUnprovided() -> Money: Money{n: 1} + Money{n: 2}
+#~^ 5553 `Money{n: 1} + Money{n: 2}`
+
+fn op_compare(a: Money, b: Money) using{g: Int} -> Int: a.n - b.n - g
+fn comparedUnprovided() -> Bool: Money{n: 1} < Money{n: 2}
+#~^ 5553 `Money{n: 1} < Money{n: 2}`
+
 fn spreadLacking() -> Int:
   const f: fn() using{g: Int} -> Int = reads
   f(...struct{h: 1})
