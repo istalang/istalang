@@ -123,7 +123,6 @@ fn requestsView(_: RequestsProps):
     )
 
   page(
-    "Requests"
     description: "Your team's purchase requests"
     actions: [
       menu(trigger: iconButton(Icon.Ellipsis, "More")) {[

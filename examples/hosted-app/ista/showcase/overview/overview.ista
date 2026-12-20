@@ -97,7 +97,6 @@ fn overviewView(o: Overview):
   ista async fn invite(): toast("Invitation sent", Tone.Success)
   const shown = computed { figures.get(period()) ?? Figures{} }
   page(
-    "Overview"
     description: `${o.team} team · spending and approvals`
     actions: segmentedControl("Period", period.bind(), _periods)
   ) {[

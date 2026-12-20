@@ -105,7 +105,6 @@ fn settingsView(loaded: Settings):
     toast("We've emailed you a link to confirm", Tone.Neutral)
 
   page(
-    "Settings"
     back: breadcrumbs {[
       breadcrumb("Workspace", press: runs { tab.set("profile") })
       breadcrumb("Settings")
