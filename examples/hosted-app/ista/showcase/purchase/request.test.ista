@@ -7,7 +7,10 @@
 import Person, Viewer from '/lib/contract/people'
 import TableSort from '/lib/uikit/records/table/table-sort'
 import assertEq, Suite, Test, test from '/std/testing'
-import _decideOn, _found, ApprovalStage, _samples, Decision, Outcome, pageSize, RequestOrder, Shown, Status from './request'
+import (
+  _decideOn, _found, ApprovalStage, Decision, Outcome, pageSize, RequestOrder, Shown, Status
+) from './request'
+import samples from './samples'
 
 const _ali = Viewer:
   person: Person{id: "ali", name: "Ali"}
@@ -23,7 +26,7 @@ fn requestSuite() -> Array<Test>: [
 ]
 
 ista fn decides():
-  let request = _samples()[0]
+  let request = samples()[0]
   const approve = Decision{id: request.id, outcome: Outcome.Approve, comment: "Fine"}
   assertEq(_decideOn(&request, _ali, approve), Ok(Status.InReview))
   assertEq(request.stage, ApprovalStage.Finance)
@@ -40,7 +43,7 @@ fn findingSuite() -> Array<Test>: [
 ]
 
 fn finds():
-  const filed = _samples()
+  const filed = samples()
   const first = _found(filed, Shown{})
   assertEq(first.total, 8)
   assertEq(first.rows.length(), pageSize)
