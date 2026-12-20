@@ -82,3 +82,6 @@ fn fitsNoOtherType() -> Int:
 # A field is named once, in a declaration's clause and in a function type's.
 fn twice(f: fn() using{a: Int, a: Int} -> Int) -> Int: 1
 #~^ 4005 `a`
+
+fn twiceDeclared() using{a: Int, a: Int} -> Int: 1
+#~^ 4005 `a`
