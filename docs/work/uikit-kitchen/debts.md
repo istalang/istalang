@@ -47,16 +47,24 @@ the amount) know the view's column order: the contract carries layout, not meani
 view's columns silently sorts by the wrong field. Direction: the column's sort key generic in the
 table (the `TypeParam` mechanism P5 built for choices), so a process matches on its own enum.
 
+- [x] Paid in p6: a column's `sortBy: K?` and `TableSort<K>{by: K}` (records/table/sort-key.ts); the showcase sorts by its `RequestOrder`, the kitchen by its `SortedBy`.
+
 ## D7 · A page that loads nothing still writes props and a load (merge review)
 appkit `pages.page` takes `load` always, so kitchen (`shelf.ista` `NoProps`, `shelfPage`) and showcase
 (`requests-list.ista` `RequestsProps`) each invent an empty struct and a trivial load. Direction: one
 appkit form for a page with no props; both apps use it.
 
+- [x] Paid in p6: appkit's `page(viewer, view, serves)` and `modal(view, title, …)` take a view of no props; the kitchen's `NoProps`/`shelfPage` and the showcase's `RequestsProps`/`ReasonProps` are gone.
+
 ## D8 · `Steps` is generic in a value it never reads (merge review)
 `Steps<V>` takes `Option<V>` but binds `current: Int`, so `V` is a phantom an app must still pick
 (onboarding's `Option<Stage>`). Direction: steps take an option's text only (label, description, icon).
+
+- [x] Paid in p6, the other way round: `current` binds the current step's value `V`, as a picker's choice does, so `V` is read; Onboarding binds its `Stage`, a purchase request its `ApprovalStage` (moving along them through `ordered.ista`).
 
 ## D9 · The showcase writes times as ISO text (merge review)
 `Request.submitted`, `Happened.time`, `neededBy` are `String`, sorted lexicographically
 (`_recent`), written by `time.now().toString()`. Direction: std `time` types in the model, text only
 at the screen.
+
+- [x] Paid in p6: `submitted` and `Happened.time` are `Time`s, sorted as times, shown through `dayOf` (dates.ista) or handed to the Timeline as its ISO instant. `neededBy` stays the DatePicker's ISO date text: a picked date has no std type (`DateTime` is a wall-clock reading with a time).
