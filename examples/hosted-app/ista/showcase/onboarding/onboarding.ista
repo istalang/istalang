@@ -57,9 +57,10 @@ struct Offer { plans: Array<Plan> }
 struct Setup:
   team: String = ""
   size: Int = 5
-  industry: String? = none
+  industry: Industry? = none
   invites: Array<String> = []
   imports: Array<String> = []
+  # The key of a plan the offer holds (loaded, so a record's id, not a set written here).
   plan: String = "team"
   agreed: Bool = false
 
@@ -79,11 +80,14 @@ fn _stepOptions() -> Array<Option<Stage>>: [
   for stage in _stages: Option{value: stage, label: stage.label}
 ]
 
+# The industries a team picks its own from.
+enum Industry { Software, Retail, Health, Education }
+
 const _industries = [
-  Option{value: "software", label: "Software"}
-  Option{value: "retail", label: "Retail"}
-  Option{value: "health", label: "Health care"}
-  Option{value: "education", label: "Education"}
+  Option{value: Industry.Software, label: "Software"}
+  Option{value: Industry.Retail, label: "Retail"}
+  Option{value: Industry.Health, label: "Health care"}
+  Option{value: Industry.Education, label: "Education"}
 ]
 
 const _offer = Offer:
