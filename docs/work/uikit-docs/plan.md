@@ -35,7 +35,8 @@ Final state: design.md.
 - Research subagents, one per group (actions, inputs, content, records, layout, navigation,
   feedback/overlays, values/kit types), each read three sources:
   - the design kit (the artifact, saved as `Kit*.dc.html`);
-  - the component's React view and its size classes (`styles/kit.css`);
+  - the component's actual React implementation, reviewed before writing a word: how it handles
+    each prop, its states, and its size classes (`styles/kit.css`);
   - its schema.
 - From these they write each doc, describing what the code and design do, not guesses. Their raw
   findings are saved to `research/`.
