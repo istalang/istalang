@@ -24,9 +24,9 @@ gap first (no enum variant names as text): surface it as a spec simplification i
 
 ## D3 · A view that responds nothing can't open as a modal (p3b)
 
-- [ ] appkit's `modal` needs a `Decodable` response, and `Never` is none. The showcase's Requests list opens the review through
+- [x] appkit's `modal` needs a `Decodable` response, and `Never` is none. The showcase's Requests list opens the review through
 `reviewInModal` (purchase/requests-list.ista), typed `Node<Status>` only to fit. Direction: `modal`
-takes `Node<Never>` views and answers none when they close, or `Never` decodes from nothing.
+takes `Node<Never>` views and answers none when they close, or `Never` decodes from nothing. Paid in p5: `Never.fromJson` (std json) reads no value, so `modal` opens a `Node<Never>` view and answers none; `reviewInModal` is gone.
 
 ## D4 · The showcase's requests are held per page process (p3b)
 

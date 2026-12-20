@@ -159,6 +159,10 @@ fn reading() -> Array<Test>: [
     assertEq(json.parse<Renamed>("{\"order_id\":\"o1\"}"), Ok(Renamed{id: "o1"}))
     assert(refused(json.parse<Renamed>("{\"id\":\"o1\"}")))
   })
+  test("no value reads as Never", fn(): {
+    assert(refused(json.parse<Never>("null")))
+    assert(refused(json.parse<Never>("{}")))
+  })
   test("parse refuses an object naming one key twice with different values", fn(): {
     assert(refused(json.parse<Json>("{\"a\":1,\"a\":2}")))
   })

@@ -61,7 +61,7 @@ ista async fn reviewPage(viewer: Viewer):
 # Who the approver may also tell, by id: an option's label is plain text, so it reads their id.
 const _colleagues: Array<PersonId> = ["ali", "hana"]
 
-fn reviewView(p: ReviewProps):
+fn reviewView(p: ReviewProps) -> Node<Never>:
   const found = query(requestOf, p.id)
   const outcome = state<String?>(none)
   const notify = state<Array<String>>([])
