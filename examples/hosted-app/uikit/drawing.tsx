@@ -161,11 +161,11 @@ export interface DrawingActions {
 }
 
 /** Each kind of prop as its view is given it (kit/ui.ts `DrawnOf`), from what crossed at `at`: an
- * optional bind or action left out crossed as `null`, and is given as `null` (a bind that isn't
- * optional may hold `null` itself, an input with nothing picked). */
+ * optional editable or action left out crossed as `null`, and is given as `null` (an editable that
+ * isn't optional may hold `null` itself, an input with nothing picked). */
 const drawnProps = {
   reactive: (value) => value,
-  bind: (value, at, actions, prop) =>
+  editable: (value, at, actions, prop) =>
     leftOut(prop, value) ? null : { value, edit: (edited: unknown) => actions.edit(at, edited) },
   action: (value, at, actions, prop) => (leftOut(prop, value) ? null : () => actions.press(at)),
   nested: (value, at, actions) =>

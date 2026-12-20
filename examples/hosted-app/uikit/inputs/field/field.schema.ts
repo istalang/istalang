@@ -6,13 +6,13 @@
  */
 
 import { z } from 'zod';
-import { bind } from '../../kit/props.ts';
+import { editable } from '../../kit/props.ts';
 import { span } from '../../values/span/span.schema.ts';
 
 /** An input's props, binding a value of `value`'s schema. */
 export const field = <T extends z.ZodType>(value: T) => ({
   label: z.string(),
-  value: bind(value),
+  value: editable(value),
   help: z.string().nullable(),
   error: z.string().nullable(),
   required: z.boolean().default(false),
@@ -25,8 +25,7 @@ export const field = <T extends z.ZodType>(value: T) => ({
  * where its control reads a prop differently (a checkbox's label), to override. */
 export const fieldDoc: Readonly<Record<keyof ReturnType<typeof field>, string>> = {
   label: 'What the input is called, which a screen reader reads too.',
-  value:
-    'The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field of a struct state.',
+  value: 'The state it shows and edits, or `state.field("name")` for one field of a struct state.',
   help: 'A muted line under the input, for a format, a limit or why you ask; one line where possible. `error` takes its place while there is one.',
   error:
     'Why the value is wrong, shown in place of `help` in the danger colour with an alert icon. The kit checks nothing: set it from your own check, `none` for no error.',

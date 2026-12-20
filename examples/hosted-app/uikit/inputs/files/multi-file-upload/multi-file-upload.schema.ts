@@ -26,8 +26,7 @@ export const multiFileUpload = defineComponent(
       props: {
         ...fieldDoc,
         ...uploadDoc,
-        value:
-          'The state holding what the file store gave for each file, as `state.bind()`, in the order attached.',
+        value: 'The state holding what the file store gave for each file, in the order attached.',
         maxSize:
           "The most bytes one file may hold (1 MB is 1,048,576); a bigger one isn't taken. The zone prints it as `up to 10 MB each`.",
       },

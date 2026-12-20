@@ -1,4 +1,4 @@
-/** A dialog's view: the kit's dialog frame, open while its bind holds, closing by setting it false. */
+/** A dialog's view: the kit's dialog frame, open while its state holds, closing by setting it false. */
 
 import { uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../../layout/children.ts';

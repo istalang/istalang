@@ -102,7 +102,7 @@ fn peopleView(directory: Directory):
   }
   const onPage = computed { pageOf(matching(), shownPage(), _pageSize) }
   page(description: `${members.length()} people across every team`) {[
-    textInput("Search people", search.bind(), search: true, placeholder: "Name, role or team")
+    textInput("Search people", search, search: true, placeholder: "Name, role or team")
     computed {
       if matching().length() == 0:
         emptyState("Nobody matches", description: "Try a name, a role or a team.", icon: Icon.User)
@@ -111,7 +111,7 @@ fn peopleView(directory: Directory):
           for member in onPage(): _card(member)
         ]}
     }
-    pagination(shownPage.bind(), total: computed { matching().length() }, pageSize: _pageSize)
+    pagination(shownPage, total: computed { matching().length() }, pageSize: _pageSize)
   ]}
 
 fn _mentions(member: Member, needle: String) -> Bool:

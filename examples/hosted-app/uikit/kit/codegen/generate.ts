@@ -17,7 +17,7 @@
  *   each in the schema's order, and the trailing nested prop last, as the block a call ends with.
  * - **A nullable prop** is a `Reactive<T?>` defaulting to none, so a value that comes and goes (an
  *   input's error) is a `State<T?>`; the kit draws it through its own overload (component.ista).
- *   An optional bind or action is a `Bind<T>?` or `Action<E>?`, left out as none.
+ *   An optional editable or action is an `Editable<T>?` or `Action<E>?`, left out as none.
  * - The Istalang formatter lays the text out, so a generated module is canonical. A generated module
  *   imports the kit, and the enums, by their path in the package (`/pkg/…`), wherever it lies.
  *
@@ -31,7 +31,7 @@ import { formatText } from 'istalang/formatter';
 import { z } from 'zod';
 import { EXTERNS, GROUPS, TYPES } from '../../components.ts';
 import { istaNames } from '../ista-types.ts';
-import { type Bound, type Kind, kindOf, type Prop } from '../props.ts';
+import { type Editable, type Kind, kindOf, type Prop } from '../props.ts';
 import type { Component, Extern } from '../schema.ts';
 import { commented, constructorHelp, type Param } from './doc-comments.ts';
 import {
@@ -70,12 +70,12 @@ const typeParams = (params: readonly (string | false)[]) => {
   return given.length === 0 ? '' : `<${given.join(', ')}>`;
 };
 
-/** The schema a prop holds a value of: a bind's value, a reactive prop itself. */
+/** The schema a prop holds a value of: an editable's value, a reactive prop itself. */
 const valueSchemaOf = (prop: Prop): z.ZodType | undefined => {
   if (prop instanceof z.ZodType) {
     return prop;
   }
-  return prop.kind === 'bind' ? prop.value : undefined;
+  return prop.kind === 'editable' ? prop.value : undefined;
 };
 
 /** A prop as the struct's field type, the constructor's parameter (with its default, if any), and
@@ -90,7 +90,7 @@ interface IstaProp {
 
 const asGiven = (key: string) => key;
 
-/** A bind's or an action's ista type, none by default where it is optional. */
+/** An editable's or an action's ista type, none by default where it is optional. */
 const maybe = (type: string, optional: boolean): IstaProp =>
   optional
     ? { field: `${type}?`, type: `${type}?`, fallback: 'none', value: asGiven }
@@ -109,10 +109,10 @@ const istaProps = {
       value: asGiven,
     };
   },
-  bind: (prop, imports) => {
-    use(imports, `${KIT}/state`, 'Bind');
-    const { value, optional } = prop as Bound;
-    return maybe(`Bind<${istaTypeOf(value, imports)}>`, optional);
+  editable: (prop, imports) => {
+    use(imports, `${KIT}/state`, 'Editable');
+    const { value, optional } = prop as Editable;
+    return maybe(`Editable<${istaTypeOf(value, imports)}>`, optional);
   },
   action: (prop, imports) => {
     use(imports, `${KIT}/action`, 'Action');

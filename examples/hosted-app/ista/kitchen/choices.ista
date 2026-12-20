@@ -72,24 +72,24 @@ fn choicesView():
   const files = state<Array<String>>([])
   page(description: "Pickers bound to states of this page") {[
     shelf("RadioGroup") {[
-      radioGroup("Size", size.bind(), _sizes)
-      radioGroup("Size, stacked", state<String?>(none).bind(), _sizes, layout: ChoiceLayout.Stacked)
+      radioGroup("Size", size, _sizes)
+      radioGroup("Size, stacked", state<String?>(none), _sizes, layout: ChoiceLayout.Stacked)
       echo { size() ?? "none" }
     ]}
     shelf("CheckboxGroup") {[
-      checkboxGroup("Extras", extras.bind(), _sizes, columns: 2)
+      checkboxGroup("Extras", extras, _sizes, columns: 2)
       echo { extras().join(", ") }
     ]}
     shelf("SegmentedControl") {[
-      segmentedControl("View", shown.bind(), _views)
+      segmentedControl("View", shown, _views)
       echo { shown() }
     ]}
     shelf("SingleSelect and MultiSelect") {[
       grid(columns: 2) {[
-        singleSelect("City (searchable past 8)", city.bind(), options: _cities())
-        multiSelect("Cities", cities.bind(), options: _cities())
-        singleSelect("Team (grouped)", team.bind(), groups: _teams)
-        multiSelect("Tags (creatable)", tags.bind(), options: _sizes, creatable: true)
+        singleSelect("City (searchable past 8)", city, options: _cities())
+        multiSelect("Cities", cities, options: _cities())
+        singleSelect("Team (grouped)", team, groups: _teams)
+        multiSelect("Tags (creatable)", tags, options: _sizes, creatable: true)
       ]}
       echo {
         `${city() ?? "none"} · ${cities().join(", ")} · ${team() ?? "none"} · ${tags().join(", ")}`
@@ -97,8 +97,8 @@ fn choicesView():
     ]}
     shelf("FileUpload and MultiFileUpload") {[
       grid(columns: 2) {[
-        fileUpload("Receipt", receipt.bind(), accept: [".pdf", ".png"])
-        multiFileUpload("Attachments", files.bind(), variant: UploadVariant.Button)
+        fileUpload("Receipt", receipt, accept: [".pdf", ".png"])
+        multiFileUpload("Attachments", files, variant: UploadVariant.Button)
       ]}
       echo { `${receipt() ?? "none"} · ${files().length()} files` }
     ]}

@@ -1,7 +1,7 @@
 # The inputs and form as a view uses them, through a mounted tree: a Select's typed search is a
-# bind its view feeds into a query whose answer redraws the options; every picker binds the value it
-# is given (one or none, an array) and refuses what doesn't fit; a Form's fields and actions are found
-# at their paths; an upload binds the string its store gave, never a file.
+# state its view feeds into a query whose answer redraws the options; every picker sets its state to
+# the value it is given (one or none, an array) and refuses what doesn't fit; a Form's fields and
+# actions are found at their paths; an upload sets its state to the string its store gave, never a file.
 
 import * as json, Json from '/std/json'
 import Viewer from '/lib/contract/people'
@@ -49,7 +49,7 @@ fn ordering(_: Int) -> Node<Picked>:
   form(columns: 2, errors: ["Overlap"], actions: button("Send", responds(Picked.Send))) {[
     singleSelect(
       "Vendor"
-      vendor.bind()
+      vendor
       options: computed {
         match found():
           case Ready(names): [
@@ -57,24 +57,24 @@ fn ordering(_: Int) -> Node<Picked>:
           ]
           case _: []
       }
-      search: typed.bind()
+      search: typed
       creatable: true
     )
-    multiSelect("Tags", tags.bind(), options: options)
-    radioGroup("Priority", priority.bind(), options)
-    checkboxGroup("Days", days.bind(), options, columns: 2)
-    segmentedControl("View", view.bind(), options)
-    fileUpload("Receipt", receipt.bind(), accept: ["pdf"], maxSize: 1000)
-    multiFileUpload("Extras", extras.bind())
+    multiSelect("Tags", tags, options: options)
+    radioGroup("Priority", priority, options)
+    checkboxGroup("Days", days, options, columns: 2)
+    segmentedControl("View", view, options)
+    fileUpload("Receipt", receipt, accept: ["pdf"], maxSize: 1000)
+    multiFileUpload("Extras", extras)
   ]}
 
 @Suite{"inputs and form through a mounted tree"}
 fn inputsSuite() -> Array<Test>: [
   test("a select's typed search reaches its query and redraws its options", searchRedraws)
-  test("a select binds one value or none, a multi select every value", selectsBind)
-  test("the groups and the segmented control bind their value", groupsBind)
-  test("an upload binds the string its store gave, one or many", uploadsBind)
-  test("what doesn't fit a bind is refused", refusesMisfits)
+  test("a select sets one value or none, a multi select every value", selectsSet)
+  test("the groups and the segmented control set their value", groupsSet)
+  test("an upload sets the string its store gave, one or many", uploadsSet)
+  test("what doesn't fit an input's state is refused", refusesMisfits)
   test("a form's actions and fields are found at their paths", formRoutes)
   test("encode the kit's defaults", encodesDefaults)
 ]
@@ -89,7 +89,7 @@ ista fn searchRedraws():
   const mounted = mount(ordering, 0)
   const noOptions: Array<Json> = []
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "options"]), json.encode(noOptions))
-  # What is typed is the bind the view reads its query's argument from.
+  # What is typed is the state the view reads its query's argument from.
   assertEq(responded(mounted.input("/children/0/search", json.encode("ve"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "search"]), json.encode("ve"))
   # The query asks its process for what was typed, and its answer redraws the options.
@@ -102,11 +102,11 @@ ista fn searchRedraws():
     nodeAt(mounted.drawing(), ["children", "0", "options", "1", "label"])
     json.encode("ve-two")
   )
-  # Picking one of them binds it.
+  # Picking one of them sets it.
   assertEq(responded(mounted.input("/children/0/value", json.encode("ve-two"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode("ve-two"))
 
-ista fn selectsBind():
+ista fn selectsSet():
   const mounted = mount(ordering, 0)
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "value"]), json.encode(none))
   assertEq(responded(mounted.input("/children/0/value", json.encode("x"))), Ok(none))
@@ -116,7 +116,7 @@ ista fn selectsBind():
   assertEq(nodeAt(mounted.drawing(), ["children", "1", "value"]), json.encode(["a", "b"]))
   assertEq(responded(mounted.input("/children/1/value", json.encode([] as Array<String>))), Ok(none))
 
-ista fn groupsBind():
+ista fn groupsSet():
   const mounted = mount(ordering, 0)
   assertEq(responded(mounted.input("/children/2/value", json.encode("b"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "2", "value"]), json.encode("b"))
@@ -125,7 +125,7 @@ ista fn groupsBind():
   assertEq(responded(mounted.input("/children/4/value", json.encode("b"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "4", "value"]), json.encode("b"))
 
-ista fn uploadsBind():
+ista fn uploadsSet():
   const mounted = mount(ordering, 0)
   assertEq(responded(mounted.input("/children/5/value", json.encode("fake-file:1:10:a.pdf"))), Ok(none))
   assertEq(
@@ -137,7 +137,7 @@ ista fn uploadsBind():
 
 ista fn refusesMisfits():
   const mounted = mount(ordering, 0)
-  # A list where one value binds, a value where a list binds, a number for a string.
+  # A list where one value goes, a value where a list goes, a number for a string.
   assertEq(_refused(mounted.input("/children/0/value", json.encode(["a"]))), true)
   assertEq(_refused(mounted.input("/children/1/value", json.encode("a"))), true)
   assertEq(_refused(mounted.input("/children/2/value", json.encode(3))), true)
@@ -145,7 +145,7 @@ ista fn refusesMisfits():
   assertEq(_refused(mounted.input("/children/4/value", none)), true)
   assertEq(_refused(mounted.input("/children/5/value", json.encode(["a"]))), true)
   assertEq(_refused(mounted.input("/children/6/value", json.encode("a"))), true)
-  # Nothing but a bind takes an edit: not an option list, not a label.
+  # Nothing but an editable takes an edit: not an option list, not a label.
   assertEq(_refused(mounted.input("/children/0/options", json.encode([] as Array<String>))), true)
   assertEq(_refused(mounted.input("/children/2/label", json.encode("x"))), true)
 

@@ -4,7 +4,7 @@
  */
 
 import { z } from 'zod';
-import { bind, nested } from '../../kit/props.ts';
+import { editable, nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
 import { choiceValue } from '../../values/option/choice-value.ts';
 import { option } from '../../values/option/option.schema.ts';
@@ -13,7 +13,7 @@ export const tabs = defineComponent(
   'Tabs',
   {
     tabs: z.array(option),
-    selected: bind(choiceValue()),
+    selected: editable(choiceValue()),
     children: nested({ trailing: true }),
   },
   {
@@ -26,7 +26,7 @@ export const tabs = defineComponent(
       props: {
         tabs: 'The tabs in order, as `Option`s: `label` names a tab, `count` adds a number after it (unread items), `value` ties it to its `tabPanel`.',
         selected:
-          "The selected tab's `value`: bind a state of your own (an enum's variant, a string), set when a person picks a tab.",
+          "The selected tab's `value`: a state of your own (an enum's variant, a string), set when a person picks a tab.",
         children: 'The panels, as the trailing block: one `tabPanel` per tab.',
       },
     },

@@ -1,4 +1,4 @@
-# A Dialog as a view uses it, through a mounted tree: it closes through its `open` bind, and while
+# A Dialog as a view uses it, through a mounted tree: it closes through its `open` state, and while
 # closed it still encodes its children and takes events (only `when` gates encoding).
 
 import * as json from '/std/json'
@@ -17,7 +17,7 @@ enum Picked { Reject }
 # A dialog over a view whose `open` it shares with a button.
 fn confirming(shown: Bool) -> Node<Picked>:
   const open = state(shown)
-  dialog("Reject?", open.bind(), actions: button("Reject", responds(Picked.Reject))) {
+  dialog("Reject?", open, actions: button("Reject", responds(Picked.Reject))) {
     text("Say why.")
   }
 

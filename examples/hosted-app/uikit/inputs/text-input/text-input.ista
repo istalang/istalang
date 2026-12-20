@@ -2,7 +2,7 @@
 
 import TextKind from '/pkg/inputs/text-input/text-kind'
 import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
-import Bind, Reactive from '/pkg/kit/state'
+import Editable, Reactive from '/pkg/kit/state'
 import Span from '/pkg/values/span/span'
 import Json from '/std/json'
 
@@ -11,9 +11,8 @@ import Json from '/std/json'
 struct TextInput:
   # What the input is called, above its box, which a screen reader reads too.
   label: Reactive<String>
-  # The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field of a
-  # struct state.
-  value: Bind<String>
+  # The state it shows and edits, or `state.field("name")` for one field of a struct state.
+  value: Editable<String>
   # A muted line under the input, for a format, a limit or why you ask; one line where possible.
   # `error` takes its place while there is one.
   help: Reactive<String?>
@@ -67,8 +66,8 @@ fn handle<E: Inert>(self: TextInput, path: Array<String>, value: Json) -> Handle
 # the label.
 #
 # - `label` — What the input is called, above its box, which a screen reader reads too.
-# - `value` — The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field
-#   of a struct state.
+# - `value` — The state it shows and edits, or `state.field("name")` for one field of a struct
+#   state.
 # - `help = none` — A muted line under the input, for a format, a limit or why you ask; one line
 #   where possible. `error` takes its place while there is one.
 # - `error = none` — Why the value is wrong, shown in place of `help` in the danger colour with an
@@ -90,7 +89,7 @@ fn handle<E: Inert>(self: TextInput, path: Array<String>, value: Json) -> Handle
 #   is typed.
 fn textInput(
   label: Reactive<String>
-  value: Bind<String>
+  value: Editable<String>
   help: Reactive<String?> = none
   error: Reactive<String?> = none
   required: Reactive<Bool> = false

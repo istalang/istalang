@@ -81,7 +81,7 @@ fn layoutView():
       ]}
     ]}
     shelf("When") {[
-      switch("Show more", more.bind())
+      switch("Show more", more)
       when(more) { text("Shown only while the switch is on: hidden, nothing in it runs.") }
     ]}
   ]}

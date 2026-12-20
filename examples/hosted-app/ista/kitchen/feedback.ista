@@ -21,7 +21,7 @@ fn askName() -> Node<String>:
   const name = state("")
   ista async fn done(): respond(name())
   stack {[
-    textInput("Your name", name.bind())
+    textInput("Your name", name)
     button("Done", runs(done), variant: ButtonVariant.Primary)
   ]}
 
@@ -88,7 +88,7 @@ fn feedbackView():
       button("Open the dialog", runs { open.set(true) })
       dialog(
         "A dialog"
-        open.bind()
+        open
         description: "Bound to a state of the page"
         actions: button("Close", runs { open.set(false) })
       ) { text("Esc or the close button set its state to false.") }

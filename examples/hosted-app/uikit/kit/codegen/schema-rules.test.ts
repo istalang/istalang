@@ -10,7 +10,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
-import { action, bind, nested } from '../props.ts';
+import { action, editable, nested } from '../props.ts';
 import { defineComponent, type Props } from '../schema.ts';
 import { uiOf } from '../ui.ts';
 import { componentModule } from './generate.ts';
@@ -70,25 +70,25 @@ describe("a component's generated ista", () => {
     const { text } = componentModule(
       'content',
       component('Pick', {
-        picked: bind(z.string(), { optional: true }),
+        picked: editable(z.string(), { optional: true }),
         go: action({ optional: true }),
       }),
     );
-    expect(text).toContain('picked: Bind<String>? = none');
+    expect(text).toContain('picked: Editable<String>? = none');
     expect(text).toContain('go: Action<E>? = none');
   });
 
   it('binds a value that may be none as an optional type', () => {
     const { text } = componentModule(
       'inputs',
-      component('Pick', { picked: bind(z.string().nullable()) }),
+      component('Pick', { picked: editable(z.string().nullable()) }),
     );
-    expect(text).toContain('picked: Bind<String?>');
+    expect(text).toContain('picked: Editable<String?>');
   });
 
   it('refuses an optional bind of a value that may be none: both would cross as null', () => {
     expect(() =>
-      component('Pick', { picked: bind(z.string().nullable(), { optional: true }) }),
+      component('Pick', { picked: editable(z.string().nullable(), { optional: true }) }),
     ).toThrow();
   });
 
@@ -124,7 +124,7 @@ describe("a component's React view", () => {
   it('is given an optional bind or action as possibly null', () => {
     const ui = uiOf(
       component('Pane', {
-        picked: bind(z.string(), { optional: true }),
+        picked: editable(z.string(), { optional: true }),
         go: action({ optional: true }),
       }),
       {

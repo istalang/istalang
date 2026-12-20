@@ -10,7 +10,7 @@
 
 import { z } from 'zod';
 import { enumOf, structOf } from '../../kit/ista-types.ts';
-import { bind, nested } from '../../kit/props.ts';
+import { editable, nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
 import { REGULAR_FROM, WIDE_FROM } from '../../kit/styling/size-class.ts';
 import { align } from '../../values/align/align.schema.ts';
@@ -82,9 +82,9 @@ export const table = defineComponent(
   'Table',
   {
     columns: z.array(tableColumn),
-    selection: bind(z.array(z.string()), { optional: true }),
+    selection: editable(z.array(z.string()), { optional: true }),
     selectionActions: nested(),
-    sort: bind(tableSort, { optional: true }),
+    sort: editable(tableSort, { optional: true }),
     ...collection,
     rows: nested({ trailing: true }),
   },
@@ -99,10 +99,10 @@ export const table = defineComponent(
       props: {
         columns: "Its columns, in the order its rows' cells come (`TableColumn`).",
         selection:
-          "The `id`s of the selected rows: bind a `State<Array<String>>`. Given, each row has a checkbox; left out, rows can't be selected.",
+          "The `id`s of the selected rows: a `State<Array<String>>`. Given, each row has a checkbox; left out, rows can't be selected.",
         selectionActions:
           'What shows in the bar above the table while rows are selected, such as `button`s acting on them.',
-        sort: "Which column the rows are sorted by and which way (`TableSort`): bind a state the view reads to sort its rows. Left out, heads don't sort.",
+        sort: "Which column the rows are sorted by and which way (`TableSort`): a state the view reads to sort its rows. Left out, heads don't sort.",
         ...collectionDoc,
         rows: 'Its records, as the trailing block of `tableRow`s.',
       },

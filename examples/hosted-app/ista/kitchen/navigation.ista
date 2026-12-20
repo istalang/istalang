@@ -48,20 +48,20 @@ fn navigationView():
       ]}
     }
     shelf("Pagination") {[
-      pagination(shownPage.bind(), total: 196)
+      pagination(shownPage, total: 196)
       echo { shownPage() }
     ]}
     shelf("Steps") {[
-      steps(_stages, stage.bind(), revisit: true)
+      steps(_stages, stage, revisit: stage)
       row {[
         button("Back", told("Back"))
         button("Next", told("Next"))
       ]}
       echo { stage() }
-      steps(_stages, state("finance").bind(), failed: true)
+      steps(_stages, state("finance"), failed: true)
     ]}
     shelf("Tabs and TabPanel") {
-      tabs(_tabs, tab.bind()) {[
+      tabs(_tabs, tab) {[
         tabPanel("details") { text("Details of the request.") }
         tabPanel("items") { text("Its items.") }
         tabPanel("history") { text("What happened to it.") }

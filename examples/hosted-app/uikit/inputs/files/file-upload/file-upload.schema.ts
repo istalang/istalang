@@ -27,7 +27,7 @@ export const fileUpload = defineComponent(
         ...fieldDoc,
         ...uploadDoc,
         value:
-          'The state holding what the file store gave for the file, as `state.bind()`; `none` while no file is attached.',
+          'The state holding what the file store gave for the file; `none` while no file is attached.',
         maxSize:
           "The most bytes a file may hold (1 MB is 1,048,576); a bigger one isn't taken. The zone prints it as `up to 10 MB`.",
       },

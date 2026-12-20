@@ -28,8 +28,7 @@ export const radioGroup = defineComponent(
       use: "Two to six options a person should see without opening anything, best when they need a short description. For a longer list use `singleSelect`; for one yes or no, `checkbox`; for a switch between views of what is shown, `segmentedControl`. An option's `value` is any value of the bound state's type, such as an enum's variant.",
       props: {
         ...fieldGroupDoc,
-        value:
-          "The state holding the picked option's value, as `state.bind()`; `none` while nothing is picked.",
+        value: "The state holding the picked option's value; `none` while nothing is picked.",
         layout: 'How the options are set out.',
       },
     },
