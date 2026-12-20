@@ -91,14 +91,14 @@ describe('the purchase review screen against the kit catalog', () => {
         await edit(OUTCOME, { _type: 'Approve' });
         await press(DECIDE);
       };
-      // From "Team lead" (stage 1) through Finance and Purchasing to done.
+      // From "Team lead" through Finance and Purchasing to done, at the last stage.
       await approve();
       await approve();
       await approve();
       const { current, steps: all } = steps();
       expect(drawn().status[0]).toMatchObject({ _type: 'Badge' });
-      expect(current).toBeGreaterThanOrEqual(0n);
-      expect(current).toBeLessThan(BigInt(all.length));
+      expect(current).toEqual(all.at(-1)?.value);
+      expect(current).toEqual({ _type: 'Purchasing' });
     },
     longTestTimeout,
   );
@@ -111,7 +111,7 @@ describe('the purchase review screen against the kit catalog', () => {
       await edit(OUTCOME, { _type: 'SendBack' });
       const { text } = await press(DECIDE);
       expect(text).toContain('[Sent back]');
-      expect(steps().current).toBe(0n);
+      expect(steps().current).toEqual({ _type: 'Requested' });
     },
     longTestTimeout,
   );

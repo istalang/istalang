@@ -39,13 +39,13 @@ describe('the purchase review screen', () => {
         return steps !== undefined && isNode(steps, 'Steps') ? steps.current : undefined;
       };
       await open();
-      expect(stage()).toBe(1n);
+      expect(stage()).toEqual({ _type: 'TeamLead' });
       await edit(OUTCOME, { _type: 'Approve' });
       await edit(COMMENT, 'Fine by me');
       const { text, told } = await press(DECIDE);
       expect(told).toBe('Approved; it moves to the next stage.');
       expect(text).toContain('Approved');
-      expect(stage()).toBe(2n);
+      expect(stage()).toEqual({ _type: 'Finance' });
     },
     longTestTimeout,
   );
