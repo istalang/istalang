@@ -88,7 +88,7 @@ describe('the purchase review screen against the kit catalog', () => {
       await open();
       /** The approver's pick of "Approve", then the decide button. */
       const approve = async () => {
-        await edit(OUTCOME, 'Approve');
+        await edit(OUTCOME, { _type: 'Approve' });
         await press(DECIDE);
       };
       // From "Team lead" (stage 1) through Finance and Purchasing to done.
@@ -108,7 +108,7 @@ describe('the purchase review screen against the kit catalog', () => {
     async () => {
       const { open, edit, press, steps } = await reviewing();
       await open();
-      await edit(OUTCOME, 'SendBack');
+      await edit(OUTCOME, { _type: 'SendBack' });
       const { text } = await press(DECIDE);
       expect(text).toContain('[Sent back]');
       expect(steps().current).toBe(0n);

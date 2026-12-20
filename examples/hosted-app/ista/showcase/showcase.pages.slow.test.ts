@@ -50,7 +50,9 @@ describe('the Requests list', () => {
       const cleared = await press(pathOf(drawn(), 'Button', 'Clear filters', 'press'));
       expect(rowsIn(cleared.text)).toHaveLength(5);
 
-      const approved = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), 'Approved');
+      const approved = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), {
+        _type: 'Approved',
+      });
       expect(rowsIn(approved.text)).toEqual(['PR-2043', 'PR-2042']);
     },
     longTestTimeout,
@@ -93,7 +95,7 @@ describe('the Requests list', () => {
       await send({ _type: 'Opened' }, MODAL);
       expect(textOf(modal())).toContain('Cloud credits');
 
-      await edit(pathOf(modal(), 'RadioGroup', 'Decision', 'value'), 'Reject', MODAL);
+      await edit(pathOf(modal(), 'RadioGroup', 'Decision', 'value'), { _type: 'Reject' }, MODAL);
       await press(pathOf(modal(), 'Button', 'Reject request', 'press'), MODAL);
       const reason = `${MODAL}/1`;
       await send({ _type: 'Opened' }, reason);
@@ -101,7 +103,9 @@ describe('the Requests list', () => {
       await edit(pathOf(reasoning(), 'TextArea', undefined, 'value'), 'Over budget', reason);
       await press(pathOf(reasoning(), 'Button', 'Reject request', 'press'), reason);
       await send({ _type: 'Dismissed' }, MODAL);
-      const rejected = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), 'Rejected');
+      const rejected = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), {
+        _type: 'Rejected',
+      });
       expect(rowsIn(rejected.text)).toContain('PR-2044');
     },
     longTestTimeout,
@@ -265,7 +269,7 @@ describe('the requests, one record every page reads', () => {
     async () => {
       const review = await showcaseOpened(showcaseWorld(), 'review');
       await review.open();
-      await review.edit(OUTCOME, 'SendBack');
+      await review.edit(OUTCOME, { _type: 'SendBack' });
       await review.press(DECIDE);
 
       review.tell({ _type: 'Open', page: 'requests', viewer: viewerOf('sara') });
@@ -274,7 +278,11 @@ describe('the requests, one record every page reads', () => {
       const list = `${APP}/2/1`;
       const drawn = () => lastOutput(review.sara.screen, list)?.drawing;
       await review.send({ _type: 'Opened' }, list);
-      await review.edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), 'SentBack', list);
+      await review.edit(
+        pathOf(drawn(), 'SingleSelect', 'Status', 'value'),
+        { _type: 'SentBack' },
+        list,
+      );
       expect(rowsIn(textOf(drawn()))).toContain('PR-2041');
     },
     longTestTimeout,

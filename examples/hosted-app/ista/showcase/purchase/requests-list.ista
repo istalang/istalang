@@ -231,10 +231,7 @@ fn _found(fetched: Fetched<Found>) -> Found:
     case Ready(answer): answer
     case _: Found{rows: [], total: 0}
 
-fn _statusOptions() -> Array<Option>: [
-  for status in statuses: Option{
-    value: status.key
-    label: status.label
-  }
+fn _statusOptions() -> Array<Option<Status>>: [
+  for status in statuses: Option{value: status, label: status.label}
 ]
 

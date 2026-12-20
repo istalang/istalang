@@ -22,6 +22,8 @@ Direction: a typed choice (options carrying the value, the input binding `T`), o
 derives options and parsing from an enum's variants; then both pages use it. Possibly a language
 gap first (no enum variant names as text): surface it as a spec simplification if so.
 
+- [x] Paid in p5: an option and every choice input are generic in their value `V` (`choiceValue` in the kit's schemas; a `String` by default), which crosses as its JSON and goes back to its state as that JSON, so `Shown.status` is a `Status?` and the review's choice an `Outcome?`, with no key or parse per enum. Each enum keeps its labels (screen text, "In review") and the list of variants it offers, which the language can't list for it.
+
 ## D3 · A view that responds nothing can't open as a modal (p3b)
 
 - [x] appkit's `modal` needs a `Decodable` response, and `Never` is none. The showcase's Requests list opens the review through

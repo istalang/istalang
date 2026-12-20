@@ -49,7 +49,7 @@ fn finds():
   assertEq(second.rows.length(), 8 - pageSize)
   const cheapest = _found(filed, Shown{sort: TableSort{column: 3}})
   assertEq(cheapest.rows[0].id, "PR-2046")
-  const approved = _found(filed, Shown{status: "Approved"})
+  const approved = _found(filed, Shown{status: Status.Approved})
   assertEq([for row in approved.rows: row.id], ["PR-2043", "PR-2042"])
   const searched = _found(filed, Shown{search: " CHAIRS "})
   assertEq([for row in searched.rows: row.id], ["PR-2043"])

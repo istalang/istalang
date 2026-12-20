@@ -40,7 +40,7 @@ describe('the purchase review screen', () => {
       };
       await open();
       expect(stage()).toBe(1n);
-      await edit(OUTCOME, 'Approve');
+      await edit(OUTCOME, { _type: 'Approve' });
       await edit(COMMENT, 'Fine by me');
       const { text, told } = await press(DECIDE);
       expect(told).toBe('Approved; it moves to the next stage.');
@@ -65,7 +65,7 @@ describe('the purchase review screen', () => {
     async () => {
       const { open, edit, press, sara } = await reviewing();
       await open();
-      expect((await edit(OUTCOME, 'Reject')).text).toContain('<Reject request>');
+      expect((await edit(OUTCOME, { _type: 'Reject' })).text).toContain('<Reject request>');
       await press(DECIDE);
       expect(lastOutput(sara.screen, VIEW)?.covered).toMatchObject({
         view: MODAL,
@@ -88,7 +88,7 @@ describe('the purchase review screen', () => {
     async () => {
       const { open, edit, press, send } = await reviewing();
       await open();
-      await edit(OUTCOME, 'Reject');
+      await edit(OUTCOME, { _type: 'Reject' });
       await press(DECIDE);
       const { text } = await send({ _type: 'Dismissed' }, MODAL);
       expect(text).toContain('[In review]');

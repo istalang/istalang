@@ -31,14 +31,6 @@ enum Status { InReview, Approved, SentBack, Rejected }
 
 const statuses = [Status.InReview, Status.Approved, Status.SentBack, Status.Rejected]
 
-# How the list's status filter names a status.
-fn get key(self: Status) -> String:
-  match self:
-    case InReview: "InReview"
-    case Approved: "Approved"
-    case SentBack: "SentBack"
-    case Rejected: "Rejected"
-
 fn get label(self: Status) -> String:
   match self:
     case InReview: "In review"
@@ -92,23 +84,11 @@ struct Decision:
 
 const outcomes = [Outcome.Approve, Outcome.SendBack, Outcome.Reject]
 
-# How a form's option names the outcome; the view parses it back (`Outcome.parse`) before deciding.
-fn get key(self: Outcome) -> String:
-  match self:
-    case Approve: "Approve"
-    case SendBack: "SendBack"
-    case Reject: "Reject"
-
 fn get label(self: Outcome) -> String:
   match self:
     case Approve: "Approve"
     case SendBack: "Send back"
     case Reject: "Reject"
-
-fn Outcome.parse(key: String) -> Outcome?:
-  for outcome in outcomes:
-    if outcome.key == key: return outcome
-  none
 
 extern requests: Table<Request>
 
@@ -320,8 +300,8 @@ ista async fn requestOf(viewer: Viewer, id: String) -> Request?:
 # What the list shows: its filters, its sort and the page it is on.
 struct Shown:
   search: String = ""
-  # A `Status.key`, or none for every status.
-  status: String? = none
+  # None for every status.
+  status: Status? = none
   sort: TableSort = TableSort{column: 3, descending: true}
   page: Int = 1
 
@@ -337,7 +317,7 @@ fn _found(filed: Array<Request>, shown: Shown) -> Found:
   const needle = shown.search.trim().toLowerCase()
   let matching = [
     for request in filed if (
-      shown.status is None or shown.status == request.status.key
+      shown.status is None or shown.status == request.status
     ) and
       (
         needle ==
