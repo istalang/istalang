@@ -74,7 +74,7 @@ export async function opened(world: World, app: string, page: string) {
     return { text: textOf(shown()?.drawing), told: told() };
   };
   const press = (node: string, to = view) => send({ _type: 'Event', node, value: null }, to);
-  /** Sets a bind's `value` at `node` of `to`, as typing or choosing does. */
+  /** Sets an input's `value` at `node` of `to`, as typing or choosing does. */
   const edit = (node: string, value: unknown, to = view) =>
     send({ _type: 'Event', node, value }, to);
   return {

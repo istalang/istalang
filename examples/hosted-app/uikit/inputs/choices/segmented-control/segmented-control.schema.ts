@@ -26,7 +26,7 @@ export const segmentedControl = defineComponent(
         label:
           'Names the control for screen readers; shown above it only with `showLabel`. Required.',
         value:
-          "The state holding the picked option's value (`editable()` of a state); it is never `none`, since a segment is always picked.",
+          "The state holding the picked option's value (a state of your own); it is never `none`, since a segment is always picked.",
         options:
           'The segments (`Option`), in this order: each its icon, label and count, never its description.',
         showLabel: 'Shows `label` above the control.',

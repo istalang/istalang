@@ -26,7 +26,7 @@ export const tabs = defineComponent(
       props: {
         tabs: 'The tabs in order, as `Option`s: `label` names a tab, `count` adds a number after it (unread items), `value` ties it to its `tabPanel`.',
         selected:
-          "The selected tab's `value`: bind a state of your own (an enum's variant, a string), set when a person picks a tab.",
+          "The selected tab's `value`: a state of your own (an enum's variant, a string), set when a person picks a tab.",
         children: 'The panels, as the trailing block: one `tabPanel` per tab.',
       },
     },

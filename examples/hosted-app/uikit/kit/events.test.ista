@@ -71,6 +71,11 @@ fn doubled(start: Int) -> Node<Picked>:
     numberInput("N", n)
   ]}
 
+# A when shown by a state of its own, a prop that only reads it.
+fn followsState(start: Bool) -> Node<Picked>:
+  const showing = state(start)
+  when(showing) {[text("shown")]}
+
 @Suite{"events through a mounted tree"}
 fn eventsSuite() -> Array<Test>: [
   test("route through nested containers", routesThroughNesting)
@@ -80,6 +85,7 @@ fn eventsSuite() -> Array<Test>: [
   test("reach below a when once shown, children keeping their states", shownTakesEvents)
   test("are refused, with the reason, where nothing takes them", refusals)
   test("are refused by a prop that only shows a value, which follows what it shows", shownRefuses)
+  test("are refused by a prop that only reads a state, the state kept", readStateRefuses)
 ]
 
 ista fn routesThroughNesting():
@@ -158,3 +164,8 @@ ista fn shownRefuses():
   )
   assertEq(responded(mounted.input("/children/1/value", json.encode(5))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "current"]), json.encode(10))
+
+ista fn readStateRefuses():
+  const mounted = mount(followsState, true)
+  assertEq(responded(mounted.input("/shown", json.encode(false))), untaken<Picked>())
+  assertEq(nodeAt(mounted.drawing(), ["shown"]), json.encode(true))

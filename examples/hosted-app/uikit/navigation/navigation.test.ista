@@ -1,5 +1,5 @@
 # The navigation components as a view uses them, through a mounted tree: Tabs select by their
-# bind, Steps move by theirs, a Breadcrumb's `press` is an action found at its path and a crumb
+# state, Steps move by `revisit`, a Breadcrumb's `press` is an action found at its path and a crumb
 # without one takes no press. An unselected TabPanel still encodes its children and still takes
 # events (only `when` gates encoding).
 
@@ -56,7 +56,7 @@ fn crumbs(start: Int) -> Node<Picked>:
 
 @Suite{"navigation components in a mounted view"}
 fn suite() -> Array<Test>: [
-  test("tabs select by their bind, every panel kept encoded", tabsSelect)
+  test("tabs select by their state, every panel kept encoded", tabsSelect)
   test("steps move by `revisit`, a step's value; `current` is only shown", stepsMove)
   test("a crumb presses only when it has a press", crumbPresses)
 ]

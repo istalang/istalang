@@ -16,7 +16,7 @@ export const collection = {
 } as const;
 
 export const collectionDoc = {
-  page: `Which page of records is shown, counting from 1: bind a \`State<Int>\` the view reads to give the records of that page. Given, a pager draws under the records (from ${REGULAR_FROM} px wide the range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left out, no pager. A page past the last shows as the last.`,
+  page: `Which page of records is shown, counting from 1: a \`State<Int>\` the view reads to give the records of that page. Given, a pager draws under the records (from ${REGULAR_FROM} px wide the range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left out, no pager. A page past the last shows as the last.`,
   total:
     "How many records there are across all pages, for the pager's range and page count. None when unknown: the pager then shows the page number alone and Next stays open.",
   pageSize:

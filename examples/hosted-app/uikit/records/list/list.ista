@@ -8,7 +8,7 @@ import Json from '/std/json'
 # under it, something at either end. For records with a title and a line or two rather than many
 # columns: notifications, files, people, tasks.
 struct List<E: Inert>:
-  # Which page of records is shown, counting from 1: bind a `State<Int>` the view reads to give the
+  # Which page of records is shown, counting from 1: a `State<Int>` the view reads to give the
   # records of that page. Given, a pager draws under the records (from 520 px wide the range, such
   # as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left out, no pager.
   # A page past the last shows as the last.
@@ -48,9 +48,9 @@ fn handle<E: Inert>(self: List<E>, path: Array<String>, value: Json) -> Handled<
 # item's trailing part wraps under its title. A list neither sorts nor selects: the view gives its
 # items already in order.
 #
-# - `page = none` — Which page of records is shown, counting from 1: bind a `State<Int>` the view
-#   reads to give the records of that page. Given, a pager draws under the records (from 520 px wide
-#   the range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left
+# - `page = none` — Which page of records is shown, counting from 1: a `State<Int>` the view reads
+#   to give the records of that page. Given, a pager draws under the records (from 520 px wide the
+#   range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left
 #   out, no pager. A page past the last shows as the last.
 # - `total = none` — How many records there are across all pages, for the pager's range and page
 #   count. None when unknown: the pager then shows the page number alone and Next stays open.

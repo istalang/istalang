@@ -83,6 +83,8 @@ fn handle<T: Inert, E>(self: Reactive<T?>, path: Array<String>, value: Json) -> 
   nothingThere()
 
 # An input's value draws as it is now; an edit at its own path sets its state, or the state's field.
+# `drawn` reads as a `Reactive`'s does, but a field typed `Editable<T>` meets `Drawn` only through a
+# witness declared for that type itself: the union fitting `Reactive<T>` doesn't make one.
 fn drawn<T: Inert & Encodable>(self: Editable<T>) -> Json:
   json.encode(valueOf(self))
 

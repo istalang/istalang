@@ -99,10 +99,10 @@ export const table = defineComponent(
       props: {
         columns: "Its columns, in the order its rows' cells come (`TableColumn`).",
         selection:
-          "The `id`s of the selected rows: bind a `State<Array<String>>`. Given, each row has a checkbox; left out, rows can't be selected.",
+          "The `id`s of the selected rows: a `State<Array<String>>`. Given, each row has a checkbox; left out, rows can't be selected.",
         selectionActions:
           'What shows in the bar above the table while rows are selected, such as `button`s acting on them.',
-        sort: "Which column the rows are sorted by and which way (`TableSort`): bind a state the view reads to sort its rows. Left out, heads don't sort.",
+        sort: "Which column the rows are sorted by and which way (`TableSort`): a state the view reads to sort its rows. Left out, heads don't sort.",
         ...collectionDoc,
         rows: 'Its records, as the trailing block of `tableRow`s.',
       },

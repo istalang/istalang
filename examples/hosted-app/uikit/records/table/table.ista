@@ -12,15 +12,15 @@ import Encodable, Json from '/std/json'
 struct Table<E: Inert, K: Inert & Encodable = String>:
   # Its columns, in the order its rows' cells come (`TableColumn`).
   columns: Reactive<Array<TableColumn<K>>>
-  # The `id`s of the selected rows: bind a `State<Array<String>>`. Given, each row has a checkbox;
-  # left out, rows can't be selected.
+  # The `id`s of the selected rows: a `State<Array<String>>`. Given, each row has a checkbox; left
+  # out, rows can't be selected.
   selection: Editable<Array<String>>?
   # What shows in the bar above the table while rows are selected, such as `button`s acting on them.
   selectionActions: Array<Node<E>>
-  # Which column the rows are sorted by and which way (`TableSort`): bind a state the view reads to
-  # sort its rows. Left out, heads don't sort.
+  # Which column the rows are sorted by and which way (`TableSort`): a state the view reads to sort
+  # its rows. Left out, heads don't sort.
   sort: Editable<TableSort<K>>?
-  # Which page of records is shown, counting from 1: bind a `State<Int>` the view reads to give the
+  # Which page of records is shown, counting from 1: a `State<Int>` the view reads to give the
   # records of that page. Given, a pager draws under the records (from 520 px wide the range, such
   # as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left out, no pager.
   # A page past the last shows as the last.
@@ -78,15 +78,15 @@ fn handle<E: Inert, K: Inert & Encodable = String>(
 # head's select-all touches only the rows shown, leaving the ids picked on other pages as they were.
 #
 # - `columns` — Its columns, in the order its rows' cells come (`TableColumn`).
-# - `selection = none` — The `id`s of the selected rows: bind a `State<Array<String>>`. Given, each
-#   row has a checkbox; left out, rows can't be selected.
+# - `selection = none` — The `id`s of the selected rows: a `State<Array<String>>`. Given, each row
+#   has a checkbox; left out, rows can't be selected.
 # - `selectionActions = none` — What shows in the bar above the table while rows are selected, such
 #   as `button`s acting on them.
-# - `sort = none` — Which column the rows are sorted by and which way (`TableSort`): bind a state
-#   the view reads to sort its rows. Left out, heads don't sort.
-# - `page = none` — Which page of records is shown, counting from 1: bind a `State<Int>` the view
-#   reads to give the records of that page. Given, a pager draws under the records (from 520 px wide
-#   the range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left
+# - `sort = none` — Which column the rows are sorted by and which way (`TableSort`): a state the
+#   view reads to sort its rows. Left out, heads don't sort.
+# - `page = none` — Which page of records is shown, counting from 1: a `State<Int>` the view reads
+#   to give the records of that page. Given, a pager draws under the records (from 520 px wide the
+#   range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left
 #   out, no pager. A page past the last shows as the last.
 # - `total = none` — How many records there are across all pages, for the pager's range and page
 #   count. None when unknown: the pager then shows the page number alone and Next stays open.

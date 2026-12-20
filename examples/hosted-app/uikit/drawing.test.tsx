@@ -48,14 +48,14 @@ describe('a drawing drawn', () => {
     expect(container.textContent).toBe(['Leave', 'Help', 'Days', 'Send'].join(''));
   });
 
-  it("hands on an edit at its bind's path, a number input only whole numbers", () => {
+  it("hands on an edit at its editable's path, a number input only whole numbers", () => {
     const { edit } = drawn(leave(1n));
     fireEvent.change(screen.getByLabelText('Days'), { target: { value: String(TYPED_DAYS) } });
     fireEvent.change(screen.getByLabelText('Days'), { target: { value: '1.5' } });
     expect(edit.mock.calls).toEqual([['/children/0/value', TYPED_DAYS]]);
   });
 
-  it("hands on an edit at its bind's path in a slot that is not the trailing block", () => {
+  it("hands on an edit at its editable's path in a slot that is not the trailing block", () => {
     const { edit } = drawn(card({ footer: [numberInput()] }));
     fireEvent.change(screen.getByLabelText('Days'), { target: { value: '7' } });
     expect(edit.mock.calls).toEqual([['/footer/0/value', SLOT_DAYS]]);

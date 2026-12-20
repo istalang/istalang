@@ -11,8 +11,8 @@ import Encodable, Json from '/std/json'
 struct SegmentedControl<V: Inert & Encodable = String>:
   # Names the control for screen readers; shown above it only with `showLabel`. Required.
   label: Reactive<String>
-  # The state holding the picked option's value (`editable()` of a state); it is never `none`, since
-  # a segment is always picked.
+  # The state holding the picked option's value (a state of your own); it is never `none`, since a
+  # segment is always picked.
   value: Editable<V>
   # The segments (`Option`), in this order: each its icon, label and count, never its description.
   options: Reactive<Array<Option<V>>>
@@ -47,8 +47,8 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 # `disabled` dims every segment and takes no press.
 #
 # - `label` — Names the control for screen readers; shown above it only with `showLabel`. Required.
-# - `value` — The state holding the picked option's value (`editable()` of a state); it is never
-#   `none`, since a segment is always picked.
+# - `value` — The state holding the picked option's value (a state of your own); it is never `none`,
+#   since a segment is always picked.
 # - `options` — The segments (`Option`), in this order: each its icon, label and count, never its
 #   description.
 # - `showLabel = false` — Shows `label` above the control.

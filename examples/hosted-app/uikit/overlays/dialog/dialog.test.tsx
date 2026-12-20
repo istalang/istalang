@@ -1,7 +1,7 @@
 /**
  * @vitest-environment happy-dom
  *
- * A dialog bound to its view: open while its bind holds, closed by its close button handing on false;
+ * A dialog bound to its view: open while its state holds, closed by its close button handing on false;
  * closed, it shows nothing and reads as nothing of its own.
  */
 
