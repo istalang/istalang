@@ -67,3 +67,17 @@ tags: [decisions, context-params]
 
 - **Decided:** yes. `reads(...s)` fills the context as a value call's spread does, through the one spread decision.
 - **Why:** the plan's scope covers it, and it comes almost free from the reviewer's one-place fix.
+
+## Merge review: the context as a flagged hidden parameter versus its own slot
+
+- **Question:** checker `Signature`/`NestedFunction` keep the context as a `hidden` member of the parameter list, while syntax, `FunctionType` and lowering's entry give it its own slot. Converters and `.find(hidden)` repeat across 8+ files. Should it get its own slot?
+- **Decided:** yes. `Signature` and `NestedFunction` carry `context` as a field, and the finds, filters and appends go away. Findings 2 and 3 (one context-spread reader, `withContext` taking the fill) are done in the same pass.
+- **Why:** one representation per meaning, and it shrinks the code. The flag was P1's choice, before the slot existed elsewhere.
+- **Alternatives:** keep the flag and add one accessor (rejected: it keeps the converters).
+
+## Merge review: does a value of a declared struct fill a context by spread?
+
+- **Question:** `...s` fills a context for anonymous structs, structs spreading a type parameter, and shape-keyed type parameters. A declared struct with its own fields spreads its items instead. Make every struct value fill?
+- **Decided:** keep it as built.
+- **Why:** declared iterable structs (`Range`) already spread their items, and changing that would break existing code. A named struct reaches a context through `Using{...s}` or an anonymous copy.
+- **Alternatives:** every struct value fills by spread, and iterables spread only when they are not structs (rejected: it breaks `...range`).
