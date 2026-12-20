@@ -1,8 +1,8 @@
 /**
  * What a person does on the showcase's product screens, driven through the host: the Requests list's
- * filters, paging and the review it opens over it, the Onboarding wizard's refusals and steps, and
- * the People search, and one record of requests every page reads. The pages' drawings are checked by showcase.drawing.slow.test.ts; their
- * processes by the `*.test.ista` beside them.
+ * filters, paging, archiving and the review it opens over it, the one record of requests every page
+ * reads, the Onboarding wizard's refusals and steps, and the People search. The pages' drawings are
+ * checked by showcase.drawing.slow.test.ts; their rules by the `*.test.ista` beside them.
  */
 
 import { describe, expect, it } from 'vitest';

@@ -15,8 +15,8 @@ import * as time from '/std/time'
 import notify, PersonId, Viewer from '/lib/contract/people'
 import TableSort from '/lib/uikit/records/table/table-sort'
 import Tone from '/lib/uikit/values/tone/tone'
-import * as tables, eq, patch, query, set from '/lib/appkit/tables/tables'
-import Table from '/lib/contract/tables'
+import * as tables, eq, patch, query, replace, set from '/lib/appkit/tables/tables'
+import Query, RowId, Table from '/lib/contract/tables'
 import pageOf from '../paging'
 
 struct Item:
@@ -96,9 +96,12 @@ extern requests: Table<Request>
 ista async fn seedRequests():
   for request in _samples(): _ = await tables.insert(requests, request)
 
-# Every request not archived, in the order they were filed.
+# The requests not archived: archiving keeps a request, and shows it nowhere.
+fn _kept() -> Query<Request>: requests.eq("archived", false)
+
+# Every request kept, in the order they were filed.
 ista async fn _filed() -> Array<Request>:
-  [for row in await tables.find(requests.query(), limit: 1000) if not row.data.archived: row.data]
+  [for row in await tables.find(_kept(), limit: 1000): row.data]
 
 const _submitted = "2026-11-12T09:30:00Z"
 
@@ -295,7 +298,7 @@ fn _sample(
 
 # The request `id` as it stands, or none.
 ista async fn requestOf(viewer: Viewer, id: String) -> Request?:
-  (await tables.first(requests.eq("id", id)))?.data
+  (await tables.first(_kept().eq("id", id)))?.data
 
 # What the list shows: its filters, its sort and the page it is on.
 struct Shown:
@@ -344,9 +347,9 @@ ista async fn archive(viewer: Viewer, ids: Array<String>):
     if await _filedAs(id) is (row, _):
       _ = await tables.update(requests.patch(row).set("archived", true))
 
-# The request `id` and the id of the table's row holding it.
-ista async fn _filedAs(id: String) -> (String, Request)?:
-  match clone(await tables.first(requests.eq("id", id))):
+# The id of the table's row holding the request `id`, and the request, while it is kept.
+ista async fn _filedAs(id: String) -> (RowId, Request)?:
+  match clone(await tables.first(_kept().eq("id", id))):
     case None: none
     case row: (row.id, row.data)
 
@@ -374,8 +377,7 @@ ista async fn decide(viewer: Viewer, decision: Decision) -> Result<Status, Strin
   let request = filed
   const decided = _decideOn(&request, viewer, decision)
   if decided is Ok(_):
-    const moved = requests.patch(row).set("stage", request.stage).set("status", request.status)
-    _ = await tables.update(moved.set("history", request.history))
+    _ = await tables.update(requests.replace(row, request))
     for person in decision.notify:
       notify(person, `${request.title}: ${decision.outcome.label}`)
   decided
