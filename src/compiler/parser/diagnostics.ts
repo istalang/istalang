@@ -370,4 +370,9 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: () =>
       "A '&' parameter takes no 'mut' or 'esc': it passes the caller's place, which the callee changes (§6.1, §7.3).",
   },
+  namedTypeContext: {
+    code: 2146,
+    message: () =>
+      "A function type's context binds no name: 'as' stands only in a function's or a lambda's 'using' clause (§6.3).",
+  },
 });

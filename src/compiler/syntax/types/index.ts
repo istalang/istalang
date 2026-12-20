@@ -26,7 +26,13 @@ import type {
   OtherFields,
 } from './conditions.ts';
 import type { ConditionType } from './nested-positions.ts';
-import type { ParameterWords, ReferenceType, SignatureTail, WordedType } from './signatures.ts';
+import type {
+  ParameterWords,
+  ReferenceType,
+  SignatureTail,
+  UsingClause,
+  WordedType,
+} from './signatures.ts';
 import type { FieldDeclaration, MappedField } from './structs.ts';
 import type { TypeCase, TypeMatch } from './type-matches.ts';
 
@@ -152,6 +158,7 @@ export type TypePart =
   | MappedField
   | RestType
   | ParameterWords
+  | UsingClause
   | ConditionNode
   | ConditionGroup
   | ConditionPartNode

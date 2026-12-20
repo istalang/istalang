@@ -15,6 +15,7 @@ import { headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import { qualifiersOf } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { Parser } from '../../parser.ts';
+import { implicitContext } from '../declarations/implicit-contexts.ts';
 import { parseParameters, parseSignatureTail } from '../parts/functions.ts';
 import { parseHead } from '../parts/heads.ts';
 
@@ -26,11 +27,24 @@ export function parseLambda(parser: Parser): DeclaredLambda {
   const named = cursor.at('identifier') && cursor.kindAt(1) === '(';
   const name = named ? parser.identifier() : undefined;
   const parameters = parseLambdaParameters(parser);
-  const { returnType } = parseSignatureTail(parser);
+  const at = parser.cursor.previousEnd;
+  const place = { span: parser.anchor({ start: at, end: at }), readsCaller: false };
+  const tail = parseSignatureTail(parser);
   parser.expect(':');
   const body = parser.expression();
   const span = parser.spanFrom(start);
-  return { kind: 'Lambda', span, form: 'declared', qualifiers, name, parameters, returnType, body };
+  const context = implicitContext(parser, place, { using: tail.using, body });
+  return {
+    kind: 'Lambda',
+    span,
+    form: 'declared',
+    qualifiers,
+    name,
+    parameters,
+    context,
+    ...tail,
+    body,
+  };
 }
 
 function parseLambdaParameters(parser: Parser): readonly (Parameter | Invalid)[] {

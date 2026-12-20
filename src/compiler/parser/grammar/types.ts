@@ -323,8 +323,11 @@ function parseFunctionType(parser: Parser): TypeNode {
   const { start } = cursor.token.span;
   const qualifiers = qualifiersOf(parseHead(parser, headForms.functionType));
   const parameters = parseParameterTypes(parser);
-  const { returnType } = parseSignatureTail(parser);
-  return { kind: 'FunctionType', span: parser.spanFrom(start), qualifiers, parameters, returnType };
+  const tail = parseSignatureTail(parser);
+  if (tail.using?.alias !== undefined) {
+    parser.report(parserDiagnostics.namedTypeContext(parser.textSpanOf(tail.using.alias.span)));
+  }
+  return { kind: 'FunctionType', span: parser.spanFrom(start), qualifiers, parameters, ...tail };
 }
 
 /** `(A, &B)` or `(A, ...B)`: a function type's parameter types. */

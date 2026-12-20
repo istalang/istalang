@@ -37,7 +37,10 @@ import type { Entity } from '../../../binder/entities/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { NominalDeclaration } from '../../../syntax/declarations/associated-types.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type {
+  ShapeDeclaration,
+  TypeAliasDeclaration,
+} from '../../../syntax/declarations/type-declarations.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import { type Identifier, isMissingName } from '../../../syntax/tree/node.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
@@ -62,6 +65,7 @@ import { type PackType, parameterType, type Type } from '../type/index.ts';
 import { errorType, noneType, unitType } from '../type/primitives.ts';
 import { tupleType } from '../type/tuples.ts';
 import { differenceTypeOf, meetTypeOf, unionTypeOf, writtenAny } from './algebra-written.ts';
+import { clauseContext, shapeContext } from './context-clauses.ts';
 import { fieldWritten, keysWritten, structWritten } from './keys/key-types.ts';
 import { writtenUnion } from './keys/literal-key.ts';
 import {
@@ -226,6 +230,10 @@ function writtenFunctionType(resolution: Resolution, node: FunctionTypeNode): Ty
     })),
     pack: rest === undefined ? undefined : packOf(resolution, rest),
     result: headResult(resolution.checker.fitting, node.qualifiers, kind, written),
+    context:
+      node.using === undefined
+        ? undefined
+        : clauseContext(resolution, node.using, (each) => resolve(resolution, each)),
   });
   // A rest before the last parameter leaves no function type to read (or match: its `...infer`
   // would bind nothing), so the type is the error type its report stands for, every other part
@@ -249,6 +257,19 @@ function packOf(resolution: Resolution, rest: RestType): PackType {
 /** Whether a function type's parameter is a type, rather than a rest. */
 function isTypeNode(parameter: TypeNode | RestType): parameter is TypeNode {
   return parameter.kind !== 'RestType';
+}
+
+/** Whether `node` names a shape as a `using` clause, which stands for its entries' struct (§6.3). */
+function namesContextShape(
+  { checker, module }: Resolution,
+  node: NamedType,
+  entity: Entity,
+): entity is Entity & { readonly declaration: ShapeDeclaration } {
+  return (
+    entity.kind === 'type' &&
+    entity.declaration.kind === 'ShapeDeclaration' &&
+    parentOf(checker.inputs.treeOf(module), node)?.kind === 'UsingClause'
+  );
 }
 
 /** What naming `entity` where a type stands reports: a shape is a condition, with uses of its own. */
@@ -282,6 +303,13 @@ function namedType(resolution: Resolution, node: NamedType): Type {
   const unreduced = unreducedUse(resolution, node, entity, argumentsFor);
   if (unreduced !== undefined) {
     return unreduced;
+  }
+  if (namesContextShape(resolution, node, entity)) {
+    return shapeContext(
+      { ...resolution, resolve: (each) => resolve(resolution, each) },
+      node,
+      entity.declaration,
+    );
   }
   const type = asWrittenInMatch(resolution, node, typeOfEntity(checker, entity, argumentsFor));
   if (type === undefined) {

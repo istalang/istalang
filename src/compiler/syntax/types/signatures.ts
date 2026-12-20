@@ -6,7 +6,7 @@
  */
 
 import type { WordsWritten } from '../tokens/words/parameter-words.ts';
-import type { NodeOf } from '../tree/node.ts';
+import type { Identifier, NodeOf } from '../tree/node.ts';
 import type { TypeNode } from './index.ts';
 
 /** `&T`, valid only as a parameter's type (§7.3). */
@@ -31,8 +31,20 @@ export interface WordedType extends NodeOf<'WordedType'> {
 
 /**
  * What follows a signature's parameters, read and printed alike for a function declaration, a
- * function type and a lambda: its result type where written (§6.1, §6.4).
+ * function type and a lambda: its context clause and its result type, each where written (§6.1,
+ * §6.3, §6.4).
  */
 export interface SignatureTail {
+  readonly using: UsingClause | undefined;
   readonly returnType: TypeNode | undefined;
+}
+
+/**
+ * `using{g: Graph}`, `using Ctx`, `using S`, each maybe `as c` (§6.3): the context a function takes,
+ * a struct type, a shape declaration's name or a type parameter, and the name its whole is bound
+ * by, which a function type may not write.
+ */
+export interface UsingClause extends NodeOf<'UsingClause'> {
+  readonly shape: TypeNode;
+  readonly alias: Identifier | undefined;
 }

@@ -40,7 +40,6 @@ import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
-import { contextStructOf } from '../../../surface/declared/parameters.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { bodyValueOf } from '../../../types/type/functions/function-qualifiers.ts';
 import {
@@ -60,6 +59,7 @@ import { arrayElement } from '../../../types/type/well-known.ts';
 import { nominalEntityOf } from '../../../types/written/names/named-types.ts';
 import { patternTypeOf } from '../../../types/written/patterns/pattern-types.ts';
 import { misplacedWords } from '../../../types/written/written-words.ts';
+import { contextStructOf } from './contexts.ts';
 
 /** Where a function's defaults are checked: one body, seeing each parameter once declared. */
 export interface DefaultValues {
@@ -206,7 +206,7 @@ export function writtenTypeOf(
   resolve: (written: TypeNode) => Type,
 ): Type | undefined {
   if (node.isImplicit) {
-    return contextStructOf(checker, node);
+    return contextStructOf(checker, module, node);
   }
   return resolvedOrCut(node, node.type ?? namedByPattern(checker, module, node), resolve);
 }

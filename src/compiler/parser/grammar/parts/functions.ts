@@ -20,16 +20,25 @@ import type { Pattern } from '../../../syntax/patterns/index.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import { unparenthesizedType } from '../../../syntax/types/readings.ts';
-import type { SignatureTail } from '../../../syntax/types/signatures.ts';
+import type { SignatureTail, UsingClause } from '../../../syntax/types/signatures.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import { parserDiagnostics } from '../../diagnostics.ts';
 import type { Parser } from '../../parser.ts';
 import { parseDelimited } from '../layout/lists.ts';
 import { parseParameterWords } from './parameter-words.ts';
 
-/** What follows a signature's parameters: `-> R` where written. */
+/** What follows a signature's parameters: `using S as c` and `-> R`, each where written. */
 export function parseSignatureTail(parser: Parser): SignatureTail {
-  return { returnType: parser.cursor.eat('->') === undefined ? undefined : parser.type() };
+  const using = parser.atWord('using') ? parseUsingClause(parser) : undefined;
+  return { using, returnType: parser.cursor.eat('->') === undefined ? undefined : parser.type() };
+}
+
+/** `using{g: Graph}`, `using Ctx as c`, at its `using`. */
+function parseUsingClause(parser: Parser): UsingClause {
+  const { start } = parser.cursor.advance().span;
+  const shape = parser.type();
+  const alias = parser.cursor.eat('as') === undefined ? undefined : parser.identifier('a name');
+  return { kind: 'UsingClause', span: parser.spanFrom(start), shape, alias };
 }
 
 /** `(a: Int, b = 1, Point{x, y}, ...rest: Array<T>)`, starting at the `(`. */

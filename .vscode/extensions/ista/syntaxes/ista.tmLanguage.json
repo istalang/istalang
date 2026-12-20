@@ -160,6 +160,11 @@
           "captures": { "1": { "name": "keyword.operator.type.ista" } }
         },
         {
+          "comment": "A signature's context clause after its parameters, `using{…}`, `using Ctx` (spec §6.3).",
+          "match": "(?<=\\))\\s*(using)\\b(?=\\s*[A-Za-z_{])",
+          "captures": { "1": { "name": "storage.modifier.ista" } }
+        },
+        {
           "match": "\\b(new)\\s+(?=[A-Za-z_])",
           "captures": { "1": { "name": "keyword.operator.new.ista" } }
         },

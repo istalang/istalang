@@ -105,6 +105,12 @@ export const typePrinters: Printers<TypeKind> = {
     ]),
   ReferenceType: (printer, node) => ['&', printer.print(node.referent)],
   ParameterWords: (_printer, node) => parameterWordsText(node),
+  // Braces follow `using` as they follow a struct's name, `Using{g: x}`; a name stands apart.
+  UsingClause: (printer, node) => [
+    node.shape.kind === 'Fields' ? 'using' : 'using ',
+    printer.print(node.shape),
+    node.alias === undefined ? '' : [' as ', node.alias.text],
+  ],
   WordedType: (printer, node) => [printer.print(node.words), printer.print(node.item)],
   UnionType: (printer, node) => joined(printer, ' | ', node.members),
   MeetType: (printer, node) => joined(printer, ' & ', node.parts),
@@ -245,7 +251,13 @@ function termDoc(printer: Printer, term: ConditionTerm, level: 'meet' | 'union')
     : printer.print(term);
 }
 
-/** What follows a signature's parameters, as `parseSignatureTail` reads it: ` -> R` where written. */
+/**
+ * What follows a signature's parameters, as `parseSignatureTail` reads it: ` using S as c` and
+ * ` -> R`, each where written.
+ */
 export function signatureTailDoc(printer: Printer, node: SignatureTail): builders.Doc {
-  return node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)];
+  return [
+    node.using === undefined ? '' : [' ', printer.print(node.using)],
+    node.returnType === undefined ? '' : [' -> ', printer.print(node.returnType)],
+  ];
 }

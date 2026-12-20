@@ -72,7 +72,7 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
   const hasParameters = cursor.at('(');
   const parameters = hasParameters ? parseParameters(parser) : missingParameters(parser);
   const contextAt = hasParameters ? contextPlace(parser, { isExtern, isLocal }) : undefined;
-  const { returnType } = parseSignatureTail(parser);
+  const tail = parseSignatureTail(parser);
   const { value: body, doc, headerEnd } = parseFunctionBody(parser, form, start);
   const declaration: FunctionDeclaration = {
     kind: 'FunctionDeclaration',
@@ -86,8 +86,8 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
     name,
     typeParameters,
     parameters,
-    context: implicitContext(parser, contextAt, body),
-    returnType,
+    context: implicitContext(parser, contextAt, { using: tail.using, body }),
+    ...tail,
     ...documentedBy(doc),
   };
   if (body !== undefined) {
