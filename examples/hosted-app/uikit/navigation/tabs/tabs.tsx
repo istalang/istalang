@@ -9,18 +9,26 @@ import { focusRing } from '../../actions/button/button.tsx';
 import { isNode } from '../../components.ts';
 import { type Child, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../../layout/children.ts';
-import { choiceKey, OptionLabel, valueOfKey } from '../../values/option/option.tsx';
+import { choiceKey, sameChoice, valueOfKey } from '../../values/option/choice-value.ts';
+import { OptionLabel } from '../../values/option/option.tsx';
 import { tabs } from './tabs.schema.ts';
 
-/** The key of the panel a child draws, if it is one: its id's. */
-const panelKey = ({ node }: Child): string | null =>
-  isNode(node, 'TabPanel') ? choiceKey(node.id) : null;
+/** Whether a child is the panel of the tab whose value is `selected`. */
+const isPanelOf = ({ node }: Child, selected: unknown) =>
+  isNode(node, 'TabPanel') && sameChoice(node.id, selected);
 
 export const tabsUi = uiOf(tabs, {
   view: ({ tabs: all, selected, children }) => (
     <Tabs
       className="flex flex-col gap-4"
-      onSelectionChange={(key) => selected.edit(valueOfKey(all, key))}
+      onSelectionChange={(key) =>
+        selected.edit(
+          valueOfKey(
+            all.map((each) => each.value),
+            key,
+          ),
+        )
+      }
       selectedKey={choiceKey(selected.value)}
     >
       <TabList
@@ -37,14 +45,14 @@ export const tabsUi = uiOf(tabs, {
           </Tab>
         )}
       </TabList>
-      {elementsOf(children.filter((child) => panelKey(child) === choiceKey(selected.value)))}
+      {elementsOf(children.filter((child) => isPanelOf(child, selected.value)))}
     </Tabs>
   ),
   text: ({ tabs: all, selected }) =>
     all
       .map(({ value, label, count }) => {
         const counted = count === null ? label : `${label} (${count})`;
-        return choiceKey(value) === choiceKey(selected) ? `[${counted}]` : counted;
+        return sameChoice(value, selected) ? `[${counted}]` : counted;
       })
       .join(' '),
 });

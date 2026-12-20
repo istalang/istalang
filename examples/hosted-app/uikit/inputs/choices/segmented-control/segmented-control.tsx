@@ -7,7 +7,8 @@
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { focusRing } from '../../../actions/button/button.tsx';
 import { uiOf } from '../../../kit/ui.ts';
-import { choiceKey, OptionLabel, valueOfKey } from '../../../values/option/option.tsx';
+import { choiceKey, valueOfKey } from '../../../values/option/choice-value.ts';
+import { OptionLabel } from '../../../values/option/option.tsx';
 import { inputLine, labelClass } from '../../field/field.tsx';
 import { segmentedControl } from './segmented-control.schema.ts';
 
@@ -27,7 +28,12 @@ export const segmentedControlUi = uiOf(segmentedControl, {
         onSelectionChange={(keys) => {
           const [picked] = keys;
           if (picked !== undefined) {
-            value.edit(valueOfKey(options, picked));
+            value.edit(
+              valueOfKey(
+                options.map((each) => each.value),
+                picked,
+              ),
+            );
           }
         }}
         selectedKeys={[choiceKey(value.value)]}

@@ -5,14 +5,13 @@
  *
  * - A type is imported by its path in the package (`/pkg/…`); `qualified` spells it with that path,
  *   as the runtime keys an extern's parameters.
- * - A choice's value (`choiceValue`) is the type parameter `V`, and a kit struct holding one, at any
- *   depth, is generic in it (`Option<V>`).
+ * - A type parameter (ista-types.ts `TypeParam`) is written by its name, and a kit struct holding
+ *   one, at any depth, is applied to it (`Option<V>`).
  */
 
 import type { z } from 'zod';
 import { TYPES } from '../../components.ts';
-import { VALUE_PARAM } from '../../values/option/choice-value.ts';
-import { type IstaName, istaNames } from '../ista-types.ts';
+import { type IstaName, istaNames, type TypeParam } from '../ista-types.ts';
 
 /** `TextField` as its folder and file stem, `text-field`. */
 const folderOf = (name: string) =>
@@ -35,27 +34,56 @@ const typeGroups = new Map<z.ZodType, string>(
   ),
 );
 
-/** Whether `schema` holds a choice's value, at any depth: what holds one is generic in it. */
-export function holdsValue(schema: z.ZodType): boolean {
-  const named = istaNames.get(schema);
-  if (named?.kind === 'param') {
-    return true;
-  }
-  const d = def(schema);
-  switch (d.type) {
-    case 'object':
-      return Object.values(d.shape as Record<string, z.ZodType>).some(holdsValue);
-    case 'union':
-      return (d.options as z.ZodType[]).some(holdsValue);
-    case 'array':
-      return holdsValue(d.element as z.ZodType);
-    case 'default':
-    case 'nullable':
-      return holdsValue(d.innerType as z.ZodType);
-    default:
-      return false;
-  }
+/** The type parameters `schemas` hold, at any depth, each once in the order met: what holds one is
+ * generic in it. */
+export function paramsOf(...schemas: readonly z.ZodType[]): readonly TypeParam[] {
+  const found = new Map<string, TypeParam>();
+  const visit = (each: z.ZodType) => {
+    const named = istaNames.get(each);
+    if (named?.kind === 'param') {
+      found.set(named.name, named);
+      return;
+    }
+    const d = def(each);
+    switch (d.type) {
+      case 'object':
+        Object.values(d.shape as Record<string, z.ZodType>).forEach(visit);
+        return;
+      case 'union':
+        (d.options as z.ZodType[]).forEach(visit);
+        return;
+      case 'array':
+        visit(d.element as z.ZodType);
+        return;
+      case 'default':
+      case 'nullable':
+        visit(d.innerType as z.ZodType);
+        return;
+      default:
+        return;
+    }
+  };
+  schemas.forEach(visit);
+  return [...found.values()];
 }
+
+/** `name` applied to `params`' names, bare where it takes none. */
+const applied = (name: string, params: readonly TypeParam[]) =>
+  params.length === 0 ? name : `${name}<${params.map((param) => param.name).join(', ')}>`;
+
+/** Each of `params` declared, its bound and (`defaulted`) the type a caller leaves it to,
+ * recording the traits its bound names. */
+export const declaredParams = (
+  params: readonly TypeParam[],
+  imports: Imports,
+  defaulted: boolean,
+) =>
+  params.map(({ name, bound, traits, fallback }) => {
+    for (const [module, trait] of traits) {
+      use(imports, module, trait);
+    }
+    return `${name}: ${bound}${defaulted ? ` = ${fallback}` : ''}`;
+  });
 
 /** The module declaring the ista type `named`, which `schema` registered. */
 function moduleOf(schema: z.ZodType, named: Exclude<IstaName, { kind: 'param' }>): string {
@@ -89,7 +117,7 @@ export function istaTypeOf(schema: z.ZodType, imports: Imports, qualified = fals
     const module = moduleOf(schema, named);
     use(imports, module, named.name);
     const name = qualified ? `${module}.${named.name}` : named.name;
-    return holdsValue(schema) ? `${name}<${VALUE_PARAM.name}>` : name;
+    return applied(name, paramsOf(schema));
   }
   const d = def(schema);
   switch (d.type) {

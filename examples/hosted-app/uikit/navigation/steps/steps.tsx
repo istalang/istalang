@@ -13,7 +13,8 @@ import { focusRing } from '../../actions/button/button.tsx';
 import { Track, WHOLE } from '../../feedback/track.tsx';
 import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
-import { choiceKey, OptionLabel } from '../../values/option/option.tsx';
+import { choiceKey } from '../../values/option/choice-value.ts';
+import { OptionLabel } from '../../values/option/option.tsx';
 import { toneColours } from '../../values/tone/tone.ts';
 import { steps } from './steps.schema.ts';
 

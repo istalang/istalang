@@ -1,11 +1,13 @@
 /**
  * How a component is declared, once: its name and its props (props.ts), from which its ista is
- * generated (generate.ts) and its React view is typed (ui.ts).
+ * generated (generate.ts) and its React view is typed (ui.ts); and how an extern the kit declares
+ * is (`externOf`), generated beside its types, whose key the page spells from it (externs.ts).
  *
  * - `handWritten`: a component whose ista the kit's author writes (one that must gate what it
  *   encodes, `when`), so the generator writes none for it.
  */
 
+import type { z } from 'zod';
 import { type Bound, kindOf, type Prop } from './props.ts';
 
 export type Props = Readonly<Record<string, Prop>>;
@@ -43,3 +45,14 @@ export const defineComponent = <const N extends string, const P extends Props>(
   }
   return { name, props, handWritten: options.handWritten ?? false };
 };
+
+/** An extern the kit declares: its name and its parameters, in order. */
+export interface Extern<P extends z.ZodRawShape = z.ZodRawShape> {
+  readonly name: string;
+  readonly params: P;
+}
+
+export const externOf = <const P extends z.ZodRawShape>(name: string, params: P): Extern<P> => ({
+  name,
+  params,
+});

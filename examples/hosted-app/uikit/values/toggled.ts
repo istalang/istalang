@@ -4,10 +4,10 @@
  * are compared by their JSON (option.tsx `choiceKey`), so a pick that is an enum's variant is one.
  */
 
-import { choiceKey } from './option/option.tsx';
+import { sameChoice } from './option/choice-value.ts';
 
 /** `list` with `item` in it when `on`, without it otherwise. */
 export const toggled = <T>(list: readonly T[], item: T, on: boolean): T[] => {
-  const others = list.filter((each) => choiceKey(each) !== choiceKey(item));
+  const others = list.filter((each) => !sameChoice(each, item));
   return on ? [...others, item] : others;
 };

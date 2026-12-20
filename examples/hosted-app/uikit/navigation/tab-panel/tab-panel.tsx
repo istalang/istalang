@@ -2,7 +2,7 @@
 
 import { uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
-import { choiceKey } from '../../values/option/option.tsx';
+import { choiceKey } from '../../values/option/choice-value.ts';
 import { tabPanel } from './tab-panel.schema.ts';
 
 export const tabPanelUi = uiOf(tabPanel, {

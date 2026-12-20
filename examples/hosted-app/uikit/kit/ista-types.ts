@@ -3,15 +3,24 @@
  * `z.string()`, `int()`, `z.boolean()` and arrays itself): a kit enum (`variantsOf`, or `enumOf` when
  * every variant is bare) or struct (`structOf`), generated where the catalog places it
  * (components.ts `TYPES`), or a type of another package (`istaType`, `json`), each with the zod
- * schema of its JSON; a type parameter (values/option/choice-value.ts); and an extern the kit declares
- * (`externOf`), generated beside them, whose key the page spells from it (externs.ts).
+ * schema of its JSON; and a type parameter (`TypeParam`, registered as `param`), which makes what
+ * holds it, a kit struct or a component, generic in it.
  */
 
 import { z } from 'zod';
 
 /** A kit enum or struct, generated where the catalog places it, or a type another package declares. */
+/** A type parameter: its name, its bound as written after its name with the module and name of
+ * each trait it names, and the type it is where a caller says nothing of it. */
+export interface TypeParam {
+  readonly name: string;
+  readonly bound: string;
+  readonly traits: readonly (readonly [module: string, name: string])[];
+  readonly fallback: string;
+}
+
 export type IstaName =
-  | { readonly kind: 'param'; readonly name: string }
+  | ({ readonly kind: 'param' } & TypeParam)
   | { readonly kind: 'enum'; readonly name: string }
   | { readonly kind: 'struct'; readonly name: string }
   | { readonly kind: 'foreign'; readonly name: string; readonly module: string };
@@ -56,17 +65,6 @@ export const json = <T>() =>
     '/std/json',
     z.custom<T>(() => true),
   );
-
-/** An extern the kit declares: its name and its parameters, in order. */
-export interface Extern<P extends z.ZodRawShape = z.ZodRawShape> {
-  readonly name: string;
-  readonly params: P;
-}
-
-export const externOf = <const P extends z.ZodRawShape>(name: string, params: P): Extern<P> => ({
-  name,
-  params,
-});
 
 /** An ista enum of bare variants, generated from `values`. */
 export const enumOf = <const V extends readonly [string, ...string[]]>(name: string, values: V) =>

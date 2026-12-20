@@ -3,7 +3,7 @@
  * stacked. */
 
 import { uiOf } from '../../../kit/ui.ts';
-import { choiceKey } from '../../../values/option/option.tsx';
+import { sameChoice } from '../../../values/option/choice-value.ts';
 import { inputLine } from '../../field/field.tsx';
 import { FieldGroup } from '../field-group.tsx';
 import { radioGroup } from './radio-group.schema.ts';
@@ -13,7 +13,7 @@ export const radioGroupUi = uiOf(radioGroup, {
     <FieldGroup
       choices={options.map((option) => ({
         option,
-        checked: choiceKey(option.value) === choiceKey(value.value),
+        checked: sameChoice(option.value, value.value),
         change: () => value.edit(option.value),
       }))}
       arrangement={

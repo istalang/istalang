@@ -49,7 +49,13 @@ import { groupTitleClass } from '../../../actions/menu-group/menu-group.tsx';
 import type { DrawnProps, Edited } from '../../../kit/ui.ts';
 import { Overlay } from '../../../overlays/overlay.tsx';
 import type { ChoiceValue } from '../../../values/option/choice-value.ts';
-import { choiceKey, type Option, OptionLabel, valueOfKey } from '../../../values/option/option.tsx';
+import {
+  choiceKey,
+  choiceText,
+  sameChoice,
+  valueOfKey,
+} from '../../../values/option/choice-value.ts';
+import { type Option, OptionLabel } from '../../../values/option/option.tsx';
 import { controlFrame, controlStates, controlText } from '../../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
 import type { listProps } from './list-props.ts';
@@ -71,9 +77,9 @@ const everyOption = ({ options, groups }: List) => [
   ...groups.flatMap(({ options: grouped }) => grouped),
 ];
 
-/** `value`'s label among `options`, or the value itself (a created one is the text typed). */
+/** `value`'s label among `options`, or the value as text (a created one is the text typed). */
 const labelOf = (options: readonly Option[], value: ChoiceValue) =>
-  options.find((each) => choiceKey(each.value) === choiceKey(value))?.label ?? String(value);
+  options.find((each) => sameChoice(each.value, value))?.label ?? choiceText(value);
 
 const itemClass =
   'flex items-start gap-2 rounded-item px-2.5 py-2 text-row text-ink-1 outline-none data-focused:bg-surface-container data-disabled:opacity-45 data-selected:font-medium';
@@ -296,7 +302,10 @@ const picking =
       keysOf(keys).map((key) =>
         key === CREATE
           ? created
-          : (valueOfKey(options, key) ?? value.find((each) => choiceKey(each) === String(key))),
+          : (valueOfKey(
+              options.map((each) => each.value),
+              key,
+            ) ?? valueOfKey(value, key)),
       ),
     );
 
