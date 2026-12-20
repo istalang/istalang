@@ -20,15 +20,15 @@ fn handle<E: Inert>(self: Code, path: Array<String>, value: Json) -> Handled<E>:
 # Code as it is written, on the mono face: an id, a path or a key inline, or with `block` several
 # lines in a dark panel.
 #
+# **Use:** Ids, paths, keys and short snippets inline; `block` for a few lines of code or a payload.
+# Prose is a `text`.
+#
 # **Behaves:** Inline, it is a small run on a muted fill, as wide as its text and never stretched by
 # the column it sits in. A `block` is a panel as wide as its column that keeps the text's line
 # breaks and spaces, never wraps and scrolls sideways when a line is wider than the panel. There is
 # no syntax colouring and no copy button.
 #
-# **Use:** Ids, paths, keys and short snippets inline; `block` for a few lines of code or a payload.
-# Prose is a `text`.
-#
-# - `text: Reactive<String>`: The code, exactly as written.
-# - `block: Reactive<Bool> = false`: A panel of several lines instead of an inline run.
+# - `text` — The code, exactly as written.
+# - `block = false` — A panel of several lines instead of an inline run.
 fn code(text: Reactive<String>, block: Reactive<Bool> = false) -> Node<Never>:
   Code{text, block}

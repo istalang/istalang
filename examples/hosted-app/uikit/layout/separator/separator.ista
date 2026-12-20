@@ -22,17 +22,16 @@ fn handle<E: Inert>(self: Separator, path: Array<String>, value: Json) -> Handle
 # A thin line between groups that belong together but read better apart, with an optional short
 # `label` centred on it, such as "or".
 #
-# **Behaves:** A horizontal one spans the width of its box; a vertical one runs the height of the
-# `row` it sits in. A `label` is small, quiet text between two lines. In a `grid` or `form` it takes
-# the whole row. The box width changes nothing about it.
-#
 # **Use:** Prefer the gaps of `stack` and `section`: reach for a line only when space alone is not
 # enough, such as totals under a list, "or" between two ways to sign in, or counts side by side in a
 # `row`. Inside a `card` it is how to part groups, since a card never holds a card.
 #
-# - `label: Reactive<String?> = none`: Short text centred on a horizontal line, such as `"or"`.
-# - `orientation: Reactive<Orientation> = Orientation.Horizontal`: `Orientation.Vertical` only
-#   inside a `row`.
+# **Behaves:** A horizontal one spans the width of its box; a vertical one runs the height of the
+# `row` it sits in. A `label` is small, quiet text between two lines. In a `grid` or `form` it takes
+# the whole row. The box width changes nothing about it.
+#
+# - `label = none` — Short text centred on a horizontal line, such as `"or"`.
+# - `orientation = Orientation.Horizontal` — `Orientation.Vertical` only inside a `row`.
 fn separator(
   label: Reactive<String?> = none
   orientation: Reactive<Orientation> = Orientation.Horizontal

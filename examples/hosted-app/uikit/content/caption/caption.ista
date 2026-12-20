@@ -18,11 +18,11 @@ fn handle<E: Inert>(self: Caption, path: Array<String>, value: Json) -> Handled<
 # A small eyebrow over a title or a group: a few words in spaced capitals on the mono face, in the
 # secondary ink.
 #
-# **Behaves:** You write it in normal case and it is drawn in capitals. A long one wraps and is
-# never truncated. It has no states of its own and keeps its size in any box.
-#
 # **Use:** A few words that place what follows, such as the area or step a title belongs to
 # ("Procurement · step 2"). Not a title (`heading`) and not body copy (`text`).
 #
-# - `text: Reactive<String>`: The eyebrow, in normal case.
+# **Behaves:** You write it in normal case and it is drawn in capitals. A long one wraps and is
+# never truncated. It has no states of its own and keeps its size in any box.
+#
+# - `text` — The eyebrow, in normal case.
 fn caption(text: Reactive<String>) -> Node<Never>: Caption{text}

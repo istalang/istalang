@@ -23,12 +23,12 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 
 # What one tab shows: its children, stacked 16 px apart, under the tab whose `value` is its `id`.
 #
-# **Behaves:** It is drawn only while its tab is selected.
-#
 # **Use:** Only as a child of `tabs`, one per tab.
 #
-# - `id: Reactive<V>`: The `value` of the tab it belongs to.
-# - `children: fn() -> Children<Node<E>>`: What the tab shows, as the trailing block.
+# **Behaves:** It is drawn only while its tab is selected.
+#
+# - `id` — The `value` of the tab it belongs to.
+# - `children` — What the tab shows, as the trailing block.
 fn tabPanel<E: Inert = Never, V: Inert & Encodable = String>(
   id: Reactive<V>
   children: fn() -> Children<Node<E>>

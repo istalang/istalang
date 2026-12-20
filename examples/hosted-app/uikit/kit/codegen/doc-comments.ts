@@ -5,9 +5,10 @@
  * and one space, joined as Markdown.
  *
  * - **The constructor carries the whole help**, since it is what an app calls: what the component
- *   shows, then how it behaves, where it is used and any notes, each a paragraph, then each prop as
- *   its parameter is written (`key: Type = default`), so a prop's type and default are never
- *   written by hand. The struct carries the summary, each field its prop's line.
+ *   shows, then where it is used, how it behaves and any notes, each a paragraph, then each prop
+ *   with its default as a call leaves it out (`key = default`, or `key` alone where a call must
+ *   give it), so a default is never written by hand; its type is the signature's, which the hover
+ *   shows above the help. The struct carries the summary, each field its prop's line.
  * - **A Markdown subset:** paragraphs, `- ` list items and `` `…` `` code spans, inline emphasis
  *   left as written. Anything else (a numbered or nested list, a heading, a fence) is refused, since
  *   reflowing it would break it silently.
@@ -95,14 +96,18 @@ export function commented(markdown: string, indent = ''): string {
 export const spelled = ({ key, type, fallback }: Param) =>
   fallback === undefined ? `${key}: ${type}` : `${key}: ${type} = ${fallback}`;
 
+/** A prop as its help lists it: its key, and ` = default` where a call may leave it out. */
+const listed = ({ key, fallback }: Param) =>
+  fallback === undefined ? key : `${key} = ${fallback}`;
+
 /** A component's whole help, its props listed in its constructor's `params` order. */
 export function constructorHelp(doc: ComponentDoc, params: readonly Param[]): string {
   const sections = [
     doc.shows,
-    `**Behaves:** ${doc.behaves}`,
     `**Use:** ${doc.use}`,
+    `**Behaves:** ${doc.behaves}`,
     ...(doc.notes === undefined ? [] : [`**Notes:** ${doc.notes}`]),
-    params.map((param) => `- \`${spelled(param)}\`: ${doc.props[param.key]}`).join('\n'),
+    params.map((param) => `- \`${listed(param)}\` — ${doc.props[param.key]}`).join('\n'),
   ];
   return sections.join('\n\n');
 }

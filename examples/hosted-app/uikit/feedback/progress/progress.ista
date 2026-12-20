@@ -24,19 +24,19 @@ fn handle<E: Inert>(self: Progress, path: Array<String>, value: Json) -> Handled
 # A thin bar showing how far a known task has got, or that one of unknown length is running: an
 # upload, an import, a quota. Above it go its label and, at the end of that line, the percentage.
 #
+# **Use:** `progress(64, label: "Uploading")`. Over a limit it does not change colour by itself:
+# pass `Tone.Danger`. To show only that something is loading, a `spinner`.
+#
 # **Behaves:** The bar fills to `value` percent, never past its full width; the percentage written
 # is `value` as given, so 104 reads 104%. With no `value` the percentage is left out and a still
 # segment sits in the middle of the bar. With neither a label nor a value there is no line above the
 # bar. It is as wide as its container, and nothing a person does changes it.
 #
-# **Use:** `progress(64, label: "Uploading")`. Over a limit it does not change colour by itself:
-# pass `Tone.Danger`. To show only that something is loading, a `spinner`.
-#
-# - `value: Reactive<Int?> = none`: How far, as a percentage; none while it cannot be told.
-# - `label: Reactive<String?> = none`: Shown above the bar, the percentage at its end; screen
-#   readers read it, or "Progress" if none.
-# - `tone: Reactive<Tone> = Tone.Neutral`: The colour of the bar (`Tone`): `Tone.Success` once done,
-#   `Tone.Danger` over a limit.
+# - `value = none` — How far, as a percentage; none while it cannot be told.
+# - `label = none` — Shown above the bar, the percentage at its end; screen readers read it, or
+#   "Progress" if none.
+# - `tone = Tone.Neutral` — The colour of the bar (`Tone`): `Tone.Success` once done, `Tone.Danger`
+#   over a limit.
 fn progress(
   value: Reactive<Int?> = none
   label: Reactive<String?> = none

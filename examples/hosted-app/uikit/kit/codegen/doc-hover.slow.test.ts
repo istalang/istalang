@@ -29,14 +29,12 @@ function hoverDoc(root: string, file: string, marker: string, at = 0) {
 describe("a uikit schema's help, hovered", () => {
   const kitchen = join(hostedApp, 'ista/kitchen');
 
-  it("shows a constructor's whole help in an app, each prop typed and defaulted", () => {
+  it("shows a constructor's whole help in an app, Use before Behaves, each prop with its default", () => {
     const doc = hoverDoc(kitchen, 'actions.ista', 'button("Primary"');
     expect(doc?.replaceAll('\n', ' ')).toContain(button.doc.shows);
-    expect(doc).toContain('**Behaves:**');
-    expect(doc).toContain('**Use:**');
-    expect(doc).toContain(
-      '- `variant: Reactive<ButtonVariant> = ButtonVariant.Secondary`: How much it stands out',
-    );
+    expect(doc?.indexOf('**Use:**')).toBeLessThan(doc?.indexOf('**Behaves:**') ?? -1);
+    expect(doc).toContain('- `variant = ButtonVariant.Secondary` — How much it stands out');
+    expect(doc).toContain('- `label` — ');
   });
 
   it("shows an enum variant's line in an app", () => {

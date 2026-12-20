@@ -33,6 +33,10 @@ fn handle<E: Inert>(self: Text, path: Array<String>, value: Json) -> Handled<E>:
 # Body copy and short values: plain, translatable text in the kit's body size and ink. The only way
 # to show prose.
 #
+# **Use:** Sentences, paragraphs and short values: a meta line under a title (`Size.Sm`, `muted`), a
+# status word (`tone`), a long value that mustn't take over a row (`lines`). A status or category on
+# a record is a `badge`, ids and paths are `code`, titles are `heading`s.
+#
 # **Behaves:** It wraps over as many lines as it needs, breaking a word too long to fit. `Size.Sm`
 # is 13.5 px, for meta lines and dense lists; `Size.Md` and `Size.Lg` both draw at body size (15
 # px). `muted` draws it in the secondary ink and wins over `tone`. `Tone.Success`, `Tone.Warning`
@@ -42,22 +46,17 @@ fn handle<E: Inert>(self: Text, path: Array<String>, value: Json) -> Handled<E>:
 # `Align.Start` follows its box, such as a table's end column; `Align.Stretch` justifies its lines
 # and `Align.Baseline` lines up as `Start`.
 #
-# **Use:** Sentences, paragraphs and short values: a meta line under a title (`Size.Sm`, `muted`), a
-# status word (`tone`), a long value that mustn't take over a row (`lines`). A status or category on
-# a record is a `badge`, ids and paths are `code`, titles are `heading`s.
-#
 # **Notes:** `Align.Center` is for layouts that centre their content, such as an `emptyState`.
 #
-# - `text: Reactive<String>`: The words, as plain text.
-# - `size: Reactive<Size> = Size.Md`: `Sm` for meta lines and dense lists.
-# - `tone: Reactive<Tone> = Tone.Neutral`: What the words mean, as colour: success, warning and
-#   danger colour it.
-# - `muted: Reactive<Bool> = false`: Secondary ink, for supporting lines; overrides `tone`.
-# - `strong: Reactive<Bool> = false`: Semibold, for the one phrase that matters.
-# - `lines: Reactive<Int?> = none`: Cuts it after 1 to 3 lines (others draw as the nearest), the
-#   whole text in a tooltip.
-# - `align: Reactive<Align> = Align.Start`: How its lines line up in its box; `Center` only where
-#   the layout centres.
+# - `text` — The words, as plain text.
+# - `size = Size.Md` — `Sm` for meta lines and dense lists.
+# - `tone = Tone.Neutral` — What the words mean, as colour: success, warning and danger colour it.
+# - `muted = false` — Secondary ink, for supporting lines; overrides `tone`.
+# - `strong = false` — Semibold, for the one phrase that matters.
+# - `lines = none` — Cuts it after 1 to 3 lines (others draw as the nearest), the whole text in a
+#   tooltip.
+# - `align = Align.Start` — How its lines line up in its box; `Center` only where the layout
+#   centres.
 fn text(
   text: Reactive<String>
   size: Reactive<Size> = Size.Md

@@ -24,20 +24,19 @@ fn handle<E: Inert>(self: Link<E>, path: Array<String>, value: Json) -> Handled<
 
 # Words that go somewhere: underlined, in the quiet ink, darker on hover.
 #
-# **Behaves:** `href` navigates to that address. With `external` it opens a new tab, an arrow after
-# the text; `press` runs an action instead. It is as wide as its text, never stretched by its
-# column, and keyboard-pressable like any link.
-#
 # **Use:** Where a person goes to another screen or document: a `page`'s `back`
 # (`link("Requests", href: "/requests")`), a policy, a help page. A press that does something
 # (saves, approves) is a `button`, not a link.
 #
-# - `text: Reactive<String>`: The words; say where it goes, not "click here".
-# - `href: Reactive<String?> = none`: The address it navigates to; none for a link that acts through
-#   `press`.
-# - `press: Action<E>? = none`: What a press does (`responds`, `calls` or `runs`), for a link that
-#   acts rather than navigates.
-# - `external: Reactive<Bool> = false`: Opens `href` in a new tab and adds an arrow after the text.
+# **Behaves:** `href` navigates to that address. With `external` it opens a new tab, an arrow after
+# the text; `press` runs an action instead. It is as wide as its text, never stretched by its
+# column, and keyboard-pressable like any link.
+#
+# - `text` — The words; say where it goes, not "click here".
+# - `href = none` — The address it navigates to; none for a link that acts through `press`.
+# - `press = none` — What a press does (`responds`, `calls` or `runs`), for a link that acts rather
+#   than navigates.
+# - `external = false` — Opens `href` in a new tab and adds an arrow after the text.
 fn link<E: Inert = Never>(
   text: Reactive<String>
   href: Reactive<String?> = none

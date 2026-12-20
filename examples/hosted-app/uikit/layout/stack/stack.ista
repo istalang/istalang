@@ -23,17 +23,16 @@ fn handle<E: Inert>(self: Stack<E>, path: Array<String>, value: Json) -> Handled
 
 # Its children in a column, one under the next, spaced by `gap`.
 #
-# **Behaves:** It never changes with the box width. By default each child is as wide as the stack;
-# any other `align` makes each as wide as its own content, lined up as asked.
-#
 # **Use:** The default container for anything vertical that is not a `page`, `section` or `card`,
 # which already stack their own children (24, 16 and 16 px apart): use a `stack` to group some of
 # them closer together. For things side by side use a `row`, for columns a `grid`.
 #
-# - `gap: Reactive<Size> = Size.Md`: Space between children (`Size.Sm` 8, `Md` 16, `Lg` 24 px).
-# - `align: Reactive<Align> = Align.Stretch`: How children line up across the column: `Stretch`
-#   fills its width.
-# - `children: fn() -> Children<Node<E>>`: What sits in the column, as the trailing block.
+# **Behaves:** It never changes with the box width. By default each child is as wide as the stack;
+# any other `align` makes each as wide as its own content, lined up as asked.
+#
+# - `gap = Size.Md` — Space between children (`Size.Sm` 8, `Md` 16, `Lg` 24 px).
+# - `align = Align.Stretch` — How children line up across the column: `Stretch` fills its width.
+# - `children` — What sits in the column, as the trailing block.
 fn stack<E: Inert = Never>(
   gap: Reactive<Size> = Size.Md
   align: Reactive<Align> = Align.Stretch

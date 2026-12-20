@@ -22,19 +22,17 @@ fn handle<E: Inert>(self: Timeline<E>, path: Array<String>, value: Json) -> Hand
 # What happened to a record, event by event, on a vertical line joining a dot per event: the usual
 # audit trail of a process (approvals, comments, status changes). Its events are `timelineItem`s.
 #
+# **Use:** A record's history, under its summary, in a section titled "History". For a record's
+# facts as they are now, use `descriptionList`; for many records with the same fields, `table`.
+#
 # **Behaves:** Give the events oldest first, as they happened: `Newest` (the default) draws them
 # last first, `Oldest` as given. The line runs between the dots, none after the last. Each event
 # shows its title with its time at the title's end (wrapping under the title when the box is
 # narrow), and a quieter line under it with who did it and what they said. It looks the same at
 # every width. With no events it draws nothing.
 #
-# **Use:** A record's history, under its summary, in a section titled "History". For a record's
-# facts as they are now, use `descriptionList`; for many records with the same fields, `table`.
-#
-# - `order: Reactive<TimelineOrder> = TimelineOrder.Newest`: Which end the latest event is at
-#   (`TimelineOrder`).
-# - `items: fn() -> Children<Node<E>>`: Its events, as the trailing block of `timelineItem`s, oldest
-#   first.
+# - `order = TimelineOrder.Newest` — Which end the latest event is at (`TimelineOrder`).
+# - `items` — Its events, as the trailing block of `timelineItem`s, oldest first.
 fn timeline<E: Inert = Never>(
   order: Reactive<TimelineOrder> = TimelineOrder.Newest
   items: fn() -> Children<Node<E>>

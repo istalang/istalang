@@ -29,16 +29,15 @@ fn handle<E: Inert>(self: When<E>, path: Array<String>, value: Json) -> Handled<
 # Its children only while `shown`; nothing of its own, so each child stays an item of the container
 # around it, spaced by that container's gap.
 #
+# **Use:** Fields or sections that depend on an answer: the dates of a leave only once its kind is
+# picked, a reason only when a request is rejected.
+#
 # **Behaves:** A child grows in as it shows and shrinks out as it hides, at the kit's reveal pace;
 # what is shown when the view first draws doesn't grow in. Hidden, its children are neither drawn
 # nor evaluated (their computeds and queries don't run) and take no event. They are set up once, so
 # their states are kept while hidden.
 #
-# **Use:** Fields or sections that depend on an answer: the dates of a leave only once its kind is
-# picked, a reason only when a request is rejected.
-#
-# - `shown: Reactive<Bool>`: Whether its children show; a `State<Bool>` or a `computed` to follow
-#   one.
-# - `children: fn() -> Children<Node<E>>`: What shows, as its trailing block.
+# - `shown` — Whether its children show; a `State<Bool>` or a `computed` to follow one.
+# - `children` — What shows, as its trailing block.
 fn when<E: Inert = Never>(shown: Reactive<Bool>, children: fn() -> Children<Node<E>>) -> Node<E>:
   When{shown, children: flatten(children())}

@@ -19,7 +19,7 @@ const indent = fc.constantFrom('', '  ');
 const COMMENT_MARK = /^\s*#\s?/u;
 const ITEM_MARK = /^- /u;
 const WORD = /(?:`[^`]*`|\S)+/gu;
-const FIRST_ITEM_LINE = /^# - `key: Reactive<String> = none`: word/u;
+const FIRST_ITEM_LINE = /^# - `key = none` — word/u;
 
 /** The words a comment block's text holds, its `#`s and list marks left out. */
 const wordsIn = (block: string) =>
@@ -48,7 +48,7 @@ describe('commented', () => {
   });
 
   it('keeps a code span on one line and continues a list item under its text', () => {
-    const item = `- \`key: Reactive<String> = none\`: ${'word '.repeat(30).trim()}`;
+    const item = `- \`key = none\` — ${'word '.repeat(30).trim()}`;
     const lines = commented(item).split('\n');
     expect(lines[0]).toMatch(FIRST_ITEM_LINE);
     expect(lines.slice(1).every((line) => line.startsWith('#   word'))).toBe(true);
@@ -56,7 +56,7 @@ describe('commented', () => {
 });
 
 describe('constructorHelp', () => {
-  it('writes the summary, the sections, then each prop as its parameter is spelled', () => {
+  it('writes the summary, Use, Behaves, then each prop with its default, none where a call must give it', () => {
     const help = constructorHelp(
       {
         shows: 'A thing.',
@@ -72,9 +72,9 @@ describe('constructorHelp', () => {
     expect(help).toBe(
       [
         'A thing.',
-        '**Behaves:** Moves.',
         '**Use:** Anywhere.',
-        '- `b: Int`: Its b.\n- `a: Bool = false`: Its a.',
+        '**Behaves:** Moves.',
+        '- `b` — Its b.\n- `a = false` — Its a.',
       ].join('\n\n'),
     );
   });

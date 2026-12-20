@@ -38,32 +38,29 @@ fn handle<E: Inert>(self: List<E>, path: Array<String>, value: Json) -> Handled<
 # under it, something at either end. For records with a title and a line or two rather than many
 # columns: notifications, files, people, tasks.
 #
+# **Use:** Records that read as a title and a line or two. For several fields to compare across
+# records, use `table`; for one record's facts, `descriptionList`. A long list is paged: give only
+# the page's items.
+#
 # **Behaves:** Items run full width, one under another. A pager draws under them when `page` is
 # bound. While `loading` with no items, three pulsing lines stand in; with items, they pulse in
 # place. With no items and not loading, `empty` shows. In a compact box (under 520 px wide) each
 # item's trailing part wraps under its title. A list neither sorts nor selects: the view gives its
 # items already in order.
 #
-# **Use:** Records that read as a title and a line or two. For several fields to compare across
-# records, use `table`; for one record's facts, `descriptionList`. A long list is paged: give only
-# the page's items.
-#
-# - `page: Bind<Int>? = none`: Which page of records is shown, counting from 1: bind a `State<Int>`
-#   the view reads to give the records of that page. Given, a pager draws under the records (from
-#   520 px wide the range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and
-#   Next); left out, no pager. A page past the last shows as the last.
-# - `total: Reactive<Int?> = none`: How many records there are across all pages, for the pager's
-#   range and page count. None when unknown: the pager then shows the page number alone and Next
-#   stays open.
-# - `pageSize: Reactive<Int> = 25`: How many records a page holds, for the pager's range and page
-#   count. The view still gives only that page's records; the collection never cuts them.
-# - `loading: Reactive<Bool> = false`: Shows the loading state: with no records yet, pulsing
-#   placeholders in their place; with records, they pulse where they are. `empty` is not shown
-#   meanwhile.
-# - `empty: Children<Node<E>> = none`: What shows when there are no records and it is not loading,
-#   in a bordered box: an `emptyState` saying what is missing and how it fills. Nothing shows if
-#   left out.
-# - `items: fn() -> Children<Node<E>>`: Its records, as the trailing block of `listItem`s.
+# - `page = none` — Which page of records is shown, counting from 1: bind a `State<Int>` the view
+#   reads to give the records of that page. Given, a pager draws under the records (from 520 px wide
+#   the range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left
+#   out, no pager. A page past the last shows as the last.
+# - `total = none` — How many records there are across all pages, for the pager's range and page
+#   count. None when unknown: the pager then shows the page number alone and Next stays open.
+# - `pageSize = 25` — How many records a page holds, for the pager's range and page count. The view
+#   still gives only that page's records; the collection never cuts them.
+# - `loading = false` — Shows the loading state: with no records yet, pulsing placeholders in their
+#   place; with records, they pulse where they are. `empty` is not shown meanwhile.
+# - `empty = none` — What shows when there are no records and it is not loading, in a bordered box:
+#   an `emptyState` saying what is missing and how it fills. Nothing shows if left out.
+# - `items` — Its records, as the trailing block of `listItem`s.
 fn list<E: Inert = Never>(
   page: Bind<Int>? = none
   total: Reactive<Int?> = none

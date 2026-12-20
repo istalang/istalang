@@ -54,6 +54,10 @@ fn handle<E: Inert>(self: DatePicker, path: Array<String>, value: Json) -> Handl
 # (its order, such as `dd/mm/yyyy`), with a calendar button at its end that opens a calendar to pick
 # from.
 #
+# **Use:** A day, a day and time or a stretch of days a person knows: a due date, a day off, a trip.
+# Set `min` and `max` to the days that make sense, and `noWeekends` for working days only. It pairs
+# with `when` for dates that depend on an answer, such as a leave's dates once its kind is picked.
+#
 # **Behaves:** Its state holds ISO 8601 text (`DateMode` shows each form), empty for none. A day
 # typed or picked is written to the state at once; a half-typed one (a year under 1000, say) isn't,
 # and stays shown until the box is left. A range is written once both its ends are set. A day typed
@@ -66,38 +70,32 @@ fn handle<E: Inert>(self: DatePicker, path: Array<String>, value: Json) -> Handl
 # a sheet from the bottom edge at full width. In a narrow box a range's two ends wrap onto two
 # lines. The box is 40 px high, 44 px in a compact box (under 520 px wide).
 #
-# **Use:** A day, a day and time or a stretch of days a person knows: a due date, a day off, a trip.
-# Set `min` and `max` to the days that make sense, and `noWeekends` for working days only. It pairs
-# with `when` for dates that depend on an answer, such as a leave's dates once its kind is picked.
-#
 # **Notes:** The state, `min` and `max` are plain `String`s, never a date type; `min` and `max` are
 # `YYYY-MM-DD` text, and a time in either is ignored.
 #
-# - `label: Reactive<String>`: What the input is called, above its box, which a screen reader reads
-#   too.
-# - `value: Bind<String>`: The state it shows and edits, as `state.bind()`, or `state.bind("name")`
-#   for one field of a struct state.
-# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
-#   ask; one line where possible. `error` takes its place while there is one.
-# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
-#   danger colour with an alert icon. The kit checks nothing: set it from your own check, `none` for
-#   no error. The box also gets a red border and ring.
-# - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
-#   most fields are required, write `"Optional"` in `help` on the others instead.
-# - `disabled: Reactive<Bool> = false`: Greys the box and dims its text; it can't be focused or
-#   changed.
-# - `readOnly: Reactive<Bool> = false`: Shows the value without letting it change, for a review
-#   step. The box loses its border and takes the panel fill.
-# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
-#   out in columns; `Span.Cell` sits in one column.
-# - `mode: Reactive<DateMode> = DateMode.Date`: One `Date`, a `DateTime` to the minute, or a `Range`
-#   of days (`DateMode`).
-# - `min: Reactive<String?> = none`: The earliest day, as `YYYY-MM-DD`: earlier days can't be
-#   picked, and one typed is written as `min`.
-# - `max: Reactive<String?> = none`: The latest day, as `YYYY-MM-DD`: later days can't be picked,
-#   and one typed is written as `max`.
-# - `noWeekends: Reactive<Bool> = false`: Refuses the weekend of the reader's region (usually
-#   Saturday and Sunday): off in the calendar, and not written when typed.
+# - `label` — What the input is called, above its box, which a screen reader reads too.
+# - `value` — The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field
+#   of a struct state.
+# - `help = none` — A muted line under the input, for a format, a limit or why you ask; one line
+#   where possible. `error` takes its place while there is one.
+# - `error = none` — Why the value is wrong, shown in place of `help` in the danger colour with an
+#   alert icon. The kit checks nothing: set it from your own check, `none` for no error. The box
+#   also gets a red border and ring.
+# - `required = false` — Draws a red `*` after the label; nothing is checked. Where most fields are
+#   required, write `"Optional"` in `help` on the others instead.
+# - `disabled = false` — Greys the box and dims its text; it can't be focused or changed.
+# - `readOnly = false` — Shows the value without letting it change, for a review step. The box loses
+#   its border and takes the panel fill.
+# - `span = Span.Cell` — `Span.Full` takes the whole row of a `form` or `grid` laid out in columns;
+#   `Span.Cell` sits in one column.
+# - `mode = DateMode.Date` — One `Date`, a `DateTime` to the minute, or a `Range` of days
+#   (`DateMode`).
+# - `min = none` — The earliest day, as `YYYY-MM-DD`: earlier days can't be picked, and one typed is
+#   written as `min`.
+# - `max = none` — The latest day, as `YYYY-MM-DD`: later days can't be picked, and one typed is
+#   written as `max`.
+# - `noWeekends = false` — Refuses the weekend of the reader's region (usually Saturday and Sunday):
+#   off in the calendar, and not written when typed.
 fn datePicker(
   label: Reactive<String>
   value: Bind<String>

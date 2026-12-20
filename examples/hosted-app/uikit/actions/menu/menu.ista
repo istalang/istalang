@@ -25,23 +25,22 @@ fn handle<E: Inert>(self: Menu<E>, path: Array<String>, value: Json) -> Handled<
 # A list of actions that opens from a trigger button, as a floating panel below it: row actions, a
 # More menu, a person's menu.
 #
+# **Use:** Actions that belong behind a button, not beside it:
+# `menu(trigger: iconButton(Icon.Ellipsis, "More")) {[ … ]}`. Parted into kinds with `menuGroup`. To
+# choose a value, use a `select`, not a menu.
+#
 # **Behaves:** Pressing the trigger opens the items, flipping above it near the bottom of the
 # window. Arrow keys move between items, typing jumps to the one whose label matches, Escape closes
 # it; pressing an item runs its action and closes the menu. The panel is at least 200 px wide. In a
 # window under 640 px it is instead a sheet from the bottom edge, full width, at most 70% of the
 # window tall, with roomier rows.
 #
-# **Use:** Actions that belong behind a button, not beside it:
-# `menu(trigger: iconButton(Icon.Ellipsis, "More")) {[ … ]}`. Parted into kinds with `menuGroup`. To
-# choose a value, use a `select`, not a menu.
-#
 # **Notes:** The trigger must hold no `press` of its own: opening the menu is its whole job.
 #
-# - `trigger: Children<Node<E>> = none`: The `button` or `iconButton` that opens it, written without
-#   a `press`.
-# - `align: Reactive<Align> = Align.End`: Which edge of the trigger the panel lines up with:
-#   `Align.Start` for its start; every other value, and the default, its end.
-# - `items: fn() -> Children<Node<E>>`: Its `menuItem`s and `menuGroup`s, as its trailing block.
+# - `trigger = none` — The `button` or `iconButton` that opens it, written without a `press`.
+# - `align = Align.End` — Which edge of the trigger the panel lines up with: `Align.Start` for its
+#   start; every other value, and the default, its end.
+# - `items` — Its `menuItem`s and `menuGroup`s, as its trailing block.
 fn menu<E: Inert = Never>(
   trigger: Children<Node<E>> = none
   align: Reactive<Align> = Align.End

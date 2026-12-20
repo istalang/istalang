@@ -26,6 +26,11 @@ fn handle<E: Inert>(self: Actions<E>, path: Array<String>, value: Json) -> Handl
 # The row of buttons at the end of something: a form, a card, a dialog, a page. It orders and aligns
 # them and handles narrow widths, so the app need not.
 #
+# **Use:** Written in reading order, the primary last:
+# `actions {[ button("Cancel"), button("Save", variant: ButtonVariant.Primary) ]}`. The `footer` of
+# a `card`, the `actions` of a `form`, of a `page` and of a `dialog` draw their buttons in this same
+# row, so use `actions` only where none of those fits.
+#
 # **Behaves:** From 520 px wide it is a row, aligned by `justify` and wrapping if the buttons do not
 # fit, 10 px apart; below that, in a compact box, the buttons stack full width in reverse, so the
 # primary, written last, is on top. Past `overflow` buttons, the rest fold into a More button (an
@@ -33,22 +38,15 @@ fn handle<E: Inert>(self: Actions<E>, path: Array<String>, value: Json) -> Handl
 # width. A `ButtonVariant.Primary` button never folds and is not counted. With no buttons it draws
 # nothing.
 #
-# **Use:** Written in reading order, the primary last:
-# `actions {[ button("Cancel"), button("Save", variant: ButtonVariant.Primary) ]}`. The `footer` of
-# a `card`, the `actions` of a `form`, of a `page` and of a `dialog` draw their buttons in this same
-# row, so use `actions` only where none of those fits.
-#
 # **Notes:** The width it reads is its nearest Page body, Section, Card, Dialog or Grid cell, never
 # the window. Only a `button` can be a primary that stays; an `iconButton` counts toward `overflow`
 # and folds like any other.
 #
-# - `justify: Reactive<Justify> = Justify.End`: Where the row sits from 520 px up: `Justify.End`,
-#   `Start`, or `Between`, which keeps the first button at the start and the rest at the end (a
-#   Delete apart from Cancel and Save). Stacked, every button is full width and this has no effect.
-# - `overflow: Reactive<Int> = 3`: How many buttons, the primary not counted, show before the rest
-#   fold into More.
-# - `children: fn() -> Children<Node<E>>`: The buttons, as its trailing block, in reading order, the
-#   primary last.
+# - `justify = Justify.End` — Where the row sits from 520 px up: `Justify.End`, `Start`, or
+#   `Between`, which keeps the first button at the start and the rest at the end (a Delete apart
+#   from Cancel and Save). Stacked, every button is full width and this has no effect.
+# - `overflow = 3` — How many buttons, the primary not counted, show before the rest fold into More.
+# - `children` — The buttons, as its trailing block, in reading order, the primary last.
 fn actions<E: Inert = Never>(
   justify: Reactive<Justify> = Justify.End
   overflow: Reactive<Int> = 3

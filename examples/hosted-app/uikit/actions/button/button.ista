@@ -35,30 +35,27 @@ fn handle<E: Inert>(self: Button<E>, path: Array<String>, value: Json) -> Handle
 # A button that starts an action or goes somewhere, its label saying what happens as a verb
 # ("Approve", "Add item", never "OK" or "Yes"), with an optional leading icon.
 #
-# **Behaves:** A press runs its `press` action. While `loading`, a spinner takes the icon's place,
-# the label stays, and presses are ignored; `disabled` dims it and takes no press. It is as wide as
-# its label, never stretched by its column. In a compact box (under 520 px wide) Sm and Md grow
-# taller (40 and 44 px) for touch.
-#
 # **Use:** One Primary per Page, Card or Dialog; everything else Secondary or Ghost, and Danger only
 # for destroying things. Several side by side go in `actions`, written primary last: it stacks them
 # full width in a compact box and folds those past three into a More menu, never the primary. Use
 # `Size.Sm` inside tables, toolbars and section headers.
 #
+# **Behaves:** A press runs its `press` action. While `loading`, a spinner takes the icon's place,
+# the label stays, and presses are ignored; `disabled` dims it and takes no press. It is as wide as
+# its label, never stretched by its column. In a compact box (under 520 px wide) Sm and Md grow
+# taller (40 and 44 px) for touch.
+#
 # **Notes:** Left without a `press`, it is a trigger: as `menu`'s `trigger`, a press opens the menu.
 # For an action with no words, use `iconButton`, which keeps a label for screen readers.
 #
-# - `label: Reactive<String>`: Says what a press does, as a verb. Required, even with an icon.
-# - `press: Action<E>? = none`: What a press does (`responds`, `calls` or `runs`); none for a menu's
-#   trigger.
-# - `variant: Reactive<ButtonVariant> = ButtonVariant.Secondary`: How much it stands out
-#   (`ButtonVariant`).
-# - `size: Reactive<Size> = Size.Md`: `Sm` inside tables, toolbars and section headers; `Lg` for a
-#   lone call to action.
-# - `icon: Reactive<Icon?> = none`: A leading icon, before the label.
-# - `loading: Reactive<Bool> = false`: Shows a spinner in place of the icon and ignores presses, the
-#   label kept.
-# - `disabled: Reactive<Bool> = false`: Dims it and ignores presses.
+# - `label` — Says what a press does, as a verb. Required, even with an icon.
+# - `press = none` — What a press does (`responds`, `calls` or `runs`); none for a menu's trigger.
+# - `variant = ButtonVariant.Secondary` — How much it stands out (`ButtonVariant`).
+# - `size = Size.Md` — `Sm` inside tables, toolbars and section headers; `Lg` for a lone call to
+#   action.
+# - `icon = none` — A leading icon, before the label.
+# - `loading = false` — Shows a spinner in place of the icon and ignores presses, the label kept.
+# - `disabled = false` — Dims it and ignores presses.
 fn button<E: Inert = Never>(
   label: Reactive<String>
   press: Action<E>? = none

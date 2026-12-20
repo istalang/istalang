@@ -24,17 +24,16 @@ fn handle<E: Inert>(self: DescriptionItem<E>, path: Array<String>, value: Json) 
 # One label and value pair of a `descriptionList`: the label small and quiet, the value in regular
 # ink, under it or beside it as the list lays them out.
 #
+# **Use:** Only inside `descriptionList`. The value is a `text`, a `badge`, a `link`, or an `avatar`
+# with its name. A long value, such as a justification, takes `Span.Full`.
+#
 # **Behaves:** The value is whatever its trailing block holds. The list decides where the pair sits
 # and whether the label is above or beside the value. With `Span.Full` the pair takes the whole row
 # of the list's columns, which changes nothing in a single column.
 #
-# **Use:** Only inside `descriptionList`. The value is a `text`, a `badge`, a `link`, or an `avatar`
-# with its name. A long value, such as a justification, takes `Span.Full`.
-#
-# - `label: Reactive<String>`: Names the value; keep it short.
-# - `span: Reactive<Span> = Span.Cell`: Whether the pair takes its own cell of the list or the whole
-#   row (`Span`).
-# - `value: fn() -> Children<Node<E>>`: What the label names, as the trailing block.
+# - `label` — Names the value; keep it short.
+# - `span = Span.Cell` — Whether the pair takes its own cell of the list or the whole row (`Span`).
+# - `value` — What the label names, as the trailing block.
 fn descriptionItem<E: Inert = Never>(
   label: Reactive<String>
   span: Reactive<Span> = Span.Cell

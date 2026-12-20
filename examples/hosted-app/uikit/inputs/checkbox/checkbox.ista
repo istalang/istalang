@@ -42,30 +42,28 @@ fn handle<E: Inert>(self: Checkbox, path: Array<String>, value: Json) -> Handled
 # yes or no, `true` or `false` in its state. It is as wide as its label, not its column. Its `help`
 # or `error` sits under that row.
 #
-# **Behaves:** Pressing the box or its label flips its state at once. Checked, the box is filled
-# with a tick. `disabled` and `readOnly` dim the box. An `error` colours its message only: the box
-# gets no red border.
-#
 # **Use:** One yes or no that goes with a form's other answers, such as agreeing to terms or copying
 # someone in. Several related picks from a list: `checkboxGroup`. A setting that applies the moment
 # it is flipped: `switch`; in a `form` that saves on submit, use a checkbox instead.
 #
-# - `label: Reactive<String>`: Says what checking means (`"I agree to the terms"`), beside the box.
-# - `value: Bind<Bool>`: The state it shows and edits, as `state.bind()`, or `state.bind("name")`
-#   for one field of a struct state.
-# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
-#   ask; one line where possible. `error` takes its place while there is one.
-# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
-#   danger colour with an alert icon. The kit checks nothing: set it from your own check, `none` for
-#   no error.
-# - `required: Reactive<Bool> = false`: Draws no mark: say it in `help`, or in `error` when it is
-#   left unset.
-# - `disabled: Reactive<Bool> = false`: Dims it; it can't be focused or changed.
-# - `readOnly: Reactive<Bool> = false`: Shows the value without letting it change, for a review
-#   step. It dims as `disabled` does.
-# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
-#   out in columns; `Span.Cell` sits in one column.
-# - `description: Reactive<String?> = none`: A line of detail under the label.
+# **Behaves:** Pressing the box or its label flips its state at once. Checked, the box is filled
+# with a tick. `disabled` and `readOnly` dim the box. An `error` colours its message only: the box
+# gets no red border.
+#
+# - `label` — Says what checking means (`"I agree to the terms"`), beside the box.
+# - `value` — The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field
+#   of a struct state.
+# - `help = none` — A muted line under the input, for a format, a limit or why you ask; one line
+#   where possible. `error` takes its place while there is one.
+# - `error = none` — Why the value is wrong, shown in place of `help` in the danger colour with an
+#   alert icon. The kit checks nothing: set it from your own check, `none` for no error.
+# - `required = false` — Draws no mark: say it in `help`, or in `error` when it is left unset.
+# - `disabled = false` — Dims it; it can't be focused or changed.
+# - `readOnly = false` — Shows the value without letting it change, for a review step. It dims as
+#   `disabled` does.
+# - `span = Span.Cell` — `Span.Full` takes the whole row of a `form` or `grid` laid out in columns;
+#   `Span.Cell` sits in one column.
+# - `description = none` — A line of detail under the label.
 fn checkbox(
   label: Reactive<String>
   value: Bind<Bool>

@@ -31,6 +31,11 @@ fn handle<E: Inert>(self: Section<E>, path: Array<String>, value: Json) -> Handl
 # optional description and `actions` at the end of the title row, then its children stacked 16 px
 # apart.
 #
+# **Use:** To part a page into named areas (Vendor, Items, History); it holds a `form`, `grid`,
+# `card`, `table` or `stack`, and titles a group of fields inside a `form`. Use a `card` instead
+# only for what must stand apart. Don't nest sections. Keep `actions` to `ButtonVariant.Ghost` or
+# Secondary at `Size.Sm`, never a primary.
+#
 # **Behaves:** The title is a level-2 heading (21 px, 19 px in a compact box). The `actions` stay at
 # the end of the title row at every width, drawn as they are, never folded. A `collapsible` section
 # turns its title into a toggle with a chevron before it, and doesn't draw its children while closed
@@ -38,23 +43,15 @@ fn handle<E: Inert>(self: Section<E>, path: Array<String>, value: Json) -> Handl
 # then the person decides. Its children read the section's own width. In a `grid` or `form` it takes
 # the whole row. A section inside a section titles itself at the group heading size (15.5 px).
 #
-# **Use:** To part a page into named areas (Vendor, Items, History); it holds a `form`, `grid`,
-# `card`, `table` or `stack`, and titles a group of fields inside a `form`. Use a `card` instead
-# only for what must stand apart. Don't nest sections. Keep `actions` to `ButtonVariant.Ghost` or
-# Secondary at `Size.Sm`, never a primary.
-#
 # **Notes:** A `collapsible` section needs a `title`: the toggle is the title, so without one a
 # closed section can never be opened.
 #
-# - `title: Reactive<String?> = none`: Its heading, and its toggle when `collapsible`.
-# - `description: Reactive<String?> = none`: A line under the title.
-# - `actions: Children<Node<E>> = none`: Small buttons at the end of the title row.
-# - `collapsible: Reactive<Bool> = false`: Turns the title into a toggle that shows and hides the
-#   children.
-# - `defaultOpen: Reactive<Bool> = true`: Whether a `collapsible` section starts open; no effect
-#   otherwise.
-# - `children: fn() -> Children<Node<E>>`: What the section holds, as the trailing block: each child
-#   16 px under the last.
+# - `title = none` — Its heading, and its toggle when `collapsible`.
+# - `description = none` — A line under the title.
+# - `actions = none` — Small buttons at the end of the title row.
+# - `collapsible = false` — Turns the title into a toggle that shows and hides the children.
+# - `defaultOpen = true` — Whether a `collapsible` section starts open; no effect otherwise.
+# - `children` — What the section holds, as the trailing block: each child 16 px under the last.
 fn section<E: Inert = Never>(
   title: Reactive<String?> = none
   description: Reactive<String?> = none

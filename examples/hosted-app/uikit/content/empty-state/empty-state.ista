@@ -28,6 +28,12 @@ fn handle<E: Inert>(self: EmptyState<E>, path: Array<String>, value: Json) -> Ha
 # tile, a title saying what is missing, a description saying how it gets filled, and the one action
 # that changes that.
 #
+# **Use:** As the `empty` of a `table` or `list`, or a screen with nothing yet. Both kinds of empty
+# fit: nothing has happened yet ("Nothing waiting for you", "Requests that need your approval show
+# up here.") and nothing matches ("No results", "Check the spelling or clear the filters.",
+# `Icon.Search`). The action is one `button` that changes it ("Clear filters", "New request"):
+# Secondary, or Primary when it is the only action on the page.
+#
 # **Behaves:** It has no states of its own and doesn't change with the box. It sits in 40 px of
 # space above and below and 16 px at the sides; the icon is on a 48 px tile, the title is semibold,
 # the description smaller and in the secondary ink, and a long title or description wraps. A
@@ -35,18 +41,10 @@ fn handle<E: Inert>(self: EmptyState<E>, path: Array<String>, value: Json) -> Ha
 # no records and the collection isn't loading, in the collection's bordered box; while it loads, it
 # doesn't show.
 #
-# **Use:** As the `empty` of a `table` or `list`, or a screen with nothing yet. Both kinds of empty
-# fit: nothing has happened yet ("Nothing waiting for you", "Requests that need your approval show
-# up here.") and nothing matches ("No results", "Check the spelling or clear the filters.",
-# `Icon.Search`). The action is one `button` that changes it ("Clear filters", "New request"):
-# Secondary, or Primary when it is the only action on the page.
-#
-# - `title: Reactive<String>`: Says what is missing.
-# - `description: Reactive<String?> = none`: Says how it gets filled.
-# - `icon: Reactive<Icon> = Icon.Inbox`: The icon on its tile; `Icon.Search` for a search with no
-#   match.
-# - `action: Children<Node<E>> = none`: A component drawn below the text, usually a `button`; none
-#   draws no action.
+# - `title` — Says what is missing.
+# - `description = none` — Says how it gets filled.
+# - `icon = Icon.Inbox` — The icon on its tile; `Icon.Search` for a search with no match.
+# - `action = none` — A component drawn below the text, usually a `button`; none draws no action.
 fn emptyState<E: Inert = Never>(
   title: Reactive<String>
   description: Reactive<String?> = none

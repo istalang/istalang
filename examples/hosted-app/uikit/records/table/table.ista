@@ -54,6 +54,12 @@ fn handle<E: Inert, K: Inert & Encodable = String>(
 # a `tableRow` whose cells sit under the columns in order. Cells hold small read-only things: a
 # `text`, a `badge`, an `avatar` with its name, a `link`, a `button`.
 #
+# **Use:** Several records with the same fields, to compare or to scan: requests, people, line
+# items. Mark the one column that names the row `Primary` and the least important `Low`, and
+# right-align numbers with `Align.End`. No inputs in cells: to edit a row, open it in a `dialog` or
+# a page. For records with a title and a line or two, use `list`; for one record's facts,
+# `descriptionList`.
+#
 # **Behaves:** It reads the box it sits in. From 840 px wide every column shows; below that a
 # `ColumnPriority.Low` column hides; under 520 px the head goes and each row becomes a card: its
 # `Primary` cell the title, each other shown column a pair, the header at the start and the value at
@@ -67,40 +73,30 @@ fn handle<E: Inert, K: Inert & Encodable = String>(
 # rows, the head stays with three rows of pulsing cells; with none and not loading, only `empty`
 # shows, the head gone.
 #
-# **Use:** Several records with the same fields, to compare or to scan: requests, people, line
-# items. Mark the one column that names the row `Primary` and the least important `Low`, and
-# right-align numbers with `Align.End`. No inputs in cells: to edit a row, open it in a `dialog` or
-# a page. For records with a title and a line or two, use `list`; for one record's facts,
-# `descriptionList`.
-#
 # **Notes:** The view gives the rows already sorted, filtered and of the page shown, usually from a
 # `query`; the table keeps no data of its own. A selection holds the `id`s of the selected rows; the
 # head's select-all touches only the rows shown, leaving the ids picked on other pages as they were.
 #
-# - `columns: Reactive<Array<TableColumn<K>>>`: Its columns, in the order its rows' cells come
-#   (`TableColumn`).
-# - `selection: Bind<Array<String>>? = none`: The `id`s of the selected rows: bind a
-#   `State<Array<String>>`. Given, each row has a checkbox; left out, rows can't be selected.
-# - `selectionActions: Children<Node<E>> = none`: What shows in the bar above the table while rows
-#   are selected, such as `button`s acting on them.
-# - `sort: Bind<TableSort<K>>? = none`: Which column the rows are sorted by and which way
-#   (`TableSort`): bind a state the view reads to sort its rows. Left out, heads don't sort.
-# - `page: Bind<Int>? = none`: Which page of records is shown, counting from 1: bind a `State<Int>`
-#   the view reads to give the records of that page. Given, a pager draws under the records (from
-#   520 px wide the range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and
-#   Next); left out, no pager. A page past the last shows as the last.
-# - `total: Reactive<Int?> = none`: How many records there are across all pages, for the pager's
-#   range and page count. None when unknown: the pager then shows the page number alone and Next
-#   stays open.
-# - `pageSize: Reactive<Int> = 25`: How many records a page holds, for the pager's range and page
-#   count. The view still gives only that page's records; the collection never cuts them.
-# - `loading: Reactive<Bool> = false`: Shows the loading state: with no records yet, pulsing
-#   placeholders in their place; with records, they pulse where they are. `empty` is not shown
-#   meanwhile.
-# - `empty: Children<Node<E>> = none`: What shows when there are no records and it is not loading,
-#   in a bordered box: an `emptyState` saying what is missing and how it fills. Nothing shows if
-#   left out.
-# - `rows: fn() -> Children<Node<E>>`: Its records, as the trailing block of `tableRow`s.
+# - `columns` — Its columns, in the order its rows' cells come (`TableColumn`).
+# - `selection = none` — The `id`s of the selected rows: bind a `State<Array<String>>`. Given, each
+#   row has a checkbox; left out, rows can't be selected.
+# - `selectionActions = none` — What shows in the bar above the table while rows are selected, such
+#   as `button`s acting on them.
+# - `sort = none` — Which column the rows are sorted by and which way (`TableSort`): bind a state
+#   the view reads to sort its rows. Left out, heads don't sort.
+# - `page = none` — Which page of records is shown, counting from 1: bind a `State<Int>` the view
+#   reads to give the records of that page. Given, a pager draws under the records (from 520 px wide
+#   the range, such as "26–50 of 196", and page numbers; under it Previous, "2 of 8" and Next); left
+#   out, no pager. A page past the last shows as the last.
+# - `total = none` — How many records there are across all pages, for the pager's range and page
+#   count. None when unknown: the pager then shows the page number alone and Next stays open.
+# - `pageSize = 25` — How many records a page holds, for the pager's range and page count. The view
+#   still gives only that page's records; the collection never cuts them.
+# - `loading = false` — Shows the loading state: with no records yet, pulsing placeholders in their
+#   place; with records, they pulse where they are. `empty` is not shown meanwhile.
+# - `empty = none` — What shows when there are no records and it is not loading, in a bordered box:
+#   an `emptyState` saying what is missing and how it fills. Nothing shows if left out.
+# - `rows` — Its records, as the trailing block of `tableRow`s.
 fn table<E: Inert = Never, K: Inert & Encodable = String>(
   columns: Reactive<Array<TableColumn<K>>>
   selection: Bind<Array<String>>? = none

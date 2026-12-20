@@ -33,6 +33,10 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 # numbered and named, those before the current one checked, the current one outlined, the rest
 # quiet.
 #
+# **Use:** A wizard or the stages of a request, 2 to 7 steps, usually at the top of a `page`. Keep
+# `current` in a state of your own, an enum's variant, and move it with your own buttons. Not for
+# switching views of one thing: that is `tabs`.
+#
 # **Behaves:** From a regular box width (520 px) every step shows in a row, joined by lines (solid
 # after a done step, light after the others), with its `icon` and `count` beside the label; its
 # `description` is not drawn. In a compact box it shows the current step's name and “Step 3 of 4”
@@ -41,16 +45,11 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 # `revisit`, and only in the row of a regular box. If `current` matches none of the steps, every
 # step reads as upcoming.
 #
-# **Use:** A wizard or the stages of a request, 2 to 7 steps, usually at the top of a `page`. Keep
-# `current` in a state of your own, an enum's variant, and move it with your own buttons. Not for
-# switching views of one thing: that is `tabs`.
-#
-# - `steps: Reactive<Array<Option<V>>>`: The steps in order, as `Option`s: each `label` names a
-#   step.
-# - `current: Bind<V>`: The current step's `value`: bind a state of your own (an enum's variant),
-#   not a place in the list. A press on a done step sets it, with `revisit`.
-# - `failed: Reactive<Bool> = false`: Marks the current step red, for a stage that went wrong.
-# - `revisit: Reactive<Bool> = false`: Lets a person press a done step to go back to it.
+# - `steps` — The steps in order, as `Option`s: each `label` names a step.
+# - `current` — The current step's `value`: bind a state of your own (an enum's variant), not a
+#   place in the list. A press on a done step sets it, with `revisit`.
+# - `failed = false` — Marks the current step red, for a stage that went wrong.
+# - `revisit = false` — Lets a person press a done step to go back to it.
 fn steps<V: Inert & Encodable = String>(
   steps: Reactive<Array<Option<V>>>
   current: Bind<V>

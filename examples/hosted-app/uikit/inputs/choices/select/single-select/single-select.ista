@@ -64,6 +64,10 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 # A field whose box, 40 px tall, shows the picked option's label (the placeholder in muted ink while
 # none is picked) and a chevron. It opens a list of options below the box, as wide as the box.
 #
+# **Use:** One value out of a list too long to show whole; up to 5 options that all fit read better
+# as a `radioGroup` or `segmentedControl`, where nothing needs opening. Give a long list `groups`,
+# or let the page fill `options` from a lookup through `search`. For several values, `multiSelect`.
+#
 # **Behaves:** Picking an item stores its value and closes the list; a person can't clear it
 # afterwards (the state can go back to `none`). The list holds `options`, then each of `groups`
 # under its title, each item showing its icon, label, count and description, a check on the picked
@@ -80,10 +84,6 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 # box 44 px tall; in a window under 640 px wide the list opens as a sheet along its bottom edge, not
 # below the box.
 #
-# **Use:** One value out of a list too long to show whole; up to 5 options that all fit read better
-# as a `radioGroup` or `segmentedControl`, where nothing needs opening. Give a long list `groups`,
-# or let the page fill `options` from a lookup through `search`. For several values, `multiSelect`.
-#
 # **Notes:** With `search` bound, what is typed goes to its state and the list shows exactly the
 # `options` the page gives back, filtering nothing itself.
 #
@@ -91,36 +91,32 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 # exactly, and picks the text as a value of its own. Only a select of `String` values gains one: any
 # other value's state refuses text it can't decode, and nothing is added.
 #
-# - `label: Reactive<String>`: What the input is called, above its box, which a screen reader reads
-#   too.
-# - `value: Bind<V?>`: The state holding the picked option's value, as `state.bind()`; `none` while
-#   nothing is picked.
-# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
-#   ask; one line where possible. `error` takes its place while there is one.
-# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
-#   danger colour with an alert icon. The kit checks nothing: set it from your own check, `none` for
-#   no error. The box also gets a red border and ring.
-# - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
-#   most fields are required, write `"Optional"` in `help` on the others instead.
-# - `disabled: Reactive<Bool> = false`: Keeps the list from opening; the box greys, its text dims.
-# - `readOnly: Reactive<Bool> = false`: Keeps the list from opening, for a review step: the box
-#   loses its border and takes the panel fill, as a text box does.
-# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
-#   out in columns; `Span.Cell` sits in one column.
-# - `options: Reactive<Array<Option<V>>> = []`: What to choose among (`Option`), listed before
-#   `groups`.
-# - `groups: Reactive<Array<OptionGroup<V>>> = []`: Options under titles (`OptionGroup`), listed
-#   after `options`: for a long list.
-# - `searchable: Reactive<Bool?> = none`: Whether the list has a search box: `none` leaves it to the
-#   list's size (past 8 options), `false` can't switch off a search that `search` or `creatable`
-#   asks for.
-# - `search: Bind<String>? = none`: A state to bind what is typed to, for a lookup the page does
-#   itself: the list then shows exactly the `options` given back. Makes the list searchable.
-# - `creatable: Reactive<Bool> = false`: Offers what was typed, when no option has it, as a value of
-#   its own (`String` selects only). Makes the list searchable.
-# - `placeholder: Reactive<String> = "Choose…"`: What the box says while nothing is picked.
-# - `loading: Reactive<Bool> = false`: Says `Loading…` in the box in place of the placeholder (and,
-#   in a list without search, of the picked label); the list still opens and picks.
+# - `label` — What the input is called, above its box, which a screen reader reads too.
+# - `value` — The state holding the picked option's value, as `state.bind()`; `none` while nothing
+#   is picked.
+# - `help = none` — A muted line under the input, for a format, a limit or why you ask; one line
+#   where possible. `error` takes its place while there is one.
+# - `error = none` — Why the value is wrong, shown in place of `help` in the danger colour with an
+#   alert icon. The kit checks nothing: set it from your own check, `none` for no error. The box
+#   also gets a red border and ring.
+# - `required = false` — Draws a red `*` after the label; nothing is checked. Where most fields are
+#   required, write `"Optional"` in `help` on the others instead.
+# - `disabled = false` — Keeps the list from opening; the box greys, its text dims.
+# - `readOnly = false` — Keeps the list from opening, for a review step: the box loses its border
+#   and takes the panel fill, as a text box does.
+# - `span = Span.Cell` — `Span.Full` takes the whole row of a `form` or `grid` laid out in columns;
+#   `Span.Cell` sits in one column.
+# - `options = []` — What to choose among (`Option`), listed before `groups`.
+# - `groups = []` — Options under titles (`OptionGroup`), listed after `options`: for a long list.
+# - `searchable = none` — Whether the list has a search box: `none` leaves it to the list's size
+#   (past 8 options), `false` can't switch off a search that `search` or `creatable` asks for.
+# - `search = none` — A state to bind what is typed to, for a lookup the page does itself: the list
+#   then shows exactly the `options` given back. Makes the list searchable.
+# - `creatable = false` — Offers what was typed, when no option has it, as a value of its own
+#   (`String` selects only). Makes the list searchable.
+# - `placeholder = "Choose…"` — What the box says while nothing is picked.
+# - `loading = false` — Says `Loading…` in the box in place of the placeholder (and, in a list
+#   without search, of the picked label); the list still opens and picks.
 fn singleSelect<V: Inert & Encodable = String>(
   label: Reactive<String>
   value: Bind<V?>

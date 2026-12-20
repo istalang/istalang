@@ -30,30 +30,29 @@ fn handle<E: Inert>(self: Dialog<E>, path: Array<String>, value: Json) -> Handle
 # A focused task on top of the page, which is dimmed behind it: a title, an optional description and
 # a close button on top, the body, and its actions at the bottom.
 #
-# **Behaves:** Open while `open` holds true; Escape, its close button and a press outside set it
-# false, and nothing else closes it. In a window 640 px wide or more it floats centred, never taller
-# than 85% of the window, the body scrolling while the header and the actions stay. Under 640 px it
-# fills the screen as a sheet, its actions at the bottom. Once the body draws a text field, the
-# first one takes focus, unless focus has moved already. Its actions are the row of `actions`, read
-# at the dialog's own width: from 520 px aligned to the end, below it stacked full width with the
-# primary on top, which a `Size.Sm` dialog always is. Closed, it shows nothing, but its children are
-# still built.
-#
 # **Use:** A confirmation, a short form or the edit of one record, opened by a `button` that sets
 # the state `open` is bound to: `dialog("Reject request?", open.bind(), actions: [ … ]) {[ … ]}`.
 # One Primary or Danger action, written last. Never a dialog on top of a dialog; a long multi-step
 # task is a page of its own.
 #
-# - `title: Reactive<String>`: A question or a task: "Reject request?", "Add vendor". It names the
-#   dialog to screen readers.
-# - `open: Bind<Bool>`: Whether it shows; bind it to a `State<Bool>` with `.bind()`. Closing sets it
-#   false.
-# - `description: Reactive<String?> = none`: A line of secondary text under the title.
-# - `size: Reactive<Size> = Size.Md`: How wide it grows: 400, 560 or 800 px for Sm, Md and Lg.
-# - `actions: Children<Node<E>> = none`: Its buttons, in reading order, the primary last:
-#   `actions: button(…)` or a list.
-# - `children: fn() -> Children<Node<E>>`: The body, as its trailing block; it scrolls when it is
-#   tall.
+# **Behaves:** Open while `open` holds true; Escape, its close button and a press outside set it
+# false, and nothing else closes it. In a window 640 px wide or more it floats centred, never taller
+# than 85% of the window, the body scrolling while the header and the actions stay. Under 640 px it
+# fills the screen as a sheet, its actions at the bottom. Once the body draws a field, the first
+# input or text area that is neither hidden nor disabled takes focus (a checkbox, switch or radio
+# included), unless focus has moved already. Its actions are the row of `actions`, read at the
+# dialog's own width: from 520 px aligned to the end, below it stacked full width with the primary
+# on top, which a `Size.Sm` dialog always is. Closed, it shows nothing, but its children are still
+# built.
+#
+# - `title` — A question or a task: "Reject request?", "Add vendor". It names the dialog to screen
+#   readers.
+# - `open` — Whether it shows; bind it to a `State<Bool>` with `.bind()`. Closing sets it false.
+# - `description = none` — A line of secondary text under the title.
+# - `size = Size.Md` — How wide it grows: 400, 560 or 800 px for Sm, Md and Lg.
+# - `actions = none` — Its buttons, in reading order, the primary last: `actions: button(…)` or a
+#   list.
+# - `children` — The body, as its trailing block; it scrolls when it is tall.
 fn dialog<E: Inert = Never>(
   title: Reactive<String>
   open: Bind<Bool>
