@@ -15,7 +15,6 @@ import {
   argumentDependent,
   exportedFunctions,
 } from '../../../resolution/choosing/argument-homes.ts';
-import { shownParametersOf } from '../../../surface/declared/parameters.ts';
 
 interface ClashGroup {
   readonly name: string;
@@ -92,7 +91,7 @@ function externalOverloads(
         ...argumentDependent(
           checker,
           wanted,
-          shownParametersOf(checker, fn).map(({ type }) => type),
+          checker.parametersOf(fn).map(({ type }) => type),
         ),
       ].map(({ declaration }) => declaration),
     ),

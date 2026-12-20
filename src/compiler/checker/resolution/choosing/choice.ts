@@ -69,6 +69,8 @@ export interface Signature {
   readonly declaration: FunctionDeclaration;
   readonly typeParameters: readonly TypeBinder[];
   readonly parameters: readonly SignatureSlot[];
+  /** The context it takes after them (§6.1), a requirement's trait mapped; none for none. */
+  readonly context: Type | undefined;
   readonly result: () => Type;
   /** The mark of the function's code (§9.1), a requirement's trait mapped. */
   readonly mark: () => Type;
@@ -92,7 +94,7 @@ export type Choice =
 /** What reading a signature asks of the checker. */
 export type SignatureReader = Pick<
   CheckerContext,
-  'functionAliasOf' | 'parametersOf' | 'resultOf' | 'markOf' | 'typeRules'
+  'functionAliasOf' | 'parametersOf' | 'contextParameterOf' | 'resultOf' | 'markOf' | 'typeRules'
 >;
 
 /**
@@ -122,8 +124,10 @@ export function signatureOf(
   const { typeRules: rules } = checker;
   const parameters = checker.parametersOf(declaration);
   const receives = isMethod(declaration);
+  const context = checker.contextParameterOf(declaration)?.type;
   return {
     declaration,
+    context: context && substitute(context, substitution, rules),
     typeParameters: [...typeParametersOf(declaration.typeParameters), ...inferred],
     parameters:
       substitution.size === 0
@@ -157,7 +161,7 @@ function slotsOf(
   substitution: Substitution,
   rules: TypeRules,
 ): readonly SignatureSlot[] {
-  return parameters.map(({ node, type, passing, hidden, rest }, index) => {
+  return parameters.map(({ node, type, passing, rest }, index) => {
     const isReceiver = receives && index === 0;
     return {
       type: substitute(type, substitution, rules),
@@ -165,7 +169,6 @@ function slotsOf(
       name: isReceiver ? undefined : node.name?.text,
       isReceiver,
       hasDefault: node.defaultValue !== undefined,
-      hidden,
       rest:
         rest?.kind === 'array'
           ? { kind: 'array', item: substitute(rest.item, substitution, rules) }

@@ -57,8 +57,8 @@ export function ownChoice(
  * The arguments that pass `slot` its own type: as declared, with no type arguments `written`; with
  * them, an argument whose type the instantiation decides, which fits any type, as counting
  * parameters takes them (`takingCount`), but for a pack's rest, which they write: a tuple's items,
- * one by one, or another pack's value, spread (§8.1); none for its hidden `__context`, which no
- * argument gives: the value's type takes it as its context (proposal 24).
+ * one by one, or another pack's value, spread (§8.1); its `__context` is no slot, the value's type
+ * taking it as its context (proposal 24).
  */
 function ownArguments(
   slot: SignatureSlot,
@@ -66,9 +66,6 @@ function ownArguments(
   rules: TypeRules,
 ): readonly CallArgument[] {
   const passing = slot.passing.kind;
-  if (slot.hidden) {
-    return [];
-  }
   if (written === undefined) {
     return [{ type: slot.type, passing }];
   }

@@ -76,7 +76,7 @@ function withFittedArguments(
   write: (fitted: FunctionCallToEmit) => Register,
 ): Register {
   const { span, call } = toEmit;
-  const taken = calledParameters(context, call);
+  const taken = calledParameters(context, call).written;
   const arguments_ = [...toEmit.arguments];
   const converted: Register[] = [];
   for (const [parameter, source] of call.binding.entries()) {

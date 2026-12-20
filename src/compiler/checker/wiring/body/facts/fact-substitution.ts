@@ -103,6 +103,7 @@ function mappedFunction(checked: CheckedFunction, substituted: FactSubstitution)
       ...parameter,
       type: concrete(parameter.type),
     })),
+    context: checked.context && { ...checked.context, type: concrete(checked.context.type) },
     captures: checked.captures.map((captured) => ({ ...captured, type: concrete(captured.type) })),
   };
 }

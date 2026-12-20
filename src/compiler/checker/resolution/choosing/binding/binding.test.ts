@@ -15,12 +15,25 @@ import { plainValue } from '../../../types/type/functions/passing.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { intType } from '../../../types/type/primitives.ts';
 import {
+  type Binder,
   type BoundArgument,
   type BoundSlot,
-  bindArguments,
-  bindValue,
+  bindArguments as bindToParameters,
+  bindValue as bindValueToParameters,
   isBinding,
 } from './binding.ts';
+
+/** `binder` over `slots`, the written parameters, with a context after them where `takesContext`. */
+function boundBy(binder: Binder, takesContext: boolean) {
+  return (
+    slots: readonly BoundSlot[],
+    callArguments: readonly BoundArgument[],
+    trailing?: BoundArgument,
+  ) => binder({ slots, takesContext }, callArguments, trailing);
+}
+
+const bindArguments = boundBy(bindToParameters, false);
+const bindValue = boundBy(bindValueToParameters, false);
 
 /**
  * `count` parameters named `p0`…, the last `defaults` with a default, and maybe a rest one after.
@@ -334,10 +347,10 @@ describe('binding a trailing lambda (§6.5)', () => {
   });
 });
 
-describe("binding a hidden parameter, a function's `__context` (proposal 24)", () => {
-  const context: BoundSlot = { hasDefault: false, hidden: true };
-  const withContext = (slots: readonly BoundSlot[]) => [...slots, context];
-  /** `binding` with the context's slot after it as filled by its context, as failures stay. */
+describe("binding a function's `__context` (proposal 24)", () => {
+  const argumentsWithContext = boundBy(bindToParameters, true);
+  const valueWithContext = boundBy(bindValueToParameters, true);
+  /** `binding` with the context's source after it as filled by its context, as failures stay. */
   const plusContext = (binding: ReturnType<typeof bindArguments>) =>
     isBinding(binding) ? [...binding, { kind: 'context' }] : binding;
 
@@ -352,10 +365,10 @@ describe("binding a hidden parameter, a function's `__context` (proposal 24)", (
           const arguments_ = Array.from({ length: given }, () => ({}));
           const lambda = trailing ? {} : undefined;
           for (const slots of [slotsOf(count, defaults, rest), typedSlots(kinds)]) {
-            expect(bindArguments(withContext(slots), arguments_, lambda)).toEqual(
+            expect(argumentsWithContext(slots, arguments_, lambda)).toEqual(
               plusContext(bindArguments(slots, arguments_, lambda)),
             );
-            expect(bindValue(withContext(slots), arguments_, lambda)).toEqual(
+            expect(valueWithContext(slots, arguments_, lambda)).toEqual(
               plusContext(bindValue(slots, arguments_, lambda)),
             );
           }
@@ -365,8 +378,7 @@ describe("binding a hidden parameter, a function's `__context` (proposal 24)", (
   });
 
   it('is given by no name', () => {
-    const slots = withContext(slotsOf(1, 0, false));
-    expect(bindArguments(slots, [{}, { name: '__caller' }])).toEqual({
+    expect(argumentsWithContext(slotsOf(1, 0, false), [{}, { name: '__caller' }])).toEqual({
       kind: 'unnamed',
       name: '__caller',
     });

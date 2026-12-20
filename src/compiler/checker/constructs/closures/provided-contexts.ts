@@ -10,13 +10,12 @@ import type { NestedParameter } from '../../check.ts';
 import type { ProvidedContext } from '../../contexts/body/function-frames.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 
-/** What a function taking `parameters` in `module` provides: its hidden one, if any. */
+/** What a function in `module` taking the context parameter `hidden` provides, if any. */
 export function providedBy(
   { bindings }: Pick<CheckerContext, 'bindings'>,
   module: ModuleId,
-  parameters: readonly Pick<NestedParameter, 'node' | 'type' | 'hidden'>[],
+  hidden: Pick<NestedParameter, 'node' | 'type'> | undefined,
 ): ProvidedContext | undefined {
-  const hidden = parameters.find((parameter) => parameter.hidden);
   const name = hidden?.node.name;
   const holder = name === undefined ? undefined : bindings.entityOf(module, name);
   return hidden === undefined || holder?.kind !== 'variable'

@@ -282,9 +282,8 @@ function shapeOf(checker: CheckerContext, declaration: FunctionDeclaration): Sha
   if (checker.parametersOf(declaration).some((parameter) => mentionsError(parameter.type))) {
     return undefined;
   }
-  const { parameters, typeParameters } = signatureOf(checker, declaration);
-  // A call by position never reaches a hidden parameter, so two functions apart only in one clash.
-  const slots = parameters.filter((slot) => !slot.hidden);
+  // A call by position never reaches a context, so two functions apart only in one clash.
+  const { parameters: slots, typeParameters } = signatureOf(checker, declaration);
   const shape = (taken: readonly SignatureSlot[]): Shape => {
     const restAt = taken.findIndex((slot) => slot.rest !== undefined);
     const rest = taken[restAt]?.rest;

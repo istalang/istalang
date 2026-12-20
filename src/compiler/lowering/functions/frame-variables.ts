@@ -24,7 +24,7 @@
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { NestedParameter } from '../../checker/check.ts';
-import { ownsParameter } from '../../checker/surface/declared/parameters.ts';
+import { codeParameters, ownsParameter } from '../../checker/surface/declared/parameters.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { packElements } from '../calls/packs.ts';
@@ -57,9 +57,12 @@ export interface EntryParameter {
   readonly hasDefault: boolean;
 }
 
-/** The frame's parameters, a pack's with the element types it takes as parameters (packs.ts). */
+/**
+ * The frame's parameters, its written ones then its context, a pack's with the element types it
+ * takes as parameters (packs.ts).
+ */
 export function frameSlots(context: EntryContext): readonly FrameSlot[] {
-  return context.frame.parameters.map((parameter) => ({
+  return codeParameters(context.frame.parameters, context.frame.context).map((parameter) => ({
     parameter,
     elements:
       parameter.rest?.kind === 'pack'
@@ -86,10 +89,9 @@ export function declareFrame(
   const arguments_: (Register | undefined)[] = [];
   // An entry's parameters are its first registers, so they are allocated in its order.
   const numbered = slots.map((slot, position) => ({ ...slot, position }));
-  const inOrder = entryOrdered(
-    numbered.filter(({ parameter }) => !parameter.hidden),
-    numbered.find(({ parameter }) => parameter.hidden),
-  );
+  // The slots are the written parameters, then the context where the frame takes one.
+  const written = context.frame.parameters.length;
+  const inOrder = entryOrdered(numbered.slice(0, written), numbered[written]);
   const listed = inOrder.flatMap(({ parameter, elements: types, position }) => {
     if (types !== undefined) {
       const packed = types.map((type) => code.borrow(tables.types.reference(type)));

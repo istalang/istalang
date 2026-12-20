@@ -85,7 +85,7 @@ export function emitWithBoundParameters(
   write: (parameters: readonly Passed[], laidOut: LaidOut) => Register,
 ): Register {
   const { span, call } = toEmit;
-  const type = calledParameters(context, call).find((parameter) => parameter.hidden)?.type;
+  const type = calledParameters(context, call).context?.type;
   // The caller's key is spelled only for a callee taking a context, which reads it.
   const caller = type === undefined ? undefined : toEmit.caller?.();
   return withContext(context, { type, span, caller, given: toEmit.context }, (laidOut) =>
@@ -191,7 +191,7 @@ export function isOmitted(parameter: Register | Argument): boolean {
 /**
  * The written parameters `toEmit` passes its function, in the checker's order, as its binding
  * says: an argument, a rest parameter's array or a pack's elements, or a default, left out. Its
- * context, the hidden parameter last, is filled apart (`emitWithBoundParameters`).
+ * context, bound after them all, is filled apart (`emitWithBoundParameters`).
  */
 function boundParameters(
   context: CodeContext,
@@ -201,7 +201,7 @@ function boundParameters(
   const parameters: (Register | Argument)[] = [];
   const passed = (index: number) =>
     toEmit.arguments[index] ?? unreachable(`Argument ${index} of a call isn't passed.`);
-  const declaredParameters = calledParameters(context, call);
+  const declaredParameters = calledParameters(context, call).written;
   for (const [parameter, source] of call.binding.entries()) {
     switch (source.kind) {
       case 'argument':

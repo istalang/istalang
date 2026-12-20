@@ -17,7 +17,6 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { searchSite, type UseSite } from '../../contexts/use-site.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
-import { shownParametersOf } from '../../surface/declared/parameters.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { CallArgument } from '../choosing/binding/call-arguments.ts';
 import { callMade } from '../choosing/calls-made.ts';
@@ -53,7 +52,7 @@ export function callWithTypes(
   const written = typeArguments.length === 0 ? undefined : typeArguments;
   const byArity = Map.groupBy(
     candidates,
-    (candidate) => shownParametersOf(checker, candidate.declaration).length,
+    (candidate) => checker.parametersOf(candidate.declaration).length,
   );
   const applications: Application[] = [];
   for (const [arity, group] of byArity) {

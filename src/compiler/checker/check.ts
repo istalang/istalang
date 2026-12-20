@@ -122,7 +122,14 @@ export interface Checker {
   readonly isStd: (module: ModuleId | undefined) => boolean;
   /** The sole executable declaration named by a validated @AliasFor header (§5.5). */
   readonly functionAliasOf: (declaration: FunctionDeclaration) => FunctionDeclaration | undefined;
+  /** Its written parameters, in order; its context is apart (`contextParameterOf`). */
   readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
+  /**
+   * Its hidden `__context` (§6.1), a parameter the parser adds (`Parameter.isImplicit`): never a
+   * position, a function value's parameter or an overload's difference, nor shown in a key, a
+   * start's signature or the editor; none for a function taking none.
+   */
+  readonly contextParameterOf: (declaration: FunctionDeclaration) => SignatureParameter | undefined;
   /** What calling the function yields: `Future<T>` for an async one. */
   readonly resultOf: (declaration: FunctionDeclaration) => Type;
   /** The checked body of a function with one: its expressions' types and its calls' targets. */
@@ -370,12 +377,6 @@ export interface SignatureParameter<Node extends Parameter | BlockParameter = Pa
   readonly node: Node;
   readonly type: Type;
   readonly passing: Passing;
-  /**
-   * Whether it is hidden, a parameter the parser adds (`Parameter.isImplicit`): never a position, a
-   * function value's parameter or an overload's difference, nor shown in a key, a start's signature
-   * or the editor. A block's `it`, declared by no text too, is a position and not hidden.
-   */
-  readonly hidden: boolean;
   /**
    * For a rest parameter, what it collects into: an array of `item` (§6.1), or a pack's tuple
    * (§8.1).

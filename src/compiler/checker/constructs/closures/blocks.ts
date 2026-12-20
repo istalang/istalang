@@ -46,7 +46,11 @@ export function blockParameters(
   context: BodyContext,
   block: BlockLambda,
   slots: ParameterSlots | undefined,
-): { readonly parameters: readonly NestedParameter[]; readonly frame: BlockFrame } {
+): {
+  readonly parameters: readonly NestedParameter[];
+  readonly context: NestedParameter | undefined;
+  readonly frame: BlockFrame;
+} {
   const taken = slots?.parameters ?? [];
   const implicit =
     taken.length === 1
@@ -57,16 +61,15 @@ export function blockParameters(
       implicit?.owner.kind === 'BlockParameter' ? implicit.owner : blockParameter(block, undefined),
     type,
     passing,
-    hidden: false,
     rest: undefined,
   }));
   const taking = slots?.context;
   const holder = blockContextEntity(context.module, block).owner;
   const hidden =
     taking === undefined
-      ? []
-      : [{ node: holder, type: taking, passing: plainValue, hidden: true, rest: undefined }];
-  return { parameters: [...parameters, ...hidden], frame: { implicit, arity: taken.length } };
+      ? undefined
+      : { node: holder, type: taking, passing: plainValue, rest: undefined };
+  return { parameters, context: hidden, frame: { implicit, arity: taken.length } };
 }
 
 /**

@@ -34,7 +34,7 @@ import type { BlockFrame } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
-import { contextStructOf } from '../../surface/declared/parameters.ts';
+import { codeParameters, contextStructOf } from '../../surface/declared/parameters.ts';
 import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
 import { sendType } from '../../types/type/functions/function-qualifiers.ts';
@@ -67,10 +67,8 @@ export function checkLocalFunction(context: BodyContext, node: FunctionDeclarati
   if (body !== undefined) {
     checkNested(context, node, {
       name: node.name,
-      parameters: [
-        ...nestedParameters(context, node.parameters, undefined),
-        ...nestedContext(context, node.context),
-      ],
+      parameters: nestedParameters(context, node.parameters, undefined),
+      context: nestedContext(context, node.context),
       declaredResult: declaredBodyResult(context.checker, node, (written) =>
         context.resolveType(written),
       ),
@@ -97,11 +95,12 @@ export function checkNested(
   if (name !== undefined && declaredResult !== undefined) {
     context.variables.declare(
       name,
-      nestedTypeOf(context, node, parameters)(
-        declaredResult,
-        sendType(context.checker.typeRules, 'plain'),
-        codeMark,
-      ),
+      nestedTypeOf(
+        context,
+        node,
+        parameters,
+        header.context,
+      )(declaredResult, sendType(context.checker.typeRules, 'plain'), codeMark),
     );
   }
   const scope = new FunctionScope(node, {
@@ -115,13 +114,13 @@ export function checkNested(
     ),
     reach: header.reach,
     block: header.block,
-    provides: providedBy(context.checker, context.module, parameters),
+    provides: providedBy(context.checker, context.module, header.context),
   });
   // Its body reads what holds where it is written, of what nothing changes before it runs.
   const { narrowing } = context;
   const result = narrowing.within(narrowing.capturedBy(node), () =>
     context.functions.inside(scope, () => {
-      for (const parameter of parameters) {
+      for (const parameter of codeParameters(parameters, header.context)) {
         declareParameter(context, parameter);
       }
       return scope.returns.result(context, () => header.tail(declaredResult));
@@ -177,12 +176,12 @@ export function nestedParameters(
     if (parameter === undefined) {
       const count = slots?.parameters.length;
       context.report(checkerDiagnostics.parameterTypeUnknown(site.span, node.name?.text, count));
-      return [{ node, type: errorType, passing: plainValue, hidden: false, rest: restOf(node) }];
+      return [{ node, type: errorType, passing: plainValue, rest: restOf(node) }];
     }
     for (const misplaced of misplacedWords(node.words, parameter.type)) {
       context.report(misplaced);
     }
-    return [{ node, ...parameter, hidden: false, rest: restOf(node) }];
+    return [{ node, ...parameter, rest: restOf(node) }];
   });
 }
 
@@ -190,6 +189,8 @@ export function nestedParameters(
 interface NestedHeader {
   readonly name: Identifier | undefined;
   readonly parameters: readonly NestedParameter[];
+  /** Its `__context`, where its clause or its position gives it one (§6.1). */
+  readonly context: NestedParameter | undefined;
   /** What its body is declared to give, its call giving a future of it where it is async. */
   readonly declaredResult: Type | undefined;
   /** A future of `declaredResult`, which a plain lambda's body may give instead (§6.4). */
@@ -261,14 +262,14 @@ function typedAs(
 export type ParameterSlots = Pick<FunctionType, 'parameters' | 'pack'> &
   Partial<Pick<FunctionType, 'mark' | 'context'>>;
 
-/** A nested function's `__context`, where its `using` clause writes one (§6.1), hidden. */
+/** A nested function's `__context`, where its `using` clause writes one (§6.1). */
 export function nestedContext(
   context: BodyContext,
   node: Parameter | undefined,
-): readonly NestedParameter[] {
+): NestedParameter | undefined {
   if (node === undefined) {
-    return [];
+    return undefined;
   }
   const type = contextStructOf(context.checker, context.module, node);
-  return [{ node, type, passing: plainValue, hidden: true, rest: undefined }];
+  return { node, type, passing: plainValue, rest: undefined };
 }

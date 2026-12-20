@@ -22,8 +22,6 @@ import type { ArgumentSlot, BindingFailure } from './binding.ts';
 export interface SignatureSlot extends ArgumentSlot {
   readonly name: string | undefined;
   readonly hasDefault: boolean;
-  /** Whether it is hidden (`SignatureParameter.hidden`): no argument reaches it, its context fills it. */
-  readonly hidden: boolean;
   readonly rest: RestSlot | undefined;
 }
 
@@ -33,10 +31,14 @@ export interface ArgumentMatching {
   readonly equal: ExactMatch;
 }
 
-/** What `takenBy` matches: a signature's type parameters and parameters. */
+/**
+ * What `takenBy` matches: a signature's type parameters, its written parameters, and the context it
+ * takes after them, which no argument reaches but a struct spread (§6.1); none for none.
+ */
 export interface Takes {
   readonly typeParameters: readonly TypeBinder[];
   readonly parameters: readonly SignatureSlot[];
+  readonly context: Type | undefined;
 }
 
 /**

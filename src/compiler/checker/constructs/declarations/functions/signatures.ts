@@ -33,7 +33,7 @@ import {
   writtenByReference,
 } from '../../../../syntax/expressions/closures/parameters.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
-import { type Invalid, lastName } from '../../../../syntax/tree/node.ts';
+import { lastName } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../../../syntax/types/index.ts';
 import type { SignatureParameter } from '../../../check.ts';
@@ -82,15 +82,13 @@ export function declaredParameters(
   let afterDefault = false;
   const inOrder = takesArgumentsInOrder(declaration);
   const parameters = declaration.parameters.filter((node) => node.kind === 'Parameter');
-  // Its hidden ones follow the written ones, which alone decide what is last.
-  const taken = takenParametersOf(declaration).filter((node) => node.kind === 'Parameter');
-  const declaredTypes = taken.map((node) =>
+  const declaredTypes = parameters.map((node) =>
     writtenTypeOf(checker, module, node, (written) => checker.resolveType(module, written)),
   );
   const callback = callbackLast(declaration, parameters, declaredTypes);
   // Only a callback may follow an array's rest, which is then last but for it (§6.1).
   const restAt = parameters.length - (callback === undefined ? 1 : 2);
-  return taken.flatMap((node, index) => {
+  return parameters.flatMap((node, index) => {
     const site = {
       checker,
       module,
@@ -186,7 +184,7 @@ export function writtenParameters(
   declaration: FunctionDeclaration,
 ): readonly SignatureParameter[] {
   const resolve = (written: TypeNode) => checker.resolveType(module, written);
-  return takenParametersOf(declaration).flatMap((node) => {
+  return declaration.parameters.flatMap((node) => {
     if (node.kind === 'Invalid') {
       return [];
     }
@@ -304,7 +302,6 @@ function signatureParameter(
     node,
     type,
     passing: writtenPassing(node),
-    hidden: node.isImplicit,
     rest: restSlotOf(checker, node, type),
   };
 }
@@ -395,13 +392,18 @@ export function declaredBodyResult(
   return bodyValueOf(checker, declaration.qualifiers, resolve(declaration.returnType));
 }
 
-/**
- * Every parameter a call of `declaration` fills, in order: the written ones, then its hidden
- * `__context` where it takes one.
- */
-export function takenParametersOf(
-  declaration: Pick<FunctionDeclaration, 'parameters' | 'context'>,
-): readonly (Parameter | Invalid)[] {
-  const { parameters, context } = declaration;
-  return context === undefined ? parameters : [...parameters, context];
+/** `declaration`'s hidden `__context`, typed by its clause (§6.1); none where it takes none. */
+export function contextParameterOf(
+  checker: CheckerContext,
+  declaration: FunctionDeclaration,
+): SignatureParameter | undefined {
+  const { context } = declaration;
+  return (
+    context && {
+      node: context,
+      type: contextStructOf(checker, checker.moduleOf(declaration), context),
+      passing: plainValue,
+      rest: undefined,
+    }
+  );
 }

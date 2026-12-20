@@ -48,9 +48,9 @@ import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import {
+  contextParameterOf,
   type DefaultValues,
   declaredParameters,
-  takenParametersOf,
   writtenParameters,
   writtenPassing,
   writtenTypeOf,
@@ -87,7 +87,6 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
         node,
         type,
         passing: writtenPassing(node),
-        hidden: node.isImplicit,
         rest: undefined,
       };
       declared.push(parameter);
@@ -96,6 +95,16 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
     checked: (values) =>
       checking.finished(values.map((root) => ({ root, parameters: before.get(root) ?? [] }))),
   };
+}
+
+/** Each function's `__context` parameter (§6.1), typed by its clause, reported once. */
+function contextParameters(
+  checker: CheckerContext,
+): EntryTable<CheckerNote, FunctionDeclaration, SignatureParameter | undefined> {
+  return checker.entries.table({
+    name: 'context parameters',
+    compute: (declaration) => contextParameterOf(checker, declaration),
+  });
 }
 
 interface ParameterUnit {
@@ -127,6 +136,7 @@ export class Parameters {
   readonly #unit: ParameterUnit;
   /** Each function's parameters; a function's whose defaults reach them stand as written. */
   readonly #types: EntryTable<CheckerNote, FunctionDeclaration, readonly SignatureParameter[]>;
+  readonly #contexts: EntryTable<CheckerNote, FunctionDeclaration, SignatureParameter | undefined>;
   /** The type each parameter writing none takes from its default, in its function (the banner). */
   readonly #defaulted: EntryTable<CheckerNote, Parameter, Type, FunctionDeclaration>;
   /** Each function's defaults, checked against its parameters' types; none in a cycle. */
@@ -149,6 +159,7 @@ export class Parameters {
         );
       }
     };
+    this.#contexts = contextParameters(checker);
     this.#types = checker.entries.table({
       name: 'parameters',
       compute: (declaration) =>
@@ -198,6 +209,10 @@ export class Parameters {
     return this.#types.get(declaration);
   }
 
+  contextParameterOf(declaration: FunctionDeclaration): SignatureParameter | undefined {
+    return this.#contexts.get(declaration);
+  }
+
   /** The type `parameter`, writing none, takes from its default (the banner). */
   defaultedTypeOf(declaration: FunctionDeclaration, parameter: Parameter): Type {
     return this.#defaulted.get(parameter, declaration);
@@ -238,7 +253,7 @@ export class Parameters {
   }
 
   #checkedDefaults(declaration: FunctionDeclaration): CheckedBody | undefined {
-    return defaultValuesOf(takenParametersOf(declaration)).length === 0
+    return defaultValuesOf(declaration.parameters).length === 0
       ? undefined
       : this.#defaults.get(declaration);
   }
@@ -256,9 +271,7 @@ export class Parameters {
       return true;
     }
     const running = new Set<NodeOf<string>>(
-      defaultValuesOf(takenParametersOf(declaration)).flatMap((value) =>
-        nodesRunningUnder(value, checked),
-      ),
+      defaultValuesOf(declaration.parameters).flatMap((value) => nodesRunningUnder(value, checked)),
     );
     for (const made of checked.madeCalls()) {
       const { call } = made;
@@ -279,7 +292,7 @@ export class Parameters {
    * its parameter where it writes none.
    */
   #checkDefaults(declaration: FunctionDeclaration): CheckedBody {
-    const values = defaultValuesOf(takenParametersOf(declaration));
+    const values = defaultValuesOf(declaration.parameters);
     const parameters = this.parametersOf(declaration);
     return this.#unit.withDefaults(declaration, (body) => {
       for (const parameter of parameters) {

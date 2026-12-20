@@ -173,7 +173,7 @@ export function takeVariantCall(
     warnEmpty(walk, node, slots);
   }
   const call: BoundCall = { node, given, slots, leavesOthers };
-  const binding = bindArguments(slots, given.map(boundArgument));
+  const binding = bindArguments({ slots, takesContext: false }, given.map(boundArgument));
   if (!isBinding(binding)) {
     walk.report(failureReport(call, variant, binding));
     takeReached(walk, call, variant, part);

@@ -1,6 +1,7 @@
 /**
  * How later phases and tools read a declared function's parameters: which positions reach and its
- * signature shows, all but the hidden ones (`SignatureParameter.hidden`); and which it owns, their
+ * signature shows, its written ones, its `__context` apart (`Checker.contextParameterOf`); and
+ * which it owns, their
  * values handed over by the call (proposal 25B, rule 3; definition/instructions/calls.ts `handed`):
  * a `mut` or `esc` one, whose callee changes or keeps its own holder of the value, so a caller
  * passing its last use hands it over instead of keeping a second holder. The one rule lowering's
@@ -23,10 +24,9 @@
 import { callerParameter, wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import { parentOf } from '../../../syntax/tree/traversal.ts';
-import type { Checker, NestedParameter, SignatureParameter } from '../../check.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { optionalOf } from '../../types/algebra/index.ts';
@@ -46,20 +46,15 @@ export function ownsParameter(parameter: NestedParameter): boolean {
   return handsOver(parameter.passing) && parameter.rest === undefined;
 }
 
-/** A parameter a signature shows, with its index among all of them (`Checker.parametersOf`). */
-export interface ShownParameter extends SignatureParameter {
-  /** What a table over every parameter, such as `parameterDefaultsOf`, is indexed by. */
-  readonly index: number;
-}
-
-/** The parameters of `declaration` positions reach and its signature shows: all but the hidden. */
-export function shownParametersOf(
-  checker: Pick<Checker, 'parametersOf'>,
-  declaration: FunctionDeclaration,
-): readonly ShownParameter[] {
-  return checker
-    .parametersOf(declaration)
-    .flatMap((parameter, index) => (parameter.hidden ? [] : [{ ...parameter, index }]));
+/**
+ * What a function's code binds as it starts, in its flow's order: its written `parameters`, then
+ * its `__context` (§6.1), `context`, where it takes one.
+ */
+export function codeParameters<Taken>(
+  parameters: readonly Taken[],
+  context: Taken | undefined,
+): readonly Taken[] {
+  return context === undefined ? parameters : [...parameters, context];
 }
 
 /** Whether `node`, a function's hidden `__context`, binds `__caller`, which its body reads. */

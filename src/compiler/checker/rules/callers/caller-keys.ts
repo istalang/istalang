@@ -45,7 +45,6 @@ import { childrenOf, extentIn, nestsFunction } from '../../../syntax/tree/traver
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { CallerKeyQueries } from '../../surface/caller-keys.ts';
-import { shownParametersOf } from '../../surface/declared/parameters.ts';
 import { qualifiedIdentities, qualifiedNameOf } from '../../surface/qualified-names.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import type { IdentitySpelling } from '../../types/identity/type-keys/structure.ts';
@@ -104,9 +103,7 @@ export class CallerKeys implements CallerKeyQueries {
 
   /** A module's function, a static or a method: its qualified name and its parameters' types. */
   #functionKey(declaration: FunctionDeclaration): string {
-    const taken = shownParametersOf(this.#checker, declaration).map(({ type }) =>
-      this.#typeKey(type),
-    );
+    const taken = this.#checker.parametersOf(declaration).map(({ type }) => this.#typeKey(type));
     return `${qualifiedNameOf(this.#checker, declaration)}(${taken.join(',')})`;
   }
 

@@ -13,7 +13,6 @@
  */
 
 import type { Checker, SignatureParameter } from '../../../compiler/checker/check.ts';
-import { shownParametersOf } from '../../../compiler/checker/surface/declared/parameters.ts';
 import {
   noSubstitution,
   type Substitution,
@@ -108,12 +107,12 @@ export function signatureOf(
   const { tree } = programModule(checker.program, checker.moduleOf(declaration));
   const defaults = checker.lookup.parameterDefaultsOf(declaration);
   const typed = (type: Type) => substitute(type, substitution, checker.typeRules);
-  const parameters = shownParametersOf(checker, declaration).map((parameter) =>
+  const parameters = checker.parametersOf(declaration).map((parameter, index) =>
     parameterText(
       tree,
       { ...parameter, type: typed(parameter.type) },
       {
-        hasDefault: declaredFor === undefined && defaults[parameter.index] === true,
+        hasDefault: declaredFor === undefined && defaults[index] === true,
         writing: written,
       },
     ),

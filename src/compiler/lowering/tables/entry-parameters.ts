@@ -6,10 +6,10 @@
  * - **Order (proposal 24):** a function's hidden `__context` first, then the others in the
  *   checker's order; no caller places it itself. First in the entry, it stands where a call
  *   leaving trailing parameters out (a function named as a value of a shorter type,
- *   docs/arch/definition.md) still passes it. The checker keeps it last instead: what binding,
- *   defaults and every written-parameter reader number (a receiver as parameter 0, a trailing
- *   lambda as the last one reached, a default seeing those before it) then keep their numbers,
- *   and the hidden one, after them all, is skipped by being last.
+ *   docs/arch/definition.md) still passes it. The checker keeps it apart (`contextParameterOf`),
+ *   its binding source after every written one's: what binding, defaults and every
+ *   written-parameter reader number (a receiver as parameter 0, a trailing lambda as the last one
+ *   reached, a default seeing those before it) never meet it.
  * - **Type:** its own, or, for a `&` parameter (§7.3), a reference to it, which the callee reads
  *   and writes through.
  */

@@ -64,8 +64,8 @@ export function calleeContextOf(
   context: BodyContext,
   { application, instantiation }: Pick<CalleeCall, 'application' | 'instantiation'>,
 ): Type | undefined {
-  const hidden = application.signature.parameters.find((slot) => slot.hidden);
-  return hidden && substitute(hidden.type, instantiation.substitution, context.checker.typeRules);
+  const needed = application.signature.context;
+  return needed && substitute(needed, instantiation.substitution, context.checker.typeRules);
 }
 
 /**

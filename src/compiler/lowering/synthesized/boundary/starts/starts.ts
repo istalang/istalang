@@ -295,8 +295,10 @@ function calledTarget(
   const { tables } = code;
   if (target.kind === 'instance') {
     const { instance } = target;
-    const parameters = tables.declared.parametersOf(instance.declaration, substitutionOf(instance));
-    const hidden = parameters.find((parameter) => parameter.hidden);
+    const hidden = tables.declared.contextParameterOf(
+      instance.declaration,
+      substitutionOf(instance),
+    );
     // The host passes no caller and provides nothing (§6.1): its context is `none`s.
     const filling = { type: hidden?.type, span: code.span, caller: undefined };
     return withContext(code, filling, (laidOut) =>

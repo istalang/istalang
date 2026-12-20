@@ -53,7 +53,10 @@ export interface Frame {
   readonly header: EntryHeader;
   /** How its code waits: in its function's mark, or never (modes.ts). */
   readonly mode: CodeMode;
+  /** Its written parameters, in the checker's order. */
   readonly parameters: readonly NestedParameter[];
+  /** Its `__context` (§6.1), which its entry takes first (tables/entry-parameters.ts). */
+  readonly context: NestedParameter | undefined;
   readonly captures: readonly Capture[];
   /**
    * What the entry runs: a top-level declaration, a nested function, or a context constant's
@@ -126,6 +129,7 @@ export function instanceFrame(lowered: LoweredFunction, instance: FunctionInstan
     header: tables.entryHeader(instance),
     mode: entryModeOf(awaits(declaration.qualifiers), instanceKind(lowered, instance)),
     parameters: tables.declared.parametersOf(declaration, substitutionOf(instance)),
+    context: tables.declared.contextParameterOf(declaration, substitutionOf(instance)),
     captures: [],
     function: declaration,
     result: body.result,
@@ -146,6 +150,7 @@ export function builtFrame(lowering: Lowering, instance: FunctionInstance, await
     header: tables.entryHeader(instance),
     mode: entryModeOf(awaited !== undefined, instanceKind(lowering, instance)),
     parameters: tables.declared.parametersOf(declaration, substitution),
+    context: tables.declared.contextParameterOf(declaration, substitution),
     captures: [],
     function: declaration,
     result:
@@ -169,6 +174,7 @@ export function accessorFrame(
     header: lowering.tables.declarationHeader(declaration),
     mode: 'simple',
     parameters: [],
+    context: undefined,
     captures: [],
     function: declaration,
     result,
@@ -183,11 +189,12 @@ export function nestedFrame(lowered: LoweredFunction, nested: NestedInstance): F
   if (checked === undefined) {
     unreachable(`The function at ${node.span.from} was never checked.`);
   }
-  const { result, parameters, captures, type } = checked;
+  const { result, parameters, context, captures, type } = checked;
   return {
     header: lowered.tables.nestedHeader(nested),
     mode: entryModeOf(awaits(node.qualifiers), type.mark),
     parameters,
+    context,
     captures,
     function: node,
     result,

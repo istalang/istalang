@@ -200,7 +200,11 @@ export function checkValueCall(
     name: callee.kind === 'Identifier' ? callee.text : typeText(calleeType),
     written,
     typeArguments,
-    takes: { typeParameters: [], parameters: valueSlotsOf(calleeType) },
+    takes: {
+      typeParameters: [],
+      parameters: valueSlotsOf(calleeType),
+      context: calleeType.context,
+    },
     callee: calleeType,
     type: calleeType.result,
   });
@@ -329,15 +333,10 @@ function notFunctionReport(node: Call, callee: Expression, calleeType: Type) {
 }
 
 /** The slots a function value's type takes its arguments in: by position, unnamed, its pack last. */
-function valueSlotsOf({ parameters, pack, context }: FunctionType) {
-  const unnamed = { name: undefined, isReceiver: false, hasDefault: false, hidden: false };
+function valueSlotsOf({ parameters, pack }: FunctionType) {
+  const unnamed = { name: undefined, isReceiver: false, hasDefault: false };
   const fixed = parameters.map((slot) => ({ ...slot, ...unnamed, rest: undefined }));
   const packed =
     pack === undefined ? [] : [{ type: pack, passing: plainValue, ...unnamed, rest: packRestSlot }];
-  // Its context last and hidden, as a declared function's (binding.ts), which a spread may fill.
-  const hidden =
-    context === undefined
-      ? []
-      : [{ type: context, passing: plainValue, ...unnamed, hidden: true, rest: undefined }];
-  return [...fixed, ...packed, ...hidden];
+  return [...fixed, ...packed];
 }

@@ -20,6 +20,8 @@ export interface CheckedFunction {
   /** What its body gives: its type's result, or the value of the future an async one's call gives. */
   readonly result: Type;
   readonly parameters: readonly NestedParameter[];
+  /** Its `__context` (§6.1), apart from its written parameters; none for none. */
+  readonly context: NestedParameter | undefined;
   readonly captures: readonly Capture[];
 }
 

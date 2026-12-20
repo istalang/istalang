@@ -93,7 +93,7 @@ export function selfInference(
   const { scope, ...given } = receiver;
   const taken = takenBy(
     checker,
-    { typeParameters, parameters: parameters.slice(0, 1) },
+    { typeParameters, parameters: parameters.slice(0, 1), context: undefined },
     {
       callArguments: [{ ...given, passing: 'receiver' }],
       written: undefined,

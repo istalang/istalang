@@ -38,6 +38,7 @@ import {
 } from '../../surface/calls/call-walks.ts';
 import type { FunctionCall, ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import { waitCalls, waitCaseOfCall } from '../../surface/calls/wait-calls.ts';
+import { codeParameters } from '../../surface/declared/parameters.ts';
 import { substitute, substitutionFor } from '../../types/parts/substitution.ts';
 import { mentionsAnyOf } from '../../types/parts/type-parts.ts';
 import { heldTypes } from '../../types/properties/value-walk.ts';
@@ -50,6 +51,7 @@ type ReachSeams = Pick<
   | 'bodyOf'
   | 'defaultsOf'
   | 'parametersOf'
+  | 'contextParameterOf'
   | 'resultOf'
   | 'disposalOf'
   | 'json'
@@ -148,7 +150,10 @@ function waitCallsOf(checker: ReachSeams, made: MadeCall): readonly ResolvedCall
 function typesMadeBy(checker: ReachSeams, declaration: FunctionDeclaration): readonly MadeType[] {
   return [
     ...codeBodiesOf(checker, declaration).flatMap((body) => body.madeTypes()),
-    ...checker.parametersOf(declaration).map(({ node, type }) => ({ site: node, type })),
+    ...codeParameters(
+      checker.parametersOf(declaration),
+      checker.contextParameterOf(declaration),
+    ).map(({ node, type }) => ({ site: node, type })),
     { site: declaration.returnType ?? declaration.name, type: checker.resultOf(declaration) },
   ];
 }

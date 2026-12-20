@@ -270,7 +270,7 @@ export function abandonUnmade(context: BodyContext, types: readonly (Type | unde
 
 /** The context a candidate's `declaration` takes, its own parameters open; none for none. */
 function declaredContextOf(context: BodyContext, { declaration }: Candidate): Type | undefined {
-  return context.checker.parametersOf(declaration).find((slot) => slot.hidden)?.type;
+  return context.checker.contextParameterOf(declaration)?.type;
 }
 
 /**

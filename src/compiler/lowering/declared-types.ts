@@ -32,7 +32,6 @@ import type { CheckedBody } from '../checker/surface/body/checked-body.ts';
 import type { NestedFunction } from '../checker/surface/body/checked-function.ts';
 import { substitutionOf } from '../checker/surface/calls/witness-closing/index.ts';
 import type { VariantMember } from '../checker/surface/declared/checked-layout.ts';
-import { shownParametersOf } from '../checker/surface/declared/parameters.ts';
 import type { FlowFunction } from '../checker/surface/flow/flow-ir.ts';
 import { withoutDifferences } from '../checker/types/algebra/layout.ts';
 import {
@@ -61,6 +60,7 @@ type RawReader =
   | 'variantsOf'
   | 'sharedValueOf'
   | 'parametersOf'
+  | 'contextParameterOf'
   | 'resultOf'
   | 'constantOf'
   | 'constantNamed'
@@ -98,6 +98,11 @@ export interface DeclaredTypes {
     declaration: FunctionDeclaration,
     substitution: Substitution,
   ) => readonly SignatureParameter[];
+  /** The `__context` of `declaration` in the instance or call `substitution` makes; none for none. */
+  readonly contextParameterOf: (
+    declaration: FunctionDeclaration,
+    substitution: Substitution,
+  ) => SignatureParameter | undefined;
   /** The result of `declaration` in the instance or call `substitution` makes. */
   readonly resultOf: (declaration: FunctionDeclaration, substitution: Substitution) => Type;
   /** What the top-level constant `declaration` was checked to, its type concrete. */
@@ -139,6 +144,10 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
   const concreteIn = (substitution: Substitution, type: Type): Type =>
     withoutDifferences(substitute(type, substitution, checker.typeRules), checker.typeRules);
   const concrete = (type: Type): Type => concreteIn(noSubstitution, type);
+  const concreteParameter = (substitution: Substitution, parameter: SignatureParameter) => {
+    const type = concreteIn(substitution, parameter.type);
+    return type === parameter.type ? parameter : { ...parameter, type };
+  };
   const concreteFields = concreteFieldsBy(concrete);
   const concreteConstant = (constant: CheckedConstant | undefined) => {
     if (constant?.type === undefined) {
@@ -163,10 +172,13 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
       return value && mapRowFields(value, concreteFields);
     },
     parametersOf: (declaration, substitution) =>
-      mappedItems(checker.parametersOf(declaration), (parameter) => {
-        const type = concreteIn(substitution, parameter.type);
-        return type === parameter.type ? parameter : { ...parameter, type };
-      }),
+      mappedItems(checker.parametersOf(declaration), (parameter) =>
+        concreteParameter(substitution, parameter),
+      ),
+    contextParameterOf: (declaration, substitution) => {
+      const parameter = checker.contextParameterOf(declaration);
+      return parameter && concreteParameter(substitution, parameter);
+    },
     resultOf: (declaration, substitution) =>
       concreteIn(substitution, checker.resultOf(declaration)),
     constantOf: (declaration) => concreteConstant(checker.constantOf(declaration)),
@@ -176,7 +188,7 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
     flowOf: (body, root) => body.flowOf(root, checker),
     nestedFlowOf: (body, node) => body.nestedFlowOf(node, checker),
     writtenSignatureOf: (declaration) => ({
-      parameters: shownParametersOf(checker, declaration),
+      parameters: checker.parametersOf(declaration),
       result: checker.resultOf(declaration),
     }),
     writtenConstantOf: (declaration) => checker.constantOf(declaration),

@@ -147,7 +147,8 @@ function boundArguments(
   endsInTrailing: boolean,
 ): ArgumentBinding | BindingFailure {
   const bind = (): ArgumentBinding | BindingFailure => {
-    const binding = binder(takes.parameters, ...bindingInputs(callArguments, endsInTrailing));
+    const parameters = { slots: takes.parameters, takesContext: takes.context !== undefined };
+    const binding = binder(parameters, ...bindingInputs(callArguments, endsInTrailing));
     return isBinding(binding)
       ? {
           binding,
@@ -158,7 +159,8 @@ function boundArguments(
   };
   const byBinder = memo(ownBindings, takes.parameters, () => new Map());
   const byShape = memo(byBinder, binder, () => new Map());
-  return memo(byShape, argumentShape(callArguments, endsInTrailing), bind);
+  const shape = `${argumentShape(callArguments, endsInTrailing)}${takes.context === undefined ? '' : '@'}`;
+  return memo(byShape, shape, bind);
 }
 
 /** A binding of arguments, with each argument's slot and the arguments a pack takes together. */

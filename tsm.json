@@ -665,7 +665,7 @@
       // A pattern's types: one subject.
       "src/compiler/checker/types/written/patterns/pattern-types.ts=14",
       // How arguments bind: the one rule (surface).
-      "src/compiler/checker/resolution/choosing/binding/binding.ts=13",
+      "src/compiler/checker/resolution/choosing/binding/binding.ts=14",
       // The witness search's state and outcome unions.
       "src/compiler/checker/resolution/conformance/witnesses/witness-outcomes.ts=13",
       // The items a summary lists, each beside its identity.

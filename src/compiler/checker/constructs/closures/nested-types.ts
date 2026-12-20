@@ -65,17 +65,17 @@ export function heldKindOf(
 
 /**
  * How a nested function of `parameters` is typed, by what it gives, its sendability and mark: its
- * hidden one, its `__context`, its context (§6.1).
+ * `__context`, `context`, its type's context (§6.1).
  */
 export function nestedTypeOf(
   { checker }: BodyContext,
   node: NestedFunction,
   parameters: readonly NestedParameter[],
+  context: NestedParameter | undefined,
 ): (produces: Type, send: Type, mark: Type) => FunctionType {
   const rest = parameters.find((parameter) => parameter.rest !== undefined);
-  const context = parameters.find((parameter) => parameter.hidden);
   const slots = parameters
-    .filter((parameter) => parameter !== rest && parameter !== context)
+    .filter((parameter) => parameter !== rest)
     .map((parameter) => ({ type: parameter.type, passing: parameter.passing }));
   return (produces, send, mark) =>
     functionType({
@@ -124,6 +124,7 @@ export function recordedNested(
     readonly node: NestedFunction;
     readonly name: Identifier | undefined;
     readonly parameters: readonly NestedParameter[];
+    readonly context: NestedParameter | undefined;
     readonly givenMark: Type | undefined;
     readonly scope: FunctionScope;
   },
@@ -132,6 +133,7 @@ export function recordedNested(
 ): FunctionType {
   const { node, name, scope, givenMark } = checked;
   const parameters = checked.parameters.map((parameter) => settledParameter(parameter, solved));
+  const taken = checked.context && settledParameter(checked.context, solved);
   const captures = capturesOf(context, scope);
   const send = capturedSend(
     context.checker,
@@ -142,10 +144,16 @@ export function recordedNested(
     ),
   );
   const kind = nestedValueKind(node, givenMark, scope);
-  const recorded = nestedTypeOf(context, node, parameters)(produces, send, kind);
+  const recorded = nestedTypeOf(context, node, parameters, taken)(produces, send, kind);
   if (name !== undefined) {
     context.variables.declare(name, recorded);
   }
-  context.functions.record(node, { type: recorded, result: produces, parameters, captures });
+  context.functions.record(node, {
+    type: recorded,
+    result: produces,
+    parameters,
+    context: taken,
+    captures,
+  });
   return recorded;
 }

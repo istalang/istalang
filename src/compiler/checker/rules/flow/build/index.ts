@@ -34,6 +34,7 @@ import type { SignatureParameter } from '../../../check.ts';
 import type { CheckedBody, FlowChecker } from '../../../surface/body/checked-body.ts';
 import type { NestedFunction } from '../../../surface/body/checked-function.ts';
 import { isSugar } from '../../../surface/body/sugars.ts';
+import { codeParameters } from '../../../surface/declared/parameters.ts';
 import type { FlowFunction, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { FlowBuilder } from './builder/flow-builder.ts';
 import type { Constructs, FlowInputs } from './builder/flow-inputs.ts';
@@ -115,7 +116,7 @@ function nestedFlow(inputs: FlowInputs, node: NestedFunction): FlowFunction {
   if (node.name !== undefined) {
     builder.ownName(node.name, checked?.type);
   }
-  bindParameters(builder, checked?.parameters ?? []);
+  bindParameters(builder, codeParameters(checked?.parameters ?? [], checked?.context));
   if (node.kind === 'Lambda') {
     const { body } = node;
     return builder.finished(

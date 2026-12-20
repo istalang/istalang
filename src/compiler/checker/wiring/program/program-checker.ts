@@ -263,13 +263,11 @@ export class ProgramChecker implements CheckerContext {
     declaredResult: Type | undefined,
   ): CheckedBody {
     const isAsync = awaits(declaration.qualifiers);
-    const body = this.inputs.bodyOf(module, declaration);
-    if (body === undefined) {
-      return unreachable('A function with no body had its body checked.');
-    }
+    const body =
+      this.inputs.bodyOf(module, declaration) ??
+      unreachable('A function with no body had its body checked.');
     const kind: BodyKind = { kind: 'function', declaration, isAsync, declaredResult };
-    const parameters = this.parametersOf(declaration);
-    return this.#checked(module, kind, (roots) => roots.checkFunction(body, parameters));
+    return this.#checked(module, kind, (roots) => roots.checkFunction(body, declaration));
   }
 
   /**
@@ -346,6 +344,8 @@ export class ProgramChecker implements CheckerContext {
 
   readonly parametersOf: CheckerContext['parametersOf'] = (declaration) =>
     this.#parameters.parametersOf(declaration);
+  readonly contextParameterOf: CheckerContext['contextParameterOf'] = (declaration) =>
+    this.#parameters.contextParameterOf(declaration);
 
   readonly typingDefaults = (): boolean => this.#parameters.typingDefaults();
 

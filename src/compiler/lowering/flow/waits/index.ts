@@ -152,7 +152,7 @@ export function caseResolverOf(
  */
 function resolverArguments(writer: FlowWriter, closed: ClosedCall): readonly [Type, Persistence] {
   const { checker } = writer.context;
-  const resolver = calledParameters(writer.context, closed)[1]?.type;
+  const resolver = calledParameters(writer.context, closed).written[1]?.type;
   const waited = resolver === undefined ? undefined : waitCaseOf(checker, resolver);
   const persistence = waited === undefined ? undefined : persistenceOf(waited.mode);
   if (waited === undefined || persistence === undefined) {

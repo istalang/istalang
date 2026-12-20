@@ -25,6 +25,7 @@ import {
 import { unparenthesized } from '../../../syntax/expressions/index.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import { codeParameters } from '../../surface/declared/parameters.ts';
 import { isWithin } from '../../types/conditions/implication.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
@@ -264,33 +265,37 @@ function checkLambdaAs(
     node.returnType === undefined
       ? given
       : declaredBodyResult(context.checker, node, (written) => context.resolveType(written));
-  const { parameters, block } = isBlockLambda(node)
+  const {
+    parameters,
+    context: taken,
+    block,
+  } = isBlockLambda(node)
     ? blockOf(context, node, slots)
     : {
-        parameters: [
-          ...nestedParameters(context, node.parameters, slots),
-          ...nestedContext(context, node.context),
-        ],
+        parameters: nestedParameters(context, node.parameters, slots),
+        context: nestedContext(context, node.context),
         block: undefined,
       };
   return checkNested(context, node, {
     name: node.name,
     parameters,
+    context: taken,
     declaredResult,
     orFuture: node.returnType === undefined ? ofBody?.orFuture : undefined,
     guide: hint,
     reach: node.span,
     givenMark:
-      givenKindOf(context, node.qualifiers, slots?.mark) ?? heldKindOf(context.checker, parameters),
+      givenKindOf(context, node.qualifiers, slots?.mark) ??
+      heldKindOf(context.checker, codeParameters(parameters, taken)),
     tail: (declared) => lambdaTail(context, node, declared ?? hint),
     block,
   });
 }
 
-/** A block lambda's parameters, and what its position made of it (blocks.ts). */
+/** A block lambda's parameters, its context, and what its position made of it (blocks.ts). */
 function blockOf(context: BodyContext, node: BlockLambda, slots: ParameterSlots | undefined) {
-  const { parameters, frame } = blockParameters(context, node, slots);
-  return { parameters, block: frame };
+  const { parameters, context: taken, frame } = blockParameters(context, node, slots);
+  return { parameters, context: taken, block: frame };
 }
 
 /** What `node`'s body produces, checked expecting `expected`. */

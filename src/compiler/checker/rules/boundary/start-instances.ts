@@ -147,7 +147,7 @@ function givenArguments(
   const written = keyed ? types.filter((_, index) => !parameters[index]?.isImplicit) : types;
   const mark = keyed ? types.find((_, index) => parameters[index]?.isImplicit) : undefined;
   const unsuited = typeArgumentsInapplicability(
-    { typeParameters: parameters, parameters: [] },
+    { typeParameters: parameters, parameters: [], context: undefined },
     written.length === 0 ? undefined : written,
   );
   return unsuited?.kind === 'typeArgumentCount' || unsuited?.kind === 'packTypeArgument'

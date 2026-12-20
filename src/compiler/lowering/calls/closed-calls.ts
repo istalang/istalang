@@ -88,16 +88,21 @@ function calledDeclaration(called: ClosedCall): FunctionDeclaration {
 
 /**
  * The parameters of the function `called` runs, or of the required one a dispatch runs, of the
- * types they take in its instance.
+ * types they take in its instance: its `written` ones, and its `__context`, where it takes one.
  */
 export function calledParameters(
   { checker, tables }: Lowering,
   called: ClosedCall,
-): readonly SignatureParameter[] {
-  return tables.declared.parametersOf(
-    calledDeclaration(called),
-    substitutionOfCall(checker, called),
-  );
+): {
+  readonly written: readonly SignatureParameter[];
+  readonly context: SignatureParameter | undefined;
+} {
+  const declaration = calledDeclaration(called);
+  const substitution = substitutionOfCall(checker, called);
+  return {
+    written: tables.declared.parametersOf(declaration, substitution),
+    context: tables.declared.contextParameterOf(declaration, substitution),
+  };
 }
 
 /** What `call` gives, of the type its function's result is in its instance, or its dispatch. */

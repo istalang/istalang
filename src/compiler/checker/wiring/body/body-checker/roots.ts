@@ -3,9 +3,9 @@
  * bindings are present initially and which values, including omitted defaults, lowering can enter.
  */
 
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, VariableDeclaration } from '../../../../syntax/statements/index.ts';
-import type { SignatureParameter } from '../../../check.ts';
 import { blockTail } from '../../../constructs/agreement/agreement.ts';
 import type { ReturnScope } from '../../../constructs/closures/returns.ts';
 import {
@@ -17,6 +17,7 @@ import { initializedType } from '../../../constructs/statements/variables.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import { codeParameters } from '../../../surface/declared/parameters.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { unitType } from '../../../types/type/primitives.ts';
 
@@ -34,7 +35,12 @@ export class BodyRoots {
   }
 
   /** Checks a function's body against its parameters and its declared result, if any. */
-  checkFunction(body: Block, parameters: readonly SignatureParameter[]): CheckedBody {
+  checkFunction(body: Block, declaration: FunctionDeclaration): CheckedBody {
+    const { checker } = this.#context;
+    const parameters = codeParameters(
+      checker.parametersOf(declaration),
+      checker.contextParameterOf(declaration),
+    );
     for (const parameter of parameters) {
       declareParameter(this.#context, parameter);
     }

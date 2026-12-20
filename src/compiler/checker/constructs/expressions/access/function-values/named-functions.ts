@@ -240,14 +240,13 @@ function takesValue(
 
 /**
  * Whether `application`, of a lone function, is one function type of its own: none of its
- * parameters may be left out but its hidden `__context`, which its context fills, nor any of its
- * type parameters still be open.
+ * parameters may be left out, its `__context` being none of them, nor any of its type parameters
+ * still be open.
  */
 function hasOwnType({ signature, inference }: Application): boolean {
   return (
-    signature.parameters.every(
-      (slot) => slot.hidden || (!slot.hasDefault && slot.rest === undefined),
-    ) && signature.typeParameters.every((parameter) => inference.boundOf(parameter) !== undefined)
+    signature.parameters.every((slot) => !slot.hasDefault && slot.rest === undefined) &&
+    signature.typeParameters.every((parameter) => inference.boundOf(parameter) !== undefined)
   );
 }
 
