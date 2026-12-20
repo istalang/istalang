@@ -38,7 +38,7 @@ import {
   withSolvedTypes,
 } from '../../../resolution/applying/argument-fit.ts';
 import { checkCallMark } from '../../../resolution/applying/call-marks.ts';
-import { provideContext } from '../../../resolution/calls/context-provisions.ts';
+import { captureProviders, fillContext } from '../../../resolution/calls/context-provisions.ts';
 import { explain } from '../../../resolution/calls/resolve/explanations.ts';
 import {
   abandonUnmade,
@@ -54,6 +54,7 @@ import type {
 } from '../../../resolution/choosing/binding/call-arguments.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
+import { contextFieldsOf } from '../../../types/fitting/fit/conversions/contexts.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -64,7 +65,6 @@ import { errorType } from '../../../types/type/primitives.ts';
 import { insideOptional } from '../access/inside-optional.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
 import { callStruct } from './callable-structs.ts';
-import { contextSpreadOf } from './context-spreads.ts';
 
 /**
  * The type each argument of a call of a value of `callee`'s type is known to take before it is
@@ -109,12 +109,12 @@ export class ValueCalls implements ValueCallRecord {
     this.#calls = passes.table();
   }
 
-  record(node: Call, fillsContext: boolean): void {
-    this.#calls.set(node, { binding: undefined, fillsContext });
+  record(node: Call): void {
+    this.#calls.set(node, { binding: undefined });
   }
 
   bind(node: Call, binding: Binding): void {
-    this.#calls.set(node, { binding, fillsContext: this.#calls.get(node)?.fillsContext === true });
+    this.#calls.set(node, { binding });
   }
 
   has(node: Call): boolean {
@@ -165,9 +165,7 @@ export function checkValueCall(
   if (invoked !== undefined) {
     return invoked;
   }
-  const filling =
-    calleeType.kind === 'function' ? contextSpreadOf(context, call.written, calleeType) : undefined;
-  context.valueCalls.record(call.node, filling !== undefined);
+  context.valueCalls.record(call.node);
   if (calleeType.kind === 'function') {
     checkCallMark(context, {
       at: call.node.span,
@@ -175,13 +173,10 @@ export function checkValueCall(
       calleeMark: calleeType.mark,
       callee: valueNamed(callee),
     });
-    if (filling === undefined) {
-      provideContext(context, {
-        site: call.node,
-        callee: valueNamed(callee),
-        needed: calleeType.context,
-      });
-    }
+    captureProviders(
+      context,
+      new Set(contextFieldsOf(calleeType.context)?.map(({ name }) => name)),
+    );
   } else {
     context.report(
       insideOptional(callee.span, calleeType, '(') ??
@@ -189,14 +184,15 @@ export function checkValueCall(
     );
     return errorType;
   }
-  const { node, typeArguments } = call;
-  const written = filling === undefined ? call.written : call.written.slice(0, -1);
+  const { node, written, typeArguments } = call;
   if (written.some(({ type }) => type?.kind === 'error')) {
     return errorType;
   }
+  // A struct spread fills the context (binding.ts); any other spread only a pack.
   const unpositional = written.find(
-    ({ name, isSpread }) =>
-      name !== undefined || (isSpread === true && calleeType.pack === undefined),
+    ({ name, isSpread, spreadsStruct }) =>
+      name !== undefined ||
+      (isSpread === true && spreadsStruct !== true && calleeType.pack === undefined),
   );
   if (unpositional !== undefined) {
     const form = unpositional.isSpread === true ? 'spread' : 'named argument';
@@ -310,6 +306,13 @@ function completeValueCall(
   const viewed = passedViews(context, given.map(appliedArgumentOf), taken);
   fitArguments(context, viewed, filledTypes(typeRules, taken, noSubstitution, given.length));
   context.valueCalls.bind(node, taken.binding);
+  fillContext(context, {
+    site: node,
+    callee: valueNamed(calledName(node)),
+    needed: call.callee.context,
+    binding: taken.binding,
+    argumentOf: (argument) => given[argument],
+  });
   return call.type;
 }
 
@@ -329,10 +332,15 @@ function notFunctionReport(node: Call, callee: Expression, calleeType: Type) {
 }
 
 /** The slots a function value's type takes its arguments in: by position, unnamed, its pack last. */
-function valueSlotsOf({ parameters, pack }: FunctionType) {
+function valueSlotsOf({ parameters, pack, context }: FunctionType) {
   const unnamed = { name: undefined, isReceiver: false, hasDefault: false, hidden: false };
   const fixed = parameters.map((slot) => ({ ...slot, ...unnamed, rest: undefined }));
   const packed =
     pack === undefined ? [] : [{ type: pack, passing: plainValue, ...unnamed, rest: packRestSlot }];
-  return [...fixed, ...packed];
+  // Its context last and hidden, as a declared function's (binding.ts), which a spread may fill.
+  const hidden =
+    context === undefined
+      ? []
+      : [{ type: context, passing: plainValue, ...unnamed, hidden: true, rest: undefined }];
+  return [...fixed, ...packed, ...hidden];
 }

@@ -9,10 +9,17 @@
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { ImplicitRole } from '../../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
-import type { Argument, Place, ProvidedField, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type {
+  Argument,
+  ContextFill,
+  Place,
+  ProvidedField,
+  ValueId,
+} from '../../../surface/flow/flow-ir.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
@@ -53,17 +60,46 @@ function emitCall(
     );
     builder.emit({ op: 'unknown', site, into, operands });
   } else {
-    const provided = providedFields(builder, site);
-    builder.emit({ op: 'call', site, into, call, role, arguments: arguments_, provided });
+    const context = contextFill(builder, { site, binding: call.binding, passed: arguments_ });
+    builder.emit({ op: 'call', site, into, call, role, arguments: arguments_, context });
   }
   return into;
 }
 
+/** A call filling no context of its own: a cursor's, or one whose callee takes none. */
+export const noContext: ContextFill = { kind: 'provided', fields: [] };
+
 /**
- * The fields of its callee's context the call at `site` takes from the functions around it (§6.1),
- * each read from the context providing it, as checking found it (checked-body.ts `provisionsAt`).
+ * How the call at `site`, binding `passed` by `binding`, fills its callee's context (§6.1): of the
+ * struct its binding's context source spreads, else of what the functions around it provide, each
+ * read from the context providing it, as checking found it (checked-body.ts `provisionsAt`).
  */
-export function providedFields(builder: FlowBuilder, site: NodeOf<string>): ProvidedField[] {
+export function contextFill(
+  builder: FlowBuilder,
+  {
+    site,
+    binding,
+    passed,
+  }: {
+    readonly site: NodeOf<string>;
+    readonly binding: Binding | undefined;
+    readonly passed: readonly Argument[];
+  },
+): ContextFill {
+  const source = binding?.find((each) => each.kind === 'context');
+  const spread = source?.kind === 'context' ? source.spread : undefined;
+  const given = spread === undefined ? undefined : passed[spread];
+  if (given !== undefined) {
+    return {
+      kind: 'spread',
+      value: given.kind === 'value' ? given.value : valueAt(builder, given.place),
+    };
+  }
+  return { kind: 'provided', fields: providedFields(builder, site) };
+}
+
+/** The fields the functions around the call at `site` provide its callee's context (`contextFill`). */
+function providedFields(builder: FlowBuilder, site: NodeOf<string>): ProvidedField[] {
   return [...builder.body.provisionsAt(site)].map(([name, holder]) => {
     const whole = builder.variable(holder);
     const of = builder.valueOf(whole).type ?? unreachable('A context is typed.');

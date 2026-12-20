@@ -97,7 +97,8 @@ export const closureTemplates = {
   },
   contextOnlySpread: {
     code: 5557,
+    /** `callee` as reports name it, quoted where a name. */
     message: (callee: string, context: string) =>
-      `${callee} takes the context ${context}, whose fields only an instantiation names, so no function around the call provides them: pass a struct of them, '${callee.replaceAll("'", '')}(...s)' (§6.1).`,
+      `${callee} takes the context ${context}, whose fields only an instantiation names, so no function around the call provides them: pass a struct of them, spread last, '(...s)' (§6.1).`,
   },
 } as const;

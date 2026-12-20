@@ -8,12 +8,12 @@ import type { ParameterSlot, Type } from '../../types/type/index.ts';
 import type {
   Argument,
   BlockId,
+  ContextFill,
   Exit,
   FlowFunction,
   Operation,
   Part,
   Place,
-  ProvidedField,
   ValueId,
 } from './flow-ir.ts';
 
@@ -54,13 +54,12 @@ export function valuesReadBy(operation: Operation): readonly ValueId[] {
     case 'write':
       return [...placeValues(operation.place), operation.value];
     case 'call':
-      return [...operation.arguments.flatMap(argumentValues), ...providedValues(operation)];
+      return [...operation.arguments.flatMap(argumentValues), ...contextValues(operation.context)];
     case 'callValue':
       return [
         operation.callee,
         ...operation.arguments.flatMap(argumentValues),
-        ...providedValues(operation),
-        ...(operation.filling === undefined ? [] : [operation.filling]),
+        ...contextValues(operation.context),
       ];
     case 'suspend':
       return operation.awaited;
@@ -74,8 +73,8 @@ export function valuesReadBy(operation: Operation): readonly ValueId[] {
 }
 
 /** The values a call reads into its callee's context. */
-function providedValues({ provided }: { readonly provided: readonly ProvidedField[] }): ValueId[] {
-  return provided.map(({ value }) => value);
+function contextValues(fill: ContextFill): readonly ValueId[] {
+  return fill.kind === 'spread' ? [fill.value] : fill.fields.map(({ value }) => value);
 }
 
 /** The values `operation` writes, whole or in part, by `&` or by ending them. */

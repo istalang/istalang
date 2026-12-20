@@ -1,16 +1,21 @@
 /**
- * Where a call takes its callee's context from (§6.1, proposal 24): each field the callee's context
- * names, by name, from the nearest function around the call providing that name, as any name
- * resolves, nearest wins (contexts/body/function-frames.ts `nearestFrame`). One rule for every
- * call that fills a context: a resolved call, and a value call.
+ * How a call fills its callee's context (§6.1, proposal 24), the one rule every call that fills one
+ * reads, a resolved call's and a value call's alike, once its binding says how:
  *
- * - The nearest provider of a name shadows every outer one: its value must be within the field's
- *   type, and is reported where it isn't, never looked for further out.
- * - A field nothing provides is `none` where its type admits it, and reported where it doesn't.
- * - `__caller` is the call's own to give (§6.1), so it is never looked for.
- * - The provider's context is captured as any variable a nested function reads is.
- * - A context an instantiation decides, a type parameter's, names no field here: only a spread
- *   fills it (constructs/expressions/calls/context-spreads.ts), and a call without one is reported.
+ * - **Of a struct a spread gives** (`Binding`'s context source): each field the field of its name,
+ *   within its type, `none` where it lacks one its type admits (`unfilledFields`). A context a type
+ *   parameter is takes a value of it, or of a struct spreading its fields (`Using<S>`).
+ * - **Of what the functions around it provide:** each field from the nearest function providing its
+ *   name, as any name resolves, nearest wins (contexts/body/function-frames.ts `nearestFrame`). The
+ *   nearest provider of a name shadows every outer one: its value must be within the field's type,
+ *   and is reported where it isn't, never looked for further out; a field nothing provides is
+ *   `none` where its type admits it, and reported where it doesn't. `__caller` is the call's own
+ *   to give (§6.1), so it is never looked for, and a context an instantiation decides, a type
+ *   parameter's, names no field here: only a spread fills it.
+ *
+ * A nested function captures each context around it that may provide a call in it when the call is
+ * checked (`captureProviders`), by the names its candidates' contexts read, as a variable it names
+ * is captured where it reads it: what it captures is whole before it is recorded.
  */
 
 import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
@@ -19,12 +24,14 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { nearestFrame, type ProvidedContext } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { admitsNone } from '../../types/algebra/index.ts';
+import type { Binding } from '../../surface/calls/call-bindings.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
+import { unfilledFields } from '../../types/fitting/fit/conversions/contexts.ts';
+import { sameNormalForm } from '../../types/identity/identity.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 
-/** What filling a call's context reads: where it is, how reports name its callee, what it takes. */
+/** A call filling a context: where it is, how reports name its callee, and the context it takes. */
 interface ContextCall {
   readonly site: NodeOf<string>;
   readonly callee: string;
@@ -32,11 +39,86 @@ interface ContextCall {
 }
 
 /**
+ * Fills the context `needed` of `callee`, called at `site` binding its arguments, whose types
+ * `typeOf` gives by number, by `binding` (the banner).
+ */
+export function fillContext(
+  context: BodyContext,
+  call: ContextCall & {
+    readonly binding: Binding;
+    readonly argumentOf: (argument: number) => ContextArgument | undefined;
+  },
+): void {
+  const source = call.binding.find((each) => each.kind === 'context');
+  const spread = source?.kind === 'context' ? source.spread : undefined;
+  const argument = spread === undefined ? undefined : call.argumentOf(spread);
+  if (argument?.type === undefined) {
+    provideContext(context, call);
+  } else if (call.needed !== undefined) {
+    checkSpread(context, { site: argument.node, given: argument.type }, call.needed);
+  }
+}
+
+/** An argument as a call passes it: what it is written as, and its type. */
+interface ContextArgument {
+  readonly node: NodeOf<string>;
+  readonly type: Type | undefined;
+}
+
+/**
+ * Captures, in the functions being checked, each context around a call that provides a name of
+ * `names`, the fields the call's candidates' contexts read (the banner).
+ */
+export function captureProviders(context: BodyContext, names: ReadonlySet<string>): void {
+  for (const name of names) {
+    const nearest = nearestFrame(context.functions.frames, ({ provides }) =>
+      provides !== undefined && fieldOf(provides, name, (type) => type) !== undefined
+        ? provides.holder
+        : undefined,
+    );
+    if (nearest !== undefined) {
+      context.functions.noteUse(context, nearest.found.name, nearest.found);
+    }
+  }
+}
+
+/** Reports the fields of `needed` the struct `given`, spread at `site`, doesn't fill. */
+function checkSpread(
+  context: BodyContext,
+  { site, given }: { readonly site: NodeOf<string>; readonly given: Type },
+  needed: Type,
+): void {
+  const { checker } = context;
+  if (needed.kind !== 'anonymous') {
+    // A type parameter's: a value of it, or a struct of no fields but those spread from it.
+    const open = checker.openSpreadOf(given);
+    const spread = open?.own.length === 0 ? open.spread : given;
+    if (needed.kind !== 'error' && !sameNormalForm(spread, needed)) {
+      context.report(
+        checkerDiagnostics.contextSpreadMisfit(site.span, typeText(needed), undefined),
+      );
+    }
+    return;
+  }
+  const fields = checker.fieldsOf(given) ?? [];
+  const found = (name: string) => fields.find((field) => field.name === name)?.type;
+  for (const field of unfilledFields(needed.fields, found, (type, wanted) =>
+    fitsWithin(context, type, wanted),
+  )) {
+    const wanted = `${field.name}: ${typeText(field.type)}`;
+    const foundType = found(field.name);
+    context.report(
+      checkerDiagnostics.contextSpreadMisfit(site.span, wanted, foundType && typeText(foundType)),
+    );
+  }
+}
+
+/**
  * Fills the context `needed` of `callee`, called at `site`, from the functions around it; once the
  * current scope settles where a context around it is still being inferred, as a block's its call's
  * type parameter is, inside the functions it was written in.
  */
-export function provideContext(context: BodyContext, call: ContextCall): void {
+function provideContext(context: BodyContext, call: ContextCall): void {
   const { frames } = context.functions;
   const open = frames.some(
     ({ provides }) => provides !== undefined && context.scopes.holds(provides.type),
@@ -63,67 +145,62 @@ function provideSolved(
   if (settled?.kind !== 'anonymous') {
     return;
   }
-  const provisions = new Map<string, VariableEntity>();
-  for (const field of settled.fields.filter(({ name }) => name !== callerParameter)) {
-    const holder = providerOf(context, { site, callee, field, solved });
-    if (holder !== undefined) {
-      context.functions.noteUse(context, holder.name, holder);
-      provisions.set(field.name, holder);
+  const provided = new Map<string, { readonly holder: VariableEntity; readonly type: Type }>();
+  for (const field of settled.fields) {
+    const nearest = nearestFrame(context.functions.frames, ({ provides }) => {
+      const type = provides === undefined ? undefined : fieldOf(provides, field.name, solved);
+      return provides === undefined || type === undefined
+        ? undefined
+        : { holder: provides.holder, type };
+    });
+    if (nearest !== undefined) {
+      provided.set(field.name, nearest.found);
     }
   }
-  context.recordProvisions(site, provisions);
+  const unfilled = unfilledFields(
+    settled.fields,
+    (name) => provided.get(name)?.type,
+    (type, wanted) => fitsWithin(context, type, wanted),
+  );
+  for (const field of unfilled) {
+    const found = provided.get(field.name)?.type;
+    context.report(
+      found === undefined
+        ? checkerDiagnostics.contextUnprovided(site.span, callee, field.name, typeText(field.type))
+        : checkerDiagnostics.contextMistyped(
+            site.span,
+            callee,
+            field.name,
+            typeText(field.type),
+            typeText(found),
+          ),
+    );
+  }
+  context.recordProvisions(
+    site,
+    new Map([...provided].map(([name, { holder }]) => [name, holder] as const)),
+  );
 }
 
 /**
- * The field `name` of the context `provides`, its type read as `solved` gives it; none for
+ * The type of the field `name` of the context `provides`, read as `solved` gives it; none for
  * `__caller`, a hidden entry, which never provides (§6.1).
  */
-function providedField(
+function fieldOf(
   provides: ProvidedContext,
   name: string,
   solved: (type: Type) => Type,
-): FieldMember | undefined {
+): Type | undefined {
   if (name === callerParameter) {
     return undefined;
   }
   const type = solved(provides.type);
-  return type.kind === 'anonymous' ? type.fields.find((field) => field.name === name) : undefined;
+  return type.kind === 'anonymous'
+    ? type.fields.find((field: FieldMember) => field.name === name)?.type
+    : undefined;
 }
 
-/** The variable holding the context that provides `field` at `site`, reporting a mistake. */
-function providerOf(
-  context: BodyContext,
-  {
-    site,
-    callee,
-    field,
-    solved,
-  }: Omit<ContextCall, 'needed'> & {
-    readonly field: FieldMember;
-    readonly solved: (type: Type) => Type;
-  },
-): VariableEntity | undefined {
-  const rules = context.checker.typeRules;
-  const nearest = nearestFrame(context.functions.frames, ({ provides }) => {
-    const provided =
-      provides === undefined ? undefined : providedField(provides, field.name, solved);
-    return provides === undefined || provided === undefined
-      ? undefined
-      : { holder: provides.holder, type: provided.type };
-  });
-  if (nearest === undefined) {
-    if (admitsNone(field.type, rules).kind !== 'yes') {
-      const type = typeText(field.type);
-      context.report(checkerDiagnostics.contextUnprovided(site.span, callee, field.name, type));
-    }
-    return undefined;
-  }
-  const { holder, type } = nearest.found;
-  if (isBelow(type, field.type, rules).kind === 'no') {
-    const [expected, found] = [typeText(field.type), typeText(type)];
-    context.report(
-      checkerDiagnostics.contextMistyped(site.span, callee, field.name, expected, found),
-    );
-  }
-  return holder;
+/** Whether a value of `found` is within `wanted`, as a context's field takes it. */
+function fitsWithin(context: BodyContext, found: Type, wanted: Type): boolean {
+  return isBelow(found, wanted, context.checker.typeRules).kind !== 'no';
 }

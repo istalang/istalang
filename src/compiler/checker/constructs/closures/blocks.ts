@@ -60,10 +60,10 @@ export function blockParameters(
     hidden: false,
     rest: undefined,
   }));
-  const holder = blockContextEntity(context.module, block).owner;
   const taking = slots?.context;
+  const holder = blockContextEntity(context.module, block).owner;
   const hidden =
-    taking === undefined || holder.kind !== 'BlockParameter'
+    taking === undefined
       ? []
       : [{ node: holder, type: taking, passing: plainValue, hidden: true, rest: undefined }];
   return { parameters: [...parameters, ...hidden], frame: { implicit, arity: taken.length } };

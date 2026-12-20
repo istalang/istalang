@@ -25,8 +25,8 @@ export function usingText(type: FunctionType, text: (type: Type) => string): str
   if (written === undefined) {
     return '';
   }
-  const spelled = text(written);
-  return spelled.startsWith('{') ? ` using${spelled}` : ` using ${spelled}`;
+  // Braces follow `using` as they follow a struct's name, as the formatter writes them.
+  return written.kind === 'anonymous' ? ` using${text(written)}` : ` using ${text(written)}`;
 }
 
 /**

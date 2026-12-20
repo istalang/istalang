@@ -9,8 +9,9 @@ import type { ResolvedCall } from './resolved-call.ts';
  * argument the call passes, numbered as passed (a method's receiver first, then the others as
  * written); for a rest parameter, the items it collects, into an array or a pack's tuple; its
  * default, which the call leaves out and the function computes from the parameters before it as
- * the call starts; or, for its hidden `__context`, its context, which the call fills by name
- * (proposal 24; lowering/calls/contexts.ts).
+ * the call starts; or, for its hidden `__context`, its context, which the call fills by name, of
+ * the struct its argument `spread` spreads where it gives one, else of what the functions around
+ * it provide (§6.1; lowering/calls/contexts.ts).
  */
 export type Binding = readonly ParameterSource[];
 
@@ -24,7 +25,7 @@ type ParameterSource =
   | { readonly kind: 'argument'; readonly index: number }
   | { readonly kind: 'rest'; readonly items: readonly RestItem[] }
   | { readonly kind: 'default' }
-  | { readonly kind: 'context' };
+  | { readonly kind: 'context'; readonly spread?: number | undefined };
 
 /**
  * What a rest parameter collects: an argument, or an array collected of items in turn, which only

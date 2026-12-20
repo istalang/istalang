@@ -35,6 +35,7 @@ import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
 import { isCalling } from '../../../surface/calls/call-sites.ts';
 import { callCandidate } from '../../../surface/calls/resolved-call.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
+import { contextFieldsOf } from '../../../types/fitting/fit/conversions/contexts.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { reachesError } from '../../../types/inference/system-reading.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
@@ -57,7 +58,7 @@ import type { Application } from '../../choosing/choice.ts';
 import { numericLeaves } from '../../choosing/ranking/numeric-preferences.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
-import { provideContext } from '../context-provisions.ts';
+import { captureProviders, fillContext } from '../context-provisions.ts';
 import { changeReceiver } from '../places.ts';
 import { explainNone } from './explanations.ts';
 import { expectWrittenArguments } from './written-expectations.ts';
@@ -112,6 +113,7 @@ export interface CallRequest {
  */
 export function resolveCall(context: BodyContext, request: CallRequest): Type {
   const { site } = request;
+  captureProviders(context, contextNamesOf(context, request.candidates));
   context.calls.recordCandidates(
     site,
     request.candidates.map(({ declaration }) =>
@@ -278,6 +280,19 @@ export function abandonUnmade(context: BodyContext, types: readonly (Type | unde
   return explained;
 }
 
+/** The names of the fields the contexts of `candidates` read (§6.1). */
+function contextNamesOf(
+  context: BodyContext,
+  candidates: readonly Candidate[],
+): ReadonlySet<string> {
+  return new Set(
+    candidates.flatMap(({ declaration }) => {
+      const hidden = context.checker.parametersOf(declaration).find((slot) => slot.hidden);
+      return contextFieldsOf(hidden?.type)?.map(({ name }) => name) ?? [];
+    }),
+  );
+}
+
 /** Completes the call `request` makes, once its system is settled, recording it; its type. */
 function completeResolved(
   context: BodyContext,
@@ -293,6 +308,7 @@ function completeResolved(
   const { signature } = applied.application;
   recordChosen(context, {
     site,
+    arguments: request.arguments,
     application: applied.application,
     instantiation: applied.instantiation,
     receiver,
@@ -348,6 +364,8 @@ export function appliedArgumentOf(
 /** A chosen function, instantiated, at the site calling it. */
 interface Chosen {
   readonly site: ResolvedSite;
+  /** What the call passes, numbered as its binding numbers them. */
+  readonly arguments: readonly WrittenArgument[];
   readonly application: Application;
   readonly instantiation: ChosenInstantiation;
   readonly receiver?: Expression | undefined;
@@ -364,14 +382,16 @@ function recordChosen(context: BodyContext, chosen: Chosen): void {
   const frame = context.functions.current;
   const call = judgedCall(context, { at: site.span, frame, application, instantiation });
   context.calls.record(site, receiver === undefined ? call : { ...call, receiver });
-  const { signature } = application;
+  const { signature, binding } = application;
   const hidden = signature.parameters.find((slot) => slot.hidden);
-  provideContext(context, {
+  fillContext(context, {
     site,
     callee: `'${signature.declaration.name.text}'`,
     needed:
       hidden === undefined
         ? undefined
         : substitute(hidden.type, instantiation.substitution, context.checker.typeRules),
+    binding,
+    argumentOf: (argument) => chosen.arguments[argument],
   });
 }

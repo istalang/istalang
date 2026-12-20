@@ -22,9 +22,10 @@
  *   arguments have no names; its type flattens into a function value's parameters, so `bindValue`
  *   collects into it too. Which arguments a pack takes is choosing's to judge (../choice.ts).
  * - A hidden parameter (`SignatureParameter.hidden`), a function's `__context` (proposal 24),
- *   follows every other, and no argument gives it: positions, a trailing lambda and a function
- *   value's arguments reach the ones before it, which alone decide what is last, and it takes its
- *   context, which the call fills by name.
+ *   follows every other: positions, a trailing lambda and a function value's arguments reach the
+ *   ones before it, which alone decide what is last, and it takes its context, which the call
+ *   fills by name. A struct spread, the last argument but a trailing lambda, fills it whole
+ *   instead (§6.1), as no other argument can; with no context to fill, it doesn't fit.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -51,10 +52,14 @@ export interface BoundSlot {
   readonly type?: Type | undefined;
 }
 
-/** What binding needs to know of an argument: its name, when named, and whether it spreads. */
+/**
+ * What binding needs to know of an argument: its name, when named, whether it spreads, and what
+ * (call-arguments.ts `CallArgument.spreadsStruct`).
+ */
 export interface BoundArgument {
   readonly name?: string | undefined;
   readonly isSpread?: boolean | undefined;
+  readonly spreadsStruct?: boolean | undefined;
 }
 
 /** Why arguments can't fill a function's parameters. */
@@ -119,12 +124,44 @@ function positionedSlots(slots: readonly BoundSlot[]): readonly BoundSlot[] {
 }
 
 /** The binding of `callArguments` to `slots` as a call passes them, or why they don't fit. */
-export const bindArguments: Binder = (slots, callArguments, trailing) => {
-  const bound = boundSoFar(slots, callArguments, trailing);
-  return isBinding(bound.sources)
-    ? filled(slots, bound.sources, bound.unpositioned)
-    : bound.sources;
-};
+export const bindArguments: Binder = (slots, callArguments, trailing) =>
+  withContextSpread(slots, callArguments, (written) => {
+    const bound = boundSoFar(slots, written, trailing);
+    return isBinding(bound.sources)
+      ? filled(slots, bound.sources, bound.unpositioned)
+      : bound.sources;
+  });
+
+/**
+ * `bind`'s binding of `callArguments` but a struct spread filling the context, which, last of them,
+ * fills the hidden parameter instead (the banner); the trailing lambda after it keeps its number.
+ */
+function withContextSpread(
+  slots: readonly BoundSlot[],
+  callArguments: readonly BoundArgument[],
+  bind: (written: readonly BoundArgument[]) => Binding | BindingFailure,
+): Binding | BindingFailure {
+  const spread = callArguments.length - 1;
+  const last = callArguments[spread];
+  if (last?.spreadsStruct !== true || last.name !== undefined) {
+    return bind(callArguments);
+  }
+  const hidden = slots.findIndex((slot) => slot.hidden === true);
+  if (hidden === -1) {
+    return { kind: 'spread' };
+  }
+  const bound = bind(callArguments.slice(0, spread));
+  if (!isBinding(bound)) {
+    return bound;
+  }
+  // Bound without it, a trailing lambda after it was numbered as standing in its place.
+  const renumbered = bound.map((source) =>
+    source.kind === 'argument' && source.index >= spread
+      ? { ...source, index: source.index + 1 }
+      : source,
+  );
+  return renumbered.with(hidden, { kind: 'context', spread });
+}
 
 /**
  * The parameters the arguments of a call still being written fill so far, bound as `bindArguments`
@@ -192,7 +229,15 @@ export function takesTrailing(slots: readonly BoundSlot[]): boolean {
  * The binding of a function value's arguments, all by position, an array's rest parameter one
  * array, a pack's collecting what is left.
  */
-export const bindValue: Binder = (slots, callArguments, trailing) => {
+export const bindValue: Binder = (slots, callArguments, trailing) =>
+  withContextSpread(slots, callArguments, (written) => bindPositions(slots, written, trailing));
+
+/** `bindValue`'s binding, every argument by position (the banner). */
+function bindPositions(
+  slots: readonly BoundSlot[],
+  callArguments: readonly BoundArgument[],
+  trailing: BoundArgument | undefined,
+): Binding | BindingFailure {
   if (slots.some((slot) => slot.rest?.kind === 'pack')) {
     return bindArguments(slots, callArguments, trailing);
   }
@@ -208,7 +253,7 @@ export const bindValue: Binder = (slots, callArguments, trailing) => {
         slots.map((_, index) => (index < count ? { kind: 'argument', index } : undefined)),
         false,
       );
-};
+}
 
 /** The parameters' sources found so far, a parameter none fills yet unfilled. */
 type Sources = PartialBinding;

@@ -63,7 +63,7 @@ const implicitParameterName = 'it';
  * expected as takes one, which the checker decides: the block provides its fields to the calls in
  * it, as a function's written clause does. No text names it.
  */
-export function blockContextEntity(module: ModuleId, block: BlockLambda): VariableEntity {
+export function blockContextEntity(module: ModuleId, block: BlockLambda): BlockContextEntity {
   return memo(blockContexts, block, () => {
     const name: Identifier = {
       kind: 'Identifier',
@@ -74,7 +74,10 @@ export function blockContextEntity(module: ModuleId, block: BlockLambda): Variab
   });
 }
 
-const blockContexts = new WeakMap<BlockLambda, VariableEntity>();
+const blockContexts = new WeakMap<BlockLambda, BlockContextEntity>();
+
+/** The variable holding a block's `__context`, declared by the parameter no text writes. */
+type BlockContextEntity = VariableEntity & { readonly owner: BlockParameter };
 
 /** Whether `name` is `it`, which may name a block's parameter (§6.5). */
 export function namesImplicitParameter(name: Identifier): boolean {

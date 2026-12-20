@@ -16,12 +16,16 @@ import {
 } from '../../../../../syntax/expressions/calls/readings.ts';
 import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import type { SignatureParameter } from '../../../../check.ts';
-import { argumentsInOrder, parameterOfArgument } from '../../../../surface/calls/call-bindings.ts';
+import {
+  argumentsInOrder,
+  type Binding,
+  parameterOfArgument,
+} from '../../../../surface/calls/call-bindings.ts';
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
 import { variantOfName } from '../../../../surface/fields/named-variants.ts';
 import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
-import { callsAsyncValue, providedFields, resolvedCall, valueAt } from '../implicit-calls.ts';
+import { callsAsyncValue, contextFill, resolvedCall, valueAt } from '../implicit-calls.ts';
 import { enterPlace } from '../places.ts';
 import { madeVariant } from '../variants.ts';
 import { stepTarget } from './chains.ts';
@@ -33,12 +37,8 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
   const into = builder.temporaryOf(node);
   if (builder.body.valueCalls.has(node)) {
     const callee = calleeValue(builder, node);
-    const made = builder.body.valueCalls.get(node);
-    const written = prepared(builder, node, undefined);
-    // A struct spread filling the context is bound apart, last (§6.1).
-    const passed = made?.fillsContext === true ? written.slice(0, -1) : written;
-    const filling = made?.fillsContext === true ? written.at(-1) : undefined;
-    const binding = made?.binding;
+    const passed = prepared(builder, node, undefined);
+    const binding = builder.body.valueCalls.get(node)?.binding;
     const order = binding === undefined ? undefined : argumentsInOrder(binding);
     const ordered = order?.flatMap(({ index }) => passed[index] ?? []) ?? passed;
     const spreads = order?.flatMap(({ isSpread }, index) => (isSpread ? [index] : [])) ?? [];
@@ -49,8 +49,7 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
       into,
       callee,
       arguments: ordered,
-      provided: providedFields(builder, node),
-      filling: filling?.kind === 'value' ? filling.value : undefined,
+      context: contextFill(builder, { site: node, binding, passed }),
       spreads,
       async,
     });
@@ -124,13 +123,22 @@ function prepared(builder: FlowBuilder, node: Call, call: ResolvedCall | undefin
   const offset = receiver === undefined ? 0 : 1;
   for (const [position, argument] of writtenArgumentsOf(node).entries()) {
     if (argument.kind === 'Spread') {
-      const isPack = call === undefined || parameterAt(position + offset)?.rest?.kind === 'pack';
-      passed.push({ kind: 'value', value: spreadValue(builder, argument, isPack) });
+      // A pack's or a struct filling the context passes whole (call-bindings.ts `ParameterSource`).
+      const whole =
+        call === undefined ||
+        parameterAt(position + offset)?.rest?.kind === 'pack' ||
+        fillsContext(call.binding, position + offset);
+      passed.push({ kind: 'value', value: spreadValue(builder, argument, whole) });
     } else {
       pass(argumentValue(argument), position + offset);
     }
   }
   return passed;
+}
+
+/** Whether `binding` fills its callee's context with the struct its argument `index` spreads. */
+function fillsContext(binding: Binding, index: number): boolean {
+  return binding.some((source) => source.kind === 'context' && source.spread === index);
 }
 
 /** The parameter of `call`'s function each argument, by number, fills; none for a value call. */

@@ -33,6 +33,12 @@ fn handsOn() using{g: Int} as c -> Int:
 fn viaParameter<S: {}>(f: fn() using S -> Int, s: S) -> Int: f(...s)
 fn parameterFilled() -> Int: viaParameter(reads, struct{g: 8})
 
+fn declaredSpread() -> Int: reads(...struct{g: 9})
+
+fn packed<...A>(h: fn(...A) using{g: Int} -> Int, ...args: A) using{g: Int} -> Int: h(...args)
+fn plus(n: Int) using{g: Int} -> Int: n + g
+fn packSpread() -> Int: Using{g: 1} { packed(plus, 4) }
+
 fn needsLess() -> Int:
   const f: fn() using{g: Int, x: String} -> Int = reads
   Using{g: 5, x: "x"} { f() }
@@ -75,6 +81,8 @@ fn tests() -> Array<Test>: [
   test("a struct spread fills a value's context", fn(): assertEq(spread(), 40))
   test("'as' hands the whole context on", fn(): assertEq(Using{g: 7} { handsOn() }, 70))
   test("a value of a type parameter fills its context", fn(): assertEq(parameterFilled(), 80))
+  test("a struct spread fills a declared function's context", fn(): assertEq(declaredSpread(), 90))
+  test("a pack's spread stays a pack's beside a context", fn(): assertEq(packSpread(), 5))
   test("a function needing less fits a type of more", fn(): assertEq(needsLess(), 50))
   test("a function needing none fits a type of some", fn(): assertEq(needsNone(), 7))
   test("field order makes no other type", fn(): assert(sameType()))

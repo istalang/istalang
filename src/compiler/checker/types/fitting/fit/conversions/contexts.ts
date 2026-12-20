@@ -13,6 +13,7 @@
  *   more fits only where the parts fit on their own.
  */
 
+import { callerParameter } from '../../../../../../foundation/language/well-known/index.ts';
 import { functionType } from '../../../type/functions/function-types.ts';
 import type { FieldMember, FunctionType, Type } from '../../../type/index.ts';
 import { noneType } from '../../../type/primitives.ts';
@@ -44,15 +45,28 @@ export function contextFitOf(
   if (needed === undefined || given === undefined || (needed.length === 0 && given.length === 0)) {
     return undefined;
   }
-  const implied = needed.every((field) => {
-    const from = given.find((each) => each.name === field.name);
-    return rules.fits(from?.type ?? noneType, field.type);
-  });
-  if (!implied) {
+  const givenOf = (name: string) => given.find((each) => each.name === name)?.type;
+  if (unfilledFields(needed, givenOf, rules.fits).length > 0) {
     return undefined;
   }
   const made = functionType({ ...source, context: target.context });
   return rules.exact(target, made) ? made : asyncFitOf(made, target, rules);
+}
+
+/**
+ * The fields of the context `needed` that `found` doesn't fill (§6.1), the one rule every filling
+ * of a context by name reads (a wrap's, a spread's, what functions around a call provide): each
+ * but `__caller`, the call's own to give, whose value `found` gives is not within its type by
+ * `fits`, `none` standing for one it gives none of.
+ */
+export function unfilledFields(
+  needed: readonly FieldMember[],
+  found: (name: string) => Type | undefined,
+  fits: (found: Type, wanted: Type) => boolean,
+): readonly FieldMember[] {
+  return needed.filter(
+    (field) => field.name !== callerParameter && !fits(found(field.name) ?? noneType, field.type),
+  );
 }
 
 /**

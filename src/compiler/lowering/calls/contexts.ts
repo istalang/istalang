@@ -29,16 +29,19 @@ import { construct } from '../values/struct-values.ts';
 import { memberConstant } from '../values/variant-values.ts';
 
 /**
- * The context of type `type` a call passes its callee, written at `span`: `__caller` holding the
- * key `caller` gives where it gives one, each field `provided` names its value there, read from
- * the function around the call providing it and fitted to the field's type, every other field
- * `none`.
+ * The context of type `type` a call passes its callee, written at `span`: the one `given` rebuilds;
+ * else `__caller` holding the key `caller` gives where it gives one, each field `given` provides
+ * its value there, fitted to the field's type, every other field `none`.
  */
 export function calledContext(
   context: CodeContext,
   type: Type,
-  { span, caller, provided = new Map() }: CalledContext,
+  { span, caller, given }: CalledContext,
 ): Register {
+  if (given?.kind === 'rebuilt') {
+    return given.rebuilt(type);
+  }
+  const provided = given?.provided ?? new Map();
   return contextOf(context, type, span, (field) =>
     field.name === callerParameter && caller !== undefined
       ? callerKey(context, field.type, caller, span)
@@ -46,18 +49,24 @@ export function calledContext(
   );
 }
 
-/** What fills a call's context: where it is written, its caller's key, and what is provided. */
+/** What fills a call's context: where it is written, its caller's key, and what it is given. */
 interface CalledContext {
   readonly span: AnchoredSpan;
   readonly caller: string | undefined;
-  readonly provided?: ProvidedValues | undefined;
+  readonly given?: ContextGiven | undefined;
 }
 
 /**
- * The fields of a call's context the functions around it provide (§6.1), by name: each its value
- * fitted to the type its field wants.
+ * What a call fills its callee's context with but its caller's key (§6.1), as its flow says
+ * (checker flow `ContextFill`): what the functions around it provide, by name, each fitted to the
+ * type its field wants; or the context rebuilt, of the type wanted, of the struct a spread gives.
  */
-export type ProvidedValues = ReadonlyMap<string, (wanted: Type) => Register>;
+export type ContextGiven =
+  | {
+      readonly kind: 'provided';
+      readonly provided: ReadonlyMap<string, (wanted: Type) => Register>;
+    }
+  | { readonly kind: 'rebuilt'; readonly rebuilt: (wanted: Type) => Register };
 
 /**
  * Writes the call `write` makes, passing its callee's context where it takes one, which `fill`

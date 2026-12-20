@@ -50,11 +50,13 @@ import type { CollectionForm } from '../../../surface/body/checked-iteration.ts'
 import { collectionTarget } from '../../../types/fitting/expected.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { isStructType } from '../../../types/traits/fields/struct-keys.ts';
 import { isPack } from '../../../types/type/functions/function-types.ts';
 import type { NominalType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { arrayElement, arrayOf } from '../../../types/type/well-known.ts';
 import { type Produced, producedBy, settleAgreement } from '../../agreement/agreement.ts';
+import { spreadOf } from '../../declarations/layout/spreads.ts';
 import { checkIterated, iteratedItem } from '../../loops/iteration.ts';
 
 /** The form of each collection literal of one body, for lowering. */
@@ -142,17 +144,39 @@ function insertEntry(
 }
 
 /**
- * What a call's spread passes (§6.1, §8.1): a pack's value is the pack, which fills a rest of
- * that pack; anything else gives its items, which a rest parameter collects.
+ * Whether a spread of a value of `type` fills a context, as a struct of the context's fields: an
+ * anonymous struct, a type parameter's of known keys, or a struct spreading one's (`Using<S>`).
+ * A declared struct of fields of its own, a `Range`, spreads its items as any iterable does.
+ */
+function fillsContext(context: BodyContext, type: Type): boolean {
+  if (type.kind === 'nominal') {
+    return isStructType(type) && spreadOf(context.checker, type) !== undefined;
+  }
+  return type.kind === 'anonymous' || context.checker.typeRules.keysOf(type, []) !== undefined;
+}
+
+/**
+ * What a call's spread passes (§6.1, §8.1), the one place deciding it, by the type of what it
+ * spreads: a pack's value is the pack, which fills a rest of that pack; a struct of fields named
+ * by no declaration of its own (`fillsContext`) is passed whole, which fills a context
+ * (binding.ts); anything else gives its items, which a rest parameter collects.
  */
 export function spreadArgumentType(
   context: BodyContext,
   spread: Spread,
   item: Type | undefined,
-): Type {
+): { readonly type: Type; readonly spreadsStruct: boolean } {
   const expected = item === undefined ? undefined : arrayOf(context.checker, item);
   const type = context.expression(spread.expression, expected);
-  return isPack(type) ? type : itemsOf(context, spread, type, item);
+  if (isPack(type)) {
+    return { type, spreadsStruct: false };
+  }
+  // A literal's type its call may still be inferring is read as a choice made now reads it.
+  const read = context.scopes.choosing(type, spread.expression);
+  if (fillsContext(context, read)) {
+    return { type: read, spreadsStruct: true };
+  }
+  return { type: itemsOf(context, spread, type, item), spreadsStruct: false };
 }
 
 /**

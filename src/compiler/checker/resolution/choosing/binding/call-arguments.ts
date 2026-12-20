@@ -63,6 +63,8 @@ export interface CallArgument extends Omit<WrittenProducer, 'type'> {
   readonly exact?: boolean;
   readonly name?: string | undefined;
   readonly isSpread?: boolean | undefined;
+  /** For a spread, whether it spreads a struct, which fills a context whole (§6.1). */
+  readonly spreadsStruct?: boolean | undefined;
   /**
    * A `&` argument naming a variable narrowing narrowed: its declared type, which a parameter of it
    * takes instead of the narrowed one, the variable then passed whole (proposal 19, Rule 2).

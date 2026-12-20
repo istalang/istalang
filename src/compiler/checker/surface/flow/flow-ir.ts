@@ -53,6 +53,15 @@ import type { TypeTest } from '../patterns/checked-tests.ts';
 export type ValueId = number;
 
 /**
+ * How a call fills its callee's context (§6.1), as its binding's context source says: of the
+ * struct an argument spreads, by name; or of what the functions around it provide, each field
+ * read where the call is, none where its callee takes no context.
+ */
+export type ContextFill =
+  | { readonly kind: 'provided'; readonly fields: readonly ProvidedField[] }
+  | { readonly kind: 'spread'; readonly value: ValueId };
+
+/**
  * A field of a call's context, read from the function around it providing it (§6.1; checked-body.ts
  * `provisionsAt`), which the call's context is filled with by name.
  */
@@ -208,16 +217,14 @@ export type Operation = { readonly site: NodeOf<string> } & (
       readonly call: ResolvedCall;
       readonly role: ImplicitRole | undefined;
       readonly arguments: readonly Argument[];
-      readonly provided: readonly ProvidedField[];
+      readonly context: ContextFill;
     }
   | {
       readonly op: 'callValue';
       readonly into: ValueId;
       readonly callee: ValueId;
       readonly arguments: readonly Argument[];
-      readonly provided: readonly ProvidedField[];
-      /** The struct a spread fills the callee's context with (§6.1), apart from the arguments. */
-      readonly filling: ValueId | undefined;
+      readonly context: ContextFill;
       readonly spreads: readonly number[];
       /**
        * Whether the callee may be an async function, whose frame holds what it is given: its type

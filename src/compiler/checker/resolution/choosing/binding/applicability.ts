@@ -265,8 +265,12 @@ function judgedArguments(
     // Indexed rather than over `entries()`: this runs for every argument of every candidate.
     for (let index = 0; index < callArguments.length; index += 1) {
       const argument = callArguments[index];
+      // A struct spread fills the context, which the call judges by name (context-provisions.ts).
       const judgement =
-        argument !== undefined && !bound.packed.has(index) && isJudged(argument)
+        argument !== undefined &&
+        !bound.packed.has(index) &&
+        argument.spreadsStruct !== true &&
+        isJudged(argument)
           ? judgedArgument(index, argument, bound)
           : 'fits';
       if (typeof judgement === 'object' && 'kind' in judgement) {

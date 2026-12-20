@@ -21,6 +21,7 @@
  */
 
 import { callerParameter, wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
@@ -74,8 +75,12 @@ export function bindsCaller(node: Parameter): boolean {
 
 /** The type of `node`, a function's `__context` (the banner). */
 export function contextStructOf(checker: CheckerContext, module: ModuleId, node: Parameter): Type {
+  // The node is its function's or lambda's own field, beside the clause it holds.
   const owner = parentOf(checker.inputs.treeOf(module), node);
-  const using = owner !== undefined && 'using' in owner ? owner.using : undefined;
+  const using =
+    owner?.kind === 'FunctionDeclaration' || owner?.kind === 'Lambda'
+      ? owner.using
+      : unreachable('A function or a lambda holds its context.');
   const written =
     using === undefined
       ? undefined

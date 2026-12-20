@@ -133,11 +133,9 @@ export function checkNested(
   const finished = (produces: Type, solved?: (type: Type) => Type): FunctionType =>
     recordedNested(context, { ...header, node, scope }, produces, solved);
   const type = finished(result);
-  scope.recorded(() => finished(result));
   if (context.scopes.isOpen) {
     context.scopes.whenSolved((solved) => {
       finished(solved(result), solved);
-      scope.recorded(() => finished(solved(result), solved));
     });
   }
   return type;

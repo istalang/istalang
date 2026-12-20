@@ -55,8 +55,12 @@ function spreadArgument(
       : undefined;
   const items = joined === undefined ? undefined : arrayElement(context.checker, joined);
   if (items === undefined) {
-    const type = spreadArgumentType(context, argument, known);
-    return { node: expression, passing: 'value', type, isSpread: true };
+    return {
+      node: expression,
+      passing: 'value',
+      ...spreadArgumentType(context, argument, known),
+      isSpread: true,
+    };
   }
   context.iterations.record(argument, { kind: 'copied', item: items });
   return { node: expression, passing: 'value', type: items, isSpread: true };

@@ -58,7 +58,6 @@ export class FunctionScope implements FunctionFrame {
   readonly block: BlockFrame | undefined;
   readonly provides: ProvidedContext | undefined;
   readonly #captures = new Map<Identifier, CapturedUse>();
-  #recorded: (() => void) | undefined;
   #reliesOnMark = false;
 
   constructor(checked: NestedFunction | undefined, own: FunctionOwn) {
@@ -79,17 +78,7 @@ export class FunctionScope implements FunctionFrame {
   capture(entity: VariableEntity, site: Identifier): void {
     if (!this.#captures.has(entity.name)) {
       this.#captures.set(entity.name, { entity, site });
-      this.#recorded?.();
     }
-  }
-
-  /**
-   * Notes that the function was recorded, as `record` records it again: a capture noted after,
-   * by a call a scope completes once it settles (a context its callee takes, §6.1), records it
-   * anew with it.
-   */
-  recorded(record: () => void): void {
-    this.#recorded = record;
   }
 
   get reliesOnMark(): boolean {
