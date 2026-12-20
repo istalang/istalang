@@ -20,7 +20,7 @@ ista async fn actionsPage(viewer: Viewer):
   await shelfPage(viewer, actionsView)
 
 fn actionsView(_: NoProps):
-  page("Actions", description: "Buttons, icon buttons, an actions row and a menu") {[
+  page(description: "Buttons, icon buttons, an actions row and a menu") {[
     shelf("Button") {[
       row {[
         button("Primary", told("Primary"), variant: ButtonVariant.Primary)

@@ -1,16 +1,16 @@
 /**
  * The page's side of a view's toasts (uikit/kit/toast.ista): the extern a view's `toast` calls
  * (toast.schema.ts `showToast`, its key spelled from there), which the page has the browser's host
- * bind (connect.ts), and the toasts it shows, newest last (an observable list, nanostores'). Each
- * is gone once dismissed, or once its duration ran out (`DURATIONS`), but a danger one, which stays
- * until dismissed.
+ * bind (../connect.ts), and the toasts it shows, newest last (an observable list, nanostores').
+ * Each is gone once dismissed, or once its duration ran out (`DURATIONS`), but a danger one, which
+ * stays until dismissed.
  */
 
 import { atom } from 'nanostores';
 import type { z } from 'zod';
-import { implement } from '../../uikit/kit/codegen/externs.ts';
-import { showToast, type toastDuration } from '../../uikit/kit/toast.schema.ts';
-import type { ToneName } from '../../uikit/values/tone/tone.ts';
+import { implement } from '../../../uikit/kit/codegen/externs.ts';
+import { showToast, type toastDuration } from '../../../uikit/kit/toast.schema.ts';
+import type { ToneName } from '../../../uikit/values/tone/tone.ts';
 
 type ToastDuration = z.output<typeof toastDuration>['_type'];
 

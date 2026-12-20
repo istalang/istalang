@@ -122,7 +122,7 @@ fn reviewView(p: ReviewProps):
 # The request's page: its summary, items and history around `decision`, the approver's part.
 fn _page(request: Request, decision: fn() -> Children<Node<Never>>) -> Node<Never>:
   page(
-    request.title
+    title: request.title
     description: `${request.id} · submitted on ${request.submitted[0..10]}`
     back: link("My tasks", href: "/tasks")
     status: statusBadge(request.status)

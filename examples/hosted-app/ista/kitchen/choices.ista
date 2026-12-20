@@ -79,14 +79,14 @@ fn choicesView(_: NoProps):
   const tags = state<Array<String>>([])
   const receipt = state<String?>(none)
   const files = state<Array<String>>([])
-  page("Choices and uploads", description: "Pickers bound to states of this page") {[
+  page(description: "Pickers bound to states of this page") {[
     shelf("RadioGroup") {[
       radioGroup("Size", size.bind(), _sizes)
       radioGroup("Size, stacked", state<String?>(none).bind(), _sizes, layout: ChoiceLayout.Stacked)
       echo { size() ?? "none" }
     ]}
     shelf("CheckboxGroup") {[
-      checkboxGroup("Extras", extras.bind(), _sizes, columns: 3)
+      checkboxGroup("Extras", extras.bind(), _sizes, columns: 2)
       echo { extras().join(", ") }
     ]}
     shelf("SegmentedControl") {[

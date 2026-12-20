@@ -1,15 +1,27 @@
-# The Days left service: the person's days of leave left, shown in the chat.
+# The Days left service: the person's days of leave left, as a card in the chat; and the meter of
+# them the Leave page shows too.
 
 import keep, show from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
 import stat from '/lib/uikit/content/stat/stat'
+import progress from '/lib/uikit/feedback/progress/progress'
+import Node from '/lib/uikit/kit/component'
 import card from '/lib/uikit/layout/card/card'
-import leftOf from './balances'
+import stack from '/lib/uikit/layout/stack/stack'
+import DaysLeft, daysLeftOf, resetsOn from './balances'
 
 ista async fn daysLeft(viewer: Viewer):
-  const left = await leftOf(viewer.person.id)
-  const shown = show("Days left", _daysLeft, left, viewer)
+  const shown = show("Days left", _daysLeft, await daysLeftOf(viewer.person.id), viewer)
   keep(shown)
 
-fn _daysLeft(left: Int):
-  card("Days left") { stat("Days left", `${left}`) }
+fn _daysLeft(days: DaysLeft):
+  card("Your leave", description: `Back to ${days.yearly} on ${resetsOn}`) {[
+    daysMeter(days)
+  ]}
+
+# The days left out of the yearly days, as a number and a bar.
+fn daysMeter(days: DaysLeft) -> Node<Never>:
+  stack {[
+    stat("Days left", `${days.left}`, help: `of ${days.yearly} this year`)
+    progress(div(days.left * 100, days.yearly))
+  ]}

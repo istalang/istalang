@@ -18,7 +18,7 @@ const sizes: Readonly<Record<SizeName, string>> = {
 const SPACES = /\s+/u;
 
 /** `name`'s initials: its first two words' first letters. */
-const initialsOf = (name: string) =>
+export const initialsOf = (name: string) =>
   name
     .split(SPACES)
     .filter(Boolean)

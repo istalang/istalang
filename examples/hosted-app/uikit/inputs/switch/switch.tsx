@@ -12,7 +12,7 @@ export const switchUi = uiOf(switchInput, {
         <button
           {...attributes}
           aria-checked={value.value}
-          className={`h-5.5 w-9.5 shrink-0 rounded-full p-0.5 transition-colors ${focusRing} disabled:cursor-not-allowed disabled:opacity-45 ${value.value ? 'bg-ink-1' : 'bg-hairline-strong'}`}
+          className={`h-5.5 w-9.5 shrink-0 rounded-full p-0.5 transition-colors ${focusRing} disabled:opacity-45 ${value.value ? 'bg-ink-1' : 'bg-hairline-strong'}`}
           onClick={() => value.edit(!value.value)}
           role="switch"
           type="button"

@@ -1,18 +1,19 @@
 /*
  * The kit's stylesheet: chysta's tokens, motion and theme (copied beside this file, never edited
- * here) and the two things the kit adds: its size classes as container widths, so a component reads
- * the box it sits in (kit-design.md §2), and its type scale (the design kit's Foundations: six roles,
- * sizes chysta's scale lacks), so headings stand above 15 px body text. A box that sets a size class is an `@container`
- * (kit/styling/size-class.ts); `@regular:` applies from 520 px wide, `@wide:` from 840, compact below both.
- * The page imports this after Tailwind.
+ * here) and what the kit adds: its size classes as container widths, so a component reads the box
+ * it sits in (kit-design.md §2); its type scale (the design kit's Foundations: six roles, sizes
+ * chysta's scale lacks), so headings stand above 15 px body text; its one rule for rounded items in
+ * a rounded box and its one cursor rule. A box
+ * that sets a size class is an `@container` (kit/styling/size-class.ts); `@regular:` applies from
+ * 520 px wide, `@wide:` from 840, compact below both. The page imports this after Tailwind.
  */
 
 @import "./tokens.css";
 @import "./motion.css";
 @import "./theme.css";
 
-/* A touch screen: controls grow to the design's touch heights (44, 40 small) there, whatever the
-   box, since what they serve is a finger, not a width. */
+/* A touch screen: a field's text grows to 16 px there, since a phone zooms into a field whose text
+   is smaller as it takes focus. */
 @custom-variant touch (@media (pointer: coarse));
 
 @theme {
@@ -35,4 +36,82 @@
   /* A caption (mono capitals) and a menu group's title. */
   --text-caption: 11px;
   --text-micro: 10.5px;
+
+  /* What an item in a box of items rounds by (`rounded-item`; `item-box-*` below). */
+  --radius-item: 6px;
+}
+
+/* A rounded box holding rounded items (a menu's, a list's, a segmented control's): padded by its
+   step, rounded by an item's radius plus that padding, so its curve and its items' stay parallel. */
+@utility item-box-* {
+  --item-inset: --spacing(--value(number));
+  padding: var(--item-inset);
+  border-radius: calc(var(--radius-item) + var(--item-inset));
+}
+
+/* Everything pressed shows the pointer, and anything disabled (a control, a field's box, a choice's
+   label) refuses it: one rule here, by role and element, so no component sets a cursor of its own.
+   A stretched press (records/stretched-press.tsx) carries its button's cursor over the whole
+   record. Base layer, so a utility still wins. */
+@layer base {
+  :where(
+    button,
+    a[href],
+    summary,
+    select,
+    label:has(input),
+    input:is([type="checkbox"], [type="radio"], [type="file"]),
+    [role="button"],
+    [role="link"],
+    [role="tab"],
+    [role="menuitem"],
+    [role="menuitemcheckbox"],
+    [role="menuitemradio"],
+    [role="option"],
+    [role="radio"],
+    [role="checkbox"],
+    [role="switch"]
+  ) {
+    cursor: pointer;
+  }
+
+  :where(:disabled, [aria-disabled="true"], [data-disabled], label:has(input:disabled)) {
+    cursor: not-allowed;
+  }
+}
+
+/* The mark a person checks (inputs/field/control.ts `markClass`), the browser's own checkbox or
+   radio drawn as the design kit's 18 px mark: a box rounded 5 on a 1.5 border, ink-filled with a
+   white tick when checked; a radio round, its border thickening to a ring when checked. */
+@utility mark {
+  appearance: none;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid color-mix(in oklab, var(--color-ink-1) 35%, transparent);
+  border-radius: 5px;
+  background: var(--color-surface-elevated) center no-repeat;
+  transition:
+    border-color var(--dur),
+    background-color var(--dur);
+
+  &:checked {
+    border-color: var(--color-ink-1);
+    background-color: var(--color-ink-1);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 9.5l3 3 6-7'/%3E%3C/svg%3E");
+  }
+
+  &[type="radio"] {
+    border-radius: 50%;
+  }
+
+  &[type="radio"]:checked {
+    border-width: 5.5px;
+    background-color: var(--color-surface-elevated);
+    background-image: none;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+  }
 }

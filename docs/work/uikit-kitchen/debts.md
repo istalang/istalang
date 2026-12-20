@@ -1,14 +1,16 @@
 ---
-description: uikit-kitchen debts filed by reviews — read before changing the kit's choice inputs or the showcase's enum-backed fields
+description: uikit-kitchen debts filed by reviews — read before changing the platform's Chat page, the kit's React-level surface, its choice inputs or the showcase's enum-backed fields
 status: active
 applies_to: examples/hosted-app
 last_verified: 2026-12-20
 last_updated: 2026-12-20
-tags: [uikit, showcase, debt]
+tags: [uikit, platform, showcase, debt]
 ---
 # uikit-kitchen debts
 
-## D1 · Choice inputs bind `String` only, so every enum-backed choice is hand-mapped (p3b review)
+- [x] D1 (p3a review) · The platform drew kit lookalikes: the kit's views take generated nodes, so the platform's Chat page hand-rolled a page header, a heading, an empty state and a badge. Paid in p3a: the kit's frames take React nodes (`PageFrame`, `EmptyStateFrame`, `BadgeFrame`, `HeadingText`), its own views draw through them, and the Chat page draws through them too.
+
+## D2 · Choice inputs bind `String` only, so every enum-backed choice is hand-mapped (p3b review)
 The kit's choice inputs (`singleSelect`, `radioGroup`, `segmentedControl`, `tabs`, `checkboxGroup`)
 take `Option{value: String}` and bind a `String` state. An app choosing among an enum therefore
 writes `key`/`label` getters, an `all` array and a `parse` per enum (showcase: `purchase/request.ista`
@@ -20,13 +22,13 @@ Direction: a typed choice (options carrying the value, the input binding `T`), o
 derives options and parsing from an enum's variants; then both pages use it. Possibly a language
 gap first (no enum variant names as text): surface it as a spec simplification if so.
 
-## D2 · A view that responds nothing can't open as a modal (p3b)
+## D3 · A view that responds nothing can't open as a modal (p3b)
 
 - [ ] appkit's `modal` needs a `Decodable` response, and `Never` is none. The showcase's Requests list opens the review through
 `reviewInModal` (purchase/requests-list.ista), typed `Node<Status>` only to fit. Direction: `modal`
 takes `Node<Never>` views and answers none when they close, or `Never` decodes from nothing.
 
-## D3 · The showcase's requests are held per page process (p3b)
+## D4 · The showcase's requests are held per page process (p3b)
 
 - [ ] The showcase's requests are held per page process (`ista const`, one value per context),
 so the Requests page (and the review it opens) and the Purchase request page each hold their own copy,

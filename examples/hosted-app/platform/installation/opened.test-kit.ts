@@ -19,7 +19,7 @@ import { COMPONENTS } from '../../uikit/components.ts';
 import { nodesOf, textOf } from '../../uikit/drawing.tsx';
 import { INIT } from '../slots/slots.ts';
 import type { Output } from '../web/screen.ts';
-import { toastsOf } from '../web/toasts.ts';
+import { toastsOf } from '../web/toasts/toasts.ts';
 import { installationOf } from './installation.ts';
 
 /** The app built from its `folder` under `ista/`, installed alone as `app`. */

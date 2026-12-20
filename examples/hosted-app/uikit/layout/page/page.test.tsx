@@ -1,17 +1,19 @@
 /**
  * @vitest-environment happy-dom
  *
- * A page as a person meets it: its title the one level-1 heading, its back link above it and its
+ * A page as a person meets it: its title the one level-1 heading (the title it is listed under when
+ * it has none), its back link above it and its
  * status beside it, its actions past 3 folding into More (never the primary), each handing on its
  * press at its slot's path, and its children in a body that sets the size class they read.
  */
 
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Node } from '../../components.ts';
 import { button, drawn } from '../../drawing.test-kit.tsx';
-import { textOf } from '../../drawing.tsx';
+import { DrawingView, textOf } from '../../drawing.tsx';
 import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
+import { ListedTitle } from './listed-title.ts';
 
 afterEach(cleanup);
 
@@ -41,6 +43,16 @@ const page = (over: Partial<Extract<Node, { _type: 'Page' }>> = {}): Node => ({
 });
 
 describe('a page', () => {
+  it('titles itself with the title it is listed under when it has none of its own', () => {
+    const actions = { edit: () => Promise.resolve(), press: () => undefined };
+    render(
+      <ListedTitle.Provider value="Purchases">
+        <DrawingView actions={actions} drawing={page({ title: null })} />
+      </ListedTitle.Provider>,
+    );
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Purchases');
+  });
+
   it('titles itself with the one level-1 heading, its back link and status around it', () => {
     drawn(page());
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Request 42');

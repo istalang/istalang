@@ -16,6 +16,19 @@
   --font-geist-mono: ui-monospace, "SF Mono", Menlo, monospace;
 }
 
+/* The shell's colours (shell.tsx), the design's AppShell's: a deep bar on the brand's base, its ink
+   the white chysta writes on a brand fill (its chat bubble's), at steps of strength, the current
+   page on the brand's primary. */
+@theme inline {
+  --color-shell: var(--brand-base);
+  --color-shell-current: var(--brand-primary);
+  --color-shell-ink: var(--user-bubble-color);
+  --color-shell-ink-2: color-mix(in srgb, var(--user-bubble-color) 78%, transparent);
+  --color-shell-ink-3: color-mix(in srgb, var(--user-bubble-color) 55%, transparent);
+  --color-shell-hover: color-mix(in srgb, var(--user-bubble-color) 8%, transparent);
+  --color-shell-chip: color-mix(in srgb, var(--user-bubble-color) 14%, transparent);
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

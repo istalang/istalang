@@ -43,7 +43,7 @@ function TableRowView({ id, press, actions, cells }: Drawn<typeof tableRow>) {
   const selected = selection?.value.includes(id) ?? false;
   return (
     <tr
-      className={`${rowClass} ${press === null ? '' : 'cursor-pointer [@media(hover:hover)]:hover:bg-panel'}`}
+      className={`${rowClass} ${press === null ? '' : '[@media(hover:hover)]:hover:bg-panel'}`}
       data-selected={selected}
     >
       {selection === null ? null : (

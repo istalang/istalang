@@ -31,9 +31,13 @@ describe.each(['in process', 'http'] as const)('the views of one process, %s', (
         }
         sara.screen.open(home.name);
         await settled();
-        await sara.screen.edit(home.name, '/children/0/children/1/value', '2027-01-10');
-        await sara.screen.edit(home.name, '/children/0/children/2/value', 3n);
-        sara.screen.press(home.name, '/children/2/press');
+        await sara.screen.edit(
+          home.name,
+          '/children/1/children/0/children/0/children/0/value',
+          '2027-01-10',
+        );
+        await sara.screen.edit(home.name, '/children/1/children/0/children/0/children/1/value', 3n);
+        sara.screen.press(home.name, '/children/1/children/0/footer/0/children/0/press');
         await settled();
         const ali = connect('ali');
         const omar = connect('omar');

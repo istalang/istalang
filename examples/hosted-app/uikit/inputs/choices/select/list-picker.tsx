@@ -75,7 +75,7 @@ const labelOf = (options: readonly Option[], value: string) =>
   options.find((each) => each.value === value)?.label ?? value;
 
 const itemClass =
-  'flex cursor-default items-start gap-2 rounded-md px-2.5 py-2 text-row text-ink-1 outline-none data-focused:bg-surface-container data-disabled:opacity-45 data-selected:font-medium';
+  'flex items-start gap-2 rounded-item px-2.5 py-2 text-row text-ink-1 outline-none data-focused:bg-surface-container data-disabled:opacity-45 data-selected:font-medium';
 
 /** Whether a text holds what was typed: react-aria's filter, case- and accent-blind. */
 type Contains = (text: string, typed: string) => boolean;

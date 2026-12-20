@@ -1,7 +1,7 @@
 # The team's purchase requests, the showcase's one record of them: the Requests page lists them
 # (requests-list.ista), the review screen shows one and decides on it (review.ista, the design kit's
 # K7 example), the overview tells what happened to them lately. Each page's process holds them, one
-# copy per process (an `ista const` is per context; one store is debts.md D3), so a decision or an
+# copy per process (an `ista const` is per context; one store is debts.md D4), so a decision or an
 # archive shows in the next answer that page's views ask for, the review opened from the list too.
 #
 # - Amounts are whole euros, and dates ISO 8601 text, the screen showing a date's day part.

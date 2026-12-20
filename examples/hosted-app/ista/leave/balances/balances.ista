@@ -2,6 +2,7 @@
 # row has the yearly days.
 
 import * as tables, eq, patch, query, set from '/lib/appkit/tables/tables'
+import Month, When from '/lib/appkit/schedules/schedules'
 import holds, PersonId, Viewer from '/lib/contract/people'
 import Row, Table from '/lib/contract/tables'
 import Time from '/std/time'
@@ -10,6 +11,10 @@ import settings from '../settings'
 
 struct Balance { person: PersonId, left: Int }
 
+# When every person's days go back to the yearly days, and what people call that day.
+const yearlyResetWhen = When.Yearly(Month.Mar, 21)
+const resetsOn = "Nowruz"
+
 extern balances: Table<Balance>
 
 fn _leftOf(row: Row<Balance>?) -> Int:
@@ -17,6 +22,15 @@ fn _leftOf(row: Row<Balance>?) -> Int:
 
 ista async fn leftOf(person: PersonId) -> Int:
   _leftOf(await tables.first(balances.eq("person", person)))
+
+# A person's days left, and the yearly days they go back to.
+struct DaysLeft { left: Int, yearly: Int }
+
+ista async fn daysLeftOf(person: PersonId) -> DaysLeft:
+  DaysLeft{
+    left: await leftOf(person)
+    yearly: settings.yearlyDays
+  }
 
 ista async fn changeLeft(person: PersonId, to: inert fn(Int) -> Int):
   const row = await tables.first(balances.eq("person", person))

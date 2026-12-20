@@ -40,7 +40,7 @@ const KINDS = new Set(['image', 'audio', 'video', 'text', 'font']);
 const KIBI = 1024;
 
 /** The zone's browse, a link in its sentence. */
-const BROWSE_LINK = `inline cursor-pointer rounded-sm font-medium text-ink-2 underline underline-offset-3 hover:text-ink-1 disabled:cursor-not-allowed ${focusRing}`;
+const BROWSE_LINK = `inline rounded-sm font-medium text-ink-2 underline underline-offset-3 hover:text-ink-1 ${focusRing}`;
 
 /** Each unit a size is written in, the largest first, with its bytes. */
 const UNITS = [
