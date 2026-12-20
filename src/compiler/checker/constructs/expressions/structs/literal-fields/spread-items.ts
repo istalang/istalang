@@ -23,6 +23,7 @@ import { openKeysIn } from '../../../../types/parts/type-parts.ts';
 import { anonymousStructType } from '../../../../types/type/fields/anonymous-structs.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
+import type { TypeRules } from '../../../../types/type/type-rules.ts';
 import { namedItemsStruct } from '../named-items.ts';
 import type { LiteralShape } from './items.ts';
 
@@ -64,7 +65,10 @@ export function spreadFieldsOf(
       named
         .map((item) => item.name.text)
         .filter((name) => typeRules.fieldType(giving, literalType(name)) !== undefined);
-    return { fields: names.map((name) => spreadField(spread, name)), checked: new Set() };
+    return {
+      fields: names.map((name) => spreadField(context.checker.typeRules, spread, name)),
+      checked: new Set(),
+    };
   }
   const built = namedItemsStruct(context, named, undefined, node.items.length);
   const owner =
@@ -75,7 +79,7 @@ export function spreadFieldsOf(
   const fields = built.items.map((each) => each.field);
   inference.match(spread, anonymousStructType(owner, fields));
   return {
-    fields: built.items.map(({ name }) => spreadField(spread, name)),
+    fields: built.items.map(({ name }) => spreadField(context.checker.typeRules, spread, name)),
     checked: new Set(built.items.map(({ source }) => source.value)),
   };
 }
@@ -95,7 +99,11 @@ function firstNamed(node: FieldsLiteral, fields: readonly FieldMember[]): FieldI
   return named;
 }
 
-/** The field `name` of the spread `spread` gives, as declared: `S["name"]`. */
-function spreadField(spread: Type, name: string): FieldMember {
-  return { name, type: { kind: 'field', of: spread, key: literalType(name) } };
+/**
+ * The field `name` of the spread `spread` gives, as declared: its type where `spread` is known
+ * (`...Point`), else `S["name"]`, which the literal's type arguments settle.
+ */
+function spreadField(rules: TypeRules, spread: Type, name: string): FieldMember {
+  const key = literalType(name);
+  return { name, type: rules.fieldType(spread, key) ?? { kind: 'field', of: spread, key } };
 }
