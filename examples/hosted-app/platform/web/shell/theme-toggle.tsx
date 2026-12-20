@@ -4,8 +4,8 @@ import { Moon, Sun } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import type { ReactNode } from 'react';
 import { Button } from 'react-aria-components';
-import { focusRing } from '../../../uikit/actions/button/button.tsx';
 import { usePace } from '../../../uikit/kit/styling/motion.ts';
+import { shellGlyphClass } from './shell-glyph.ts';
 import type { Theme } from './theme.ts';
 
 const turned = { opacity: 0, rotate: -90, scale: 0.6 } as const;
@@ -17,7 +17,7 @@ export function ThemeToggle({ theme }: { readonly theme: Theme }): ReactNode {
   return (
     <Button
       aria-label={label}
-      className={`grid size-9 shrink-0 place-items-center overflow-hidden rounded-full text-shell-ink-2 transition-colors hover:bg-shell-hover hover:text-shell-ink ${focusRing}`}
+      className={`${shellGlyphClass} overflow-hidden`}
       onPress={theme.toggle}
     >
       <AnimatePresence initial={false} mode="wait">

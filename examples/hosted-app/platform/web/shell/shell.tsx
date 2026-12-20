@@ -24,6 +24,7 @@ import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { focusRing } from '../../../uikit/actions/button/button.tsx';
 import { initialsOf } from '../../../uikit/content/avatar/avatar.tsx';
 import type { Member } from '../../installation/installation.ts';
+import { shellGlyphClass } from './shell-glyph.ts';
 import { Stage } from './stage.tsx';
 import { type Theme, useTheme } from './theme.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
@@ -207,11 +208,7 @@ function TopBar({ props, theme }: { readonly props: ShellProps; readonly theme: 
   const close = () => setOpen(false);
   return (
     <header className="sticky top-0 z-10 flex h-13 items-center gap-2 bg-shell px-2 md:hidden">
-      <Button
-        aria-label="Menu"
-        className={`grid size-10 cursor-pointer place-items-center rounded-(--radius) text-shell-ink hover:bg-shell-hover ${focusRing}`}
-        onPress={() => setOpen(true)}
-      >
+      <Button aria-label="Menu" className={shellGlyphClass} onPress={() => setOpen(true)}>
         <MenuIcon aria-hidden="true" className="size-5" />
       </Button>
       <span className="font-bold text-shell-ink">{BRAND}</span>
@@ -225,11 +222,7 @@ function TopBar({ props, theme }: { readonly props: ShellProps; readonly theme: 
           <Dialog aria-label="Menu" className="flex flex-1 flex-col gap-1 outline-none">
             <div className="flex items-start justify-between">
               <Brand />
-              <Button
-                aria-label="Close the menu"
-                className={`grid size-9 cursor-pointer place-items-center rounded-(--radius) text-shell-ink-2 hover:bg-shell-hover ${focusRing}`}
-                onPress={close}
-              >
+              <Button aria-label="Close the menu" className={shellGlyphClass} onPress={close}>
                 <X aria-hidden="true" className="size-4.5" />
               </Button>
             </div>
