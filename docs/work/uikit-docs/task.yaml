@@ -1,0 +1,6 @@
+phases:
+  - id: p1
+    title: Doc contract and generation
+  - id: p2
+    title: Docs written from the design
+    needs: [p1]
