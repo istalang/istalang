@@ -61,7 +61,9 @@ describe('the page', () => {
     },
     longTestTimeout,
   );
+});
 
+describe('the shell', () => {
   it(
     'marks the page shown in the menu and starts services from the chat, not the menu',
     async () => {
@@ -79,6 +81,28 @@ describe('the page', () => {
       await act(settled);
       const chat = screen.getByRole('region', { name: 'Chat' });
       expect(await within(chat).findByText('of 26 this year')).toBeDefined();
+      close();
+    },
+    longTestTimeout,
+  );
+
+  it(
+    "keeps the person picker in the sidebar, outside the page, and lists HR's Team leave page for HR only",
+    async () => {
+      const { settled, close } = await renderPage();
+      const picker = await screen.findByRole('combobox');
+      expect(picker.closest('aside')).not.toBeNull();
+      expect(picker.closest('main')).toBeNull();
+      const menu = await screen.findByRole('navigation', { name: 'Pages' });
+      expect(within(menu).queryByRole('button', { name: 'Team leave' })).toBeNull();
+      fireEvent.change(picker, {
+        target: { value: members.find((member) => member.name === 'Hana')?.id },
+      });
+      await act(settled);
+      const hrMenu = await screen.findByRole('navigation', { name: 'Pages' });
+      fireEvent.click(await within(hrMenu).findByRole('button', { name: 'Team leave' }));
+      await act(settled);
+      expect(await screen.findByRole('heading', { name: 'Team leave' })).toBeDefined();
       close();
     },
     longTestTimeout,
