@@ -142,6 +142,18 @@ fn withBody(body: fn() using{g: Int} -> Int) -> Int: Using{g: 21} { body() }
 # clause provides to its calls, shadowing what encloses the lambda.
 fn lambdaTakesExpected() -> Int: withBody(fn(): reads())
 fn lambdaTakesExpectedPastOuter() using{g: Int} -> Int: withBody(fn(): reads())
+# A field the expected clause doesn't name still comes from what encloses the lambda; a clause the
+# lambda writes is its own, not the expected one; a lambda held in a typed constant takes its type's.
+fn readsOther() using{h: Int} -> Int: h
+fn lambdaKeepsOtherFields() using{h: Int} -> Int: withBody(fn(): reads() + readsOther())
+fn lambdaWritingItsOwn() -> Int: withBody(fn() using{g: Int}: g + 1)
+fn lambdaInTypedConstant() -> Int:
+  const f: fn() using{g: Int} -> Int = fn(): reads()
+  Using{g: 5} { f() }
+fn lambdaInLambda() -> Int: withBody(fn(): withBody(fn(): reads()) + reads())
+fn lambdaOptionalExpected() -> String: takesOptional(fn(): readsOptional())
+fn takesOptional(body: fn() using{g: Int?} -> String) -> String: body()
+fn readsOptional() using{g: Int?} -> String: if g == none: "none" else: "set"
 
 fn who() using{g: Int} -> Caller?: __caller
 fn who2() -> Caller?: __caller
@@ -221,6 +233,11 @@ fn tests() -> Array<Test>: [
   test("a generic function's context", fn(): assertEq(genericFunction(), 6))
   test("a lambda takes the clause of the type it is expected as", fn(): assertEq(lambdaTakesExpected(), 210))
   test("a lambda's expected clause shadows what encloses it", fn(): assertEq(Using{g: 1} { lambdaTakesExpectedPastOuter() }, 210))
+  test("a lambda still takes the fields its expected clause lacks from around it", fn(): assertEq(Using{h: 100} { lambdaKeepsOtherFields() }, 310))
+  test("a lambda's written clause is its own, not the expected one", fn(): assertEq(lambdaWritingItsOwn(), 22))
+  test("a lambda held in a typed constant takes its type's clause", fn(): assertEq(lambdaInTypedConstant(), 50))
+  test("a lambda in a lambda takes each its expected clause", fn(): assertEq(lambdaInLambda(), 420))
+  test("a lambda's optional expected field is none where nothing provides it", fn(): assertEq(lambdaOptionalExpected(), "none"))
   test("a function fits a parameter typed with its context", fn(): assertEq(withBody(fn() using{g: Int}: g * 2) + withBody(reads), 252))
   test("a call in a block still passes its caller", fn(): assert(callerInBlock() != none))
   test("a function reading __caller beside a block reads its caller", fn(): assert(callerBesideContext() != none))

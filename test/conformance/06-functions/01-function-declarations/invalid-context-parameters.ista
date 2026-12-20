@@ -19,6 +19,12 @@ fn takesText(body: fn() using{g: String} -> Int) -> Int: Using{g: "x"} { body() 
 fn lambdaShadowedByExpected() using{g: Int} -> Int: takesText(fn(): reads())
 #~^ 5554 `reads()`
 
+# A field neither its expected clause nor the function around it gives is unprovided.
+fn lambdaLacksOther() -> Int: Using{g: 1} { takesText2(fn(): reads() + other()) }
+#~^ 5553 `other()`
+fn other() using{h: Int} -> Int: h
+fn takesText2(body: fn() using{g: Int} -> Int) -> Int: Using{g: 2} { body() }
+
 struct Money { n: Int }
 fn op_add(a: Money, b: Money) using{g: Int} -> Money: Money{n: a.n + b.n + g}
 fn operatorUnprovided() -> Money: Money{n: 1} + Money{n: 2}
