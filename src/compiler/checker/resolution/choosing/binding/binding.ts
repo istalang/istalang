@@ -52,7 +52,7 @@ export interface BoundSlot {
 }
 
 /** What arguments are bound to: the written parameters' slots, and whether a context follows. */
-export interface BoundParameters {
+interface BoundParameters {
   readonly slots: readonly BoundSlot[];
   readonly takesContext: boolean;
 }

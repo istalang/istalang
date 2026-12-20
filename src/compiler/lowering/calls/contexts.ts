@@ -33,7 +33,7 @@ import { memberConstant } from '../values/variant-values.ts';
  * else `__caller` holding the key `caller` gives where it gives one, each field `given` provides
  * its value there, fitted to the field's type, every other field `none`.
  */
-export function calledContext(
+function calledContext(
   context: CodeContext,
   type: Type,
   { span, caller, given }: CalledContext,
