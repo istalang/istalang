@@ -1,0 +1,30 @@
+# What a table's patches carry: `replace` sets every field of a row, each as its JSON, so a record
+# changed whole is written in one update. A field loop runs in key order, so the changes do too.
+
+import Change, Patch, Table from '/lib/contract/tables'
+import assertEq, Suite, Test, test from '/std/testing'
+import patch, replace, set from './tables'
+
+struct _Row { name: String, left: Int, tags: Array<String> }
+
+@Suite{"a table's patches"}
+fn tablesSuite() -> Array<Test>: [
+  test("replace sets every field of the row, and set only the one named", replaces)
+]
+
+fn replaces():
+  const table = Table<_Row>{key: "rows"}
+  const row = _Row{name: "Sara", left: 3, tags: ["a"]}
+  assertEq(
+    table.replace("r1", row)
+    Patch<_Row>{
+      table: "rows"
+      id: "r1"
+      changes: [
+        Change{field: "left", value: 3}
+        Change{field: "name", value: "Sara"}
+        Change{field: "tags", value: ["a"]}
+      ]
+    }
+  )
+  assertEq(table.patch("r1").set("left", 2).changes, [Change{field: "left", value: 2}])
