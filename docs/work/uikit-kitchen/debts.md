@@ -39,4 +39,4 @@ and a decision on one page doesn't show on the other. Direction: keep them in an
 
 ## D5 · knip: `MenuPage` exported but unused (found in p5)
 
-- [ ] `platform/web/shell.tsx` exports the `MenuPage` interface, which nothing imports, so `knip` fails (from p3a's shell). Direction: drop the `export`.
+- [x] `platform/web/shell.tsx` exports the `MenuPage` interface, which nothing imports, so `knip` fails (from p3a's shell). Direction: drop the `export`. Paid in p4 (made local).
