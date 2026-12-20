@@ -240,8 +240,8 @@ function takesValue(
 
 /**
  * Whether `application`, of a lone function, is one function type of its own: none of its
- * parameters may be left out but its `__caller`, which a value never takes, nor any of its type
- * parameters still be open.
+ * parameters may be left out but its hidden `__context`, which its context fills, nor any of its
+ * type parameters still be open.
  */
 function hasOwnType({ signature, inference }: Application): boolean {
   return (

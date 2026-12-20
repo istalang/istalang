@@ -19,24 +19,26 @@ import { type Application, type SignatureReader, signatureOf } from './choice.ts
 
 /**
  * The type of `application`'s function as a value of `mark`, each type it declares `placed` as the
- * value has it: instantiated, or open in its inference. Its parameters are those it `takes`, and
- * its result what its call gives.
+ * value has it: instantiated, or open in its inference. Its parameters are those it `takes`, its
+ * result what its call gives, and its context its hidden parameter's (proposal 24).
  */
 export function functionValueType(
   { signature, binding }: Pick<Application, 'signature' | 'binding'>,
   placed: (declared: Type) => Type,
   { mark, takes = 'positional' }: { readonly mark: Type; readonly takes?: TakenParameters },
 ): FunctionType {
+  const context = signature.parameters.find((slot) => slot.hidden);
   return namedFunctionType({
     mark,
     parameters: signature.parameters
       .filter((slot, index) =>
         takes === 'filled'
-          ? binding[index]?.kind !== 'default'
+          ? !slot.hidden && binding[index]?.kind !== 'default'
           : slot.rest?.kind === 'pack' || binding[index]?.kind === 'argument',
       )
       .map((slot) => ({ type: placed(slot.type), passing: slot.passing, rest: slot.rest })),
     result: placed(signature.result()),
+    context: context === undefined ? undefined : placed(context.type),
   });
 }
 

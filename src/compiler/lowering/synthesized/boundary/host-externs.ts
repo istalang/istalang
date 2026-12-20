@@ -36,7 +36,8 @@ import { entityType } from '../../../checker/types/written/names/named-types.ts'
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ExternConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { emitCall, emitFunctionCall } from '../../calls/emit-call.ts';
+import { emitCall } from '../../calls/call-instructions.ts';
+import { emitFunctionCall } from '../../calls/emit-call.ts';
 import type { CodeContext, Lowering } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { awaitFuture } from '../../flow/waits/prelude.ts';

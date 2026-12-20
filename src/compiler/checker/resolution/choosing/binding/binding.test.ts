@@ -334,14 +334,14 @@ describe('binding a trailing lambda (§6.5)', () => {
   });
 });
 
-describe('binding a parameter only a name gives (§6.1, `__caller`)', () => {
-  const caller: BoundSlot = { name: '__caller', hasDefault: true, hidden: true };
-  const withCaller = (slots: readonly BoundSlot[]) => [...slots, caller];
-  /** `binding` with the caller's slot after it as left to its default, as failures stay. */
-  const plusDefault = (binding: ReturnType<typeof bindArguments>) =>
-    isBinding(binding) ? [...binding, { kind: 'default' }] : binding;
+describe("binding a hidden parameter, a function's `__context` (proposal 24)", () => {
+  const context: BoundSlot = { hasDefault: false, hidden: true };
+  const withContext = (slots: readonly BoundSlot[]) => [...slots, context];
+  /** `binding` with the context's slot after it as filled by its context, as failures stay. */
+  const plusContext = (binding: ReturnType<typeof bindArguments>) =>
+    isBinding(binding) ? [...binding, { kind: 'context' }] : binding;
 
-  it('binds positions, spreads and a trailing lambda as without it, which takes its default', () => {
+  it('binds positions, spreads and a trailing lambda as without it, which takes its context', () => {
     fc.assert(
       fc.property(
         shapes,
@@ -352,11 +352,11 @@ describe('binding a parameter only a name gives (§6.1, `__caller`)', () => {
           const arguments_ = Array.from({ length: given }, () => ({}));
           const lambda = trailing ? {} : undefined;
           for (const slots of [slotsOf(count, defaults, rest), typedSlots(kinds)]) {
-            expect(bindArguments(withCaller(slots), arguments_, lambda)).toEqual(
-              plusDefault(bindArguments(slots, arguments_, lambda)),
+            expect(bindArguments(withContext(slots), arguments_, lambda)).toEqual(
+              plusContext(bindArguments(slots, arguments_, lambda)),
             );
-            expect(bindValue(withCaller(slots), arguments_, lambda)).toEqual(
-              plusDefault(bindValue(slots, arguments_, lambda)),
+            expect(bindValue(withContext(slots), arguments_, lambda)).toEqual(
+              plusContext(bindValue(slots, arguments_, lambda)),
             );
           }
         },
@@ -364,11 +364,11 @@ describe('binding a parameter only a name gives (§6.1, `__caller`)', () => {
     );
   });
 
-  it('is filled by its name alone', () => {
-    const slots = withCaller(slotsOf(1, 0, false));
-    expect(bindArguments(slots, [{}, { name: '__caller' }])).toEqual([
-      { kind: 'argument', index: 0 },
-      { kind: 'argument', index: 1 },
-    ]);
+  it('is given by no name', () => {
+    const slots = withContext(slotsOf(1, 0, false));
+    expect(bindArguments(slots, [{}, { name: '__caller' }])).toEqual({
+      kind: 'unnamed',
+      name: '__caller',
+    });
   });
 });

@@ -21,10 +21,10 @@
  * - A pack's rest parameter (§8.1) collects as an array's does, by position only, since its
  *   arguments have no names; its type flattens into a function value's parameters, so `bindValue`
  *   collects into it too. Which arguments a pack takes is choosing's to judge (../choice.ts).
- * - A hidden parameter (`SignatureParameter.hidden`), a function's `__caller` (§6.1), follows every
- *   other, given only by a name: positions, a trailing lambda and a function value's arguments
- *   reach the ones before it, which alone decide what is last, and it takes its default where no
- *   name gives it.
+ * - A hidden parameter (`SignatureParameter.hidden`), a function's `__context` (proposal 24),
+ *   follows every other, and no argument gives it: positions, a trailing lambda and a function
+ *   value's arguments reach the ones before it, which alone decide what is last, and it takes its
+ *   context, which the call fills by name.
  */
 
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
@@ -45,7 +45,7 @@ import { unfolded } from '../../../types/type/recursive-types.ts';
 export interface BoundSlot {
   readonly name?: string | undefined;
   readonly hasDefault: boolean;
-  /** Whether it is hidden (`SignatureParameter.hidden`): after the others, given only by a name. */
+  /** Whether it is hidden (`SignatureParameter.hidden`): after the others, filled by its context. */
   readonly hidden?: boolean | undefined;
   readonly rest?: Pick<RestSlot, 'kind'> | undefined;
   readonly type?: Type | undefined;
@@ -112,10 +112,10 @@ export function positionalCounts(slots: readonly BoundSlot[]): {
   };
 }
 
-/** The slots positions can reach, before the ones only a name gives, which follow them all. */
+/** The slots positions can reach, before the hidden one, which follows them all. */
 function positionedSlots(slots: readonly BoundSlot[]): readonly BoundSlot[] {
-  const named = slots.findIndex((slot) => slot.hidden === true);
-  return named === -1 ? slots : slots.slice(0, named);
+  const hidden = slots.findIndex((slot) => slot.hidden === true);
+  return hidden === -1 ? slots : slots.slice(0, hidden);
 }
 
 /** The binding of `callArguments` to `slots` as a call passes them, or why they don't fit. */
@@ -315,8 +315,14 @@ function filled(
   return binding;
 }
 
-/** What a parameter no argument fills takes: its default, or an empty rest; nothing otherwise. */
+/**
+ * What a parameter no argument fills takes: its context, its default, or an empty rest; nothing
+ * otherwise.
+ */
 function unfilled(slot: BoundSlot): Binding[number] | undefined {
+  if (slot.hidden === true) {
+    return { kind: 'context' };
+  }
   if (slot.rest !== undefined) {
     return { kind: 'rest', items: [] };
   }

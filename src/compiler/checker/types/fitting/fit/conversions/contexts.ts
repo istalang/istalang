@@ -1,0 +1,67 @@
+/**
+ * A function value of one context fitted where a function of another is expected (proposal 24):
+ * as if `fn(…): f(…)` were written, a wrap building the context the value needs out of the one its
+ * calls are given, a conversion a fit tries beside the async one (../index.ts).
+ *
+ * - The expected context implies the value's: each field the value needs is one the expected
+ *   context holds, of a type that fits the value's field, or else an optional one, which the wrap
+ *   fills with `none`. A field only the expected context holds is dropped.
+ * - Not shape implication (§8.6 `implies`): a context is a struct of exactly its fields, and a
+ *   field only the value needs is `none`, which no shape gap gives.
+ * - The value is otherwise the expected function, as it is, or that function made async (§6.4),
+ *   which the same wrap does: it converts the context and nothing else, so a value differing in
+ *   more fits only where the parts fit on their own.
+ */
+
+import { functionType } from '../../../type/functions/function-types.ts';
+import type { FieldMember, FunctionType, Type } from '../../../type/index.ts';
+import { noneType } from '../../../type/primitives.ts';
+import { type AsyncRules, asyncFitOf } from './made-async.ts';
+
+/**
+ * What judging a context's wrap reads: whether a value fits as it is, or at all, and the futures a
+ * wrap making it async too reads.
+ */
+type ContextRules = AsyncRules & {
+  readonly fits: (found: Type, expected: Type) => boolean;
+};
+
+/**
+ * `source`, a function value, as the function of `target`'s context its wrap makes of it, where
+ * `target` is a function of another context that implies `source`'s (the banner). Undefined where
+ * it doesn't fit so.
+ */
+export function contextFitOf(
+  source: Type,
+  target: Type,
+  rules: ContextRules,
+): FunctionType | undefined {
+  if (source.kind !== 'function' || target.kind !== 'function') {
+    return undefined;
+  }
+  const needed = contextFieldsOf(source.context);
+  const given = contextFieldsOf(target.context);
+  if (needed === undefined || given === undefined || (needed.length === 0 && given.length === 0)) {
+    return undefined;
+  }
+  const implied = needed.every((field) => {
+    const from = given.find((each) => each.name === field.name);
+    return rules.fits(from?.type ?? noneType, field.type);
+  });
+  if (!implied) {
+    return undefined;
+  }
+  const made = functionType({ ...source, context: target.context });
+  return rules.exact(target, made) ? made : asyncFitOf(made, target, rules);
+}
+
+/**
+ * The fields of a function's context, by name: none for a function with none; undefined for one
+ * whose fields an instantiation decides.
+ */
+export function contextFieldsOf(context: Type | undefined): readonly FieldMember[] | undefined {
+  if (context === undefined) {
+    return [];
+  }
+  return context.kind === 'anonymous' ? context.fields : undefined;
+}

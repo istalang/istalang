@@ -175,7 +175,7 @@ export function fieldsFunctionOf(
           name: owner.name,
           typeParameters: declaration.typeParameters,
           parameters: owner.fields.map(fieldParameter),
-          caller: undefined,
+          context: undefined,
           returnType: undefined,
           fieldsOwner,
         }

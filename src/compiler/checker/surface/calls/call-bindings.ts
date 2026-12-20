@@ -7,9 +7,10 @@ import type { ResolvedCall } from './resolved-call.ts';
 /**
  * Where each parameter of a called function takes its value from, in parameter order (§6.1): an
  * argument the call passes, numbered as passed (a method's receiver first, then the others as
- * written); for a rest parameter, the items it collects, into an array or a pack's tuple; or its
+ * written); for a rest parameter, the items it collects, into an array or a pack's tuple; its
  * default, which the call leaves out and the function computes from the parameters before it as
- * the call starts.
+ * the call starts; or, for its hidden `__context`, its context, which the call fills by name
+ * (proposal 24; lowering/calls/contexts.ts).
  */
 export type Binding = readonly ParameterSource[];
 
@@ -22,7 +23,8 @@ export type PartialBinding = readonly (ParameterSource | undefined)[];
 type ParameterSource =
   | { readonly kind: 'argument'; readonly index: number }
   | { readonly kind: 'rest'; readonly items: readonly RestItem[] }
-  | { readonly kind: 'default' };
+  | { readonly kind: 'default' }
+  | { readonly kind: 'context' };
 
 /**
  * What a rest parameter collects: an argument, or an array collected of items in turn, which only
@@ -46,7 +48,7 @@ interface CollectedItem {
 
 /**
  * The arguments `binding` passes, in parameter order, each as a rest parameter's item is: a
- * parameter's own argument spreads nothing; a default passes none. A written call's binding, which
+ * parameter's own argument spreads nothing; a default or a context passes none. A written call's binding, which
  * collects no array of its own (`passedOf`).
  */
 export function argumentsInOrder(binding: Binding): readonly PassedItem[] {

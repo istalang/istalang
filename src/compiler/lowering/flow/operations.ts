@@ -267,12 +267,13 @@ function structMade(
   const restPart = rest === undefined ? undefined : parts[rest];
   if (restPart !== undefined) {
     // The fields no other part names, known now the type is, come from the leading spread (§5.2).
-    const names = (writer.context.tables.declared.fieldsOf(type) ?? [])
-      .map((field) => field.name)
-      .filter((name) => !named.has(name));
+    const others = (writer.context.tables.declared.fieldsOf(type) ?? []).filter(
+      (field) => !named.has(field.name),
+    );
     const value = writer.registerOf(restPart);
     const from = writer.typeOf(restPart);
-    for (const [name, field] of fieldsRead(writer.context, { value, from, names }, span)) {
+    const read = fieldsRead(writer.context, { value, from, fields: others }, span);
+    for (const [name, field] of read) {
       named.set(name, field);
     }
   }

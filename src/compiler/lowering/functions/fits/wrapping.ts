@@ -6,20 +6,28 @@
  */
 
 import type { Argument } from '../../../../definition/instructions/calls.ts';
+import type { Register } from '../../../../definition/operands.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { resultConversion } from '../../../checker/types/fitting/conversion-parts.ts';
 import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { emitCall } from '../../calls/emit-call.ts';
+import { emitCall } from '../../calls/call-instructions.ts';
+import { calledContext, withContext } from '../../calls/contexts.ts';
 import type { Lowering } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { SynthesizedCode } from '../../synthesized/index.ts';
 import { languageSite } from '../../synthesized/sites.ts';
+import {
+  entryParametersOf,
+  entryTakenApart,
+  parameterTypeOf,
+} from '../../tables/entry-parameters.ts';
 import type { ConversionEntry } from '../../tables/instances/index.ts';
 import { conversionName } from '../../tables/instances/instance-keys.ts';
-import { parameterTypeOf } from '../../tables/parameter-types.ts';
+import { noneOf } from '../../values/optionals.ts';
+import { type FieldTaking, rebuiltAs } from '../../values/struct-values.ts';
 import { entryModeOf } from '../modes.ts';
 import { fittedIn, fittedResult } from './index.ts';
 
@@ -39,7 +47,7 @@ export function wrappingEntry(
   const resultFit = resultConversion(checker, from.result, to.result);
   const resolves = resultFit.kind === 'resolved';
   const code = new SynthesizedCode(lowering, at.span, {
-    parameters: to.parameters.map((parameter) => parameterTypeOf(tables.types, parameter)),
+    parameters: entryParametersOf(to).map((parameter) => parameterTypeOf(tables.types, parameter)),
     captures: [tables.types.reference(from)],
     result: tables.types.reference(resolves ? resultFit.to : to.result),
     mode: entryModeOf(resolves, builtKindOf(checker, entry.to)),
@@ -48,11 +56,23 @@ export function wrappingEntry(
   if (original === undefined) {
     unreachable('A wrapped function captures the function it calls.');
   }
-  const passed = fittedArguments(code, entry, at.span);
-  const called = emitCall(
-    code,
-    { span: at.span, callee: { kind: 'value', register: original }, arguments: passed },
-    tables.types.reference(from.result),
+  // Where the wrapper's entry takes its context and each written parameter.
+  const taken = entryTakenApart([...code.parameters.keys()], to.context !== undefined);
+  const fill =
+    from.context === undefined
+      ? undefined
+      : contextFill(
+          code,
+          taken.context === undefined ? undefined : code.parameters[taken.context],
+          entry,
+        );
+  const passed = fittedArguments(code, { ...entry, positions: taken.written }, at.span);
+  const called = withContext(code, { fill, span: at.span }, (laidOut) =>
+    emitCall(
+      code,
+      { span: at.span, callee: { kind: 'value', register: original }, arguments: laidOut(passed) },
+      tables.types.reference(from.result),
+    ),
   );
   const given = { register: called, type: from.result };
   code.return(
@@ -65,26 +85,70 @@ export function wrappingEntry(
 }
 
 /**
- * What a wrapper of type `to` passes on to the function of type `from` it wraps: each of its
- * parameters fitted into what `from` takes as the checker fits them, a `&` passed on as it is,
- * since it never converts.
+ * What a wrapper of type `to` passes on to the function of type `from` it wraps, as written, its
+ * written parameters at `positions` of its entry: each
+ * of its written parameters fitted into what `from` takes as the checker fits them, a `&` passed on
+ * as it is, since it never converts.
  */
 function fittedArguments(
   code: SynthesizedCode,
-  { from, to }: { readonly from: FunctionType; readonly to: FunctionType },
+  {
+    from,
+    to,
+    positions,
+  }: {
+    readonly from: FunctionType;
+    readonly to: FunctionType;
+    readonly positions: readonly number[];
+  },
   span: AnchoredSpan,
 ): Argument[] {
-  return code.parameters.map((value, index) => {
-    const given = to.parameters[index];
-    const taken = from.parameters[index];
-    if (given === undefined || taken === undefined || given.passing.kind === 'reference') {
-      return code.passedOn(index);
+  return to.parameters.map((slot, index): Argument => {
+    const into = from.parameters[index];
+    const position = positions[index];
+    const value = position === undefined ? undefined : code.parameters[position];
+    if (value === undefined || position === undefined) {
+      return unreachable(`A wrapper takes no parameter ${index}.`);
+    }
+    if (into === undefined || slot.passing.kind === 'reference') {
+      return code.passedOn(position);
     }
     return {
       kind: 'value',
-      register: fittedIn(code, { register: value, type: given.type }, taken.type, span),
+      register: fittedIn(code, { register: value, type: slot.type }, into.type, span),
     };
   });
+}
+
+/**
+ * How a wrapper builds the context `from`, the function it wraps, takes (proposal 24): from its own,
+ * `given` where it takes one, each field from the field of its name, fitted as the checker fits it,
+ * a field only its own context holds dropped and one it lacks `none`
+ * (checker/types/fitting/fit/conversions/contexts.ts); else every field `none`, as a call
+ * providing nothing fills it.
+ */
+function contextFill(
+  code: SynthesizedCode,
+  given: Register | undefined,
+  { from, to }: { readonly from: FunctionType; readonly to: FunctionType },
+): () => Register {
+  const needed = from.context ?? unreachable('A wrapped value taking no context needs none built.');
+  const { span } = code;
+  if (given === undefined || to.context === undefined) {
+    return () => calledContext(code, needed, { span, caller: undefined });
+  }
+  const own = to.context;
+  const shape = needed.kind === 'anonymous' ? needed : unreachable('A context is a struct.');
+  return () =>
+    rebuiltAs(code, given, { from: own, to: shape, taking: fittedOrNone(code, span) }, span);
+}
+
+/** How a wrap takes each field of the context it rebuilds: fitted, or `none` where it lacks one. */
+function fittedOrNone(code: SynthesizedCode, span: AnchoredSpan): FieldTaking {
+  return {
+    read: (read, field) => fittedIn(code, read, field.type, span),
+    lacking: (field) => noneOf(code, field.type, span),
+  };
 }
 
 /**

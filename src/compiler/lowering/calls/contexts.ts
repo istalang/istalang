@@ -1,0 +1,98 @@
+/**
+ * How a function's hidden `__context` is filled (proposal 24): the struct of the context its callee
+ * takes, each field taken by its name from what provides it, an optional one nothing provides
+ * `none`, which checking made sure of. Every call passing one, a resolved call, a value call, a
+ * start's and a wrap's, passes it through `withContext`, which places it where the entry takes it
+ * and lets it go once the call is written.
+ *
+ * - A call fills it (`calledContext`): `__caller` with its caller's key where the call is a direct
+ *   or a constrained one written in a keyed function (§6.1), else nothing provides it. A hidden
+ *   entry never provides, so a value call, a host's start, and a call no keyed function writes,
+ *   give `none`.
+ * - A wrap fills it from the context its own call was given (functions/fits/wrapping.ts), as a
+ *   struct rebuilt field by field (values/struct-values.ts `rebuiltAs`).
+ */
+
+import type { Argument } from '../../../definition/instructions/calls.ts';
+import { spellingDigest } from '../../../definition/keys/digests.ts';
+import type { Register } from '../../../definition/operands.ts';
+import { externValue } from '../../../definition/values/builders.ts';
+import { callerParameter, wellKnown } from '../../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { FieldMember, Type } from '../../checker/types/type/index.ts';
+import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import type { CodeContext } from '../context.ts';
+import { entryOrdered } from '../tables/entry-parameters.ts';
+import { noneOf } from '../values/optionals.ts';
+import { construct } from '../values/struct-values.ts';
+import { memberConstant } from '../values/variant-values.ts';
+
+/**
+ * The context of type `type` a call passes its callee, written at `span`: `__caller` holding the
+ * key `caller` gives where it gives one, every other field `none`.
+ */
+export function calledContext(
+  context: CodeContext,
+  type: Type,
+  { span, caller }: { readonly span: AnchoredSpan; readonly caller: string | undefined },
+): Register {
+  return contextOf(context, type, span, (field) =>
+    field.name === callerParameter && caller !== undefined
+      ? callerKey(context, field.type, caller, span)
+      : undefined,
+  );
+}
+
+/**
+ * Writes the call `write` makes, passing its callee's context where it takes one, which `fill`
+ * builds: `write` lays out the arguments it passes, in the checker's order, by `laidOut`, which
+ * places the context where the entry takes it (tables/entry-parameters.ts); the context is let go
+ * of once written.
+ */
+export function withContext<Given>(
+  context: CodeContext,
+  { fill, span }: { readonly fill: (() => Register) | undefined; readonly span: AnchoredSpan },
+  write: (laidOut: (written: readonly Passed[]) => readonly Passed[]) => Given,
+): Given {
+  const filled = fill?.();
+  const given = write((written) => entryOrdered<Passed>(written, filled));
+  if (filled !== undefined) {
+    context.code.letGo([filled], span);
+  }
+  return given;
+}
+
+/** What a call passes a parameter: a register's value, or an argument as the Definition writes it. */
+type Passed = Register | Argument;
+
+/** A context of `type`, each field what `provided` gives for it, else `none`. */
+function contextOf(
+  context: CodeContext,
+  type: Type,
+  span: AnchoredSpan,
+  provided: (field: FieldMember) => Register | undefined,
+): Register {
+  if (type.kind !== 'anonymous') {
+    return unreachable('A context is an anonymous struct once instantiated.');
+  }
+  const named = new Map(
+    contextFieldsIn(context, type).map(
+      (field) => [field.name, provided(field) ?? noneOf(context, field.type, span)] as const,
+    ),
+  );
+  return construct(context, type, named, span);
+}
+
+/** The fields of the context of type `type`, in its layout. */
+function contextFieldsIn(context: CodeContext, type: Type): readonly FieldMember[] {
+  return context.tables.declared.fieldsOf(type) ?? unreachable('A context has fields.');
+}
+
+/** The key `caller`, spelled, as a value of `type`, the prelude's `Caller?` (§6.1). */
+function callerKey(context: CodeContext, type: Type, caller: string, span: AnchoredSpan): Register {
+  const { tables } = context;
+  const member = context.checker.wellKnownType(wellKnown.caller) ?? unreachable('No `Caller`.');
+  const holder = type.kind === 'union' ? type : unreachable('`Caller?` is one.');
+  const keyValue = externValue(tables.types.index(member), spellingDigest(caller));
+  return context.constant(memberConstant(tables, { holder, member }, keyValue), holder, span);
+}

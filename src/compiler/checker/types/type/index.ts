@@ -61,6 +61,7 @@ import type {
   TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
+import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import type { FieldHeader } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
@@ -199,13 +200,19 @@ export interface FieldMember {
 /**
  * A struct type without a name (§5.2): introduced by a `{…}` type, by a
  * `struct{…}` literal with nothing to take a type from, by a shared struct as the value behind it
- * (§5.4), by a struct as the anonymous struct its value converts into, or by a struct pattern's
- * rest (§11.3). Its fields are in name order; `origin` is where it was written, which no relation
+ * (§5.4), by a struct as the anonymous struct its value converts into, by a struct pattern's
+ * rest (§11.3), or by a function's context, which its hidden parameter holds (proposal 24). Its fields are in name order; `origin` is where it was written, which no relation
  * reads.
  */
 export interface AnonymousStructType extends WrittenThrough {
   readonly kind: 'anonymous';
-  readonly origin: FieldsNode | StructLiteral | DeclaredStruct | RestPattern | FieldSpread;
+  readonly origin:
+    | FieldsNode
+    | StructLiteral
+    | DeclaredStruct
+    | RestPattern
+    | FieldSpread
+    | Parameter;
   readonly fields: readonly FieldMember[];
 }
 
@@ -250,6 +257,12 @@ export interface FunctionType extends WrittenThrough {
   readonly parameters: readonly ParameterSlot[];
   readonly pack?: PackType | undefined;
   readonly result: Type;
+  /**
+   * What its calls take from their context (proposal 24): the struct of its context shape, whose
+   * fields its one hidden parameter `__context` holds; undefined for a function with none, which
+   * takes no such parameter. Calls fill it by name; it is no position.
+   */
+  readonly context?: Type | undefined;
   readonly [builtFunctionType]: true;
 }
 

@@ -30,7 +30,7 @@ import {
 import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { emitCall } from '../../calls/emit-call.ts';
+import { emitCall } from '../../calls/call-instructions.ts';
 import type { CodeContext, TypedValue } from '../../context.ts';
 import { rootInstance } from '../../tables/instances/index.ts';
 import { eachMember } from '../../values/members/index.ts';

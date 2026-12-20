@@ -1,6 +1,7 @@
 /**
  * The variables an entry declares before its body runs, in its frame's layout order (frames.ts;
- * docs/arch/definition.md, "Frames"): the parameters, each in a register of its own and a
+ * docs/arch/definition.md, "Frames"): the parameters, its hidden `__context` first
+ * (tables/entry-parameters.ts), each in a register of its own and a
  * pack's elements in one each (packs.ts), then the captures; then, in order, each parameter the
  * call may leave out, computed from its default (§6.1) where it did, then a nested function's own
  * name, then each pack's tuple. A pattern's names are its flow's
@@ -30,8 +31,8 @@ import { packElements } from '../calls/packs.ts';
 import type { FunctionContext } from '../context.ts';
 import { concreteType, variableType, writeCell } from '../flow/variables.ts';
 import { writeFlow } from '../flow/writer.ts';
+import { entryOrdered, parameterTypeOf } from '../tables/entry-parameters.ts';
 import type { BodyOwner } from '../tables/instances/index.ts';
-import { parameterTypeOf } from '../tables/parameter-types.ts';
 import { tupleOf } from '../values/struct-values.ts';
 import type { WrittenInstruction } from './code/written-code.ts';
 import type { Frame } from './frames.ts';
@@ -83,7 +84,13 @@ export function declareFrame(
   const { code, tables } = context;
   const packs: { readonly position: number; readonly elements: Register[] }[] = [];
   const arguments_: (Register | undefined)[] = [];
-  const listed = slots.flatMap(({ parameter, elements: types }, position) => {
+  // An entry's parameters are its first registers, so they are allocated in its order.
+  const numbered = slots.map((slot, position) => ({ ...slot, position }));
+  const inOrder = entryOrdered(
+    numbered.filter(({ parameter }) => !parameter.hidden),
+    numbered.find(({ parameter }) => parameter.hidden),
+  );
+  const listed = inOrder.flatMap(({ parameter, elements: types, position }) => {
     if (types !== undefined) {
       const packed = types.map((type) => code.borrow(tables.types.reference(type)));
       packs.push({ position, elements: packed });

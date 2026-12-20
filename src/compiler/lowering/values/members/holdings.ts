@@ -27,7 +27,7 @@ import type { AnyType, Type, UnionType } from '../../../checker/types/type/index
 import { isLiteralOrNone } from '../../../checker/types/type/literals.ts';
 import { unfolded } from '../../../checker/types/type/recursive-types.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import { emitCall } from '../../calls/emit-call.ts';
+import { emitCall } from '../../calls/call-instructions.ts';
 import type { CodeContext } from '../../context.ts';
 import type { HeldVariant } from '../../tables/type-table/index.ts';
 import { variantAt } from '../variant-values.ts';

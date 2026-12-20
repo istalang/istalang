@@ -11,13 +11,14 @@ import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { laidOut } from '../../checker/types/type/fields/field-order.ts';
 import type {
   AnonymousStructType,
+  FieldMember,
   NominalType,
   StructValueType,
   Type,
 } from '../../checker/types/type/index.ts';
 import { unitType } from '../../checker/types/type/primitives.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
-import type { CodeContext } from '../context.ts';
+import type { CodeContext, TypedValue } from '../context.ts';
 
 /**
  * Builds a value of the struct type `type` from its fields, each taken by its name from `named`:
@@ -57,46 +58,69 @@ export function construct(
 }
 
 /**
+ * How `rebuiltAs` takes each field: the one of its name read as it is, a field `from` lacks a
+ * broken invariant; or, as a wrap rebuilds a context (functions/fits/wrapping.ts), fitted into the
+ * field's type, a field `from` lacks given otherwise.
+ */
+export interface FieldTaking {
+  readonly read: (read: TypedValue, field: FieldMember) => Register;
+  readonly lacking: (field: FieldMember) => Register;
+}
+
+const fieldAsItIs: FieldTaking = {
+  read: ({ register }) => register,
+  lacking: (field) => unreachable(`'${field.name}' is no field of the struct it is taken from.`),
+};
+
+/**
  * A struct of `to` built from `value`, a struct of `from`, each of `to`'s fields taken from the
- * field of `from` with its name: a nominal struct's value as its anonymous struct (§5.2), or the
- * fields a struct pattern's rest takes (§11.3).
+ * field of `from` with its name as `taking` says: a nominal struct's value as its anonymous struct
+ * (§5.2), the fields a struct pattern's rest takes (§11.3), or a context a wrap rebuilds.
  */
 export function rebuiltAs(
   context: CodeContext,
   value: Register,
-  { from, to }: { readonly from: Type; readonly to: StructValueType },
+  {
+    from,
+    to,
+    taking = fieldAsItIs,
+  }: { readonly from: Type; readonly to: StructValueType; readonly taking?: FieldTaking },
   span: AnchoredSpan,
 ): Register {
-  const names = (context.tables.declared.fieldsOf(to) ?? []).map((field) => field.name);
-  return construct(context, to, fieldsRead(context, { value, from, names }, span), span);
+  const fields = context.tables.declared.fieldsOf(to) ?? [];
+  return construct(context, to, fieldsRead(context, { value, from, fields, taking }, span), span);
 }
 
-/** The fields `names` of `value`, a struct of `from`, each read by its name. */
+/**
+ * The fields `fields` of `value`, a struct of `from`, each the field of its name as `taking` says,
+ * read as it is by default.
+ */
 export function fieldsRead(
   context: CodeContext,
   {
     value,
     from,
-    names,
-  }: { readonly value: Register; readonly from: Type; readonly names: readonly string[] },
+    fields,
+    taking = fieldAsItIs,
+  }: {
+    readonly value: Register;
+    readonly from: Type;
+    readonly fields: readonly FieldMember[];
+    readonly taking?: FieldTaking;
+  },
   span: AnchoredSpan,
 ): Map<string, Register> {
   const fromFields = context.tables.declared.fieldsOf(from) ?? [];
   return new Map(
-    names.map((name) => {
-      const position = fromFields.findIndex((each) => each.name === name);
-      const field = fromFields[position];
-      return field === undefined
-        ? unreachable(`'${name}' is no field of the struct it is taken from.`)
-        : ([
-            name,
-            context.code.structField(
-              value,
-              position,
-              context.tables.types.reference(field.type),
-              span,
-            ),
-          ] as const);
+    fields.map((field) => {
+      const position = fromFields.findIndex((each) => each.name === field.name);
+      const found = fromFields[position];
+      if (found === undefined) {
+        return [field.name, taking.lacking(field)] as const;
+      }
+      const reference = context.tables.types.reference(found.type);
+      const read = context.code.structField(value, position, reference, span);
+      return [field.name, taking.read({ register: read, type: found.type }, field)] as const;
     }),
   );
 }

@@ -66,7 +66,8 @@ const implicitParameters = new WeakMap<BlockLambda, VariableEntity>();
 
 /**
  * Whether `entity` is a parameter no text declares, so no tool goes to or renames it: a block's
- * `it`, or a parameter the parser adds (`Parameter.isImplicit`), a function's `__caller` (§6.1).
+ * `it`, or a parameter the parser adds (`Parameter.isImplicit`), a function's `__context` and the
+ * `__caller` its pattern binds (§6.1).
  */
 export function isImplicitParameter(entity: Entity): boolean {
   return (

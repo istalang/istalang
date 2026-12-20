@@ -40,6 +40,7 @@ interface FunctionParts extends WrittenThrough {
   readonly parameters: readonly ParameterSlot[];
   readonly pack?: Type | undefined;
   readonly result: Type;
+  readonly context?: Type | undefined;
 }
 
 /** A parameter a function named as a value takes, with what a rest one collects into. */
@@ -51,18 +52,20 @@ export interface NamedParameter {
 
 /**
  * The type of a function named as a value (§6.4): a closure that captures nothing, so sendable,
- * of its code's mark, taking `parameters`, a pack's rest last, and giving what its call gives. The
- * one rule a name checked as a value is typed by, which `typeof` reads through checking one
- * (`CheckerContext.namedValueType`).
+ * of its code's mark, taking `parameters`, a pack's rest last, and its `context`, and giving what
+ * its call gives. The one rule a name checked as a value is typed by, which `typeof` reads through
+ * checking one (`CheckerContext.namedValueType`).
  */
 export function namedFunctionType({
   mark,
   parameters,
   result,
+  context,
 }: {
   readonly mark: Type;
   readonly parameters: readonly NamedParameter[];
   readonly result: Type;
+  readonly context?: Type | undefined;
 }): FunctionType {
   const pack = parameters.find((parameter) => parameter.rest?.kind === 'pack');
   return functionType({
@@ -73,6 +76,7 @@ export function namedFunctionType({
       .map(({ type, passing }) => ({ type, passing })),
     pack: pack?.type,
     result,
+    context,
   });
 }
 
@@ -81,8 +85,18 @@ export function namedFunctionType({
  * parameters passed as its items are, `Unit` into none (§8.1); anything else was refused where it
  * was bound to a pack, so it leaves the error type.
  */
-export function functionType({ pack, ...parts }: FunctionParts): FunctionType {
-  return { kind: 'function', ...parts, ...packed(parts.parameters, pack) } as FunctionType;
+export function functionType({ pack, context, ...parts }: FunctionParts): FunctionType {
+  return {
+    kind: 'function',
+    ...parts,
+    ...packed(parts.parameters, pack),
+    ...(takesContext(context) ? { context } : {}),
+  } as FunctionType;
+}
+
+/** Whether a function of context `context` takes one: a struct with no field is no context. */
+function takesContext(context: Type | undefined): context is Type {
+  return context !== undefined && (context.kind !== 'anonymous' || context.fields.length > 0);
 }
 
 /** The parameters and pack of a function type taking `parameters`, then `pack`. */

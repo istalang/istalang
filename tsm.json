@@ -48,6 +48,9 @@
       "src/compiler/checker/constructs/declarations/declarations.ts"
     ],
     "contract": [
+      // How an entry takes its parameters, both ways: lowering's calls lay them out, a wrapper takes
+      // its own apart; one home, so no caller places the context itself (proposal 24).
+      "src/compiler/lowering/tables/entry-parameters.ts",
       // hosted-app's uikit: its catalog (every component and enum, by group) and the vocabulary every
       // component's schema declares itself with, each piece used by whichever components need it.
       "examples/hosted-app/uikit/components.ts",
@@ -143,8 +146,6 @@
       "src/compiler/binder/entities/index.ts",
       // Variable entities.
       "src/compiler/binder/entities/variables.ts",
-      // A block's `it` (§6.5).
-      "src/compiler/binder/entities/implicit-parameters.ts",
       // Type, Self and variant entities.
       "src/compiler/binder/entities/types.ts",
       // Namespace entities.

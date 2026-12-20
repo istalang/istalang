@@ -48,8 +48,9 @@ import {
 import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import { bodyOf, type SyntaxTree } from '../../../../syntax/tree/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
+import { emitCall } from '../../../calls/call-instructions.ts';
 import type { ClosedCall } from '../../../calls/closed-calls.ts';
-import { emitCall } from '../../../calls/emit-call.ts';
+import { calledContext, withContext } from '../../../calls/contexts.ts';
 import type { Lowering } from '../../../context.ts';
 import type { LoweringChecker } from '../../../declared-types.ts';
 import { constantValue } from '../../../tables/constants.ts';
@@ -292,7 +293,17 @@ function calledTarget(
 ): Register {
   const { tables } = code;
   if (target.kind === 'instance') {
-    return code.call(targetEntry(code, target), values, given);
+    const { instance } = target;
+    const parameters = tables.declared.parametersOf(instance.declaration, substitutionOf(instance));
+    const hidden = parameters.find((parameter) => parameter.hidden);
+    // The host passes no caller and provides nothing (§6.1): its context is `none`s.
+    const fill =
+      hidden === undefined
+        ? undefined
+        : () => calledContext(code, hidden.type, { span: code.span, caller: undefined });
+    return withContext(code, { fill, span: code.span }, (laidOut) =>
+      code.call(targetEntry(code, target), laidOut(values), given),
+    );
   }
   // A place's type is as written; a value is laid out by its concrete type, as the whole
   // constant's always was (`constantOf`).

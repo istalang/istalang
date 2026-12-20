@@ -251,9 +251,26 @@ export function matchFunctionParts(
   if (parameters !== 'aligned') {
     return parameters;
   }
-  return visit(pair(one.result, other.result.type)) && (policy === 'bindPack' || qualifiers())
+  return visit(pair(one.result, other.result.type)) &&
+    sameContexts(one.context, other.context, visit) &&
+    (policy === 'bindPack' || qualifiers())
     ? 'aligned'
     : 'differs';
+}
+
+/**
+ * Visits two function types' contexts, which pair only with each other: a function of a context
+ * fits one of another only through the wrap (conversions/contexts.ts).
+ */
+function sameContexts(
+  one: FormPosition | undefined,
+  other: FormPosition | undefined,
+  visit: (part: TypePair) => boolean,
+): boolean {
+  if (one === undefined || other === undefined) {
+    return one === other;
+  }
+  return visit(pair(one, other.type));
 }
 
 /** Visits two function types' parameters, the fixed ones slot by slot, then their packs' suffixes. */

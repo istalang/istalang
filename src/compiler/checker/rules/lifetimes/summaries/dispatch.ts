@@ -165,6 +165,7 @@ function fitConversions(
           )
         : [];
     case 'async':
+    case 'context':
     case 'tupled':
     case 'untupled':
     case 'base':

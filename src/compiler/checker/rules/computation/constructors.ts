@@ -98,6 +98,8 @@ export function variantCall(node: Call, walk: FieldComputation): Outcome {
         fields.push(part.form);
         break;
       }
+      case 'context':
+        return unreachable('A constructor takes no context.');
       default: {
         const unhandled: never = source;
         return unhandled;

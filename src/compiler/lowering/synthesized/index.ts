@@ -28,8 +28,9 @@ import { resultVariants } from '../../../foundation/language/well-known/variants
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { AnonymousStructType, NominalType, Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
+import { emitCall } from '../calls/call-instructions.ts';
 import type { ClosedCall } from '../calls/closed-calls.ts';
-import { emitCall, emitFunctionCall, referenceTo } from '../calls/emit-call.ts';
+import { emitFunctionCall, referenceTo } from '../calls/emit-call.ts';
 import type { CodeContext, Lowering } from '../context.ts';
 import type { LoweringChecker } from '../declared-types.ts';
 import { awaitFuture } from '../flow/waits/prelude.ts';
