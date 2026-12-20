@@ -7,7 +7,7 @@
 import Person, Viewer from '/lib/contract/people'
 import TableSort from '/lib/uikit/records/table/table-sort'
 import assertEq, Suite, Test, test from '/std/testing'
-import _decideOn, _found, _samples, Decision, Outcome, pageSize, Shown, Status from './request'
+import _decideOn, _found, _samples, Decision, Outcome, pageSize, RequestOrder, Shown, Status from './request'
 
 const _ali = Viewer:
   person: Person{id: "ali", name: "Ali"}
@@ -47,7 +47,7 @@ fn finds():
   assertEq(first.rows[0].id, "PR-2041")
   const second = _found(filed, Shown{page: 2})
   assertEq(second.rows.length(), 8 - pageSize)
-  const cheapest = _found(filed, Shown{sort: TableSort{column: 3}})
+  const cheapest = _found(filed, Shown{sort: TableSort{by: RequestOrder.Amount}})
   assertEq(cheapest.rows[0].id, "PR-2046")
   const approved = _found(filed, Shown{status: Status.Approved})
   assertEq([for row in approved.rows: row.id], ["PR-2043", "PR-2042"])

@@ -24,6 +24,7 @@ import { isNode } from '../../components.ts';
 import { LOADING_STAND_INS, LoadingLine } from '../../feedback/loading-lines.tsx';
 import { markClass } from '../../inputs/field/control.ts';
 import { type Child, type Drawn, uiOf } from '../../kit/ui.ts';
+import { sameValue, valueKey } from '../../kit/value-key.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
 import type { align } from '../../values/align/align.schema.ts';
 import { textAligns } from '../../values/align/align.ts';
@@ -65,11 +66,15 @@ const hasActions = ({ node }: Child) => isNode(node, 'TableRow') && node.actions
 const idsOf = (rows: readonly Child[]) =>
   rows.flatMap(({ node }) => (isNode(node, 'TableRow') ? [node.id] : []));
 
-/** The sort after pressing column `index`'s head: by it ascending, then descending. */
-const sortedBy = (current: Sort | undefined, index: number): Sort => ({
-  column: BigInt(index),
-  descending: current?.column === BigInt(index) ? !current.descending : false,
+/** The sort after pressing the head of a column sorting by `key`: by it ascending, then descending. */
+const sortedBy = (current: Sort | undefined, key: unknown): Sort => ({
+  by: key,
+  descending: current !== undefined && sameValue(current.by, key) ? !current.descending : false,
 });
+
+/** The sort shown on a column sorting by `key`: the table's, when it sorts by that key. */
+const sortOn = (sort: Sort | undefined, key: unknown) =>
+  sort !== undefined && sameValue(sort.by, key) ? sort : undefined;
 
 /** How a head tells assistive technology its column's sort. */
 const sortOf = (sorted: Sort | undefined) => {
@@ -107,23 +112,22 @@ const headClass =
 
 function Head({
   column,
-  index,
   sort,
 }: {
   readonly column: Column;
-  readonly index: number;
   readonly sort: Drawn<typeof table>['sort'];
 }) {
-  const sorted = sort?.value.column === BigInt(index) ? sort.value : undefined;
+  const { sortBy } = column;
+  const sorted = sortBy === null ? undefined : sortOn(sort?.value, sortBy);
   return (
     <th
       aria-sort={sortOf(sorted)}
       className={`${headClass} ${cellAlign(column.align._type)} ${shownBy[column.priority._type]} ${widths[column.width._type]}`}
     >
-      {column.sortable && sort !== null ? (
+      {sortBy !== null && sort !== null ? (
         <Button
           className={`inline-flex items-center gap-1 uppercase tracking-[0.12em] hover:text-ink-1 ${focusRing}`}
-          onPress={() => sort.edit(sortedBy(sort.value, index))}
+          onPress={() => sort.edit(sortedBy(sort.value, sortBy))}
         >
           {column.header}
           <SortMark sorted={sorted} />
@@ -177,25 +181,27 @@ function CompactSort({
   readonly columns: readonly Column[];
   readonly sort: Drawn<typeof table>['sort'];
 }) {
-  const sortable = columns.flatMap((column, index) => (column.sortable ? [{ column, index }] : []));
+  const sortable = columns.flatMap(({ header, sortBy }) =>
+    sortBy === null ? [] : [{ header, sortBy }],
+  );
   if (sort === null || sortable.length === 0) {
     return null;
   }
-  const sortedColumn = columns[Number(sort.value.column)];
+  const sortedColumn = sortable.find(({ sortBy }) => sameValue(sortBy, sort.value.by));
   return (
     <div className="@regular:hidden">
       <MenuFrame
         align="Start"
-        items={sortable.map(({ column, index }) => (
+        items={sortable.map(({ header, sortBy }) => (
           <MenuItem
             className={menuItemClass(false)}
-            id={String(index)}
-            key={index}
-            onAction={() => sort.edit(sortedBy(sort.value, index))}
-            textValue={column.header}
+            id={valueKey(sortBy)}
+            key={valueKey(sortBy)}
+            onAction={() => sort.edit(sortedBy(sort.value, sortBy))}
+            textValue={header}
           >
-            <span className="flex-1">{column.header}</span>
-            <SortMark sorted={BigInt(index) === sort.value.column ? sort.value : undefined} />
+            <span className="flex-1">{header}</span>
+            <SortMark sorted={sortOn(sort.value, sortBy)} />
           </MenuItem>
         ))}
         trigger={
@@ -260,12 +266,7 @@ function TableView(props: Drawn<typeof table>) {
               <tr>
                 {selection === null ? null : <SelectAll ids={idsOf(rows)} selection={selection} />}
                 {columns.map((column, index) => (
-                  <Head
-                    column={column}
-                    index={index}
-                    key={`${index}-${column.header}`}
-                    sort={sort}
-                  />
+                  <Head column={column} key={`${index}-${column.header}`} sort={sort} />
                 ))}
                 {rowActions ? <th aria-label="Actions" className={`${headClass} w-12`} /> : null}
               </tr>

@@ -54,7 +54,7 @@ import euros from '../money'
 import ReviewProps, reviewView, statusBadge from './review'
 import (
   archive, decide, findRequests, Found, pageSize, Request
-  requestOf, Shown, Status, statuses
+  RequestOrder, requestOf, Shown, Status, statuses
 ) from './request'
 
 # The page's process: it loads nothing up front, every row comes through the query.
@@ -78,11 +78,11 @@ struct NewRequest:
   # The uploaded quotes' file ids.
   quotes: Array<String> = []
 
-const _columns = [
+const _columns: Array<TableColumn<RequestOrder>> = [
   TableColumn{
     header: "Request"
     priority: ColumnPriority.Primary
-    sortable: true
+    sortBy: RequestOrder.Id
     width: ColumnWidth.Wide
   }
   TableColumn{header: "By", priority: ColumnPriority.Low}
@@ -90,7 +90,7 @@ const _columns = [
   TableColumn{
     header: "Amount"
     align: Align.End
-    sortable: true
+    sortBy: RequestOrder.Amount
     width: ColumnWidth.Narrow
   }
 ]

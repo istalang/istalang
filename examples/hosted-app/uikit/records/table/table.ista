@@ -4,13 +4,13 @@ import Children, encodeComponent, flatten, handleComponent, Handled, Node from '
 import Bind, Reactive from '/pkg/kit/state'
 import TableColumn from '/pkg/records/table/table-column'
 import TableSort from '/pkg/records/table/table-sort'
-import Json from '/std/json'
+import Encodable, Json from '/std/json'
 
-struct Table<E: Inert>:
-  columns: Reactive<Array<TableColumn>>
+struct Table<E: Inert, K: Inert & Encodable = String>:
+  columns: Reactive<Array<TableColumn<K>>>
   selection: Bind<Array<String>>?
   selectionActions: Array<Node<E>>
-  sort: Bind<TableSort>?
+  sort: Bind<TableSort<K>>?
   page: Bind<Int>?
   total: Reactive<Int?>
   pageSize: Reactive<Int>
@@ -18,17 +18,21 @@ struct Table<E: Inert>:
   empty: Array<Node<E>>
   rows: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Table<E>) -> Json:
+fn toJson<E: Inert, K: Inert & Encodable = String>(self: Table<E, K>) -> Json:
   encodeComponent("Table", self)
 
-fn handle<E: Inert>(self: Table<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert, K: Inert & Encodable = String>(
+  self: Table<E, K>
+  path: Array<String>
+  value: Json
+) -> Handled<E>:
   handleComponent(self, path, value)
 
-fn table<E: Inert = Never>(
-  columns: Reactive<Array<TableColumn>>
+fn table<E: Inert = Never, K: Inert & Encodable = String>(
+  columns: Reactive<Array<TableColumn<K>>>
   selection: Bind<Array<String>>? = none
   selectionActions: Children<Node<E>> = none
-  sort: Bind<TableSort>? = none
+  sort: Bind<TableSort<K>>? = none
   page: Bind<Int>? = none
   total: Reactive<Int?> = none
   pageSize: Reactive<Int> = 25

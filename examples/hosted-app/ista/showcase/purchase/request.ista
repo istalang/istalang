@@ -300,12 +300,16 @@ fn _sample(
 ista async fn requestOf(viewer: Viewer, id: String) -> Request?:
   (await tables.first(_kept().eq("id", id)))?.data
 
+# What the list sorts by: a column names its key (requests-list.ista), so the order is read here
+# whatever the columns' places.
+enum RequestOrder { Id, Amount }
+
 # What the list shows: its filters, its sort and the page it is on.
 struct Shown:
   search: String = ""
   # None for every status.
   status: Status? = none
-  sort: TableSort = TableSort{column: 3, descending: true}
+  sort: TableSort<RequestOrder> = TableSort{by: RequestOrder.Amount, descending: true}
   page: Int = 1
 
 struct Found { rows: Array<Request>, total: Int }
@@ -335,10 +339,10 @@ fn _found(filed: Array<Request>, shown: Shown) -> Found:
     total: matching.length()
   }
 
-# The list's columns: 0 request, 1 by, 2 status, 3 amount; only 0 and 3 sort.
-fn _compared(a: Request, b: Request, sort: TableSort) -> Int:
-  const order = if sort.column == 3: op_compare(a.total, b.total)
-  else: op_compare(a.id, b.id)
+fn _compared(a: Request, b: Request, sort: TableSort<RequestOrder>) -> Int:
+  const order = match sort.by:
+    case Id: op_compare(a.id, b.id)
+    case Amount: op_compare(a.total, b.total)
   if sort.descending: -order else: order
 
 # Archives the requests whose ids are given; the rest stay.

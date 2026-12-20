@@ -70,11 +70,14 @@ const _requests = [
   }
 ]
 
-const _columns = [
+# What the sample table sorts by: a column names its key, never its place.
+enum SortedBy { Request, Amount }
+
+const _columns: Array<TableColumn<SortedBy>> = [
   TableColumn{
     header: "Request"
     priority: ColumnPriority.Primary
-    sortable: true
+    sortBy: SortedBy.Request
     width: ColumnWidth.Wide
   }
   TableColumn{header: "By", priority: ColumnPriority.Low}
@@ -82,7 +85,7 @@ const _columns = [
   TableColumn{
     header: "Amount"
     align: Align.End
-    sortable: true
+    sortBy: SortedBy.Amount
     width: ColumnWidth.Narrow
   }
 ]
@@ -93,7 +96,7 @@ fn _status(approved: Bool) -> Node<Never>:
 
 fn recordsView(_: NoProps):
   const selected = state<Array<String>>([])
-  const sort = state(TableSort{column: 3, descending: true})
+  const sort = state(TableSort{by: SortedBy.Amount, descending: true})
   const shownPage = state(1)
   page(description: "Tables, lists, description lists and timelines") {[
     shelf("Table and TableRow") {[

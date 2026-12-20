@@ -37,7 +37,7 @@ const table = (
       align: { _type: 'Start' },
       width: { _type: 'Auto' },
       priority: { _type: 'High' },
-      sortable: false,
+      sortBy: null,
     },
   ],
   selection: selected,
@@ -119,7 +119,7 @@ describe('a pressable row', () => {
       align: { _type: 'Start' as const },
       width: { _type: 'Auto' as const },
       priority: { _type: 'Primary' as const },
-      sortable: false,
+      sortBy: null,
     };
     const pressable: Node = {
       _type: 'TableRow',
@@ -146,7 +146,7 @@ describe("a table's column widths", () => {
       align: { _type: 'Start' as const },
       width: { _type: width },
       priority: { _type: 'High' as const },
-      sortable: false,
+      sortBy: null,
     });
     drawn(
       table(null, {
@@ -157,5 +157,42 @@ describe("a table's column widths", () => {
     expect(id?.className).toContain('w-0');
     expect(title?.className).toContain('w-2/5');
     expect(note?.className).not.toMatch(ANY_WIDTH);
+  });
+});
+
+describe('a table sorted by what its columns mean', () => {
+  const column = (header: string, sortBy: unknown) => ({
+    header,
+    align: { _type: 'Start' as const },
+    width: { _type: 'Auto' as const },
+    priority: { _type: 'High' as const },
+    sortBy,
+  });
+  const sorted = (sort: { by: unknown; descending: boolean }) =>
+    table(null, {
+      columns: [
+        column('Request', { _type: 'Id' }),
+        column('By', null),
+        column('Amount', { _type: 'Amount' }),
+      ],
+      sort,
+    });
+
+  it('marks the column whose key the sort names, wherever it sits', () => {
+    drawn(sorted({ by: { _type: 'Amount' }, descending: true }));
+    const [request, by, amount] = screen.getAllByRole('columnheader');
+    expect(amount?.getAttribute('aria-sort')).toBe('descending');
+    expect(request?.getAttribute('aria-sort')).toBeNull();
+    expect(by?.querySelector('button')).toBeNull();
+  });
+
+  it('hands on the key of the head pressed: the sorted one flips, another sorts ascending', () => {
+    const { edit } = drawn(sorted({ by: { _type: 'Amount' }, descending: true }));
+    fireEvent.click(screen.getByRole('button', { name: 'Amount' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Request' }));
+    expect(edit.mock.calls).toEqual([
+      ['/sort', { by: { _type: 'Amount' }, descending: false }],
+      ['/sort', { by: { _type: 'Id' }, descending: false }],
+    ]);
   });
 });
