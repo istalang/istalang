@@ -4,7 +4,7 @@
 import * as time, Duration, Time from '/std/time'
 import Place from '/lib/contract/mailbox'
 import membersOf, notify, PersonId, Viewer, viewerOf from '/lib/contract/people'
-import Node from '/lib/uikit/uikit'
+import Node, Setup from '/lib/uikit/uikit'
 import Decodable, Encodable from '/std/json'
 import Acted, next, Served, show, Shown, showToEach from '../views/show'
 
@@ -19,7 +19,7 @@ struct Remind { after: Duration, every: Duration }
 ista async fn ask<R: Encodable, P: Encodable & Decodable & Sendable, E: Inert & Encodable & Decodable>(
   to: Audience<R>
   title: String
-  view: sendable fn(P) -> Node<E>
+  view: sendable fn(P) using Setup -> Node<E>
   props: P
   due: Time? = none
   remind: Remind? = none
@@ -56,7 +56,7 @@ ista async fn _reminding<P, E: Decodable>(
 ista fn follow<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
   viewer: Viewer
   title: String
-  view: sendable fn(P) -> Node<E>
+  view: sendable fn(P) using Setup -> Node<E>
   props: P
   serves: Array<Served> = []
 ) -> Shown<P, E>:

@@ -20,7 +20,7 @@ import Act, responds from '../kit/action'
 import Node from '../kit/component'
 import nodeAt, responded, untaken from '../kit/drawing-nodes.test'
 import mount from '../kit/mount'
-import computed, query, State, state from '../kit/state'
+import computed, query, Setup, State, state from '../kit/state'
 
 enum Picked { Send }
 
@@ -32,7 +32,7 @@ ista async fn vendors(viewer: Viewer, typed: String) -> Array<String>: [
 
 # form > [single select searched through a query, multi select, radio group, checkbox group,
 # segmented control, file upload, multi file upload], actions [button]
-fn ordering(_: Int) -> Node<Picked>:
+fn ordering(_: Int) using Setup -> Node<Picked>:
   const typed = state("")
   const vendor = state<String?>(none)
   const tags: State<Array<String>> = state([])

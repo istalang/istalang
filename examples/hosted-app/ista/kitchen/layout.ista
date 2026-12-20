@@ -7,14 +7,14 @@ import Viewer from '/lib/contract/people'
 import (
   actions, badge, button, ButtonVariant, card, CardVariant, grid
   Icon, iconButton, Justify, link, Orientation, page, row, section
-  separator, Size, stack, state, switch, text, Tone, when
+  separator, Setup, Size, stack, state, switch, text, Tone, when
 ) from '/lib/uikit/uikit'
 import shelf, told from './shelf'
 
 ista async fn layoutPage(viewer: Viewer):
   await pages.page(viewer, layoutView)
 
-fn layoutView():
+fn layoutView() using Setup:
   const more = state(false)
   page(
     description: "This page is itself the kit's Page: its back link, status and actions"

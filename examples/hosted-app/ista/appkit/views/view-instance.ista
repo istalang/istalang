@@ -19,7 +19,7 @@ import * as json, Decodable, Encodable from '/std/json'
 import * as runtime from '/std/runtime'
 import receive, runAt, send from '/lib/contract/mailbox'
 import PersonId from '/lib/contract/people'
-import Act, Input, mount, Mounted, Node, Output from '/lib/uikit/uikit'
+import Act, Input, mount, Mounted, Node, Output, Setup from '/lib/uikit/uikit'
 import * as here, Drawn, Placement from './instance'
 import Child, Children, Opening from './parent'
 import Down, Up from './wire'
@@ -29,7 +29,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
   view: Int
   person: PersonId
   placement: Placement
-  esc draws: sendable fn(P) -> Node<E>
+  esc draws: sendable fn(P) using Setup -> Node<E>
   esc props: P
 ):
   here.begin(parent, person, placement)
@@ -71,7 +71,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
     here.flush()
 
 # `mounted`, made what the instance draws.
-ista fn _mounted<E: Inert>(mounted: Mounted<E>) -> Mounted<E>:
+ista fn _mounted<E: Inert>(esc mounted: Mounted<E>) -> Mounted<E>:
   ista fn flush():
     for (key, ask) in mounted.scope.toAsk():
       here.tellParent(Up.Ask(key, ask.run, ask.arg))
@@ -96,7 +96,7 @@ ista fn openChild<P: Encodable & Decodable & Sendable, E: Inert & Encodable>(
   children: Children
   opening: Opening
   placement: Placement
-  view: sendable fn(P) -> Node<E>
+  view: sendable fn(P) using Setup -> Node<E>
   props: P
 ) -> Int:
   const person = clone(opening.person)

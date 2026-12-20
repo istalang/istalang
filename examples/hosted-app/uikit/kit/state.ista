@@ -8,14 +8,15 @@
 #   code still holding the old state (a handler waiting across the remount) reads and writes the
 #   state the new mount draws. An instance keeps its build for life (§14), so the keys hold while
 #   it lives.
-# - States and queries are made during setup only: a computed that made one would make another each
-#   time it evaluates.
-# - Everything here is one non-generic `Scope` per mount, so one transient serves every setup,
-#   whatever its view's types.
+# - States, queries and computeds are made in a setup only (`using Setup`): a computed that made one
+#   would make another each time it evaluates. They are read only where reads are recorded (`using
+#   Reading`, computed.ista): a setup runs once, so a read there would never be read again. Both
+#   are one context name, `view`, of another type in each, so a misplaced one is a compile error
+#   (§6.1): a computed's evaluation provides a `Reading`, shadowing its setup's `Setup`.
 
 import * as json, Decodable, Encodable from '/std/json'
 import Viewer from '/lib/contract/people'
-import Computed, Graph, Source from './computed'
+import Computed, Graph, Reading, Source, Tracking from './computed'
 import wireKey from './wire-key'
 
 # What a query asks its process: the key of the function to run, and its argument.
@@ -25,7 +26,7 @@ struct Ask { run: String, arg: json.Json }
 # per key for the instance's life, re-pointed by each remount.
 shared struct _Held:
   set: inert fn(String, json.Json) -> Bool
-  value: inert fn() -> json.Json
+  value: inert fn() using Reading -> json.Json
 
 shared struct Scope:
   graph: Graph
@@ -38,9 +39,10 @@ shared struct Scope:
   # The queries asked since the last `reask`: the others are asked (again).
   asked: Map<String, Bool> = [:]
   # Each query, asked what it needs now: what the drawing reads, never what it once read.
-  queries: Array<inert fn() -> (String, Ask)?> = []
-  # States are made while this is set: during the setup, never while a computed draws.
-  setting: Bool = false
+  queries: Array<inert fn() using Reading -> (String, Ask)?> = []
+
+# Where states, computeds and queries are made: a view's setup, in its mount's scope.
+shape Setup { view: Scope }
 
 # A first mount's scope.
 fn scope() -> Scope:
@@ -53,57 +55,29 @@ fn next(self: Scope) -> Scope:
   const graph = new Graph{}
   new Scope{graph, kept: clone(self->states), answers: graph.source(self.answered())}
 
-enum _Op { Run(scope: Scope, body: fn() -> Unit), Current }
-
-fn _scoped(op: _Op) -> Scope?:
-  transient let current: Scope? = none
-  match op:
-    case Run(scope, body):
-      const outer = current
-      current = scope
-      body()
-      current = outer
-      none
-    case Current: current
-
-fn _here() -> Scope:
-  _scoped(_Op.Current) ?? panic("States, computeds and queries are made in a view's setup.")
-
-# Runs `setup` in `self`: every state, computed and query it makes is the scope's.
-fn setUp(self: Scope, setup: fn() -> Unit):
-  self->setting = true
-  _ = _scoped(_Op.Run(self, setup))
-  self->setting = false
-
-# Runs `draw` in `self`: a node computed's components and computeds are made there, its states
-# refused.
-fn drawIn(self: Scope, draw: fn() -> Unit):
-  _ = _scoped(_Op.Run(self, draw))
-
 # ---- states
 
 struct State<T: Inert> { key: String, _source: Source<T>, _held: _Held }
 
 # A state of the view's instance: it persists with it, so it is the person's draft in their browser.
-fn state<T: Inert & Encodable & Decodable>(esc initial: T) -> State<T>:
-  const here = _here()
-  if not here->setting:
-    panic("A state is made in a view's setup, never in a computed.")
+fn state<T: Inert & Encodable & Decodable>(esc initial: T) using Setup as setup -> State<T>:
+  const here = setup.view
   const key = `#${here->states.size()}`
   const kept = here->kept.get(key)
+  # The state before, as it holds now: a read no view records, the setup being none.
   const start = match kept:
     case None: initial
     case held:
-      match json.decode<T>(held->value()):
+      match json.decode<T>(Using{view: Tracking.Untracked} { held->value() }):
         case Ok(value): value
         case Err(...): initial
   const source = here->graph.source(start)
   fn set(path: String, value: json.Json) -> Bool:
-    match json.decode<T>(_at(json.encode(source.read()), path, value)):
+    match json.decode<T>(_at(json.encode(source.current()), path, value)):
       case Ok(next): { source.set(next); true }
       case Err(...): false
 
-  fn read() -> json.Json: json.encode(source.read())
+  fn read() using Reading -> json.Json: json.encode(source.read())
   const held = match kept:
     case None: new _Held{set, value: read}
     case held:
@@ -128,18 +102,15 @@ fn _at(whole: json.Json, path: String, value: json.Json) -> json.Json:
 
 # `s()` reads it, inside a computed or a handler, in the current mount: a handler waiting across a
 # remount reads what the new mount draws. It goes through the state's handle, as JSON, a decode per
-# read: a view's own reads are few, and the kit's many (`_read`) skip it. A setup runs once, so a
-# read there would never be read again: refused.
-fn op_call<T: Inert & Decodable>(self: State<T>) -> T:
-  if _scoped(_Op.Current) is Scope as here and here->setting:
-    panic("A view's setup passes states on; it reads them only inside `computed { … }`.")
+# read: a view's own reads are few, and the kit's many (`_read`) skip it.
+fn op_call<T: Inert & Decodable>(self: State<T>) using Reading -> T:
   match json.decode<T>((self._held->value)()):
     case Ok(value): value
     case Err(e): panic(e.message)
 
-# Its value in the mount that made it, for the kit's own reads (an input's value, a reactive prop), which that
-# mount alone evaluates, so they need no decoding.
-fn _read<T: Inert>(self: State<T>) -> T:
+# Its value in the mount that made it, for the kit's own reads (an input's value, a reactive prop),
+# which that mount alone evaluates, so they need no decoding.
+fn _read<T: Inert>(self: State<T>) using Reading -> T:
   self._source.read()
 
 # Sets the state, as a handler does (kit/action.ista `runs`), in the current mount: what read it is
@@ -152,7 +123,7 @@ fn set<T: Inert & Encodable>(self: State<T>, value: T):
 struct Field<T: Inert>:
   key: String
   path: String
-  _value: inert fn() -> T
+  _value: inert fn() using Reading -> T
 
 # `field` is checked against the struct's keys.
 fn field<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
@@ -160,7 +131,7 @@ fn field<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
   field: K
 ) -> Field<S[K]>:
   const name: String = field
-  fn value() -> S[K]: _field<S[K]>(json.encode(self._read()), name)
+  fn value() using Reading -> S[K]: _field<S[K]>(json.encode(self._read()), name)
   Field{key: self.key, path: name, _value: value}
 
 fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
@@ -181,8 +152,8 @@ fn edit(self: Scope, key: String, path: String, value: json.Json) -> Bool:
 # ---- computeds
 
 # What reads states: evaluated when read and out of date, so only what an edit reaches.
-fn computed<T: Inert>(esc eval: inert fn() -> T) -> Computed<T>:
-  _here()->graph.computed(eval)
+fn computed<T: Inert>(esc eval: inert fn() using Reading -> T) using Setup as setup -> Computed<T>:
+  setup.view->graph.computed(eval)
 
 # What an input takes: a state, or a field of one, read and written by the person's edits.
 type Editable<T: Inert> = State<T> | Field<T>
@@ -194,7 +165,7 @@ type Reactive<T: Inert> = T | Computed<T> | Editable<T>
 
 # What it holds now: read where it changes, so a computed or a drawing reading it is evaluated again
 # when it does.
-fn valueOf<T: Inert>(value: Reactive<T>) -> T:
+fn valueOf<T: Inert>(value: Reactive<T>) using Reading -> T:
   match clone(value):
     case Computed<T> as changing: changing()
     case State<T> as kept: kept._read()
@@ -212,18 +183,16 @@ enum Fetched<R>:
 # shown to, asked again when `arg` changes, when the view is opened and after each of its calls
 # (`reask`); the last answer is drawn meanwhile.
 fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
-  esc run: ista async fn(Viewer, X) -> R
+  run: ista async fn(Viewer, X) -> R
   esc arg: Reactive<X>
-) -> Computed<Fetched<R>>:
-  const here = _here()
-  if not here->setting:
-    panic("A query is made in a view's setup, never in a computed.")
+) using Setup as setup -> Computed<Fetched<R>>:
+  const here = setup.view
   const name = wireKey(run)
-  fn keyed() -> (String, json.Json):
+  fn keyed() using Reading -> (String, json.Json):
     const given = json.encode(valueOf(arg))
     (`${name} ${json.stringify(given)}`, given)
 
-  fn unanswered() -> (String, Ask)?:
+  fn unanswered() using Reading -> (String, Ask)?:
     const (key, given) = keyed()
     if here->asked.get(key) == none:
       (key, Ask{run: name, arg: given})
@@ -242,6 +211,9 @@ fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
 
 # The queries the drawing reads that nobody asked since the last `reask`, by key, marked asked now.
 fn toAsk(self: Scope) -> Map<String, Ask>:
+  Using{view: self->graph.tracking()} { self._unasked() }
+
+fn _unasked(self: Scope) using Reading -> Map<String, Ask>:
   let out: Map<String, Ask> = [:]
   for q in clone(self->queries):
     match q():
@@ -253,7 +225,7 @@ fn toAsk(self: Scope) -> Map<String, Ask>:
 
 # The answer to the query keyed `key`: what it returned, or why it gave nothing.
 fn answer(self: Scope, key: String, esc value: Result<json.Json, String>):
-  let all = clone(self->answers.read())
+  let all = clone(self->answers.current())
   all[key] = value
   self->answers.set(all)
 
@@ -262,4 +234,4 @@ fn reask(self: Scope): self->asked = [:]
 
 # Every query's last answer, to keep across a remount.
 fn answered(self: Scope) -> Map<String, Result<json.Json, String>>:
-  clone(self->answers.read())
+  clone(self->answers.current())

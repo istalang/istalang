@@ -2,6 +2,7 @@
 
 import Action from '/pkg/kit/action'
 import Children, encodeComponent, flatten, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Reactive from '/pkg/kit/state'
 import CardVariant from '/pkg/layout/card/card-variant'
 import Json from '/std/json'
@@ -28,10 +29,10 @@ struct Card<E: Inert>:
   # Its content, as the trailing block: each child 16 px under the last.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Card<E>) -> Json:
+fn toJson<E: Inert>(self: Card<E>) using Reading -> Json:
   encodeComponent("Card", self)
 
-fn handle<E: Inert>(self: Card<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert>(self: Card<E>, path: Array<String>, value: Json) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # A bordered box that groups related content so it stands apart: a summary, a record in a grid, a

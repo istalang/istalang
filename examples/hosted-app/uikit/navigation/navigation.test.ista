@@ -11,7 +11,7 @@ import responds from '../kit/action'
 import Node from '../kit/component'
 import nodeAt, responded, untaken from '../kit/drawing-nodes.test'
 import mount from '../kit/mount'
-import computed, state from '../kit/state'
+import computed, Setup, state from '../kit/state'
 import Option from '../values/option/option'
 import breadcrumb from './breadcrumb/breadcrumb'
 import breadcrumbs from './breadcrumbs/breadcrumbs'
@@ -22,7 +22,7 @@ import tabs from './tabs/tabs'
 enum Picked { Home, Reject }
 
 # tabs > [panel details > [number field], panel history > [button]]
-fn tabbed(start: String) -> Node<Picked>:
+fn tabbed(start: String) using Setup -> Node<Picked>:
   const at = state(start)
   const count = state(1)
   tabs(
@@ -36,7 +36,7 @@ fn tabbed(start: String) -> Node<Picked>:
     tabPanel("history") { button("Again", responds(Picked.Reject)) }
   ]}
 
-fn stepped(start: String) -> Node<Picked>:
+fn stepped(start: String) using Setup -> Node<Picked>:
   const at = state(start)
   steps(
     [
@@ -47,7 +47,7 @@ fn stepped(start: String) -> Node<Picked>:
     revisit: at
   )
 
-fn crumbs(start: Int) -> Node<Picked>:
+fn crumbs(start: Int) using Setup -> Node<Picked>:
   const level = state(start)
   breadcrumbs {[
     breadcrumb("Home", responds(Picked.Home))

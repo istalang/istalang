@@ -4,17 +4,18 @@
 # from the process); this one is the field's.
 
 import respond from '/lib/appkit/views/handlers'
-import button, ButtonVariant, form, Node, runs, state, textArea from '/lib/uikit/uikit'
+import button, ButtonVariant, form, Node, runs, Setup, state, textArea from '/lib/uikit/uikit'
 
-fn reasonView() -> Node<String>:
+fn reasonView() using Setup -> Node<String>:
   const reason = state("")
   const missing = state<String?>(none)
-  ista async fn reject():
+  const reject = runs {
     const given = reason().trim()
     if given == "": missing.set("Say why, so they can fix it.")
     else: respond(given)
+  }
 
-  form(actions: button("Reject request", runs(reject), variant: ButtonVariant.Danger)) {
+  form(actions: button("Reject request", reject, variant: ButtonVariant.Danger)) {
     textArea(
       "Reason"
       reason

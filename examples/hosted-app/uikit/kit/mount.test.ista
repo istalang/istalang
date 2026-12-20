@@ -11,15 +11,16 @@ import text from '../content/text/text'
 import numberInput from '../inputs/number-input/number-input'
 import card from '../layout/card/card'
 import when from '../layout/when/when'
-import responds from './action'
+import responds, runs from './action'
 import Node from './component'
+import Tracking from './computed'
 import nodeAt, responded, textNode from './drawing-nodes.test'
 import mount, Mounted from './mount'
-import computed, query, state from './state'
+import computed, query, Setup, state from './state'
 
 enum Picked { Count(n: Int) }
 
-fn counter(start: Int) -> Node<Picked>:
+fn counter(start: Int) using Setup -> Node<Picked>:
   const count = state(start)
   card("Count") {[
     text(computed { `${count()}` })
@@ -29,13 +30,21 @@ fn counter(start: Int) -> Node<Picked>:
   ]}
 
 # A number field whose `error` is a `String?` that comes and goes with its own value.
-fn checked(start: Int) -> Node<Never>:
+fn checked(start: Int) using Setup -> Node<Never>:
   const count = state(start)
   const error = computed {
     if count() > 3: "Too many" else: none
   }
   card("Checked") {[
     numberInput("Count", count, error: error)
+  ]}
+
+# A handler that reads its state and sets it: run by the instance once pressed, as `act` runs it.
+fn doubling(start: Int) using Setup -> Node<Never>:
+  const count = state(start)
+  card("Doubling") {[
+    text(computed { `${count()}` })
+    button("Double", runs { count.set(count() * 2) })
   ]}
 
 @Suite{"a mounted view"}
@@ -48,6 +57,8 @@ fn drawingSuite() -> Array<Test>: [
   test("asks a query again once reopened, drawing its last answer meanwhile", asksAgain)
   test("asks a query once until asked again", asksOnce)
   test("remounts keeping states and answers, its queries asked again", remountsAsking)
+  test("draws in one view: one tick of its graph", drawsInOneView)
+  test("runs a handler pressed before a remount on the new mount's state", handlesAcrossRemount)
 ]
 
 ista fn encodesTree():
@@ -79,7 +90,7 @@ ista fn decidesPress():
 
 ista async fn doubled(viewer: Viewer, n: Int) -> Int: n * 2
 
-fn asking(start: Int) -> Node<Never>:
+fn asking(start: Int) using Setup -> Node<Never>:
   const found = query(doubled, start)
   card("Doubled") {
     computed {
@@ -124,3 +135,19 @@ ista fn remountsAsking():
   assertEq(_shown(again), textNode("2"))
   assertEq(again.scope.toAsk().size(), 1)
   assertEq(nodeAt(mounted.remount(counter, 1).drawing(), ["children", "0"]), textNode("3"))
+
+ista fn drawsInOneView():
+  const mounted = mount(counter, 1)
+  _ = mounted.drawing()
+  const before = mounted.scope->graph->now
+  _ = mounted.drawing()
+  assertEq(mounted.scope->graph->now - before, 1)
+
+ista async fn handlesAcrossRemount():
+  const first = mount(doubling, 1)
+  match first.input("/children/1/press", none):
+    case Ok(Run(handler)):
+      const second = first.remount(doubling, 1)
+      await Using{view: Tracking.Untracked} { await handler() }
+      assertEq(nodeAt(second.drawing(), ["children", "0"]), textNode("2"))
+    case _: panic("The button gives its handler.")

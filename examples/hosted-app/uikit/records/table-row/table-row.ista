@@ -2,6 +2,7 @@
 
 import Action from '/pkg/kit/action'
 import Children, encodeComponent, flatten, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
@@ -19,10 +20,14 @@ struct TableRow<E: Inert>:
   # Its cells, as the trailing block, one per column in order.
   cells: Array<Node<E>>
 
-fn toJson<E: Inert>(self: TableRow<E>) -> Json:
+fn toJson<E: Inert>(self: TableRow<E>) using Reading -> Json:
   encodeComponent("TableRow", self)
 
-fn handle<E: Inert>(self: TableRow<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert>(
+  self: TableRow<E>
+  path: Array<String>
+  value: Json
+) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # One record of a `table`: a cell per child, each under its column in order, and the record's `id`.

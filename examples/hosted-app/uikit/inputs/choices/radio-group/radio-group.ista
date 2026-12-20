@@ -2,6 +2,7 @@
 
 import ChoiceLayout from '/pkg/inputs/choices/radio-group/choice-layout'
 import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Editable, Reactive from '/pkg/kit/state'
 import Option from '/pkg/values/option/option'
 import Span from '/pkg/values/span/span'
@@ -35,14 +36,14 @@ struct RadioGroup<V: Inert & Encodable = String>:
   # How the options are set out.
   layout: Reactive<ChoiceLayout>
 
-fn toJson<V: Inert & Encodable = String>(self: RadioGroup<V>) -> Json:
+fn toJson<V: Inert & Encodable = String>(self: RadioGroup<V>) using Reading -> Json:
   encodeComponent("RadioGroup", self)
 
 fn handle<E: Inert, V: Inert & Encodable = String>(
   self: RadioGroup<V>
   path: Array<String>
   value: Json
-) -> Handled<E>:
+) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # One choice from a few options, all visible at once: a round mark before each option's icon, label,

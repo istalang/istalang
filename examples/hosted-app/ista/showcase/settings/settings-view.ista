@@ -16,7 +16,7 @@ import (
   alert, breadcrumb, breadcrumbs, button, ButtonVariant, caption
   checkbox, checkboxGroup, code, computed, DateMode, datePicker
   fileUpload, form, Icon, iconButton, Node, numberInput, Option
-  page, PageWidth, row, runs, section, separator, singleSelect
+  page, PageWidth, row, runs, section, separator, Setup, singleSelect
   Span, State, state, switch, tabPanel, tabs, text, textArea
   textInput, TextKind, toast, Tone, tooltip, when
 ) from '/lib/uikit/uikit'
@@ -70,23 +70,25 @@ const _digests = [
   Option{value: Digest.Weekly, label: "Every Monday"}
 ]
 
-fn settingsView(loaded: Settings):
+fn settingsView(loaded: Settings) using Setup:
   const settings = state(clone(loaded))
   const tab = state(SettingsTab.Profile)
   const refused = state<Array<String>>([])
-  ista async fn save():
+  const save = runs {
     match await call(saveSettings, settings()):
       case Ok(Ok(_)):
         refused.set([])
         toast("Settings saved", Tone.Success)
       case Ok(Err(why)) | Err(why): refused.set([why])
+  }
 
-  ista async fn regenerate():
+  const regenerate = runs {
     match await call(regenerateKey, ()):
       case Ok(key):
         settings.set(Settings{...settings(), apiKey: key})
         toast("A new key was made; the old one no longer works", Tone.Warning)
       case Err(why): toast(why, Tone.Danger)
+  }
 
   ista async fn copied(): toast("Copied", Tone.Neutral)
   ista async fn deleted():
@@ -97,7 +99,7 @@ fn settingsView(loaded: Settings):
       breadcrumb("Workspace", press: runs { tab.set(SettingsTab.Profile) })
       breadcrumb("Settings")
     ]}
-    actions: button("Save changes", runs(save), variant: ButtonVariant.Primary)
+    actions: button("Save changes", save, variant: ButtonVariant.Primary)
     width: PageWidth.Narrow
   ) {[
     when(computed { refused().length() > 0 }) {
@@ -165,7 +167,7 @@ fn settingsView(loaded: Settings):
           caption("Keep it secret: anyone with it acts as you.")
           button(
             "Regenerate key"
-            confirmed("Make a new key? The old one stops working.", runs(regenerate))
+            confirmed("Make a new key? The old one stops working.", regenerate)
           )
         ]}
       }

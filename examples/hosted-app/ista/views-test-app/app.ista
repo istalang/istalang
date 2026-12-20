@@ -17,7 +17,7 @@ import keep, next, serve, show, update from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
 import (
   button, calls, card, computed, Node, numberInput, query
-  responds, runs, state, text
+  responds, runs, Setup, state, text
 ) from '/lib/uikit/uikit'
 
 enum Role { Everyone }
@@ -36,7 +36,7 @@ ista async fn bump(viewer: Viewer, by: Int): tally->made += by
 ista async fn free(viewer: Viewer, by: Int): tally->made += by
 
 # The query's answer, drawn as it stands.
-fn _doubledText(n: Int):
+fn _doubledText(n: Int) using Setup:
   const found = query(doubled, n)
   computed {
     match found():
@@ -44,7 +44,7 @@ fn _doubledText(n: Int):
       case _: text("…")
   }
 
-fn probeView(p: Props):
+fn probeView(p: Props) using Setup:
   const step = state("idle")
   const typed = state(0)
   ista async fn work():
@@ -72,7 +72,7 @@ fn probeView(p: Props):
 # Opened by "Ask": its query and call go through the view that opened it; "Seven" responds by a
 # press, "Eight" from a handler; "Free" calls what no view is given; "Really" confirms in a modal of
 # its own, over this one, before writing `note`.
-fn askView(p: Props) -> Node<Int>:
+fn askView(p: Props) using Setup -> Node<Int>:
   const note = state("")
   ista async fn eight(): respond(8)
   ista async fn noted(): note.set("noted")

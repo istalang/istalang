@@ -6,7 +6,7 @@ import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
 import (
   button, ButtonVariant, checkbox, computed, DateMode, datePicker
-  form, grid, NumberFormat, numberInput, page, Span, state, switch
+  form, grid, NumberFormat, numberInput, page, Setup, Span, state, switch
   text, textArea, textInput, TextKind, Tone
 ) from '/lib/uikit/uikit'
 import echo, shelf, told from './shelf'
@@ -14,7 +14,7 @@ import echo, shelf, told from './shelf'
 ista async fn inputsPage(viewer: Viewer):
   await pages.page(viewer, inputsView)
 
-fn inputsView():
+fn inputsView() using Setup:
   const name = state("")
   const email = state("")
   const notes = state("")

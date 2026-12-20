@@ -2,6 +2,7 @@
 
 import Action from '/pkg/kit/action'
 import Children, encodeComponent, flatten, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Reactive from '/pkg/kit/state'
 import Icon from '/pkg/values/icon/icon'
 import Json from '/std/json'
@@ -23,10 +24,14 @@ struct ListItem<E: Inert>:
   # What ends the item: a `badge`, `text`, an `iconButton` or a `menu`.
   trailing: Array<Node<E>>
 
-fn toJson<E: Inert>(self: ListItem<E>) -> Json:
+fn toJson<E: Inert>(self: ListItem<E>) using Reading -> Json:
   encodeComponent("ListItem", self)
 
-fn handle<E: Inert>(self: ListItem<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert>(
+  self: ListItem<E>
+  path: Array<String>
+  value: Json
+) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # One record of a `list`: its title, a quieter line under it, something at its start (an avatar, or

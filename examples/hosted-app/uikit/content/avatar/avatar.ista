@@ -2,6 +2,7 @@
 
 import PersonId from '/lib/contract/people'
 import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Reactive from '/pkg/kit/state'
 import Size from '/pkg/values/size/size'
 import Json from '/std/json'
@@ -16,9 +17,10 @@ struct Avatar:
   # Writes their name beside the chip.
   showName: Reactive<Bool>
 
-fn toJson(self: Avatar) -> Json: encodeComponent("Avatar", self)
+fn toJson(self: Avatar) using Reading -> Json:
+  encodeComponent("Avatar", self)
 
-fn handle<E: Inert>(self: Avatar, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert>(self: Avatar, path: Array<String>, value: Json) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # A person, by their id: a round chip of their initials on a neutral fill, with their name beside it

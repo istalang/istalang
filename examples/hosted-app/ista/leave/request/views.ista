@@ -1,7 +1,7 @@
 # What the request process shows: the approver's view and the requester's tracking of it.
 
 import (
-  badge, button, ButtonVariant, computed, responds, row, stat
+  badge, button, ButtonVariant, computed, responds, row, Setup, stat
   state, text, textArea, Tone
 ) from '/lib/uikit/uikit'
 import panel from '../panel'
@@ -9,7 +9,7 @@ import Decision, Did, LeaveStatus, Request from './request'
 
 struct ApprovalProps { requester: String, request: Request }
 
-fn approval(p: ApprovalProps):
+fn approval(p: ApprovalProps) using Setup:
   const comment = state("")
   const request = p.request
   panel(`${p.requester}: ${request.days} days from ${request.from}`, note: request.reason) {[

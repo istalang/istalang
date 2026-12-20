@@ -3,6 +3,7 @@
 import ButtonVariant from '/pkg/actions/button/button-variant'
 import Action from '/pkg/kit/action'
 import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Reactive from '/pkg/kit/state'
 import Icon from '/pkg/values/icon/icon'
 import Size from '/pkg/values/size/size'
@@ -24,10 +25,14 @@ struct IconButton<E: Inert>:
   # Dims it and ignores presses.
   disabled: Reactive<Bool>
 
-fn toJson<E: Inert>(self: IconButton<E>) -> Json:
+fn toJson<E: Inert>(self: IconButton<E>) using Reading -> Json:
   encodeComponent("IconButton", self)
 
-fn handle<E: Inert>(self: IconButton<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert>(
+  self: IconButton<E>
+  path: Array<String>
+  value: Json
+) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # A square button holding only an icon, for compact, well-known actions in rows and toolbars: edit,

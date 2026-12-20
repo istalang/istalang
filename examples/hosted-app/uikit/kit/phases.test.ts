@@ -1,0 +1,83 @@
+/**
+ * Where states, computeds and queries may be made and read is the compiler's to check, not the
+ * kit's at run time: a setup provides `view` as a `Setup`, a computed's evaluation as a `Reading`
+ * (state.ista, computed.ista), so each misplaced make or read is a context error (§6.1). Each case
+ * is a module laid over the uikit package on disk, checked as `ista check` checks it.
+ */
+
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { diagnoseModule } from '../../../../src/compiler/compile.ts';
+import { moduleIdIn } from '../../../../src/project/file-loader.test-kit.ts';
+import { loadProject } from '../../../../src/project/project.ts';
+import { diskFiles, type ProjectFiles } from '../../../../src/project/project-files.ts';
+
+const uikit = join(import.meta.dirname, '..');
+
+const header = `import computed, Setup, state from './state'
+import Node from './component'
+import text from '../content/text/text'
+`;
+
+/** Each case's module: a view written as an app writes one, and the codes checking it reports. */
+const cases = {
+  'a state made inside a computed': {
+    body: `fn v() using Setup -> Node<Never>:
+  computed { const s = state(1); text("x") }`,
+    codes: [5554],
+  },
+  'a state read in its setup': {
+    body: `fn v() using Setup -> Node<Never>:
+  const s = state(1)
+  text(\`\${s()}\`)`,
+    codes: [5554],
+  },
+  'a computed read in its setup': {
+    body: `fn v() using Setup -> Node<Never>:
+  const c = computed { 1 }
+  text(\`\${c()}\`)`,
+    codes: [5554],
+  },
+  'a computed made inside a computed': {
+    body: `fn v() using Setup -> Node<Never>:
+  computed { const c = computed { 1 }; text("x") }`,
+    codes: [5554],
+  },
+  'a state made where no setup provides one': {
+    body: `fn v() -> Node<Never>:
+  const s = state(1)
+  text("x")`,
+    codes: [5553],
+  },
+  'states made in setup and read in a computed': {
+    body: `fn v() using Setup -> Node<Never>:
+  const s = state(1)
+  const c = computed { s() + 1 }
+  text(computed { \`\${s()} \${c()}\` })`,
+    codes: [],
+  },
+} as const;
+
+const fileOf = (name: string) => join(uikit, 'kit', `phases-${name.replaceAll(' ', '-')}.ista`);
+const texts = new Map(
+  Object.entries(cases).map(([name, { body }]) => [fileOf(name), `${header}\n${body}\n`]),
+);
+
+/** The disk, with each case's module laid over it. */
+const files: ProjectFiles = {
+  isFile: (path) => texts.has(path) || diskFiles.isFile(path),
+  read: (path) => texts.get(path) ?? diskFiles.read(path),
+  resolvedPath: (path) => (texts.has(path) ? path : diskFiles.resolvedPath(path)),
+};
+
+const { program } = loadProject(uikit, [...texts.keys()], { files });
+
+describe('making and reading states and computeds, checked', () => {
+  for (const [name, { codes }] of Object.entries(cases)) {
+    it(`reports ${codes.length === 0 ? 'nothing for' : codes.join(', ')} ${name}`, () => {
+      const { diagnostics } = diagnoseModule(program, moduleIdIn(fileOf(name), uikit));
+      const errors = diagnostics.filter(({ severity }) => severity === 'error');
+      expect(errors.map(({ code }) => code)).toEqual(codes);
+    });
+  }
+});

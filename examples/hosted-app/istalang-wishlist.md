@@ -3,7 +3,7 @@ description: Istalang features the hosted-app example would improve with, noted 
 owner: tech-lead
 status: active
 applies_to: examples/hosted-app
-last_updated: 2026-12-19
+last_updated: 2026-12-21
 tags: [hosted-apps, wishlist]
 ---
 
@@ -18,10 +18,6 @@ A browser projection of the same build. It would keep the full program's tables 
 - stripped: live code, because only the server's copy runs queries, plus every ista function the view instance can't reach, which is the case logic and actions.
 
 The query function is captured by query(...), so the browser bundle sees that it exists, but not its body. The runtime would accept a snapshot under a projection of the program it names.
-
-## States and computeds in their scopes
-
-P24, and a check that a `state`/`computed` is created and read only in the scope it belongs to.
 
 ## A host runtime without the emitter
 

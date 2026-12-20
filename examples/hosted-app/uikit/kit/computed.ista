@@ -1,4 +1,5 @@
-# Derived values with dynamic dependencies, for FormBuilder (docs/work/done/computed/design.md).
+# Derived values with dynamic dependencies, a pull graph (docs/work/done/computed/design.md).
+# FormBuilder keeps a copy of its own (form-builder/computed), reading through a transient instead.
 #
 # - Pull, not push: a write marks no reader. A read brings what it reads up to date first, so a
 #   value nobody reads is never evaluated, and nothing holds a list of readers.
@@ -6,13 +7,13 @@
 #   view's, and a read changed since its reader was checked when its `changed` tick is after the
 #   reader's `checked`. So each node is visited once per view, and evaluated only when what it
 #   read changed.
-# - The transient lives in one non-generic function, `_track`, which every read enters, so every
-#   `Computed<T>` shares one view and one current reader (proposal 13).
+# - Every read takes the view it is part of from its context (`using Reading`, §6.1), never from a
+#   global: a computed's evaluation provides one naming itself the reader, so what it reads is
+#   recorded as its own, and a read anywhere else is a compile error. A read that belongs to no
+#   view (`Tracking.Untracked`, a handler's) starts one of its own, so it holds no graph: a handler
+#   awaiting across a remount reads the new mount's.
 # - Every value here is inert (proposal 14), so the graph may hold cycles: a computed's closures,
 #   its value and what it reads may all reach the computed again.
-
-# What a computed evaluates: a closure over what it reads, run when it is read and out of date.
-type Thunk<T> = inert fn() -> T
 
 # The nodes that read one another, on one clock.
 shared struct Graph { now: Int = 0 }
@@ -24,7 +25,8 @@ shared struct _Dependency:
   checked: Int? = none
   reads: Array<_Dependency> = []
   active: Bool = false
-  refresh: Thunk<Bool> # evaluates, keeps an unequal result, and says whether it kept one
+  # Evaluates, keeps an unequal result, and says whether it kept one.
+  refresh: inert fn() using Reading -> Bool
 
 # A value only the driver sets, between views.
 struct Source<T: Inert> { _dep: _Dependency, _cell: Shared<T> }
@@ -37,8 +39,21 @@ struct Computed<T: Inert>:
   _dep: _Dependency
   _cell: Shared<_Evaluated<T>?>
 
-# What an outermost read shares with every read beneath it.
+# What every read beneath one outermost read shares: its graph, its tick, and the node whose
+# evaluation reads, none at the outermost.
 struct _View { graph: Graph, tick: Int, reader: _Dependency? }
+
+# How the reads here are recorded: in a view, or each read in one of its own.
+enum Tracking:
+  Tracked(view: _View)
+  Untracked
+
+# Where states and computeds are read: a computed's evaluation, a drawing, a handler.
+shape Reading { view: Tracking }
+
+# One view over `graph`, starting now: a drawing's, every read in it sharing one tick.
+fn tracking(self: Graph) -> Tracking:
+  Tracking.Tracked(_View{graph: self, tick: self._tick(), reader: none})
 
 fn source<T: Inert>(self: Graph, value: T) -> Source<T>:
   Source{
@@ -46,17 +61,9 @@ fn source<T: Inert>(self: Graph, value: T) -> Source<T>:
     _cell: new Shared<T>{value}
   }
 
-fn computed<T: Inert>(self: Graph, esc eval: Thunk<T>) -> Computed<T>:
-  self._computed(eval, none)
-
-# A computed whose own read in its first evaluation gets `initial`, as a later one gets the value
-# before: a fold's seed.
-fn computed<T: Inert>(self: Graph, esc eval: Thunk<T>, initial: T) -> Computed<T>:
-  self._computed(eval, _Evaluated{value: initial})
-
-fn _computed<T: Inert>(self: Graph, esc eval: Thunk<T>, before: _Evaluated<T>?) -> Computed<T>:
-  const cell = new Shared<_Evaluated<T>?>{value: before}
-  fn refresh() -> Bool:
+fn computed<T: Inert>(self: Graph, esc eval: inert fn() using Reading -> T) -> Computed<T>:
+  const cell = new Shared<_Evaluated<T>?>{value: none}
+  fn refresh() using Reading -> Bool:
     const next = _Evaluated{value: eval()}
     if cell->value == next: return false
     cell->value = next
@@ -73,11 +80,14 @@ fn set<T: Inert>(self: Source<T>, esc value: T):
     self._cell->value = value
     self._dep->changed = self._dep->graph._tick()
 
-fn read<T: Inert>(self: Source<T>) -> T:
+# Its value now, recorded as no read: what a write computes from.
+fn current<T: Inert>(self: Source<T>) -> T: self._cell->value
+
+fn read<T: Inert>(self: Source<T>) using Reading -> T:
   _track(self._dep)
   self._cell->value
 
-fn read<T: Inert>(self: Computed<T>) -> T:
+fn read<T: Inert>(self: Computed<T>) using Reading -> T:
   _track(self._dep)
   match self._cell->value:
     case None:
@@ -85,50 +95,47 @@ fn read<T: Inert>(self: Computed<T>) -> T:
     case evaluated: evaluated.value
 
 # A source's evaluation: its value is set, never derived.
-fn _unchanged() -> Bool: false
+fn _unchanged() using Reading -> Bool: false
 
 fn _tick(self: Graph) -> Int:
   self->now += 1
   self->now
 
-# Brings `dep` up to date in the current view, starting one if there is none, and records it in
-# the current reader. A node reached again while it is being brought up to date is recorded as it
-# is: a computed reading itself gets its previous value.
-fn _track(dep: _Dependency):
-  transient let view: _View? = none
-  const current = view ?? _View{graph: dep->graph, tick: dep->graph._tick(), reader: none}
-  if current.graph != dep->graph:
-    panic("A view reads one graph: another graph's ticks don't compare with its own.")
-  view = current
-  fn evaluate(node: _Dependency):
-    view = _View:
-      graph: current.graph
-      tick: current.tick
-      reader: node
+# Brings `dep` up to date in the view the read is part of, and records it in that view's reader.
+fn _track(dep: _Dependency) using Reading as here:
+  match here.view:
+    case Untracked:
+      const graph = dep->graph
+      _bringUpToDate(dep, _View{graph, tick: graph._tick(), reader: none})
+    case Tracked(view):
+      if view.graph != dep->graph:
+        panic("A view reads one graph: another graph's ticks don't compare with its own.")
+      _bringUpToDate(dep, view)
+      if view.reader is _Dependency as reader:
+        reader->reads.push(dep)
+
+# Brings `node` up to date in `view`: what it read first, then itself if any of that changed. A
+# node reached again while it is being brought up to date is left as it is: a computed reading
+# itself gets its previous value.
+fn _bringUpToDate(node: _Dependency, view: _View) -> Unit:
+  if node->active: return
+  if node->checked is Int as checked and checked >= view.tick:
+    return
+  node->active = true
+  const stale = match node->checked:
+    case None: true
+    case checked:
+      clone(node->reads).some(fn read: {
+        _bringUpToDate(read, view)
+        read->changed > checked
+      })
+  if stale:
     node->reads = []
-    const kept = node->refresh()
-    view = current
+    const evaluating = _View{graph: view.graph, tick: view.tick, reader: node}
+    const kept = Using{view: Tracking.Tracked(evaluating)} { node->refresh() }
     if kept: node->changed = node->graph._tick()
-
-  fn bringUpToDate(node: _Dependency) -> Unit:
-    if node->active: return
-    if node->checked is Int as checked and checked >= current.tick:
-      return
-    node->active = true
-    const stale = match node->checked:
-      case None: true
-      case checked:
-        clone(node->reads).some(fn read: {
-          bringUpToDate(read)
-          read->changed > checked
-        })
-    if stale: evaluate(node)
-    node->checked = node->graph->now
-    node->active = false
-
-  bringUpToDate(dep)
-  if current.reader is _Dependency as reader:
-    reader->reads.push(dep)
+  node->checked = node->graph->now
+  node->active = false
 
 # `c()` reads it, as a state reads.
-fn op_call<T: Inert>(self: Computed<T>) -> T: self.read()
+fn op_call<T: Inert>(self: Computed<T>) using Reading -> T: self.read()

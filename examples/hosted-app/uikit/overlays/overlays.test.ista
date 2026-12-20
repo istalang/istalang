@@ -9,13 +9,13 @@ import responds from '../kit/action'
 import Node from '../kit/component'
 import nodeAt, responded, textNode from '../kit/drawing-nodes.test'
 import mount from '../kit/mount'
-import state from '../kit/state'
+import Setup, state from '../kit/state'
 import dialog from './dialog/dialog'
 
 enum Picked { Reject }
 
 # A dialog over a view whose `open` it shares with a button.
-fn confirming(shown: Bool) -> Node<Picked>:
+fn confirming(shown: Bool) using Setup -> Node<Picked>:
   const open = state(shown)
   dialog("Reject?", open, actions: button("Reject", responds(Picked.Reject))) {
     text("Say why.")

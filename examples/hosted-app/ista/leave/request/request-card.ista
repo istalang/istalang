@@ -4,7 +4,7 @@
 import * as pages from '/lib/appkit/pages/page'
 import serve from '/lib/appkit/views/show'
 import holds, Viewer from '/lib/contract/people'
-import card, Node, state from '/lib/uikit/uikit'
+import card, Node, Setup, state from '/lib/uikit/uikit'
 import DaysLeft, daysLeftOf from '../balances/balances'
 import Role from '../roles'
 import requestFields, sendButton from './fields'
@@ -12,7 +12,7 @@ import sendRequest from './process'
 import Request from './request'
 
 # A request's process: `view` shown to an employee, over their days left, sending what they ask for.
-ista async fn requestPage(viewer: Viewer, view: sendable fn(DaysLeft) -> Node<Never>):
+ista async fn requestPage(viewer: Viewer, view: sendable fn(DaysLeft) using Setup -> Node<Never>):
   if not holds(viewer.person.id, Role.Employees): return
   ista async fn load(): await daysLeftOf(viewer.person.id)
 
@@ -21,7 +21,7 @@ ista async fn requestPage(viewer: Viewer, view: sendable fn(DaysLeft) -> Node<Ne
 ista async fn requestLeave(viewer: Viewer):
   await requestPage(viewer, requestCard)
 
-fn requestCard(days: DaysLeft) -> Node<Never>:
+fn requestCard(days: DaysLeft) using Setup -> Node<Never>:
   const request = state(Request{})
   card("New request", description: `${days.left} days left`, footer: sendButton(request)) {
     requestFields(request, days.left)

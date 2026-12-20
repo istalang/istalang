@@ -13,7 +13,7 @@ import (
   Action, alert, badge, button, ButtonVariant, card, CardVariant
   checkbox, Computed, computed, emptyState, grid, heading, Icon
   Justify, multiFileUpload, multiSelect, Node, numberInput, Option
-  page, PageWidth, row, runs, separator, singleSelect, stack
+  page, PageWidth, row, runs, separator, Setup, singleSelect, stack
   state, steps, text, textInput, toast, Tone, UploadVariant, when
 ) from '/lib/uikit/uikit'
 import after, before from '../ordered'
@@ -28,7 +28,7 @@ struct Plan:
 struct Offer { plans: Array<Plan> }
 
 # What the person filled in, step by step.
-struct Setup:
+struct TeamSetup:
   team: String = ""
   size: Int = 5
   industry: Industry? = none
@@ -91,12 +91,12 @@ ista async fn onboardingPage(viewer: Viewer):
   ista async fn load() -> Offer: clone(_offer)
   await pages.page(viewer, onboardingView, load)
 
-fn onboardingView(offer: Offer):
+fn onboardingView(offer: Offer) using Setup:
   const plans = clone(offer.plans)
   const at = state(Stage.Team)
-  const setup = state(Setup{})
+  const setup = state(TeamSetup{})
   const missing = state<String?>(none)
-  ista async fn next():
+  const next = runs {
     match _missing(at(), setup()):
       case String as why: missing.set(why)
       case None:
@@ -105,11 +105,13 @@ fn onboardingView(offer: Offer):
           at.set(following)
         if at() == Stage.Done:
           toast(`${setup().team} is ready`, Tone.Success)
+  }
 
-  ista async fn back():
+  const back = runs {
     missing.set(none)
     if before(_stages, at()) is Stage as previous:
       at.set(previous)
+  }
 
   page("Set up your team", width: PageWidth.Narrow) {[
     steps(_stepOptions(), at)
@@ -119,13 +121,13 @@ fn onboardingView(offer: Offer):
     card(
       footer: when(computed { at() != Stage.Done }) {
         row(justify: Justify.Between) {[
-          button("Back", runs(back), disabled: computed { at() == Stage.Team })
+          button("Back", back, disabled: computed { at() == Stage.Team })
           button(
             computed {
               if after(_stages, at()) == Stage.Done: "Finish"
               else: "Next"
             }
-            runs(next)
+            next
             variant: ButtonVariant.Primary
           )
         ]}
@@ -166,7 +168,7 @@ fn onboardingView(offer: Offer):
               plan
               computed { setup().plan == plan.key }
               runs {
-                setup.set(Setup{...setup(), plan: plan.key})
+                setup.set(TeamSetup{...setup(), plan: plan.key})
               }
             )
           ]}
@@ -180,7 +182,7 @@ fn onboardingView(offer: Offer):
           icon: Icon.CircleCheck
           action: button(
             "Start over"
-            runs { at.set(Stage.Team); setup.set(Setup{}) }
+            runs { at.set(Stage.Team); setup.set(TeamSetup{}) }
           )
         )
       }
@@ -188,7 +190,7 @@ fn onboardingView(offer: Offer):
   ]}
 
 # Why `setup` can't leave step `at` yet, or none.
-fn _missing(at: Stage, setup: Setup) -> String?:
+fn _missing(at: Stage, setup: TeamSetup) -> String?:
   match at:
     case Team:
       if setup.team.trim() == "": "Give your team a name."
@@ -198,7 +200,7 @@ fn _missing(at: Stage, setup: Setup) -> String?:
       else: none
     case _: none
 
-fn _planCard(plan: Plan, chosen: Computed<Bool>, choose: Action<Never>) -> Node<Never>:
+fn _planCard(plan: Plan, chosen: Computed<Bool>, choose: Action<Never>) using Setup -> Node<Never>:
   card(
     plan.name
     description: plan.description

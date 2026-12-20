@@ -17,12 +17,12 @@ import responds from './action'
 import Node from './component'
 import nodeAt, responded, untaken from './drawing-nodes.test'
 import mount from './mount'
-import computed, state from './state'
+import computed, Setup, state from './state'
 
 enum Picked { Count(n: Int) }
 
 # card(actions: [button]) > [row > [number field, button], text]
-fn nested(start: Int) -> Node<Picked>:
+fn nested(start: Int) using Setup -> Node<Picked>:
   const count = state(start)
   card("Nested", actions: button("Help", responds(Picked.Count(0)))) {[
     row {[
@@ -33,20 +33,21 @@ fn nested(start: Int) -> Node<Picked>:
   ]}
 
 # The part below the number field is a button while `count` is under 5 and a number field after.
-fn computedPart(start: Int) -> Node<Picked>:
+fn computedPart(start: Int) using Setup -> Node<Picked>:
   const count = state(start)
   const other = state(0)
+  const picked = computed { Picked.Count(count()) }
   card("Computed") {[
     numberInput("Count", count)
     computed {
       if count() < 5:
-        button("Pick", responds(computed { Picked.Count(count()) }))
+        button("Pick", responds(picked))
       else: numberInput("Other", other)
     }
   ]}
 
 # A hidden child that panics when evaluated: its state starts hidden-and-poisoned.
-fn gated(shown: Bool) -> Node<Picked>:
+fn gated(shown: Bool) using Setup -> Node<Picked>:
   const showing = state(if shown: 1 else: 0)
   const poison = state(if shown: 0 else: 1)
   card("Gated") {[
@@ -63,7 +64,7 @@ fn gated(shown: Bool) -> Node<Picked>:
   ]}
 
 # Steps at twice `n`, a stage they show and never move (no revisit), beside the field that edits `n`.
-fn doubled(start: Int) -> Node<Picked>:
+fn doubled(start: Int) using Setup -> Node<Picked>:
   const n = state(start)
   const stages = [for i in 0..12: Option{value: i, label: `Stage ${i}`}]
   card("Shown") {[
@@ -72,7 +73,7 @@ fn doubled(start: Int) -> Node<Picked>:
   ]}
 
 # A when shown by a state of its own, a prop that only reads it.
-fn followsState(start: Bool) -> Node<Picked>:
+fn followsState(start: Bool) using Setup -> Node<Picked>:
   const showing = state(start)
   when(showing) {[text("shown")]}
 

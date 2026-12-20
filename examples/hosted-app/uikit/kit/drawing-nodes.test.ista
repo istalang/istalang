@@ -4,6 +4,7 @@
 
 import Json from '/std/json'
 import text from '../content/text/text'
+import Tracking from './computed'
 import Act from './action'
 import untakenReason from './component'
 
@@ -19,8 +20,8 @@ fn nodeAt(drawing: Json, path: Array<String>) -> Json:
     case _: none
   nodeAt(below, path[1..])
 
-# A `text(shown)` as its node, as the kit encodes it.
-fn textNode(shown: String) -> Json: text(shown).toJson()
+# A `text(shown)` as its node, as the kit encodes it: its props are fixed, so it reads in no view.
+fn textNode(shown: String) -> Json: Using{view: Tracking.Untracked} { text(shown).toJson() }
 
 # What `got`, a mounted view's input, came to: what its press responds, none for an edit, or why
 # nothing took it. Only a response is expected of the tests' presses.

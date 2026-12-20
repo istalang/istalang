@@ -19,7 +19,7 @@ import (
   calls, ColumnPriority, ColumnWidth, computed, datePicker, dialog
   emptyState, Fetched, form, grid, Icon, iconButton, menu
   menuGroup, menuItem, multiFileUpload, Node, NumberFormat
-  numberInput, Option, page, query, runs, singleSelect, Span
+  numberInput, Option, page, query, runs, Setup, singleSelect, Span
   state, table, TableColumn, tableRow, text, textArea, textInput
   toast, Tone
 ) from '/lib/uikit/uikit'
@@ -64,21 +64,23 @@ const _columns: Array<TableColumn<RequestOrder>> = [
   }
 ]
 
-fn requestsView():
+fn requestsView() using Setup:
   const shown = state(Shown{})
   const selected = state<Array<String>>([])
   const composing = state(false)
   const draft = state(NewRequest{})
   const found = query(findRequests, shown)
-  ista async fn archiveSelected():
+  const archiveSelected = runs {
     match await call(archive, selected()):
       case Ok(_): selected.set([])
       case Err(why): toast(why, Tone.Danger)
+  }
 
-  ista async fn saveDraft():
+  const saveDraft = runs {
     composing.set(false)
     toast(`"${draft().title}" saved as a draft`, Tone.Success)
     draft.set(NewRequest{})
+  }
 
   ista async fn exported():
     toast("The export is on its way to your email", Tone.Neutral)
@@ -128,7 +130,7 @@ fn requestsView():
             selection: selected
             selectionActions: button(
               "Archive"
-              confirmed("Archive the selected requests?", runs(archiveSelected))
+              confirmed("Archive the selected requests?", archiveSelected)
               variant: ButtonVariant.Danger
             )
             sort: shown.field("sort")
@@ -152,7 +154,7 @@ fn requestsView():
       description: "Saved as a draft until you submit it"
       actions: [
         button("Cancel", runs { composing.set(false) })
-        button("Save draft", runs(saveDraft), variant: ButtonVariant.Primary)
+        button("Save draft", saveDraft, variant: ButtonVariant.Primary)
       ]
     ) {
       form(columns: 2) {[

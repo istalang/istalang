@@ -12,7 +12,7 @@ import (
   avatar, avatarGroup, badge, caption, card, Change, computed
   Direction, emptyState, Fetched, grid, Icon, iconButton, list
   listItem, Node, Option, page, progress, query, runs, section
-  segmentedControl, Size, spinner, stat, state, toast, Tone
+  segmentedControl, Setup, Size, spinner, stat, state, toast, Tone
 ) from '/lib/uikit/uikit'
 import dayOf from '../dates'
 import euros from '../money'
@@ -81,7 +81,7 @@ ista async fn overviewPage(viewer: Viewer):
   ista async fn load() -> Overview: clone(_sample)
   await pages.page(viewer, overviewView, load, serves: [serve(recentlyHappened)])
 
-fn overviewView(o: Overview):
+fn overviewView(o: Overview) using Setup:
   const period = state(Period.Quarter)
   const figures = clone(o.figures)
   const happened = query(recentlyHappened, 3)

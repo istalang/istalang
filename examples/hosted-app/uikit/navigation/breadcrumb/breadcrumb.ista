@@ -2,6 +2,7 @@
 
 import Action from '/pkg/kit/action'
 import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
@@ -13,10 +14,14 @@ struct Breadcrumb<E: Inert>:
   # Where it goes (`responds`, `calls` or `runs`); none for the current page.
   press: Action<E>?
 
-fn toJson<E: Inert>(self: Breadcrumb<E>) -> Json:
+fn toJson<E: Inert>(self: Breadcrumb<E>) using Reading -> Json:
   encodeComponent("Breadcrumb", self)
 
-fn handle<E: Inert>(self: Breadcrumb<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert>(
+  self: Breadcrumb<E>
+  path: Array<String>
+  value: Json
+) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # One step of a path: its label, a link back to that step while pressing it goes somewhere, plain

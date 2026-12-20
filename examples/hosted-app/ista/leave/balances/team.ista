@@ -6,7 +6,7 @@ import serve from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
 import (
   Align, avatar, button, calls, card, CardVariant, computed
-  emptyState, grid, page, query, section, stat, state, table
+  emptyState, grid, page, query, section, Setup, stat, state, table
   TableColumn, tableRow, text, textInput
 ) from '/lib/uikit/uikit'
 import settings from '../settings'
@@ -19,7 +19,7 @@ ista async fn team(viewer: Viewer):
 
   await pages.page(viewer, teamView, load, serves: [serve(findBalances), serve(reset)])
 
-fn teamView(p: TeamProps):
+fn teamView(p: TeamProps) using Setup:
   const search = state("")
   const found = query(findBalances, search)
   page(description: "Everyone's days left, and a reset for anyone's") {[

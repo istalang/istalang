@@ -2,6 +2,7 @@
 
 import Action from '/pkg/kit/action'
 import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
@@ -16,10 +17,10 @@ struct Link<E: Inert>:
   # Opens `href` in a new tab and adds an arrow after the text.
   external: Reactive<Bool>
 
-fn toJson<E: Inert>(self: Link<E>) -> Json:
+fn toJson<E: Inert>(self: Link<E>) using Reading -> Json:
   encodeComponent("Link", self)
 
-fn handle<E: Inert>(self: Link<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert>(self: Link<E>, path: Array<String>, value: Json) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # Words that go somewhere: underlined, in the quiet ink, darker on hover.

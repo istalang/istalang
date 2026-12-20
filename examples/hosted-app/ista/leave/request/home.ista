@@ -2,7 +2,7 @@
 # leave rules.
 
 import Viewer from '/lib/contract/people'
-import card, CardVariant, grid, page, stat from '/lib/uikit/uikit'
+import card, CardVariant, grid, page, Setup, stat from '/lib/uikit/uikit'
 import DaysLeft, resetsOn from '../balances/balances'
 import daysMeter from '../balances/days-left'
 import leaveRules from './fields'
@@ -11,7 +11,7 @@ import requestCard, requestPage from './request-card'
 ista async fn home(viewer: Viewer):
   await requestPage(viewer, homeView)
 
-fn homeView(days: DaysLeft):
+fn homeView(days: DaysLeft) using Setup:
   page(description: "Ask for time off: your approver decides, and you follow it in the chat") {[
     grid(columns: 3) {[
       card(variant: CardVariant.Muted) { daysMeter(days) }

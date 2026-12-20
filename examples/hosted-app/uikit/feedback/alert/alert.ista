@@ -2,6 +2,7 @@
 
 import Action from '/pkg/kit/action'
 import Children, encodeComponent, flatten, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Reactive from '/pkg/kit/state'
 import Tone from '/pkg/values/tone/tone'
 import Json from '/std/json'
@@ -22,10 +23,10 @@ struct Alert<E: Inert>:
   # The text below the title, as its trailing block: one or two `text`s.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Alert<E>) -> Json:
+fn toJson<E: Inert>(self: Alert<E>) using Reading -> Json:
   encodeComponent("Alert", self)
 
-fn handle<E: Inert>(self: Alert<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert>(self: Alert<E>, path: Array<String>, value: Json) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # A message about the page or a section that stays until it is no longer true: a blocked step, a

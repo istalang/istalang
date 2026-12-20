@@ -2,6 +2,7 @@
 
 import PersonId from '/lib/contract/people'
 import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
+import Reading from '/pkg/kit/computed'
 import Reactive from '/pkg/kit/state'
 import Icon from '/pkg/values/icon/icon'
 import Tone from '/pkg/values/tone/tone'
@@ -24,10 +25,14 @@ struct TimelineItem:
   # An icon in the dot, in place of its plain centre.
   icon: Reactive<Icon?>
 
-fn toJson(self: TimelineItem) -> Json:
+fn toJson(self: TimelineItem) using Reading -> Json:
   encodeComponent("TimelineItem", self)
 
-fn handle<E: Inert>(self: TimelineItem, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert>(
+  self: TimelineItem
+  path: Array<String>
+  value: Json
+) using Reading -> Handled<E>:
   handleComponent(self, path, value)
 
 # One event of a `timeline`: a dot on the line, what happened with when it did at the title's end,

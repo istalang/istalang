@@ -5,7 +5,7 @@ import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
 import (
   breadcrumb, breadcrumbs, button, link, Option, page, pagination
-  row, state, steps, tabPanel, tabs, text
+  row, Setup, state, steps, tabPanel, tabs, text
 ) from '/lib/uikit/uikit'
 import echo, shelf, told from './shelf'
 
@@ -29,7 +29,7 @@ const _tabs = [
   Option{value: "history", label: "History"}
 ]
 
-fn navigationView():
+fn navigationView() using Setup:
   const shownPage = state(2)
   const stage = state("manager")
   const tab = state("details")

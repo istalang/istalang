@@ -17,7 +17,7 @@ import (
   Action, actions, alert, Align, avatar, badge, button
   ButtonVariant, card, Children, ColumnPriority, computed
   descriptionItem, descriptionList, form, Icon, link, multiSelect
-  Node, Option, page, query, radioGroup, runs, section
+  Node, Option, page, query, radioGroup, Reading, runs, section, Setup
   Size, Span, spinner, state, steps, table, TableColumn, tableRow
   text, textArea, timeline, timelineItem, TimelineOrder, toast
   Tone
@@ -39,13 +39,13 @@ ista async fn reviewPage(viewer: Viewer):
 # Who the approver may also tell, by id: an option's label is plain text, so it reads their id.
 const _colleagues: Array<PersonId> = ["ali", "hana"]
 
-fn reviewView(p: ReviewProps) -> Node<Never>:
+fn reviewView(p: ReviewProps) using Setup -> Node<Never>:
   const found = query(requestOf, p.id)
   const outcome = state<Outcome?>(none)
   const notify = state<Array<String>>([])
   const comment = state("")
   const refused = state<Array<String>>([])
-  ista async fn submit():
+  ista async fn submit() using Reading:
     const chosen = outcome()
     if chosen is None:
       refused.set(["Choose a decision."])
@@ -66,6 +66,7 @@ fn reviewView(p: ReviewProps) -> Node<Never>:
         toast(_told(status), Tone.Success)
       case Ok(Err(why)) | Err(why): refused.set([why])
 
+  const decideButton = computed { _decideButton(outcome(), runs(submit)) }
   computed {
     match found():
       case Ready(Request as request):
@@ -77,7 +78,7 @@ fn reviewView(p: ReviewProps) -> Node<Never>:
                 errors: refused
                 actions: actions {[
                   button("Save for later")
-                  computed { _decideButton(outcome(), runs(submit)) }
+                  decideButton
                 ]}
               ) {[
                 radioGroup("Decision", outcome, _outcomeOptions(), required: true)

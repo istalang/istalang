@@ -7,7 +7,7 @@ import confirm, modal, respond from '/lib/appkit/views/handlers'
 import Viewer from '/lib/contract/people'
 import (
   alert, badge, button, ButtonVariant, computed, dialog, Icon
-  iconButton, Node, page, progress, row, runs, Size, spinner
+  iconButton, Node, page, progress, row, runs, Setup, Size, spinner
   stack, state, text, textInput, toast, ToastDuration, Tone
   tooltip
 ) from '/lib/uikit/uikit'
@@ -17,15 +17,15 @@ ista async fn feedbackPage(viewer: Viewer):
   await pages.page(viewer, feedbackView)
 
 # The modal a handler opens: a name, answered back to the page.
-fn askName() -> Node<String>:
+fn askName() using Setup -> Node<String>:
   const name = state("")
-  ista async fn done(): respond(name())
+  const done = runs { respond(name()) }
   stack {[
     textInput("Your name", name)
-    button("Done", runs(done), variant: ButtonVariant.Primary)
+    button("Done", done, variant: ButtonVariant.Primary)
   ]}
 
-fn feedbackView():
+fn feedbackView() using Setup:
   const dismissed = state(false)
   const open = state(false)
   const answered = state("nothing yet")
