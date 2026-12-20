@@ -1,7 +1,7 @@
 ---
 description: decisions the lead made on the human's behalf during autopilot of context-params — review these
 owner: context-params lead
-status: active
+status: done
 applies_to: istalang
 last_verified: 2026-12-20
 last_updated: 2026-12-20
