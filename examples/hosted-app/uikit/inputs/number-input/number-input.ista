@@ -9,8 +9,7 @@ import Json from '/std/json'
 # A box for a whole number under its label, as wide as its column, with its unit, currency code or
 # `%` after the number and, with `stepper`, a − and a + at its ends.
 struct NumberInput:
-  # What the input is called: above its box, or beside the box of a checkbox or switch. A screen
-  # reader reads it too.
+  # What the input is called, above its box, which a screen reader reads too.
   label: Reactive<String>
   # The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field of a
   # struct state.
@@ -18,18 +17,17 @@ struct NumberInput:
   # A muted line under the input, for a format, a limit or why you ask; one line where possible.
   # `error` takes its place while there is one.
   help: Reactive<String?>
-  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
-  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
-  # check, `none` for no error.
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon. The
+  # kit checks nothing: set it from your own check, `none` for no error. The box also gets a red
+  # border and ring.
   error: Reactive<String?>
   # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
   # `"Optional"` in `help` on the others instead.
   required: Reactive<Bool>
-  # Dims it; it can't be focused or changed.
+  # Greys the box and dims its text; it can't be focused or changed.
   disabled: Reactive<Bool>
-  # Shows the value without letting it change, for a review step: a text, number or date box loses
-  # its border and takes the panel fill, its text still selectable; a checkbox or switch dims as
-  # `disabled` does.
+  # Shows the value without letting it change, for a review step. The box loses its border and takes
+  # the panel fill.
   readOnly: Reactive<Bool>
   # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
   # one column.
@@ -77,21 +75,21 @@ fn handle<E: Inert>(self: NumberInput, path: Array<String>, value: Json) -> Hand
 # **Notes:** It holds an `Int`: there are no decimals. `min` and `max` hold what a person types or
 # steps to, not a number the state already holds.
 #
-# - `label: Reactive<String>`: What the input is called: above its box, or beside the box of a
-#   checkbox or switch. A screen reader reads it too.
+# - `label: Reactive<String>`: What the input is called, above its box, which a screen reader reads
+#   too.
 # - `value: Bind<Int>`: The state it shows and edits, as `state.bind()`, or `state.bind("name")` for
 #   one field of a struct state.
 # - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
 #   ask; one line where possible. `error` takes its place while there is one.
 # - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
-#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
-#   checks nothing: set it from your own check, `none` for no error.
+#   danger colour with an alert icon. The kit checks nothing: set it from your own check, `none` for
+#   no error. The box also gets a red border and ring.
 # - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
 #   most fields are required, write `"Optional"` in `help` on the others instead.
-# - `disabled: Reactive<Bool> = false`: Dims it; it can't be focused or changed.
+# - `disabled: Reactive<Bool> = false`: Greys the box and dims its text; it can't be focused or
+#   changed.
 # - `readOnly: Reactive<Bool> = false`: Shows the value without letting it change, for a review
-#   step: a text, number or date box loses its border and takes the panel fill, its text still
-#   selectable; a checkbox or switch dims as `disabled` does.
+#   step. The box loses its border and takes the panel fill.
 # - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
 #   out in columns; `Span.Cell` sits in one column.
 # - `format: Reactive<NumberFormat> = NumberFormat.Number`: What follows the number: nothing, the

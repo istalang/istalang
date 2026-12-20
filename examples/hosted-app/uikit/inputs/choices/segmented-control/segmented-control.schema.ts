@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import { bind } from '../../../kit/props.ts';
 import { defineComponent } from '../../../kit/schema.ts';
+import { REGULAR_FROM } from '../../../kit/styling/size-class.ts';
 import { choiceValue } from '../../../values/option/choice-value.ts';
 import { option } from '../../../values/option/option.schema.ts';
 
@@ -19,8 +20,7 @@ export const segmentedControl = defineComponent(
     doc: {
       shows:
         'A row of two to five short options on a muted track, the picked one raised, each segment its icon, label and count on one line, 32 px tall. It is not a field: it has no help, error or required mark.',
-      behaves:
-        "Pressing a segment stores its value in the bound state; pressing the picked one changes nothing, so one is always picked, and the arrow keys move between segments. `label` always names it for screen readers and shows above it only with `showLabel`. It is as wide as its segments from 520 px up; in a compact box it stretches across the box, the segments sharing it equally, each icon and label centred. An option's description isn't shown: a segment is one line. `disabled` dims every segment and takes no press.",
+      behaves: `Pressing a segment stores its value in the bound state; pressing the picked one changes nothing, so one is always picked, and the arrow keys move between segments. \`label\` always names it for screen readers and shows above it only with \`showLabel\`. It is as wide as its segments from ${REGULAR_FROM} px up; in a compact box it stretches across the box, the segments sharing it equally, each icon and label centred. An option's description isn't shown: a segment is one line. \`disabled\` dims every segment and takes no press.`,
       use: 'Switching a view, a period or a mode, where the choice changes what is shown at once (Day, Week, Month); labels of one or two words. For a choice that is part of a form, `radioGroup` or `singleSelect`.',
       props: {
         label:

@@ -1,14 +1,12 @@
 /**
  * The ista types a prop's zod schema stands for beyond the kit's primitives (generate.ts maps
  * `z.string()`, `int()`, `z.boolean()` and arrays itself): a kit enum (`variantsOf`, or `enumOf`
- * when
- * every variant is bare) or struct (`structOf`), generated where the catalog places it
+ * when every variant is bare) or struct (`structOf`), generated where the catalog places it
  * (components.ts `TYPES`), or a type of another package (`istaType`, `json`), each with the zod
  * schema of its JSON; and a type parameter (`TypeParam`, registered as `param`), which makes what
  * holds it, a kit struct or a component, generic in it.
  *
- * A kit enum or struct may carry its help (`TypeDoc`): a sentence for the type and a line per
- * variant
+ * A kit enum or struct carries its help (`TypeDoc`): a sentence for the type and a line per variant
  * or field, which the generator writes as the comments the LSP shows (doc-comments.ts).
  */
 

@@ -10,16 +10,15 @@ import Encodable, Json from '/std/json'
 # One choice from a few options, all visible at once: a round mark before each option's icon, label,
 # count and, under the label, description, with the group's label above and its help or error below.
 struct RadioGroup<V: Inert & Encodable = String>:
-  # What the group is called, above it. A screen reader reads it too. Required.
+  # What the group is called, above it, which a screen reader reads too.
   label: Reactive<String>
   # The state holding the picked option's value, as `state.bind()`; `none` while nothing is picked.
   value: Bind<V?>
   # A muted line under the input, for a format, a limit or why you ask; one line where possible.
   # `error` takes its place while there is one.
   help: Reactive<String?>
-  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
-  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
-  # check, `none` for no error.
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon. The
+  # kit checks nothing: set it from your own check, `none` for no error.
   error: Reactive<String?>
   # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
   # `"Optional"` in `help` on the others instead.
@@ -31,7 +30,7 @@ struct RadioGroup<V: Inert & Encodable = String>:
   # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
   # one column.
   span: Reactive<Span>
-  # What to choose among (`Option`), in this order. Required.
+  # What to choose among (`Option`), in this order.
   options: Reactive<Array<Option<V>>>
   # How the options are set out.
   layout: Reactive<ChoiceLayout>
@@ -61,16 +60,15 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 # switch between views of what is shown, `segmentedControl`. An option's `value` is any value of the
 # bound state's type, such as an enum's variant.
 #
-# - `label: Reactive<String>`: What the group is called, above it. A screen reader reads it too.
-#   Required.
+# - `label: Reactive<String>`: What the group is called, above it, which a screen reader reads too.
 # - `value: Bind<V?>`: The state holding the picked option's value, as `state.bind()`; `none` while
 #   nothing is picked.
-# - `options: Reactive<Array<Option<V>>>`: What to choose among (`Option`), in this order. Required.
+# - `options: Reactive<Array<Option<V>>>`: What to choose among (`Option`), in this order.
 # - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
 #   ask; one line where possible. `error` takes its place while there is one.
 # - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
-#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
-#   checks nothing: set it from your own check, `none` for no error.
+#   danger colour with an alert icon. The kit checks nothing: set it from your own check, `none` for
+#   no error.
 # - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
 #   most fields are required, write `"Optional"` in `help` on the others instead.
 # - `disabled: Reactive<Bool> = false`: Takes no pick; the marks dim.

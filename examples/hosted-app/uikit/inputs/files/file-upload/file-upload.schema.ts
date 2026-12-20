@@ -6,7 +6,7 @@
 import { z } from 'zod';
 import { defineComponent } from '../../../kit/schema.ts';
 import { field, fieldDoc } from '../../field/field.schema.ts';
-import { uploadProps } from '../upload-props.ts';
+import { uploadDoc, uploadProps } from '../upload-props.ts';
 
 export const fileUpload = defineComponent(
   'FileUpload',
@@ -25,16 +25,11 @@ export const fileUpload = defineComponent(
         "Its store today is a stand-in that keeps nothing: the `String` encodes the file's name and size, which is enough to show the row again after a reload.",
       props: {
         ...fieldDoc,
+        ...uploadDoc,
         value:
           'The state holding what the file store gave for the file, as `state.bind()`; `none` while no file is attached.',
-        disabled: 'Turns off dropping, browsing and removing.',
-        readOnly:
-          'Turns off dropping, browsing and removing, as `disabled` does, for a review step.',
-        accept:
-          'The types taken: an extension (`pdf` or `.pdf`), a kind (`image`, `audio`, `video`, `text` or `font`) or a MIME type (`image/png`); none takes anything. The zone names them as `PDF or image`.',
         maxSize:
           "The most bytes a file may hold (1 MB is 1,048,576); a bigger one isn't taken. The zone prints it as `up to 10 MB`.",
-        variant: 'A drop zone, or one small button.',
       },
     },
   },

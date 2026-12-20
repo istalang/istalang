@@ -1,4 +1,4 @@
-/** Row's props and help; its help is what the LSP shows (doc-comments.ts), not repeated here. */
+/** Row's props and help. */
 
 import { z } from 'zod';
 import { nested } from '../../kit/props.ts';

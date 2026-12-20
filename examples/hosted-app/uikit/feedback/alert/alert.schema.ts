@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { action, nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
+import { REGULAR_FROM } from '../../kit/styling/size-class.ts';
 import { tone } from '../../values/tone/tone.schema.ts';
 
 export const alert = defineComponent(
@@ -23,8 +24,7 @@ export const alert = defineComponent(
     doc: {
       shows:
         'A message about the page or a section that stays until it is no longer true: a blocked step, a warning before submitting, a summary of errors. A box in the colours and icon of its tone, a one-line title, the text below it and, if given, one action.',
-      behaves:
-        'A `Tone.Danger` or `Tone.Warning` alert is announced to screen readers at once, any other politely. Its text is set at a size of its own (13.5 px) whatever size a `text` in it was given. Where the alert is 520 px wide or more, its `action` sits at the end, beside the text; narrower, below the text. A `dismiss` adds a close button at the top end; pressing it only runs that action, so the view must hide the alert itself, for instance with a state read by `when`.',
+      behaves: `A \`Tone.Danger\` or \`Tone.Warning\` alert is announced to screen readers at once, any other politely. Its text is set at a size of its own (13.5 px) whatever size a \`text\` in it was given. Where the alert is ${REGULAR_FROM} px wide or more, its \`action\` sits at the end, beside the text; narrower, below the text. A \`dismiss\` adds a close button at the top end; pressing it only runs that action, so the view must hide the alert itself, for instance with a state read by \`when\`.`,
       use: 'In or above the content it is about, written in one or two sentences: `alert("Over budget", tone: Tone.Warning) { text("198 USD above the team limit.") }`. For something that just happened and needs no lasting place, use a toast instead.',
       props: {
         title: 'One line, in the colour of its tone. Required.',

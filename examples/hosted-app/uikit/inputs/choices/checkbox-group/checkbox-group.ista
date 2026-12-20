@@ -10,16 +10,15 @@ import Encodable, Json from '/std/json'
 # count and, under the label, description, in one column or two, with the group's label above and
 # its help or error below.
 struct CheckboxGroup<V: Inert & Encodable = String>:
-  # What the group is called, above it. A screen reader reads it too. Required.
+  # What the group is called, above it, which a screen reader reads too.
   label: Reactive<String>
   # The state holding the values checked, as `state.bind()`, in the order they were checked.
   value: Bind<Array<V>>
   # A muted line under the input, for a format, a limit or why you ask; one line where possible.
   # `error` takes its place while there is one.
   help: Reactive<String?>
-  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
-  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
-  # check, `none` for no error.
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon. The
+  # kit checks nothing: set it from your own check, `none` for no error.
   error: Reactive<String?>
   # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
   # `"Optional"` in `help` on the others instead.
@@ -31,7 +30,7 @@ struct CheckboxGroup<V: Inert & Encodable = String>:
   # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
   # one column.
   span: Reactive<Span>
-  # What to choose among (`Option`), in this order. Required.
+  # What to choose among (`Option`), in this order.
   options: Reactive<Array<Option<V>>>
   # 1 or 2 (more counts as 2): 2 for long lists, and only from a 520 px box up.
   columns: Reactive<Int>
@@ -61,16 +60,15 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 # yes or no that is saved with the form is a `checkbox`; a long list or open-ended picks, a
 # `multiSelect`. The field props sit on the group, not on each option.
 #
-# - `label: Reactive<String>`: What the group is called, above it. A screen reader reads it too.
-#   Required.
+# - `label: Reactive<String>`: What the group is called, above it, which a screen reader reads too.
 # - `value: Bind<Array<V>>`: The state holding the values checked, as `state.bind()`, in the order
 #   they were checked.
-# - `options: Reactive<Array<Option<V>>>`: What to choose among (`Option`), in this order. Required.
+# - `options: Reactive<Array<Option<V>>>`: What to choose among (`Option`), in this order.
 # - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
 #   ask; one line where possible. `error` takes its place while there is one.
 # - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
-#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
-#   checks nothing: set it from your own check, `none` for no error.
+#   danger colour with an alert icon. The kit checks nothing: set it from your own check, `none` for
+#   no error.
 # - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
 #   most fields are required, write `"Optional"` in `help` on the others instead.
 # - `disabled: Reactive<Bool> = false`: Takes no pick; the marks dim.

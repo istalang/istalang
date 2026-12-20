@@ -1,6 +1,4 @@
-/**
- * Section's props and help; its help is what the LSP shows (doc-comments.ts), not repeated here.
- */
+/** Section's props and help. */
 
 import { z } from 'zod';
 import { nested } from '../../kit/props.ts';

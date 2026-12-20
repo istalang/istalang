@@ -12,6 +12,7 @@ import { z } from 'zod';
 import { enumOf, structOf } from '../../kit/ista-types.ts';
 import { bind, nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
+import { REGULAR_FROM, WIDE_FROM } from '../../kit/styling/size-class.ts';
 import { align } from '../../values/align/align.schema.ts';
 import { appValue } from '../../values/picked/app-value.ts';
 import { collection, collectionDoc } from '../collection/collection.schema.ts';
@@ -32,7 +33,7 @@ export const columnPriority = enumOf('ColumnPriority', ['Primary', 'High', 'Low'
     Primary:
       "The row's title, one column per table: a compact card leads with its cell in bold and no label, and a pressable row is pressed through it. Never hides.",
     High: "Shows at every width; in a compact card as a pair, the column's header its label.",
-    Low: 'Hides below 840 px wide, in regular and compact boxes alike: the first to go.',
+    Low: `Hides below ${WIDE_FROM} px wide, in regular and compact boxes alike: the first to go.`,
   },
 });
 
@@ -91,8 +92,7 @@ export const table = defineComponent(
     doc: {
       shows:
         'Rows of records with the same fields: a bordered table, its head in small mono capitals, each row a `tableRow` whose cells sit under the columns in order. Cells hold small read-only things: a `text`, a `badge`, an `avatar` with its name, a `link`, a `button`.',
-      behaves:
-        'It reads the box it sits in. From 840 px wide every column shows; below that a `ColumnPriority.Low` column hides; under 520 px the head goes and each row becomes a card: its `Primary` cell the title, each other shown column a pair, the header at the start and the value at the end. It never scrolls sideways. A column with a `sortBy` has a pressable head when `sort` is bound: pressing it sorts by that column ascending, pressing the sorted one flips it, and an arrow shows which way; the table doesn\'t reorder anything, the view gives the rows sorted. A compact box has no head, so a "Sort by" menu of the sortable columns sits above the cards. With a `selection`, each row has a checkbox, and the head one that selects every row shown, or clears them once all are; while any is selected, a bar above the table says how many, shows `selectionActions` and has a button to clear. Rows with actions have a More button at their end. While `loading` with no rows, the head stays with three rows of pulsing cells; with none and not loading, only `empty` shows, the head gone.',
+      behaves: `It reads the box it sits in. From ${WIDE_FROM} px wide every column shows; below that a \`ColumnPriority.Low\` column hides; under ${REGULAR_FROM} px the head goes and each row becomes a card: its \`Primary\` cell the title, each other shown column a pair, the header at the start and the value at the end. It never scrolls sideways. A column with a \`sortBy\` has a pressable head when \`sort\` is bound: pressing it sorts by that column ascending, pressing the sorted one flips it, and an arrow shows which way; the table doesn't reorder anything, the view gives the rows sorted. A compact box has no head, so a "Sort by" menu of the sortable columns sits above the cards. With a \`selection\`, each row has a checkbox, and the head one that selects every row shown, or clears them once all are; while any is selected, a bar above the table says how many, shows \`selectionActions\` and has a button to clear. Rows with actions have a More button at their end. While \`loading\` with no rows, the head stays with three rows of pulsing cells; with none and not loading, only \`empty\` shows, the head gone.`,
       use: "Several records with the same fields, to compare or to scan: requests, people, line items. Mark the one column that names the row `Primary` and the least important `Low`, and right-align numbers with `Align.End`. No inputs in cells: to edit a row, open it in a `dialog` or a page. For records with a title and a line or two, use `list`; for one record's facts, `descriptionList`.",
       notes:
         "The view gives the rows already sorted, filtered and of the page shown, usually from a `query`; the table keeps no data of its own. A selection holds the `id`s of the selected rows; the head's select-all touches only the rows shown, leaving the ids picked on other pages as they were.",

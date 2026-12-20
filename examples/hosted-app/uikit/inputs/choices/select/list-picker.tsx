@@ -54,13 +54,12 @@ import type { AppValue } from '../../../values/picked/app-value.ts';
 import { sameValue, valueKey, valueOfKey } from '../../../values/picked/value-key.ts';
 import { controlFrame, controlStates, controlText } from '../../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
-import type { listProps } from './list-props.ts';
+import { type listProps, SEARCHABLE_PAST } from './list-props.ts';
 
 /** What a list is drawn with besides its field props. */
 type List = DrawnProps<typeof listProps>;
 
 /** How many options a list holds before it is searchable unless told. */
-const SEARCHABLE_PAST = 8;
 
 /** The key of the item that creates what was typed: no option's key (its JSON) starts with a NUL. */
 const CREATE = '\u0000create';

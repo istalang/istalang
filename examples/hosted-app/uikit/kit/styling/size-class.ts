@@ -6,3 +6,12 @@
  */
 
 export const SIZE_CLASS = '@container';
+
+/** Where the regular and wide size classes start, in px: styles/kit.css's `--container-regular` and
+ * `--container-wide`, which CSS can't import, held equal to these by size-class-widths.test.ts. */
+export const REGULAR_FROM = 520;
+export const WIDE_FROM = 840;
+
+/** Tailwind's `sm` breakpoint in px, under which an overlay takes the window as a sheet: the one
+ * width the kit reads off the window (kit-design.md §2). */
+export const SMALL_WINDOW = 640;

@@ -9,6 +9,7 @@
 import { z } from 'zod';
 import { bind } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
+import { REGULAR_FROM } from '../../kit/styling/size-class.ts';
 import { choiceValue } from '../../values/option/choice-value.ts';
 import { option } from '../../values/option/option.schema.ts';
 
@@ -24,8 +25,7 @@ export const steps = defineComponent(
     doc: {
       shows:
         'Where a person is in a multi-step process, such as a wizard or the stages of a request: each step numbered and named, those before the current one checked, the current one outlined, the rest quiet.',
-      behaves:
-        "From a regular box width (520 px) every step shows in a row, joined by lines (solid after a done step, light after the others), with its `icon` and `count` beside the label; its `description` is not drawn. In a compact box it shows the current step's name and “Step 3 of 4” over a progress bar. `failed` turns the current step red (its outline, or the name and the bar). It never advances itself: `current` is the app's to change. A done step is pressable only with `revisit`, and only in the row of a regular box. If `current` matches none of the steps, every step reads as upcoming.",
+      behaves: `From a regular box width (${REGULAR_FROM} px) every step shows in a row, joined by lines (solid after a done step, light after the others), with its \`icon\` and \`count\` beside the label; its \`description\` is not drawn. In a compact box it shows the current step's name and “Step 3 of 4” over a progress bar. \`failed\` turns the current step red (its outline, or the name and the bar). It never advances itself: \`current\` is the app's to change. A done step is pressable only with \`revisit\`, and only in the row of a regular box. If \`current\` matches none of the steps, every step reads as upcoming.`,
       use: "A wizard or the stages of a request, 2 to 7 steps, usually at the top of a `page`. Keep `current` in a state of your own, an enum's variant, and move it with your own buttons. Not for switching views of one thing: that is `tabs`.",
       props: {
         steps: 'The steps in order, as `Option`s: each `label` names a step.',

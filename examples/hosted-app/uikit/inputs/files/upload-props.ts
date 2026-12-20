@@ -22,3 +22,12 @@ export const uploadProps = {
   maxSize: int().nullable(),
   variant: uploadVariant.default({ _type: 'Dropzone' }),
 };
+
+/** The help of the props both uploads describe alike, for an upload's doc to spread. */
+export const uploadDoc = {
+  disabled: 'Turns off dropping, browsing and removing.',
+  readOnly: 'Turns off dropping, browsing and removing, as `disabled` does, for a review step.',
+  accept:
+    'The types taken: an extension (`pdf` or `.pdf`), a kind (`image`, `audio`, `video`, `text` or `font`) or a MIME type (`image/png`); none takes anything. The zone names them as `PDF or image`.',
+  variant: 'A drop zone, or one small button.',
+} satisfies Partial<Record<keyof typeof uploadProps | 'disabled' | 'readOnly', string>>;

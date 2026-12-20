@@ -11,17 +11,16 @@ import Encodable, Json from '/std/json'
 # add more. It opens a list of options below the box, as wide as the box. The box starts 40 px tall
 # (44 in a compact box, under 520 px) and grows as the tags wrap onto more rows.
 struct MultiSelect<V: Inert & Encodable = String>:
-  # What the input is called: above its box, or beside the box of a checkbox or switch. A screen
-  # reader reads it too.
+  # What the input is called, above its box, which a screen reader reads too.
   label: Reactive<String>
   # The state holding the values picked, as `state.bind()`, in the order they were picked.
   value: Bind<Array<V>>
   # A muted line under the input, for a format, a limit or why you ask; one line where possible.
   # `error` takes its place while there is one.
   help: Reactive<String?>
-  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; the
-  # box also gets a red border and ring. The kit checks nothing: set it from your own check, `none`
-  # for no error.
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon. The
+  # kit checks nothing: set it from your own check, `none` for no error. The box also gets a red
+  # border and ring.
   error: Reactive<String?>
   # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
   # `"Optional"` in `help` on the others instead.
@@ -94,15 +93,15 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 # exactly, and adds the text as a value of its own. Only a select of `String` values gains one: any
 # other value's state refuses text it can't decode, and nothing is added.
 #
-# - `label: Reactive<String>`: What the input is called: above its box, or beside the box of a
-#   checkbox or switch. A screen reader reads it too.
+# - `label: Reactive<String>`: What the input is called, above its box, which a screen reader reads
+#   too.
 # - `value: Bind<Array<V>>`: The state holding the values picked, as `state.bind()`, in the order
 #   they were picked.
 # - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
 #   ask; one line where possible. `error` takes its place while there is one.
 # - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
-#   danger colour with an alert icon; the box also gets a red border and ring. The kit checks
-#   nothing: set it from your own check, `none` for no error.
+#   danger colour with an alert icon. The kit checks nothing: set it from your own check, `none` for
+#   no error. The box also gets a red border and ring.
 # - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
 #   most fields are required, write `"Optional"` in `help` on the others instead.
 # - `disabled: Reactive<Bool> = false`: Keeps the list from opening and the tags from being removed;

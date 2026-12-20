@@ -12,6 +12,7 @@ import { z } from 'zod';
 import type { Node } from '../components.ts';
 import { size } from '../values/size/size.schema.ts';
 import { json, structOf, variantsOf } from './ista-types.ts';
+import { SMALL_WINDOW } from './styling/size-class.ts';
 
 export const input = variantsOf(
   'Input',
@@ -48,7 +49,7 @@ export const covering = structOf(
       view: "The name of the modal's own view, which fills the dialog and takes its edits and presses as any view does.",
       title: "The dialog's heading.",
       description: 'A line under the title, in the secondary ink; none draws no line.',
-      size: "The dialog's width (`Size.Sm` 400 px, `Md` 560, `Lg` 800), a full-screen sheet in a window under 640 px.",
+      size: `The dialog's width (\`Size.Sm\` 400 px, \`Md\` 560, \`Lg\` 800), a full-screen sheet in a window under ${SMALL_WINDOW} px.`,
     },
   },
 );

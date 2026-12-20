@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { enumOf } from '../../kit/ista-types.ts';
 import { nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
+import { REGULAR_FROM, WIDE_FROM } from '../../kit/styling/size-class.ts';
 
 export const pageWidth = enumOf('PageWidth', ['Normal', 'Narrow'], {
   about:
@@ -29,8 +30,7 @@ export const page = defineComponent(
     doc: {
       shows:
         "One screen, a view's root: its title (the page's one level-1 heading), a description line, a link back to where it sits, a status beside the title and its main actions at the header's end, then its children stacked 24 px apart.",
-      behaves:
-        "Centred and capped at 1200 px wide (720 with `PageWidth.Narrow`). Its padding follows the box it sits in: 16 px when compact (under 520 px), 24 regular, 32 wide (from 840 px); the title steps down from 32 to 26 px in a compact box. The `actions` sit at the header's end; in a compact box they move below the title, stacked full width with the primary on top, and past three they fold into a More menu, never the primary. The children sit in a box that sets its own size class, so they read the page's width, not the screen's.",
+      behaves: `Centred and capped at 1200 px wide (720 with \`PageWidth.Narrow\`). Its padding follows the box it sits in: 16 px when compact (under ${REGULAR_FROM} px), 24 regular, 32 wide (from ${WIDE_FROM} px); the title steps down from 32 to 26 px in a compact box. The \`actions\` sit at the header's end; in a compact box they move below the title, stacked full width with the primary on top, and past three they fold into a More menu, never the primary. The children sit in a box that sets its own size class, so they read the page's width, not the screen's.`,
       use: 'Every view is one `page`, holding `section`s, or a `grid`, `card` or `form` directly on a simple screen. At most one `ButtonVariant.Primary` among its `actions`. For where it sits, `back` takes a `link` to the parent, or `breadcrumbs` for a deep record.',
       notes:
         'Left without a `title`, it shows the title the app lists the view under, so a page is titled once, where it is registered.',

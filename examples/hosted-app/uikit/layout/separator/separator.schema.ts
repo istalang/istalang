@@ -1,6 +1,4 @@
-/**
- * Separator's props and help; its help is what the LSP shows (doc-comments.ts), not repeated here.
- */
+/** Separator's props and help. */
 
 import { z } from 'zod';
 import { enumOf } from '../../kit/ista-types.ts';

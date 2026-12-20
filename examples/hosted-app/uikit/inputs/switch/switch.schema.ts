@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { defineComponent } from '../../kit/schema.ts';
-import { field, fieldDoc } from '../field/field.schema.ts';
+import { field, markedFieldDoc } from '../field/field.schema.ts';
 
 export const switchInput = defineComponent(
   'Switch',
@@ -18,9 +18,8 @@ export const switchInput = defineComponent(
         'Pressing the toggle or its label flips its state at once; on, the pill is filled and the knob slides to the end (without motion when the reader asks for less). `disabled` and `readOnly` dim it. An `error` colours its message only.',
       use: 'A setting that takes effect the moment it is flipped, with no Save: notifications, live updates. In a `form` that saves on submit, use `checkbox` instead.',
       props: {
-        ...fieldDoc,
+        ...markedFieldDoc,
         label: 'Names the setting it turns on or off, beside the toggle.',
-        required: 'Draws no mark on a switch: say it in `help`.',
         description: 'A line of detail under the label, such as what turning it on does.',
       },
     },

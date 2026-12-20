@@ -11,8 +11,7 @@ import Json from '/std/json'
 # its name, size and a remove button. With `UploadVariant.Button` the zone gives way to a small
 # `Attach file` button, and `No file yet` beside it while empty.
 struct MultiFileUpload:
-  # What the input is called: above its box, or beside the box of a checkbox or switch. A screen
-  # reader reads it too.
+  # What the input is called, which a screen reader reads too.
   label: Reactive<String>
   # The state holding what the file store gave for each file, as `state.bind()`, in the order
   # attached.
@@ -20,9 +19,8 @@ struct MultiFileUpload:
   # A muted line under the input, for a format, a limit or why you ask; one line where possible.
   # `error` takes its place while there is one.
   help: Reactive<String?>
-  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
-  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
-  # check, `none` for no error.
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon. The
+  # kit checks nothing: set it from your own check, `none` for no error.
   error: Reactive<String?>
   # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
   # `"Optional"` in `help` on the others instead.
@@ -70,15 +68,14 @@ fn handle<E: Inert>(self: MultiFileUpload, path: Array<String>, value: Json) -> 
 # **Notes:** Its store today is a stand-in that keeps nothing: each `String` encodes the file's name
 # and size, which is enough to show the rows again after a reload.
 #
-# - `label: Reactive<String>`: What the input is called: above its box, or beside the box of a
-#   checkbox or switch. A screen reader reads it too.
+# - `label: Reactive<String>`: What the input is called, which a screen reader reads too.
 # - `value: Bind<Array<String>>`: The state holding what the file store gave for each file, as
 #   `state.bind()`, in the order attached.
 # - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
 #   ask; one line where possible. `error` takes its place while there is one.
 # - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
-#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
-#   checks nothing: set it from your own check, `none` for no error.
+#   danger colour with an alert icon. The kit checks nothing: set it from your own check, `none` for
+#   no error.
 # - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
 #   most fields are required, write `"Optional"` in `help` on the others instead.
 # - `disabled: Reactive<Bool> = false`: Turns off dropping, browsing and removing.

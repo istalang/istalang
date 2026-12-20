@@ -20,3 +20,17 @@ export const listProps = {
   placeholder: z.string().default('Choose…'),
   loading: z.boolean().default(false),
 };
+
+/** How many options a list holds before it is searchable unasked (`searchable` left none). */
+export const SEARCHABLE_PAST = 8;
+
+/** The help of the props both selects describe alike, for a select's doc to spread. */
+export const listDoc = {
+  options: 'What to choose among (`Option`), listed before `groups`.',
+  groups: 'Options under titles (`OptionGroup`), listed after `options`: for a long list.',
+  searchable: `Whether the list has a search box: \`none\` leaves it to the list's size (past ${SEARCHABLE_PAST} options), \`false\` can't switch off a search that \`search\` or \`creatable\` asks for.`,
+  search:
+    'A state to bind what is typed to, for a lookup the page does itself: the list then shows exactly the `options` given back. Makes the list searchable.',
+  creatable:
+    'Offers what was typed, when no option has it, as a value of its own (`String` selects only). Makes the list searchable.',
+} satisfies Partial<Record<keyof typeof listProps, string>>;

@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { enumOf } from '../../kit/ista-types.ts';
 import { action } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
+import { REGULAR_FROM } from '../../kit/styling/size-class.ts';
 import { icon } from '../../values/icon/icon.schema.ts';
 import { size } from '../../values/size/size.schema.ts';
 
@@ -33,8 +34,7 @@ export const button = defineComponent(
     doc: {
       shows:
         'A button that starts an action or goes somewhere, its label saying what happens as a verb ("Approve", "Add item", never "OK" or "Yes"), with an optional leading icon.',
-      behaves:
-        "A press runs its `press` action. While `loading`, a spinner takes the icon's place, the label stays, and presses are ignored; `disabled` dims it and takes no press. It is as wide as its label, never stretched by its column. In a compact box (under 520 px wide) Sm and Md grow taller (40 and 44 px) for touch.",
+      behaves: `A press runs its \`press\` action. While \`loading\`, a spinner takes the icon's place, the label stays, and presses are ignored; \`disabled\` dims it and takes no press. It is as wide as its label, never stretched by its column. In a compact box (under ${REGULAR_FROM} px wide) Sm and Md grow taller (40 and 44 px) for touch.`,
       use: 'One Primary per Page, Card or Dialog; everything else Secondary or Ghost, and Danger only for destroying things. Several side by side go in `actions`, written primary last: it stacks them full width in a compact box and folds those past three into a More menu, never the primary. Use `Size.Sm` inside tables, toolbars and section headers.',
       notes:
         "Left without a `press`, it is a trigger: as `menu`'s `trigger`, a press opens the menu. For an action with no words, use `iconButton`, which keeps a label for screen readers.",

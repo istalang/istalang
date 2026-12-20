@@ -1,4 +1,4 @@
-/** Stack's props and help; its help is what the LSP shows (doc-comments.ts), not repeated here. */
+/** Stack's props and help. */
 
 import { nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';

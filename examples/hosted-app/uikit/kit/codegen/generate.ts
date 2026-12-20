@@ -1,12 +1,11 @@
 /**
  * Each component's ista, written from its schema (schema.ts) into `<group>/<folder>/<folder>.ista`
  * as the catalog places it (components.ts), each kit enum's and struct's in its folder, and each
- * extern the kit declares (`EXTERNS`) as a module of its own: the struct, its
- * codec and event routing (one line each, calling the kit's generic `encodeComponent` and
- * `handleComponent`), and the constructor views call, so no component has ista written for it by
- * hand but a `handWritten` one, and the index (`uikit.ista`) forwarding every kit module. A module
- * is named alike either way, so an app's import never says
- * how it was made; a generated one opens with `HEADER`. The files are committed, as FormBuilder's
+ * extern the kit declares (`EXTERNS`) as a module of its own: the struct, its codec and event
+ * routing (one line each, calling the kit's generic `encodeComponent` and `handleComponent`), and
+ * the constructor views call, so no component has ista written for it by hand but a `handWritten`
+ * one, and the index (`uikit.ista`) forwarding every kit module. A module is named alike either
+ * way, so an app's import never says how it was made; a generated one opens with `HEADER`. The files are committed, as FormBuilder's
  * are; generate.test.ts fails when one differs from what this writes, or is left over.
  *
  * - **Generic in `E`**, what its view's buttons respond, only when a component holds an action or
@@ -182,6 +181,16 @@ export function componentProps(component: Component, imports: Imports) {
 /** `doc` as the comment lines above a declaration indented by `indent`. */
 const above = (doc: string, indent = '') => [commented(doc, indent)];
 
+/** `key`'s line among a doc's `lines`, which its type requires of every prop, variant or field:
+ * a missing one is a schema the type checker was talked out of checking. */
+function lineOf(lines: Readonly<Record<string, string>>, key: string): string {
+  const line = lines[key];
+  if (line === undefined) {
+    throw new Error(`no help line for ${key}`);
+  }
+  return line;
+}
+
 /** The comments above `component`'s constructor (its whole help, its `params` in order), its
  * struct (its summary) and each field (its prop's line). A hand-written one is held to them too
  * (generate.test.ts). */
@@ -189,7 +198,7 @@ export function componentComments({ doc }: Component, params: readonly Param[]) 
   return {
     constructor: above(constructorHelp(doc, params)),
     struct: above(doc.shows),
-    field: (key: string) => above(doc.props[key] as string, '  '),
+    field: (key: string) => above(lineOf(doc.props, key), '  '),
   };
 }
 
@@ -248,7 +257,7 @@ export function typeModule(group: string, schema: z.ZodType): Generated {
   const { path } = typePlace(group, named.name);
   const imports: Imports = new Map();
   const member = (key: string, declaration: string) => [
-    ...above(named.doc.members[key] as string, '  '),
+    ...above(lineOf(named.doc.members, key), '  '),
     `  ${declaration}`,
   ];
   const fieldsOf = (shape: Record<string, z.ZodType>) =>
