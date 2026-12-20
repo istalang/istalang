@@ -79,3 +79,16 @@ describe('constructorHelp', () => {
     );
   });
 });
+
+describe('commented, refusing Markdown it would break', () => {
+  it.each([
+    '1. First',
+    'Text\n  - nested',
+    '## Heading',
+    '```\ncode\n```',
+    '> quoted',
+    '* starred',
+  ])('refuses %j', (markdown) => {
+    expect(() => commented(markdown)).toThrow("Markdown the comments can't lay out");
+  });
+});

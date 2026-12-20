@@ -8,6 +8,9 @@
  *   shows, then how it behaves, where it is used and any notes, each a paragraph, then each prop as
  *   its parameter is written (`key: Type = default`), so a prop's type and default are never
  *   written by hand. The struct carries the summary, each field its prop's line.
+ * - **A Markdown subset:** paragraphs, `- ` list items and `` `…` `` code spans, inline emphasis
+ *   left as written. Anything else (a numbered or nested list, a heading, a fence) is refused, since
+ *   reflowing it would break it silently.
  * - **Wrapped at the formatter's width**, a word never split, nor a code span (a `` `…` `` stays
  *   on one line, so an editor never shows one broken); a list item's later lines are indented under
  *   its text, as Markdown continues an item.
@@ -33,6 +36,11 @@ const PARAGRAPH_BREAK = /\n\s*\n/u;
 
 /** A line break before a list item, which starts a block of its own. */
 const ITEM_BREAK = /\n(?=- )/u;
+
+/** A line opening a Markdown block the subset leaves out: a numbered or nested list item, a
+ * heading, a fence, a quote. */
+const UNSUPPORTED =
+  /^(?:[ \t]*\d+[.)][ \t]|[ \t]+[-*+][ \t]|[ \t]*#|[ \t]*```|[ \t]*>|[*+][ \t])/mu;
 
 /** `text`'s words, a code span kept whole as one. */
 const wordsOf = (text: string) => text.match(WORD) ?? [];
@@ -68,6 +76,10 @@ function blockLines(block: string, indent: string): string[] {
  * apart by an empty `#`; a list's items, each on a line of its own, kept together.
  */
 export function commented(markdown: string, indent = ''): string {
+  const unsupported = UNSUPPORTED.exec(markdown);
+  if (unsupported !== null) {
+    throw new Error(`help holds Markdown the comments can't lay out: ${unsupported[0].trim()}`);
+  }
   return markdown
     .split(PARAGRAPH_BREAK)
     .map((paragraph) =>

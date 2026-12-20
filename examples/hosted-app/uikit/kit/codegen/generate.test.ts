@@ -8,7 +8,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { GROUPS } from '../../components.ts';
-import { componentComments, generated, HEADER } from './generate.ts';
+import { componentComments, componentProps, generated, HEADER } from './generate.ts';
 import { componentPlace } from './ista-spelling.ts';
 
 const uikit = join(import.meta.dirname, '../..');
@@ -48,7 +48,7 @@ describe('the generated ista', () => {
   it.each(handWritten.map(({ component, text }) => [component.name, component, text] as const))(
     "hand-written %s carries its schema's help above its declarations",
     (name, component, text) => {
-      const comments = componentComments(component);
+      const comments = componentComments(component, componentProps(component, new Map()).params);
       expect(text).toContain([...comments.constructor, 'fn '].join('\n'));
       expect(text).toContain([...comments.struct, `struct ${name}<`].join('\n'));
       for (const key of Object.keys(component.props)) {

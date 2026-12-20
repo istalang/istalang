@@ -32,7 +32,7 @@ import { EXTERNS, GROUPS, TYPES } from '../../components.ts';
 import { istaNames } from '../ista-types.ts';
 import { type Bound, type Kind, kindOf, type Prop } from '../props.ts';
 import type { Component, Extern } from '../schema.ts';
-import { commented, constructorHelp, spelled } from './doc-comments.ts';
+import { commented, constructorHelp, type Param, spelled } from './doc-comments.ts';
 import {
   componentPlace,
   declaredParams,
@@ -167,7 +167,7 @@ const formatted = (text: string, path: string): Generated => {
 
 /** `component`'s props as ista, recording what they import: in the struct's order, and in its
  * constructor's (`params`). */
-function componentProps(component: Component, imports: Imports) {
+export function componentProps(component: Component, imports: Imports) {
   const entries = Object.entries(component.props);
   const props = entries.map(([key, prop]) => ({
     key,
@@ -182,13 +182,12 @@ function componentProps(component: Component, imports: Imports) {
 const above = (doc: string | undefined, indent = '') =>
   doc === undefined ? [] : [commented(doc, indent)];
 
-/** The comments above `component`'s constructor (its whole help), its struct (its summary) and
- * each field (its prop's line); none for a component without a doc. A hand-written one is held to
- * them too (generate.test.ts). */
-export function componentComments(component: Component) {
-  const { doc } = component;
+/** The comments above `component`'s constructor (its whole help, its `params` in order), its
+ * struct (its summary) and each field (its prop's line); none for a component without a doc. A
+ * hand-written one is held to them too (generate.test.ts). */
+export function componentComments({ doc }: Component, params: readonly Param[]) {
   return {
-    constructor: above(doc && constructorHelp(doc, componentProps(component, new Map()).params)),
+    constructor: above(doc && constructorHelp(doc, params)),
     struct: above(doc?.shows),
     field: (key: string) => above(doc?.props[key], '  '),
   };
@@ -207,7 +206,7 @@ export function componentModule(group: string, component: Component): Generated 
   const self = `${name}${typeParams([generic && 'E', ...typed.map((param) => param.name)])}`;
   const fields = props.map(({ key, value }) => value(key));
   const declared = typeParams([generic && 'E: Inert', ...declaredParams(typed, imports)]);
-  const comments = componentComments(component);
+  const comments = componentComments(component, params);
   const text = [
     HEADER,
     '',
