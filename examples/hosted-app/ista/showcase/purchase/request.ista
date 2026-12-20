@@ -12,12 +12,11 @@
 #   good, still at that stage), sent back to the first, rejected ends it. The history is oldest
 #   first, as the Timeline takes it.
 
+import * as tables, eq, patch, query, replace, set from '/lib/appkit/tables/tables'
 import * as time, Time from '/std/time'
 import notify, PersonId, Viewer from '/lib/contract/people'
-import TableSort from '/lib/uikit/records/table/table-sort'
-import Tone from '/lib/uikit/values/tone/tone'
-import * as tables, eq, patch, query, replace, set from '/lib/appkit/tables/tables'
 import Query, RowId, Table from '/lib/contract/tables'
+import TableSort, Tone from '/lib/uikit/uikit'
 import after from '../ordered'
 import pageOf from '../paging'
 
@@ -113,8 +112,9 @@ extern requests: Table<Request>
 fn _kept() -> Query<Request>: requests.eq("archived", false)
 
 # Every request kept, in the order they were filed.
-ista async fn _filed() -> Array<Request>:
-  [for row in await tables.find(_kept(), limit: 1000): row.data]
+ista async fn _filed() -> Array<Request>: [
+  for row in await tables.find(_kept(), limit: 1000): row.data
+]
 
 # The request `id` as it stands, or none.
 ista async fn requestOf(viewer: Viewer, id: String) -> Request?:
@@ -129,7 +129,9 @@ struct Shown:
   search: String = ""
   # None for every status.
   status: Status? = none
-  sort: TableSort<RequestOrder> = TableSort{by: RequestOrder.Amount, descending: true}
+  sort: TableSort<RequestOrder> = TableSort:
+    by: RequestOrder.Amount
+    descending: true
   page: Int = 1
 
 struct Found { rows: Array<Request>, total: Int }
@@ -143,9 +145,7 @@ ista async fn findRequests(viewer: Viewer, shown: Shown) -> Found:
 fn _found(filed: Array<Request>, shown: Shown) -> Found:
   const needle = shown.search.trim().toLowerCase()
   let matching = [
-    for request in filed if (
-      shown.status is None or shown.status == request.status
-    ) and
+    for request in filed if (shown.status is None or shown.status == request.status) and
       (
         needle ==
           "" or

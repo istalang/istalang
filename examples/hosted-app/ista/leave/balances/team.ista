@@ -4,23 +4,11 @@
 import * as pages from '/lib/appkit/pages/page'
 import serve from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
-import button from '/lib/uikit/actions/button/button'
-import avatar from '/lib/uikit/content/avatar/avatar'
-import emptyState from '/lib/uikit/content/empty-state/empty-state'
-import stat from '/lib/uikit/content/stat/stat'
-import text from '/lib/uikit/content/text/text'
-import textInput from '/lib/uikit/inputs/text-input/text-input'
-import calls from '/lib/uikit/kit/action'
-import computed, query, state from '/lib/uikit/kit/state'
-import card from '/lib/uikit/layout/card/card'
-import CardVariant from '/lib/uikit/layout/card/card-variant'
-import grid from '/lib/uikit/layout/grid/grid'
-import page from '/lib/uikit/layout/page/page'
-import section from '/lib/uikit/layout/section/section'
-import tableRow from '/lib/uikit/records/table-row/table-row'
-import table from '/lib/uikit/records/table/table'
-import TableColumn from '/lib/uikit/records/table/table-column'
-import Align from '/lib/uikit/values/align/align'
+import (
+  Align, avatar, button, calls, card, CardVariant, computed
+  emptyState, grid, page, query, section, stat, state, table
+  TableColumn, tableRow, text, textInput
+) from '/lib/uikit/uikit'
 import settings from '../settings'
 import Balance, findBalances, reset, resetsOn from './balances'
 

@@ -7,26 +7,11 @@
 
 import * as pages from '/lib/appkit/pages/page'
 import PersonId, Viewer from '/lib/contract/people'
-import iconButton from '/lib/uikit/actions/icon-button/icon-button'
-import avatar from '/lib/uikit/content/avatar/avatar'
-import badge from '/lib/uikit/content/badge/badge'
-import emptyState from '/lib/uikit/content/empty-state/empty-state'
-import text from '/lib/uikit/content/text/text'
-import textInput from '/lib/uikit/inputs/text-input/text-input'
-import runs from '/lib/uikit/kit/action'
-import Node from '/lib/uikit/kit/component'
-import computed, state from '/lib/uikit/kit/state'
-import toast from '/lib/uikit/kit/toast'
-import card from '/lib/uikit/layout/card/card'
-import grid from '/lib/uikit/layout/grid/grid'
-import page from '/lib/uikit/layout/page/page'
-import row from '/lib/uikit/layout/row/row'
-import pagination from '/lib/uikit/navigation/pagination/pagination'
-import tooltip from '/lib/uikit/overlays/tooltip/tooltip'
-import Icon from '/lib/uikit/values/icon/icon'
-import Justify from '/lib/uikit/values/justify/justify'
-import Size from '/lib/uikit/values/size/size'
-import Tone from '/lib/uikit/values/tone/tone'
+import (
+  avatar, badge, card, computed, emptyState, grid, Icon
+  iconButton, Justify, Node, page, pagination, row, runs, Size
+  state, text, textInput, toast, Tone, tooltip
+) from '/lib/uikit/uikit'
 import pageOf from '../paging'
 
 struct Member:

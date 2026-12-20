@@ -4,29 +4,11 @@
 
 import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
-import actions from '/lib/uikit/actions/actions/actions'
-import button from '/lib/uikit/actions/button/button'
-import ButtonVariant from '/lib/uikit/actions/button/button-variant'
-import iconButton from '/lib/uikit/actions/icon-button/icon-button'
-import badge from '/lib/uikit/content/badge/badge'
-import text from '/lib/uikit/content/text/text'
-import switch from '/lib/uikit/inputs/switch/switch'
-import state from '/lib/uikit/kit/state'
-import card from '/lib/uikit/layout/card/card'
-import CardVariant from '/lib/uikit/layout/card/card-variant'
-import grid from '/lib/uikit/layout/grid/grid'
-import page from '/lib/uikit/layout/page/page'
-import row from '/lib/uikit/layout/row/row'
-import section from '/lib/uikit/layout/section/section'
-import Orientation from '/lib/uikit/layout/separator/orientation'
-import separator from '/lib/uikit/layout/separator/separator'
-import stack from '/lib/uikit/layout/stack/stack'
-import when from '/lib/uikit/layout/when/when'
-import link from '/lib/uikit/navigation/link/link'
-import Icon from '/lib/uikit/values/icon/icon'
-import Justify from '/lib/uikit/values/justify/justify'
-import Size from '/lib/uikit/values/size/size'
-import Tone from '/lib/uikit/values/tone/tone'
+import (
+  actions, badge, button, ButtonVariant, card, CardVariant, grid
+  Icon, iconButton, Justify, link, Orientation, page, row, section
+  separator, Size, stack, state, switch, text, Tone, when
+) from '/lib/uikit/uikit'
 import shelf, told from './shelf'
 
 ista async fn layoutPage(viewer: Viewer):

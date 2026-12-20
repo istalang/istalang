@@ -2,13 +2,7 @@
 # the kit's catalog does), a press that says what was pressed, and a sample's value echoed under it.
 # A kitchen page loads nothing (appkit's `page` without props): what it shows is its own.
 
-import text from '/lib/uikit/content/text/text'
-import Action, runs from '/lib/uikit/kit/action'
-import Children, Node from '/lib/uikit/kit/component'
-import computed from '/lib/uikit/kit/state'
-import toast from '/lib/uikit/kit/toast'
-import section from '/lib/uikit/layout/section/section'
-import Tone from '/lib/uikit/values/tone/tone'
+import Action, Children, computed, Node, runs, section, text, toast, Tone from '/lib/uikit/uikit'
 
 # One component's samples, under its name.
 fn shelf(name: String, samples: fn() -> Children<Node<Never>>) -> Node<Never>:

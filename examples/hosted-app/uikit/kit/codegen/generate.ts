@@ -4,7 +4,7 @@
  * extern the kit declares (`EXTERNS`) as a module of its own: the struct, its
  * codec and event routing (one line each, calling the kit's generic `encodeComponent` and
  * `handleComponent`), and the constructor views call, so no component has ista written for it by
- * hand but a `handWritten` one. A module is named alike either way, so an app's import never says
+ * hand but a `handWritten` one, and the index (`uikit.ista`) forwarding every kit module. A module is named alike either way, so an app's import never says
  * how it was made; a generated one opens with `HEADER`. The files are committed, as FormBuilder's
  * are; generate.test.ts fails when one differs from what this writes, or is left over.
  *
@@ -23,7 +23,7 @@
  *   node uikit/kit/codegen/generate.ts    (npm run hosted-app:generate)
  */
 
-import { writeFileSync } from 'node:fs';
+import { readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { formatText } from 'istalang/formatter';
@@ -255,6 +255,26 @@ export function externModule(group: string, { name, params }: Extern): Generated
   return formatted(text.join('\n'), typePlace(group, name).path);
 }
 
+const UIKIT = join(import.meta.dirname, '../..');
+
+/** The module an app imports the whole kit from. */
+const INDEX = 'uikit.ista';
+
+/** Every module in uikit/'s folders: neither its tests nor its root's (the package's, the index). */
+const kitModules = () =>
+  readdirSync(UIKIT, { recursive: true, encoding: 'utf8' })
+    .filter((path) => path.endsWith('.ista') && !path.endsWith('.test.ista'))
+    .filter((path) => path.includes('/'))
+    .map((path) => path.slice(0, -'.ista'.length))
+    .toSorted();
+
+/** The index: every kit module forwarded, so an app imports any component, value or kit unit from
+ * one place. Listed from disk rather than the catalog, which holds no hand-written kit module. */
+export function indexModule(): Generated {
+  const exports = kitModules().map((module) => `export * from '/pkg/${module}'`);
+  return formatted([HEADER, '', ...exports].join('\n'), INDEX);
+}
+
 /** Every generated file. */
 export const generated = (): readonly Generated[] => [
   ...Object.entries(TYPES).flatMap(([group, types]) =>
@@ -268,11 +288,11 @@ export const generated = (): readonly Generated[] => [
       .filter(({ handWritten }) => !handWritten)
       .map((component) => componentModule(group, component)),
   ),
+  indexModule(),
 ];
 
 if (process.argv[1] === import.meta.filename) {
-  const uikit = join(import.meta.dirname, '../..');
   for (const { path, text } of generated()) {
-    writeFileSync(join(uikit, path), text);
+    writeFileSync(join(UIKIT, path), text);
   }
 }

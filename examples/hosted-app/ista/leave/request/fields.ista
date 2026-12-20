@@ -1,16 +1,9 @@
 # A request's fields and its Send (request-card.ista), and the leave rules the Leave page shows.
 
-import actions from '/lib/uikit/actions/actions/actions'
-import button from '/lib/uikit/actions/button/button'
-import ButtonVariant from '/lib/uikit/actions/button/button-variant'
-import text from '/lib/uikit/content/text/text'
-import datePicker from '/lib/uikit/inputs/date-picker/date-picker'
-import numberInput from '/lib/uikit/inputs/number-input/number-input'
-import textArea from '/lib/uikit/inputs/text-area/text-area'
-import calls from '/lib/uikit/kit/action'
-import Node from '/lib/uikit/kit/component'
-import State from '/lib/uikit/kit/state'
-import stack from '/lib/uikit/layout/stack/stack'
+import (
+  actions, button, ButtonVariant, calls, datePicker, Node
+  numberInput, stack, State, text, textArea
+) from '/lib/uikit/uikit'
 import resetsOn from '../balances/balances'
 import sendRequest from './process'
 import Request from './request'

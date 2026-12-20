@@ -13,14 +13,10 @@
 #   nothing, until its opener retires it (`close`).
 # - **One modal at a time** over a view: a second, opened while one shows, is refused.
 
-import * as json, Encodable, Json from '/std/json'
 import * as mailbox, Listing, Message from '/lib/contract/mailbox'
+import * as json, Encodable, Json from '/std/json'
 import PersonId from '/lib/contract/people'
-import Act from '/lib/uikit/kit/action'
-import Covering from '/lib/uikit/kit/covering'
-import toast from '/lib/uikit/kit/toast'
-import Size from '/lib/uikit/values/size/size'
-import Tone from '/lib/uikit/values/tone/tone'
+import Act, Covering, Size, toast, Tone from '/lib/uikit/uikit'
 import Inbox from '/std/inbox'
 import Children from './parent'
 import Up from './wire'
@@ -30,11 +26,17 @@ import Up from './wire'
 enum Placement { Listed(listing: Listing), Modal }
 
 # The modal open over this view: its child's number, and the dialog it shows in.
-struct OpenModal { child: Int, title: String, description: String?, size: Size }
+struct OpenModal:
+  child: Int
+  title: String
+  description: String?
+  size: Size
 
 # What the loop gives the instance once mounted: drawing what stands now (with the queries it
 # asks), and asking its queries again.
-struct Drawn { flush: inert ista fn() -> Unit, reask: inert ista fn() -> Unit }
+struct Drawn:
+  flush: inert ista fn() -> Unit
+  reask: inert ista fn() -> Unit
 
 shared struct _Here:
   parent: String = ""
@@ -59,7 +61,8 @@ ista fn mounted(drawn: Drawn): _here->drawn = drawn
 
 ista fn person() -> PersonId: clone(_here->person)
 
-ista fn tellParent(up: Up): mailbox.send(clone(_here->parent), json.encode(up))
+ista fn tellParent(up: Up):
+  mailbox.send(clone(_here->parent), json.encode(up))
 
 # Draws the view as it stands, and asks its queries; a modal done draws nothing.
 ista fn flush():
@@ -124,12 +127,17 @@ ista fn covered() -> Bool: _here->modal != none
 
 # The modal `number` shows over this view, in a dialog with `title`; drawn once it started.
 ista fn opened(number: Int, title: String, description: String?, size: Size):
-  _here->modal = OpenModal{child: number, title, description, size}
+  _here->modal = OpenModal:
+    child: number
+    title
+    description
+    size
 
 # Ends the modal `number`: its instance retired, its dialog gone from this view.
 ista fn close(number: Int):
   _here->children.end(number)
-  if _here->modal is OpenModal as open and open.child == number: _here->modal = none
+  if _here->modal is OpenModal as open and open.child == number:
+    _here->modal = none
   flush()
 
 # The modal over this view now, as the renderer draws it: none until its child started.
@@ -141,7 +149,12 @@ ista fn covering() -> Covering?:
         case None: none
         case child:
           if child->name is String as name:
-            Covering{view: name, title: open.title, description: open.description, size: open.size}
+            Covering{
+              view: name
+              title: open.title
+              description: open.description
+              size: open.size
+            }
           else: none
 
 # Answers what this view's modal said: its only children; anything else is passed over.

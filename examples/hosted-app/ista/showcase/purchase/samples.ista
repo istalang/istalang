@@ -3,14 +3,15 @@
 # page has something to show and the overview something that happened.
 
 import * as tables from '/lib/appkit/tables/tables'
-import PersonId from '/lib/contract/people'
 import * as time, DateTime, Time from '/std/time'
-import Tone from '/lib/uikit/values/tone/tone'
+import PersonId from '/lib/contract/people'
+import Tone from '/lib/uikit/uikit'
 import ApprovalStage, Happened, Item, Request, requests, Status from './request'
 
 # Fills the table with the samples: the app's `init` calls it once, at install.
 ista async fn seedRequests():
-  for request in samples(): _ = await tables.insert(requests, request)
+  for request in samples():
+    _ = await tables.insert(requests, request)
 
 # A sample's time, written in UTC.
 fn _at(year: Int, month: Int, day: Int, hour: Int, minute: Int) -> Time:
@@ -202,7 +203,8 @@ fn _sample(
     justification: `${title} for the design team.`
     items: [item]
     budget: 10000
-    stage: if status == Status.InReview: ApprovalStage.TeamLead else: ApprovalStage.Requested
+    stage: if status == Status.InReview: ApprovalStage.TeamLead
+    else: ApprovalStage.Requested
     status
     history: match decided:
       case Happened as outcome: [filed, outcome]

@@ -32,7 +32,8 @@ uikit/        the components, each declared once (`<group>/<name>/`: its zod sch
               navigation/; values/ the kit's shared types (tone, size, span, align, icon, option); overlays/ the floating
               frames (popover, dialog); styles/ chysta's tokens, copied, and the kit's size classes;
               kit/ holds the generic ista (component, reactive state, mount, actions and handlers,
-              toasts, the screen format), the schema helpers, the generator
+              toasts, the screen format), the schema helpers, the generator; `uikit.ista` the
+              generated index an app imports the whole kit from (`/lib/uikit/uikit`)
 host/         the execution host: executor/, server/ (hono), browser/ (fetch, localStorage), build/
 platform/     mocks of a platform: installation/ (people, tables), slots/ (listing and starting),
               web/ (the page: shell/ its frame, a sidebar, the theme toggle (chysta's dark theme) and
@@ -60,7 +61,7 @@ scenario/     the leave story and several apps installed, in process and over HT
   `build/<app>/`, which the backend loads and the page bundles; `npm run dev` (examples/) runs it,
   the backend mounted at `/hosted-app/api`.
 - `npm run hosted-app:check` and `npm run hosted-app:test` check and test the ista packages.
-- `npm run hosted-app:generate` writes each component's `.ista` from its schema
+- `npm run hosted-app:generate` writes each component's `.ista` from its schema, and the index
   (uikit/kit/codegen/generate.ts); `uikit/kit/codegen/generate.test.ts` fails when a committed one differs.
 - The story's tests: `scenario/leave.slow.test.ts` (in process and over HTTP),
   `scenario/apps.slow.test.ts` (two apps installed) and `platform/web/app.slow.test.tsx` (the page

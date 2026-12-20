@@ -3,19 +3,10 @@
 
 import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
-import button from '/lib/uikit/actions/button/button'
-import text from '/lib/uikit/content/text/text'
-import state from '/lib/uikit/kit/state'
-import page from '/lib/uikit/layout/page/page'
-import row from '/lib/uikit/layout/row/row'
-import breadcrumb from '/lib/uikit/navigation/breadcrumb/breadcrumb'
-import breadcrumbs from '/lib/uikit/navigation/breadcrumbs/breadcrumbs'
-import link from '/lib/uikit/navigation/link/link'
-import pagination from '/lib/uikit/navigation/pagination/pagination'
-import steps from '/lib/uikit/navigation/steps/steps'
-import tabPanel from '/lib/uikit/navigation/tab-panel/tab-panel'
-import tabs from '/lib/uikit/navigation/tabs/tabs'
-import Option from '/lib/uikit/values/option/option'
+import (
+  breadcrumb, breadcrumbs, button, link, Option, page, pagination
+  row, state, steps, tabPanel, tabs, text
+) from '/lib/uikit/uikit'
 import echo, shelf, told from './shelf'
 
 ista async fn navigationPage(viewer: Viewer):

@@ -4,7 +4,7 @@
 # service's, when a service runs it), so a page's title is written once.
 
 import Viewer from '/lib/contract/people'
-import Node from '/lib/uikit/kit/component'
+import Node from '/lib/uikit/uikit'
 import Decodable, Encodable from '/std/json'
 import keep, listedTitle, Served, show from '../views/show'
 

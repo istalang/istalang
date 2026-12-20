@@ -4,7 +4,7 @@
 import * as time, Duration, Time from '/std/time'
 import Place from '/lib/contract/mailbox'
 import membersOf, notify, PersonId, Viewer, viewerOf from '/lib/contract/people'
-import Node from '/lib/uikit/kit/component'
+import Node from '/lib/uikit/uikit'
 import Decodable, Encodable from '/std/json'
 import Acted, next, Served, show, Shown, showToEach from '../views/show'
 

@@ -12,44 +12,14 @@ import * as pages from '/lib/appkit/pages/page'
 import call, confirmed from '/lib/appkit/views/handlers'
 import serve from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
-import button from '/lib/uikit/actions/button/button'
-import ButtonVariant from '/lib/uikit/actions/button/button-variant'
-import iconButton from '/lib/uikit/actions/icon-button/icon-button'
-import caption from '/lib/uikit/content/caption/caption'
-import code from '/lib/uikit/content/code/code'
-import text from '/lib/uikit/content/text/text'
-import alert from '/lib/uikit/feedback/alert/alert'
-import checkbox from '/lib/uikit/inputs/checkbox/checkbox'
-import checkboxGroup from '/lib/uikit/inputs/choices/checkbox-group/checkbox-group'
-import singleSelect from '/lib/uikit/inputs/choices/select/single-select/single-select'
-import DateMode from '/lib/uikit/inputs/date-picker/date-mode'
-import datePicker from '/lib/uikit/inputs/date-picker/date-picker'
-import fileUpload from '/lib/uikit/inputs/files/file-upload/file-upload'
-import form from '/lib/uikit/inputs/form/form'
-import numberInput from '/lib/uikit/inputs/number-input/number-input'
-import switch from '/lib/uikit/inputs/switch/switch'
-import textArea from '/lib/uikit/inputs/text-area/text-area'
-import textInput from '/lib/uikit/inputs/text-input/text-input'
-import TextKind from '/lib/uikit/inputs/text-input/text-kind'
-import runs from '/lib/uikit/kit/action'
-import Node from '/lib/uikit/kit/component'
-import computed, State, state from '/lib/uikit/kit/state'
-import toast from '/lib/uikit/kit/toast'
-import page from '/lib/uikit/layout/page/page'
-import PageWidth from '/lib/uikit/layout/page/page-width'
-import row from '/lib/uikit/layout/row/row'
-import section from '/lib/uikit/layout/section/section'
-import separator from '/lib/uikit/layout/separator/separator'
-import when from '/lib/uikit/layout/when/when'
-import breadcrumb from '/lib/uikit/navigation/breadcrumb/breadcrumb'
-import breadcrumbs from '/lib/uikit/navigation/breadcrumbs/breadcrumbs'
-import tabPanel from '/lib/uikit/navigation/tab-panel/tab-panel'
-import tabs from '/lib/uikit/navigation/tabs/tabs'
-import tooltip from '/lib/uikit/overlays/tooltip/tooltip'
-import Icon from '/lib/uikit/values/icon/icon'
-import Option from '/lib/uikit/values/option/option'
-import Span from '/lib/uikit/values/span/span'
-import Tone from '/lib/uikit/values/tone/tone'
+import (
+  alert, breadcrumb, breadcrumbs, button, ButtonVariant, caption
+  checkbox, checkboxGroup, code, computed, DateMode, datePicker
+  fileUpload, form, Icon, iconButton, Node, numberInput, Option
+  page, PageWidth, row, runs, section, separator, singleSelect
+  Span, State, state, switch, tabPanel, tabs, text, textArea
+  textInput, TextKind, toast, Tone, tooltip, when
+) from '/lib/uikit/uikit'
 import Digest, regenerateKey, saveSettings, Settings, settingsOf, Topic from './settings'
 
 ista async fn settingsPage(viewer: Viewer):
@@ -60,18 +30,33 @@ ista async fn settingsPage(viewer: Viewer):
 enum SettingsTab { Profile, Notifications, Work, Developer }
 
 const _tabs = [
-  Option{value: SettingsTab.Profile, label: "Profile", icon: Icon.User}
+  Option{
+    value: SettingsTab.Profile
+    label: "Profile"
+    icon: Icon.User
+  }
   Option{
     value: SettingsTab.Notifications
     label: "Notifications"
     icon: Icon.Bell
   }
-  Option{value: SettingsTab.Work, label: "Working hours", icon: Icon.Clock}
-  Option{value: SettingsTab.Developer, label: "Developer", icon: Icon.Lock}
+  Option{
+    value: SettingsTab.Work
+    label: "Working hours"
+    icon: Icon.Clock
+  }
+  Option{
+    value: SettingsTab.Developer
+    label: "Developer"
+    icon: Icon.Lock
+  }
 ]
 
 const _topics = [
-  Option{value: Topic.Decisions, label: "Decisions on my requests"}
+  Option{
+    value: Topic.Decisions
+    label: "Decisions on my requests"
+  }
   Option{
     value: Topic.Mentions
     label: "Mentions"

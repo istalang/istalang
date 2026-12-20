@@ -3,31 +3,12 @@
 
 import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
-import button from '/lib/uikit/actions/button/button'
-import menuItem from '/lib/uikit/actions/menu-item/menu-item'
-import avatar from '/lib/uikit/content/avatar/avatar'
-import badge from '/lib/uikit/content/badge/badge'
-import emptyState from '/lib/uikit/content/empty-state/empty-state'
-import text from '/lib/uikit/content/text/text'
-import Node from '/lib/uikit/kit/component'
-import state from '/lib/uikit/kit/state'
-import page from '/lib/uikit/layout/page/page'
-import descriptionItem from '/lib/uikit/records/description-item/description-item'
-import descriptionList from '/lib/uikit/records/description-list/description-list'
-import listItem from '/lib/uikit/records/list-item/list-item'
-import list from '/lib/uikit/records/list/list'
-import tableRow from '/lib/uikit/records/table-row/table-row'
-import ColumnPriority from '/lib/uikit/records/table/column-priority'
-import ColumnWidth from '/lib/uikit/records/table/column-width'
-import table from '/lib/uikit/records/table/table'
-import TableColumn from '/lib/uikit/records/table/table-column'
-import TableSort from '/lib/uikit/records/table/table-sort'
-import timelineItem from '/lib/uikit/records/timeline-item/timeline-item'
-import timeline from '/lib/uikit/records/timeline/timeline'
-import Align from '/lib/uikit/values/align/align'
-import Icon from '/lib/uikit/values/icon/icon'
-import Span from '/lib/uikit/values/span/span'
-import Tone from '/lib/uikit/values/tone/tone'
+import (
+  Align, avatar, badge, button, ColumnPriority, ColumnWidth
+  descriptionItem, descriptionList, emptyState, Icon, list
+  listItem, menuItem, Node, page, Span, state, table, TableColumn
+  tableRow, TableSort, text, timeline, timelineItem, Tone
+) from '/lib/uikit/uikit'
 import echo, shelf, told from './shelf'
 
 ista async fn recordsPage(viewer: Viewer):
@@ -97,7 +78,9 @@ fn _status(approved: Bool) -> Node<Never>:
 
 fn recordsView():
   const selected = state<Array<String>>([])
-  const sort = state(TableSort{by: SortedBy.Amount, descending: true})
+  const sort = state(
+    TableSort{by: SortedBy.Amount, descending: true}
+  )
   const shownPage = state(1)
   page(description: "Tables, lists, description lists and timelines") {[
     shelf("Table and TableRow") {[

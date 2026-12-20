@@ -16,16 +16,12 @@
 # - What the person did that did nothing is told to them as a danger toast (uikit kit/toast.ista).
 
 import * as json, Decodable, Encodable from '/std/json'
+import * as runtime from '/std/runtime'
 import receive, runAt, send from '/lib/contract/mailbox'
 import PersonId from '/lib/contract/people'
-import Node from '/lib/uikit/kit/component'
-import Act from '/lib/uikit/kit/action'
-import mount, Mounted from '/lib/uikit/kit/mount'
-import Input from '/lib/uikit/kit/input'
-import Output from '/lib/uikit/kit/output'
-import * as runtime from '/std/runtime'
-import Child, Children, Opening from './parent'
+import Act, Input, mount, Mounted, Node, Output from '/lib/uikit/uikit'
 import * as here, Drawn, Placement from './instance'
+import Child, Children, Opening from './parent'
 import Down, Up from './wire'
 
 ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
@@ -70,10 +66,7 @@ ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
             case Err(why): here.refused(why)
             case Ok(None): ()
             case Ok(Act<E> as act):
-              tasks start {
-                await here.act(act)
-                here.flush()
-              }
+              tasks start { await here.act(act); here.flush() }
         case Err(...): here.refused("Nothing here takes it")
     here.flush()
 
@@ -82,7 +75,15 @@ ista fn _mounted<E: Inert>(mounted: Mounted<E>) -> Mounted<E>:
   ista fn flush():
     for (key, ask) in mounted.scope.toAsk():
       here.tellParent(Up.Ask(key, ask.run, ask.arg))
-    send("screen", json.encode(Output{drawing: mounted.drawing(), covered: here.covering()}))
+    send(
+      "screen"
+      json.encode(
+        Output{
+          drawing: mounted.drawing()
+          covered: here.covering()
+        }
+      )
+    )
 
   ista fn reask(): mounted.scope.reask()
   here.mounted(Drawn{flush, reask})

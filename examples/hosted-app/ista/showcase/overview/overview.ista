@@ -8,32 +8,12 @@
 import * as pages from '/lib/appkit/pages/page'
 import serve from '/lib/appkit/views/show'
 import PersonId, Viewer from '/lib/contract/people'
-import iconButton from '/lib/uikit/actions/icon-button/icon-button'
-import avatarGroup from '/lib/uikit/content/avatar-group/avatar-group'
-import avatar from '/lib/uikit/content/avatar/avatar'
-import badge from '/lib/uikit/content/badge/badge'
-import caption from '/lib/uikit/content/caption/caption'
-import emptyState from '/lib/uikit/content/empty-state/empty-state'
-import Change from '/lib/uikit/content/stat/change'
-import Direction from '/lib/uikit/content/stat/direction'
-import stat from '/lib/uikit/content/stat/stat'
-import progress from '/lib/uikit/feedback/progress/progress'
-import spinner from '/lib/uikit/feedback/spinner/spinner'
-import segmentedControl from '/lib/uikit/inputs/choices/segmented-control/segmented-control'
-import runs from '/lib/uikit/kit/action'
-import Node from '/lib/uikit/kit/component'
-import computed, Fetched, query, state from '/lib/uikit/kit/state'
-import toast from '/lib/uikit/kit/toast'
-import card from '/lib/uikit/layout/card/card'
-import grid from '/lib/uikit/layout/grid/grid'
-import page from '/lib/uikit/layout/page/page'
-import section from '/lib/uikit/layout/section/section'
-import listItem from '/lib/uikit/records/list-item/list-item'
-import list from '/lib/uikit/records/list/list'
-import Icon from '/lib/uikit/values/icon/icon'
-import Option from '/lib/uikit/values/option/option'
-import Size from '/lib/uikit/values/size/size'
-import Tone from '/lib/uikit/values/tone/tone'
+import (
+  avatar, avatarGroup, badge, caption, card, Change, computed
+  Direction, emptyState, Fetched, grid, Icon, iconButton, list
+  listItem, Node, Option, page, progress, query, runs, section
+  segmentedControl, Size, spinner, stat, state, toast, Tone
+) from '/lib/uikit/uikit'
 import dayOf from '../dates'
 import euros from '../money'
 import Recent, recentlyHappened from '../purchase/request'
@@ -77,27 +57,24 @@ const _sample = Overview:
   team: "Design"
   members: ["sara", "ali", "hana"]
   figures: ByPeriod:
-    month: Figures{
+    month: Figures:
       spent: 3120
       spentBefore: 2890
       open: 4
       approved: 9
       budget: 5000
-    }
-    quarter: Figures{
+    quarter: Figures:
       spent: 8640
       spentBefore: 9100
       open: 12
       approved: 31
       budget: 10000
-    }
-    year: Figures{
+    year: Figures:
       spent: 31200
       spentBefore: 27400
       open: 12
       approved: 118
       budget: 40000
-    }
   preparing: ["Q4 spending report"]
 
 ista async fn overviewPage(viewer: Viewer):

@@ -10,20 +10,18 @@
 
 import * as json, Decodable, Encodable, Json from '/std/json'
 import Viewer from '/lib/contract/people'
-import actions from '/lib/uikit/actions/actions/actions'
-import button from '/lib/uikit/actions/button/button'
-import ButtonVariant from '/lib/uikit/actions/button/button-variant'
-import Action, responds, runs from '/lib/uikit/kit/action'
-import Node from '/lib/uikit/kit/component'
-import wireKey from '/lib/uikit/kit/wire-key'
-import Size from '/lib/uikit/values/size/size'
 import Inbox from '/std/inbox'
+import (
+  Action, actions, button, ButtonVariant, Node, responds, runs
+  Size, wireKey
+) from '/lib/uikit/uikit'
 import * as here, Placement from './instance'
 import Opening, Outcome from './parent'
 import openChild from './view-instance'
 
 # Answers the code awaiting the view with `value`.
-ista fn respond<E: Encodable>(value: E): here.respond(json.encode(value))
+ista fn respond<E: Encodable>(value: E):
+  here.respond(json.encode(value))
 
 # Has the view's parent run `run` with `arg`, as the person the view is shown to: what it gave, or
 # why it ran nothing.
@@ -39,7 +37,8 @@ ista async fn call<X: Encodable, R: Decodable>(
     case Err(why): Err(why)
 
 # Does what `action` does when pressed; a refused call is told to the person.
-ista async fn perform<E: Inert & Encodable>(action: Action<E>): await here.act((action.act)())
+ista async fn perform<E: Inert & Encodable>(action: Action<E>):
+  await here.act((action.act)())
 
 # Shows `view` with `props` in a dialog over this view: what it responds, or none if the person
 # closed it, or another modal shows over this view already (one at a time).
@@ -69,7 +68,8 @@ ista async fn modal<P: Encodable & Decodable & Sendable, R: Inert & Encodable & 
     case Did(_, _, value):
       match json.decode<R>(value):
         case Ok(got): got
-        case Err(e): panic(`A response that doesn't fit the modal: ${e.message}`)
+        case Err(e):
+          panic(`A response that doesn't fit the modal: ${e.message}`)
     case Dismissed: none
 
 # Shows `view`, which takes nothing, in a dialog over this view: as `modal` with props, for a view
@@ -83,7 +83,8 @@ ista async fn modal<R: Inert & Encodable & Decodable>(
   await modal(fn(_: Unit): view(), (), title, description, size)
 
 # A modal's queries and calls, passed to this view's own parent.
-ista async fn _passedUp(run: String, arg: Json) -> Result<Json, String>: await here.callUp(run, arg)
+ista async fn _passedUp(run: String, arg: Json) -> Result<Json, String>:
+  await here.callUp(run, arg)
 
 # Asks a yes or no question in a dialog: whether the person confirmed.
 ista async fn confirm(
@@ -104,10 +105,14 @@ fn _confirming(asked: _Asked) -> Node<Bool>:
     button(
       asked.confirmLabel
       responds(true)
-      variant: if asked.danger: ButtonVariant.Danger else: ButtonVariant.Primary
+      variant: if asked.danger: ButtonVariant.Danger
+      else: ButtonVariant.Primary
     )
   ]}
 
 # `action`, done only once the person confirmed `question`.
 fn confirmed<E: Inert & Encodable>(question: String, action: Action<E>) -> Action<E>:
-  runs(ista async fn(): if await confirm(question): await perform(action))
+  runs(
+    ista async fn(): if await confirm(question):
+      await perform(action)
+  )

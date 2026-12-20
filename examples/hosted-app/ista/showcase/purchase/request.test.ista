@@ -5,12 +5,13 @@
 # the platform's, driven through the host by showcase.pages.slow.test.ts.
 
 import Person, Viewer from '/lib/contract/people'
-import TableSort from '/lib/uikit/records/table/table-sort'
+import TableSort from '/lib/uikit/uikit'
 import assertEq, Suite, Test, test from '/std/testing'
-import (
-  _decideOn, _found, ApprovalStage, Decision, Outcome, pageSize, RequestOrder, Shown, Status
-) from './request'
 import samples from './samples'
+import (
+  _decideOn, _found, ApprovalStage, Decision, Outcome, pageSize
+  RequestOrder, Shown, Status
+) from './request'
 
 const _ali = Viewer:
   person: Person{id: "ali", name: "Ali"}
@@ -27,20 +28,27 @@ fn requestSuite() -> Array<Test>: [
 
 ista fn decides():
   let request = samples()[0]
-  const approve = Decision{id: request.id, outcome: Outcome.Approve, comment: "Fine"}
+  const approve = Decision:
+    id: request.id
+    outcome: Outcome.Approve
+    comment: "Fine"
   assertEq(_decideOn(&request, _ali, approve), Ok(Status.InReview))
   assertEq(request.stage, ApprovalStage.Finance)
   assertEq(request.history.at(-1)?.description, "Fine")
-  const blank = Decision{id: request.id, outcome: Outcome.Reject, reason: "  "}
+  const blank = Decision:
+    id: request.id
+    outcome: Outcome.Reject
+    reason: "  "
   assertEq(_decideOn(&request, _ali, blank), Err("A rejection needs its reason."))
-  const rejected = Decision{id: request.id, outcome: Outcome.Reject, reason: "Over budget"}
+  const rejected = Decision:
+    id: request.id
+    outcome: Outcome.Reject
+    reason: "Over budget"
   assertEq(_decideOn(&request, _ali, rejected), Ok(Status.Rejected))
   assertEq(_decideOn(&request, _ali, rejected), Err("This request was decided already."))
 
 @Suite{"finding requests"}
-fn findingSuite() -> Array<Test>: [
-  test("filters, sorts and pages, counting every match", finds)
-]
+fn findingSuite() -> Array<Test>: [test("filters, sorts and pages, counting every match", finds)]
 
 fn finds():
   const filed = samples()
@@ -50,7 +58,10 @@ fn finds():
   assertEq(first.rows[0].id, "PR-2041")
   const second = _found(filed, Shown{page: 2})
   assertEq(second.rows.length(), 8 - pageSize)
-  const cheapest = _found(filed, Shown{sort: TableSort{by: RequestOrder.Amount}})
+  const cheapest = _found(
+    filed
+    Shown{sort: TableSort{by: RequestOrder.Amount}}
+  )
   assertEq(cheapest.rows[0].id, "PR-2046")
   const approved = _found(filed, Shown{status: Status.Approved})
   assertEq([for row in approved.rows: row.id], ["PR-2043", "PR-2042"])

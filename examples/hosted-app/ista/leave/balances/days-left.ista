@@ -3,11 +3,7 @@
 
 import keep, show from '/lib/appkit/views/show'
 import Viewer from '/lib/contract/people'
-import stat from '/lib/uikit/content/stat/stat'
-import progress from '/lib/uikit/feedback/progress/progress'
-import Node from '/lib/uikit/kit/component'
-import card from '/lib/uikit/layout/card/card'
-import stack from '/lib/uikit/layout/stack/stack'
+import card, Node, progress, stack, stat from '/lib/uikit/uikit'
 import DaysLeft, daysLeftOf, resetsOn from './balances'
 
 ista async fn daysLeft(viewer: Viewer):

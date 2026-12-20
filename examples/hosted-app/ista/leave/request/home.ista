@@ -2,11 +2,7 @@
 # leave rules.
 
 import Viewer from '/lib/contract/people'
-import stat from '/lib/uikit/content/stat/stat'
-import card from '/lib/uikit/layout/card/card'
-import CardVariant from '/lib/uikit/layout/card/card-variant'
-import grid from '/lib/uikit/layout/grid/grid'
-import page from '/lib/uikit/layout/page/page'
+import card, CardVariant, grid, page, stat from '/lib/uikit/uikit'
 import DaysLeft, resetsOn from '../balances/balances'
 import daysMeter from '../balances/days-left'
 import leaveRules from './fields'

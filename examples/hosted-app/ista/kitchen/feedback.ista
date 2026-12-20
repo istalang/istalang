@@ -5,28 +5,12 @@
 import * as pages from '/lib/appkit/pages/page'
 import confirm, modal, respond from '/lib/appkit/views/handlers'
 import Viewer from '/lib/contract/people'
-import button from '/lib/uikit/actions/button/button'
-import ButtonVariant from '/lib/uikit/actions/button/button-variant'
-import iconButton from '/lib/uikit/actions/icon-button/icon-button'
-import badge from '/lib/uikit/content/badge/badge'
-import text from '/lib/uikit/content/text/text'
-import alert from '/lib/uikit/feedback/alert/alert'
-import progress from '/lib/uikit/feedback/progress/progress'
-import spinner from '/lib/uikit/feedback/spinner/spinner'
-import textInput from '/lib/uikit/inputs/text-input/text-input'
-import runs from '/lib/uikit/kit/action'
-import Node from '/lib/uikit/kit/component'
-import computed, state from '/lib/uikit/kit/state'
-import toast from '/lib/uikit/kit/toast'
-import ToastDuration from '/lib/uikit/kit/toast-duration'
-import page from '/lib/uikit/layout/page/page'
-import row from '/lib/uikit/layout/row/row'
-import stack from '/lib/uikit/layout/stack/stack'
-import dialog from '/lib/uikit/overlays/dialog/dialog'
-import tooltip from '/lib/uikit/overlays/tooltip/tooltip'
-import Icon from '/lib/uikit/values/icon/icon'
-import Size from '/lib/uikit/values/size/size'
-import Tone from '/lib/uikit/values/tone/tone'
+import (
+  alert, badge, button, ButtonVariant, computed, dialog, Icon
+  iconButton, Node, page, progress, row, runs, Size, spinner
+  stack, state, text, textInput, toast, ToastDuration, Tone
+  tooltip
+) from '/lib/uikit/uikit'
 import echo, shelf, told from './shelf'
 
 ista async fn feedbackPage(viewer: Viewer):
@@ -61,9 +45,7 @@ fn feedbackView():
     toast("Approved", Tone.Success, ToastDuration.Long)
 
   ista async fn bad(): toast("Could not save", Tone.Danger)
-  page(
-    description: "Alerts, progress, toasts, a tooltip, dialogs and modals"
-  ) {[
+  page(description: "Alerts, progress, toasts, a tooltip, dialogs and modals") {[
     shelf("Alert") {[
       alert("Information", Tone.Info) {[
         text("Something is happening.")

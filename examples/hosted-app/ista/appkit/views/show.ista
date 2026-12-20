@@ -15,8 +15,7 @@ import * as mailbox, Message, Place from '/lib/contract/mailbox'
 import * as json, Decodable, Encodable, Json from '/std/json'
 import * as time, Time from '/std/time'
 import PersonId, Viewer from '/lib/contract/people'
-import Node from '/lib/uikit/kit/component'
-import wireKey from '/lib/uikit/kit/wire-key'
+import Node, wireKey from '/lib/uikit/uikit'
 import Inbox from '/std/inbox'
 import * as parent, Child, Children, Opening, Outcome from './parent'
 import Placement from './instance'
@@ -105,7 +104,12 @@ ista fn showToEach<P: Encodable & Decodable & Sendable, E: Inert & Encodable = N
       else: clone(place)
     const number = openChild(
       _showing->children
-      Opening{person: clone(viewer.person.id), runs, outcomes, reload: clone(reload)}
+      Opening{
+        person: clone(viewer.person.id)
+        runs
+        outcomes
+        reload: clone(reload)
+      }
       Placement.Listed(listing)
       view
       clone(props)
@@ -163,7 +167,8 @@ ista fn _retire(number: Int):
 ista async fn _served(message: Message) -> Bool:
   match await _showing->children.take(clone(message)):
     case Started(number, ...):
-      if _showing->views.get(number) is _View as kept and kept->released: _retire(number)
+      if _showing->views.get(number) is _View as kept and kept->released:
+        _retire(number)
       true
     case Said: true
     case Other: false
@@ -172,7 +177,12 @@ ista async fn _served(message: Message) -> Bool:
 # written once, in the app's registration.
 ista fn listedTitle() -> String: clone(_showing->listed)
 
-ista async fn _run(serves: Array<Served>, viewer: Viewer, run: String, arg: Json) -> Result<Json, String>:
+ista async fn _run(
+  serves: Array<Served>
+  viewer: Viewer
+  run: String
+  arg: Json
+) -> Result<Json, String>:
   match serves.find(fn served: served.key == run):
     case None: Err("This view can't call that")
     case served: await served.run(viewer, arg)
