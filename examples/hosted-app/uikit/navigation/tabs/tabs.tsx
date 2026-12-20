@@ -8,10 +8,10 @@ import { Tab, TabList, Tabs } from 'react-aria-components';
 import { focusRing } from '../../actions/button/button.tsx';
 import { isNode } from '../../components.ts';
 import { type Child, uiOf } from '../../kit/ui.ts';
-import { sameValue, valueKey, valueOfKey } from '../../kit/value-key.ts';
 import { elementsOf } from '../../layout/children.ts';
 import type { ChoiceValue } from '../../values/option/choice-value.ts';
 import { OptionLabel } from '../../values/option/option.tsx';
+import { sameValue, valueKey, valueOfKey } from '../../values/picked/value-key.ts';
 import { tabs } from './tabs.schema.ts';
 
 /** Whether a child is the panel of the tab whose value is `selected`. */

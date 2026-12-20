@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 /** A trait a type parameter's bound names: a std or kit trait by its module, a built-in one
  * (`Inert`) by its name alone. */
-export interface Trait {
+interface Trait {
   readonly name: string;
   readonly module?: string;
 }

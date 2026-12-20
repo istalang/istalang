@@ -7,8 +7,8 @@
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { focusRing } from '../../../actions/button/button.tsx';
 import { uiOf } from '../../../kit/ui.ts';
-import { valueKey, valueOfKey } from '../../../kit/value-key.ts';
 import { OptionLabel } from '../../../values/option/option.tsx';
+import { valueKey, valueOfKey } from '../../../values/picked/value-key.ts';
 import { inputLine, labelClass } from '../../field/field.tsx';
 import { segmentedControl } from './segmented-control.schema.ts';
 

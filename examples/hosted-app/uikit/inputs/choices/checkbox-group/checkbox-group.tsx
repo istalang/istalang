@@ -2,8 +2,8 @@
  * from a regular box up. */
 
 import { uiOf } from '../../../kit/ui.ts';
-import { sameValue } from '../../../kit/value-key.ts';
-import { toggled } from '../../../values/toggled.ts';
+import { toggled } from '../../../values/picked/toggled.ts';
+import { sameValue } from '../../../values/picked/value-key.ts';
 import { inputLine } from '../../field/field.tsx';
 import { FieldGroup } from '../field-group.tsx';
 import { checkboxGroup } from './checkbox-group.schema.ts';

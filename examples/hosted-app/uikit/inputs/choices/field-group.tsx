@@ -10,8 +10,8 @@
  */
 
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from 'react';
-import { valueKey } from '../../kit/value-key.ts';
 import type { Option } from '../../values/option/option.tsx';
+import { valueKey } from '../../values/picked/value-key.ts';
 import { ChoiceRow } from '../field/choice-row.tsx';
 import { markClass } from '../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../field/field.tsx';

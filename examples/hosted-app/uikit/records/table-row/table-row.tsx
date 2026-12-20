@@ -16,7 +16,7 @@ import { MenuFrame } from '../../actions/menu/menu.tsx';
 import { markClass } from '../../inputs/field/control.ts';
 import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf, readsAsNothing } from '../../layout/children.ts';
-import { toggled } from '../../values/toggled.ts';
+import { toggled } from '../../values/picked/toggled.ts';
 import { aboveStretchedPress, StretchedPress } from '../stretched-press.tsx';
 import { cellAlign, shownBy } from '../table/table.tsx';
 import { TableContext } from '../table/table-context.ts';

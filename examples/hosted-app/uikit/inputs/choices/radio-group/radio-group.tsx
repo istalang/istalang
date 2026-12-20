@@ -3,7 +3,7 @@
  * stacked. */
 
 import { uiOf } from '../../../kit/ui.ts';
-import { sameValue } from '../../../kit/value-key.ts';
+import { sameValue } from '../../../values/picked/value-key.ts';
 import { inputLine } from '../../field/field.tsx';
 import { FieldGroup } from '../field-group.tsx';
 import { radioGroup } from './radio-group.schema.ts';

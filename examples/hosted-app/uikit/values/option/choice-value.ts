@@ -5,8 +5,8 @@
  * state decodes; a struct or a component holding one is generic in `V`, a `String` unless its
  * caller's binds and options say otherwise.
  *
- * - **Its identity is its JSON**, as every value the kit keys (kit/value-key.ts): equal values are
- *   one choice, with one key, what a react-aria collection and an input's `value` take.
+ * - **Its identity is its JSON**, as every value the kit keys (values/picked/value-key.ts): equal
+ *   values are one choice, with one key, what a react-aria collection and an input's `value` take.
  */
 
 import { encodeJson } from 'istalang/json';
@@ -17,7 +17,7 @@ import { istaNames, type TypeParam } from '../../kit/ista-types.ts';
 export type ChoiceValue = unknown;
 
 /** The parameter a choice's value is. */
-export const VALUE: TypeParam = {
+const VALUE: TypeParam = {
   name: 'V',
   bound: [{ name: 'Inert' }, { name: 'Encodable', module: '/std/json' }],
   fallback: 'String',

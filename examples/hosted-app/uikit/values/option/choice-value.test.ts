@@ -1,7 +1,7 @@
 /** A choice's identity is its JSON: equal values one choice and one key, a pick found back by key. */
 
 import { describe, expect, it } from 'vitest';
-import { sameValue, valueKey, valueOfKey } from '../../kit/value-key.ts';
+import { sameValue, valueKey, valueOfKey } from '../picked/value-key.ts';
 import { choiceText } from './choice-value.ts';
 
 const QUOTE = /["']/u;
