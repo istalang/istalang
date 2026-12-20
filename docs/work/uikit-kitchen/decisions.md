@@ -53,3 +53,10 @@ last_updated: 2026-12-20
 - Why: the debt (D2) was the hand-written key and parse mapping, not the display text.
 - Alternative: count labels as violations too, which would need enum variant names as text in the language.
 - Shows in: P5.
+
+## Merge review findings become P6
+- Question: how to answer the merge review's changes (closed sets still typed `String`, an oversized file, a stale doc line, debts D6–D9, and nits)?
+- Decided: one phase, P6, takes them all, including the debts and three of the nits. These nits stay as they are: `_recent` borrowing `pageOf`, `_filed`'s limit, and the `transients.ts` refactor riding this branch.
+- Why: every debt must be paid before the task ends. The findings share one root cause, a closed set or a contract carried as layout instead of meaning, so one dev sees them together.
+- Alternative: hand the debts to the human as todo items.
+- Shows in: plan.md § P6.

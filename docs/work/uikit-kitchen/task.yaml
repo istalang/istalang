@@ -19,3 +19,6 @@ phases:
     title: Pay debts D2–D4
     needs: [p3b]
     worktree: own
+  - id: p6
+    title: Merge-review fixes and debts D6–D9
+    needs: [p5]

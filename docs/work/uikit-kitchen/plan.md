@@ -87,3 +87,25 @@ Acceptance:
 - The hosted-app suite and `ista check` pass.
 
 Review yes; QA yes.
+
+## P6 · Merge-review fixes and debts D6–D9
+Added in autopilot (decisions.md) after the merge review of the task branch asked for changes. Scope:
+- **Closed sets typed:** every closed set the showcase keys by a `String` becomes an enum with `Option<Enum>`: Settings' digest and topics (persisted), its tabs, and Overview's periods. Overview's figures hold one field per period, or a match, so the `?? Figures{}` fallback is gone.
+- **`purchase/request.ista` under 400 lines:** its seed data moves to `purchase/samples.ista`.
+- **`kit-design.md` §1:** it states `Option<V>` with `count`.
+- **D6:** `TableSort` names its column by meaning (a typed sort key), not an Int index.
+- **D7:** appkit's `page` takes a page that loads nothing, without an empty props struct.
+- **D8:** `Steps` has no phantom `V`.
+- **D9:** the showcase's times are std `time` values, not ISO strings.
+- **Nits:**
+  - `choice-value.ts` states its bound once;
+  - one spelling of a defaulted type parameter across generated structs, if the checker allows it;
+  - the shell's close and menu buttons use the kit's `CloseButton` and `iconButtonClass` where its palette allows.
+
+Acceptance:
+- No closed set in the showcase is typed `String`.
+- D6–D9 are ticked.
+- `request.ista` is at most 400 lines.
+- The hosted-app suite and `ista check` pass.
+
+Review yes; QA yes, behavioural, plus a browser check of Settings, Overview, Requests sorting and Onboarding.
