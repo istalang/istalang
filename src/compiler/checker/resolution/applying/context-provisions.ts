@@ -15,7 +15,8 @@
  *
  * A nested function captures each context around it that may provide a call in it when the call is
  * checked (`captureProviders`), by the names its candidates' contexts read, as a variable it names
- * is captured where it reads it: what it captures is whole before it is recorded.
+ * is captured where it reads it: what it captures is whole before it is recorded. A context still
+ * being inferred then may provide any name, so it is captured too, beside the nearest known one.
  *
  * A call the language makes on its own (an ordering's `op_compare`, a `for`'s `iterate`, …) is filled
  * as a written call is (`fillCalleeContext`): its callee's clause is the same promise to its body.
@@ -116,16 +117,26 @@ export function captureProviders(
   const names = new Set(
     contexts.flatMap((each) => contextFieldsOf(each)?.map(({ name }) => name) ?? []),
   );
-  for (const name of names) {
-    const nearest = nearestFrame(context.functions.frames, ({ provides }) =>
-      provides !== undefined && fieldOf(provides, name, (type) => type) !== undefined
-        ? provides.holder
-        : undefined,
-    );
-    if (nearest !== undefined) {
-      context.functions.noteUse(context, nearest.found.name, nearest.found);
+  for (const holder of [...names].flatMap((name) => mayProvide(context, name))) {
+    context.functions.noteUse(context, holder.name, holder);
+  }
+}
+
+/**
+ * The contexts around the call that may provide `name`: the nearest one known to, and each nearer
+ * one still being inferred, which may provide it once solved (`provideContext`).
+ */
+function mayProvide(context: BodyContext, name: string): readonly VariableEntity[] {
+  const holders: VariableEntity[] = [];
+  for (const { provides } of context.functions.frames.toReversed()) {
+    if (provides !== undefined && fieldOf(provides, name, (type) => type) !== undefined) {
+      return [...holders, provides.holder];
+    }
+    if (provides !== undefined && context.scopes.heldOpen(provides.type)) {
+      holders.push(provides.holder);
     }
   }
+  return holders;
 }
 
 /** Reports the fields of `needed` the struct `given`, spread at `site`, doesn't fill. */
@@ -160,22 +171,20 @@ function checkSpread(
 }
 
 /**
- * Fills the context `needed` of `callee`, called at `site`, from the functions around it; once the
- * current scope settles where a context around it is still being inferred, as a block's its call's
- * type parameter is, inside the functions it was written in.
+ * Fills the context `needed` of `callee`, called at `site`, from the functions around it; where a
+ * context around it is still being inferred, as a block's its call's type parameter is, once the
+ * scope holding it, the current one or one around it, is solved, inside the functions it was
+ * written in.
  */
 function provideContext(context: BodyContext, call: ContextCall): void {
   const { frames } = context.functions;
-  const open = frames.some(
-    ({ provides }) => provides !== undefined && context.scopes.holds(provides.type),
-  );
-  if (!open) {
-    provideSolved(context, call, (type) => type);
-    return;
-  }
-  context.scopes.whenSolved((solved) => {
+  const around = frames.flatMap(({ provides }) => (provides === undefined ? [] : [provides.type]));
+  const deferred = context.scopes.whenHeldSolved(around, (solved) => {
     context.functions.within(frames, () => provideSolved(context, call, solved));
   });
+  if (!deferred) {
+    provideSolved(context, call, (type) => type);
+  }
 }
 
 /** `provideContext`, each type around the call read as `solved` gives it. */

@@ -353,16 +353,26 @@ export class BodyScopes implements Scopes {
   }
 
   /**
-   * Notes a record written as `type`, which `write` writes again with it solved once the innermost
+   * Notes a record written as `type`, which `write` writes again with it solved once the outermost
    * open scope holding it settles: the current one, or one around it, as a lambda's body checked
    * with none current records what its parameters hold of the scope it was judged in.
    */
   recorded(type: Type, write: (solved: Type) => void): void {
-    const holding = this.#stack.open().find((scope) => scope.holds(type));
+    this.whenHeldSolved([type], (solved) => write(solved(type)));
+  }
+
+  heldOpen(type: Type): boolean {
+    return this.#stack.open().some((scope) => scope.holds(type));
+  }
+
+  whenHeldSolved(types: readonly Type[], work: (solved: (type: Type) => Type) => void): boolean {
+    // The outermost settles last, so every scope holding one of them has settled by then.
+    const holding = this.#stack.open().findLast((scope) => types.some((type) => scope.holds(type)));
     if (holding !== undefined) {
       const here = this.#seams.here();
-      holding.whenSolved((solved) => here(() => write(solved(type))));
+      holding.whenSolved((solved) => here(() => work(solved)));
     }
+    return holding !== undefined;
   }
 
   /**

@@ -27,7 +27,8 @@
  * - Settling judges every placeholder, those joining while that runs included, what waits on one
  *   (`whenJudged`) running as it is judged, before the next; then it solves every variable
  *   together, writes each record that waited, solved, and completes each member in the order they
- *   joined, what it was given before it. One pass writes every record.
+ *   joined, what it was given before it. One pass writes every record; one asked for once solved,
+ *   by a lambda judged while the members complete, is written at once.
  * - A scope opened while another is open borrows: its system starts as a copy of its lender's, the
  *   innermost open scope's (else the body's open locals', ../open-locals.ts), so a choice made in
  *   it reads every use so far. It solves only its own variables, holding every borrowed one open, a
@@ -86,6 +87,8 @@ export class ConstraintScope {
   readonly #reporting: VariableReporting;
   /** What waits for the scope to be solved: records written open, reports of calls not made. */
   readonly #waiting: ((solved: (type: Type) => Type) => void)[] = [];
+  /** How the scope's types read once it has solved, after which what would wait runs at once. */
+  #solvedTypes: ((type: Type) => Type) | undefined;
 
   /**
    * A scope borrowing from `lender`, if any (../body-scopes.ts), beside the body's open `locals`,
@@ -181,9 +184,16 @@ export class ConstraintScope {
     return this.#root?.fixDefaults(types, this.#settlingOf()) === true;
   }
 
-  /** Runs `work` once the scope is solved, with its types as solved, before its members complete. */
+  /**
+   * Runs `work` once the scope is solved, with its types as solved, before its members complete; at
+   * once where it has, as a lambda judged while its members complete asks.
+   */
   whenSolved(work: (solved: (type: Type) => Type) => void): void {
-    this.#waiting.push(work);
+    if (this.#solvedTypes === undefined) {
+      this.#waiting.push(work);
+    } else {
+      work(this.#solvedTypes);
+    }
   }
 
   /**
@@ -226,6 +236,7 @@ export class ConstraintScope {
     this.#placeholders.judge();
     this.#solve(opening);
     const solve = (type: Type) => this.solved(type);
+    this.#solvedTypes = solve;
     through.suspended(() => {
       for (const write of this.#waiting) {
         write(solve);

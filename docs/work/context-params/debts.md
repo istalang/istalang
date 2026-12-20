@@ -2,4 +2,4 @@
 - [ ] Pre-existing (P1 baseline 1a5db587d): a function value wrapped to another type (`wrappingEntry`, e.g. `const f: ista async fn(mut Array<Int>, Int) -> (Array<Int>, Int) = growsPlain; await f([1], 2)`) doesn't hand a `mut` parameter's value over, so the callee's write copies ("A write copied an array another holder shares", proposal 25B rule 2) under the holder test mode.
 - [x] P2c: 5035 (an instantiation's `S` names an own field) isn't reported when a generic function instantiates `X<T>` with `T` naming an own field.
 - [x] P2b: an implicit call (an operator or `op_*`, e.g. a user `op_add` writing `using{g: Int}`) to a function with a context runs no provision. It must provide as an explicit call does (or reject the clause with a diagnostic).
-- [ ] P2b: a deferred provision (`whenSolved`, a frame whose context type is still open) calls `noteUse` late and misses its capture record. Make it capture, and add a test that reaches it.
+- [x] P2b: a deferred provision (`whenSolved`, a frame whose context type is still open) calls `noteUse` late and misses its capture record. Make it capture, and add a test that reaches it.

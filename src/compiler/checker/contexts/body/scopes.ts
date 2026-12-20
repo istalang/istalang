@@ -170,4 +170,15 @@ export interface Scopes {
    * where the scope holds it: a lambda's function, recorded as its body gave it.
    */
   readonly recorded: (type: Type, write: (solved: Type) => void) => void;
+  /** Whether an open scope, the current one or one around it, holds `type` (`holds`). */
+  readonly heldOpen: (type: Type) => boolean;
+  /**
+   * Runs `work` once the open scopes holding any of `types` are solved, the current one or one
+   * around it, as a lambda's body checked after its scope's turn reads what that scope still
+   * infers; whether any holds one, `work` never running otherwise.
+   */
+  readonly whenHeldSolved: (
+    types: readonly Type[],
+    work: (solved: (type: Type) => Type) => void,
+  ) => boolean;
 }

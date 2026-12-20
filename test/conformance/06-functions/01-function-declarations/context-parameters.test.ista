@@ -148,6 +148,12 @@ fn callerThroughValue() -> Caller?:
 
 ista async fn viaAwait() -> Int: await Using{g: 11} { await awaited() }
 
+# A block's context its call infers only from the block's own result is open while the block is
+# checked: its calls are provided once the call's types are solved, and a lambda in it captures it.
+fn tied<S: {}>(esc body: fn() using S -> S) -> fn(S) -> S: fn(s: S): body(...s)
+fn providedOnceSolved() -> Int: tied { struct{g: reads()} }(struct{g: 10}).g
+fn capturedOnceSolved() -> Int: tied { struct{g: [1].map(fn(n): reads())[0]} }(struct{g: 10}).g
+
 struct Money { n: Int }
 fn op_add(a: Money, b: Money) using{g: Int} -> Money: Money{n: a.n + b.n + g}
 fn operatorProvided() -> Int: Using{g: 100} { (Money{n: 1} + Money{n: 2}).n }
@@ -220,6 +226,8 @@ fn tests() -> Array<Test>: [
   test("an ordering's op_compare takes the context around it", fn(): assert(comparedInBlock()))
   test("'in''s includes takes the context around it", fn(): assert(includedInBlock()))
   test("a 'for''s iterate takes the context around it", fn(): assertEq(iteratedInBlock(), 3))
+  test("a block's open context provides once its call is solved", fn(): assertEq(providedOnceSolved(), 100))
+  test("a lambda in a block captures its open context", fn(): assertEq(capturedOnceSolved(), 100))
   test("an operator's function takes its caller's clause", fn(): assertEq(Using{g: 10} { operatorInClause() }, 13))
   test("a block's context survives a commit inside it", async fn(): assertEq(await blockAcrossCommit(), 50))
 ]
