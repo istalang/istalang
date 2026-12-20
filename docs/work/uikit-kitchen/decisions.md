@@ -46,3 +46,10 @@ last_updated: 2026-12-20
 - Why: (a) is a language change, outside this task's scope.
 - Alternative: (a) a type match whose every case meets a trait meets that trait. This goes to the human as a proposed todo item (a spec simplification).
 - Shows in: P5.
+
+## What "no per-enum key, label or parse code" covers (P5 QA)
+- Question (zuguma, P5 QA): the per-enum label getters and variant lists remain, and Onboarding's `Stage` is still hand-mapped to option values. Are these violations?
+- Decided: labels and variant lists stay, because they are screen text, and the language can't list an enum's variants. Onboarding's `Stage` hand-mapping is a violation, and it becomes a typed choice.
+- Why: the debt (D2) was the hand-written key and parse mapping, not the display text.
+- Alternative: count labels as violations too, which would need enum variant names as text in the language.
+- Shows in: P5.
