@@ -61,7 +61,8 @@ scenario/     the leave story and several apps installed, in process and over HT
   `build/<app>/`, which the backend loads and the page bundles; `npm run dev` (examples/) runs it,
   the backend mounted at `/hosted-app/api`.
 - `npm run hosted-app:check` and `npm run hosted-app:test` check and test the ista packages.
-- `npm run hosted-app:generate` writes each component's `.ista` from its schema, and the index
+- `npm run hosted-app:generate` writes each component's `.ista` from its schema, with the schema's
+  help as the comments the LSP shows (`uikit/kit/codegen/doc-comments.ts`), and the index
   (uikit/kit/codegen/generate.ts); `uikit/kit/codegen/generate.test.ts` fails when a committed one differs.
 - The story's tests: `scenario/leave.slow.test.ts` (in process and over HTTP),
   `scenario/apps.slow.test.ts` (two apps installed) and `platform/web/app.slow.test.tsx` (the page

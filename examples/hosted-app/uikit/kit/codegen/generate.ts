@@ -32,6 +32,7 @@ import { EXTERNS, GROUPS, TYPES } from '../../components.ts';
 import { istaNames } from '../ista-types.ts';
 import { type Bound, type Kind, kindOf, type Prop } from '../props.ts';
 import type { Component, Extern } from '../schema.ts';
+import { commented, constructorHelp, spelled } from './doc-comments.ts';
 import {
   componentPlace,
   declaredParams,
@@ -164,6 +165,35 @@ const formatted = (text: string, path: string): Generated => {
   return { path, text: laidOut };
 };
 
+/** `component`'s props as ista, recording what they import: in the struct's order, and in its
+ * constructor's (`params`). */
+function componentProps(component: Component, imports: Imports) {
+  const entries = Object.entries(component.props);
+  const props = entries.map(([key, prop]) => ({
+    key,
+    kind: kindOf(prop),
+    ...istaProps[kindOf(prop)](prop, imports),
+  }));
+  const typed = paramsOf(...entries.flatMap(([, prop]) => valueSchemaOf(prop) ?? []));
+  return { props, typed, params: props.toSorted((a, b) => rank(a) - rank(b)) };
+}
+
+/** `doc` as the comment lines above a declaration indented by `indent`; none without a doc. */
+const above = (doc: string | undefined, indent = '') =>
+  doc === undefined ? [] : [commented(doc, indent)];
+
+/** The comments above `component`'s constructor (its whole help), its struct (its summary) and
+ * each field (its prop's line); none for a component without a doc. A hand-written one is held to
+ * them too (generate.test.ts). */
+export function componentComments(component: Component) {
+  const { doc } = component;
+  return {
+    constructor: above(doc && constructorHelp(doc, componentProps(component, new Map()).params)),
+    struct: above(doc?.shows),
+    field: (key: string) => above(doc?.props[key], '  '),
+  };
+}
+
 /** `component`'s module, in the catalog's `group` folder. */
 export function componentModule(group: string, component: Component): Generated {
   const { name } = component;
@@ -172,35 +202,29 @@ export function componentModule(group: string, component: Component): Generated 
   for (const each of ['encodeComponent', 'Handled', 'handleComponent', 'Node']) {
     use(imports, `${KIT}/component`, each);
   }
-  const entries = Object.entries(component.props);
-  const props = entries.map(([key, prop]) => ({
-    key,
-    kind: kindOf(prop),
-    ...istaProps[kindOf(prop)](prop, imports),
-  }));
+  const { props, typed, params } = componentProps(component, imports);
   const generic = props.some(({ kind }) => kind === 'action' || kind === 'nested');
-  const typed = paramsOf(...entries.flatMap(([, prop]) => valueSchemaOf(prop) ?? []));
-  const params = props.toSorted((a, b) => rank(a) - rank(b));
   const self = `${name}${typeParams([generic && 'E', ...typed.map((param) => param.name)])}`;
   const fields = props.map(({ key, value }) => value(key));
   const declared = typeParams([generic && 'E: Inert', ...declaredParams(typed, imports)]);
+  const comments = componentComments(component);
   const text = [
     HEADER,
     '',
     importLines(imports),
     '',
+    ...comments.struct,
     `struct ${name}${declared}:`,
-    ...props.map(({ key, field }) => `  ${key}: ${field}`),
+    ...props.flatMap(({ key, field }) => [...comments.field(key), `  ${key}: ${field}`]),
     '',
     `fn toJson${declared}(self: ${self}) -> Json: encodeComponent("${name}", self)`,
     '',
     `fn handle${typeParams(['E: Inert', ...declaredParams(typed, imports)])}(self: ${self}, path: Array<String>, value: Json) -> Handled<E>:`,
     '  handleComponent(self, path, value)',
     '',
+    ...comments.constructor,
     `fn ${camel(name)}${typeParams([generic && 'E: Inert = Never', ...declaredParams(typed, imports)])}(`,
-    ...params.map(({ key, type, fallback }) =>
-      fallback === undefined ? `  ${key}: ${type}` : `  ${key}: ${type} = ${fallback}`,
-    ),
+    ...params.map((param) => `  ${spelled(param)}`),
     `) -> Node<${generic ? 'E' : 'Never'}>:`,
     `  ${name}{${fields.join(', ')}}`,
   ].join('\n');
@@ -224,34 +248,49 @@ export function typeModule(group: string, schema: z.ZodType): Generated {
   }
   const { path } = typePlace(group, named.name);
   const imports: Imports = new Map();
+  const member = (key: string, declaration: string) => [
+    ...above(named.doc?.members[key], '  '),
+    `  ${declaration}`,
+  ];
   const fieldsOf = (shape: Record<string, z.ZodType>) =>
-    Object.entries(shape)
-      .filter(([key]) => key !== '_type')
-      .map(([key, field]) => structField(key, field, imports));
-  let body: string;
-  if (named.kind === 'enum') {
-    const variants = (def(schema).options as z.ZodObject[]).map((variant) => {
-      const { shape } = variant;
+    Object.entries(shape).filter(([key]) => key !== '_type');
+  const variants = () =>
+    (def(schema).options as z.ZodObject[]).flatMap(({ shape }) => {
       const tag = (shape._type as z.ZodLiteral).value as string;
-      const fields = fieldsOf(shape as Record<string, z.ZodType>);
-      return fields.length === 0 ? tag : `${tag}(${fields.join(', ')})`;
+      const fields = fieldsOf(shape as Record<string, z.ZodType>).map(([key, field]) =>
+        structField(key, field, imports),
+      );
+      return member(tag, fields.length === 0 ? tag : `${tag}(${fields.join(', ')})`);
     });
-    body = `enum ${named.name}:\n${variants.map((variant) => `  ${variant}`).join('\n')}`;
-  } else {
-    const fields = fieldsOf(def(schema).shape as Record<string, z.ZodType>);
-    const declared = typeParams(declaredParams(paramsOf(schema), imports));
-    body = `struct ${named.name}${declared}:\n${fields.map((field) => `  ${field}`).join('\n')}`;
-  }
-  return formatted([HEADER, '', importLines(imports), '', body].join('\n'), path);
+  const fields = () =>
+    fieldsOf(def(schema).shape as Record<string, z.ZodType>).flatMap(([key, field]) =>
+      member(key, structField(key, field, imports)),
+    );
+  const { head, members } =
+    named.kind === 'enum'
+      ? { head: `enum ${named.name}:`, members: variants() }
+      : {
+          head: `struct ${named.name}${typeParams(declaredParams(paramsOf(schema), imports))}:`,
+          members: fields(),
+        };
+  const text = [HEADER, '', importLines(imports), '', ...above(named.doc?.about), head, ...members];
+  return formatted(text.join('\n'), path);
 }
 
 /** An extern the kit declares (schema.ts `externOf`), as its own module in `group`'s folder. */
-export function externModule(group: string, { name, params }: Extern): Generated {
+export function externModule(group: string, { name, params, doc }: Extern): Generated {
   const imports: Imports = new Map();
   const declared = Object.entries(params).map(
     ([key, param]) => `${key}: ${istaTypeOf(param as z.ZodType, imports)}`,
   );
-  const text = [HEADER, '', importLines(imports), '', `extern fn ${name}(${declared.join(', ')})`];
+  const text = [
+    HEADER,
+    '',
+    importLines(imports),
+    '',
+    ...above(doc),
+    `extern fn ${name}(${declared.join(', ')})`,
+  ];
   return formatted(text.join('\n'), typePlace(group, name).path);
 }
 

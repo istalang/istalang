@@ -1,6 +1,6 @@
-# Its children only while `shown`, hand-written where every other component is generated
-# (kit/codegen/generate.ts): hidden, it encodes no child, so no child's computeds or queries are evaluated,
-# and takes no event below it. Its children are set up once, so they keep their states while hidden.
+# Hand-written where every other component is generated (kit/codegen/generate.ts): hidden, it
+# encodes no child, so no child's computeds or queries are evaluated, and it takes no event below
+# it. The comments on its declarations are its schema's help, held to it by generate.test.ts.
 
 import Reactive, valueOf from '/pkg/kit/state'
 import Json from '/std/json'
@@ -9,8 +9,12 @@ import (
   Node, nothingThere
 ) from '/pkg/kit/component'
 
+# Its children only while `shown`; nothing of its own, so each child stays an item of the container
+# around it, spaced by that container's gap.
 struct When<E: Inert>:
+  # Whether its children show; a `State<Bool>` or a `computed` to follow one.
   shown: Reactive<Bool>
+  # What shows, as its trailing block.
   children: Array<Node<E>>
 
 fn toJson<E: Inert>(self: When<E>) -> Json:
@@ -22,5 +26,19 @@ fn handle<E: Inert>(self: When<E>, path: Array<String>, value: Json) -> Handled<
   if valueOf(self.shown): handleComponent(self, path, value)
   else: nothingThere()
 
+# Its children only while `shown`; nothing of its own, so each child stays an item of the container
+# around it, spaced by that container's gap.
+#
+# **Behaves:** A child grows in as it shows and shrinks out as it hides, at the kit's reveal pace;
+# what is shown when the view first draws doesn't grow in. Hidden, its children are neither drawn
+# nor evaluated (their computeds and queries don't run) and take no event. They are set up once, so
+# their states are kept while hidden.
+#
+# **Use:** Fields or sections that depend on an answer: the dates of a leave only once its kind is
+# picked, a reason only when a request is rejected.
+#
+# - `shown: Reactive<Bool>`: Whether its children show; a `State<Bool>` or a `computed` to follow
+#   one.
+# - `children: fn() -> Children<Node<E>>`: What shows, as its trailing block.
 fn when<E: Inert = Never>(shown: Reactive<Bool>, children: fn() -> Children<Node<E>>) -> Node<E>:
   When{shown, children: flatten(children())}
