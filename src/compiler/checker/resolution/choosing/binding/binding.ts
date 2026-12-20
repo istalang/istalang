@@ -123,7 +123,7 @@ export function positionalCounts(slots: readonly BoundSlot[]): {
 
 /** The binding of `callArguments` to `parameters` as a call passes them, or why they don't fit. */
 export const bindArguments: Binder = (parameters, callArguments, trailing) =>
-  withContext(parameters, callArguments, (slots, written) => {
+  boundWithContext(parameters, callArguments, (slots, written) => {
     const bound = boundSoFar(slots, written, trailing);
     return isBinding(bound.sources)
       ? filled(slots, bound.sources, bound.unpositioned)
@@ -135,7 +135,7 @@ export const bindArguments: Binder = (parameters, callArguments, trailing) =>
  * `parameters` take one: a struct spread, last of them, fills it instead of a slot (the banner);
  * the trailing lambda after it keeps its number.
  */
-function withContext(
+function boundWithContext(
   { slots, takesContext }: BoundParameters,
   callArguments: readonly BoundArgument[],
   bind: (
@@ -231,7 +231,7 @@ export function takesTrailing(slots: readonly BoundSlot[]): boolean {
  * array, a pack's collecting what is left.
  */
 export const bindValue: Binder = (parameters, callArguments, trailing) =>
-  withContext(parameters, callArguments, (slots, written) =>
+  boundWithContext(parameters, callArguments, (slots, written) =>
     bindPositions(slots, written, trailing),
   );
 
