@@ -40,10 +40,10 @@ import type { FunctionType, Type } from '../../types/type/index.ts';
 import { errorType, expectsError, neverType } from '../../types/type/primitives.ts';
 import { blockTail, type Produced, producedBy } from '../agreement/agreement.ts';
 import { declaredBodyResult, wholeWrittenTypeOf } from '../declarations/functions/signatures.ts';
-import { blockAccepts, blockParameters, unwrittenContext } from './blocks.ts';
+import { blockAccepts, blockParameters } from './blocks.ts';
 import {
   checkNested,
-  nestedContext,
+  lambdaContext,
   nestedParameters,
   type ParameterSlots,
 } from './nested-functions.ts';
@@ -273,10 +273,7 @@ function checkLambdaAs(
     ? blockOf(context, node, slots)
     : {
         parameters: nestedParameters(context, node.parameters, slots),
-        context:
-          node.context === undefined
-            ? unwrittenContext(context, node, slots)
-            : nestedContext(context, node.context),
+        context: lambdaContext(context, node, slots),
         block: undefined,
       };
   return checkNested(context, node, {

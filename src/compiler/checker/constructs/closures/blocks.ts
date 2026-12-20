@@ -3,8 +3,7 @@
  * declaring no parameters, which takes the ones the function type it is expected as has.
  *
  * - Where that type takes a context (§6.1), the block takes it too, hidden, and provides its fields
- *   to the calls in it, as `Using{g: x} { … }` provides `g` (provided-contexts.ts); so does a
- *   `fn` lambda writing no `using` clause (`unwrittenContext`).
+ *   to the calls in it, as `Using{g: x} { … }` provides `g` (provided-contexts.ts).
  * - With exactly one, it is the block's `it`, the variable binding made for the block and defined
  *   in no scope (binder `implicitParameterOf`); with none or several, the block ignores them, so it
  *   binds no `it`, which then means what it means outside, as in Kotlin.
@@ -19,16 +18,11 @@
  */
 
 import {
-  lambdaContextEntity,
   namesImplicitParameter,
   unwrittenParameter,
 } from '../../../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../../../binder/entities/index.ts';
-import {
-  type BlockLambda,
-  isBlockLambda,
-  type Lambda,
-} from '../../../syntax/expressions/closures/lambdas.ts';
+import { type BlockLambda, isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses } from '../../../syntax/tree/span-order.ts';
@@ -43,8 +37,7 @@ import {
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
-import { plainValue } from '../../types/type/functions/passing.ts';
-import type { ParameterSlots } from './nested-functions.ts';
+import { lambdaContext, type ParameterSlots } from './nested-functions.ts';
 
 /** The parameters `block` takes where its position gives `slots`: its `it`, or ones it ignores. */
 export function blockParameters(
@@ -72,27 +65,9 @@ export function blockParameters(
   }));
   return {
     parameters,
-    context: unwrittenContext(context, block, slots),
+    context: lambdaContext(context, block, slots),
     frame: { implicit, arity: taken.length },
   };
-}
-
-/**
- * The context of a lambda writing no `using` clause (§6.1, §6.4): the one the function type it is
- * expected as takes, held by its unwritten `__context`, which provides its fields to the calls in
- * it; none where that type takes none, so its calls take theirs from what encloses it.
- */
-export function unwrittenContext(
-  context: BodyContext,
-  lambda: Lambda,
-  slots: ParameterSlots | undefined,
-): NestedParameter | undefined {
-  const taking = slots?.context;
-  if (taking === undefined) {
-    return undefined;
-  }
-  const holder = lambdaContextEntity(context.module, lambda).owner;
-  return { node: holder, type: taking, passing: plainValue, rest: undefined };
 }
 
 /**

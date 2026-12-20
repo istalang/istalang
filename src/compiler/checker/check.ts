@@ -372,7 +372,8 @@ export interface TraitObjects {
 /** A parameter of a declared function, with its resolved type. */
 export interface SignatureParameter<Node extends Parameter | UnwrittenParameter = Parameter> {
   /**
-   * The parameter written, or for a nested function's, one a block takes no text declares (§6.5).
+   * The parameter written, or for a lambda's, one no text declares: a block's `it` (§6.5), or the
+   * `__context` it takes of its expected type (§6.1).
    */
   readonly node: Node;
   readonly type: Type;
