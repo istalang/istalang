@@ -35,7 +35,7 @@ fn contentView():
       code("npm run dev")
       code("ista async fn main():\n  await run(app)", block: true)
     ]}
-    shelf("Badge") {[
+    shelf("Badge") {
       row {[
         badge("Draft")
         badge("In review", Tone.Info)
@@ -43,8 +43,8 @@ fn contentView():
         badge("Due soon", Tone.Warning, icon: Icon.Clock)
         badge("Rejected", Tone.Danger, dot: true)
       ]}
-    ]}
-    shelf("Stat") {[
+    }
+    shelf("Stat") {
       grid(columns: 3) {[
         stat("Open requests", "12")
         stat(
@@ -67,7 +67,7 @@ fn contentView():
           }
         )
       ]}
-    ]}
+    }
     shelf("Avatar and AvatarGroup") {[
       row {[
         avatar("sara", size: Size.Sm)
@@ -80,11 +80,11 @@ fn contentView():
         avatar("hana")
       ]}
     ]}
-    shelf("EmptyState") {[
+    shelf("EmptyState") {
       emptyState(
         "No requests yet"
         description: "Requests you make show here."
         action: button("New request", told("New request"), icon: Icon.Plus)
       )
-    ]}
+    }
   ]}

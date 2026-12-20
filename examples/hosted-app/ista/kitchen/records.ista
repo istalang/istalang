@@ -110,7 +110,7 @@ fn recordsView():
       table(_columns, loading: true) {[]}
       table(_columns, empty: emptyState("No requests yet")) {[]}
     ]}
-    shelf("List and ListItem") {[
+    shelf("List and ListItem") {
       list {[
         listItem(
           "Monthly report"
@@ -126,24 +126,18 @@ fn recordsView():
         )
         listItem("Notifications", description: "Every change", icon: Icon.Bell)
       ]}
-    ]}
-    shelf("DescriptionList and DescriptionItem") {[
+    }
+    shelf("DescriptionList and DescriptionItem") {
       descriptionList(columns: 3) {[
-        descriptionItem("Requester") {[
-          avatar("sara", showName: true)
-        ]}
-        descriptionItem("Department") {[
-          text("Design")
-        ]}
-        descriptionItem("Total") {[
-          text("€7,200", strong: true)
-        ]}
-        descriptionItem("Justification", span: Span.Full) {[
+        descriptionItem("Requester") { avatar("sara", showName: true) }
+        descriptionItem("Department") { text("Design") }
+        descriptionItem("Total") { text("€7,200", strong: true) }
+        descriptionItem("Justification", span: Span.Full) {
           text("The team's laptops are five years old.")
-        ]}
+        }
       ]}
-    ]}
-    shelf("Timeline and TimelineItem") {[
+    }
+    shelf("Timeline and TimelineItem") {
       timeline {[
         timelineItem("Submitted", "2026-12-01T09:30:00Z", actor: "sara")
         timelineItem(
@@ -160,5 +154,5 @@ fn recordsView():
           tone: Tone.Warning
         )
       ]}
-    ]}
+    }
   ]}

@@ -100,24 +100,22 @@ fn settingsView(loaded: Settings):
     actions: button("Save changes", runs(save), variant: ButtonVariant.Primary)
     width: PageWidth.Narrow
   ) {[
-    when(computed { refused().length() > 0 }) {[
-      alert("Not saved", tone: Tone.Danger) {[
-        text(computed { refused().join(" ") })
-      ]}
-    ]}
+    when(computed { refused().length() > 0 }) {
+      alert("Not saved", tone: Tone.Danger) { text(computed { refused().join(" ") }) }
+    }
     tabs(_tabs, tab.bind()) {[
       tabPanel(SettingsTab.Profile) {[
         _profile(settings)
         separator()
-        section("Danger zone", description: "Deleting your account can't be undone.") {[
+        section("Danger zone", description: "Deleting your account can't be undone.") {
           button(
             "Delete my account"
             confirmed("Delete your account for good?", runs(deleted))
             variant: ButtonVariant.Danger
           )
-        ]}
+        }
       ]}
-      tabPanel(SettingsTab.Notifications) {[
+      tabPanel(SettingsTab.Notifications) {
         form {[
           switch(
             "Email me"
@@ -139,8 +137,8 @@ fn settingsView(loaded: Settings):
             description: "On decisions over €5,000"
           )
         ]}
-      ]}
-      tabPanel(SettingsTab.Work) {[
+      }
+      tabPanel(SettingsTab.Work) {
         form(columns: 2) {[
           numberInput(
             "Hours per week"
@@ -157,14 +155,12 @@ fn settingsView(loaded: Settings):
             help: "Requests go to your team lead meanwhile"
           )
         ]}
-      ]}
-      tabPanel(SettingsTab.Developer) {[
+      }
+      tabPanel(SettingsTab.Developer) {
         section("API key", description: "Reach the API from your own scripts.") {[
           row {[
             code(computed { settings().apiKey })
-            tooltip("Copy the key") {[
-              iconButton(Icon.Copy, "Copy the key", runs(copied))
-            ]}
+            tooltip("Copy the key") { iconButton(Icon.Copy, "Copy the key", runs(copied)) }
           ]}
           caption("Keep it secret: anyone with it acts as you.")
           button(
@@ -172,7 +168,7 @@ fn settingsView(loaded: Settings):
             confirmed("Make a new key? The old one stops working.", runs(regenerate))
           )
         ]}
-      ]}
+      }
     ]}
   ]}
 

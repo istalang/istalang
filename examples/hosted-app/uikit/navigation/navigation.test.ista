@@ -32,12 +32,8 @@ fn tabbed(start: String) -> Node<Picked>:
     ]
     at.bind()
   ) {[
-    tabPanel("details") {[
-      numberInput("Count", count.bind())
-    ]}
-    tabPanel("history") {[
-      button("Again", responds(Picked.Reject))
-    ]}
+    tabPanel("details") { numberInput("Count", count.bind()) }
+    tabPanel("history") { button("Again", responds(Picked.Reject)) }
   ]}
 
 fn stepped(start: String) -> Node<Picked>:

@@ -6,9 +6,7 @@ import Action, Children, computed, Node, runs, section, text, toast, Tone from '
 
 # One component's samples, under its name.
 fn shelf(name: String, samples: fn() -> Children<Node<Never>>) -> Node<Never>:
-  section(name) {[
-    samples()
-  ]}
+  section(name) { samples() }
 
 # A press that says what was pressed.
 fn told(what: String) -> Action<Never>:

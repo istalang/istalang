@@ -23,6 +23,6 @@ ista async fn requestLeave(viewer: Viewer):
 
 fn requestCard(days: DaysLeft) -> Node<Never>:
   const request = state(Request{})
-  card("New request", description: `${days.left} days left`, footer: sendButton(request)) {[
+  card("New request", description: `${days.left} days left`, footer: sendButton(request)) {
     requestFields(request, days.left)
-  ]}
+  }

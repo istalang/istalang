@@ -69,9 +69,9 @@ fn reviewView(p: ReviewProps) -> Node<Never>:
   computed {
     match found():
       case Ready(Request as request):
-        _page(request) {[
-          section("Your decision") {[
-            card {[
+        _page(request) {
+          section("Your decision") {
+            card {
               form(
                 columns: 2
                 errors: refused
@@ -89,9 +89,9 @@ fn reviewView(p: ReviewProps) -> Node<Never>:
                 )
                 textArea("Comment", comment.bind(), span: Span.Full)
               ]}
-            ]}
-          ]}
-        ]}
+            }
+          }
+        }
       case Ready(None): text("No such request.")
       case Failed(why): text(why)
       case Loading: spinner("Loading the request")
@@ -108,9 +108,9 @@ fn _page(request: Request, decision: fn() -> Children<Node<Never>>) -> Node<Neve
   ) {[
     steps(_stageOptions(), shows(request.stage), failed: request.status == Status.Rejected)
     if request.total > request.budget:
-      alert("Over the team budget", tone: Tone.Warning) {[
+      alert("Over the team budget", tone: Tone.Warning) {
         text(`The total is ${request.total - request.budget} over this quarter's budget.`)
-      ]}
+      }
     else: none
     card("Summary") { _summary(request) }
     section(
@@ -138,27 +138,13 @@ fn _page(request: Request, decision: fn() -> Children<Node<Never>>) -> Node<Neve
 
 fn _summary(request: Request) -> Node<Never>:
   descriptionList(columns: 3) {[
-    descriptionItem("Requester") {[
-      avatar(request.by, showName: true)
-    ]}
-    descriptionItem("Department") {[
-      text(request.department)
-    ]}
-    descriptionItem("Needed by") {[
-      text(request.neededBy)
-    ]}
-    descriptionItem("Vendor") {[
-      text(request.vendor)
-    ]}
-    descriptionItem("Cost centre") {[
-      text(request.costCentre)
-    ]}
-    descriptionItem("Total") {[
-      text(`${request.total}`, strong: true)
-    ]}
-    descriptionItem("Justification", span: Span.Full) {[
-      text(request.justification)
-    ]}
+    descriptionItem("Requester") { avatar(request.by, showName: true) }
+    descriptionItem("Department") { text(request.department) }
+    descriptionItem("Needed by") { text(request.neededBy) }
+    descriptionItem("Vendor") { text(request.vendor) }
+    descriptionItem("Cost centre") { text(request.costCentre) }
+    descriptionItem("Total") { text(`${request.total}`, strong: true) }
+    descriptionItem("Justification", span: Span.Full) { text(request.justification) }
   ]}
 
 const _itemColumns = [

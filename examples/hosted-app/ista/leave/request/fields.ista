@@ -16,9 +16,7 @@ fn requestFields(request: State<Request>, left: Int):
   ]}
 
 fn sendButton(request: State<Request>) -> Node<Never>:
-  actions {[
-    button("Send", calls(sendRequest, request), variant: ButtonVariant.Primary)
-  ]}
+  actions { button("Send", calls(sendRequest, request), variant: ButtonVariant.Primary) }
 
 fn leaveRules():
   stack {[

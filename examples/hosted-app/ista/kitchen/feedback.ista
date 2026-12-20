@@ -47,22 +47,18 @@ fn feedbackView():
   ista async fn bad(): toast("Could not save", Tone.Danger)
   page(description: "Alerts, progress, toasts, a tooltip, dialogs and modals") {[
     shelf("Alert") {[
-      alert("Information", Tone.Info) {[
-        text("Something is happening.")
-      ]}
-      alert("Saved", Tone.Success) {[
-        text("Everything is up to date.")
-      ]}
-      alert("Over budget", Tone.Warning, action: button("Review", told("Review"), size: Size.Sm)) {[
+      alert("Information", Tone.Info) { text("Something is happening.") }
+      alert("Saved", Tone.Success) { text("Everything is up to date.") }
+      alert("Over budget", Tone.Warning, action: button("Review", told("Review"), size: Size.Sm)) {
         text("The total is over this quarter's budget.")
-      ]}
+      }
       computed {
         if dismissed():
           text("The danger alert was dismissed.", muted: true)
         else:
-          alert("Failed", Tone.Danger, dismiss: runs { dismissed.set(true) }) {[
+          alert("Failed", Tone.Danger, dismiss: runs { dismissed.set(true) }) {
             text("It could not be sent.")
-          ]}
+          }
       }
     ]}
     shelf("Progress and Spinner") {[
@@ -75,33 +71,27 @@ fn feedbackView():
         spinner(size: Size.Lg)
       ]}
     ]}
-    shelf("Toasts") {[
+    shelf("Toasts") {
       row {[
         button("Neutral toast", runs(neutral))
         button("Success toast (long)", runs(good))
         button("Danger toast (stays)", runs(bad))
       ]}
-    ]}
-    shelf("Tooltip") {[
+    }
+    shelf("Tooltip") {
       row {[
-        tooltip("What this means") {[
-          badge("Hover me", Tone.Info)
-        ]}
-        tooltip("Settings") {[
-          iconButton(Icon.Settings, "Settings", told("Settings"))
-        ]}
+        tooltip("What this means") { badge("Hover me", Tone.Info) }
+        tooltip("Settings") { iconButton(Icon.Settings, "Settings", told("Settings")) }
       ]}
-    ]}
+    }
     shelf("Dialog") {[
       button("Open the dialog", runs { open.set(true) })
       dialog(
         "A dialog"
         open.bind()
         description: "Bound to a state of the page"
-        actions: [button("Close", runs { open.set(false) })]
-      ) {[
-        text("Esc or the close button set its state to false.")
-      ]}
+        actions: button("Close", runs { open.set(false) })
+      ) { text("Esc or the close button set its state to false.") }
     ]}
     shelf("Modal and confirm") {[
       row {[

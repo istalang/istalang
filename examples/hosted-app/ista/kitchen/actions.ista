@@ -30,15 +30,15 @@ fn actionsView():
         button("Disabled", disabled: true)
       ]}
     ]}
-    shelf("IconButton") {[
+    shelf("IconButton") {
       row {[
         iconButton(Icon.Pencil, "Edit", told("Edit"))
         iconButton(Icon.Copy, "Copy", told("Copy"), variant: ButtonVariant.Secondary)
         iconButton(Icon.Trash, "Delete", told("Delete"), variant: ButtonVariant.Danger)
         iconButton(Icon.Settings, "Settings", size: Size.Sm, disabled: true)
       ]}
-    ]}
-    shelf("Actions") {[
+    }
+    shelf("Actions") {
       actions {[
         button("Cancel", told("Cancel"))
         button("Save draft", told("Save draft"))
@@ -46,8 +46,8 @@ fn actionsView():
         button("Archive", told("Archive"))
         button("Publish", told("Publish"), variant: ButtonVariant.Primary)
       ]}
-    ]}
-    shelf("Menu, MenuGroup, MenuItem") {[
+    }
+    shelf("Menu, MenuGroup, MenuItem") {
       menu(trigger: button("Open menu", icon: Icon.ChevronDown)) {[
         menuGroup("Edit") {[
           menuItem("Rename", told("Rename"), icon: Icon.Pencil, shortcut: "R")
@@ -63,5 +63,5 @@ fn actionsView():
           )
         ]}
       ]}
-    ]}
+    }
   ]}

@@ -113,13 +113,11 @@ fn onboardingView(offer: Offer):
 
   page("Set up your team", width: PageWidth.Narrow) {[
     steps(_stepOptions(), at.bind())
-    when(computed { missing() is String }) {[
-      alert("One more thing", tone: Tone.Warning) {[
-        text(computed { missing() ?? "" })
-      ]}
-    ]}
+    when(computed { missing() is String }) {
+      alert("One more thing", tone: Tone.Warning) { text(computed { missing() ?? "" }) }
+    }
     card(
-      footer: when(computed { at() != Stage.Done }) {[
+      footer: when(computed { at() != Stage.Done }) {
         row(justify: Justify.Between) {[
           button("Back", runs(back), disabled: computed { at() == Stage.Team })
           button(
@@ -131,17 +129,17 @@ fn onboardingView(offer: Offer):
             variant: ButtonVariant.Primary
           )
         ]}
-      ]}
+      }
     ) {[
-      when(computed { at() == Stage.Team }) {[
+      when(computed { at() == Stage.Team }) {
         stack {[
           heading("Tell us about your team", level: 2)
           textInput("Team name", setup.bind("team"), required: true, placeholder: "Design")
           numberInput("How many people", setup.bind("size"), min: 1, max: 500, stepper: true)
           singleSelect("Industry", setup.bind("industry"), options: _industries)
         ]}
-      ]}
-      when(computed { at() == Stage.Invite }) {[
+      }
+      when(computed { at() == Stage.Invite }) {
         stack {[
           heading("Invite people", level: 2)
           multiSelect(
@@ -159,8 +157,8 @@ fn onboardingView(offer: Offer):
             help: "A CSV with one email a line"
           )
         ]}
-      ]}
-      when(computed { at() == Stage.Pricing }) {[
+      }
+      when(computed { at() == Stage.Pricing }) {
         stack {[
           heading("Choose a plan", level: 2)
           grid(columns: 3) {[
@@ -174,8 +172,8 @@ fn onboardingView(offer: Offer):
           ]}
           checkbox("I agree to the terms", setup.bind("agreed"))
         ]}
-      ]}
-      when(computed { at() == Stage.Done }) {[
+      }
+      when(computed { at() == Stage.Done }) {
         emptyState(
           "You're all set"
           description: computed { `${setup().team} can start making requests.` }
@@ -185,7 +183,7 @@ fn onboardingView(offer: Offer):
             runs { at.set(Stage.Team); setup.set(Setup{}) }
           )
         )
-      ]}
+      }
     ]}
   ]}
 
@@ -210,10 +208,6 @@ fn _planCard(plan: Plan, chosen: Computed<Bool>, choose: Action<Never>) -> Node<
     press: choose
   ) {[
     text(plan.price, strong: true)
-    when(chosen) {[
-      badge("Chosen", Tone.Success, icon: Icon.Check)
-    ]}
-    when(computed { plan.popular and not chosen() }) {[
-      badge("Popular", Tone.Info)
-    ]}
+    when(chosen) { badge("Chosen", Tone.Success, icon: Icon.Check) }
+    when(computed { plan.popular and not chosen() }) { badge("Popular", Tone.Info) }
   ]}

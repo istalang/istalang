@@ -17,9 +17,9 @@ enum Picked { Reject }
 # A dialog over a view whose `open` it shares with a button.
 fn confirming(shown: Bool) -> Node<Picked>:
   const open = state(shown)
-  dialog("Reject?", open.bind(), actions: button("Reject", responds(Picked.Reject))) {[
+  dialog("Reject?", open.bind(), actions: button("Reject", responds(Picked.Reject))) {
     text("Say why.")
-  ]}
+  }
 
 @Suite{"a dialog in a mounted view"}
 fn suite() -> Array<Test>: [

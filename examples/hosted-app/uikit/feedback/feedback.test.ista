@@ -21,9 +21,7 @@ fn alerted(dismissible: Bool) -> Node<Picked>:
     "Careful"
     action: button("Look", responds(Picked.Home))
     dismiss: if dismissible: responds(Picked.Dismissed) else: none
-  ) {[
-    text("It is close.")
-  ]}
+  ) { text("It is close.") }
 
 @Suite{"feedback components in a mounted view"}
 fn suite() -> Array<Test>: [

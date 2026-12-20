@@ -94,12 +94,12 @@ fn requestsView():
   page(
     description: "Your team's purchase requests"
     actions: [
-      menu(trigger: iconButton(Icon.Ellipsis, "More")) {[
+      menu(trigger: iconButton(Icon.Ellipsis, "More")) {
         menuGroup("Export") {[
           menuItem("As CSV", runs(exported), icon: Icon.Download)
           menuItem("As PDF", runs(exported), icon: Icon.File)
         ]}
-      ]}
+      }
       button(
         "New request"
         runs { composing.set(true) }
@@ -120,9 +120,7 @@ fn requestsView():
     computed {
       match found():
         case Failed(why):
-          alert("The requests could not be loaded", tone: Tone.Danger) {[
-            text(why)
-          ]}
+          alert("The requests could not be loaded", tone: Tone.Danger) { text(why) }
         case _:
           const answer = _found(found())
           table(
@@ -156,7 +154,7 @@ fn requestsView():
         button("Cancel", runs { composing.set(false) })
         button("Save draft", runs(saveDraft), variant: ButtonVariant.Primary)
       ]
-    ) {[
+    ) {
       form(columns: 2) {[
         textInput("Title", draft.bind("title"), required: true, span: Span.Full)
         numberInput(
@@ -170,7 +168,7 @@ fn requestsView():
         textArea("Justification", draft.bind("justification"), span: Span.Full)
         multiFileUpload("Quotes", draft.bind("quotes"), accept: [".pdf"], span: Span.Full)
       ]}
-    ]}
+    }
   ]}
 
 # A request's row: pressing it opens the request (`open`); archiving it asks first.

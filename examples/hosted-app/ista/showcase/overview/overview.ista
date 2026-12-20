@@ -111,7 +111,7 @@ fn overviewView(o: Overview):
       caption("Updated every hour from accounting")
     ]}
     grid(columns: 2) {[
-      section("Recent activity") {[
+      section("Recent activity") {
         computed {
           list(loading: happened() is Loading) {[
             for recent in _recent(happened()): listItem(
@@ -124,7 +124,7 @@ fn overviewView(o: Overview):
             )
           ]}
         }
-      ]}
+      }
       section(
         "Team"
         description: `${o.members.length()} people`
@@ -143,13 +143,13 @@ fn overviewView(o: Overview):
         ]}
       ]}
     ]}
-    section("Overdue") {[
+    section("Overdue") {
       emptyState(
         "Nothing overdue"
         description: "Every request was decided in time."
         icon: Icon.CircleCheck
       )
-    ]}
+    }
   ]}
 
 # Spent as a whole percentage of the budget.

@@ -74,7 +74,7 @@ fn inputsView():
       switch("Live updates", live.bind(), description: "Turns on at once")
       echo { `${agreed()} / ${live()}` }
     ]}
-    shelf("Form") {[
+    shelf("Form") {
       form(
         columns: 2
         errors: computed {
@@ -90,5 +90,5 @@ fn inputsView():
         textArea("Address", state("").bind(), span: Span.Full)
         checkbox("Agreed", agreed.bind())
       ]}
-    ]}
+    }
   ]}

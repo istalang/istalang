@@ -133,11 +133,7 @@ fn _card(member: Member) -> Node<Never>:
     text(member.name, strong: true)
     text(member.role, size: Size.Sm, muted: true)
     row {[
-      tooltip(member.email) {[
-        iconButton(Icon.Mail, `Email ${member.name}`, runs(mailed))
-      ]}
-      tooltip("Call") {[
-        iconButton(Icon.Phone, `Call ${member.name}`, runs(called))
-      ]}
+      tooltip(member.email) { iconButton(Icon.Mail, `Email ${member.name}`, runs(mailed)) }
+      tooltip("Call") { iconButton(Icon.Phone, `Call ${member.name}`, runs(called)) }
     ]}
   ]}

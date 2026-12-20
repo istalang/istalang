@@ -27,7 +27,7 @@ ista async fn setLeft(viewer: Viewer):
 
 fn _setLeftForm(p: SetLeftProps):
   const set = state(SetLeft{})
-  panel("Set days left") {[
+  panel("Set days left") {
     match p.outcome:
       case None: [
         textInput("Person", set.bind("person"), required: true)
@@ -35,4 +35,4 @@ fn _setLeftForm(p: SetLeftProps):
         button("Set", responds(computed { set() }), variant: ButtonVariant.Primary)
       ]
       case done: badge(done)
-  ]}
+  }

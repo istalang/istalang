@@ -14,7 +14,7 @@ fn reasonView() -> Node<String>:
     if given == "": missing.set("Say why, so they can fix it.")
     else: respond(given)
 
-  form(actions: button("Reject request", runs(reject), variant: ButtonVariant.Danger)) {[
+  form(actions: button("Reject request", runs(reject), variant: ButtonVariant.Danger)) {
     textArea(
       "Reason"
       reason.bind()
@@ -22,4 +22,4 @@ fn reasonView() -> Node<String>:
       help: "The requester sees this reason."
       error: missing
     )
-  ]}
+  }

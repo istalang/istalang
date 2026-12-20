@@ -5,9 +5,9 @@
 import * as json, Json from '/std/json'
 import Viewer from '/lib/contract/people'
 import assertEq, Suite, Test, test from '/std/testing'
+import button from '../actions/button/button'
 import badge from '../content/badge/badge'
 import text from '../content/text/text'
-import button from '../actions/button/button'
 import numberInput from '../inputs/number-input/number-input'
 import card from '../layout/card/card'
 import when from '../layout/when/when'
@@ -31,8 +31,12 @@ fn counter(start: Int) -> Node<Picked>:
 # A number field whose `error` is a `String?` that comes and goes with its own value.
 fn checked(start: Int) -> Node<Never>:
   const count = state(start)
-  const error = computed { if count() > 3: "Too many" else: none }
-  card("Checked") {[ numberInput("Count", count.bind(), error: error) ]}
+  const error = computed {
+    if count() > 3: "Too many" else: none
+  }
+  card("Checked") {[
+    numberInput("Count", count.bind(), error: error)
+  ]}
 
 @Suite{"a mounted view"}
 fn drawingSuite() -> Array<Test>: [
@@ -77,14 +81,14 @@ ista async fn doubled(viewer: Viewer, n: Int) -> Int: n * 2
 
 fn asking(start: Int) -> Node<Never>:
   const found = query(doubled, start)
-  card("Doubled") {[
+  card("Doubled") {
     computed {
       match found():
         case Loading: text("…")
         case Failed(why): text(why)
         case Ready(n): text(`${n}`)
     }
-  ]}
+  }
 
 fn _shown(mounted: Mounted<Never>) -> Json:
   nodeAt(mounted.drawing(), ["children", "0"])

@@ -34,19 +34,19 @@ fn navigationView():
   const stage = state("manager")
   const tab = state("details")
   page(description: "Links, breadcrumbs, pages, steps and tabs") {[
-    shelf("Link") {[
+    shelf("Link") {
       row {[
         link("Inside the app", press: told("the link"))
         link("istalang on GitHub", href: "https://github.com", external: true)
       ]}
-    ]}
-    shelf("Breadcrumbs and Breadcrumb") {[
+    }
+    shelf("Breadcrumbs and Breadcrumb") {
       breadcrumbs {[
         breadcrumb("Home", press: told("Home"))
         breadcrumb("Requests", press: told("Requests"))
         breadcrumb("PR-2041")
       ]}
-    ]}
+    }
     shelf("Pagination") {[
       pagination(shownPage.bind(), total: 196)
       echo { shownPage() }
@@ -60,17 +60,11 @@ fn navigationView():
       echo { stage() }
       steps(_stages, state("finance").bind(), failed: true)
     ]}
-    shelf("Tabs and TabPanel") {[
+    shelf("Tabs and TabPanel") {
       tabs(_tabs, tab.bind()) {[
-        tabPanel("details") {[
-          text("Details of the request.")
-        ]}
-        tabPanel("items") {[
-          text("Its items.")
-        ]}
-        tabPanel("history") {[
-          text("What happened to it.")
-        ]}
+        tabPanel("details") { text("Details of the request.") }
+        tabPanel("items") { text("Its items.") }
+        tabPanel("history") { text("What happened to it.") }
       ]}
-    ]}
+    }
   ]}

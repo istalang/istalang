@@ -15,17 +15,15 @@ fn homeView(days: DaysLeft):
   page(description: "Ask for time off: your approver decides, and you follow it in the chat") {[
     grid(columns: 3) {[
       card(variant: CardVariant.Muted) { daysMeter(days) }
-      card(variant: CardVariant.Muted) {[
+      card(variant: CardVariant.Muted) {
         stat("Taken", `${days.yearly - days.left}`, help: "days this year")
-      ]}
-      card(variant: CardVariant.Muted) {[
+      }
+      card(variant: CardVariant.Muted) {
         stat("Resets", resetsOn, help: `back to ${days.yearly} days`)
-      ]}
+      }
     ]}
     grid {[
       requestCard(days)
-      card("Leave rules") {[
-        leaveRules()
-      ]}
+      card("Leave rules") { leaveRules() }
     ]}
   ]}
