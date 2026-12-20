@@ -25,4 +25,24 @@ describe('using clauses', () => {
     const { actual, expected } = roundTripOf(text);
     expect(actual).toEqual(expected);
   });
+
+  it('breaks a clause too long for a line one field a line, and prints a local function and a loose clause as written', () => {
+    const long = lines(
+      'fn veryLongFunctionName(alpha: Int, beta: String) using{',
+      '  graph: SomeVeryLongGraphTypeName',
+      '  theme: SomeThemeType?',
+      '  locale: Locale?',
+      '} -> SomeLongResultType:',
+      '  1',
+    );
+    expect(formatText(long)).toBe(long);
+    const loose = 'fn f() using  { g: Int,h:String? }  ->  Int: 1\n';
+    expect(formatText(loose)).toBe('fn f() using{ g: Int, h: String? } -> Int: 1\n');
+    const local = lines('fn f():', '  fn local() using{ g: Int } as c -> Int: c.g', '  local()');
+    expect(formatText(local)).toBe(local);
+    for (const text of [long, local]) {
+      const { actual, expected } = roundTripOf(text);
+      expect(actual).toEqual(expected);
+    }
+  });
 });

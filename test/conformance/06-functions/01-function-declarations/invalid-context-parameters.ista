@@ -1,6 +1,6 @@
 # What a call's context can't be filled with (§6.1, proposal 24): a required field nothing provides
 # (5553), the nearest provider's value of another type (5554), and a spread lacking one (5556); a
-# clause bound whole by `as` binds no field bare; and an extern or `main` takes no context (5552).
+# clause bound whole by `as` binds no field bare; and an extern takes no context (5552; `main`'s is in invalid-context-on-main.ista).
 
 fn reads() using{g: Int} -> Int: g
 fn texts() using{g: String} -> String: g
@@ -49,3 +49,36 @@ fn openWithCaller<S: {}>() using S -> Caller?: __caller
 
 fn named(f: fn() using{g: Int} as c -> Int) -> Int: 1
 #~^ 2146 `c`
+
+# A call out of any function providing nothing: a value call.
+fn valueCall(f: fn() using{g: Int} -> Int) -> Int: f()
+#~^ 5553 `f()`
+
+# A provider whose type is wider than the field's is a wrong type, not a search further out.
+fn widerProvided() using{g: Int?} -> Int: reads()
+#~^ 5554 `reads()`
+
+# A struct spread is the context's only when it is the last argument but a trailing lambda (§6.1).
+fn withArg(n: Int) using{g: Int} -> Int: n + g
+
+fn spreadNotLast() -> Int:
+  const s = struct{g: 4}
+  withArg(...s, 3)
+  #~^ 5121 `s`
+
+# A function reading a field its type's context lacks, or reading one of another type, fits no such type (§6.4).
+fn needsMore() using{g: Int, x: Int} -> Int: g + x
+
+fn fitsNoLess() -> Int:
+  const f: fn() using{g: Int} -> Int = needsMore
+  #~^ 5882 `needsMore`
+  1
+
+fn fitsNoOtherType() -> Int:
+  const f: fn() using{g: String} -> Int = reads
+  #~^ 5001 `reads`
+  1
+
+# A field is named once, in a declaration's clause and in a function type's.
+fn twice(f: fn() using{a: Int, a: Int} -> Int) -> Int: 1
+#~^ 4005 `a`

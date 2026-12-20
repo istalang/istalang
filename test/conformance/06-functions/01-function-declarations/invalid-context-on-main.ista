@@ -1,0 +1,5 @@
+# `main` takes no context: the host starts it and provides none (5552, §6.1). A `main` writing one is
+# refused, not left an ordinary function that makes the program lack a `main`.
+
+live async fn main() using{g: Int} -> Int: g
+#~^ 5552 `using{g: Int}`

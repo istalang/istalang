@@ -67,6 +67,87 @@ ista async fn awaited() using{g: Int} -> Int:
   await runtime.commit()
   reads()
 
+struct Graph { scale: Int }
+
+fn draw(n: Int) using{ g: Graph, offset: Int? } -> Int: n * g.scale + (offset ?? 0)
+fn page(ns: Array<Int>) using{ g: Graph } -> Array<Int>: ns.map(fn(n): draw(n))
+fn shown(ns: Array<Int>) -> Array<Int>:
+  Using{g: Graph{scale: 2}, offset: 1} { page(ns) }
+
+fn plainFits() -> Int:
+  const p: fn() -> Int = fn(): 5
+  const q: fn() using{g: Int} -> Int = p
+  Using{g: 1} { q() }
+
+fn capturing() -> Int:
+  const k = 100
+  Using{g: k + 1} { reads() }
+
+fn insideMap() -> Array<Int>: Using{g: 4} { [1, 2].map(fn(n): n + reads()) }
+
+fn noneShadows() -> String: Using{label: "set"} { Using{label: none} { label() } }
+
+fn whenCalled() -> Int:
+  const f = Using{g: 9} { fn() using{g: Int}: reads() }
+  Using{g: 3} { f() }
+
+struct Carrier { f: fn() using{g: Int} -> Int }
+fn throughField() -> Int:
+  const c = Carrier{f: reads}
+  Using{g: 4} { c.f() }
+
+fn withArg(n: Int) using{g: Int} -> Int: n + g
+fn spreadAfterArgument() -> Int:
+  const s = struct{g: 4}
+  withArg(3, ...s)
+
+fn restAndContext(...xs: Array<Int>) using{g: Int} -> Int: g + xs.length()
+fn restBeside() -> Int: Using{g: 10} { restAndContext(1, 2, 3) }
+fn arraySpreadStaysItems() -> Int:
+  const xs = [1, 2]
+  Using{g: 10} { restAndContext(...xs) }
+fn structSpreadFillsContext() -> Int: restAndContext(1, ...struct{g: 20})
+
+fn using() -> Int: 5
+fn usingIsAName() -> Int:
+  const using = 3
+  using + 1
+
+struct Box { v: Int }
+fn Box.get(b: Box) using{g: Int} -> Int: b.v + g
+fn staticFunction() -> Int: Using{g: 3} { Box.get(Box{v: 1}) }
+
+fn generic<T>(x: T) using{g: Int} -> Int: g
+fn genericFunction() -> Int: Using{g: 6} { generic("s") }
+
+fn genericExplicit() -> Int: Using{g: 6} { generic<Int>(1) }
+fn genericValue() -> Int:
+  const h = generic<String>
+  Using{g: 7} { h("a") }
+
+ista async fn heldAcrossCommit() -> Int:
+  const f: fn() using{g: Int} -> Int = reads
+  await runtime.commit()
+  Using{g: 5} { f() }
+
+ista async fn blockAcrossCommit() -> Int:
+  await Using{g: 5} {
+    await runtime.commit()
+    reads()
+  }
+
+fn withBody(body: fn() using{g: Int} -> Int) -> Int: Using{g: 21} { body() }
+
+fn who() using{g: Int} -> Caller?: __caller
+fn who2() -> Caller?: __caller
+fn callerInBlock() -> Caller?: Using{g: 1} { who() }
+fn callerBesideContext() -> Caller?: Using{g: 1} { who2() }
+fn callerThroughValue() -> Caller?:
+  const f: fn() using{g: Int} -> Caller? = who
+  Using{g: 1} { f() }
+
+ista async fn viaAwait() -> Int: await Using{g: 11} { await awaited() }
+
 @Suite{"context parameters"}
 fn tests() -> Array<Test>: [
   test("a block provides its fields to the calls in it", fn(): assertEq(Using{g: 2} { passesOn() }, 21))
@@ -89,4 +170,27 @@ fn tests() -> Array<Test>: [
   test("a lambda's clause", fn(): assertEq(lambdaClause(), 110))
   test("a local function's clause", fn(): assertEq(localClause(), 60))
   test("a context lives across a commit", async fn(): assertEq(await acrossCommit(), 60))
+  test("a spec example: a block's context reaches page, its lambda's calls and no further", fn(): assertEq(shown([1, 2]), [2, 4]))
+  test("a value of a type with none fits a type of some", fn(): assertEq(plainFits(), 5))
+  test("a block's field is any expression, over a local", fn(): assertEq(capturing(), 1010))
+  test("a lambda's calls take their function's context", fn(): assertEq(insideMap(), [41, 42]))
+  test("a nearer none shadows an outer optional", fn(): assertEq(noneShadows(), "none"))
+  test("a value takes the context of where it is called, not made", fn(): assertEq(whenCalled(), 30))
+  test("a function held in a field is called with the context around the call", fn(): assertEq(throughField(), 40))
+  test("a struct spread follows positional arguments", fn(): assertEq(spreadAfterArgument(), 7))
+  test("a rest parameter and a context share a call", fn(): assertEq(restBeside(), 13))
+  test("an array's spread stays the rest's beside a context", fn(): assertEq(arraySpreadStaysItems(), 12))
+  test("a struct's spread fills the context beside a rest", fn(): assertEq(structSpreadFillsContext(), 21))
+  test("'using' is a name outside a signature", fn(): assertEq(usingIsAName() + using(), 9))
+  test("a static function's context", fn(): assertEq(staticFunction(), 4))
+  test("a generic function's context", fn(): assertEq(genericFunction(), 6))
+  test("a function fits a parameter typed with its context", fn(): assertEq(withBody(fn() using{g: Int}: g * 2) + withBody(reads), 252))
+  test("a call in a block still passes its caller", fn(): assert(callerInBlock() != none))
+  test("a function reading __caller beside a block reads its caller", fn(): assert(callerBesideContext() != none))
+  test("a value call in a block reads no caller", fn(): assert(callerThroughValue() == none))
+  test("a context lives across an await in a block", async fn(): assertEq(await viaAwait(), 110))
+  test("a generic function's type arguments don't count its context", fn(): assertEq(genericExplicit(), 6))
+  test("a generic function named as a value takes the call's context", fn(): assertEq(genericValue(), 7))
+  test("a function value held across a commit reads the context of its call", async fn(): assertEq(await heldAcrossCommit(), 50))
+  test("a block's context survives a commit inside it", async fn(): assertEq(await blockAcrossCommit(), 50))
 ]
