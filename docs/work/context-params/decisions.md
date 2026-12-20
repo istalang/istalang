@@ -56,3 +56,14 @@ tags: [decisions, context-params]
 
 - **Decided:** a debt for this task, fixed by the expert together with the wrap debt, after P2b.
 - **Why:** it is a missing check that this task introduced, and debts don't carry over.
+
+## P2b: which clause forms bind fields bare
+
+- **Decided:** only inline braces do (`using{g: Int}` binds `g`). `using Ctx` and `using S` reach their fields only through `as c`. A `Using{…}` block only provides and binds nothing.
+- **Why:** the human chose `as c` for named shapes (2026-12-20), because a named shape gives its fields no names in the source. Binding by resolved shape would add about 150 lines plus new scoping rules.
+- **Alternatives:** the checker binds a resolved shape's fields bare (rejected: cost, and names that appear nowhere in the source).
+
+## P2b: a struct spread fills the context on declared calls too
+
+- **Decided:** yes. `reads(...s)` fills the context as a value call's spread does, through the one spread decision.
+- **Why:** the plan's scope covers it, and it comes almost free from the reviewer's one-place fix.
