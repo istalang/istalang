@@ -11,7 +11,7 @@ export const breadcrumbUi = uiOf(breadcrumb, {
       <span className="text-ink-1">{label}</span>
     ) : (
       <Link
-        className={`cursor-pointer rounded-(--radius) text-ink-2 underline-offset-2 data-hovered:text-ink-1 data-hovered:underline ${focusRing}`}
+        className={`rounded-(--radius) text-ink-2 underline-offset-2 data-hovered:text-ink-1 data-hovered:underline ${focusRing}`}
         onPress={press}
       >
         {label}

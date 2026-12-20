@@ -21,7 +21,7 @@ export const segmentedControlUi = uiOf(segmentedControl, {
       ) : null}
       <ToggleButtonGroup
         aria-label={label}
-        className="flex w-full gap-0.5 rounded-xl bg-surface-container p-0.75 [&>*]:flex-1 @regular:w-fit @regular:[&>*]:flex-none"
+        className="flex w-full item-box-0.75 gap-0.5 bg-surface-container [&>*]:flex-1 @regular:w-fit @regular:[&>*]:flex-none"
         disallowEmptySelection={true}
         isDisabled={disabled}
         onSelectionChange={(keys) => {
@@ -35,7 +35,7 @@ export const segmentedControlUi = uiOf(segmentedControl, {
       >
         {options.map((option) => (
           <ToggleButton
-            className={`flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 font-medium text-ink-2 text-sm data-disabled:opacity-45 data-selected:bg-surface-elevated data-selected:font-semibold data-selected:text-ink-1 data-selected:shadow-xs data-selected:ring-1 data-selected:ring-hairline ${focusRing}`}
+            className={`flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-item px-3.5 font-medium text-ink-2 text-sm data-disabled:opacity-45 data-selected:bg-surface-elevated data-selected:font-semibold data-selected:text-ink-1 data-selected:shadow-xs data-selected:ring-1 data-selected:ring-hairline ${focusRing}`}
             id={option.value}
             key={option.value}
           >

@@ -16,10 +16,7 @@ ista async fn home(viewer: Viewer):
   await requestPage(viewer, homeView)
 
 fn homeView(days: DaysLeft):
-  page(
-    "Leave"
-    description: "Ask for time off: your approver decides, and you follow it in the chat"
-  ) {[
+  page(description: "Ask for time off: your approver decides, and you follow it in the chat") {[
     grid(columns: 3) {[
       card(variant: CardVariant.Muted) { daysMeter(days) }
       card(variant: CardVariant.Muted) {[

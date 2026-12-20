@@ -7,7 +7,8 @@
  *   To do and Following.
  * - A view is sent `Opened` when it mounts and whenever the browser lists views again, as on
  *   reconnecting, so the view's process gives it fresh props (view-drawing.tsx).
- * - **A page's pane draws its view alone**: the view's own Page gives it its title and padding.
+ * - **A page's pane draws its view alone**: the view's own Page gives it its title (the one it is
+ *   listed under, unless it writes its own) and its padding.
  */
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -18,7 +19,7 @@ import type { connectPerson, Me } from './connect.ts';
 import { pageViews, placedAt } from './places.ts';
 import { type Current, Shell } from './shell.tsx';
 import { ToastList } from './toasts/toast-list.tsx';
-import { ViewDrawing } from './view-drawing.tsx';
+import { ListedViewDrawing } from './view-drawing.tsx';
 
 type Person = ReturnType<typeof connectPerson>;
 
@@ -67,7 +68,7 @@ function PersonPage(props: {
         />
       ) : (
         pageViews(views, current.app, current.key).map((view) => (
-          <ViewDrawing key={view.name} listed={view} name={view.name} screen={person.screen} />
+          <ListedViewDrawing key={view.name} screen={person.screen} view={view} />
         ))
       )}
       <ToastList toasts={person.toasts} />

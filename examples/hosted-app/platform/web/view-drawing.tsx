@@ -5,8 +5,11 @@
  */
 
 import { useEffect, useSyncExternalStore } from 'react';
+import type { MovedView } from '../../host/executor/messages.ts';
 import { DrawingView } from '../../uikit/drawing.tsx';
+import { ListedTitle } from '../../uikit/layout/page/listed-title.ts';
 import { DialogFrame } from '../../uikit/overlays/dialog-frame.tsx';
+import { listingOf } from './places.ts';
 import type { Covering, Screen } from './screen.ts';
 
 /**
@@ -36,6 +39,24 @@ export function ViewDrawing({
       />
       {output?.covered ? <Modal covering={output.covered} screen={screen} /> : null}
     </>
+  );
+}
+
+/**
+ * A view the platform lists, drawn under the title it is listed under (`ListedTitle`), which the
+ * kit's Page shows when the view writes none: a page's title is written once, in its registration.
+ */
+export function ListedViewDrawing({
+  screen,
+  view,
+}: {
+  readonly screen: Screen;
+  readonly view: MovedView;
+}) {
+  return (
+    <ListedTitle.Provider value={listingOf(view).title}>
+      <ViewDrawing listed={view} name={view.name} screen={screen} />
+    </ListedTitle.Provider>
   );
 }
 

@@ -1,0 +1,34 @@
+---
+description: decisions meso made on the human's behalf on uikit-kitchen in autopilot — review them
+status: active
+last_updated: 2026-12-20
+---
+# Autopilot decisions — uikit-kitchen
+
+## "More" placement in every actions row
+- Question: More last only in a Page header, or in every actions row (dialogs, cards, forms)?
+- Decided: last in every actions row (one rule in ActionsRow).
+- Why: one placement rule, no prop for two; follows the "More last" default the human accepted.
+- Alternative: More last only in Page header, first elsewhere (a prop on ActionsRow).
+- Shows in: P2, commit f402ec5a4.
+
+## Showcase pages in their own app
+- Question (berevo, P3b): put the five showcase pages in views-test-app, or in a new `showcase` app?
+- Decided: a new `ista/showcase/` app, installed beside kitchen. Purchase request moves into it, and views-test-app goes back to holding only appkit's test probes.
+- Why: views-test-app's build grew from 11.5 s to 19.8 s, and every appkit test paid for it. Keeping showcase screens out of a test fixture keeps both cohesive.
+- Alternative: keep everything in views-test-app and give its build hooks the long limit.
+- Shows in: P3b.
+
+## A page's title, written once in source and on screen
+- Question (nevula, P2 QA): the kitchen views still write `page("Layout", …)`, and the platform draws the listing's title above the pane as well.
+- Decided: (a). The platform stops drawing that title, the kit's Page reads the listed title, and `page(...)` loses its title argument.
+- Why: the human chose Q251 (a), "a title is written once".
+- Alternatives: (b) drop only the platform's title, so the screen shows it once but the source still writes it twice; (c) defer it to Q252.
+- Shows in: P2.
+
+## Compact control heights
+- Question (nevula, P2 QA): should the compact heights (44/40) depend on a touch pointer or on the compact box?
+- Decided: on the compact box, as the design has it.
+- Why: the human said the kit stays loyal to the design.
+- Alternative: keep P2's touch-pointer deviation.
+- Shows in: P2.

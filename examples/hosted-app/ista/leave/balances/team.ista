@@ -34,7 +34,7 @@ ista async fn team(viewer: Viewer):
 fn teamView(p: TeamProps):
   const search = state("")
   const found = query(findBalances, search)
-  page("Team leave", description: "Everyone's days left, and a reset for anyone's") {[
+  page(description: "Everyone's days left, and a reset for anyone's") {[
     grid {[
       card(variant: CardVariant.Muted) {
         stat("Yearly days", `${p.yearlyDays}`, help: "each person's, every year")

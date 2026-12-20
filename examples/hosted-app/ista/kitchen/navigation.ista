@@ -41,7 +41,7 @@ fn navigationView(_: NoProps):
   const shownPage = state(2)
   const stage = state(1)
   const tab = state("details")
-  page("Navigation", description: "Links, breadcrumbs, pages, steps and tabs") {[
+  page(description: "Links, breadcrumbs, pages, steps and tabs") {[
     shelf("Link") {[
       row {[
         link("Inside the app", press: told("the link"))

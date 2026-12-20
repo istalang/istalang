@@ -52,3 +52,24 @@ Acceptance:
 - The hosted-app suite passes.
 
 Review yes; QA yes (visual).
+
+## P4 · Demo polish
+Added at the human's request (2026-12-20). It takes ideas from `examples/FormBuilder` to make the hosted-app demo pretty. The sources to read are `src/app.css`, `src/app.tsx`, `src/theme-toggle.tsx`, `form-builder/renderer/renderer.css` and `motion-defaults.tsx`.
+
+Where the design kit specifies something, the kit stays loyal to it. Polish goes only where the design is silent.
+
+Scope:
+- **Dark mode:** a theme toggle. Dark values come from the chysta tokens where they exist, and are derived from them where they don't.
+- **Background:** a pretty app background behind the shell.
+- **Page width:** a max-width for page content, so desktop, tablet and mobile each read well.
+- **Field motion:** fields animate when they hide or show (`motion`, the library FormBuilder already uses).
+- **Page card:** each page sits inside one card-like frame, as FormBuilder's Order and Supplier pages do: a nice border and radius, a shadow over the background, and a transition when the page changes. Nothing of the view leaves that frame. This is a visual frame only, with no semantic or structural change to the views.
+- **Other touches:** small ones in the same spirit, such as transitions on overlays, menus and page changes.
+
+Acceptance:
+- Light and dark are each checked in a browser at 375, 768 and 1280 px, with screenshots in the report.
+- Hiding or showing a field animates.
+- Every kit component still matches the design's light mode.
+- The hosted-app suite passes.
+
+Review yes; QA yes (visual).

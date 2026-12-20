@@ -74,4 +74,13 @@ describe('what a date picker hands on of a typed day', () => {
       '',
     ]);
   });
+
+  it('is nothing while its year is still being typed, whatever its bounds', () => {
+    const open = pickedOf({ min: null, max: null, noWeekends: false }, LOCALE);
+    expect(['0002-12-28', '0202-12-28', '2026-12-28'].map((day) => open(parseDate(day)))).toEqual([
+      undefined,
+      undefined,
+      '2026-12-28',
+    ]);
+  });
 });

@@ -95,7 +95,7 @@ fn recordsView(_: NoProps):
   const selected = state<Array<String>>([])
   const sort = state(TableSort{column: 3, descending: true})
   const shownPage = state(1)
-  page("Records", description: "Tables, lists, description lists and timelines") {[
+  page(description: "Tables, lists, description lists and timelines") {[
     shelf("Table and TableRow") {[
       table(
         _columns

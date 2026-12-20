@@ -1,18 +1,19 @@
 /**
- * A page's view: its header (a back link above its title, its status beside it, its actions at its
+ * A page's view: its header (a back link above its title, or the title it is listed under, its status beside it, its actions at its
  * end or, when its pane is compact, below it full width), then its children stacked 24 apart in a
  * body that sets the size class they read. Its padding steps with the pane: 16 compact, 24 regular,
  * 32 wide; its width is capped (1200, or 720 when Narrow).
  */
 
 import { ChevronLeft } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { type ReactNode, useContext } from 'react';
 import type { z } from 'zod';
 import { HEADINGS, HeadingText, titleText } from '../../content/heading/heading.tsx';
 import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
-import { type Child, uiOf } from '../../kit/ui.ts';
+import { type Child, type Drawn, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../children.ts';
 import { TitledHeader } from '../titled-header.tsx';
+import { ListedTitle } from './listed-title.ts';
 import { page, type pageWidth } from './page.schema.ts';
 
 const widths: Readonly<Record<z.output<typeof pageWidth>['_type'], string>> = {
@@ -48,8 +49,19 @@ export function PageFrame({
   );
 }
 
-export const pageUi = uiOf(page, {
-  view: ({ title, description, back, status, actions, width, children }) => (
+/** A page's view: its title its own, else the title its registration gives (listed-title.ts). */
+function PageView({
+  title: own,
+  description,
+  back,
+  status,
+  actions,
+  width,
+  children,
+}: Drawn<typeof page>) {
+  const listed = useContext(ListedTitle);
+  const title = own ?? listed;
+  return (
     <PageFrame
       actions={actions}
       description={description}
@@ -71,6 +83,10 @@ export const pageUi = uiOf(page, {
     >
       {elementsOf(children)}
     </PageFrame>
-  ),
+  );
+}
+
+export const pageUi = uiOf(page, {
+  view: (props) => <PageView {...props} />,
   text: ({ title }) => titleText(HEADINGS.page, title),
 });

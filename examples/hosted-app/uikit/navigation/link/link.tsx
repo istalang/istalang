@@ -12,7 +12,7 @@ import { link } from './link.schema.ts';
 export const linkUi = uiOf(link, {
   view: ({ text, href, press, external }) => (
     <Link
-      className={`inline-flex w-fit cursor-pointer items-center gap-0.5 rounded-sm text-ink-2 underline decoration-1 underline-offset-3 hover:text-ink-1 ${focusRing}`}
+      className={`inline-flex w-fit items-center gap-0.5 rounded-sm text-ink-2 underline decoration-1 underline-offset-3 hover:text-ink-1 ${focusRing}`}
       {...(href === null ? {} : { href })}
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       {...(press === null ? {} : { onPress: press })}

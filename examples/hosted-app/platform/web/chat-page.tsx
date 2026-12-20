@@ -21,7 +21,7 @@ import { SIZE_CLASS } from '../../uikit/kit/styling/size-class.ts';
 import { PageFrame } from '../../uikit/layout/page/page.tsx';
 import type { Me } from './connect.ts';
 import type { Screen } from './screen.ts';
-import { ViewDrawing } from './view-drawing.tsx';
+import { ListedViewDrawing } from './view-drawing.tsx';
 
 type Started = Me['services'][number];
 
@@ -47,7 +47,7 @@ function Views({
 }) {
   return views.map((view) => (
     <article className={SIZE_CLASS} key={view.name}>
-      <ViewDrawing listed={view} name={view.name} screen={screen} />
+      <ListedViewDrawing screen={screen} view={view} />
     </article>
   ));
 }

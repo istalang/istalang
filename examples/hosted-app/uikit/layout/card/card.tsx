@@ -37,7 +37,7 @@ function Box({
   ) : (
     <Button
       aria-busy={loading}
-      className={`${panel} ${fill} cursor-pointer transition-colors hover:border-outline-variant ${focusRing}`}
+      className={`${panel} ${fill} transition-colors hover:border-outline-variant ${focusRing}`}
       onPress={press}
     >
       {children}

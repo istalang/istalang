@@ -4,9 +4,8 @@
  * the canvas's text for danger), its size, a leading icon (a spinner while `loading`, when presses
  * are ignored).
  *
- * - **Heights grow on a touch screen** (44, 40 small), as the design's touch heights do (it ties them
- *   to a compact box, but a field in a half-width cell is no less pressable by a mouse); an icon
- *   button is square at the same heights.
+ * - **Heights grow in a compact box** (44, 40 small), the design's compact heights; an icon button
+ *   is square at the same heights.
  * - **It is as wide as its label** (`w-fit`), even where a column would stretch it; a row of actions
  *   that stacks full width says so itself (actions-row.tsx).
  * - It is react-aria's button, so a menu or a dialog it sits in as the trigger opens on its press
@@ -33,15 +32,15 @@ const variants: Readonly<Record<Variant, string>> = {
 };
 
 const sizes: Readonly<Record<SizeName, string>> = {
-  Sm: 'h-8 px-3 text-sm touch:h-10',
-  Md: 'h-10 px-4 text-base touch:h-11',
+  Sm: 'h-8 px-3 text-sm @max-regular:h-10',
+  Md: 'h-10 px-4 text-base @max-regular:h-11',
   Lg: 'h-12 px-5 text-lg',
 };
 
 /** An icon button's side, at the heights a labelled one has. */
 const squares: Readonly<Record<SizeName, string>> = {
-  Sm: 'size-8 touch:size-10',
-  Md: 'size-10 touch:size-11',
+  Sm: 'size-8 @max-regular:size-10',
+  Md: 'size-10 @max-regular:size-11',
   Lg: 'size-12',
 };
 
@@ -49,7 +48,7 @@ const squares: Readonly<Record<SizeName, string>> = {
 export const focusRing = 'outline-none focus-visible:ring-3 focus-visible:ring-focus-ring';
 
 /** The look every kit button shares (a row action's, a pager's too): its shape, focus and disabled. */
-const buttonShape = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius) border transition-colors ${focusRing} disabled:cursor-not-allowed disabled:opacity-45`;
+const buttonShape = `inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-(--radius) border transition-colors ${focusRing} disabled:opacity-45`;
 
 /** A button's classes, by its variant and size. */
 export const buttonClass = (variant: Variant, sized: SizeName) =>
