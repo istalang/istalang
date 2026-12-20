@@ -78,7 +78,7 @@ ista async fn finds():
   )
   assertEq([for row in searched.rows: row.id], ["PR-2043"])
   const past = await findRequests(_sara, Shown{page: 9})
-  assertEq(past.rows.length(), 0)
+  assertEq(past.rows, second.rows)
 
 ista async fn archives():
   const before = (await findRequests(_sara, Shown{})).total

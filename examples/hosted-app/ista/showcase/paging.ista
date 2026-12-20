@@ -1,9 +1,11 @@
 # One page of a list, as the showcase's lists page what they show: pages count from 1, and a page
-# past the end is empty, so a pager left on a page a filter emptied shows nothing, not an error.
+# past the last is the last one, so a filter that leaves fewer pages than the pager is on shows its
+# matches, as the pager itself counts them, not an empty page.
 
 import * as math from '/std/math'
 
-# The items of page `page` (from 1), `size` to a page.
+# The items of page `page` (from 1, the last page when past it), `size` to a page.
 fn pageOf<T>(items: Array<T>, page: Int, size: Int) -> Array<T>:
-  const start = math.min(math.max(page - 1, 0) * size, items.length())
+  const pages = math.max(div(items.length() + size - 1, size), 1)
+  const start = (math.clamp(page, 1, pages) - 1) * size
   items[start..math.min(start + size, items.length())]
