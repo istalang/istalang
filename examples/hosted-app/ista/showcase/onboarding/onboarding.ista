@@ -123,13 +123,13 @@ fn onboardingView(offer: Offer):
       case String as why: missing.set(why)
       case None:
         missing.set(none)
-        at.set(after(_stages, at()) ?? Stage.Done)
+        if after(_stages, at()) is Stage as following: at.set(following)
         if at() == Stage.Done:
           toast(`${setup().team} is ready`, Tone.Success)
 
   ista async fn back():
     missing.set(none)
-    at.set(before(_stages, at()) ?? Stage.Team)
+    if before(_stages, at()) is Stage as previous: at.set(previous)
 
   page("Set up your team", width: PageWidth.Narrow) {[
     steps(_stepOptions(), at.bind())

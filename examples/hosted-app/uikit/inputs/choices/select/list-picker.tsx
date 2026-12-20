@@ -48,9 +48,9 @@ import { CloseButton } from '../../../actions/glyph-buttons.tsx';
 import { groupTitleClass } from '../../../actions/menu-group/menu-group.tsx';
 import type { DrawnProps, Edited } from '../../../kit/ui.ts';
 import { Overlay } from '../../../overlays/overlay.tsx';
-import type { ChoiceValue } from '../../../values/option/choice-value.ts';
 import { choiceText } from '../../../values/option/choice-value.ts';
 import { type Option, OptionLabel } from '../../../values/option/option.tsx';
+import type { AppValue } from '../../../values/picked/app-value.ts';
 import { sameValue, valueKey, valueOfKey } from '../../../values/picked/value-key.ts';
 import { controlFrame, controlStates, controlText } from '../../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
@@ -74,7 +74,7 @@ const everyOption = ({ options, groups }: List) => [
 ];
 
 /** `value`'s label among `options`, or the value as text (a created one is the text typed). */
-const labelOf = (options: readonly Option[], value: ChoiceValue) =>
+const labelOf = (options: readonly Option[], value: AppValue) =>
   options.find((each) => sameValue(each.value, value))?.label ?? choiceText(value);
 
 const itemClass =
@@ -198,8 +198,8 @@ function Tags({
   disabled,
 }: {
   readonly options: readonly Option[];
-  readonly picked: readonly ChoiceValue[];
-  readonly pick: (values: ChoiceValue[]) => void;
+  readonly picked: readonly AppValue[];
+  readonly pick: (values: AppValue[]) => void;
   readonly disabled: boolean;
 }) {
   if (picked.length === 0) {
@@ -244,14 +244,14 @@ const keysOf = (keys: Key | readonly Key[] | null): readonly Key[] => {
 };
 
 /** The keys of what is picked, as the list's items are keyed. */
-const keysPicked = (picked: readonly ChoiceValue[]) => picked.map(valueKey);
+const keysPicked = (picked: readonly AppValue[]) => picked.map(valueKey);
 
 export interface PickerProps {
   readonly frame: FieldFrame;
   readonly list: List;
   readonly multiple: boolean;
   /** What is picked: one value at most unless `multiple`. */
-  readonly picked: Edited<ChoiceValue[]>;
+  readonly picked: Edited<AppValue[]>;
 }
 
 /** A select's or a multi-select's picker, in its frame. */
@@ -310,7 +310,7 @@ const ADD_MORE = 'Add…';
 
 /** What a control with nothing typed or shown says: that it loads, else, once a multi-select holds
  * picks, that more can be added, else its placeholder. */
-const promptOf = (list: List, multiple: boolean, picked: readonly ChoiceValue[]) => {
+const promptOf = (list: List, multiple: boolean, picked: readonly AppValue[]) => {
   if (list.loading) {
     return LOADING;
   }

@@ -10,23 +10,11 @@
  */
 
 import { encodeJson } from 'istalang/json';
-import { z } from 'zod';
-import { istaNames, type TypeParam } from '../../kit/ista-types.ts';
+import { type AppValue, appValue } from '../picked/app-value.ts';
 
-/** A choice's value as it crosses: the JSON of whatever an option holds. */
-export type ChoiceValue = unknown;
-
-/** The parameter a choice's value is. */
-const VALUE: TypeParam = {
-  name: 'V',
-  bound: [{ name: 'Inert' }, { name: 'Encodable', module: '/std/json' }],
-  fallback: 'String',
-};
-
-/** A choice's value in a schema. */
-export const choiceValue = () =>
-  z.custom<ChoiceValue>(() => true).register(istaNames, { kind: 'param', ...VALUE });
+/** A choice's value in a schema: the type parameter `V` of an option and of its input. */
+export const choiceValue = () => appValue('V');
 
 /** A value as text where no option labels it: a string as itself (one typed in), else its JSON. */
-export const choiceText = (value: ChoiceValue): string =>
+export const choiceText = (value: AppValue): string =>
   typeof value === 'string' ? value : encodeJson(value);

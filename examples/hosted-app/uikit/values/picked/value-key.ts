@@ -1,6 +1,6 @@
 /**
- * An app's value as the kit keys it on the screen: a choice's value (values/option/choice-value.ts),
- * a table's sort key. Such a value crosses as its JSON, which ista writes canonically, so equal
+ * An app's value (app-value.ts) as the kit keys it on the screen: a choice's value, a table's sort
+ * key. Such a value crosses as its JSON, which ista writes canonically, so equal
  * values have one key and are one value (`sameValue`).
  *
  * - **The key is URI-encoded**, since react-aria finds an item by its key in a CSS selector, where
