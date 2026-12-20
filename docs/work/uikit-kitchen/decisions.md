@@ -39,3 +39,10 @@ last_updated: 2026-12-20
 - Why: every debt must be paid before the task ends, and the reviewer asked for D4 soon. These are structural API changes, and P4 is visual polish; mixing them in one phase would make its diff hard to read.
 - Alternative: fold them into P4.
 - Shows in: plan.md § P5.
+
+## A creatable select for non-String values (P5 review point 4)
+- Question (vamode, P5): should `creatable` exist only for a `String` select? The type `Creatable<V> = match V: case String: Bool case _: false` expresses it, but a component field `Reactive<Creatable<V>?>` doesn't compile, because the checker doesn't prove that a type match over an open `V` meets `Inert`.
+- Decided: (b). Keep `creatable: Bool`, and document that on a select of a non-`String` value it adds nothing: the state refuses typed text it can't decode, at run time and without a crash.
+- Why: (a) is a language change, outside this task's scope.
+- Alternative: (a) a type match whose every case meets a trait meets that trait. This goes to the human as a proposed todo item (a spec simplification).
+- Shows in: P5.
