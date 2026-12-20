@@ -18,7 +18,7 @@ import {
   VIEW,
 } from './showcase.test-kit.ts';
 
-/** A drawing as JSON, its integers as numbers. */
+/** The request ids a drawing's text shows, in order. */
 const rowsIn = (text: string) => [...text.matchAll(/PR-\d+/gu)].map(([id]) => id);
 
 describe('the Requests list', () => {
