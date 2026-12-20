@@ -18,7 +18,7 @@ import type {
 import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall } from '../calls/call-instructions.ts';
-import { type ContextGiven, calledContext, withContext } from '../calls/contexts.ts';
+import { type ContextGiven, withContext } from '../calls/contexts.ts';
 import { emitFunctionCall } from '../calls/emit-call.ts';
 import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import { packElementsOf } from '../calls/packs.ts';
@@ -124,15 +124,15 @@ export function calledValue(writer: FlowWriter, operation: OperationOf<'callValu
     return [argumentPassed(context.code, { argument, passing: parameters[index]?.passing }, span)];
   });
   // A value's call fills its context as any call does, but no caller's key reaches it (§6.1).
-  const filling = calleeType.kind === 'function' ? calleeType.context : undefined;
-  const filledWith = contextGiven(writer, operation.context, span);
-  const fill =
-    filling === undefined
-      ? undefined
-      : () => calledContext(context, filling, { span, caller: undefined, given: filledWith });
+  const filling = {
+    type: calleeType.kind === 'function' ? calleeType.context : undefined,
+    span,
+    caller: undefined,
+    given: contextGiven(writer, operation.context, span),
+  };
   const target = { kind: 'value', register: writer.registerOf(callee) } as const;
   const result = context.tables.types.reference(writer.typeOf(into));
-  const dst = withContext(context, { fill, span }, (laidOut) =>
+  const dst = withContext(context, filling, (laidOut) =>
     emitCall(context, { span, callee: target, arguments: laidOut(arguments_) }, result),
   );
   passed.leave();

@@ -39,7 +39,7 @@ import { ownEntryOf } from '../tables/instances/own-entries.ts';
 import { buildConstructed } from '../values/variant-values.ts';
 import { emitCall, emitPrimitive } from './call-instructions.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from './closed-calls.ts';
-import { type ContextGiven, calledContext, withContext } from './contexts.ts';
+import { type ContextGiven, withContext } from './contexts.ts';
 import { packElements, packElementsOf } from './packs.ts';
 
 /** A closed call of a resolved function to write: where, the call, and the arguments it passes. */
@@ -85,17 +85,10 @@ export function emitWithBoundParameters(
   write: (parameters: readonly Passed[], laidOut: LaidOut) => Register,
 ): Register {
   const { span, call } = toEmit;
-  const hidden = calledParameters(context, call).find((parameter) => parameter.hidden);
-  const fill =
-    hidden === undefined
-      ? undefined
-      : () =>
-          calledContext(context, hidden.type, {
-            span,
-            caller: toEmit.caller?.(),
-            given: toEmit.context,
-          });
-  return withContext(context, { fill, span }, (laidOut) =>
+  const type = calledParameters(context, call).find((parameter) => parameter.hidden)?.type;
+  // The caller's key is spelled only for a callee taking a context, which reads it.
+  const caller = type === undefined ? undefined : toEmit.caller?.();
+  return withContext(context, { type, span, caller, given: toEmit.context }, (laidOut) =>
     write(boundParameters(context, toEmit), laidOut),
   );
 }

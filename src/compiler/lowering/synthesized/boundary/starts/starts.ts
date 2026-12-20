@@ -50,7 +50,7 @@ import { bodyOf, type SyntaxTree } from '../../../../syntax/tree/index.ts';
 import type { Invalid } from '../../../../syntax/tree/node.ts';
 import { emitCall } from '../../../calls/call-instructions.ts';
 import type { ClosedCall } from '../../../calls/closed-calls.ts';
-import { calledContext, withContext } from '../../../calls/contexts.ts';
+import { withContext } from '../../../calls/contexts.ts';
 import type { Lowering } from '../../../context.ts';
 import type { LoweringChecker } from '../../../declared-types.ts';
 import { constantValue } from '../../../tables/constants.ts';
@@ -298,11 +298,8 @@ function calledTarget(
     const parameters = tables.declared.parametersOf(instance.declaration, substitutionOf(instance));
     const hidden = parameters.find((parameter) => parameter.hidden);
     // The host passes no caller and provides nothing (§6.1): its context is `none`s.
-    const fill =
-      hidden === undefined
-        ? undefined
-        : () => calledContext(code, hidden.type, { span: code.span, caller: undefined });
-    return withContext(code, { fill, span: code.span }, (laidOut) =>
+    const filling = { type: hidden?.type, span: code.span, caller: undefined };
+    return withContext(code, filling, (laidOut) =>
       code.call(targetEntry(code, target), laidOut(values), given),
     );
   }

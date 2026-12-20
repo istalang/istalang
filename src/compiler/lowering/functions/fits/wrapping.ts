@@ -15,7 +15,7 @@ import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/call-instructions.ts';
-import { calledContext, withContext } from '../../calls/contexts.ts';
+import { type ContextGiven, withContext } from '../../calls/contexts.ts';
 import type { CodeContext, Lowering, TypedValue } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { SynthesizedCode } from '../../synthesized/index.ts';
@@ -62,16 +62,18 @@ export function wrappingEntry(
   }
   // Where the wrapper's entry takes its context and each written parameter.
   const taken = entryTakenApart([...code.parameters.keys()], to.context !== undefined);
-  const fill =
-    from.context === undefined
-      ? undefined
-      : contextFill(
-          code,
-          taken.context === undefined ? undefined : code.parameters[taken.context],
-          entry,
-        );
+  const filling = {
+    type: from.context,
+    span: at.span,
+    caller: undefined,
+    given: contextGiven(
+      code,
+      taken.context === undefined ? undefined : code.parameters[taken.context],
+      to.context,
+    ),
+  };
   const passed = fittedArguments(code, { ...entry, positions: taken.written }, at.span);
-  const called = withContext(code, { fill, span: at.span }, (laidOut) =>
+  const called = withContext(code, filling, (laidOut) =>
     emitCall(
       code,
       { span: at.span, callee: { kind: 'value', register: original }, arguments: laidOut(passed) },
@@ -128,24 +130,24 @@ function fittedArguments(
 }
 
 /**
- * How a wrapper builds the context `from`, the function it wraps, takes (proposal 24): from its own,
- * `given` where it takes one, each field from the field of its name, fitted as the checker fits it,
+ * What a wrapper builds the context of the function it wraps of (proposal 24): its own context,
+ * `given` of type `own` where it takes one, rebuilt field by field, fitted as the checker fits it,
  * a field only its own context holds dropped and one it lacks `none`
- * (checker/types/fitting/fit/conversions/contexts.ts); else every field `none`, as a call
+ * (checker/types/fitting/fit/conversions/contexts.ts); else nothing, every field `none`, as a call
  * providing nothing fills it.
  */
-function contextFill(
+function contextGiven(
   code: SynthesizedCode,
   given: Register | undefined,
-  { from, to }: { readonly from: FunctionType; readonly to: FunctionType },
-): () => Register {
-  const needed = from.context ?? unreachable('A wrapped value taking no context needs none built.');
-  const { span } = code;
-  if (given === undefined || to.context === undefined) {
-    return () => calledContext(code, needed, { span, caller: undefined });
+  own: Type | undefined,
+): ContextGiven | undefined {
+  if (given === undefined || own === undefined) {
+    return undefined;
   }
-  const own = to.context;
-  return () => contextRebuilt(code, { register: given, type: own }, needed, span);
+  return {
+    kind: 'rebuilt',
+    rebuilt: (needed) => contextRebuilt(code, { register: given, type: own }, needed, code.span),
+  };
 }
 
 /**

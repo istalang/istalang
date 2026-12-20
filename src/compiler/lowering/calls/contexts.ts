@@ -50,7 +50,7 @@ export function calledContext(
 }
 
 /** What fills a call's context: where it is written, its caller's key, and what it is given. */
-interface CalledContext {
+export interface CalledContext {
   readonly span: AnchoredSpan;
   readonly caller: string | undefined;
   readonly given?: ContextGiven | undefined;
@@ -69,17 +69,18 @@ export type ContextGiven =
   | { readonly kind: 'rebuilt'; readonly rebuilt: (wanted: Type) => Register };
 
 /**
- * Writes the call `write` makes, passing its callee's context where it takes one, which `fill`
- * builds: `write` lays out the arguments it passes, in the checker's order, by `laidOut`, which
- * places the context where the entry takes it (tables/entry-parameters.ts); the context is let go
- * of once written.
+ * Writes the call `write` makes, passing its callee's context where it takes one, of type `type`,
+ * filled as `calledContext` fills it: `write` lays out the arguments it passes, in the checker's
+ * order, by `laidOut`, which places the context where the entry takes it
+ * (tables/entry-parameters.ts); the context is let go of once written.
  */
 export function withContext<Given>(
   context: CodeContext,
-  { fill, span }: { readonly fill: (() => Register) | undefined; readonly span: AnchoredSpan },
+  called: CalledContext & { readonly type: Type | undefined },
   write: (laidOut: (written: readonly Passed[]) => readonly Passed[]) => Given,
 ): Given {
-  const filled = fill?.();
+  const { type, span } = called;
+  const filled = type === undefined ? undefined : calledContext(context, type, called);
   const given = write((written) => entryOrdered<Passed>(written, filled));
   if (filled !== undefined) {
     context.code.letGo([filled], span);
