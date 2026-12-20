@@ -9,12 +9,18 @@
 
 import { z } from 'zod';
 
-/** A type parameter: its name, its bound as written after its name with the module and name of
- * each trait it names, and the type it is where a caller says nothing of it. */
+/** A trait a type parameter's bound names: a std or kit trait by its module, a built-in one
+ * (`Inert`) by its name alone. */
+export interface Trait {
+  readonly name: string;
+  readonly module?: string;
+}
+
+/** A type parameter: its name, the traits its bound names, and the type it is where a caller says
+ * nothing of it. */
 export interface TypeParam {
   readonly name: string;
-  readonly bound: string;
-  readonly traits: readonly (readonly [module: string, name: string])[];
+  readonly bound: readonly Trait[];
   readonly fallback: string;
 }
 

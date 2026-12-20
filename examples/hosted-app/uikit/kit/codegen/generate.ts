@@ -183,7 +183,7 @@ export function componentModule(group: string, component: Component): Generated 
   const params = props.toSorted((a, b) => rank(a) - rank(b));
   const self = `${name}${typeParams([generic && 'E', ...typed.map((param) => param.name)])}`;
   const fields = props.map(({ key, value }) => value(key));
-  const declared = typeParams([generic && 'E: Inert', ...declaredParams(typed, imports, false)]);
+  const declared = typeParams([generic && 'E: Inert', ...declaredParams(typed, imports)]);
   const text = [
     HEADER,
     '',
@@ -194,10 +194,10 @@ export function componentModule(group: string, component: Component): Generated 
     '',
     `fn toJson${declared}(self: ${self}) -> Json: encodeComponent("${name}", self)`,
     '',
-    `fn handle${typeParams(['E: Inert', ...declaredParams(typed, imports, false)])}(self: ${self}, path: Array<String>, value: Json) -> Handled<E>:`,
+    `fn handle${typeParams(['E: Inert', ...declaredParams(typed, imports)])}(self: ${self}, path: Array<String>, value: Json) -> Handled<E>:`,
     '  handleComponent(self, path, value)',
     '',
-    `fn ${camel(name)}${typeParams([generic && 'E: Inert = Never', ...declaredParams(typed, imports, true)])}(`,
+    `fn ${camel(name)}${typeParams([generic && 'E: Inert = Never', ...declaredParams(typed, imports)])}(`,
     ...params.map(({ key, type, fallback }) =>
       fallback === undefined ? `  ${key}: ${type}` : `  ${key}: ${type} = ${fallback}`,
     ),
@@ -239,7 +239,7 @@ export function typeModule(group: string, schema: z.ZodType): Generated {
     body = `enum ${named.name}:\n${variants.map((variant) => `  ${variant}`).join('\n')}`;
   } else {
     const fields = fieldsOf(def(schema).shape as Record<string, z.ZodType>);
-    const declared = typeParams(declaredParams(paramsOf(schema), imports, true));
+    const declared = typeParams(declaredParams(paramsOf(schema), imports));
     body = `struct ${named.name}${declared}:\n${fields.map((field) => `  ${field}`).join('\n')}`;
   }
   return formatted([HEADER, '', importLines(imports), '', body].join('\n'), path);

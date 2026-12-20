@@ -7,7 +7,7 @@ import OptionGroup from '/pkg/values/option/option-group'
 import Span from '/pkg/values/span/span'
 import Encodable, Json from '/std/json'
 
-struct MultiSelect<V: Inert & Encodable>:
+struct MultiSelect<V: Inert & Encodable = String>:
   label: Reactive<String>
   value: Bind<Array<V>>
   help: Reactive<String?>
@@ -24,10 +24,10 @@ struct MultiSelect<V: Inert & Encodable>:
   placeholder: Reactive<String>
   loading: Reactive<Bool>
 
-fn toJson<V: Inert & Encodable>(self: MultiSelect<V>) -> Json:
+fn toJson<V: Inert & Encodable = String>(self: MultiSelect<V>) -> Json:
   encodeComponent("MultiSelect", self)
 
-fn handle<E: Inert, V: Inert & Encodable>(
+fn handle<E: Inert, V: Inert & Encodable = String>(
   self: MultiSelect<V>
   path: Array<String>
   value: Json

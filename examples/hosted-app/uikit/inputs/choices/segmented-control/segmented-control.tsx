@@ -7,7 +7,7 @@
 import { ToggleButton, ToggleButtonGroup } from 'react-aria-components';
 import { focusRing } from '../../../actions/button/button.tsx';
 import { uiOf } from '../../../kit/ui.ts';
-import { choiceKey, valueOfKey } from '../../../values/option/choice-value.ts';
+import { valueKey, valueOfKey } from '../../../kit/value-key.ts';
 import { OptionLabel } from '../../../values/option/option.tsx';
 import { inputLine, labelClass } from '../../field/field.tsx';
 import { segmentedControl } from './segmented-control.schema.ts';
@@ -36,14 +36,14 @@ export const segmentedControlUi = uiOf(segmentedControl, {
             );
           }
         }}
-        selectedKeys={[choiceKey(value.value)]}
+        selectedKeys={[valueKey(value.value)]}
         selectionMode="single"
       >
         {options.map((option) => (
           <ToggleButton
             className={`flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-item px-3.5 font-medium text-ink-2 text-sm data-disabled:opacity-45 data-selected:bg-surface-elevated data-selected:font-semibold data-selected:text-ink-1 data-selected:shadow-xs data-selected:ring-1 data-selected:ring-hairline ${focusRing}`}
-            id={choiceKey(option.value)}
-            key={choiceKey(option.value)}
+            id={valueKey(option.value)}
+            key={valueKey(option.value)}
           >
             <OptionLabel described={false} option={option} />
           </ToggleButton>

@@ -8,19 +8,15 @@ import { Tab, TabList, Tabs } from 'react-aria-components';
 import { focusRing } from '../../actions/button/button.tsx';
 import { isNode } from '../../components.ts';
 import { type Child, uiOf } from '../../kit/ui.ts';
+import { sameValue, valueKey, valueOfKey } from '../../kit/value-key.ts';
 import { elementsOf } from '../../layout/children.ts';
-import {
-  type ChoiceValue,
-  choiceKey,
-  sameChoice,
-  valueOfKey,
-} from '../../values/option/choice-value.ts';
+import type { ChoiceValue } from '../../values/option/choice-value.ts';
 import { OptionLabel } from '../../values/option/option.tsx';
 import { tabs } from './tabs.schema.ts';
 
 /** Whether a child is the panel of the tab whose value is `selected`. */
 const isPanelOf = ({ node }: Child, selected: ChoiceValue) =>
-  isNode(node, 'TabPanel') && sameChoice(node.id, selected);
+  isNode(node, 'TabPanel') && sameValue(node.id, selected);
 
 export const tabsUi = uiOf(tabs, {
   view: ({ tabs: all, selected, children }) => (
@@ -34,12 +30,12 @@ export const tabsUi = uiOf(tabs, {
           ),
         )
       }
-      selectedKey={choiceKey(selected.value)}
+      selectedKey={valueKey(selected.value)}
     >
       <TabList
         aria-label="Tabs"
         className="flex gap-1 overflow-x-auto border-hairline border-b"
-        items={all.map((each) => ({ ...each, id: choiceKey(each.value) }))}
+        items={all.map((each) => ({ ...each, id: valueKey(each.value) }))}
       >
         {(each) => (
           <Tab
@@ -57,7 +53,7 @@ export const tabsUi = uiOf(tabs, {
     all
       .map(({ value, label, count }) => {
         const counted = count === null ? label : `${label} (${count})`;
-        return sameChoice(value, selected) ? `[${counted}]` : counted;
+        return sameValue(value, selected) ? `[${counted}]` : counted;
       })
       .join(' '),
 });

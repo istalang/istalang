@@ -6,7 +6,7 @@ import Option from '/pkg/values/option/option'
 import Span from '/pkg/values/span/span'
 import Encodable, Json from '/std/json'
 
-struct CheckboxGroup<V: Inert & Encodable>:
+struct CheckboxGroup<V: Inert & Encodable = String>:
   label: Reactive<String>
   value: Bind<Array<V>>
   help: Reactive<String?>
@@ -18,10 +18,10 @@ struct CheckboxGroup<V: Inert & Encodable>:
   options: Reactive<Array<Option<V>>>
   columns: Reactive<Int>
 
-fn toJson<V: Inert & Encodable>(self: CheckboxGroup<V>) -> Json:
+fn toJson<V: Inert & Encodable = String>(self: CheckboxGroup<V>) -> Json:
   encodeComponent("CheckboxGroup", self)
 
-fn handle<E: Inert, V: Inert & Encodable>(
+fn handle<E: Inert, V: Inert & Encodable = String>(
   self: CheckboxGroup<V>
   path: Array<String>
   value: Json

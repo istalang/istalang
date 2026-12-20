@@ -47,14 +47,10 @@ import { focusRing } from '../../../actions/button/button.tsx';
 import { CloseButton } from '../../../actions/glyph-buttons.tsx';
 import { groupTitleClass } from '../../../actions/menu-group/menu-group.tsx';
 import type { DrawnProps, Edited } from '../../../kit/ui.ts';
+import { sameValue, valueKey, valueOfKey } from '../../../kit/value-key.ts';
 import { Overlay } from '../../../overlays/overlay.tsx';
 import type { ChoiceValue } from '../../../values/option/choice-value.ts';
-import {
-  choiceKey,
-  choiceText,
-  sameChoice,
-  valueOfKey,
-} from '../../../values/option/choice-value.ts';
+import { choiceText } from '../../../values/option/choice-value.ts';
 import { type Option, OptionLabel } from '../../../values/option/option.tsx';
 import { controlFrame, controlStates, controlText } from '../../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
@@ -79,7 +75,7 @@ const everyOption = ({ options, groups }: List) => [
 
 /** `value`'s label among `options`, or the value as text (a created one is the text typed). */
 const labelOf = (options: readonly Option[], value: ChoiceValue) =>
-  options.find((each) => sameChoice(each.value, value))?.label ?? choiceText(value);
+  options.find((each) => sameValue(each.value, value))?.label ?? choiceText(value);
 
 const itemClass =
   'flex items-start gap-2 rounded-item px-2.5 py-2 text-row text-ink-1 outline-none data-focused:bg-surface-container data-disabled:opacity-45 data-selected:font-medium';
@@ -105,7 +101,7 @@ const enterTakes = (
   }
   const first = options.find((each) => filter(each.label, typed));
   if (first !== undefined) {
-    return choiceKey(first.value);
+    return valueKey(first.value);
   }
   return creating === null ? null : CREATE;
 };
@@ -141,7 +137,7 @@ function Item({ option, typed }: { readonly option: Option; readonly typed: stri
     <ListBoxItem
       aria-label={option.label}
       className={itemClass}
-      id={choiceKey(option.value)}
+      id={valueKey(option.value)}
       textValue={option.label}
     >
       {({ isSelected }) => (
@@ -169,13 +165,13 @@ function Items({
   return (
     <ListBox className="flex max-h-72 flex-col outline-none" renderEmptyState={() => <Empty />}>
       {list.options.map((each) => (
-        <Item key={choiceKey(each.value)} option={each} typed={typed} />
+        <Item key={valueKey(each.value)} option={each} typed={typed} />
       ))}
       {list.groups.map(({ group, options }) => (
         <ListBoxSection key={group}>
           <Header className={groupTitleClass}>{group}</Header>
           {options.map((each) => (
-            <Item key={choiceKey(each.value)} option={each} typed={typed} />
+            <Item key={valueKey(each.value)} option={each} typed={typed} />
           ))}
         </ListBoxSection>
       ))}
@@ -214,14 +210,14 @@ function Tags({
       aria-label="Picked"
       {...(disabled
         ? {}
-        : { onRemove: (keys) => pick(picked.filter((each) => !keys.has(choiceKey(each)))) })}
+        : { onRemove: (keys) => pick(picked.filter((each) => !keys.has(valueKey(each)))) })}
     >
       <TagList className="flex flex-wrap gap-1.5">
         {picked.map((value) => (
           <Tag
             className="flex h-6.5 items-center gap-1 rounded-sm bg-surface-container ps-2.25 pe-1 font-medium text-ink-1 text-sm outline-none"
-            id={choiceKey(value)}
-            key={choiceKey(value)}
+            id={valueKey(value)}
+            key={valueKey(value)}
             textValue={labelOf(options, value)}
           >
             {labelOf(options, value)}
@@ -248,7 +244,7 @@ const keysOf = (keys: Key | readonly Key[] | null): readonly Key[] => {
 };
 
 /** The keys of what is picked, as the list's items are keyed. */
-const keysPicked = (picked: readonly ChoiceValue[]) => picked.map(choiceKey);
+const keysPicked = (picked: readonly ChoiceValue[]) => picked.map(valueKey);
 
 export interface PickerProps {
   readonly frame: FieldFrame;

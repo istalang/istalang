@@ -71,18 +71,16 @@ export function paramsOf(...schemas: readonly z.ZodType[]): readonly TypeParam[]
 const applied = (name: string, params: readonly TypeParam[]) =>
   params.length === 0 ? name : `${name}<${params.map((param) => param.name).join(', ')}>`;
 
-/** Each of `params` declared, its bound and (`defaulted`) the type a caller leaves it to,
- * recording the traits its bound names. */
-export const declaredParams = (
-  params: readonly TypeParam[],
-  imports: Imports,
-  defaulted: boolean,
-) =>
-  params.map(({ name, bound, traits, fallback }) => {
-    for (const [module, trait] of traits) {
-      use(imports, module, trait);
+/** Each of `params` declared, its bound and the type a caller leaves it to, recording the traits
+ * its bound imports. */
+export const declaredParams = (params: readonly TypeParam[], imports: Imports) =>
+  params.map(({ name, bound, fallback }) => {
+    for (const trait of bound) {
+      if (trait.module !== undefined) {
+        use(imports, trait.module, trait.name);
+      }
     }
-    return `${name}: ${bound}${defaulted ? ` = ${fallback}` : ''}`;
+    return `${name}: ${bound.map((trait) => trait.name).join(' & ')} = ${fallback}`;
   });
 
 /** The module declaring the ista type `named`, which `schema` registered. */

@@ -7,7 +7,7 @@ import Option from '/pkg/values/option/option'
 import Span from '/pkg/values/span/span'
 import Encodable, Json from '/std/json'
 
-struct RadioGroup<V: Inert & Encodable>:
+struct RadioGroup<V: Inert & Encodable = String>:
   label: Reactive<String>
   value: Bind<V?>
   help: Reactive<String?>
@@ -19,10 +19,10 @@ struct RadioGroup<V: Inert & Encodable>:
   options: Reactive<Array<Option<V>>>
   layout: Reactive<ChoiceLayout>
 
-fn toJson<V: Inert & Encodable>(self: RadioGroup<V>) -> Json:
+fn toJson<V: Inert & Encodable = String>(self: RadioGroup<V>) -> Json:
   encodeComponent("RadioGroup", self)
 
-fn handle<E: Inert, V: Inert & Encodable>(
+fn handle<E: Inert, V: Inert & Encodable = String>(
   self: RadioGroup<V>
   path: Array<String>
   value: Json
