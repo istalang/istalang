@@ -38,11 +38,16 @@ The spec states the rule in §6.1/§6.4 once, for both forms.
 ## Values a component takes (replaces `Bind`, `bind()`, `shows()`)
 - `type Editable<T> = State<T> | Field<T>`: read and written. An input's value prop takes it.
 - `type Reactive<T> = T | Computed<T> | Editable<T>`: readable, with no claim on writing. Every
-  other prop takes it. Steps' `current` moves the stage only when it is given an Editable.
+  other prop takes it.
+- Edits are decided by a prop's declared type, never by the value it holds at runtime: only a prop
+  typed `Editable<T>` routes an edit. A `Reactive` prop's `handle` refuses an edit whatever it
+  holds, so a State passed to `when(shown:)` or a label can't be edited from the client.
+- Steps: `current: Reactive<V>`, which is only shown. `revisit: Editable<V>?` (formerly
+  `Reactive<Bool>`) is the state a press on a done step sets; leaving it out means no revisiting.
+  So `steps(_stages, stage, revisit: stage)`.
 - `state.field("x") -> Field<S["x"]>`: the state's key and a path, checked against the struct's
   keys. It makes no computed, so it is legal anywhere.
-- `drawn` reads any `Reactive`. `handle` routes an edit to a `State` or `Field` by key and path,
-  and refuses an edit to anything else.
+- `drawn` reads any `Reactive`. An `Editable` prop's `handle` routes an edit by key and path.
 
 ## Signatures
 - Making: `state`, `query` and `computed` take `using Setup`.

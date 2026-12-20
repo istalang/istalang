@@ -24,13 +24,17 @@ Three phases. The two independent ones run in parallel, and then the phase that 
 ## P2 · Editable and Reactive replace Bind
 - `Bind`, `bind()` and `shows()` are replaced by `Editable<T>`, a wider `Reactive<T>` and
   `state.field("x")`.
-- Generated input components take `Editable`. Steps' `current` takes `Reactive`.
+- Generated input components take `Editable`. Steps' `current` takes `Reactive`, and its
+  `revisit` takes an `Editable<V>?`.
+- Only a prop typed `Editable` routes edits.
 - Every app and test is updated.
 - Behaviour is unchanged.
 - **Acceptance:**
   - `hosted-app:test`, `hosted-app:check` and the slow TS tests pass with no expected output
     changed;
-  - no `Bind`, `bind(` or `shows(` is left.
+  - no `Bind`, `bind(` or `shows(` is left;
+  - a test: an edit sent to a `Reactive` prop holding a State (`when(shown:)`, Steps' `current`)
+    is refused, and the state keeps its value.
 - **Verification:** qa is skipped, because the change is behaviour-preserving and the existing
   suites above cover every drawing and input.
 
