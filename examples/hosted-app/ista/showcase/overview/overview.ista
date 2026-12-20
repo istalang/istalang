@@ -39,51 +39,64 @@ import Recent, recentlyHappened from '../purchase/request'
 
 # One period's figures; amounts are whole euros.
 struct Figures:
-  spent: Int = 0
-  spentBefore: Int = 0
-  open: Int = 0
-  approved: Int = 0
-  budget: Int = 0
+  spent: Int
+  spentBefore: Int
+  open: Int
+  approved: Int
+  budget: Int
+
+# The period the figures cover.
+enum Period { Month, Quarter, Year }
+
+# Each period's figures, one field each, so every period has its own.
+struct ByPeriod:
+  month: Figures
+  quarter: Figures
+  year: Figures
+
+fn figuresOf(self: ByPeriod, period: Period) -> Figures:
+  match period:
+    case Month: self.month
+    case Quarter: self.quarter
+    case Year: self.year
 
 struct Overview:
   team: String
   members: Array<PersonId>
-  # By period key (`_periods`).
-  figures: Map<String, Figures>
+  figures: ByPeriod
   preparing: Array<String>
 
 const _periods = [
-  Option{value: "month", label: "Month"}
-  Option{value: "quarter", label: "Quarter"}
-  Option{value: "year", label: "Year"}
+  Option{value: Period.Month, label: "Month"}
+  Option{value: Period.Quarter, label: "Quarter"}
+  Option{value: Period.Year, label: "Year"}
 ]
 
 const _sample = Overview:
   team: "Design"
   members: ["sara", "ali", "hana"]
-  figures: [
-    "month": Figures{
+  figures: ByPeriod:
+    month: Figures{
       spent: 3120
       spentBefore: 2890
       open: 4
       approved: 9
       budget: 5000
     }
-    "quarter": Figures{
+    quarter: Figures{
       spent: 8640
       spentBefore: 9100
       open: 12
       approved: 31
       budget: 10000
     }
-    "year": Figures{
+    year: Figures{
       spent: 31200
       spentBefore: 27400
       open: 12
       approved: 118
       budget: 40000
     }
-  ]
   preparing: ["Q4 spending report"]
 
 ista async fn overviewPage(viewer: Viewer):
@@ -91,11 +104,11 @@ ista async fn overviewPage(viewer: Viewer):
   await pages.page(viewer, overviewView, load, serves: [serve(recentlyHappened)])
 
 fn overviewView(o: Overview):
-  const period = state("quarter")
+  const period = state(Period.Quarter)
   const figures = clone(o.figures)
   const happened = query(recentlyHappened, 3)
   ista async fn invite(): toast("Invitation sent", Tone.Success)
-  const shown = computed { figures.get(period()) ?? Figures{} }
+  const shown = computed { figures.figuresOf(period()) }
   page(
     description: `${o.team} team · spending and approvals`
     actions: segmentedControl("Period", period.bind(), _periods)

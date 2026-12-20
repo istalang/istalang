@@ -210,7 +210,9 @@ describe('the Overview', () => {
       const page = await showcaseOpened(showcaseWorld(), 'overview');
       const drawn = () => lastOutput(page.sara.screen, VIEW)?.drawing;
       const quarter = (await page.open()).text;
-      const year = await page.edit(pathOf(drawn(), 'SegmentedControl', 'Period', 'value'), 'year');
+      const year = await page.edit(pathOf(drawn(), 'SegmentedControl', 'Period', 'value'), {
+        _type: 'Year',
+      });
       expect(year.text).not.toEqual(quarter);
     },
     longTestTimeout,

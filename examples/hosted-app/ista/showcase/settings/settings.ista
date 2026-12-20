@@ -9,6 +9,12 @@
 import * as random from '/std/random'
 import PersonId, Viewer from '/lib/contract/people'
 
+# What a person may hear about by email.
+enum Topic { Decisions, Mentions, Budget }
+
+# How often a digest of it all is sent.
+enum Digest { Daily, Weekly }
+
 struct Settings:
   name: String = ""
   email: String = ""
@@ -17,10 +23,9 @@ struct Settings:
   photo: String? = none
   bio: String = ""
   emailMe: Bool = true
-  # Option values of `topics`.
-  about: Array<String> = ["decisions"]
-  # An option value of `digests`, or none for no digest.
-  digest: String? = "weekly"
+  about: Array<Topic> = [Topic.Decisions]
+  # None for no digest.
+  digest: Digest? = Digest.Weekly
   copyLead: Bool = false
   hoursPerWeek: Int = 40
   # A date range, ISO 8601 dates as the DatePicker writes them.

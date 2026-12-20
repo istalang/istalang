@@ -50,41 +50,44 @@ import Icon from '/lib/uikit/values/icon/icon'
 import Option from '/lib/uikit/values/option/option'
 import Span from '/lib/uikit/values/span/span'
 import Tone from '/lib/uikit/values/tone/tone'
-import regenerateKey, saveSettings, Settings, settingsOf from './settings'
+import Digest, regenerateKey, saveSettings, Settings, settingsOf, Topic from './settings'
 
 ista async fn settingsPage(viewer: Viewer):
   ista async fn load() -> Settings: await settingsOf(viewer)
   await pages.page(viewer, settingsView, load, serves: [serve(saveSettings), serve(regenerateKey)])
 
+# The page's tabs, each grouping its fields.
+enum SettingsTab { Profile, Notifications, Work, Developer }
+
 const _tabs = [
-  Option{value: "profile", label: "Profile", icon: Icon.User}
+  Option{value: SettingsTab.Profile, label: "Profile", icon: Icon.User}
   Option{
-    value: "notifications"
+    value: SettingsTab.Notifications
     label: "Notifications"
     icon: Icon.Bell
   }
-  Option{value: "work", label: "Working hours", icon: Icon.Clock}
-  Option{value: "developer", label: "Developer", icon: Icon.Lock}
+  Option{value: SettingsTab.Work, label: "Working hours", icon: Icon.Clock}
+  Option{value: SettingsTab.Developer, label: "Developer", icon: Icon.Lock}
 ]
 
 const _topics = [
-  Option{value: "decisions", label: "Decisions on my requests"}
+  Option{value: Topic.Decisions, label: "Decisions on my requests"}
   Option{
-    value: "mentions"
+    value: Topic.Mentions
     label: "Mentions"
     description: "When someone names me"
   }
-  Option{value: "budget", label: "Budget warnings"}
+  Option{value: Topic.Budget, label: "Budget warnings"}
 ]
 
 const _digests = [
-  Option{value: "daily", label: "Every day"}
-  Option{value: "weekly", label: "Every Monday"}
+  Option{value: Digest.Daily, label: "Every day"}
+  Option{value: Digest.Weekly, label: "Every Monday"}
 ]
 
 fn settingsView(loaded: Settings):
   const settings = state(clone(loaded))
-  const tab = state("profile")
+  const tab = state(SettingsTab.Profile)
   const refused = state<Array<String>>([])
   ista async fn save():
     match await call(saveSettings, settings()):
@@ -106,7 +109,7 @@ fn settingsView(loaded: Settings):
 
   page(
     back: breadcrumbs {[
-      breadcrumb("Workspace", press: runs { tab.set("profile") })
+      breadcrumb("Workspace", press: runs { tab.set(SettingsTab.Profile) })
       breadcrumb("Settings")
     ]}
     actions: button("Save changes", runs(save), variant: ButtonVariant.Primary)
@@ -118,7 +121,7 @@ fn settingsView(loaded: Settings):
       ]}
     ]}
     tabs(_tabs, tab.bind()) {[
-      tabPanel("profile") {[
+      tabPanel(SettingsTab.Profile) {[
         _profile(settings)
         separator()
         section("Danger zone", description: "Deleting your account can't be undone.") {[
@@ -129,7 +132,7 @@ fn settingsView(loaded: Settings):
           )
         ]}
       ]}
-      tabPanel("notifications") {[
+      tabPanel(SettingsTab.Notifications) {[
         form {[
           switch(
             "Email me"
@@ -152,7 +155,7 @@ fn settingsView(loaded: Settings):
           )
         ]}
       ]}
-      tabPanel("work") {[
+      tabPanel(SettingsTab.Work) {[
         form(columns: 2) {[
           numberInput(
             "Hours per week"
@@ -170,7 +173,7 @@ fn settingsView(loaded: Settings):
           )
         ]}
       ]}
-      tabPanel("developer") {[
+      tabPanel(SettingsTab.Developer) {[
         section("API key", description: "Reach the API from your own scripts.") {[
           row {[
             code(computed { settings().apiKey })
