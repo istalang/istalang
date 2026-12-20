@@ -8,8 +8,9 @@
  * variants and calls, and every instruction carries the span of the declaration it stands for,
  * which is where a trace through it points.
  *
- * Its registers are its parameters, in order, then its captures, each borrowed and typed by its
- * signature, then temporaries. A parameter it takes by `&`, as a dispatch does for a method's
+ * Its registers are its parameters, in order, then its captures, each borrowed, but a parameter its
+ * callers hand over, which it owns as a code entry does (functions/frame-variables.ts), and typed by
+ * its signature, then temporaries. A parameter it takes by `&`, as a dispatch does for a method's
  * `&self` (§8.2), holds a reference already, which it passes on as it is or into a part of it
  * (`passedOn`); a value it has no place for, a union member's one value (§4.2), it passes by `&`
  * from a cell of its own (`inCell`). It builds structs, tuples and `==` with the helpers code with
@@ -48,6 +49,8 @@ type Callee = FunctionId | ClosedCall;
 /** What synthesized code takes and gives, and how it runs. */
 interface SynthesizedSignature {
   readonly parameters: readonly TypeReference[];
+  /** The parameters its callers hand over (`mut`, `esc`), by index, which it owns; none borrowed. */
+  readonly owned?: ReadonlySet<number>;
   readonly captures?: readonly TypeReference[];
   readonly result: TypeReference;
   readonly mode: CodeMode;
@@ -70,7 +73,9 @@ export class SynthesizedCode implements CodeContext {
     this.span = span;
     this.mode = signature.mode;
     this.code = new CodeWriter(signature.result, context.tables.types);
-    this.parameters = signature.parameters.map((type) => this.code.borrow(type));
+    this.parameters = signature.parameters.map((type, index) =>
+      signature.owned?.has(index) === true ? this.code.allocate(type) : this.code.borrow(type),
+    );
     this.captures = (signature.captures ?? []).map((type) => this.code.borrow(type));
   }
 

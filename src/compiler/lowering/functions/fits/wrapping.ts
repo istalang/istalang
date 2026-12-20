@@ -9,6 +9,7 @@ import type { Argument } from '../../../../definition/instructions/calls.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import { handsOver } from '../../../checker/surface/declared/parameters.ts';
 import { resultConversion } from '../../../checker/types/fitting/conversion-parts.ts';
 import { awaitedOf } from '../../../checker/types/type/functions/futures.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
@@ -29,6 +30,7 @@ import { conversionName } from '../../tables/instances/instance-keys.ts';
 import { noneOf } from '../../values/optionals.ts';
 import { type FieldTaking, rebuiltAs } from '../../values/struct-values.ts';
 import { entryModeOf } from '../modes.ts';
+import { argumentPassed } from '../owned-parameters.ts';
 import { fittedIn, fittedResult } from './index.ts';
 
 /**
@@ -46,8 +48,10 @@ export function wrappingEntry(
   const at = languageSite(lowering);
   const resultFit = resultConversion(checker, from.result, to.result);
   const resolves = resultFit.kind === 'resolved';
+  const taking = entryParametersOf(to);
   const code = new SynthesizedCode(lowering, at.span, {
-    parameters: entryParametersOf(to).map((parameter) => parameterTypeOf(tables.types, parameter)),
+    parameters: taking.map((parameter) => parameterTypeOf(tables.types, parameter)),
+    owned: new Set(taking.flatMap(({ passing }, index) => (handsOver(passing) ? [index] : []))),
     captures: [tables.types.reference(from)],
     result: tables.types.reference(resolves ? resultFit.to : to.result),
     mode: entryModeOf(resolves, builtKindOf(checker, entry.to)),
@@ -86,8 +90,9 @@ export function wrappingEntry(
 
 /**
  * What a wrapper of type `to` passes on to the function of type `from` it wraps, as written, its
- * written parameters at `positions` of its entry: each
- * of its written parameters fitted into what `from` takes as the checker fits them, a `&` passed on
+ * written parameters at `positions` of its entry: each of its written parameters fitted into what
+ * `from` takes as the checker fits them, and handed over where `from` owns it (`mut`, `esc`) as a
+ * value call hands it (../owned-parameters.ts), so the callee writes it in place; a `&` passed on
  * as it is, since it never converts.
  */
 function fittedArguments(
@@ -113,10 +118,12 @@ function fittedArguments(
     if (into === undefined || slot.passing.kind === 'reference') {
       return code.passedOn(position);
     }
-    return {
-      kind: 'value',
-      register: fittedIn(code, { register: value, type: slot.type }, into.type, span),
-    };
+    const fitted = fittedIn(code, { register: value, type: slot.type }, into.type, span);
+    return argumentPassed(
+      code.code,
+      { argument: { kind: 'value', register: fitted }, passing: into.passing },
+      span,
+    );
   });
 }
 
