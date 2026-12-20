@@ -38,7 +38,7 @@ import {
   withSolvedTypes,
 } from '../../../resolution/applying/argument-fit.ts';
 import { checkCallMark } from '../../../resolution/applying/call-marks.ts';
-import { captureProviders, fillContext } from '../../../resolution/calls/context-provisions.ts';
+import { captureProviders, fillContext } from '../../../resolution/applying/context-provisions.ts';
 import { explain } from '../../../resolution/calls/resolve/explanations.ts';
 import {
   abandonUnmade,
@@ -54,7 +54,6 @@ import type {
 } from '../../../resolution/choosing/binding/call-arguments.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
-import { contextFieldsOf } from '../../../types/fitting/fit/conversions/contexts.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -173,10 +172,7 @@ export function checkValueCall(
       calleeMark: calleeType.mark,
       callee: valueNamed(callee),
     });
-    captureProviders(
-      context,
-      new Set(contextFieldsOf(calleeType.context)?.map(({ name }) => name)),
-    );
+    captureProviders(context, [calleeType.context]);
   } else {
     context.report(
       insideOptional(callee.span, calleeType, '(') ??
@@ -308,6 +304,7 @@ function completeValueCall(
   context.valueCalls.bind(node, taken.binding);
   fillContext(context, {
     site: node,
+    span: node.span,
     callee: valueNamed(calledName(node)),
     needed: call.callee.context,
     binding: taken.binding,

@@ -35,11 +35,9 @@ import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
 import { isCalling } from '../../../surface/calls/call-sites.ts';
 import { callCandidate } from '../../../surface/calls/resolved-call.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
-import { contextFieldsOf } from '../../../types/fitting/fit/conversions/contexts.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { reachesError } from '../../../types/inference/system-reading.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
-import { substitute } from '../../../types/parts/substitution.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { checkKeyArguments } from '../../../types/written/keys/key-types.ts';
@@ -52,13 +50,13 @@ import {
 } from '../../applying/applied-call.ts';
 import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
 import { judgedCall, noteChosenMark } from '../../applying/call-marks.ts';
+import { captureProviders, fillCalleeContext } from '../../applying/context-provisions.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
 import { numericLeaves } from '../../choosing/ranking/numeric-preferences.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
-import { captureProviders, fillContext } from '../context-provisions.ts';
 import { changeReceiver } from '../places.ts';
 import { explainNone } from './explanations.ts';
 import { expectWrittenArguments } from './written-expectations.ts';
@@ -113,17 +111,7 @@ export interface CallRequest {
  */
 export function resolveCall(context: BodyContext, request: CallRequest): Type {
   const { site } = request;
-  captureProviders(context, contextNamesOf(context, request.candidates));
-  context.calls.recordCandidates(
-    site,
-    request.candidates.map(({ declaration }) =>
-      callCandidate(
-        declaration,
-        context.checker.functionAliasOf(declaration) ?? declaration,
-        request.receiver,
-      ),
-    ),
-  );
+  noteCandidates(context, request);
   const scope = context.scopes.root;
   // An argument the scope still infers into is reported once it settles; a placeholder alone, which
   // reads as `_`, at once, as an argument the call decides always was.
@@ -280,16 +268,29 @@ export function abandonUnmade(context: BodyContext, types: readonly (Type | unde
   return explained;
 }
 
-/** The names of the fields the contexts of `candidates` read (§6.1). */
-function contextNamesOf(
-  context: BodyContext,
-  candidates: readonly Candidate[],
-): ReadonlySet<string> {
-  return new Set(
-    candidates.flatMap(({ declaration }) => {
-      const hidden = context.checker.parametersOf(declaration).find((slot) => slot.hidden);
-      return contextFieldsOf(hidden?.type)?.map(({ name }) => name) ?? [];
-    }),
+/** The context a candidate's `declaration` takes, its own parameters open; none for none. */
+function declaredContextOf(context: BodyContext, { declaration }: Candidate): Type | undefined {
+  return context.checker.parametersOf(declaration).find((slot) => slot.hidden)?.type;
+}
+
+/**
+ * Notes what `request`'s candidates need before one is chosen: the contexts around it that may
+ * provide theirs, captured now (applying/context-provisions.ts), and the candidates themselves.
+ */
+function noteCandidates(context: BodyContext, request: CallRequest): void {
+  captureProviders(
+    context,
+    request.candidates.map((each) => declaredContextOf(context, each)),
+  );
+  context.calls.recordCandidates(
+    request.site,
+    request.candidates.map(({ declaration }) =>
+      callCandidate(
+        declaration,
+        context.checker.functionAliasOf(declaration) ?? declaration,
+        request.receiver,
+      ),
+    ),
   );
 }
 
@@ -382,16 +383,11 @@ function recordChosen(context: BodyContext, chosen: Chosen): void {
   const frame = context.functions.current;
   const call = judgedCall(context, { at: site.span, frame, application, instantiation });
   context.calls.record(site, receiver === undefined ? call : { ...call, receiver });
-  const { signature, binding } = application;
-  const hidden = signature.parameters.find((slot) => slot.hidden);
-  fillContext(context, {
+  fillCalleeContext(context, {
     site,
-    callee: `'${signature.declaration.name.text}'`,
-    needed:
-      hidden === undefined
-        ? undefined
-        : substitute(hidden.type, instantiation.substitution, context.checker.typeRules),
-    binding,
+    span: site.span,
+    application,
+    instantiation,
     argumentOf: (argument) => chosen.arguments[argument],
   });
 }

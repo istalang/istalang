@@ -16,24 +16,64 @@
  * A nested function captures each context around it that may provide a call in it when the call is
  * checked (`captureProviders`), by the names its candidates' contexts read, as a variable it names
  * is captured where it reads it: what it captures is whole before it is recorded.
+ *
+ * A call the language makes on its own (an ordering's `op_compare`, a `for`'s `iterate`, …) is filled
+ * as a written call is (`fillCalleeContext`): its callee's clause is the same promise to its body.
  */
 
 import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
+import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { nearestFrame, type ProvidedContext } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Binding } from '../../surface/calls/call-bindings.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
-import { unfilledFields } from '../../types/fitting/fit/conversions/contexts.ts';
+import { contextFieldsOf, unfilledFields } from '../../types/fitting/fit/conversions/contexts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
+import { substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
+import type { Application } from '../choosing/choice.ts';
+import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 
-/** A call filling a context: where it is, how reports name its callee, and the context it takes. */
+/** A chosen function's call: where it is, what it chose, and how its binding numbers arguments. */
+interface CalleeCall extends Pick<ContextCall, 'site' | 'span'> {
+  readonly application: Application;
+  readonly instantiation: ChosenInstantiation;
+  readonly argumentOf: (argument: number) => ContextArgument | undefined;
+}
+
+/** Fills the context of the function `call` chose, as its instantiation reads it (the banner). */
+export function fillCalleeContext(context: BodyContext, call: CalleeCall): void {
+  const { signature, binding } = call.application;
+  fillContext(context, {
+    site: call.site,
+    span: call.span,
+    callee: `'${signature.declaration.name.text}'`,
+    needed: calleeContextOf(context, call),
+    binding,
+    argumentOf: call.argumentOf,
+  });
+}
+
+/** The context the function `call` chose takes, as its instantiation reads it; none for none. */
+export function calleeContextOf(
+  context: BodyContext,
+  { application, instantiation }: Pick<CalleeCall, 'application' | 'instantiation'>,
+): Type | undefined {
+  const hidden = application.signature.parameters.find((slot) => slot.hidden);
+  return hidden && substitute(hidden.type, instantiation.substitution, context.checker.typeRules);
+}
+
+/**
+ * A call filling a context: the node its provisions are recorded under, the span reports name, how
+ * they name its callee, and the context it takes.
+ */
 interface ContextCall {
   readonly site: NodeOf<string>;
+  readonly span: AnchoredSpan;
   readonly callee: string;
   readonly needed: Type | undefined;
 }
@@ -66,10 +106,16 @@ interface ContextArgument {
 }
 
 /**
- * Captures, in the functions being checked, each context around a call that provides a name of
- * `names`, the fields the call's candidates' contexts read (the banner).
+ * Captures, in the functions being checked, each context around a call that provides a field the
+ * `contexts` of the call's candidates read (the banner).
  */
-export function captureProviders(context: BodyContext, names: ReadonlySet<string>): void {
+export function captureProviders(
+  context: BodyContext,
+  contexts: readonly (Type | undefined)[],
+): void {
+  const names = new Set(
+    contexts.flatMap((each) => contextFieldsOf(each)?.map(({ name }) => name) ?? []),
+  );
   for (const name of names) {
     const nearest = nearestFrame(context.functions.frames, ({ provides }) =>
       provides !== undefined && fieldOf(provides, name, (type) => type) !== undefined
@@ -135,12 +181,12 @@ function provideContext(context: BodyContext, call: ContextCall): void {
 /** `provideContext`, each type around the call read as `solved` gives it. */
 function provideSolved(
   context: BodyContext,
-  { site, callee, needed }: ContextCall,
+  { site, span, callee, needed }: ContextCall,
   solved: (type: Type) => Type,
 ): void {
   const settled = needed === undefined ? undefined : solved(needed);
   if (settled?.kind === 'parameter') {
-    context.report(checkerDiagnostics.contextOnlySpread(site.span, callee, typeText(settled)));
+    context.report(checkerDiagnostics.contextOnlySpread(span, callee, typeText(settled)));
   }
   if (settled?.kind !== 'anonymous') {
     return;
@@ -166,9 +212,9 @@ function provideSolved(
     const found = provided.get(field.name)?.type;
     context.report(
       found === undefined
-        ? checkerDiagnostics.contextUnprovided(site.span, callee, field.name, typeText(field.type))
+        ? checkerDiagnostics.contextUnprovided(span, callee, field.name, typeText(field.type))
         : checkerDiagnostics.contextMistyped(
-            site.span,
+            span,
             callee,
             field.name,
             typeText(field.type),

@@ -118,7 +118,7 @@ export interface Enclosing {
 /**
  * What a function's context provides the calls written in it (§6.1): the variable holding it, and
  * its type, which a block's position may still be inferring; each field it holds but `__caller`, a
- * hidden entry, which never provides (resolution/calls/context-provisions.ts).
+ * hidden entry, which never provides (resolution/applying/context-provisions.ts).
  */
 export interface ProvidedContext {
   readonly holder: VariableEntity;

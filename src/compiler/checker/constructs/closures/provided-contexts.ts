@@ -2,7 +2,7 @@
  * What a function's context provides the calls written in it (§6.1, proposal 24): the fields of its
  * hidden `__context`, read from the variable the parser named it by (implicit-contexts.ts), or a
  * block's, which binding made. A call takes each field its callee's context names from the nearest
- * function around it providing that name (calls/context-provisions.ts).
+ * function around it providing that name (applying/context-provisions.ts).
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
