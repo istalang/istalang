@@ -15,3 +15,7 @@ phases:
   - id: p4
     title: Demo polish
     needs: [p2, p3a, p3b]
+  - id: p5
+    title: Pay debts D2–D4
+    needs: [p3b]
+    worktree: own

@@ -32,3 +32,10 @@ last_updated: 2026-12-20
 - Why: the human said the kit stays loyal to the design.
 - Alternative: keep P2's touch-pointer deviation.
 - Shows in: P2.
+
+## Debts D2–D4 get a phase of their own (P5)
+- Question: where do P3b's three debts get paid (typed choices, a modal for a view that responds nothing, the showcase's requests held in one table)?
+- Decided: a new phase, P5, beside P4 in its own worktree.
+- Why: every debt must be paid before the task ends, and the reviewer asked for D4 soon. These are structural API changes, and P4 is visual polish; mixing them in one phase would make its diff hard to read.
+- Alternative: fold them into P4.
+- Shows in: plan.md § P5.

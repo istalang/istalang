@@ -73,3 +73,17 @@ Acceptance:
 - The hosted-app suite passes.
 
 Review yes; QA yes (visual).
+
+## P5 · Pay debts D2–D4
+Added in autopilot (decisions.md). Every debt is paid before the task ends. These are structural, so they get their own phase, run beside P4 in their own worktree. P4 restyles; P5 changes APIs.
+- **D2:** typed choice inputs. An enum-backed choice binds its own type, with no hand-mapped key, label or parse per enum. Both showcase pages use it. If the language lacks something this needs, raise it to meso as a spec simplification.
+- **D3:** appkit's `modal` opens a view that responds nothing, and `reviewInModal`'s workaround is gone.
+- **D4:** the showcase's requests live in one appkit table. A decision taken on one page shows on every page.
+
+Acceptance:
+- D2, D3 and D4 are ticked in debts.md.
+- The showcase's enum choices have no per-enum key, label or parse code.
+- A test shows a decision taken on Purchase request appearing on Requests.
+- The hosted-app suite and `ista check` pass.
+
+Review yes; QA yes.
