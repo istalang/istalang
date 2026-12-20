@@ -4,14 +4,15 @@
 # every page's process reads, so a decision taken on one page shows in the next answer any page's
 # views ask for. The app's `init` fills it with the samples (samples.ista), once, at install.
 #
-# - Amounts are whole euros, and dates ISO 8601 text, the screen showing a date's day part.
+# - Amounts are whole euros; when something happened is a `Time`, which sorts as time does, and a
+#   date a person picks (`neededBy`) is the DatePicker's ISO 8601 date text.
 # - **Filtering, sorting and paging are the process's**, as a real backend's would be: the list
 #   sends what it shows (`Shown`) and draws the page it gets back, with the total for the pager.
 # - A decision moves the request on: approved to the next stage (at the last one, approved for
 #   good, still at that stage), sent back to the first, rejected ends it. The history is oldest
 #   first, as the Timeline takes it.
 
-import * as time from '/std/time'
+import * as time, Time from '/std/time'
 import notify, PersonId, Viewer from '/lib/contract/people'
 import TableSort from '/lib/uikit/records/table/table-sort'
 import Tone from '/lib/uikit/values/tone/tone'
@@ -41,7 +42,7 @@ fn get label(self: Status) -> String:
 
 struct Happened:
   title: String
-  time: String
+  time: Time
   description: String? = none
   actor: PersonId? = none
   tone: Tone = Tone.Neutral
@@ -50,7 +51,7 @@ struct Request:
   id: String
   title: String
   by: PersonId
-  submitted: String
+  submitted: Time
   department: String
   neededBy: String
   vendor: String
@@ -229,11 +230,10 @@ ista fn _decideOn(request: &Request, viewer: Viewer, decision: Decision) -> Resu
   Ok(request.status)
 
 fn _record(request: &Request, viewer: Viewer, title: String, description: String?, tone: Tone):
-  const at = time.now().toString()
   request.history.push(
     Happened{
       title
-      time: at
+      time: time.now()
       description
       actor: viewer.person.id
       tone

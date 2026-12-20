@@ -49,6 +49,7 @@ import Option from '/lib/uikit/values/option/option'
 import Size from '/lib/uikit/values/size/size'
 import Span from '/lib/uikit/values/span/span'
 import Tone from '/lib/uikit/values/tone/tone'
+import dayOf from '../dates'
 import reasonView from './reason'
 import (
   ApprovalStage, decide, Decision, Outcome, outcomes, Request, requestOf, stages, Status
@@ -126,7 +127,7 @@ fn reviewView(p: ReviewProps) -> Node<Never>:
 fn _page(request: Request, decision: fn() -> Children<Node<Never>>) -> Node<Never>:
   page(
     title: request.title
-    description: `${request.id} · submitted on ${request.submitted[0..10]}`
+    description: `${request.id} · submitted on ${dayOf(request.submitted)}`
     back: link("My tasks", href: "/tasks")
     status: statusBadge(request.status)
     actions: button("Download PDF", icon: Icon.Download)
@@ -156,7 +157,7 @@ fn _page(request: Request, decision: fn() -> Children<Node<Never>>) -> Node<Neve
       timeline(order: TimelineOrder.Oldest) {[
         for happened in request.history: timelineItem(
           happened.title
-          happened.time
+          happened.time.toString()
           description: happened.description
           actor: happened.actor
           tone: happened.tone

@@ -34,6 +34,7 @@ import Icon from '/lib/uikit/values/icon/icon'
 import Option from '/lib/uikit/values/option/option'
 import Size from '/lib/uikit/values/size/size'
 import Tone from '/lib/uikit/values/tone/tone'
+import dayOf from '../dates'
 import euros from '../money'
 import Recent, recentlyHappened from '../purchase/request'
 
@@ -138,7 +139,7 @@ fn overviewView(o: Overview):
           list(loading: happened() is Loading) {[
             for recent in _recent(happened()): listItem(
               recent.request
-              description: recent.happened.time[0..10]
+              description: dayOf(recent.happened.time)
               leading: match recent.happened.actor:
                 case PersonId as who: avatar(who)
                 case None: none
