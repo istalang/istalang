@@ -40,3 +40,23 @@ and a decision on one page doesn't show on the other. Direction: keep them in an
 ## D5 · knip: `MenuPage` exported but unused (found in p5)
 
 - [x] `platform/web/shell.tsx` exports the `MenuPage` interface, which nothing imports, so `knip` fails (from p3a's shell). Direction: drop the `export`. Paid in p4 (made local).
+
+## D6 · A table's sort names its column by index (merge review)
+`TableSort.column: Int` makes a process that sorts (showcase `purchase/request.ista` `_compared`: `3` is
+the amount) know the view's column order: the contract carries layout, not meaning, and reordering the
+view's columns silently sorts by the wrong field. Direction: the column's sort key generic in the
+table (the `TypeParam` mechanism P5 built for choices), so a process matches on its own enum.
+
+## D7 · A page that loads nothing still writes props and a load (merge review)
+appkit `pages.page` takes `load` always, so kitchen (`shelf.ista` `NoProps`, `shelfPage`) and showcase
+(`requests-list.ista` `RequestsProps`) each invent an empty struct and a trivial load. Direction: one
+appkit form for a page with no props; both apps use it.
+
+## D8 · `Steps` is generic in a value it never reads (merge review)
+`Steps<V>` takes `Option<V>` but binds `current: Int`, so `V` is a phantom an app must still pick
+(onboarding's `Option<Stage>`). Direction: steps take an option's text only (label, description, icon).
+
+## D9 · The showcase writes times as ISO text (merge review)
+`Request.submitted`, `Happened.time`, `neededBy` are `String`, sorted lexicographically
+(`_recent`), written by `time.now().toString()`. Direction: std `time` types in the model, text only
+at the screen.
