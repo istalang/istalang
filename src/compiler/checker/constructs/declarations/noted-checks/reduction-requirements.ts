@@ -28,6 +28,9 @@
  *   instantiation's check, so a declaration's requirements keep only the uses its own parameters
  *   stand in, but for an alias's body and a type's associated types, which each use of the alias
  *   or the type reduces, whatever its arity: `Bad.Data` on a `struct Bad` reduces where it is used.
+ * - A struct spreading a type (§5.2) names no type where the spread gives a field the struct declares
+ *   itself (5035), so it stands in itself, its own parameters open, and each instance an
+ *   instantiation reaches, through a generic function's types as well as written, is checked so.
  */
 
 import { closedSets } from '../../../../../foundation/structures/graphs/closed-sets.ts';
@@ -59,11 +62,19 @@ import {
 } from '../../../types/parts/substitution.ts';
 import { spellingText, typeText } from '../../../types/text/type-text.ts';
 import type { UnreducedUse } from '../../../types/type/error-type.ts';
-import type { RecursiveUse, Type } from '../../../types/type/index.ts';
+import {
+  type NominalType,
+  ownInstanceOf,
+  type RecursiveUse,
+  type Type,
+} from '../../../types/type/index.ts';
 import { unfoldRecursive } from '../../../types/type/recursive-types.ts';
 import { typeChildren } from '../../../types/type/type-children.ts';
 import { declaredMembers } from '../../../types/written/keys/declared-fields.ts';
 import { aliasInstance, type TypeMatchQueries } from '../../../types/written/matches/type-match.ts';
+import { nominalEntityOf } from '../../../types/written/names/named-types.ts';
+import { fieldNamesOfDeclaration } from '../layout/named-fields.ts';
+import { spreadOf } from '../layout/spreads.ts';
 
 /**
  * The diagnostic reporting `failure` at `at`, where the instantiation reaching it is written, its
@@ -72,11 +83,13 @@ import { aliasInstance, type TypeMatchQueries } from '../../../types/written/mat
 export function failureDiagnostic(
   queries: TypeMatchQueries,
   at: AnchoredSpan,
-  failure: UnreducedUse,
+  failure: InstantiationFailure,
 ) {
   const spelled = ({ declaration, arguments: typeArguments }: RecursiveUse) =>
     typeText(queries.useOf(declaration, typeArguments));
   switch (failure.cause) {
+    case 'spreadClash':
+      return checkerDiagnostics.spreadFieldClash(at, typeText(failure.struct), failure.field);
     case 'budget':
       return checkerDiagnostics.questionTooLarge(
         at,
@@ -94,6 +107,14 @@ export function failureDiagnostic(
     }
   }
 }
+
+/**
+ * What an instantiation reaches that names no type: a use left unreduced, or a struct whose spread
+ * gives a field it declares itself (§5.2).
+ */
+export type InstantiationFailure =
+  | UnreducedUse
+  | { readonly cause: 'spreadClash'; readonly struct: NominalType; readonly field: string };
 
 /** What a declaration holds before it is closed over those it reaches: its types and its calls. */
 interface Held {
@@ -137,7 +158,10 @@ export class ReductionRequirements {
    * The first use of a type `match` naming no type, or naming a type whose values never end, that
    * `declaration`, instantiated by `typeArguments`, reaches (the banner); undefined for none.
    */
-  failure(declaration: Instantiable, typeArguments: Substitution): UnreducedUse | undefined {
+  failure(
+    declaration: Instantiable,
+    typeArguments: Substitution,
+  ): InstantiationFailure | undefined {
     if (declaration.kind === 'FunctionDeclaration' && !hasTypeParameters(declaration)) {
       // Its types are all known where they are written, which reduces them.
       return undefined;
@@ -151,6 +175,10 @@ export class ReductionRequirements {
       if (type.kind === 'error' && type.unreduced !== undefined) {
         return type.unreduced;
       }
+      const clash = type.kind === 'nominal' ? this.#spreadClash(type) : undefined;
+      if (clash !== undefined) {
+        return clash;
+      }
       const key = typeKeys.typeKey(type);
       if (type.kind !== 'error' && !seen.has(key)) {
         seen.add(key);
@@ -158,6 +186,17 @@ export class ReductionRequirements {
       }
     }
     return undefined;
+  }
+
+  /** The first field `struct`'s spread gives that it declares itself, if any (5035). */
+  #spreadClash(struct: NominalType): InstantiationFailure | undefined {
+    const spread = spreadOf(this.#checker, struct);
+    const names = spread && this.#checker.fieldNamesOf(spread);
+    const { declaration } = struct.entity;
+    const own =
+      declaration.kind === 'StructDeclaration' ? fieldNamesOfDeclaration(declaration) : [];
+    const field = names?.find((name) => own.includes(name));
+    return field === undefined ? undefined : { cause: 'spreadClash', struct, field };
   }
 
   /**
@@ -196,9 +235,15 @@ export class ReductionRequirements {
       return [this.#instance(declaration)];
     }
     const standing = held.types.filter(standsIn);
-    return declaration.kind === 'FunctionDeclaration'
-      ? standing
-      : [...standing, ...associated(this.#checker, declaration)];
+    if (declaration.kind === 'FunctionDeclaration') {
+      return standing;
+    }
+    // A struct spreading a type stands in itself: its spread may give a field it declares (5035).
+    const spreading =
+      declaration.kind === 'StructDeclaration' && declaration.spread !== undefined
+        ? [ownInstanceOf(nominalEntityOf(this.#checker, declaration))]
+        : [];
+    return [...standing, ...spreading, ...associated(this.#checker, declaration)];
   }
 
   /**

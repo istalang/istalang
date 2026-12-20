@@ -39,3 +39,7 @@ fn holdsAFunction(x: Spread<{f: fn() -> Int}>) -> Int: sends(x)
 
 struct Growing<S: {}> { next: Growing<{wrapped: S}>?, ...S }
 #~^ 5125 `next`
+
+fn wrapped<T: {}>(x: T) -> Tagged<T>?: none
+fn clashingThroughGeneric() -> Bool: wrapped(struct{tag: 1}) == none
+#~^ 5035 `wrapped(struct{tag: 1})`
