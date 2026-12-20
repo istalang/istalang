@@ -24,6 +24,7 @@ import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { withEmptied } from '../../../../foundation/structures/collections/stack.ts';
 import { sameItems } from '../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
+import { declaredSpreadOf } from '../../constructs/declarations/layout/spreads.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import {
   instantiationsOf,
@@ -371,5 +372,11 @@ function partsOf(
       }
     });
   }
-  return declaredMembers(checker, declaration).map((field) => given(field.type));
+  // A spread's fields are held as its type holds them (§5.2).
+  const spread =
+    declaration.kind === 'StructDeclaration' ? declaredSpreadOf(checker, declaration) : undefined;
+  return [
+    ...declaredMembers(checker, declaration).map((field) => given(field.type)),
+    ...(spread === undefined ? [] : [given(spread)]),
+  ];
 }

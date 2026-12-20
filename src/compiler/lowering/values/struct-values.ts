@@ -87,9 +87,32 @@ export function rebuiltAs(
   }: { readonly from: Type; readonly to: StructValueType; readonly taking?: FieldTaking },
   span: AnchoredSpan,
 ): Register {
+  const fields = context.tables.declared.fieldsOf(to) ?? [];
+  return construct(context, to, fieldsRead(context, { value, from, fields, taking }, span), span);
+}
+
+/**
+ * The fields `fields` of `value`, a struct of `from`, each the field of its name as `taking` says,
+ * read as it is by default.
+ */
+export function fieldsRead(
+  context: CodeContext,
+  {
+    value,
+    from,
+    fields,
+    taking = fieldAsItIs,
+  }: {
+    readonly value: Register;
+    readonly from: Type;
+    readonly fields: readonly FieldMember[];
+    readonly taking?: FieldTaking;
+  },
+  span: AnchoredSpan,
+): Map<string, Register> {
   const fromFields = context.tables.declared.fieldsOf(from) ?? [];
-  const named = new Map(
-    (context.tables.declared.fieldsOf(to) ?? []).map((field) => {
+  return new Map(
+    fields.map((field) => {
       const position = fromFields.findIndex((each) => each.name === field.name);
       const found = fromFields[position];
       if (found === undefined) {
@@ -100,7 +123,6 @@ export function rebuiltAs(
       return [field.name, taking.read({ register: read, type: found.type }, field)] as const;
     }),
   );
-  return construct(context, to, named, span);
 }
 
 /** The tuple of `elements`' values: the unit constant of none (§4.5). */

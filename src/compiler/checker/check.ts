@@ -34,7 +34,12 @@ import type { FunctionCall, Witness } from './surface/calls/resolved-call.ts';
 import type { StartInstance, StartName } from './surface/calls/start-names.ts';
 import type { FunctionInstance } from './surface/calls/witness-closing/index.ts';
 import type { AnnotationQueries } from './surface/declared/checked-annotation.ts';
-import type { LaidOutField, MetField, VariantMember } from './surface/declared/checked-layout.ts';
+import type {
+  LaidOutField,
+  MetField,
+  OpenSpread,
+  VariantMember,
+} from './surface/declared/checked-layout.ts';
 import type { ConstantForm } from './surface/declared/constant-form.ts';
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { LookupQueries } from './surface/denotation.ts';
@@ -160,6 +165,12 @@ export interface Checker {
    * undefined for another type.
    */
   readonly fieldNamesOf: (type: Type) => readonly string[] | undefined;
+  /**
+   * A struct type whose spread isn't known yet (§5.2): its own fields, its spread, and its row, a
+   * mapped struct type whose fields are read by name; undefined for another type, whose fields
+   * `fieldsOf` lists.
+   */
+  readonly openSpreadOf: (type: Type) => OpenSpread | undefined;
   /**
    * The variants of an enum type, substituted for its type arguments; undefined for another type.
    */

@@ -1,0 +1,51 @@
+# What a struct's spread fields (§5.2) are used for beside a literal and a read: a spread of a
+# concrete struct type or an anonymous one, a rest pattern, a write, a conversion to an anonymous
+# struct, the encoding and a spread among the struct's own fields.
+
+import * as json from '/std/json'
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Point { x: Int, y: Int }
+struct OfPoint { ...Point, label: String }
+struct OfAnonymous { ...{a: Int}, label: String }
+struct Between<S: {}> { first: Int, ...S, last: Int }
+struct Spread<S: {}> { ...S }
+struct Tagged<S: {}> { tag: String, ...S }
+
+fn ofPoint() -> OfPoint: OfPoint{x: 1, y: 2, label: "p"}
+fn ofAnonymous() -> OfAnonymous: OfAnonymous{a: 4, label: "q"}
+fn between() -> Between<{mid: Int}>: Between{last: 3, mid: 2, first: 1}
+
+fn restOf(x: Tagged<{n: Int, m: Int}>) -> Int:
+  const Tagged{tag, ...rest} = x
+  rest.n + rest.m
+
+fn written() -> Int:
+  let t = Tagged{tag: "t", n: 1}
+  t.n = 5
+  t.n
+
+fn anonymous(x: Spread<{a: Int}>) -> {a: Int}: x
+
+fn encoded(x: Tagged<{n: Int}>) -> json.Json: json.encode(x)
+fn decoded(j: json.Json) -> Result<Tagged<{n: Int}>>: json.decode(j)
+
+fn roundTripped() -> Int:
+  match decoded(encoded(Tagged{tag: "t", n: 7})):
+    case Ok(v): v.n
+    case _: -1
+
+fn reordered() -> Tagged<{n: Int, b: Int}>: Tagged{n: 1, tag: "t", b: 2}
+
+@Suite{"field spreads in use"}
+fn suite() -> Array<Test>: [
+  test("a spread of a struct type is built from its fields", fn(): assertEq(ofPoint().y, 2))
+  test("a spread of a struct type is read as the struct's", fn(): assertEq(ofPoint().x + ofPoint().label.length(), 2))
+  test("a spread of an anonymous struct type is built from its fields", fn(): assertEq(ofAnonymous().a, 4))
+  test("items are given in any order", fn(): assertEq(between().mid + between().first + between().last, 6))
+  test("a rest pattern takes the spread's fields", fn(): assertEq(restOf(Tagged{tag: "t", n: 1, m: 2}), 3))
+  test("a spread's field is written", fn(): assertEq(written(), 5))
+  test("a spread struct converts to its anonymous struct", fn(): assertEq(anonymous(Spread{a: 9}).a, 9))
+  test("items out of order give the same value", fn(): assertEq(reordered().b, 2))
+  test("it encodes and decodes by its fields", fn(): assertEq(roundTripped(), 7))
+]

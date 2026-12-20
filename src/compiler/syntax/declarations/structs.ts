@@ -8,7 +8,7 @@ import type { ModifierWord } from '../tokens/words/modifiers.ts';
 import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 import type { AssociatedType } from './associated-types.ts';
 import type { TypeParameters } from './binders.ts';
-import type { DeclaredField } from './fields.ts';
+import type { DeclaredField, FieldSpread } from './fields.ts';
 import type { Declaration, DeclarationPart, Documented } from './index.ts';
 import type { Implementing } from './type-declarations.ts';
 
@@ -24,6 +24,8 @@ interface StructOf<Kind extends string>
   readonly name: Identifier;
   readonly typeParameters: TypeParameters;
   readonly fields: readonly (DeclaredField | Invalid)[];
+  /** `...S`, the fields of a struct type spread among its own; one at most. */
+  readonly spread?: FieldSpread;
   readonly associatedTypes: readonly AssociatedType[];
 }
 

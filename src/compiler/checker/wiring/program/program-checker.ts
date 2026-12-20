@@ -157,8 +157,7 @@ export class ProgramChecker implements CheckerContext {
   readonly fieldNamed: CheckerContext['fieldNamed'] = (type, name) =>
     this.#layouts.fieldNamed(type, name);
   readonly variantsOf: CheckerContext['variantsOf'] = (type) => this.#layouts.variantsOf(type);
-  readonly fieldNamesOf: CheckerContext['fieldNamesOf'] = (type) =>
-    this.#layouts.fieldNamesOf(type);
+  readonly fieldNamesOf: CheckerContext['fieldNamesOf'] = (t) => this.#layouts.fieldNamesOf(t);
 
   readonly linkedValueOf: CheckerContext['linkedValueOf'] = (type) =>
     this.#layouts.linkedValueOf(type);
@@ -167,6 +166,7 @@ export class ProgramChecker implements CheckerContext {
     this.#layouts.sharedValueOf(type);
   readonly declaredFieldsOf: CheckerContext['declaredFieldsOf'] = (declaration) =>
     this.#layouts.declaredFieldsOf(declaration);
+  readonly openSpreadOf: CheckerContext['openSpreadOf'] = (t) => this.#layouts.openSpreadOf(t);
   readonly declaredVariantsOf: CheckerContext['declaredVariantsOf'] = (declaration) =>
     this.#layouts.declaredVariantsOf(declaration);
   readonly isEndlessField: CheckerContext['isEndlessField'] = (declaration, field) =>

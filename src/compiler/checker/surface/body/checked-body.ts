@@ -72,7 +72,12 @@ export type FieldSource =
       | { readonly kind: 'spread'; readonly from: Expression }
       | { readonly kind: 'default'; readonly call: FunctionCall }
     ))
-  | { readonly kind: 'comprehension'; readonly comprehension: StructComprehension };
+  | { readonly kind: 'comprehension'; readonly comprehension: StructComprehension }
+  /**
+   * The leading spread's value, giving every field no other source names: those of a struct whose
+   * fields are known only per instantiation, a type parameter's or one spreading one (§5.2, §8.6).
+   */
+  | { readonly kind: 'rest'; readonly from: Expression };
 
 /**
  * A link of an optional chain (§10.4): the type its own step works on (the value inside, after
@@ -327,4 +332,7 @@ export interface CheckedBody extends BodyFacts {
  * What an instantiation of a body reads of the program: a field by name, the rules types are built
  * by, and how a value fits, its fits being fitted again at its own types (`FitStep`).
  */
-export type InstantiationReads = Pick<Checker, 'fieldNamed' | 'fitOf' | 'typeRules'>;
+export type InstantiationReads = Pick<
+  Checker,
+  'fieldNamed' | 'fitOf' | 'fieldNamesOf' | 'typeRules'
+>;

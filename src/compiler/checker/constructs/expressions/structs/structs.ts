@@ -25,20 +25,14 @@ import { lastName } from '../../../../syntax/tree/node.ts';
 import type { NamedType } from '../../../../syntax/types/index.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import type { FieldSource } from '../../../surface/body/checked-body.ts';
 import { builtFrom } from '../../../types/fitting/expected.ts';
-import {
-  expectedField,
-  takesAnonymousStruct,
-} from '../../../types/inference/anonymous-struct-expectations.ts';
+import { takesAnonymousStruct } from '../../../types/inference/anonymous-struct-expectations.ts';
 import { anonymousStructFields } from '../../../types/inference/variables.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { knownShapeOf } from '../../../types/traits/conditions/known.ts';
 import { isOpaque } from '../../../types/type/computed/computed-types.ts';
 import { anonymousStructType } from '../../../types/type/fields/anonymous-structs.ts';
-import { inFieldOrder } from '../../../types/type/fields/field-order.ts';
 import {
-  type FieldMember,
   type NominalEntity,
   type NominalType,
   nominalType,
@@ -49,10 +43,11 @@ import { literalType } from '../../../types/type/literals.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { knownKeys } from '../../../types/type/type-rules.ts';
 import { placeholderOf } from '../../agreement/placeholders.ts';
-import { builtItem } from '../literals/built-item.ts';
+import { declaredSpreadOf } from '../../declarations/layout/spreads.ts';
 import { checkLiteralFields } from './literal-fields/index.ts';
 import { checkRefused, type LiteralShape, type LiteralSpread } from './literal-fields/items.ts';
 import { builtThrough } from './literal-types.ts';
+import { namedItemsStruct } from './named-items.ts';
 import {
   checkComprehensionAlone,
   checkOpaqueComprehended,
@@ -132,7 +127,11 @@ function namedLiteralType(
     ...declaredShape(context, built.entity, built.known),
     expected: unionHolding(expected, built.entity),
   };
-  if (shape.fields.length === 0 && built.struct.kind === 'StructDeclaration') {
+  if (
+    shape.fields.length === 0 &&
+    shape.spread === undefined &&
+    built.struct.kind === 'StructDeclaration'
+  ) {
     context.report(checkerDiagnostics.bareStruct(node.span, name.text));
     checkValuesAlone(context, node);
     return bareType(shape, built.struct);
@@ -266,9 +265,12 @@ function declaredShape(
     nominalType(entity, typeArguments);
   return {
     owner: struct,
-    defaults: struct === undefined ? undefined : fieldsFunctionOf(struct),
+    // A struct spreading a type gives its own fields no defaults (5036).
+    defaults:
+      struct === undefined || struct.spread !== undefined ? undefined : fieldsFunctionOf(struct),
     known,
     fields: struct === undefined ? [] : context.checker.declaredFieldsOf(struct),
+    spread: struct && declaredSpreadOf(context.checker, struct),
     typeOf,
     spreadOf: (typeArguments) => {
       const type = typeOf(typeArguments);
@@ -356,35 +358,22 @@ function freshAnonymous(
 ): Type {
   const guides =
     expected?.kind === 'variable' ? anonymousStructFields(expected.variable) : undefined;
-  const given: {
-    readonly name: string;
-    readonly field: FieldMember;
-    readonly source: FieldSource;
-  }[] = [];
-  let fits = true;
+  const named = node.items.filter((item) => item.kind === 'FieldInitializer');
+  const built = namedItemsStruct(context, named, guides, node.items.length);
+  let { fits } = built;
   for (const item of node.items) {
-    if (item.kind === 'FieldInitializer') {
-      const value = itemValue(item);
-      const guide = expectedField(guides, item.name.text, node.items.length);
-      const type = builtItem(context, value, guide);
-      if (given.some((each) => each.name === item.name.text)) {
-        context.report(checkerDiagnostics.repeatedField(item.name.span, item.name.text));
-        fits = false;
-      } else {
-        given.push({
-          name: item.name.text,
-          field: { name: item.name.text, type },
-          source: { field: item.name.text, kind: 'value', value },
-        });
-      }
-    } else if (item.kind !== 'Invalid' && item.kind !== 'StructComprehension') {
+    if (
+      item.kind !== 'FieldInitializer' &&
+      item.kind !== 'Invalid' &&
+      item.kind !== 'StructComprehension'
+    ) {
       context.report(checkerDiagnostics.unnamedAnonymousField(item.span));
       context.expression(item.kind === 'Spread' ? item.expression : item.value);
       fits = false;
     }
   }
-  const comprehended = freshComprehended(context, node, new Set(given.map(({ name }) => name)));
-  const ordered = inFieldOrder(given);
+  const ordered = built.items;
+  const comprehended = freshComprehended(context, node, new Set(ordered.map(({ name }) => name)));
   if (fits && comprehended !== undefined) {
     context.literals.record(node, [...ordered.map((each) => each.source), ...comprehended.sources]);
   }

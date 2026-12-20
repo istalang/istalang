@@ -274,6 +274,11 @@ export const parserDiagnostics = defineDiagnostics('parser', {
     message: () =>
       "A type parameter is either covariant ('gives') or contravariant ('takes'); write one at most (§8.1).",
   },
+  secondFieldSpread: {
+    code: 2061,
+    message: () =>
+      "A struct spreads one struct type's fields at most ('...S'); give the others as a field holding one (§5.2).",
+  },
   externStructField: {
     code: 2060,
     message: () =>

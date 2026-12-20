@@ -56,6 +56,7 @@ type ReachSeams = Pick<
   | 'languageFunctions'
   | 'wellKnownType'
   | 'fieldsOf'
+  | 'openSpreadOf'
   | 'variantsOf'
   | 'sharedValueOf'
   | 'externHeldOf'

@@ -105,6 +105,26 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
     code: 5015,
     message: (field: string) => `'${field}' is given twice.`,
   },
+  spreadNotStruct: {
+    code: 5033,
+    message: (type: string) =>
+      `A struct spreads the fields of a struct type, and ${type} is none: a struct declaration's, not shared or extern, an anonymous struct type, or a type parameter whose condition holds a shape (§5.2).`,
+  },
+  sharedSpread: {
+    code: 5034,
+    message: () =>
+      "A shared struct spreads no fields ('...S'): hold the struct in a field of its value (§5.2, §5.4).",
+  },
+  spreadDefault: {
+    code: 5036,
+    message: (field: string) =>
+      `A struct spreading a type's fields gives its own no defaults, so '${field}' is given by every literal (§5.2).`,
+  },
+  spreadFieldClash: {
+    code: 5035,
+    message: (type: string, field: string) =>
+      `${type} spreads a field '${field}' of its own: a struct's fields and its spread's have different names (§5.2).`,
+  },
   operatorTypes: {
     code: 5016,
     message: (operator: string, operands: readonly string[]) =>

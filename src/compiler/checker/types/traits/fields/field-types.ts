@@ -18,7 +18,7 @@ import { outerLayoutOf } from '../../type/recursive-types.ts';
 import { askLaidOut } from '../../type/value-guarantees.ts';
 import { entryConditionOf, fieldConditionOf, knownShapeOf } from '../conditions/known.ts';
 import { mappedFields } from './mapped-fields.ts';
-import { isKeyWithin, isStructType, rowKeys } from './struct-keys.ts';
+import { isKeyWithin, isOpenStruct, isStructType, rowKeys } from './struct-keys.ts';
 
 interface RowValue {
   /** True when the selected key is a single name established in every instance. */
@@ -35,7 +35,7 @@ type FieldSource = FieldDomain & { readonly provided: KeyRead };
 
 /** The row of a single part, with its projections evaluated on demand. */
 function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined {
-  if (isStructType(of)) {
+  if (isStructType(of) && !isOpenStruct(checker, of)) {
     const entries = () => checker.fieldsOf(of) ?? [];
     const keys = (without: readonly string[]) => {
       const domain = rowKeys(
@@ -61,7 +61,7 @@ function fieldSource(checker: CheckerContext, of: Type): FieldSource | undefined
     return { kind: 'open', keys: row.keys, provided: row.at };
   }
   if (of.kind !== 'difference') {
-    return isOpaque(of) ? shapeSource(checker, of) : undefined;
+    return isOpaque(of) || isOpenStruct(checker, of) ? shapeSource(checker, of) : undefined;
   }
   // A difference narrowing an open type (`askLaidOut`): a field its left side knows keeps that
   // side's form (proposal 21 Rule 6), so `(S - None)["x"]` is `S["x"]` where `S` stores `x`; the

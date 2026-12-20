@@ -53,6 +53,7 @@ import {
   type NominalDeclaration,
 } from '../../../syntax/declarations/associated-types.ts';
 import { type TypeBinder, typeParametersOf } from '../../../syntax/declarations/binders.ts';
+import type { FieldSpread } from '../../../syntax/declarations/fields.ts';
 import type { DeclaredStruct } from '../../../syntax/declarations/structs.ts';
 import type {
   AliasDeclaration,
@@ -205,7 +206,13 @@ export interface FieldMember {
  */
 export interface AnonymousStructType extends WrittenThrough {
   readonly kind: 'anonymous';
-  readonly origin: FieldsNode | StructLiteral | DeclaredStruct | RestPattern | Parameter;
+  readonly origin:
+    | FieldsNode
+    | StructLiteral
+    | DeclaredStruct
+    | RestPattern
+    | FieldSpread
+    | Parameter;
   readonly fields: readonly FieldMember[];
 }
 
@@ -281,6 +288,7 @@ export type ParameterKey =
   | ShapeDeclaration
   | FieldHeader
   | RestPattern
+  | FieldSpread
   | TypeAliasDeclaration
   | DefaultBody;
 

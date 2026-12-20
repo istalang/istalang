@@ -35,6 +35,7 @@ import { askLaidOut, type LaidOutPart, narrowsOpen } from '../../type/value-guar
 import { knownOf, knownShapeOf, knownTraitsOf } from '../conditions/known.ts';
 import { getterNamed, getterResultFor, requirementsOf } from '../trait-record.ts';
 import { sharedFieldOf, storedFieldOf } from './field-types.ts';
+import { isOpenStruct } from './struct-keys.ts';
 
 /**
  * The field `name` of `type`, read on the type its value is laid out as, a difference's left side
@@ -51,7 +52,7 @@ export function fieldOf(
   through?: TraitBound,
 ): FoundField | undefined {
   const laidOut = outerLayoutOf(type);
-  if (laidOut.kind === 'nominal' || laidOut.kind === 'anonymous') {
+  if (isPlaced(checker, laidOut)) {
     return structFieldOf(checker, laidOut, name);
   }
   const stored =
@@ -113,6 +114,15 @@ export function fieldOf(
 }
 
 /**
+ * Whether a value laid out as `type` has its fields at positions: a nominal type's, a struct's but
+ * one spreading a type not known yet, whose fields are stored by name (§5.2), or an anonymous
+ * struct's.
+ */
+function isPlaced(checker: CheckerContext, type: Type): boolean {
+  return (type.kind === 'nominal' || type.kind === 'anonymous') && !isOpenStruct(checker, type);
+}
+
+/**
  * Where the field `name`, of type `stored`, that the shape `type` is known by names was declared
  * (`ShapeEntry.declared`), as a member's `declared`: structural, as each instantiation lays it out.
  */
@@ -145,13 +155,14 @@ function boundFieldOf(checker: CheckerContext, type: Type, name: string): FoundF
  * read; by position on a struct.
  */
 export function namedFieldRead(
-  checker: Pick<Checker, 'fieldNamed'>,
+  checker: Pick<Checker, 'fieldNamed' | 'fieldNamesOf'>,
   type: Type,
   name: string,
 ): FieldRead {
   const laidOut = outerLayoutOf(type);
   if (
     isOpaque(laidOut) ||
+    isOpenStruct(checker, laidOut) ||
     laidOut.kind === 'meet' ||
     laidOut.kind === 'union' ||
     isPrimitive(laidOut, 'Never')
@@ -171,7 +182,7 @@ export function namedFieldRead(
  * when the key is one name; by the key's value, when it may be several or isn't known yet.
  */
 export function keyedFieldRead(
-  checker: Pick<Checker, 'fieldNamed'>,
+  checker: Pick<Checker, 'fieldNamed' | 'fieldNamesOf'>,
   type: Type,
   key: Type,
 ): FieldRead {

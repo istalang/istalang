@@ -18,9 +18,7 @@
 
 import { selfType } from '../../../../foundation/language/well-known/index.ts';
 import { type Handlers, handlerOf } from '../../../../foundation/structures/kind-table.ts';
-import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import type { RestPattern } from '../../../syntax/patterns/index.ts';
 import { modifiersText } from '../../../syntax/tokens/words/modifiers.ts';
 import type { Site } from '../../../syntax/types/conditions.ts';
 import { folded } from '../identity/folding.ts';
@@ -430,11 +428,13 @@ function keyedText(
 
 /**
  * The name a parameter a declaration or a mapped type binds is written with; a struct pattern's
- * rest binds one for its keys unwritten, read as a mapped entry's conventional `F` (§11.3); a
- * recursive alias's placeholder reads as the alias.
+ * rest and a struct's spread bind one for keys unwritten, read as a mapped entry's conventional `F`
+ * (§11.3, §5.2); a recursive alias's placeholder reads as the alias.
  */
-function boundName(declaration: TypeBinder | RestPattern | TypeAliasDeclaration): string {
-  return declaration.kind === 'RestPattern' ? 'F' : declaration.name.text;
+function boundName(declaration: MappedParts['parameter'] | TypeAliasDeclaration): string {
+  return declaration.kind === 'RestPattern' || declaration.kind === 'FieldSpread'
+    ? 'F'
+    : declaration.name.text;
 }
 
 /** A spelling as source writes it: an alias with its arguments, an associated type, or keys. */

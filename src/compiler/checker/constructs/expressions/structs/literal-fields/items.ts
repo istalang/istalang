@@ -46,6 +46,8 @@ export interface LiteralShape {
   readonly expected?: Type | undefined;
   readonly fields: readonly FieldMember[];
   readonly typeOf: (typeArguments: readonly Type[]) => Type;
+  /** The struct type a struct's `...S` spreads, in its type parameters (§5.2); none without. */
+  readonly spread?: Type | undefined;
   /** The type a spread gives when not the literal's own: a shared struct's value (§5.4). */
   readonly spreadOf?: (typeArguments: readonly Type[]) => Type;
 }
@@ -76,7 +78,7 @@ export interface LiteralItems {
    * Whether its values were checked already, as a `struct{…}`'s are before what it builds is
    * decided (../structs.ts): each is then read as checked, never checked again.
    */
-  readonly checked: boolean;
+  readonly checked: (value: Expression) => boolean;
   /** Whether every item so far gave a field of its own. */
   fits: boolean;
 }
@@ -176,7 +178,7 @@ function checkedValue(
   value: Expression,
   expected: Type | undefined,
 ): Type {
-  const checked = items.checked ? context.checkedTypeOf(value) : undefined;
+  const checked = items.checked(value) ? context.checkedTypeOf(value) : undefined;
   return checked ?? context.expression(value, expected);
 }
 

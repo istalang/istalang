@@ -56,6 +56,7 @@ import {
   literalName,
   reportMissing,
 } from './items.ts';
+import { spreadFieldsOf } from './spread-items.ts';
 
 /** Where a literal stands beside its shape: its leading spread, and what it is expected to be. */
 interface LiteralSetting {
@@ -73,30 +74,33 @@ interface LiteralSetting {
 export function checkLiteralFields(
   context: BodyContext,
   node: FieldsLiteral,
-  shape: LiteralShape,
+  declared: LiteralShape,
   { spread, expected, checked = false }: LiteralSetting = {},
 ): Type {
   const { checker } = context;
   const spreadType =
     spread === undefined ? undefined : (spread.type ?? context.expression(spread.node.expression));
-  const parameters = shape.owner === undefined ? [] : typeParametersOf(shape.owner.typeParameters);
-  const decided = decidedArguments(shape, parameters);
+  const parameters =
+    declared.owner === undefined ? [] : typeParametersOf(declared.owner.typeParameters);
+  const decided = decidedArguments(declared, parameters);
   const inference = new Inference(parameters, checker.fitting, decided, {
     site: { kind: 'at', node },
   });
   context.scopes.commit(inference);
   if (
     spreadType !== undefined &&
-    !inference.match(spreadOf(shape, parameters.map(parameterType)), spreadType)
+    !inference.match(spreadOf(declared, parameters.map(parameterType)), spreadType)
   ) {
     context.scopes.abandon([spreadType]);
   }
+  const spreadFields = spreadFieldsOf(context, { node, shape: declared, inference, spreadType });
+  const shape = { ...declared, fields: [...declared.fields, ...spreadFields.fields] };
   const items: LiteralItems = {
     node,
     shape,
     inference,
     given: new Map(),
-    checked,
+    checked: (value) => checked || spreadFields.checked.has(value),
     fits: true,
   };
   for (const item of node.items) {
@@ -172,6 +176,11 @@ function completeLiteral(context: BodyContext, checked: CheckedLiteral): Type {
         ? undefined
         : spreadGiven(context, spread, spreadOf(shape, completed.typeArguments)),
     defaulted,
+    // A struct whose fields are known per instantiation takes those no item gives from the spread.
+    rest:
+      spread !== undefined && context.checker.fieldNamesOf(type) === undefined
+        ? spread.node.expression
+        : undefined,
     comprehended: comprehendedFields,
   });
   if (items.fits && sources !== undefined) {

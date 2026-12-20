@@ -234,5 +234,6 @@ export const declarationPrinters: Printers<DeclarationKind> = {
       node.type === undefined ? '' : [': ', printer.print(node.type)],
       node.defaultValue === undefined ? '' : [' ', opened(printer, '=', node.defaultValue)],
     ]),
+  FieldSpread: (printer, node) => ['...', printer.print(node.type)],
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.

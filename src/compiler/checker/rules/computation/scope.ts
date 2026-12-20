@@ -18,7 +18,13 @@ export interface ComputationScope {
     SignatureReader &
     Pick<
       CheckerContext,
-      'fieldNamed' | 'defaultsOf' | 'moduleOf' | 'bindings' | 'constantNamed' | 'traitObjects'
+      | 'fieldNamed'
+      | 'fieldNamesOf'
+      | 'defaultsOf'
+      | 'moduleOf'
+      | 'bindings'
+      | 'constantNamed'
+      | 'traitObjects'
     >;
   readonly owner: ConstantClosureOwner;
   readonly module: ModuleId;

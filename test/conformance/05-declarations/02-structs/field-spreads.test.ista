@@ -1,0 +1,41 @@
+# A struct spreads a struct type's fields among its own, `...S` (§5.2): a literal's items naming
+# none of its own fields give `S`, the struct of their names typed by their values, and its value
+# has them as fields it reads, takes apart and copies as its own.
+
+import assertEq, Suite, Test, test from '/std/testing'
+
+struct Spread<S: {}> { ...S }
+struct Tagged<S: {}> { tag: String, ...S }
+
+fn inferred() -> Spread<{a: Int, b: String}>: Spread{a: 1, b: "s"}
+
+fn copied(x: Tagged<{n: Int}>) -> Tagged<{n: Int}>: Tagged{...x, n: 2}
+
+fn takenApart(x: Tagged<{n: Int}>) -> Int:
+  const Tagged{tag, n} = x
+  tag.length() + n
+
+fn readInGeneric<S: {}>(x: Tagged<S>) -> String: x.tag
+
+fn takenApartInGeneric<S: {}>(x: Tagged<S>) -> String:
+  const Tagged{tag} = x
+  match x:
+    case Tagged{tag == "g"}: tag + tag
+    case _: tag
+
+fn copiedInGeneric<S: {}>(x: Tagged<S>) -> Tagged<S>: Tagged{...x, tag: "copied"}
+
+fn written() -> Spread<{a: Int}>: Spread<{a: Int}>{a: 3}
+
+@Suite{"field spreads"}
+fn suite() -> Array<Test>: [
+  test("a literal's other items give the spread", fn(): assertEq(inferred().b, "s"))
+  test("its fields read as the struct's", fn(): assertEq(inferred().a, 1))
+  test("an update copy keeps the spread", fn(): assertEq(copied(Tagged{tag: "t", n: 1}).n, 2))
+  test("a pattern takes its fields apart", fn(): assertEq(takenApart(Tagged{tag: "ab", n: 1}), 3))
+  test("a generic body reads its own fields", fn(): assertEq(readInGeneric(Tagged{tag: "g", x: 1}), "g"))
+  test("written type arguments decide it", fn(): assertEq(written().a, 3))
+  test("a generic body takes its fields apart", fn(): assertEq(takenApartInGeneric(Tagged{tag: "g", x: 1}), "gg"))
+  test("a generic body copies it", fn(): assertEq(copiedInGeneric(Tagged{tag: "g", x: 1}).tag, "copied"))
+  test("two values of one spread compare by fields", fn(): assertEq(Spread{a: 1} == Spread{a: 1}, true))
+]

@@ -188,6 +188,9 @@ function bindDefaults(
 function bindStruct(binder: LocalBinder, node: DeclaredStruct, scope: Scope): void {
   const inner = nominalScope(binder, node, scope);
   bindFields(binder, node.fields, inner);
+  if (node.spread !== undefined) {
+    binder.walk.type(binder, node.spread.type, inner);
+  }
   bindFieldDefaults(binder, node, fieldsFunctionOf(node), inner);
 }
 
