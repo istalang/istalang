@@ -18,12 +18,10 @@
  * - The type is recorded with the parameters and captures for lowering (`functionOf`).
  */
 
-import { lambdaContextEntity } from '../../../binder/entities/implicit-parameters.ts';
 import {
   type FunctionDeclaration,
   nestedFunctionSpan,
 } from '../../../syntax/declarations/functions.ts';
-import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import { parameterSite } from '../../../syntax/expressions/closures/parameters.ts';
 import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
@@ -263,28 +261,6 @@ function typedAs(
  */
 export type ParameterSlots = Pick<FunctionType, 'parameters' | 'pack'> &
   Partial<Pick<FunctionType, 'mark' | 'context'>>;
-
-/**
- * A lambda's `__context` (§6.1, §6.4): the one its `using` clause writes, else the one of the
- * function type it is expected as, held by its unwritten `__context`, which provides its fields to
- * the calls in it, a block's alike (§6.5); none where neither gives one, so its calls take theirs
- * from what encloses it.
- */
-export function lambdaContext(
-  context: BodyContext,
-  lambda: Lambda,
-  slots: ParameterSlots | undefined,
-): NestedParameter | undefined {
-  if (lambda.context !== undefined) {
-    return nestedContext(context, lambda.context);
-  }
-  const taking = slots?.context;
-  if (taking === undefined) {
-    return undefined;
-  }
-  const holder = lambdaContextEntity(context.module, lambda).owner;
-  return { node: holder, type: taking, passing: plainValue, rest: undefined };
-}
 
 /** A nested function's `__context`, where its `using` clause writes one (§6.1). */
 export function nestedContext(

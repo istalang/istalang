@@ -91,8 +91,8 @@ export function bindFunction(
   }
   const body = Scope.ofBody(inner, node);
   if (node.kind === 'Lambda') {
-    binder.unwrittenParameters(node);
     if (isBlockLambda(node)) {
+      binder.implicitParameter(node);
       binder.walk.block(binder, node.body, body);
     } else {
       binder.walk.expression(binder, node.body, body);

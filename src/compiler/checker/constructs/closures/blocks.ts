@@ -18,8 +18,9 @@
  */
 
 import {
+  blockContextEntity,
+  blockParameter,
   namesImplicitParameter,
-  unwrittenParameter,
 } from '../../../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../../../binder/entities/index.ts';
 import { type BlockLambda, isBlockLambda } from '../../../syntax/expressions/closures/lambdas.ts';
@@ -37,7 +38,8 @@ import {
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
-import { lambdaContext, type ParameterSlots } from './nested-functions.ts';
+import { plainValue } from '../../types/type/functions/passing.ts';
+import type { ParameterSlots } from './nested-functions.ts';
 
 /** The parameters `block` takes where its position gives `slots`: its `it`, or ones it ignores. */
 export function blockParameters(
@@ -56,18 +58,18 @@ export function blockParameters(
       : undefined;
   const parameters = taken.map(({ type, passing }) => ({
     node:
-      implicit?.owner.kind === 'UnwrittenParameter'
-        ? implicit.owner
-        : unwrittenParameter(block, undefined),
+      implicit?.owner.kind === 'BlockParameter' ? implicit.owner : blockParameter(block, undefined),
     type,
     passing,
     rest: undefined,
   }));
-  return {
-    parameters,
-    context: lambdaContext(context, block, slots),
-    frame: { implicit, arity: taken.length },
-  };
+  const taking = slots?.context;
+  const holder = blockContextEntity(context.module, block).owner;
+  const hidden =
+    taking === undefined
+      ? undefined
+      : { node: holder, type: taking, passing: plainValue, rest: undefined };
+  return { parameters, context: hidden, frame: { implicit, arity: taken.length } };
 }
 
 /**

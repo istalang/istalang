@@ -28,7 +28,7 @@ import type { AssociatedType } from '../../syntax/declarations/associated-types.
 import { isGenericDeclaration, type TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
-import { isBlockLambda, type Lambda } from '../../syntax/expressions/closures/lambdas.ts';
+import type { BlockLambda, Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
 import type { Comprehension, FieldHeader } from '../../syntax/expressions/collections.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
@@ -47,9 +47,9 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../syntax/types/index.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import {
+  blockContextEntity,
   implicitParameterEntity,
   isImplicitParameter,
-  lambdaContextEntity,
   namesImplicitParameter,
 } from '../entities/implicit-parameters.ts';
 import { conventionOf } from '../entities/index.ts';
@@ -151,17 +151,15 @@ export class LocalBinder {
   }
 
   /**
-   * Makes the variables `lambda`'s unwritten parameters declare, recorded for their names and
-   * defined in no scope: a block's `it` (§6.5), and the `__context` of a lambda writing no `using`
-   * clause (§6.1). The checker binds the uses of `it`, and takes the context, by the type `lambda`
-   * is expected as.
+   * Makes the variables `block`'s `it` and its `__context` declare (§6.5, §6.1), recorded for their
+   * names and defined in no scope: the checker binds the uses of `it`, and takes the context, by the
+   * type `block` is expected as.
    */
-  unwrittenParameters(lambda: Lambda): void {
-    const entities = [
-      ...(isBlockLambda(lambda) ? [implicitParameterEntity(this.module, lambda)] : []),
-      ...(lambda.context === undefined ? [lambdaContextEntity(this.module, lambda)] : []),
-    ];
-    for (const entity of entities) {
+  implicitParameter(block: BlockLambda): void {
+    for (const entity of [
+      implicitParameterEntity(this.module, block),
+      blockContextEntity(this.module, block),
+    ]) {
       this.record(entity.name, entity);
     }
   }

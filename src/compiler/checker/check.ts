@@ -16,7 +16,7 @@ import type {
 import { memo } from '../../foundation/structures/memo/index.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Bindings } from '../binder/bindings.ts';
-import type { UnwrittenParameter } from '../binder/entities/implicit-parameters.ts';
+import type { BlockParameter } from '../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../binder/entities/index.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import type { Program } from '../program/program.ts';
@@ -370,10 +370,9 @@ export interface TraitObjects {
 }
 
 /** A parameter of a declared function, with its resolved type. */
-export interface SignatureParameter<Node extends Parameter | UnwrittenParameter = Parameter> {
+export interface SignatureParameter<Node extends Parameter | BlockParameter = Parameter> {
   /**
-   * The parameter written, or for a lambda's, one no text declares: a block's `it` (§6.5), or the
-   * `__context` it takes of its expected type (§6.1).
+   * The parameter written, or for a nested function's, one a block takes no text declares (§6.5).
    */
   readonly node: Node;
   readonly type: Type;
@@ -386,7 +385,7 @@ export interface SignatureParameter<Node extends Parameter | UnwrittenParameter 
 }
 
 /** A parameter of a function nested in a body, a block's among them (§6.4, §6.5). */
-export type NestedParameter = SignatureParameter<Parameter | UnwrittenParameter>;
+export type NestedParameter = SignatureParameter<Parameter | BlockParameter>;
 
 /**
  * The parameters a function value takes of those its binding binds: `positional`, as a body naming

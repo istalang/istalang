@@ -20,11 +20,11 @@ import type { BindFieldPattern } from '../../syntax/patterns/structs.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { For } from '../../syntax/statements/loops.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
-import type { UnwrittenParameter } from './implicit-parameters.ts';
+import type { BlockParameter } from './implicit-parameters.ts';
 
 /** The node declaring a variable's name, where the checker reads its type and mutability. */
 export type VariableOwner =
-  | UnwrittenParameter
+  | BlockParameter
   | VariableDeclaration
   | ExternConstantDeclaration
   | ContextConstantDeclaration

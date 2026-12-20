@@ -43,7 +43,7 @@ import { declaredBodyResult, wholeWrittenTypeOf } from '../declarations/function
 import { blockAccepts, blockParameters } from './blocks.ts';
 import {
   checkNested,
-  lambdaContext,
+  nestedContext,
   nestedParameters,
   type ParameterSlots,
 } from './nested-functions.ts';
@@ -273,7 +273,7 @@ function checkLambdaAs(
     ? blockOf(context, node, slots)
     : {
         parameters: nestedParameters(context, node.parameters, slots),
-        context: lambdaContext(context, node, slots),
+        context: nestedContext(context, node.context),
         block: undefined,
       };
   return checkNested(context, node, {
