@@ -37,7 +37,7 @@ export function contextSpreadOf(
   }
   // A literal's type its call may still be inferring is read as a choice made now reads it.
   const given = context.scopes.choosing(last.type, last.node);
-  if (!isStructType(given)) {
+  if (!isStructType(given) && given.kind !== 'parameter') {
     return undefined;
   }
   checkFilling(context, { at: last, given }, needed);

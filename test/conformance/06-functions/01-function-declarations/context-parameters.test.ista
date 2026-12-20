@@ -26,6 +26,13 @@ fn spread() -> Int:
   const s = struct{g: 4, extra: true}
   f(...s)
 
+fn handsOn() using{g: Int} as c -> Int:
+  const f: fn() using{g: Int} -> Int = reads
+  f(...c)
+
+fn viaParameter<S: {}>(f: fn() using S -> Int, s: S) -> Int: f(...s)
+fn parameterFilled() -> Int: viaParameter(reads, struct{g: 8})
+
 fn needsLess() -> Int:
   const f: fn() using{g: Int, x: String} -> Int = reads
   Using{g: 5, x: "x"} { f() }
@@ -66,6 +73,8 @@ fn tests() -> Array<Test>: [
   test("an optional field nothing provides is none", fn(): assertEq(optionalLeftOut(), "none"))
   test("an optional field provided", fn(): assertEq(optionalGiven(), "set"))
   test("a struct spread fills a value's context", fn(): assertEq(spread(), 40))
+  test("'as' hands the whole context on", fn(): assertEq(Using{g: 7} { handsOn() }, 70))
+  test("a value of a type parameter fills its context", fn(): assertEq(parameterFilled(), 80))
   test("a function needing less fits a type of more", fn(): assertEq(needsLess(), 50))
   test("a function needing none fits a type of some", fn(): assertEq(needsNone(), 7))
   test("field order makes no other type", fn(): assert(sameType()))
