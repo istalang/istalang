@@ -1,8 +1,8 @@
 /**
  * The help a schema declares is what an editor shows: hovering a component's constructor in an
- * app's ista shows its whole help, props typed and defaulted; hovering an enum's variant there, or
- * a struct field where it is declared, shows its line. Each project is loaded as `ista check`
- * loads it, through the uikit's index as an app imports it.
+ * app's ista shows its whole help, each prop with its default; hovering an enum's variant there
+ * shows its line. Each project is loaded as `ista check` loads it, through the uikit's index as an
+ * app imports it. Every other declaration's help is doc-hover-every.sweep.test.ts's.
  */
 
 import { readFileSync } from 'node:fs';
@@ -44,10 +44,5 @@ describe("a uikit schema's help, hovered", () => {
     const line = named?.kind === 'enum' ? named.doc.members.Primary : undefined;
     expect(line).toBeDefined();
     expect(doc?.replaceAll('\n', ' ')).toBe(line);
-  });
-
-  it("shows a struct field's prop line where it is declared", () => {
-    const doc = hoverDoc(join(hostedApp, 'uikit'), 'actions/button/button.ista', '  label:', 2);
-    expect(doc).toBe(button.doc.props.label);
   });
 });

@@ -92,10 +92,6 @@ export function commented(markdown: string, indent = ''): string {
     .join(`\n${indent}#\n`);
 }
 
-/** A parameter as an app's call writes it: `key: Type`, with ` = default` where it has one. */
-export const spelled = ({ key, type, fallback }: Param) =>
-  fallback === undefined ? `${key}: ${type}` : `${key}: ${type} = ${fallback}`;
-
 /** A prop as its help lists it: its key, and ` = default` where a call may leave it out. */
 const listed = ({ key, fallback }: Param) =>
   fallback === undefined ? key : `${key} = ${fallback}`;

@@ -33,7 +33,7 @@ import { EXTERNS, GROUPS, TYPES } from '../../components.ts';
 import { istaNames } from '../ista-types.ts';
 import { type Bound, type Kind, kindOf, type Prop } from '../props.ts';
 import type { Component, Extern } from '../schema.ts';
-import { commented, constructorHelp, type Param, spelled } from './doc-comments.ts';
+import { commented, constructorHelp, type Param } from './doc-comments.ts';
 import {
   componentPlace,
   declaredParams,
@@ -178,6 +178,10 @@ export function componentProps(component: Component, imports: Imports) {
   const typed = paramsOf(...entries.flatMap(([, prop]) => valueSchemaOf(prop) ?? []));
   return { props, typed, params: props.toSorted((a, b) => rank(a) - rank(b)) };
 }
+
+/** A constructor's parameter as it is declared: `key: Type`, with ` = default` where it has one. */
+const spelled = ({ key, type, fallback }: Param) =>
+  fallback === undefined ? `${key}: ${type}` : `${key}: ${type} = ${fallback}`;
 
 /** `doc` as the comment lines above a declaration indented by `indent`. */
 const above = (doc: string, indent = '') => [commented(doc, indent)];
