@@ -65,6 +65,15 @@ export function argumentsInOrder(binding: Binding): readonly PassedItem[] {
   });
 }
 
+/**
+ * The argument, by number, whose struct `binding` spreads into its callee's context (§6.1); none
+ * where the functions around the call provide it, or the callee takes none.
+ */
+export function contextSpreadOf(binding: Binding | undefined): number | undefined {
+  const source = binding?.find((each) => each.kind === 'context');
+  return source?.kind === 'context' ? source.spread : undefined;
+}
+
 /** `item`, an item of a written call's rest parameter: an argument, never an array composed in. */
 export function passedOf(item: RestItem): PassedItem {
   return item.kind === 'passed'

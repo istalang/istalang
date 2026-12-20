@@ -29,7 +29,7 @@ import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { nearestFrame, type ProvidedContext } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import type { Binding } from '../../surface/calls/call-bindings.ts';
+import { type Binding, contextSpreadOf } from '../../surface/calls/call-bindings.ts';
 import { isBelow } from '../../types/algebra/questions.ts';
 import { contextFieldsOf, unfilledFields } from '../../types/fitting/fit/conversions/contexts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
@@ -91,8 +91,7 @@ export function fillContext(
     readonly argumentOf: (argument: number) => ContextArgument | undefined;
   },
 ): void {
-  const source = call.binding.find((each) => each.kind === 'context');
-  const spread = source?.kind === 'context' ? source.spread : undefined;
+  const spread = contextSpreadOf(call.binding);
   const argument = spread === undefined ? undefined : call.argumentOf(spread);
   if (argument?.type === undefined) {
     provideContext(context, call);

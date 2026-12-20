@@ -18,7 +18,7 @@ import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import type { SignatureParameter } from '../../../../check.ts';
 import {
   argumentsInOrder,
-  type Binding,
+  contextSpreadOf,
   parameterOfArgument,
 } from '../../../../surface/calls/call-bindings.ts';
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
@@ -127,18 +127,13 @@ function prepared(builder: FlowBuilder, node: Call, call: ResolvedCall | undefin
       const whole =
         call === undefined ||
         parameterAt(position + offset)?.rest?.kind === 'pack' ||
-        fillsContext(call.binding, position + offset);
+        contextSpreadOf(call.binding) === position + offset;
       passed.push({ kind: 'value', value: spreadValue(builder, argument, whole) });
     } else {
       pass(argumentValue(argument), position + offset);
     }
   }
   return passed;
-}
-
-/** Whether `binding` fills its callee's context with the struct its argument `index` spreads. */
-function fillsContext(binding: Binding, index: number): boolean {
-  return binding.some((source) => source.kind === 'context' && source.spread === index);
 }
 
 /** The parameter of `call`'s function each argument, by number, fills; none for a value call. */

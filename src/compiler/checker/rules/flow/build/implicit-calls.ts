@@ -9,7 +9,7 @@
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
-import type { Binding } from '../../../surface/calls/call-bindings.ts';
+import { type Binding, contextSpreadOf } from '../../../surface/calls/call-bindings.ts';
 import type { ImplicitRole } from '../../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
@@ -86,8 +86,7 @@ export function contextFill(
     readonly passed: readonly Argument[];
   },
 ): ContextFill {
-  const source = binding?.find((each) => each.kind === 'context');
-  const spread = source?.kind === 'context' ? source.spread : undefined;
+  const spread = contextSpreadOf(binding);
   const given = spread === undefined ? undefined : passed[spread];
   if (given !== undefined) {
     return {
