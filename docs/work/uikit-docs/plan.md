@@ -18,11 +18,10 @@ Final state: design.md.
 
 ## P1 · Doc contract and generation
 
-- Add `doc` to `defineComponent`, the type helpers and `externOf` (design.md § Contract), with the
-  types requiring every prop, variant and field.
+- Add `doc` to `defineComponent`, the type helpers and `externOf` (design.md § Contract). Here
+  `doc` stays optional; within a given doc, the types require every prop, variant and field.
 - The generator writes the comments where design.md § Output says.
-- Every schema gets a placeholder-free doc only in P2. P1 makes `doc` required, so it fills each
-  schema with a TODO-free minimal doc carried over from its banner, which P2 replaces.
+- Button and ButtonVariant get real docs as the worked example.
 
 **Acceptance:**
 - `generate.test.ts` passes.
@@ -40,6 +39,7 @@ Final state: design.md.
   - its schema.
 - From these they write each doc, describing what the code and design do, not guesses. Their raw
   findings are saved to `research/`.
+- Last step: `doc` becomes required.
 
 **Acceptance:**
 - Every component and type doc covers shows, behaves (including responsive changes), use and
