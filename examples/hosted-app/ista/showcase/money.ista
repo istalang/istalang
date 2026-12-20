@@ -1,0 +1,11 @@
+# Amounts as the showcase's screens write them: whole euros, thousands grouped (€8,640), one home so
+# every screen reads money the same way.
+
+# `amount` whole euros as text.
+fn euros(amount: Int) -> String:
+  const digits = `${if amount < 0: -amount else: amount}`
+  let grouped = ""
+  for at in 0..digits.length():
+    if at > 0 and (digits.length() - at) % 3 == 0: grouped += ","
+    grouped += digits[at..at + 1]
+  `${if amount < 0: "-" else: ""}€${grouped}`

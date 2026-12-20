@@ -1,0 +1,17 @@
+# Which items `pageOf` gives (paging.ista): pages from 1, the last one past the end, an empty list
+# for no items.
+
+import assertEq, Suite, Test, test from '/std/testing'
+import pageOf from './paging'
+
+@Suite{"paging"}
+fn pagingSuite() -> Array<Test>: [test("pages from 1, the last one past the end", pages)]
+
+fn pages():
+  const items = [1, 2, 3, 4, 5, 6, 7]
+  assertEq(pageOf(items, 1, 3), [1, 2, 3])
+  assertEq(pageOf(items, 3, 3), [7])
+  assertEq(pageOf(items, 9, 3), [7])
+  assertEq(pageOf(items, 0, 3), [1, 2, 3])
+  assertEq(pageOf([1, 2], 2, 5), [1, 2])
+  assertEq(pageOf<Int>([], 2, 5), [])

@@ -1,0 +1,238 @@
+/**
+ * What a person does on the showcase's product screens, driven through the host: the Requests list's
+ * filters, paging and the review it opens over it, the Onboarding wizard's refusals and steps, and
+ * the People search. The pages' drawings are checked by showcase.drawing.slow.test.ts; their
+ * processes by the `*.test.ista` beside them.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { longTestTimeout } from '../../../../test/timeouts.ts';
+import { lastOutput } from '../../platform/installation/opened.test-kit.ts';
+import { textOf } from '../../uikit/drawing.tsx';
+import {
+  MODAL,
+  pathOf,
+  placedNodeOf,
+  showcaseOpened,
+  showcaseWorld,
+  VIEW,
+} from './showcase.test-kit.ts';
+
+/** The request ids a drawing's text shows, in order. */
+const rowsIn = (text: string) => [...text.matchAll(/PR-\d+/gu)].map(([id]) => id);
+
+describe('the Requests list', () => {
+  const listing = async () => {
+    const page = await showcaseOpened(showcaseWorld(), 'requests');
+    const drawn = () => lastOutput(page.sara.screen, VIEW)?.drawing;
+    return { ...page, drawn };
+  };
+
+  it(
+    'narrows its rows to a search, then to a status, and shows the empty state when none match',
+    async () => {
+      const { open, edit, press, drawn } = await listing();
+      const all = await open();
+      expect(rowsIn(all.text)).toHaveLength(5);
+      expect(all.text).toContain('Laptops for design team');
+
+      const searched = await edit(pathOf(drawn(), 'TextInput', 'Search', 'value'), 'chairs');
+      expect(rowsIn(searched.text)).toEqual(['PR-2043']);
+
+      const none = await edit(pathOf(drawn(), 'TextInput', 'Search', 'value'), 'zzz');
+      expect(rowsIn(none.text)).toEqual([]);
+      expect(none.text).toContain('No requests match');
+
+      const cleared = await press(pathOf(drawn(), 'Button', 'Clear filters', 'press'));
+      expect(rowsIn(cleared.text)).toHaveLength(5);
+
+      const approved = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), 'Approved');
+      expect(rowsIn(approved.text)).toEqual(['PR-2043', 'PR-2042']);
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'pages through every request, a page of five at a time',
+    async () => {
+      const { open, edit, drawn } = await listing();
+      await open();
+      const second = await edit(pathOf(drawn(), 'Table', undefined, 'page'), 2);
+      expect(rowsIn(second.text)).toHaveLength(3);
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'shows the matches of a search made from the second page, not an empty page',
+    async () => {
+      const { open, edit, drawn } = await listing();
+      await open();
+      await edit(pathOf(drawn(), 'Table', undefined, 'page'), 2);
+      const found = await edit(pathOf(drawn(), 'TextInput', 'Search', 'value'), 'chairs');
+      expect(rowsIn(found.text)).toEqual(['PR-2043']);
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'opens a pressed row as its review in a modal, and lists the decision made there',
+    async () => {
+      const { open, edit, press, send, drawn, sara } = await listing();
+      await open();
+      await press(pathOf(drawn(), 'TableRow', 'PR-2044', 'press'));
+      expect(lastOutput(sara.screen, VIEW)?.covered).toMatchObject({
+        view: MODAL,
+        title: 'Cloud credits',
+      });
+      const modal = () => lastOutput(sara.screen, MODAL)?.drawing;
+      await send({ _type: 'Opened' }, MODAL);
+      expect(textOf(modal())).toContain('Cloud credits');
+
+      await edit(pathOf(modal(), 'RadioGroup', 'Decision', 'value'), 'Reject', MODAL);
+      await press(pathOf(modal(), 'Button', 'Reject request', 'press'), MODAL);
+      const reason = `${MODAL}/1`;
+      await send({ _type: 'Opened' }, reason);
+      const reasoning = () => lastOutput(sara.screen, reason)?.drawing;
+      await edit(pathOf(reasoning(), 'TextArea', undefined, 'value'), 'Over budget', reason);
+      await press(pathOf(reasoning(), 'Button', 'Reject request', 'press'), reason);
+      await send({ _type: 'Dismissed' }, MODAL);
+      const rejected = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), 'Rejected');
+      expect(rowsIn(rejected.text)).toContain('PR-2044');
+    },
+    longTestTimeout,
+  );
+});
+
+describe('the Onboarding wizard', () => {
+  const onboarding = async () => {
+    const page = await showcaseOpened(showcaseWorld(), 'onboarding');
+    const drawn = () => lastOutput(page.sara.screen, VIEW)?.drawing;
+    const next = () => page.press(pathOf(drawn(), 'Button', 'Next', 'press'));
+    return { ...page, drawn, next };
+  };
+
+  it(
+    'refuses a step that misses what it needs, then goes on, and keeps what was typed when going back',
+    async () => {
+      const { open, edit, press, drawn, next } = await onboarding();
+      expect((await open()).text).toContain('Tell us about your team');
+
+      const refused = await next();
+      expect(refused.text).toContain('Give your team a name.');
+      expect(refused.text).toContain('Tell us about your team');
+
+      await edit(pathOf(drawn(), 'TextInput', 'Team name', 'value'), 'Design');
+      expect((await next()).text).toContain('Invite people');
+      expect((await press(pathOf(drawn(), 'Button', 'Back', 'press'))).text).toContain(
+        'Tell us about your team',
+      );
+      expect(placedNodeOf(drawn(), 'TextInput', 'Team name')[1]).toMatchObject({ value: 'Design' });
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'finishes only once the terms are agreed, tells it, and starts over empty',
+    async () => {
+      const { open, edit, press, drawn, next, told } = await onboarding();
+      await open();
+      await edit(pathOf(drawn(), 'TextInput', 'Team name', 'value'), 'Design');
+      await next();
+      expect((await next()).text).toContain('Choose a plan');
+
+      const refused = await press(pathOf(drawn(), 'Button', 'Finish', 'press'));
+      expect(refused.text).toContain('Agree to the terms to finish.');
+      expect(refused.text).not.toContain("You're all set");
+
+      await edit(pathOf(drawn(), 'Checkbox', 'I agree to the terms', 'value'), true);
+      const done = await press(pathOf(drawn(), 'Button', 'Finish', 'press'));
+      expect(done.text).toContain("You're all set");
+      expect(placedNodeOf(drawn(), 'EmptyState', "You're all set")[1]).toMatchObject({
+        description: 'Design can start making requests.',
+      });
+      expect(done.told).toBe('Design is ready');
+      expect(told()).toBe('Design is ready');
+
+      const again = await press(pathOf(drawn(), 'Button', 'Start over', 'press'));
+      expect(again.text).toContain('Tell us about your team');
+      expect(placedNodeOf(drawn(), 'TextInput', 'Team name')[1]).toMatchObject({ value: '' });
+    },
+    longTestTimeout,
+  );
+});
+
+describe('the People directory', () => {
+  const people = async () => {
+    const page = await showcaseOpened(showcaseWorld(), 'people');
+    return { ...page, drawn: () => lastOutput(page.sara.screen, VIEW)?.drawing };
+  };
+
+  it(
+    'narrows its cards to a search of name, role or team',
+    async () => {
+      const { open, edit, drawn } = await people();
+      const all = await open();
+      expect(all.text).toContain('Sara');
+      expect(all.text).toContain('Ali');
+      const found = await edit(pathOf(drawn(), 'TextInput', 'Search people', 'value'), 'engineer');
+      expect(found.text).toContain('Mina');
+      expect(found.text).not.toContain('Sara');
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'shows the matches of a search made from a later page, not an empty page',
+    async () => {
+      const { open, edit, drawn } = await people();
+      await open();
+      await edit(pathOf(drawn(), 'Pagination', undefined, 'page'), 2);
+      const found = await edit(pathOf(drawn(), 'TextInput', 'Search people', 'value'), 'engineer');
+      expect(found.text).toContain('Mina');
+    },
+    longTestTimeout,
+  );
+});
+
+describe('the Overview', () => {
+  it(
+    'changes its figures with the period chosen',
+    async () => {
+      const page = await showcaseOpened(showcaseWorld(), 'overview');
+      const drawn = () => lastOutput(page.sara.screen, VIEW)?.drawing;
+      const quarter = (await page.open()).text;
+      const year = await page.edit(pathOf(drawn(), 'SegmentedControl', 'Period', 'value'), 'year');
+      expect(year.text).not.toEqual(quarter);
+    },
+    longTestTimeout,
+  );
+});
+
+describe('the Settings form', () => {
+  const settings = async () => {
+    const page = await showcaseOpened(showcaseWorld(), 'settings');
+    return { ...page, drawn: () => lastOutput(page.sara.screen, VIEW)?.drawing };
+  };
+
+  it(
+    'tells a save, and shows what the process refuses instead of a saved toast',
+    async () => {
+      const { open, edit, press, drawn } = await settings();
+      await open();
+      const saved = await press(pathOf(drawn(), 'Button', 'Save changes', 'press'));
+      expect(saved.told).toBe('Settings saved');
+
+      await edit(pathOf(drawn(), 'TextInput', 'Email', 'value'), 'sara');
+      const refused = await press(pathOf(drawn(), 'Button', 'Save changes', 'press'));
+      expect(refused.text).toContain('Not saved');
+      expect(refused.text).toContain('That email has no @.');
+
+      await edit(pathOf(drawn(), 'TextInput', 'Email', 'value'), 'sara@example.com');
+      expect((await press(pathOf(drawn(), 'Button', 'Save changes', 'press'))).text).not.toContain(
+        'Not saved',
+      );
+    },
+    longTestTimeout,
+  );
+});

@@ -8,11 +8,11 @@ import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { lastOutput } from '../../../platform/installation/opened.test-kit.ts';
 import { isNode } from '../../../uikit/components.ts';
 import { textOf } from '../../../uikit/drawing.tsx';
-import { MODAL, probeOpened, probeWorld, VIEW } from '../views-test-app.test-kit.ts';
+import { MODAL, showcaseOpened, showcaseWorld, VIEW } from '../showcase.test-kit.ts';
 import { COMMENT, DECIDE, OUTCOME, REASON, REJECT } from './review.test-kit.ts';
 
 /** The review page opened. */
-const reviewing = () => probeOpened(probeWorld(), 'review');
+const reviewing = () => showcaseOpened(showcaseWorld(), 'review');
 
 describe('the purchase review screen', () => {
   it(

@@ -15,7 +15,8 @@ import {
   type World,
   worldOf,
 } from '../../host/host.test-kit.ts';
-import { textOf } from '../../uikit/drawing.tsx';
+import { COMPONENTS } from '../../uikit/components.ts';
+import { nodesOf, textOf } from '../../uikit/drawing.tsx';
 import { INIT } from '../slots/slots.ts';
 import type { Output } from '../web/screen.ts';
 import { toastsOf } from '../web/toasts/toasts.ts';
@@ -31,6 +32,8 @@ export function appWorld(folder: string, app: string): () => World {
 export const pageOf = (app: string) => `${app}/1`;
 /** The opened page's view, the page's first spawn. */
 export const viewOfPage = (app: string) => `${pageOf(app)}/1`;
+/** The modal `view` opens first: the view's first spawn. */
+export const modalOfView = (view: string) => `${view}/1`;
 
 /** What `view` last sent `screen`. */
 export const lastOutput = (screen: readonly { from: string; body: unknown }[], view: string) =>
@@ -87,4 +90,29 @@ export async function opened(world: World, app: string, page: string) {
     told,
     open: () => send({ _type: 'Opened' }),
   };
+}
+
+/**
+ * The kit's components that none of `pages` of `app` draws once opened, each page in a world of its
+ * own: what a catalogue of the kit (the kitchen, the showcase) still misses.
+ */
+export async function componentsUndrawn(
+  world: () => World,
+  app: string,
+  pages: readonly string[],
+): Promise<readonly string[]> {
+  const drawn = new Set<string>();
+  for (const page of pages) {
+    // biome-ignore lint/performance/noAwaitInLoops: each page opens in a world of its own.
+    const view = await opened(world(), app, page);
+    await view.open();
+    const drawing = view.shown()?.drawing;
+    if (drawing === undefined) {
+      throw new Error(`the ${page} page drew nothing`);
+    }
+    for (const node of nodesOf(drawing)) {
+      drawn.add(node._type);
+    }
+  }
+  return COMPONENTS.map(({ name }) => name).filter((name) => !drawn.has(name));
 }
