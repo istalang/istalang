@@ -4,8 +4,9 @@
  */
 
 import { z } from 'zod';
-import { choiceValue, int } from '../../../kit/ista-types.ts';
+import { int } from '../../../kit/ista-types.ts';
 import { defineComponent } from '../../../kit/schema.ts';
+import { choiceValue } from '../../../values/option/choice-value.ts';
 import { option } from '../../../values/option/option.schema.ts';
 import { field } from '../../field/field.schema.ts';
 

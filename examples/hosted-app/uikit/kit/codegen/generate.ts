@@ -10,7 +10,7 @@
  *
  * - **Generic in `E`**, what its view's buttons respond, only when a component holds an action or
  *   nested components; otherwise its constructor gives a `Node<Never>`, which fits any tree.
- * - **Generic in `V`**, a choice's value (ista-types.ts `choiceValue`), when a component or a kit
+ * - **Generic in `V`**, a choice's value (values/option/choice-value.ts), when a component or a kit
  *   struct holds one: a `String` unless its caller's binds and options say otherwise.
  * - **Its constructor** takes the props without a default first, then those with one (ista's rule),
  *   each in the schema's order, and the trailing nested prop last, as the block a call ends with.
@@ -29,6 +29,7 @@ import process from 'node:process';
 import { formatText } from 'istalang/formatter';
 import { z } from 'zod';
 import { EXTERNS, GROUPS, TYPES } from '../../components.ts';
+import { VALUE_PARAM } from '../../values/option/choice-value.ts';
 import { type Extern, istaNames } from '../ista-types.ts';
 import { type Bound, type Kind, kindOf, type Prop } from '../props.ts';
 import type { Component } from '../schema.ts';
@@ -42,9 +43,6 @@ import {
   peeled,
   typePlace,
   use,
-  VALUE_BOUND,
-  VALUE_DEFAULT,
-  VALUE_PARAM,
 } from './ista-spelling.ts';
 
 /** The prop of kind `K`. */
@@ -189,9 +187,9 @@ export function componentModule(group: string, component: Component): Generated 
     use(imports, '/std/json', 'Encodable');
   }
   const params = props.toSorted((a, b) => rank(a) - rank(b));
-  const self = `${name}${typeParams([generic && 'E', valued && VALUE_PARAM])}`;
+  const self = `${name}${typeParams([generic && 'E', valued && VALUE_PARAM.name])}`;
   const fields = props.map(({ key, value }) => value(key));
-  const declared = typeParams([generic && 'E: Inert', valued && VALUE_BOUND]);
+  const declared = typeParams([generic && 'E: Inert', valued && VALUE_PARAM.bound]);
   const text = [
     HEADER,
     '',
@@ -202,10 +200,10 @@ export function componentModule(group: string, component: Component): Generated 
     '',
     `fn toJson${declared}(self: ${self}) -> Json: encodeComponent("${name}", self)`,
     '',
-    `fn handle${typeParams(['E: Inert', valued && VALUE_BOUND])}(self: ${self}, path: Array<String>, value: Json) -> Handled<E>:`,
+    `fn handle${typeParams(['E: Inert', valued && VALUE_PARAM.bound])}(self: ${self}, path: Array<String>, value: Json) -> Handled<E>:`,
     '  handleComponent(self, path, value)',
     '',
-    `fn ${camel(name)}${typeParams([generic && 'E: Inert = Never', valued && `${VALUE_BOUND} = ${VALUE_DEFAULT}`])}(`,
+    `fn ${camel(name)}${typeParams([generic && 'E: Inert = Never', valued && `${VALUE_PARAM.bound} = ${VALUE_PARAM.fallback}`])}(`,
     ...params.map(({ key, type, fallback }) =>
       fallback === undefined ? `  ${key}: ${type}` : `  ${key}: ${type} = ${fallback}`,
     ),
@@ -251,7 +249,7 @@ export function typeModule(group: string, schema: z.ZodType): Generated {
     if (valued) {
       use(imports, '/std/json', 'Encodable');
     }
-    const declared = typeParams([valued && `${VALUE_BOUND} = ${VALUE_DEFAULT}`]);
+    const declared = typeParams([valued && `${VALUE_PARAM.bound} = ${VALUE_PARAM.fallback}`]);
     body = `struct ${named.name}${declared}:\n${fields.map((field) => `  ${field}`).join('\n')}`;
   }
   return formatted([HEADER, '', importLines(imports), '', body].join('\n'), path);

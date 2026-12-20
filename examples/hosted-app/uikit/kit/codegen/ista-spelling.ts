@@ -11,6 +11,7 @@
 
 import type { z } from 'zod';
 import { TYPES } from '../../components.ts';
+import { VALUE_PARAM } from '../../values/option/choice-value.ts';
 import { type IstaName, istaNames } from '../ista-types.ts';
 
 /** `TextField` as its folder and file stem, `text-field`. */
@@ -33,11 +34,6 @@ const typeGroups = new Map<z.ZodType, string>(
     types.map((schema): [z.ZodType, string] => [schema, group]),
   ),
 );
-
-/** The type parameter a choice's value is, and the bound and default it is declared with. */
-export const VALUE_PARAM = 'V';
-export const VALUE_BOUND = `${VALUE_PARAM}: Inert & Encodable`;
-export const VALUE_DEFAULT = 'String';
 
 /** Whether `schema` holds a choice's value, at any depth: what holds one is generic in it. */
 export function holdsValue(schema: z.ZodType): boolean {
@@ -93,7 +89,7 @@ export function istaTypeOf(schema: z.ZodType, imports: Imports, qualified = fals
     const module = moduleOf(schema, named);
     use(imports, module, named.name);
     const name = qualified ? `${module}.${named.name}` : named.name;
-    return holdsValue(schema) ? `${name}<${VALUE_PARAM}>` : name;
+    return holdsValue(schema) ? `${name}<${VALUE_PARAM.name}>` : name;
   }
   const d = def(schema);
   switch (d.type) {

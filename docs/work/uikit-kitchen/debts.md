@@ -36,3 +36,7 @@ takes `Node<Never>` views and answers none when they close, or `Never` decodes f
 so the Requests page (and the review it opens) and the Purchase request page each hold their own copy,
 and a decision on one page doesn't show on the other. Direction: keep them in an appkit table
 (contract/tables), as leave keeps balances, so every page reads one store. Paid in p5: the app's `requests` table, seeded by `init`; the rules (`_found`, `_decideOn`) are pure and tested apart from it, the table through the host.
+
+## D5 · knip: `MenuPage` exported but unused (found in p5)
+
+- [ ] `platform/web/shell.tsx` exports the `MenuPage` interface, which nothing imports, so `knip` fails (from p3a's shell). Direction: drop the `export`.

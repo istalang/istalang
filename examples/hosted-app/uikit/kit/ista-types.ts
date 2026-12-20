@@ -3,9 +3,8 @@
  * `z.string()`, `int()`, `z.boolean()` and arrays itself): a kit enum (`variantsOf`, or `enumOf` when
  * every variant is bare) or struct (`structOf`), generated where the catalog places it
  * (components.ts `TYPES`), or a type of another package (`istaType`, `json`), each with the zod
- * schema of its JSON; a choice's value (`choiceValue`), the type parameter `V` of what holds one; and
- * an extern the kit declares (`externOf`), generated beside them, whose key the page spells from it
- * (externs.ts).
+ * schema of its JSON; a type parameter (values/option/choice-value.ts); and an extern the kit declares
+ * (`externOf`), generated beside them, whose key the page spells from it (externs.ts).
  */
 
 import { z } from 'zod';
@@ -21,18 +20,6 @@ export const istaNames = z.registry<IstaName>();
 
 /** An ista `Int`, which crosses as a `bigint`. */
 export const int = () => z.bigint();
-
-/** A choice's value as it crosses: the JSON of whatever an option holds. */
-export type ChoiceValue = unknown;
-
-/**
- * A choice's value, the type parameter `V` of an option and of the input binding one, so an app
- * chooses among its own type (an enum's variants, strings) with no key of its own for each: it
- * crosses as its JSON, and the option a person picks goes back to its state as that JSON, which the
- * state decodes. A struct or a component holding one is generic in `V`, a `String` by default.
- */
-export const choiceValue = () =>
-  z.custom<ChoiceValue>(() => true).register(istaNames, { kind: 'param', name: 'V' });
 
 /** An ista struct of `shape`'s fields, in order; a nullable field is optional, none by default. */
 export const structOf = <const S extends z.ZodRawShape>(name: string, shape: S) =>

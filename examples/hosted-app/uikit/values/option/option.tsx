@@ -16,8 +16,8 @@ import { encodeJson } from 'istalang/json';
 import type { ReactNode } from 'react';
 import type { Key } from 'react-aria-components';
 import type { z } from 'zod';
-import type { ChoiceValue } from '../../kit/ista-types.ts';
 import { Icon } from '../icon/icon.tsx';
+import type { ChoiceValue } from './choice-value.ts';
 import type { option } from './option.schema.ts';
 
 export type Option = z.output<typeof option>;

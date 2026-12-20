@@ -5,9 +5,9 @@
  */
 
 import { z } from 'zod';
-import { choiceValue } from '../../../kit/ista-types.ts';
 import { bind } from '../../../kit/props.ts';
 import { defineComponent } from '../../../kit/schema.ts';
+import { choiceValue } from '../../../values/option/choice-value.ts';
 import { option } from '../../../values/option/option.schema.ts';
 
 export const segmentedControl = defineComponent('SegmentedControl', {

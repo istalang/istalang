@@ -46,9 +46,9 @@ import {
 import { focusRing } from '../../../actions/button/button.tsx';
 import { CloseButton } from '../../../actions/glyph-buttons.tsx';
 import { groupTitleClass } from '../../../actions/menu-group/menu-group.tsx';
-import type { ChoiceValue } from '../../../kit/ista-types.ts';
 import type { DrawnProps, Edited } from '../../../kit/ui.ts';
 import { Overlay } from '../../../overlays/overlay.tsx';
+import type { ChoiceValue } from '../../../values/option/choice-value.ts';
 import { choiceKey, type Option, OptionLabel, valueOfKey } from '../../../values/option/option.tsx';
 import { controlFrame, controlStates, controlText } from '../../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
@@ -238,7 +238,7 @@ const keysOf = (keys: Key | readonly Key[] | null): readonly Key[] => {
   if (keys === null) {
     return [];
   }
-  return Array.isArray(keys) ? keys : [keys];
+  return typeof keys === 'object' ? keys : [keys];
 };
 
 /** The keys of what is picked, as the list's items are keyed. */

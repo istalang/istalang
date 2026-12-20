@@ -4,8 +4,9 @@
  */
 
 import { z } from 'zod';
-import { choiceValue, int, structOf } from '../../kit/ista-types.ts';
+import { int, structOf } from '../../kit/ista-types.ts';
 import { icon } from '../icon/icon.schema.ts';
+import { choiceValue } from './choice-value.ts';
 
 export const option = structOf('Option', {
   value: choiceValue(),

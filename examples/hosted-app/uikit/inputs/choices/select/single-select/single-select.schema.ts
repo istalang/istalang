@@ -4,8 +4,8 @@
  * list's props (../list-props.ts) and draw through one picker (../list-picker.tsx).
  */
 
-import { choiceValue } from '../../../../kit/ista-types.ts';
 import { defineComponent } from '../../../../kit/schema.ts';
+import { choiceValue } from '../../../../values/option/choice-value.ts';
 import { field } from '../../../field/field.schema.ts';
 import { listProps } from '../list-props.ts';
 
