@@ -1,12 +1,14 @@
 /**
  * The mock platform's page: a person picked, their browser connected to the backend (host/browser),
- * and the shell (shell.tsx) around what they opened: the Chat (chat-page.tsx) or one of the pages
+ * and the shell (shell/shell.tsx) around what they opened: the Chat (chat-page.tsx) or one of the pages
  * they are admitted to, each view drawing what it last sent the screen.
  *
  * - **Where a view shows** is its listing's (places.ts): a page's pane, the chat (services' views),
  *   To do and Following.
  * - A view is sent `Opened` when it mounts and whenever the browser lists views again, as on
  *   reconnecting, so the view's process gives it fresh props (view-drawing.tsx).
+ * - **Toasts sit outside the shell**, over the whole window: the stage's card moves as pages
+ *   change, and a fixed toast inside it would move with it.
  * - **A page's pane draws its view alone**: the view's own Page gives it its title (the one it is
  *   listed under, unless it writes its own) and its padding.
  */
@@ -17,7 +19,7 @@ import type { Member } from '../installation/installation.ts';
 import { ChatPage } from './chat-page.tsx';
 import type { connectPerson, Me } from './connect.ts';
 import { pageViews, placedAt } from './places.ts';
-import { type Current, Shell } from './shell.tsx';
+import { type Current, Shell } from './shell/shell.tsx';
 import { ToastList } from './toasts/toast-list.tsx';
 import { ListedViewDrawing } from './view-drawing.tsx';
 
@@ -46,33 +48,35 @@ function PersonPage(props: {
   };
   const todo = placedAt(views, 'Todo');
   return (
-    <Shell
-      apps={me.apps}
-      current={current}
-      notices={me.notices}
-      open={open}
-      pages={me.pages}
-      people={props.people}
-      person={props.picked}
-      pick={props.pick}
-      waiting={todo.length}
-    >
-      {current.kind === 'Chat' ? (
-        <ChatPage
-          following={placedAt(views, 'Following')}
-          here={placedAt(views, 'Here')}
-          screen={person.screen}
-          services={me.services}
-          start={({ app, key }) => person.startService(app, key)}
-          todo={todo}
-        />
-      ) : (
-        pageViews(views, current.app, current.key).map((view) => (
-          <ListedViewDrawing key={view.name} screen={person.screen} view={view} />
-        ))
-      )}
+    <>
+      <Shell
+        apps={me.apps}
+        current={current}
+        notices={me.notices}
+        open={open}
+        pages={me.pages}
+        people={props.people}
+        person={props.picked}
+        pick={props.pick}
+        waiting={todo.length}
+      >
+        {current.kind === 'Chat' ? (
+          <ChatPage
+            following={placedAt(views, 'Following')}
+            here={placedAt(views, 'Here')}
+            screen={person.screen}
+            services={me.services}
+            start={({ app, key }) => person.startService(app, key)}
+            todo={todo}
+          />
+        ) : (
+          pageViews(views, current.app, current.key).map((view) => (
+            <ListedViewDrawing key={view.name} screen={person.screen} view={view} />
+          ))
+        )}
+      </Shell>
       <ToastList toasts={person.toasts} />
-    </Shell>
+    </>
   );
 }
 

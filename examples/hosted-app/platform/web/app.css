@@ -11,22 +11,31 @@
 @import "@fontsource-variable/inter";
 @import "../../uikit/styles/kit.css";
 
-:root {
-  --font-geist-sans: "Inter Variable";
-  --font-geist-mono: ui-monospace, "SF Mono", Menlo, monospace;
-}
-
-/* The shell's colours (shell.tsx), the design's AppShell's: a deep bar on the brand's base, its ink
+/* The shell's colours (shell/shell.tsx), the design's AppShell's: a deep bar on the brand's base (the
+   palette's dark base, the brand's own in light and chysta's near-neutral in dark), its ink
    the white chysta writes on a brand fill (its chat bubble's), at steps of strength, the current
    page on the brand's primary. */
 @theme inline {
-  --color-shell: var(--brand-base);
-  --color-shell-current: var(--brand-primary);
+  --color-shell: var(--dark-base);
+  --color-shell-current: var(--dark-primary);
   --color-shell-ink: var(--user-bubble-color);
   --color-shell-ink-2: color-mix(in srgb, var(--user-bubble-color) 78%, transparent);
   --color-shell-ink-3: color-mix(in srgb, var(--user-bubble-color) 55%, transparent);
   --color-shell-hover: color-mix(in srgb, var(--user-bubble-color) 8%, transparent);
   --color-shell-chip: color-mix(in srgb, var(--user-bubble-color) 14%, transparent);
+}
+
+/* The faces (above), and the stage's glows (shell/stage.tsx): the accent's and the primary's, fainter on
+   a dark page, where a strong yellow wash reads as muddy rather than warm. */
+:root {
+  --font-geist-sans: "Inter Variable";
+  --font-geist-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --stage-glow-accent: color-mix(in srgb, var(--accent) 15%, transparent);
+  --stage-glow-primary: color-mix(in srgb, var(--brand-primary-300) 12%, transparent);
+}
+:root[data-theme="dark"] {
+  --stage-glow-accent: color-mix(in srgb, var(--accent) 5%, transparent);
+  --stage-glow-primary: color-mix(in srgb, var(--brand-primary-300) 10%, transparent);
 }
 
 body {

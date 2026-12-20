@@ -35,7 +35,8 @@ uikit/        the components, each declared once (`<group>/<name>/`: its zod sch
               toasts, the screen format), the schema helpers, the generator
 host/         the execution host: executor/, server/ (hono), browser/ (fetch, localStorage), build/
 platform/     mocks of a platform: installation/ (people, tables), slots/ (listing and starting),
-              web/ (the page)
+              web/ (the page: shell/ its frame, a sidebar, the theme toggle (chysta's dark theme) and
+              the stage, a card over a backdrop that changes with the page; the chat; toasts)
 scenario/     the leave story and several apps installed, in process and over HTTP
 ```
 

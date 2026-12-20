@@ -7,8 +7,11 @@
  *   whose menu opens as a drawer.
  * - **The menu is the Chat first, then each app's pages under its title**; the current one is
  *   highlighted. Services aren't in it: they start from the chat (chat-page.tsx).
- * - **The page beside it sets the size class** its contents read, as the design's AppShell's main
- *   area is the Page's container.
+ * - **The page beside it shows on the stage** (stage.tsx): a card over a backdrop, the size-class
+ *   container its contents read, as the design's AppShell's main area is the Page's container.
+ * - **Every animation in it takes one transition** (motion-defaults.tsx), its stage and the kit's
+ *   views alike.
+ * - **The theme toggle sits beside the person**, both being about who looks at the page and how.
  * - **The person is the shell's user slot**, at the sidebar's (and the drawer's) foot: picking
  *   another connects as them (app.tsx), the mock platform's sign-in. One picker is drawn at a time.
  */
@@ -16,10 +19,12 @@
 import { LayoutGrid, Menu as MenuIcon, MessagesSquare, X } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components';
-import { focusRing } from '../../uikit/actions/button/button.tsx';
-import { initialsOf } from '../../uikit/content/avatar/avatar.tsx';
-import { SIZE_CLASS } from '../../uikit/kit/styling/size-class.ts';
-import type { Member } from '../installation/installation.ts';
+import { focusRing } from '../../../uikit/actions/button/button.tsx';
+import { initialsOf } from '../../../uikit/content/avatar/avatar.tsx';
+import type { Member } from '../../installation/installation.ts';
+import { MotionDefaults } from './motion-defaults.tsx';
+import { Stage } from './stage.tsx';
+import { ThemeToggle } from './theme-toggle.tsx';
 
 /** The platform's name, in the brand slot. */
 const BRAND = 'Hosted apps';
@@ -30,7 +35,7 @@ export type Current =
   | { readonly kind: 'Page'; readonly app: string; readonly key: string };
 
 /** A page the menu lists, under its app. */
-export interface MenuPage {
+interface MenuPage {
   readonly app: string;
   readonly key: string;
   readonly title: string;
@@ -49,6 +54,10 @@ export interface ShellProps {
   readonly pick: (person: string) => void;
   readonly children: ReactNode;
 }
+
+/** What names the page `current` shows, which the stage changes pages by. */
+const openedOf = (current: Current) =>
+  current.kind === 'Chat' ? 'Chat' : `${current.app}/${current.key}`;
 
 const isCurrent = (current: Current, page: MenuPage) =>
   current.kind === 'Page' && current.app === page.app && current.key === page.key;
@@ -171,7 +180,12 @@ function SideContent({ props, done }: { readonly props: ShellProps; readonly don
       <Nav done={done} props={props} />
       <div className="mt-auto flex flex-col gap-2 pt-4">
         <Notices notices={props.notices} />
-        <PersonPicker props={props} />
+        <div className="flex items-center gap-1">
+          <div className="min-w-0 flex-1">
+            <PersonPicker props={props} />
+          </div>
+          <ThemeToggle />
+        </div>
       </div>
     </>
   );
@@ -219,13 +233,17 @@ function TopBar({ props }: { readonly props: ShellProps }) {
 
 export function Shell(props: ShellProps) {
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas md:flex-row">
-      <aside className="sticky top-0 hidden h-dvh w-58 shrink-0 flex-col gap-1 overflow-y-auto bg-shell px-3 py-4 md:flex">
-        <Brand />
-        <SideContent done={() => undefined} props={props} />
-      </aside>
-      <TopBar props={props} />
-      <main className={`min-w-0 flex-1 ${SIZE_CLASS}`}>{props.children}</main>
-    </div>
+    <MotionDefaults>
+      <div className="flex min-h-dvh flex-col bg-canvas md:flex-row">
+        <aside className="sticky top-0 hidden h-dvh w-58 shrink-0 flex-col gap-1 overflow-y-auto bg-shell px-3 py-4 md:flex">
+          <Brand />
+          <SideContent done={() => undefined} props={props} />
+        </aside>
+        <TopBar props={props} />
+        <main className="min-w-0 flex-1">
+          <Stage opened={openedOf(props.current)}>{props.children}</Stage>
+        </main>
+      </div>
+    </MotionDefaults>
   );
 }

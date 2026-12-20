@@ -14,10 +14,12 @@ import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { appBuild, MemoryStorage } from '../../host/host.test-kit.ts';
 import { leaveWorld } from '../../scenario/leave.test-kit.ts';
 import { openCalendar, pressDay } from '../../uikit/inputs/date-picker/date-picker.test-kit.tsx';
+import { instantMotion } from '../../uikit/kit/styling/motion.test-kit.ts';
 import { members } from '../installation/installation.ts';
 import { App } from './app.tsx';
 
 const build = appBuild('leave');
+instantMotion();
 afterEach(cleanup);
 
 /** The page for every member, over the leave backend in process. */
