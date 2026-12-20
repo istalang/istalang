@@ -9,8 +9,10 @@
  *   highlighted. Services aren't in it: they start from the chat (chat-page.tsx).
  * - **The page beside it shows on the stage** (stage.tsx): a card over a backdrop, the size-class
  *   container its contents read, as the design's AppShell's main area is the Page's container.
- * - **Every animation in it takes one transition** (motion-defaults.tsx), its stage and the kit's
- *   views alike.
+ * - **Every animation in it is paced by the kit's tokens** (uikit/kit/styling/motion.ts), its
+ *   stage and the kit's views alike.
+ * - **The theme is its one state** (`useTheme`), shown by the toggle in the sidebar and the drawer
+ *   alike.
  * - **The theme toggle sits beside the person**, both being about who looks at the page and how.
  * - **The person is the shell's user slot**, at the sidebar's (and the drawer's) foot: picking
  *   another connects as them (app.tsx), the mock platform's sign-in. One picker is drawn at a time.
@@ -22,8 +24,8 @@ import { Button, Dialog, Modal, ModalOverlay } from 'react-aria-components';
 import { focusRing } from '../../../uikit/actions/button/button.tsx';
 import { initialsOf } from '../../../uikit/content/avatar/avatar.tsx';
 import type { Member } from '../../installation/installation.ts';
-import { MotionDefaults } from './motion-defaults.tsx';
 import { Stage } from './stage.tsx';
+import { type Theme, useTheme } from './theme.ts';
 import { ThemeToggle } from './theme-toggle.tsx';
 
 /** The platform's name, in the brand slot. */
@@ -174,7 +176,15 @@ function Notices({ notices }: { readonly notices: readonly string[] }) {
 }
 
 /** What the sidebar and the drawer hold: the brand, the menu, then the notices and the person. */
-function SideContent({ props, done }: { readonly props: ShellProps; readonly done: () => void }) {
+function SideContent({
+  props,
+  theme,
+  done,
+}: {
+  readonly props: ShellProps;
+  readonly theme: Theme;
+  readonly done: () => void;
+}) {
   return (
     <>
       <Nav done={done} props={props} />
@@ -184,7 +194,7 @@ function SideContent({ props, done }: { readonly props: ShellProps; readonly don
           <div className="min-w-0 flex-1">
             <PersonPicker props={props} />
           </div>
-          <ThemeToggle />
+          <ThemeToggle theme={theme} />
         </div>
       </div>
     </>
@@ -192,7 +202,7 @@ function SideContent({ props, done }: { readonly props: ShellProps; readonly don
 }
 
 /** Below `md`: a top bar, its menu a drawer from the start edge, holding what the sidebar does. */
-function TopBar({ props }: { readonly props: ShellProps }) {
+function TopBar({ props, theme }: { readonly props: ShellProps; readonly theme: Theme }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
   return (
@@ -223,7 +233,7 @@ function TopBar({ props }: { readonly props: ShellProps }) {
                 <X aria-hidden="true" className="size-4.5" />
               </Button>
             </div>
-            <SideContent done={close} props={props} />
+            <SideContent done={close} props={props} theme={theme} />
           </Dialog>
         </Modal>
       </ModalOverlay>
@@ -232,18 +242,17 @@ function TopBar({ props }: { readonly props: ShellProps }) {
 }
 
 export function Shell(props: ShellProps) {
+  const theme = useTheme();
   return (
-    <MotionDefaults>
-      <div className="flex min-h-dvh flex-col bg-canvas md:flex-row">
-        <aside className="sticky top-0 hidden h-dvh w-58 shrink-0 flex-col gap-1 overflow-y-auto bg-shell px-3 py-4 md:flex">
-          <Brand />
-          <SideContent done={() => undefined} props={props} />
-        </aside>
-        <TopBar props={props} />
-        <main className="min-w-0 flex-1">
-          <Stage opened={openedOf(props.current)}>{props.children}</Stage>
-        </main>
-      </div>
-    </MotionDefaults>
+    <div className="flex min-h-dvh flex-col bg-canvas md:flex-row">
+      <aside className="sticky top-0 hidden h-dvh w-58 shrink-0 flex-col gap-1 overflow-y-auto bg-shell px-3 py-4 md:flex">
+        <Brand />
+        <SideContent done={() => undefined} props={props} theme={theme} />
+      </aside>
+      <TopBar props={props} theme={theme} />
+      <main className="flex min-w-0 flex-1 flex-col">
+        <Stage opened={openedOf(props.current)}>{props.children}</Stage>
+      </main>
+    </div>
   );
 }

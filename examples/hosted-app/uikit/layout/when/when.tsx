@@ -7,12 +7,13 @@
  *   overlay, a toast), since CSS animates an element only while it is in the page; `motion`'s
  *   presence for what also leaves, a `when`'s children here, which must stay drawn until they've
  *   gone. Inside `AnimatePresence` with `initial={false}`, what is there when a view first draws
- *   doesn't grow in. The transition is the page's (MotionConfig), never this view's own.
+ *   doesn't grow in. It moves at the reveal pace (kit/styling/motion.ts).
  * - A child is clipped only while it moves, so a field's focus ring isn't cut off once it is in.
  */
 
 import { AnimatePresence, motion } from 'motion/react';
-import { uiOf } from '../../kit/ui.ts';
+import { usePace } from '../../kit/styling/motion.ts';
+import { type Drawn, uiOf } from '../../kit/ui.ts';
 import { readsAsNothing } from '../children.ts';
 import { when } from './when.schema.ts';
 
@@ -25,15 +26,20 @@ const reveal = {
   exit: hidden,
 } as const;
 
-export const whenUi = uiOf(when, {
-  view: ({ children }) => (
+function WhenView({ children }: Drawn<typeof when>) {
+  const pace = usePace('--dur-reveal', '--ease-out');
+  return (
     <AnimatePresence initial={false}>
       {children.map(({ path, element }) => (
-        <motion.div className="min-w-0" key={path} {...reveal}>
+        <motion.div className="min-w-0" key={path} transition={pace} {...reveal}>
           {element}
         </motion.div>
       ))}
     </AnimatePresence>
-  ),
+  );
+}
+
+export const whenUi = uiOf(when, {
+  view: (props) => <WhenView {...props} />,
   text: readsAsNothing,
 });

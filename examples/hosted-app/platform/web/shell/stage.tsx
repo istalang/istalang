@@ -1,17 +1,20 @@
 /**
  * Where the shell shows a page: a soft backdrop behind one card holding the page, which rises in as
- * the person opens another, the page before sinking away first.
+ * the person opens another, the page before sinking away first, at the shell's pace
+ * (`--dur-shell`, `--ease-shell`: a place changing, not a widget flicking).
  *
  * - **The card is the size-class container** the page reads (as the design's AppShell's main area
- *   is), so a page sits wholly inside it. Its margin is 8 below `lg` so a tablet's card keeps what
- *   a page needs to read regular, and grows to 24 on a desktop; its width stops at the page's own
- *   cap (1200), centered.
- * - **The backdrop is the page's only colour wash**, on the theme's panel so the card stands off it: two brand glows and a fading dot grid, faint
- *   enough in either theme to sit behind the card, their strength per theme in app.css.
+ *   is), so a page sits wholly inside it. It fills the room the shell leaves it; its margin is 8
+ *   below `lg`, so a tablet's card keeps what a page needs to read regular, and 24 on a desktop.
+ *   Its width is the page's own: the Page caps what it draws, so the card has no cap of its own.
+ * - **The backdrop is the page's only colour wash**, on the theme's panel so the card stands off
+ *   it: two brand glows and a fading dot grid, faint enough in either theme to sit behind the
+ *   card, their strength per theme in app.css.
  */
 
 import { AnimatePresence, motion } from 'motion/react';
 import type { ReactNode } from 'react';
+import { usePace } from '../../../uikit/kit/styling/motion.ts';
 import { SIZE_CLASS } from '../../../uikit/kit/styling/size-class.ts';
 
 /** Rising in as it opens, sinking away as another replaces it. */
@@ -39,13 +42,15 @@ export function Stage({
   readonly opened: string;
   readonly children: ReactNode;
 }) {
+  const pace = usePace('--dur-shell', '--ease-shell');
   return (
-    <div className="relative isolate min-h-full bg-panel p-2 lg:p-6">
+    <div className="relative isolate flex flex-1 flex-col bg-panel p-2 lg:p-6">
       <Backdrop />
       <AnimatePresence initial={false} mode="wait">
         <motion.div
-          className={`mx-auto min-h-[calc(100dvh-4.25rem)] max-w-300 rounded-2xl border border-hairline bg-canvas shadow-popover md:min-h-[calc(100dvh-1rem)] lg:min-h-[calc(100dvh-3rem)] ${SIZE_CLASS}`}
+          className={`flex-1 rounded-2xl border border-hairline bg-canvas shadow-popover ${SIZE_CLASS}`}
           key={opened}
+          transition={pace}
           {...rise}
         >
           {children}
