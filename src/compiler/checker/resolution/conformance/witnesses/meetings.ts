@@ -194,6 +194,10 @@ export function metBy(
       return unfit({ kind: 'manyFunctions', name, bound: traitBound });
     case 'unconfined':
       return unfit({ kind: 'unconfined', name, bound: traitBound, witness: witness.witness });
+    case 'unprovidedContext': {
+      const { field } = witness;
+      return unfit({ kind: 'unprovidedContext', name, field: field.name, type: field.type });
+    }
     case 'wrongResult':
       return unfit({ kind: 'wrongResult', name, wanted: witness.required, given: witness.given });
     case 'endless':

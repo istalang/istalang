@@ -68,6 +68,16 @@ export type TraitLack =
       readonly bound: TraitBound;
       readonly witness: FunctionDeclaration;
     }
+  /**
+   * The function meeting the requirement `name` reads the context field `field`, of type `type`,
+   * which the requirement's context doesn't give it (§6.1 "Fitting").
+   */
+  | {
+      readonly kind: 'unprovidedContext';
+      readonly name: string;
+      readonly field: string;
+      readonly type: Type;
+    }
   /** More than one function `name` meets the requirement. */
   | { readonly kind: 'manyFunctions'; readonly name: string; readonly bound: TraitBound }
   /** The function `name` declared gives `given`, where the requirement gives `wanted`. */

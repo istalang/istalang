@@ -90,6 +90,8 @@ const shortfallTexts: Handlers<ShortfallWording, Shortfall, [subject: Type], str
     `'${name}' declared confined, as ${traitNameOf(bound.trait)} declares it`,
   manyFunctions: (_, { name, bound }) =>
     `a single '${name}' as ${traitNameOf(bound.trait)} declares it`,
+  unprovidedContext: (_, { name, field, type }) =>
+    `'${name}' reading no context its requirement doesn't give, where the one declared reads '${field}: ${typeText(type)}'`,
   wrongResult: (_, { name, wanted, given }) =>
     `'${name}' giving ${typeText(wanted)}, where the one declared gives ${typeText(given)}`,
   noGetter: (_, { name, type }) => `a field '${name}: ${typeText(type)}'`,

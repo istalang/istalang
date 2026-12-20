@@ -31,7 +31,7 @@ import { boundKeyOf } from '../../../types/identity/type-keys/structure.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Shape } from '../../../types/type/conditions/conditions.ts';
 import type { EndlessSearch, Shortfall } from '../../../types/type/conditions/shortfalls.ts';
-import type { TraitBound, Type } from '../../../types/type/index.ts';
+import type { FieldMember, TraitBound, Type } from '../../../types/type/index.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
 import { nestedShortfalls } from '../shortfalls/standing.ts';
 
@@ -48,6 +48,7 @@ export type WitnessOutcome =
   | { readonly kind: 'none' }
   | { readonly kind: 'ambiguous' }
   | { readonly kind: 'unconfined'; readonly witness: FunctionDeclaration }
+  | { readonly kind: 'unprovidedContext'; readonly field: FieldMember }
   | { readonly kind: 'wrongResult'; readonly required: Type; readonly given: Type }
   | { readonly kind: 'failed' }
   | { readonly kind: 'endless' };

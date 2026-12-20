@@ -1,6 +1,8 @@
 # What a call's context can't be filled with (§6.1, proposal 24): a required field nothing provides
 # (5553), the nearest provider's value of another type (5554), and a spread lacking one (5556); a
-# clause bound whole by `as` binds no field bare; and an extern takes no context (5552; `main`'s is in invalid-context-on-main.ista).
+# clause bound whole by `as` binds no field bare; a witness reading a field its requirement's
+# context doesn't give, which a call through the requirement can't fill (5101); and an extern takes
+# no context (5552; `main`'s is in invalid-context-on-main.ista).
 
 fn reads() using{g: Int} -> Int: g
 fn texts() using{g: String} -> String: g
@@ -105,3 +107,22 @@ fn twice(f: fn() using{a: Int, a: Int} -> Int) -> Int: 1
 
 fn twiceDeclared() using{a: Int, a: Int} -> Int: 1
 #~^ 4005 `a`
+
+# A call through a requirement fills only the requirement's context, which a witness fits as a
+# function value fits a function type (§6.1 "Fitting"): an optional field it lacks is `none`.
+trait Drawn { fn drawn(self: Self) using{g: Int} -> Int }
+struct ReadsMore { x: Int }
+fn drawn(self: ReadsMore) using{g: Int, h: Int} -> Int: self.x + g + h
+struct ReadsOther { x: Int }
+fn drawn(self: ReadsOther) using{g: String} -> Int: self.x
+struct ReadsOptional { x: Int }
+fn drawn(self: ReadsOptional) using{g: Int, h: Int?} -> Int: self.x + g + (h ?? 0)
+fn draw<T: Drawn>(t: T) -> Int: Using{g: 1, h: 2} { t.drawn() }
+
+fn witnessReadsMore() -> Int: draw(ReadsMore{x: 1})
+#~^ 5101 `draw(ReadsMore{x: 1})`
+
+fn witnessReadsOtherType() -> Int: draw(ReadsOther{x: 1})
+#~^ 5101 `draw(ReadsOther{x: 1})`
+
+fn witnessReadsOptional() -> Int: draw(ReadsOptional{x: 1})

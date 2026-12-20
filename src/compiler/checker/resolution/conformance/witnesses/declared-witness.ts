@@ -14,7 +14,9 @@
  * parameter is the union's alone, never a member's own (`isOwnFor`). A field a trait requires and
  * the type stores none of is met so by a getter, read as `fn get name(self: Self)` giving the
  * field's type would be. Conformance builds on it (../conformance.ts); a derived codec or default
- * may stand only where none is declared.
+ * may stand only where none is declared. The witness chosen is then judged by what choosing can't
+ * tell (`witnessMisfit`), its `confined` claim and the context it reads, so a declared function
+ * falling short is reported as the witness it is, never passed over for a derived one.
  *
  * A lone literal type's value is its base's (§4.3), so a parameter of a literal type taken by value
  * is taken as its base: `"draft"` meets `Stringable` with `String`'s `toString`. Through `&` a
@@ -27,18 +29,23 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
+import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
-import { equivalent } from '../../../types/algebra/questions.ts';
+import { equivalent, isBelow } from '../../../types/algebra/questions.ts';
+import {
+  contextFieldsOf,
+  unfilledFields,
+} from '../../../types/fitting/fit/conversions/contexts.ts';
 import { memberHolding } from '../../../types/identity/identity.ts';
 import { isMarkVariable } from '../../../types/marks/marks.ts';
-import type { Substitution } from '../../../types/parts/substitution.ts';
+import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
 import { mustHold } from '../../../types/type/answers.ts';
 import { isSimpleMark, simpleMark } from '../../../types/type/functions/code-marks.ts';
 import { plainValue, wordsWithin } from '../../../types/type/functions/passing.ts';
-import type { TraitBound, Type, UnionType } from '../../../types/type/index.ts';
+import type { FieldMember, TraitBound, Type, UnionType } from '../../../types/type/index.ts';
 import { baseOf } from '../../../types/type/literals.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
 import { isTrait } from '../../../types/type/traits/trait.ts';
@@ -55,6 +62,7 @@ import {
 import { fieldGetterCandidates, witnessCandidates } from '../../choosing/static-candidates.ts';
 import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 import { selfDefaultOf } from './self-defaults.ts';
+import type { WitnessOutcome } from './witness-outcomes.ts';
 
 /**
  * Whether a function declared for `type` meets one that `traitBound` requires, whether or not its
@@ -286,6 +294,50 @@ export function instanceMeetsKind(
 ): boolean {
   const mark = leastMarkMaking(checker, call);
   return mark !== undefined && meetsRequirementMark(checker, required, mark, self);
+}
+
+/**
+ * How `call`, the witness chosen for `required`, falls short of it where its choice can't tell:
+ * `confined`, a written claim fitted as words are, which a search infers for no witness; or a
+ * context field it reads that the requirement's doesn't give (`unprovidedContextOf`). None where
+ * it meets it.
+ */
+export function witnessMisfit(
+  checker: CheckerContext,
+  required: Signature,
+  call: ResolvedCall,
+): WitnessOutcome | undefined {
+  const witness = call.function;
+  if (required.declaration.isConfined && !witness.isConfined) {
+    return { kind: 'unconfined', witness };
+  }
+  const [field] = unprovidedContextOf(checker, required, call);
+  return field === undefined ? undefined : { kind: 'unprovidedContext', field };
+}
+
+/**
+ * The fields of the context `call`, a witness, reads that `required`'s context doesn't fill
+ * (§6.1 "Fitting"), as a function value fits a function type: a call through the requirement
+ * fills only the requirement's context. A context an instantiation decides, either's, is judged
+ * where it is spread, never here.
+ */
+function unprovidedContextOf(
+  checker: CheckerContext,
+  required: Pick<Signature, 'context'>,
+  call: ResolvedCall,
+): readonly FieldMember[] {
+  const own = checker.contextParameterOf(call.function)?.type;
+  const needed = contextFieldsOf(own && substitute(own, callSubstitution(call), checker.typeRules));
+  const provided = contextFieldsOf(required.context);
+  if (needed === undefined || provided === undefined) {
+    return [];
+  }
+  const providedOf = (name: string) => provided.find((field) => field.name === name)?.type;
+  return unfilledFields(
+    needed,
+    providedOf,
+    (found, wanted) => isBelow(found, wanted, checker.typeRules).kind !== 'no',
+  );
 }
 
 /**

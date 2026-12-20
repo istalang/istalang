@@ -87,6 +87,7 @@ import {
   instanceMeetsKind,
   requiredSignatureOf,
   type WantedWitness,
+  witnessMisfit,
 } from './witnesses/declared-witness.ts';
 import type { Meeting, Met, RequiredFunction, RequirementMeeting } from './witnesses/meetings.ts';
 import {
@@ -401,10 +402,8 @@ function witnessOf(
   const signature = requiredSignatureOf(site.checker, required.declaration, required.substitution);
   const choice = chooseWitness(site.checker, type, signature, candidateBoundGoals(site, search));
   const outcome = witnessChosen(site, choice, { type, signature }, search);
-  // `confined` is a written claim, fitted as words are: a search infers none for a witness.
-  const witness = outcome.kind === 'call' ? outcome.call.function : undefined;
-  return required.declaration.isConfined && witness?.isConfined === false
-    ? { kind: 'unconfined', witness }
+  return outcome.kind === 'call'
+    ? (witnessMisfit(site.checker, signature, outcome.call) ?? outcome)
     : outcome;
 }
 
