@@ -2,6 +2,7 @@
 # collapsible), cards (muted, clickable, with actions and footer), grid, row, stack, separators, and
 # `when`, which shows its children only while its condition holds.
 
+import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
 import actions from '/lib/uikit/actions/actions/actions'
 import button from '/lib/uikit/actions/button/button'
@@ -26,12 +27,12 @@ import Icon from '/lib/uikit/values/icon/icon'
 import Justify from '/lib/uikit/values/justify/justify'
 import Size from '/lib/uikit/values/size/size'
 import Tone from '/lib/uikit/values/tone/tone'
-import NoProps, shelf, shelfPage, told from './shelf'
+import shelf, told from './shelf'
 
 ista async fn layoutPage(viewer: Viewer):
-  await shelfPage(viewer, layoutView)
+  await pages.page(viewer, layoutView)
 
-fn layoutView(_: NoProps):
+fn layoutView():
   const more = state(false)
   page(
     description: "This page is itself the kit's Page: its back link, status and actions"

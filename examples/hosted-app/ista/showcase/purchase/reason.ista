@@ -12,9 +12,7 @@ import Node from '/lib/uikit/kit/component'
 import state from '/lib/uikit/kit/state'
 import form from '/lib/uikit/inputs/form/form'
 
-struct ReasonProps
-
-fn reasonView(p: ReasonProps) -> Node<String>:
+fn reasonView() -> Node<String>:
   const reason = state("")
   const missing = state<String?>(none)
   ista async fn reject():

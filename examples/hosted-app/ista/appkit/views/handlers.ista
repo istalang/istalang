@@ -72,6 +72,16 @@ ista async fn modal<P: Encodable & Decodable & Sendable, R: Inert & Encodable & 
         case Err(e): panic(`A response that doesn't fit the modal: ${e.message}`)
     case Dismissed: none
 
+# Shows `view`, which takes nothing, in a dialog over this view: as `modal` with props, for a view
+# whose dialog shows only its own.
+ista async fn modal<R: Inert & Encodable & Decodable>(
+  view: sendable fn() -> Node<R>
+  title: String
+  description: String? = none
+  size: Size = Size.Md
+) -> R?:
+  await modal(fn(_: Unit): view(), (), title, description, size)
+
 # A modal's queries and calls, passed to this view's own parent.
 ista async fn _passedUp(run: String, arg: Json) -> Result<Json, String>: await here.callUp(run, arg)
 

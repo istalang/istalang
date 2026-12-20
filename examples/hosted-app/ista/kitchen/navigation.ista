@@ -1,6 +1,7 @@
 # The kit's navigation: links, breadcrumbs, pagination, steps (moving between them, and a failed
 # one) and tabs with their panels, each bound to a live state.
 
+import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
 import button from '/lib/uikit/actions/button/button'
 import text from '/lib/uikit/content/text/text'
@@ -15,10 +16,10 @@ import steps from '/lib/uikit/navigation/steps/steps'
 import tabPanel from '/lib/uikit/navigation/tab-panel/tab-panel'
 import tabs from '/lib/uikit/navigation/tabs/tabs'
 import Option from '/lib/uikit/values/option/option'
-import echo, NoProps, shelf, shelfPage, told from './shelf'
+import echo, shelf, told from './shelf'
 
 ista async fn navigationPage(viewer: Viewer):
-  await shelfPage(viewer, navigationView)
+  await pages.page(viewer, navigationView)
 
 const _stages = [
   Option{value: "draft", label: "Draft"}
@@ -37,7 +38,7 @@ const _tabs = [
   Option{value: "history", label: "History"}
 ]
 
-fn navigationView(_: NoProps):
+fn navigationView():
   const shownPage = state(2)
   const stage = state("manager")
   const tab = state("details")

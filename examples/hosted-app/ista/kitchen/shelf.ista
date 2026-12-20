@@ -1,9 +1,7 @@
-# What every kitchen page shares: its process (appkit's `page`, no props to load), how a sample is
-# shelved (a titled section, so each page reads as the kit's catalog does), a press that says what
-# was pressed, and a sample's value echoed under it.
+# What every kitchen page shares: how a sample is shelved (a titled section, so each page reads as
+# the kit's catalog does), a press that says what was pressed, and a sample's value echoed under it.
+# A kitchen page loads nothing (appkit's `page` without props): what it shows is its own.
 
-import page from '/lib/appkit/pages/page'
-import Viewer from '/lib/contract/people'
 import text from '/lib/uikit/content/text/text'
 import Action, runs from '/lib/uikit/kit/action'
 import Children, Node from '/lib/uikit/kit/component'
@@ -11,13 +9,6 @@ import computed from '/lib/uikit/kit/state'
 import toast from '/lib/uikit/kit/toast'
 import section from '/lib/uikit/layout/section/section'
 import Tone from '/lib/uikit/values/tone/tone'
-
-# A kitchen page loads nothing: what it shows is its own.
-struct NoProps
-
-ista async fn shelfPage(viewer: Viewer, view: sendable fn(NoProps) -> Node<Never>):
-  ista async fn load() -> NoProps: NoProps
-  await page(viewer, view, load)
 
 # One component's samples, under its name.
 fn shelf(name: String, samples: fn() -> Children<Node<Never>>) -> Node<Never>:

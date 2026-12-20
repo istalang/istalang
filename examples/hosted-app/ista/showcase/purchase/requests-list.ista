@@ -58,14 +58,10 @@ import (
 ) from './request'
 
 # The page's process: it loads nothing up front, every row comes through the query.
-struct RequestsProps
-
 ista async fn requestsPage(viewer: Viewer):
-  ista async fn load() -> RequestsProps: RequestsProps
   await pages.page(
     viewer
     requestsView
-    load
     serves: [serve(findRequests), serve(archive), serve(requestOf), serve(decide)]
   )
 
@@ -95,7 +91,7 @@ const _columns: Array<TableColumn<RequestOrder>> = [
   }
 ]
 
-fn requestsView(_: RequestsProps):
+fn requestsView():
   const shown = state(Shown{})
   const selected = state<Array<String>>([])
   const composing = state(false)

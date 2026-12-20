@@ -15,3 +15,13 @@ ista async fn page<P: Encodable & Decodable & Sendable, E: Inert & Encodable = N
   serves: Array<Served> = []
 ):
   keep(show(listedTitle(), view, await load(), viewer, serves: serves, load: load))
+
+# A page whose view loads nothing: what it shows is its own, so it takes no props, and no app
+# declares an empty struct for them.
+ista async fn page<E: Inert & Encodable = Never>(
+  viewer: Viewer
+  view: sendable fn() -> Node<E>
+  serves: Array<Served> = []
+):
+  ista async fn loadsNothing() -> Unit: ()
+  await page(viewer, fn(_: Unit): view(), loadsNothing, serves: serves)

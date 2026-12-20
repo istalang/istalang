@@ -1,6 +1,7 @@
 # The kit's records: a table with sorting, selection and its bulk actions, paging and row menus; a
 # list; a description list; a timeline. Rows are the page's own sample data.
 
+import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
 import button from '/lib/uikit/actions/button/button'
 import menuItem from '/lib/uikit/actions/menu-item/menu-item'
@@ -27,10 +28,10 @@ import Align from '/lib/uikit/values/align/align'
 import Icon from '/lib/uikit/values/icon/icon'
 import Span from '/lib/uikit/values/span/span'
 import Tone from '/lib/uikit/values/tone/tone'
-import echo, NoProps, shelf, shelfPage, told from './shelf'
+import echo, shelf, told from './shelf'
 
 ista async fn recordsPage(viewer: Viewer):
-  await shelfPage(viewer, recordsView)
+  await pages.page(viewer, recordsView)
 
 struct _Request:
   id: String
@@ -94,7 +95,7 @@ fn _status(approved: Bool) -> Node<Never>:
   if approved: badge("Approved", Tone.Success, dot: true)
   else: badge("In review", Tone.Info, dot: true)
 
-fn recordsView(_: NoProps):
+fn recordsView():
   const selected = state<Array<String>>([])
   const sort = state(TableSort{by: SortedBy.Amount, descending: true})
   const shownPage = state(1)

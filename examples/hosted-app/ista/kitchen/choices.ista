@@ -2,6 +2,7 @@
 # selects (short lists, long searchable ones, groups, creating a value), and the uploads, whose store
 # is the platform's fake. Every one bound to a live state, echoed below it.
 
+import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
 import checkboxGroup from '/lib/uikit/inputs/choices/checkbox-group/checkbox-group'
 import ChoiceLayout from '/lib/uikit/inputs/choices/radio-group/choice-layout'
@@ -18,10 +19,10 @@ import page from '/lib/uikit/layout/page/page'
 import Icon from '/lib/uikit/values/icon/icon'
 import Option from '/lib/uikit/values/option/option'
 import OptionGroup from '/lib/uikit/values/option/option-group'
-import echo, NoProps, shelf, shelfPage from './shelf'
+import echo, shelf from './shelf'
 
 ista async fn choicesPage(viewer: Viewer):
-  await shelfPage(viewer, choicesView)
+  await pages.page(viewer, choicesView)
 
 const _sizes = [
   Option{value: "s", label: "Small"}
@@ -69,7 +70,7 @@ const _teams = [
   }
 ]
 
-fn choicesView(_: NoProps):
+fn choicesView():
   const size = state<String?>("m")
   const extras = state<Array<String>>([])
   const shown = state("list")

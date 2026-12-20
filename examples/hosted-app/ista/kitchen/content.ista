@@ -1,6 +1,7 @@
 # The kit's content: type roles, badges in every tone, stats with a change, people as the platform
 # draws them (the app holds only ids), and the empty state.
 
+import * as pages from '/lib/appkit/pages/page'
 import Viewer from '/lib/contract/people'
 import button from '/lib/uikit/actions/button/button'
 import avatarGroup from '/lib/uikit/content/avatar-group/avatar-group'
@@ -20,12 +21,12 @@ import row from '/lib/uikit/layout/row/row'
 import Icon from '/lib/uikit/values/icon/icon'
 import Size from '/lib/uikit/values/size/size'
 import Tone from '/lib/uikit/values/tone/tone'
-import NoProps, shelf, shelfPage, told from './shelf'
+import shelf, told from './shelf'
 
 ista async fn contentPage(viewer: Viewer):
-  await shelfPage(viewer, contentView)
+  await pages.page(viewer, contentView)
 
-fn contentView(_: NoProps):
+fn contentView():
   page(description: "Type, badges, stats, people and the empty state") {[
     shelf("Heading, Text, Caption, Code") {[
       heading("Heading level 1", level: 1)
