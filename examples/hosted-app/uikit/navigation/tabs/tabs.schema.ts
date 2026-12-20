@@ -7,10 +7,11 @@
 import { z } from 'zod';
 import { bind, nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
+import { choiceValue } from '../../values/option/choice-value.ts';
 import { option } from '../../values/option/option.schema.ts';
 
 export const tabs = defineComponent('Tabs', {
   tabs: z.array(option),
-  selected: bind(z.string()),
+  selected: bind(choiceValue()),
   children: nested({ trailing: true }),
 });

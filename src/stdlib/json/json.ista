@@ -167,6 +167,11 @@ fn Unit.fromJson(json: Json, path: String) -> Result<Unit>:
     case None: Ok(())
     case _: _mismatch(json, path, "null")
 
+# No value is a `Never`, so none reads as one: a modal whose view responds nothing decodes no
+# response.
+fn Never.fromJson(json: Json, path: String) -> Result<Never>:
+  _mismatch(json, path, "no value (Never)")
+
 fn Json.fromJson(json: Json, path: String) -> Result<Json>:
   Ok(json)
 

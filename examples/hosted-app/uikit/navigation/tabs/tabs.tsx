@@ -9,41 +9,55 @@ import { focusRing } from '../../actions/button/button.tsx';
 import { isNode } from '../../components.ts';
 import { type Child, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../../layout/children.ts';
+import {
+  type ChoiceValue,
+  choiceKey,
+  sameChoice,
+  valueOfKey,
+} from '../../values/option/choice-value.ts';
 import { OptionLabel } from '../../values/option/option.tsx';
 import { tabs } from './tabs.schema.ts';
 
-/** The panel a child draws, if it is one: its id. */
-const panelId = ({ node }: Child): string | null => (isNode(node, 'TabPanel') ? node.id : null);
+/** Whether a child is the panel of the tab whose value is `selected`. */
+const isPanelOf = ({ node }: Child, selected: ChoiceValue) =>
+  isNode(node, 'TabPanel') && sameChoice(node.id, selected);
 
 export const tabsUi = uiOf(tabs, {
   view: ({ tabs: all, selected, children }) => (
     <Tabs
       className="flex flex-col gap-4"
-      onSelectionChange={(key) => selected.edit(String(key))}
-      selectedKey={selected.value}
+      onSelectionChange={(key) =>
+        selected.edit(
+          valueOfKey(
+            all.map((each) => each.value),
+            key,
+          ),
+        )
+      }
+      selectedKey={choiceKey(selected.value)}
     >
       <TabList
         aria-label="Tabs"
         className="flex gap-1 overflow-x-auto border-hairline border-b"
-        items={all.map((each) => ({ ...each, id: each.value }))}
+        items={all.map((each) => ({ ...each, id: choiceKey(each.value) }))}
       >
         {(each) => (
           <Tab
             className={`-mb-px flex items-center gap-1.5 whitespace-nowrap border-transparent border-b-2 px-3 py-2.5 font-medium text-base text-ink-2 data-selected:border-ink-1 data-selected:font-semibold data-selected:text-ink-1 data-hovered:text-ink-1 ${focusRing} focus-visible:ring-inset`}
-            id={each.value}
+            id={each.id}
           >
             <OptionLabel described={false} option={each} />
           </Tab>
         )}
       </TabList>
-      {elementsOf(children.filter((child) => panelId(child) === selected.value))}
+      {elementsOf(children.filter((child) => isPanelOf(child, selected.value)))}
     </Tabs>
   ),
   text: ({ tabs: all, selected }) =>
     all
       .map(({ value, label, count }) => {
         const counted = count === null ? label : `${label} (${count})`;
-        return value === selected ? `[${counted}]` : counted;
+        return sameChoice(value, selected) ? `[${counted}]` : counted;
       })
       .join(' '),
 });

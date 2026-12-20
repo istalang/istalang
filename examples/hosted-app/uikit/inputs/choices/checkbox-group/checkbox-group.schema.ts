@@ -6,11 +6,12 @@
 import { z } from 'zod';
 import { int } from '../../../kit/ista-types.ts';
 import { defineComponent } from '../../../kit/schema.ts';
+import { choiceValue } from '../../../values/option/choice-value.ts';
 import { option } from '../../../values/option/option.schema.ts';
 import { field } from '../../field/field.schema.ts';
 
 export const checkboxGroup = defineComponent('CheckboxGroup', {
-  ...field(z.array(z.string())),
+  ...field(z.array(choiceValue())),
   options: z.array(option),
   columns: int().default(1n),
 });

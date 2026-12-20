@@ -22,15 +22,21 @@ Direction: a typed choice (options carrying the value, the input binding `T`), o
 derives options and parsing from an enum's variants; then both pages use it. Possibly a language
 gap first (no enum variant names as text): surface it as a spec simplification if so.
 
+- [x] Paid in p5: an option and every choice input are generic in their value `V` (`choiceValue` in the kit's schemas; a `String` by default), which crosses as its JSON and goes back to its state as that JSON, so `Shown.status` is a `Status?` and the review's choice an `Outcome?`, with no key or parse per enum. Each enum keeps its labels (screen text, "In review") and the list of variants it offers, which the language can't list for it.
+
 ## D3 · A view that responds nothing can't open as a modal (p3b)
 
-- [ ] appkit's `modal` needs a `Decodable` response, and `Never` is none. The showcase's Requests list opens the review through
+- [x] appkit's `modal` needs a `Decodable` response, and `Never` is none. The showcase's Requests list opens the review through
 `reviewInModal` (purchase/requests-list.ista), typed `Node<Status>` only to fit. Direction: `modal`
-takes `Node<Never>` views and answers none when they close, or `Never` decodes from nothing.
+takes `Node<Never>` views and answers none when they close, or `Never` decodes from nothing. Paid in p5: `Never.fromJson` (std json) reads no value, so `modal` opens a `Node<Never>` view and answers none; `reviewInModal` is gone.
 
 ## D4 · The showcase's requests are held per page process (p3b)
 
-- [ ] The showcase's requests are held per page process (`ista const`, one value per context),
+- [x] The showcase's requests are held per page process (`ista const`, one value per context),
 so the Requests page (and the review it opens) and the Purchase request page each hold their own copy,
 and a decision on one page doesn't show on the other. Direction: keep them in an appkit table
-(contract/tables), as leave keeps balances, so every page reads one store.
+(contract/tables), as leave keeps balances, so every page reads one store. Paid in p5: the app's `requests` table, seeded by `init`; the rules (`_found`, `_decideOn`) are pure and tested apart from it, the table through the host.
+
+## D5 · knip: `MenuPage` exported but unused (found in p5)
+
+- [ ] `platform/web/shell.tsx` exports the `MenuPage` interface, which nothing imports, so `knip` fails (from p3a's shell). Direction: drop the `export`.

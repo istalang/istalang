@@ -5,7 +5,8 @@
 # - **A rejection asks why first**, in a modal (reason.ista); closing it decides nothing.
 # - **The primary button follows the choice**: "Approve request", "Send back" or a danger "Reject
 #   request", so the one primary action says what it does.
-# - **The choice is parsed here,** at the form's edge: what crosses to the process is an `Outcome`.
+# - **The choice is an `Outcome`** from the form on (the kit's choices bind their own type), so what
+#   crosses to the process needs no parsing.
 # - Whatever `decide` refuses is shown as the form's error; what it records is told in a toast.
 
 import * as pages from '/lib/appkit/pages/page'
@@ -61,14 +62,14 @@ ista async fn reviewPage(viewer: Viewer):
 # Who the approver may also tell, by id: an option's label is plain text, so it reads their id.
 const _colleagues: Array<PersonId> = ["ali", "hana"]
 
-fn reviewView(p: ReviewProps):
+fn reviewView(p: ReviewProps) -> Node<Never>:
   const found = query(requestOf, p.id)
-  const outcome = state<String?>(none)
+  const outcome = state<Outcome?>(none)
   const notify = state<Array<String>>([])
   const comment = state("")
   const refused = state<Array<String>>([])
   ista async fn submit():
-    const chosen = Outcome.parse(outcome() ?? "")
+    const chosen = outcome()
     if chosen is None:
       refused.set(["Choose a decision."])
       return
@@ -99,7 +100,7 @@ fn reviewView(p: ReviewProps):
                 errors: refused
                 actions: actions {[
                   button("Save for later")
-                  computed { _decideButton(Outcome.parse(outcome() ?? ""), runs(submit)) }
+                  computed { _decideButton(outcome(), runs(submit)) }
                 ]}
               ) {[
                 radioGroup("Decision", outcome.bind(), _outcomeOptions(), required: true)
@@ -214,11 +215,8 @@ fn _stageOptions() -> Array<Option>: [
   for stage in stages: Option{value: stage, label: stage}
 ]
 
-fn _outcomeOptions() -> Array<Option>: [
-  for outcome in outcomes: Option{
-    value: outcome.key
-    label: outcome.label
-  }
+fn _outcomeOptions() -> Array<Option<Outcome>>: [
+  for outcome in outcomes: Option{value: outcome, label: outcome.label}
 ]
 
 fn _people() -> Array<Option>: [

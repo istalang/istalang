@@ -117,7 +117,7 @@ fn requestsView(_: RequestsProps):
   ista async fn cleared(): shown.set(Shown{})
   ista async fn opened(request: Request):
     _ = await modal(
-      reviewInModal
+      reviewView
       ReviewProps{id: request.id}
       request.title
     )
@@ -231,13 +231,7 @@ fn _found(fetched: Fetched<Found>) -> Found:
     case Ready(answer): answer
     case _: Found{rows: [], total: 0}
 
-fn _statusOptions() -> Array<Option>: [
-  for status in statuses: Option{
-    value: status.key
-    label: status.label
-  }
+fn _statusOptions() -> Array<Option<Status>>: [
+  for status in statuses: Option{value: status, label: status.label}
 ]
 
-# The review opened over the list: it responds nothing, closing when the person is done, so the
-# list's next answer shows what was decided. Typed by a status only because a modal responds a value.
-fn reviewInModal(p: ReviewProps) -> Node<Status>: reviewView(p)

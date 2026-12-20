@@ -6,9 +6,10 @@
 import { z } from 'zod';
 import { int, structOf } from '../../kit/ista-types.ts';
 import { icon } from '../icon/icon.schema.ts';
+import { choiceValue } from './choice-value.ts';
 
 export const option = structOf('Option', {
-  value: z.string(),
+  value: choiceValue(),
   label: z.string(),
   description: z.string().nullable(),
   icon: icon.nullable(),

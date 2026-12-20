@@ -5,42 +5,46 @@ import Bind, Reactive from '/pkg/kit/state'
 import Option from '/pkg/values/option/option'
 import OptionGroup from '/pkg/values/option/option-group'
 import Span from '/pkg/values/span/span'
-import Json from '/std/json'
+import Encodable, Json from '/std/json'
 
-struct MultiSelect:
+struct MultiSelect<V: Inert & Encodable>:
   label: Reactive<String>
-  value: Bind<Array<String>>
+  value: Bind<Array<V>>
   help: Reactive<String?>
   error: Reactive<String?>
   required: Reactive<Bool>
   disabled: Reactive<Bool>
   readOnly: Reactive<Bool>
   span: Reactive<Span>
-  options: Reactive<Array<Option>>
-  groups: Reactive<Array<OptionGroup>>
+  options: Reactive<Array<Option<V>>>
+  groups: Reactive<Array<OptionGroup<V>>>
   searchable: Reactive<Bool?>
   search: Bind<String>?
   creatable: Reactive<Bool>
   placeholder: Reactive<String>
   loading: Reactive<Bool>
 
-fn toJson(self: MultiSelect) -> Json:
+fn toJson<V: Inert & Encodable>(self: MultiSelect<V>) -> Json:
   encodeComponent("MultiSelect", self)
 
-fn handle<E: Inert>(self: MultiSelect, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert, V: Inert & Encodable>(
+  self: MultiSelect<V>
+  path: Array<String>
+  value: Json
+) -> Handled<E>:
   handleComponent(self, path, value)
 
-fn multiSelect(
+fn multiSelect<V: Inert & Encodable = String>(
   label: Reactive<String>
-  value: Bind<Array<String>>
+  value: Bind<Array<V>>
   help: Reactive<String?> = none
   error: Reactive<String?> = none
   required: Reactive<Bool> = false
   disabled: Reactive<Bool> = false
   readOnly: Reactive<Bool> = false
   span: Reactive<Span> = Span.Cell
-  options: Reactive<Array<Option>> = []
-  groups: Reactive<Array<OptionGroup>> = []
+  options: Reactive<Array<Option<V>>> = []
+  groups: Reactive<Array<OptionGroup<V>>> = []
   searchable: Reactive<Bool?> = none
   search: Bind<String>? = none
   creatable: Reactive<Bool> = false

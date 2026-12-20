@@ -6,13 +6,14 @@
 import { z } from 'zod';
 import { enumOf } from '../../../kit/ista-types.ts';
 import { defineComponent } from '../../../kit/schema.ts';
+import { choiceValue } from '../../../values/option/choice-value.ts';
 import { option } from '../../../values/option/option.schema.ts';
 import { field } from '../../field/field.schema.ts';
 
 export const choiceLayout = enumOf('ChoiceLayout', ['Auto', 'Stacked']);
 
 export const radioGroup = defineComponent('RadioGroup', {
-  ...field(z.string().nullable()),
+  ...field(choiceValue().nullable()),
   options: z.array(option),
   layout: choiceLayout.default({ _type: 'Auto' }),
 });

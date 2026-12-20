@@ -4,30 +4,34 @@ import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
 import Bind, Reactive from '/pkg/kit/state'
 import Option from '/pkg/values/option/option'
 import Span from '/pkg/values/span/span'
-import Json from '/std/json'
+import Encodable, Json from '/std/json'
 
-struct CheckboxGroup:
+struct CheckboxGroup<V: Inert & Encodable>:
   label: Reactive<String>
-  value: Bind<Array<String>>
+  value: Bind<Array<V>>
   help: Reactive<String?>
   error: Reactive<String?>
   required: Reactive<Bool>
   disabled: Reactive<Bool>
   readOnly: Reactive<Bool>
   span: Reactive<Span>
-  options: Reactive<Array<Option>>
+  options: Reactive<Array<Option<V>>>
   columns: Reactive<Int>
 
-fn toJson(self: CheckboxGroup) -> Json:
+fn toJson<V: Inert & Encodable>(self: CheckboxGroup<V>) -> Json:
   encodeComponent("CheckboxGroup", self)
 
-fn handle<E: Inert>(self: CheckboxGroup, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert, V: Inert & Encodable>(
+  self: CheckboxGroup<V>
+  path: Array<String>
+  value: Json
+) -> Handled<E>:
   handleComponent(self, path, value)
 
-fn checkboxGroup(
+fn checkboxGroup<V: Inert & Encodable = String>(
   label: Reactive<String>
-  value: Bind<Array<String>>
-  options: Reactive<Array<Option>>
+  value: Bind<Array<V>>
+  options: Reactive<Array<Option<V>>>
   help: Reactive<String?> = none
   error: Reactive<String?> = none
   required: Reactive<Bool> = false

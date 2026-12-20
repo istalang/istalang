@@ -74,8 +74,8 @@ fn get label(self: Stage) -> String:
     case Pricing: "Choose a plan"
     case Done: "Done"
 
-fn _stepOptions() -> Array<Option>: [
-  for stage in _stages: Option{value: stage.label, label: stage.label}
+fn _stepOptions() -> Array<Option<Stage>>: [
+  for stage in _stages: Option{value: stage, label: stage.label}
 ]
 
 const _industries = [

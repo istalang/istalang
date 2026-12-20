@@ -3,22 +3,26 @@
 import Children, encodeComponent, flatten, handleComponent, Handled, Node from '/pkg/kit/component'
 import Bind, Reactive from '/pkg/kit/state'
 import Option from '/pkg/values/option/option'
-import Json from '/std/json'
+import Encodable, Json from '/std/json'
 
-struct Tabs<E: Inert>:
-  tabs: Reactive<Array<Option>>
-  selected: Bind<String>
+struct Tabs<E: Inert, V: Inert & Encodable>:
+  tabs: Reactive<Array<Option<V>>>
+  selected: Bind<V>
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Tabs<E>) -> Json:
+fn toJson<E: Inert, V: Inert & Encodable>(self: Tabs<E, V>) -> Json:
   encodeComponent("Tabs", self)
 
-fn handle<E: Inert>(self: Tabs<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert, V: Inert & Encodable>(
+  self: Tabs<E, V>
+  path: Array<String>
+  value: Json
+) -> Handled<E>:
   handleComponent(self, path, value)
 
-fn tabs<E: Inert = Never>(
-  tabs: Reactive<Array<Option>>
-  selected: Bind<String>
+fn tabs<E: Inert = Never, V: Inert & Encodable = String>(
+  tabs: Reactive<Array<Option<V>>>
+  selected: Bind<V>
   children: fn() -> Children<Node<E>>
 ) -> Node<E>:
   Tabs{tabs, selected, children: flatten(children())}

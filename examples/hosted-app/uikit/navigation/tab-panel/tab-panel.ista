@@ -2,17 +2,24 @@
 
 import Children, encodeComponent, flatten, handleComponent, Handled, Node from '/pkg/kit/component'
 import Reactive from '/pkg/kit/state'
-import Json from '/std/json'
+import Encodable, Json from '/std/json'
 
-struct TabPanel<E: Inert>:
-  id: Reactive<String>
+struct TabPanel<E: Inert, V: Inert & Encodable>:
+  id: Reactive<V>
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: TabPanel<E>) -> Json:
+fn toJson<E: Inert, V: Inert & Encodable>(self: TabPanel<E, V>) -> Json:
   encodeComponent("TabPanel", self)
 
-fn handle<E: Inert>(self: TabPanel<E>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert, V: Inert & Encodable>(
+  self: TabPanel<E, V>
+  path: Array<String>
+  value: Json
+) -> Handled<E>:
   handleComponent(self, path, value)
 
-fn tabPanel<E: Inert = Never>(id: Reactive<String>, children: fn() -> Children<Node<E>>) -> Node<E>:
+fn tabPanel<E: Inert = Never, V: Inert & Encodable = String>(
+  id: Reactive<V>
+  children: fn() -> Children<Node<E>>
+) -> Node<E>:
   TabPanel{id, children: flatten(children())}

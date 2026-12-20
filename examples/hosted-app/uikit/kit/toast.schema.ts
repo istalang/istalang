@@ -6,7 +6,8 @@
 
 import { z } from 'zod';
 import { tone } from '../values/tone/tone.schema.ts';
-import { enumOf, externOf } from './ista-types.ts';
+import { enumOf } from './ista-types.ts';
+import { externOf } from './schema.ts';
 
 export const toastDuration = enumOf('ToastDuration', ['Short', 'Long']);
 

@@ -1,15 +1,18 @@
 /**
  * What a person does on the showcase's product screens, driven through the host: the Requests list's
- * filters, paging and the review it opens over it, the Onboarding wizard's refusals and steps, and
- * the People search. The pages' drawings are checked by showcase.drawing.slow.test.ts; their
- * processes by the `*.test.ista` beside them.
+ * filters, paging, archiving and the review it opens over it, the one record of requests every page
+ * reads, the Onboarding wizard's refusals and steps, and the People search. The pages' drawings are
+ * checked by showcase.drawing.slow.test.ts; their rules by the `*.test.ista` beside them.
  */
 
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
+import { viewerOf } from '../../platform/installation/installation.ts';
 import { lastOutput } from '../../platform/installation/opened.test-kit.ts';
 import { textOf } from '../../uikit/drawing.tsx';
+import { DECIDE, OUTCOME } from './purchase/review.test-kit.ts';
 import {
+  APP,
   MODAL,
   pathOf,
   placedNodeOf,
@@ -21,13 +24,14 @@ import {
 /** The request ids a drawing's text shows, in order. */
 const rowsIn = (text: string) => [...text.matchAll(/PR-\d+/gu)].map(([id]) => id);
 
-describe('the Requests list', () => {
-  const listing = async () => {
-    const page = await showcaseOpened(showcaseWorld(), 'requests');
-    const drawn = () => lastOutput(page.sara.screen, VIEW)?.drawing;
-    return { ...page, drawn };
-  };
+/** The Requests page opened, with its view's last drawing. */
+const listing = async () => {
+  const page = await showcaseOpened(showcaseWorld(), 'requests');
+  const drawn = () => lastOutput(page.sara.screen, VIEW)?.drawing;
+  return { ...page, drawn };
+};
 
+describe('the Requests list', () => {
   it(
     'narrows its rows to a search, then to a status, and shows the empty state when none match',
     async () => {
@@ -46,7 +50,9 @@ describe('the Requests list', () => {
       const cleared = await press(pathOf(drawn(), 'Button', 'Clear filters', 'press'));
       expect(rowsIn(cleared.text)).toHaveLength(5);
 
-      const approved = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), 'Approved');
+      const approved = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), {
+        _type: 'Approved',
+      });
       expect(rowsIn(approved.text)).toEqual(['PR-2043', 'PR-2042']);
     },
     longTestTimeout,
@@ -89,7 +95,7 @@ describe('the Requests list', () => {
       await send({ _type: 'Opened' }, MODAL);
       expect(textOf(modal())).toContain('Cloud credits');
 
-      await edit(pathOf(modal(), 'RadioGroup', 'Decision', 'value'), 'Reject', MODAL);
+      await edit(pathOf(modal(), 'RadioGroup', 'Decision', 'value'), { _type: 'Reject' }, MODAL);
       await press(pathOf(modal(), 'Button', 'Reject request', 'press'), MODAL);
       const reason = `${MODAL}/1`;
       await send({ _type: 'Opened' }, reason);
@@ -97,7 +103,9 @@ describe('the Requests list', () => {
       await edit(pathOf(reasoning(), 'TextArea', undefined, 'value'), 'Over budget', reason);
       await press(pathOf(reasoning(), 'Button', 'Reject request', 'press'), reason);
       await send({ _type: 'Dismissed' }, MODAL);
-      const rejected = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), 'Rejected');
+      const rejected = await edit(pathOf(drawn(), 'SingleSelect', 'Status', 'value'), {
+        _type: 'Rejected',
+      });
       expect(rowsIn(rejected.text)).toContain('PR-2044');
     },
     longTestTimeout,
@@ -232,6 +240,50 @@ describe('the Settings form', () => {
       expect((await press(pathOf(drawn(), 'Button', 'Save changes', 'press'))).text).not.toContain(
         'Not saved',
       );
+    },
+    longTestTimeout,
+  );
+});
+
+describe('the requests, one record every page reads', () => {
+  it(
+    'archives a request from its row once confirmed, which no list shows again',
+    async () => {
+      const { open, edit, press, send, drawn, sara } = await listing();
+      await open();
+      await edit(pathOf(drawn(), 'TextInput', 'Search', 'value'), 'chairs');
+      await press(pathOf(drawn(), 'MenuItem', 'Archive', 'press'));
+      await send({ _type: 'Opened' }, MODAL);
+      const confirming = lastOutput(sara.screen, MODAL)?.drawing;
+      await press(pathOf(confirming, 'Button', 'Confirm', 'press'), MODAL);
+      const cleared = await press(pathOf(drawn(), 'Button', 'Clear filters', 'press'));
+      expect(rowsIn(cleared.text)).not.toContain('PR-2043');
+      const searched = await edit(pathOf(drawn(), 'TextInput', 'Search', 'value'), 'chairs');
+      expect(rowsIn(searched.text)).toEqual([]);
+    },
+    longTestTimeout,
+  );
+
+  it(
+    'lists a request sent back on the Purchase request page as sent back on the Requests page',
+    async () => {
+      const review = await showcaseOpened(showcaseWorld(), 'review');
+      await review.open();
+      await review.edit(OUTCOME, { _type: 'SendBack' });
+      await review.press(DECIDE);
+
+      review.tell({ _type: 'Open', page: 'requests', viewer: viewerOf('sara') });
+      await review.settled();
+      /** The Requests page's view: the app's second spawn. */
+      const list = `${APP}/2/1`;
+      const drawn = () => lastOutput(review.sara.screen, list)?.drawing;
+      await review.send({ _type: 'Opened' }, list);
+      await review.edit(
+        pathOf(drawn(), 'SingleSelect', 'Status', 'value'),
+        { _type: 'SentBack' },
+        list,
+      );
+      expect(rowsIn(textOf(drawn()))).toContain('PR-2041');
     },
     longTestTimeout,
   );
