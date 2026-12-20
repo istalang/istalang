@@ -80,8 +80,9 @@ interface ContextCall {
 }
 
 /**
- * Fills the context `needed` of `callee`, called at `site` binding its arguments, whose types
- * `typeOf` gives by number, by `binding` (the banner).
+ * Fills the context `needed` of `callee`, called at `site`, by `binding`: of the argument
+ * `argumentOf` gives at the context's spread, else of what the functions around it provide (the
+ * banner).
  */
 export function fillContext(
   context: BodyContext,
@@ -96,7 +97,7 @@ export function fillContext(
   if (argument?.type === undefined) {
     provideContext(context, call);
   } else if (call.needed !== undefined) {
-    checkSpread(context, { site: argument.node, given: argument.type }, call.needed);
+    checkContextSpread(context, { site: argument.node, given: argument.type }, call.needed);
   }
 }
 
@@ -140,7 +141,7 @@ function mayProvide(context: BodyContext, name: string): readonly VariableEntity
 }
 
 /** Reports the fields of `needed` the struct `given`, spread at `site`, doesn't fill. */
-function checkSpread(
+function checkContextSpread(
   context: BodyContext,
   { site, given }: { readonly site: NodeOf<string>; readonly given: Type },
   needed: Type,

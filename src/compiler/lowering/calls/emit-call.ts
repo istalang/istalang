@@ -197,8 +197,8 @@ export function isOmitted(parameter: Register | Argument): boolean {
 
 /**
  * The written parameters `toEmit` passes its function, in the checker's order, as its binding
- * says: an argument, a rest parameter's array or a pack's elements, or a default, left out. Its context, the hidden parameter last, is
- * filled apart (`emitWithBoundParameters`).
+ * says: an argument, a rest parameter's array or a pack's elements, or a default, left out. Its
+ * context, the hidden parameter last, is filled apart (`emitWithBoundParameters`).
  */
 function boundParameters(
   context: CodeContext,
