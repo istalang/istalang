@@ -35,3 +35,24 @@ tags: [decisions, context-params]
 - **Why:** it sits in the spread machinery P2c owns, the fix covers type-param copies too, and debts don't carry over.
 - **Alternatives:** (b) ship P2c with the test failing and file a debt (rejected).
 - **Shows in:** P2c's commits and report.
+
+## 5036: a struct that spreads a type parameter gives its own fields no defaults
+
+- **Question:** keep this new rule (it narrows §5.2), or lift it now?
+- **Decided:** keep it. It is lifted when the named rest (proposal 12 R4n) is built, since the fields function would need it.
+- **Why:** `Using` needs no defaults, and lifting the rule means building R4n, which is out of scope.
+- **Alternatives:** build R4n now (rejected: scope).
+- **Shows in:** spec §5.2, diagnostic 5036.
+
+## Does an expected type decide a spread struct's `S`?
+
+- **Question:** `fn f() -> Spread<Point>: Spread{x: 1, y: 2}` is a mismatch today, because `S` is inferred as `{x: Int, y: Int}`, not `Point`.
+- **Decided:** leave it as is in this task. I propose a todo item: an expected type decides `S` as a written one does.
+- **Why:** `Using{…}` is never checked against an expected `Using<Named>`, so context params don't need it. It is a separate spec question.
+- **Alternatives:** make it P2b's work (rejected: it widens the scope and isn't needed).
+- **Shows in:** nothing changed; proposed todo for the human.
+
+## 5035 isn't reported when a generic function instantiates `X<T>` with a `T` naming an own field
+
+- **Decided:** a debt for this task, fixed by the expert together with the wrap debt, after P2b.
+- **Why:** it is a missing check that this task introduced, and debts don't carry over.
