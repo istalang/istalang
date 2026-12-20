@@ -5,8 +5,9 @@
  * routing (one line each, calling the kit's generic `encodeComponent` and `handleComponent`), and
  * the constructor views call, so no component has ista written for it by hand but a `handWritten`
  * one, and the index (`uikit.ista`) forwarding every kit module. A module is named alike either
- * way, so an app's import never says how it was made; a generated one opens with `HEADER`. The files are committed, as FormBuilder's
- * are; generate.test.ts fails when one differs from what this writes, or is left over.
+ * way, so an app's import never says how it was made; a generated one opens with `HEADER`. The
+ * files are committed, as FormBuilder's are; generate.test.ts fails when one differs from what this
+ * writes, or is left over.
  *
  * - **Generic in `E`**, what its view's buttons respond, only when a component holds an action or
  *   nested components; otherwise its constructor gives a `Node<Never>`, which fits any tree.
