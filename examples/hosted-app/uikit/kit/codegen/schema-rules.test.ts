@@ -11,12 +11,26 @@
 import { describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { action, bind, nested } from '../props.ts';
-import { defineComponent } from '../schema.ts';
+import { defineComponent, type Props } from '../schema.ts';
 import { uiOf } from '../ui.ts';
 import { componentModule } from './generate.ts';
 
-const withTone = defineComponent('Chip', { label: z.string(), tone: z.string().default('Plain') });
-const withoutTone = defineComponent('Chip', { label: z.string() });
+/** Component `name` with a stand-in help, a line per prop, which these rules don't read. */
+const component = <const N extends string, const P extends Props>(name: N, props: P) =>
+  defineComponent(name, props, {
+    doc: {
+      shows: name,
+      behaves: name,
+      use: name,
+      props: Object.fromEntries(Object.keys(props).map((key) => [key, key])) as Record<
+        keyof P,
+        string
+      >,
+    },
+  });
+
+const withTone = component('Chip', { label: z.string(), tone: z.string().default('Plain') });
+const withoutTone = component('Chip', { label: z.string() });
 
 describe("a component's generated ista", () => {
   it('takes exactly the props its schema declares, so a deleted prop is gone from struct and constructor', () => {
@@ -30,7 +44,7 @@ describe("a component's generated ista", () => {
   it('takes its trailing nested prop as the constructor trailing block, after the other props', () => {
     const { text } = componentModule(
       'layout',
-      defineComponent('Box', { title: z.string(), inner: nested({ trailing: true }) }),
+      component('Box', { title: z.string(), inner: nested({ trailing: true }) }),
     );
     expect(text).toContain('fn box<E: Inert = Never>(title: Reactive<String>, inner: fn()');
   });
@@ -38,7 +52,7 @@ describe("a component's generated ista", () => {
   it('takes a nested prop that does not trail as a named parameter, empty by default', () => {
     const { text } = componentModule(
       'layout',
-      defineComponent('Box', { actions: nested(), inner: nested({ trailing: true }) }),
+      component('Box', { actions: nested(), inner: nested({ trailing: true }) }),
     );
     expect(text).toContain('actions: Children<Node<E>> = none');
     expect(text).toContain('actions: flatten(actions)');
@@ -47,7 +61,7 @@ describe("a component's generated ista", () => {
   it('takes the props without a default before those with one, as ista requires', () => {
     const { text } = componentModule(
       'content',
-      defineComponent('Pick', { shown: z.boolean().default(true), label: z.string() }),
+      component('Pick', { shown: z.boolean().default(true), label: z.string() }),
     );
     expect(text).toContain('fn pick(label: Reactive<String>, shown: Reactive<Bool> = true)');
   });
@@ -55,7 +69,7 @@ describe("a component's generated ista", () => {
   it('takes an optional bind or action as none by default', () => {
     const { text } = componentModule(
       'content',
-      defineComponent('Pick', {
+      component('Pick', {
         picked: bind(z.string(), { optional: true }),
         go: action({ optional: true }),
       }),
@@ -67,21 +81,21 @@ describe("a component's generated ista", () => {
   it('binds a value that may be none as an optional type', () => {
     const { text } = componentModule(
       'inputs',
-      defineComponent('Pick', { picked: bind(z.string().nullable()) }),
+      component('Pick', { picked: bind(z.string().nullable()) }),
     );
     expect(text).toContain('picked: Bind<String?>');
   });
 
   it('refuses an optional bind of a value that may be none: both would cross as null', () => {
     expect(() =>
-      defineComponent('Pick', { picked: bind(z.string().nullable(), { optional: true }) }),
+      component('Pick', { picked: bind(z.string().nullable(), { optional: true }) }),
     ).toThrow();
   });
 
   it('refuses a second trailing nested prop, or one not last: one block trails a constructor', () => {
     const trailing = () => nested({ trailing: true });
-    expect(() => defineComponent('Two', { a: trailing(), b: trailing() })).toThrow();
-    expect(() => defineComponent('Early', { inner: trailing(), title: z.string() })).toThrow();
+    expect(() => component('Two', { a: trailing(), b: trailing() })).toThrow();
+    expect(() => component('Early', { inner: trailing(), title: z.string() })).toThrow();
   });
 });
 
@@ -96,7 +110,7 @@ describe("a component's React view", () => {
   });
 
   it('is given an action as a press and nested components as drawn children', () => {
-    const ui = uiOf(defineComponent('Pane', { go: action(), inside: nested({ trailing: true }) }), {
+    const ui = uiOf(component('Pane', { go: action(), inside: nested({ trailing: true }) }), {
       view: ({ go, inside }) => {
         const press: () => void = go;
         const first: string | undefined = inside[0]?.path;
@@ -109,7 +123,7 @@ describe("a component's React view", () => {
 
   it('is given an optional bind or action as possibly null', () => {
     const ui = uiOf(
-      defineComponent('Pane', {
+      component('Pane', {
         picked: bind(z.string(), { optional: true }),
         go: action({ optional: true }),
       }),

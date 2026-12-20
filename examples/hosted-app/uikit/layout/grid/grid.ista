@@ -5,9 +5,14 @@ import Reactive from '/pkg/kit/state'
 import Size from '/pkg/values/size/size'
 import Json from '/std/json'
 
+# Equal-width columns of children, wrapping onto new rows: the way to put larger blocks (cards,
+# stats, sections) side by side.
 struct Grid<E: Inert>:
+  # The most columns, in a wide box: 1 to 4.
   columns: Reactive<Int>
+  # Space between cells, across and down (`Size.Sm` 8, `Md` 16, `Lg` 24 px).
   gap: Reactive<Size>
+  # The cells, as the trailing block, filled in order.
   children: Array<Node<E>>
 
 fn toJson<E: Inert>(self: Grid<E>) -> Json:
@@ -16,6 +21,24 @@ fn toJson<E: Inert>(self: Grid<E>) -> Json:
 fn handle<E: Inert>(self: Grid<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# Equal-width columns of children, wrapping onto new rows: the way to put larger blocks (cards,
+# stats, sections) side by side.
+#
+# **Behaves:** `columns` is the most it shows, in a wide box (from 840 px); a regular box (520 to
+# 839 px) shows at most 2 and a compact one 1. It measures the box it sits in, not the screen, so a
+# 3-column grid in a half-width card may already show 1 or 2. A `columns` outside 1 to 4 draws as
+# the nearest. A child takes the whole row when its `span` is `Span.Full`, and a `section` or
+# `separator` always does. Each cell sets its own size class, so a child reads its cell's width, not
+# the grid's.
+#
+# **Use:** Cards, stats or sections side by side, such as `grid(columns: 3)` of cards each holding a
+# `stat`. Small things (badges, buttons, an avatar and a name) go in a `row`; a form lays out its
+# own fields. Columns are always equal: there are no uneven splits.
+#
+# - `columns: Reactive<Int> = 2`: The most columns, in a wide box: 1 to 4.
+# - `gap: Reactive<Size> = Size.Md`: Space between cells, across and down (`Size.Sm` 8, `Md` 16,
+#   `Lg` 24 px).
+# - `children: fn() -> Children<Node<E>>`: The cells, as the trailing block, filled in order.
 fn grid<E: Inert = Never>(
   columns: Reactive<Int> = 2
   gap: Reactive<Size> = Size.Md

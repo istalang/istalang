@@ -6,18 +6,43 @@ import Bind, Reactive from '/pkg/kit/state'
 import Span from '/pkg/values/span/span'
 import Json from '/std/json'
 
+# A one-line text box under its label, as wide as its column, for names, titles, emails, phone
+# numbers and ids. Its `help` or `error` sits under it.
 struct TextInput:
+  # What the input is called: above its box, or beside the box of a checkbox or switch. A screen
+  # reader reads it too.
   label: Reactive<String>
+  # The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field of a
+  # struct state.
   value: Bind<String>
+  # A muted line under the input, for a format, a limit or why you ask; one line where possible.
+  # `error` takes its place while there is one.
   help: Reactive<String?>
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
+  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
+  # check, `none` for no error.
   error: Reactive<String?>
+  # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
+  # `"Optional"` in `help` on the others instead.
   required: Reactive<Bool>
+  # Dims it; it can't be focused or changed.
   disabled: Reactive<Bool>
+  # Shows the value without letting it change, for a review step: a text, number or date box loses
+  # its border and takes the panel fill, its text still selectable; a checkbox or switch dims as
+  # `disabled` does.
   readOnly: Reactive<Bool>
+  # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
+  # one column.
   span: Reactive<Span>
+  # The browser's input of that kind: a phone offers the matching keyboard and a `Password` is
+  # masked (`TextKind`).
   kind: Reactive<TextKind>
+  # An example of what to type, in muted ink while the box is empty.
   placeholder: Reactive<String?>
+  # The most characters it takes: typing stops there. From 80 % of it, a count such as `48 / 60`
+  # shows at the end of the line under the box.
   maxLength: Reactive<Int?>
+  # Adds a search icon before the text and a clear button after it once something is typed.
   search: Reactive<Bool>
 
 fn toJson(self: TextInput) -> Json:
@@ -26,6 +51,48 @@ fn toJson(self: TextInput) -> Json:
 fn handle<E: Inert>(self: TextInput, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A one-line text box under its label, as wide as its column, for names, titles, emails, phone
+# numbers and ids. Its `help` or `error` sits under it.
+#
+# **Behaves:** Each change is written to its state as it is typed. Focus gives the box a strong
+# border and a ring, an `error` a red one. With `search`, a search icon sits at its start and, once
+# there is text, a clear button at its end that empties it. The box is 40 px high, 44 px in a
+# compact box (under 520 px wide); its text is 14 px, 16 px on a touch screen, where a phone zooms
+# into a smaller one on focus.
+#
+# **Use:** One line of free text. Several lines: `textArea`; a number: `numberInput`; a pick from a
+# list: `singleSelect`. `search: true` for the filter box above a list or table. In a `form`, give a
+# wide one, such as a title, `span: Span.Full`.
+#
+# **Notes:** The kit checks nothing: `TextKind.Email` doesn't refuse a bad address, so check it
+# yourself and set `error`. The label says what is asked; `placeholder` is only an example, never
+# the label.
+#
+# - `label: Reactive<String>`: What the input is called: above its box, or beside the box of a
+#   checkbox or switch. A screen reader reads it too.
+# - `value: Bind<String>`: The state it shows and edits, as `state.bind()`, or `state.bind("name")`
+#   for one field of a struct state.
+# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
+#   ask; one line where possible. `error` takes its place while there is one.
+# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
+#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
+#   checks nothing: set it from your own check, `none` for no error.
+# - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
+#   most fields are required, write `"Optional"` in `help` on the others instead.
+# - `disabled: Reactive<Bool> = false`: Dims it; it can't be focused or changed.
+# - `readOnly: Reactive<Bool> = false`: Shows the value without letting it change, for a review
+#   step: a text, number or date box loses its border and takes the panel fill, its text still
+#   selectable; a checkbox or switch dims as `disabled` does.
+# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
+#   out in columns; `Span.Cell` sits in one column.
+# - `kind: Reactive<TextKind> = TextKind.Text`: The browser's input of that kind: a phone offers the
+#   matching keyboard and a `Password` is masked (`TextKind`).
+# - `placeholder: Reactive<String?> = none`: An example of what to type, in muted ink while the box
+#   is empty.
+# - `maxLength: Reactive<Int?> = none`: The most characters it takes: typing stops there. From 80 %
+#   of it, a count such as `48 / 60` shows at the end of the line under the box.
+# - `search: Reactive<Bool> = false`: Adds a search icon before the text and a clear button after it
+#   once something is typed.
 fn textInput(
   label: Reactive<String>
   value: Bind<String>

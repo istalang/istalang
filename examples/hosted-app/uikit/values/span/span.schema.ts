@@ -1,5 +1,12 @@
-/** How much of a Grid's or a Form's row a child takes: its own cell, or the whole row. */
+/** Read by layout/grid/columns.tsx, which Grid, Form and DescriptionList all draw through. */
 
 import { enumOf } from '../../kit/ista-types.ts';
 
-export const span = enumOf('Span', ['Cell', 'Full']);
+export const span = enumOf('Span', ['Cell', 'Full'], {
+  about:
+    'How much of the row of a `grid`, `form` or `descriptionList` a child takes, which an input or a `descriptionItem` says of itself.',
+  members: {
+    Cell: 'Its own cell: one column of the row.',
+    Full: 'The whole row, across every column. With one column (a compact box, under 520 px wide) every child takes the row anyway.',
+  },
+});

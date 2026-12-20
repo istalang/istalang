@@ -4,12 +4,34 @@ import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
 import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
-struct Heading { text: Reactive<String>, level: Reactive<Int> }
+# A title in the kit's type scale, for a part or a group inside a `stack`: level 2 for a part of a
+# screen, level 3 for a group within it. `page`, `section` and `card` draw their own titles at these
+# same levels.
+struct Heading:
+  # The title, as plain text.
+  text: Reactive<String>
+  # 1 for a page title, 2 for a part, 3 for a group.
+  level: Reactive<Int>
 
 fn toJson(self: Heading) -> Json: encodeComponent("Heading", self)
 
 fn handle<E: Inert>(self: Heading, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A title in the kit's type scale, for a part or a group inside a `stack`: level 2 for a part of a
+# screen, level 3 for a group within it. `page`, `section` and `card` draw their own titles at these
+# same levels.
+#
+# **Behaves:** Levels 1 and 2 are smaller in a compact box (under 520 px wide): 26 px instead of 32
+# for level 1, 19 px instead of 21 for level 2. Level 3 (15.5 px, just above body text) stays as it
+# is. A long title wraps over lines and is never truncated. A level below 1 draws as 1 and one above
+# 3 as 3. Screen readers get it as a heading of its level.
+#
+# **Use:** For the titles `page`, `section` and `card` don't draw: a part of a screen or a group
+# inside a card. Level 1 is the `page`'s own title, so one in the body is rarely needed. Plain text
+# only; secondary lines under a title are a `text`.
+#
+# - `text: Reactive<String>`: The title, as plain text.
+# - `level: Reactive<Int> = 2`: 1 for a page title, 2 for a part, 3 for a group.
 fn heading(text: Reactive<String>, level: Reactive<Int> = 2) -> Node<Never>:
   Heading{text, level}

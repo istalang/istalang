@@ -6,9 +6,14 @@ import Reactive from '/pkg/kit/state'
 import Size from '/pkg/values/size/size'
 import Json from '/std/json'
 
+# A person, by their id: a round chip of their initials on a neutral fill, with their name beside it
+# when `showName` is set. The app holds only the id; the platform supplies the name.
 struct Avatar:
+  # Who, by id.
   person: Reactive<PersonId>
+  # `Sm` is 24 px, `Md` 32 px, `Lg` 44 px.
   size: Reactive<Size>
+  # Writes their name beside the chip.
   showName: Reactive<Bool>
 
 fn toJson(self: Avatar) -> Json: encodeComponent("Avatar", self)
@@ -16,6 +21,21 @@ fn toJson(self: Avatar) -> Json: encodeComponent("Avatar", self)
 fn handle<E: Inert>(self: Avatar, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A person, by their id: a round chip of their initials on a neutral fill, with their name beside it
+# when `showName` is set. The app holds only the id; the platform supplies the name.
+#
+# **Behaves:** The initials are the first letters of the first two words of the name. Hovering it
+# shows the full name, `showName` or not. With `showName` the name is text beside the chip. An id
+# the platform has no name for shows the id itself as the name. It never shows a photo, and keeps
+# its size in any box.
+#
+# **Use:** Next to what a person did or owns: `Size.Sm` in tables, lists and dense rows, `showName`
+# where the person is the content (a requester in a `descriptionList`), `Size.Lg` on a person's own
+# card. Several people together are an `avatarGroup`.
+#
+# - `person: Reactive<PersonId>`: Who, by id.
+# - `size: Reactive<Size> = Size.Md`: `Sm` is 24 px, `Md` 32 px, `Lg` 44 px.
+# - `showName: Reactive<Bool> = false`: Writes their name beside the chip.
 fn avatar(
   person: Reactive<PersonId>
   size: Reactive<Size> = Size.Md

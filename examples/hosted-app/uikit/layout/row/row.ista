@@ -7,11 +7,19 @@ import Justify from '/pkg/values/justify/justify'
 import Size from '/pkg/values/size/size'
 import Json from '/std/json'
 
+# Small things side by side on one line, wrapping onto the next when they run out of room: badges,
+# buttons, an avatar next to a name.
 struct Row<E: Inert>:
+  # Space between children, and between wrapped lines (`Size.Sm` 8, `Md` 16, `Lg` 24 px).
   gap: Reactive<Size>
+  # How children line up top to bottom when they differ in height.
   align: Reactive<Align>
+  # How they spread along the row: `Start` and `End` follow the reading direction; `Between` spreads
+  # them, the first at the start and the last at the end.
   justify: Reactive<Justify>
+  # False keeps one line: children never drop to the next.
   wrap: Reactive<Bool>
+  # What sits in the row, as the trailing block.
   children: Array<Node<E>>
 
 fn toJson<E: Inert>(self: Row<E>) -> Json:
@@ -20,6 +28,25 @@ fn toJson<E: Inert>(self: Row<E>) -> Json:
 fn handle<E: Inert>(self: Row<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# Small things side by side on one line, wrapping onto the next when they run out of room: badges,
+# buttons, an avatar next to a name.
+#
+# **Behaves:** It wraps rather than squeezing its children, and never turns into a column on its
+# own; the box width changes nothing else about it. A `separator` with `Orientation.Vertical` inside
+# it draws a line as tall as the row.
+#
+# **Use:** For small things only. Page columns are a `grid`; a column of things is a `stack`.
+# `justify: Justify.Between` puts a title or a count at one end and its actions at the other.
+#
+# - `gap: Reactive<Size> = Size.Sm`: Space between children, and between wrapped lines (`Size.Sm` 8,
+#   `Md` 16, `Lg` 24 px).
+# - `align: Reactive<Align> = Align.Center`: How children line up top to bottom when they differ in
+#   height.
+# - `justify: Reactive<Justify> = Justify.Start`: How they spread along the row: `Start` and `End`
+#   follow the reading direction; `Between` spreads them, the first at the start and the last at the
+#   end.
+# - `wrap: Reactive<Bool> = true`: False keeps one line: children never drop to the next.
+# - `children: fn() -> Children<Node<E>>`: What sits in the row, as the trailing block.
 fn row<E: Inert = Never>(
   gap: Reactive<Size> = Size.Sm
   align: Reactive<Align> = Align.Center

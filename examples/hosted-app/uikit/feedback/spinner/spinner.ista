@@ -5,12 +5,30 @@ import Reactive from '/pkg/kit/state'
 import Size from '/pkg/values/size/size'
 import Json from '/std/json'
 
-struct Spinner { label: Reactive<String?>, size: Reactive<Size> }
+# A turning ring with an optional label beside it: something is loading and nothing better can be
+# shown.
+struct Spinner:
+  # Said beside the ring, and always read by screen readers.
+  label: Reactive<String?>
+  # How big the ring is.
+  size: Reactive<Size>
 
 fn toJson(self: Spinner) -> Json: encodeComponent("Spinner", self)
 
 fn handle<E: Inert>(self: Spinner, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A turning ring with an optional label beside it: something is loading and nothing better can be
+# shown.
+#
+# **Behaves:** The ring is 14, 20 or 28 px for Sm, Md and Lg, and stops turning for a person who
+# asked their system for less motion. It is inline, as wide as ring and label together, and
+# announced to screen readers as a status: they read the label, or "Loading" when there is none.
+#
+# **Use:** Prefer the own `loading` of a `button`, `card`, `table` or `list`, which shows the right
+# placeholder; use a spinner for the rest: `spinner("Checking budget…")`.
+#
+# - `label: Reactive<String?> = none`: Said beside the ring, and always read by screen readers.
+# - `size: Reactive<Size> = Size.Md`: How big the ring is.
 fn spinner(label: Reactive<String?> = none, size: Reactive<Size> = Size.Md) -> Node<Never>:
   Spinner{label, size}

@@ -5,13 +5,23 @@ import Reactive from '/pkg/kit/state'
 import PageWidth from '/pkg/layout/page/page-width'
 import Json from '/std/json'
 
+# One screen, a view's root: its title (the page's one level-1 heading), a description line, a link
+# back to where it sits, a status beside the title and its main actions at the header's end, then
+# its children stacked 24 px apart.
 struct Page<E: Inert>:
+  # Its heading. None: the title the view is listed under.
   title: Reactive<String?>
+  # One line under the title.
   description: Reactive<String?>
+  # Where it sits: a `link` or `breadcrumbs`, drawn small above the title after a back arrow.
   back: Array<Node<E>>
+  # A `badge` beside the title, wrapping under it when there is no room.
   status: Array<Node<E>>
+  # Its main buttons, at the header's end, written primary last.
   actions: Array<Node<E>>
+  # `PageWidth.Narrow` for a single form or settings.
   width: Reactive<PageWidth>
+  # What the page holds, as the trailing block: each child 24 px under the last.
   children: Array<Node<E>>
 
 fn toJson<E: Inert>(self: Page<E>) -> Json:
@@ -20,6 +30,36 @@ fn toJson<E: Inert>(self: Page<E>) -> Json:
 fn handle<E: Inert>(self: Page<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# One screen, a view's root: its title (the page's one level-1 heading), a description line, a link
+# back to where it sits, a status beside the title and its main actions at the header's end, then
+# its children stacked 24 px apart.
+#
+# **Behaves:** Centred and capped at 1200 px wide (720 with `PageWidth.Narrow`). Its padding follows
+# the box it sits in: 16 px when compact (under 520 px), 24 regular, 32 wide (from 840 px); the
+# title steps down from 32 to 26 px in a compact box. The `actions` sit at the header's end; in a
+# compact box they move below the title, stacked full width with the primary on top, and past three
+# they fold into a More menu, never the primary. The children sit in a box that sets its own size
+# class, so they read the page's width, not the screen's.
+#
+# **Use:** Every view is one `page`, holding `section`s, or a `grid`, `card` or `form` directly on a
+# simple screen. At most one `ButtonVariant.Primary` among its `actions`. For where it sits, `back`
+# takes a `link` to the parent, or `breadcrumbs` for a deep record.
+#
+# **Notes:** Left without a `title`, it shows the title the app lists the view under, so a page is
+# titled once, where it is registered.
+#
+# - `title: Reactive<String?> = none`: Its heading. None: the title the view is listed under.
+# - `description: Reactive<String?> = none`: One line under the title.
+# - `back: Children<Node<E>> = none`: Where it sits: a `link` or `breadcrumbs`, drawn small above
+#   the title after a back arrow.
+# - `status: Children<Node<E>> = none`: A `badge` beside the title, wrapping under it when there is
+#   no room.
+# - `actions: Children<Node<E>> = none`: Its main buttons, at the header's end, written primary
+#   last.
+# - `width: Reactive<PageWidth> = PageWidth.Normal`: `PageWidth.Narrow` for a single form or
+#   settings.
+# - `children: fn() -> Children<Node<E>>`: What the page holds, as the trailing block: each child 24
+#   px under the last.
 fn page<E: Inert = Never>(
   title: Reactive<String?> = none
   description: Reactive<String?> = none

@@ -5,8 +5,12 @@ import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
 import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
+# One step of a path: its label, a link back to that step while pressing it goes somewhere, plain
+# text for the current page.
 struct Breadcrumb<E: Inert>:
+  # The step, as a noun: the name of the screen or record.
   label: Reactive<String>
+  # Where it goes (`responds`, `calls` or `runs`); none for the current page.
   press: Action<E>?
 
 fn toJson<E: Inert>(self: Breadcrumb<E>) -> Json:
@@ -15,5 +19,18 @@ fn toJson<E: Inert>(self: Breadcrumb<E>) -> Json:
 fn handle<E: Inert>(self: Breadcrumb<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# One step of a path: its label, a link back to that step while pressing it goes somewhere, plain
+# text for the current page.
+#
+# **Behaves:** With a `press` it is a link in the quiet ink, underlined and darker on hover, pressed
+# by keyboard too; without one it is plain text in the strong ink. In a compact box `breadcrumbs`
+# shows only the parent crumb, so that one needs a `press` to take the person back.
+#
+# **Use:** Only inside `breadcrumbs`: every crumb but the last has a `press`, the last (the current
+# page) none.
+#
+# - `label: Reactive<String>`: The step, as a noun: the name of the screen or record.
+# - `press: Action<E>? = none`: Where it goes (`responds`, `calls` or `runs`); none for the current
+#   page.
 fn breadcrumb<E: Inert = Never>(label: Reactive<String>, press: Action<E>? = none) -> Node<E>:
   Breadcrumb{label, press}

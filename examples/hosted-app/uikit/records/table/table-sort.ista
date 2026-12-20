@@ -2,6 +2,10 @@
 
 import Encodable from '/std/json'
 
+# A table's sort: which column's key it sorts by, and which way.
 struct TableSort<K: Inert & Encodable = String>:
+  # The `sortBy` of the sorted column. One no column has marks none.
   by: K
+  # Whether it runs descending. Pressing the sorted column's head flips it; pressing another
+  # column's head sorts by that one ascending.
   descending: Bool = false

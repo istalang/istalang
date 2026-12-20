@@ -3,4 +3,11 @@
 import Covering from '/pkg/kit/covering'
 import Json from '/std/json'
 
-struct Output { drawing: Json, covered: Covering? = none }
+# What a view sends the renderer each time it has handled something: its drawing, and the modal over
+# it.
+struct Output:
+  # The view's whole tree as JSON: each node its component's `_type` and props, nested components as
+  # arrays.
+  drawing: Json
+  # The modal over the view, none when there is none or it hasn't started yet; one at a time.
+  covered: Covering? = none

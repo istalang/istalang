@@ -2,8 +2,15 @@
 
 import Size from '/pkg/values/size/size'
 
+# A modal shown over a view: its own view, drawn in a dialog.
 struct Covering:
+  # The name of the modal's own view, which fills the dialog and takes its edits and presses as any
+  # view does.
   view: String
+  # The dialog's heading.
   title: String
+  # A line under the title, in the secondary ink; none draws no line.
   description: String? = none
+  # The dialog's width (`Size.Sm` 400 px, `Md` 560, `Lg` 800), a full-screen sheet in a window under
+  # 640 px.
   size: Size

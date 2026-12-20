@@ -3,6 +3,9 @@
 import Option from '/pkg/values/option/option'
 import Encodable from '/std/json'
 
+# A titled run of options in a select's list (`groups`), for a long list that reads better in parts.
 struct OptionGroup<V: Inert & Encodable = String>:
+  # The title above the run, in small uppercase type.
   group: String
+  # The options under the title, in this order.
   options: Array<Option<V>>

@@ -2,4 +2,16 @@
 
 import Json from '/std/json'
 
-enum Input { Opened, Dismissed, Event(node: String, value: Json) }
+# What the renderer sends a view: that it is shown, that its dialog was closed, or what the person
+# did in it.
+enum Input:
+  # A pane shows the view, and again whenever the browser reconnects: the view asks its queries
+  # again and tells its parent it is open.
+  Opened
+  # The person closed the dialog the view shows in (Escape, its close button or a press outside): a
+  # modal view is done and its parent is told.
+  Dismissed
+  # An edit or a press. `node` is the path from the root of the drawing to what was edited or
+  # pressed, such as `/children/1/value`; `value` is what the person entered, as JSON, `null` for a
+  # press. Where nothing takes it, it is refused and told to the person as a danger toast.
+  Event(node: String, value: Json)

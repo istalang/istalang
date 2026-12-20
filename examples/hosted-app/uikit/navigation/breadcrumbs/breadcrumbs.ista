@@ -3,7 +3,12 @@
 import Children, encodeComponent, flatten, handleComponent, Handled, Node from '/pkg/kit/component'
 import Json from '/std/json'
 
-struct Breadcrumbs<E: Inert> { children: Array<Node<E>> }
+# The path to the current page: its crumbs in a row, a chevron between each, the last one the
+# current page.
+struct Breadcrumbs<E: Inert>:
+  # The crumbs, as the trailing block, from the top of the path down to the current page:
+  # `breadcrumb`s.
+  children: Array<Node<E>>
 
 fn toJson<E: Inert>(self: Breadcrumbs<E>) -> Json:
   encodeComponent("Breadcrumbs", self)
@@ -11,5 +16,18 @@ fn toJson<E: Inert>(self: Breadcrumbs<E>) -> Json:
 fn handle<E: Inert>(self: Breadcrumbs<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# The path to the current page: its crumbs in a row, a chevron between each, the last one the
+# current page.
+#
+# **Behaves:** From a regular box width (520 px) every crumb shows, wrapping if there is no room. In
+# a compact box only the parent (the crumb before the last) shows, as a back link with an arrow; a
+# lone crumb shows nothing. Screen readers hear the last crumb as the current page.
+#
+# **Use:** For deep records (Requests, then PR-2041). Often a single `link` as a `page`'s `back` is
+# enough; give a `page` this as its `back` when the path is longer. Not for switching views of one
+# thing: that is `tabs`.
+#
+# - `children: fn() -> Children<Node<E>>`: The crumbs, as the trailing block, from the top of the
+#   path down to the current page: `breadcrumb`s.
 fn breadcrumbs<E: Inert = Never>(children: fn() -> Children<Node<E>>) -> Node<E>:
   Breadcrumbs{children: flatten(children())}

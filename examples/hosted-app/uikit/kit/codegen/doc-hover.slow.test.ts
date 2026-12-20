@@ -31,7 +31,7 @@ describe("a uikit schema's help, hovered", () => {
 
   it("shows a constructor's whole help in an app, each prop typed and defaulted", () => {
     const doc = hoverDoc(kitchen, 'actions.ista', 'button("Primary"');
-    expect(doc?.replaceAll('\n', ' ')).toContain(button.doc?.shows);
+    expect(doc?.replaceAll('\n', ' ')).toContain(button.doc.shows);
     expect(doc).toContain('**Behaves:**');
     expect(doc).toContain('**Use:**');
     expect(doc).toContain(
@@ -43,13 +43,13 @@ describe("a uikit schema's help, hovered", () => {
     const marker = 'ButtonVariant.Primary';
     const doc = hoverDoc(kitchen, 'actions.ista', marker, marker.length - 1);
     const named = istaNames.get(buttonVariant);
-    const line = named?.kind === 'enum' ? named.doc?.members.Primary : undefined;
+    const line = named?.kind === 'enum' ? named.doc.members.Primary : undefined;
     expect(line).toBeDefined();
     expect(doc?.replaceAll('\n', ' ')).toBe(line);
   });
 
   it("shows a struct field's prop line where it is declared", () => {
     const doc = hoverDoc(join(hostedApp, 'uikit'), 'actions/button/button.ista', '  label:', 2);
-    expect(doc).toBe(button.doc?.props.label);
+    expect(doc).toBe(button.doc.props.label);
   });
 });

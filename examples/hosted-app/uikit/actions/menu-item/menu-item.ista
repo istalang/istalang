@@ -6,12 +6,20 @@ import Reactive from '/pkg/kit/state'
 import Icon from '/pkg/values/icon/icon'
 import Json from '/std/json'
 
+# One action in a menu: an optional leading icon, its label, and at the end an optional shortcut
+# hint.
 struct MenuItem<E: Inert>:
+  # What it does, as a verb; typing in the open menu jumps to the label it matches.
   label: Reactive<String>
+  # What a press does (`responds`, `calls` or `runs`). Required.
   press: Action<E>
+  # A leading icon, before the label.
   icon: Reactive<Icon?>
+  # Draws it in the danger colour: for an action that destroys something.
   danger: Reactive<Bool>
+  # Dims it and ignores presses.
   disabled: Reactive<Bool>
+  # The keys that do it too, shown as written (`⌘E`); the app binds none.
   shortcut: Reactive<String?>
 
 fn toJson<E: Inert>(self: MenuItem<E>) -> Json:
@@ -20,6 +28,27 @@ fn toJson<E: Inert>(self: MenuItem<E>) -> Json:
 fn handle<E: Inert>(self: MenuItem<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# One action in a menu: an optional leading icon, its label, and at the end an optional shortcut
+# hint.
+#
+# **Behaves:** Pressing it runs its `press` and closes the menu. The item under the arrow keys or
+# the pointer is tinted; `disabled` dims it and takes no press. A `danger` item's text is in the
+# danger colour. The shortcut is set in monospace, at the end, and is only a hint: the item runs on
+# a press, never on those keys.
+#
+# **Use:** Inside a `menu`, directly or in a `menuGroup`:
+# `menuItem("Rename", runs(rename), icon: Icon.Pencil, shortcut: "R")`. `danger` is for an action
+# that destroys something, such as deleting.
+#
+# - `label: Reactive<String>`: What it does, as a verb; typing in the open menu jumps to the label
+#   it matches.
+# - `press: Action<E>`: What a press does (`responds`, `calls` or `runs`). Required.
+# - `icon: Reactive<Icon?> = none`: A leading icon, before the label.
+# - `danger: Reactive<Bool> = false`: Draws it in the danger colour: for an action that destroys
+#   something.
+# - `disabled: Reactive<Bool> = false`: Dims it and ignores presses.
+# - `shortcut: Reactive<String?> = none`: The keys that do it too, shown as written (`⌘E`); the app
+#   binds none.
 fn menuItem<E: Inert = Never>(
   label: Reactive<String>
   press: Action<E>

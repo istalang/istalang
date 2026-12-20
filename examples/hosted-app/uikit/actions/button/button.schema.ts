@@ -1,7 +1,4 @@
-/**
- * Button's props and help. Its help is what the LSP shows an app's author (doc-comments.ts); what
- * is said there isn't repeated here.
- */
+/** Button's props and help. */
 
 import { z } from 'zod';
 import { enumOf } from '../../kit/ista-types.ts';

@@ -4,7 +4,8 @@
  * extern the kit declares (`EXTERNS`) as a module of its own: the struct, its
  * codec and event routing (one line each, calling the kit's generic `encodeComponent` and
  * `handleComponent`), and the constructor views call, so no component has ista written for it by
- * hand but a `handWritten` one, and the index (`uikit.ista`) forwarding every kit module. A module is named alike either way, so an app's import never says
+ * hand but a `handWritten` one, and the index (`uikit.ista`) forwarding every kit module. A module
+ * is named alike either way, so an app's import never says
  * how it was made; a generated one opens with `HEADER`. The files are committed, as FormBuilder's
  * are; generate.test.ts fails when one differs from what this writes, or is left over.
  *
@@ -178,18 +179,17 @@ export function componentProps(component: Component, imports: Imports) {
   return { props, typed, params: props.toSorted((a, b) => rank(a) - rank(b)) };
 }
 
-/** `doc` as the comment lines above a declaration indented by `indent`; none without a doc. */
-const above = (doc: string | undefined, indent = '') =>
-  doc === undefined ? [] : [commented(doc, indent)];
+/** `doc` as the comment lines above a declaration indented by `indent`. */
+const above = (doc: string, indent = '') => [commented(doc, indent)];
 
 /** The comments above `component`'s constructor (its whole help, its `params` in order), its
- * struct (its summary) and each field (its prop's line); none for a component without a doc. A
- * hand-written one is held to them too (generate.test.ts). */
+ * struct (its summary) and each field (its prop's line). A hand-written one is held to them too
+ * (generate.test.ts). */
 export function componentComments({ doc }: Component, params: readonly Param[]) {
   return {
-    constructor: above(doc && constructorHelp(doc, params)),
-    struct: above(doc?.shows),
-    field: (key: string) => above(doc?.props[key], '  '),
+    constructor: above(constructorHelp(doc, params)),
+    struct: above(doc.shows),
+    field: (key: string) => above(doc.props[key] as string, '  '),
   };
 }
 
@@ -248,7 +248,7 @@ export function typeModule(group: string, schema: z.ZodType): Generated {
   const { path } = typePlace(group, named.name);
   const imports: Imports = new Map();
   const member = (key: string, declaration: string) => [
-    ...above(named.doc?.members[key], '  '),
+    ...above(named.doc.members[key] as string, '  '),
     `  ${declaration}`,
   ];
   const fieldsOf = (shape: Record<string, z.ZodType>) =>
@@ -272,7 +272,7 @@ export function typeModule(group: string, schema: z.ZodType): Generated {
           head: `struct ${named.name}${typeParams(declaredParams(paramsOf(schema), imports))}:`,
           members: fields(),
         };
-  const text = [HEADER, '', importLines(imports), '', ...above(named.doc?.about), head, ...members];
+  const text = [HEADER, '', importLines(imports), '', ...above(named.doc.about), head, ...members];
   return formatted(text.join('\n'), path);
 }
 

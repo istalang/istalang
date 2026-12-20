@@ -5,9 +5,14 @@ import Reactive from '/pkg/kit/state'
 import Span from '/pkg/values/span/span'
 import Json from '/std/json'
 
+# One label and value pair of a `descriptionList`: the label small and quiet, the value in regular
+# ink, under it or beside it as the list lays them out.
 struct DescriptionItem<E: Inert>:
+  # Names the value; keep it short.
   label: Reactive<String>
+  # Whether the pair takes its own cell of the list or the whole row (`Span`).
   span: Reactive<Span>
+  # What the label names, as the trailing block.
   value: Array<Node<E>>
 
 fn toJson<E: Inert>(self: DescriptionItem<E>) -> Json:
@@ -16,6 +21,20 @@ fn toJson<E: Inert>(self: DescriptionItem<E>) -> Json:
 fn handle<E: Inert>(self: DescriptionItem<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# One label and value pair of a `descriptionList`: the label small and quiet, the value in regular
+# ink, under it or beside it as the list lays them out.
+#
+# **Behaves:** The value is whatever its trailing block holds. The list decides where the pair sits
+# and whether the label is above or beside the value. With `Span.Full` the pair takes the whole row
+# of the list's columns, which changes nothing in a single column.
+#
+# **Use:** Only inside `descriptionList`. The value is a `text`, a `badge`, a `link`, or an `avatar`
+# with its name. A long value, such as a justification, takes `Span.Full`.
+#
+# - `label: Reactive<String>`: Names the value; keep it short.
+# - `span: Reactive<Span> = Span.Cell`: Whether the pair takes its own cell of the list or the whole
+#   row (`Span`).
+# - `value: fn() -> Children<Node<E>>`: What the label names, as the trailing block.
 fn descriptionItem<E: Inert = Never>(
   label: Reactive<String>
   span: Reactive<Span> = Span.Cell

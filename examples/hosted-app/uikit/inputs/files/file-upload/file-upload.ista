@@ -6,17 +6,42 @@ import Bind, Reactive from '/pkg/kit/state'
 import Span from '/pkg/values/span/span'
 import Json from '/std/json'
 
+# A field for attaching one file: a dashed drop zone reading `Drop a file or browse`, with the types
+# and size it takes printed under that, and below it a row for the file attached, its name, size and
+# a remove button. With `UploadVariant.Button` the zone gives way to a small `Attach file` button,
+# and `No file yet` beside it while empty.
 struct FileUpload:
+  # What the input is called: above its box, or beside the box of a checkbox or switch. A screen
+  # reader reads it too.
   label: Reactive<String>
+  # The state holding what the file store gave for the file, as `state.bind()`; `none` while no file
+  # is attached.
   value: Bind<String?>
+  # A muted line under the input, for a format, a limit or why you ask; one line where possible.
+  # `error` takes its place while there is one.
   help: Reactive<String?>
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
+  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
+  # check, `none` for no error.
   error: Reactive<String?>
+  # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
+  # `"Optional"` in `help` on the others instead.
   required: Reactive<Bool>
+  # Turns off dropping, browsing and removing.
   disabled: Reactive<Bool>
+  # Turns off dropping, browsing and removing, as `disabled` does, for a review step.
   readOnly: Reactive<Bool>
+  # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
+  # one column.
   span: Reactive<Span>
+  # The types taken: an extension (`pdf` or `.pdf`), a kind (`image`, `audio`, `video`, `text` or
+  # `font`) or a MIME type (`image/png`); none takes anything. The zone names them as
+  # `PDF or image`.
   accept: Reactive<Array<String>>
+  # The most bytes a file may hold (1 MB is 1,048,576); a bigger one isn't taken. The zone prints it
+  # as `up to 10 MB`.
   maxSize: Reactive<Int?>
+  # A drop zone, or one small button.
   variant: Reactive<UploadVariant>
 
 fn toJson(self: FileUpload) -> Json:
@@ -25,6 +50,48 @@ fn toJson(self: FileUpload) -> Json:
 fn handle<E: Inert>(self: FileUpload, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A field for attaching one file: a dashed drop zone reading `Drop a file or browse`, with the types
+# and size it takes printed under that, and below it a row for the file attached, its name, size and
+# a remove button. With `UploadVariant.Button` the zone gives way to a small `Attach file` button,
+# and `No file yet` beside it while empty.
+#
+# **Behaves:** A file dropped or browsed for is uploaded at once, a row with a spinner standing for
+# it meanwhile; the state then holds what the page's file store gave for it, a `String`, never the
+# file, and the row shows its name and size. Another pick replaces the file attached, and its remove
+# button clears it to `none`. A file of another type than `accept` or over `maxSize` isn't uploaded:
+# its name shows under the zone in the danger tone with the reason, until the next pick. Dropping
+# several files takes the first allowed one alone. The zone darkens while a file is dragged over it.
+# `disabled` and `readOnly` turn off dropping and browsing and hide the remove button; they look
+# alike.
+#
+# **Use:** A receipt, a photo or a quote: one file per field; for several, `multiFileUpload`. Use
+# `UploadVariant.Button` where room is tight, such as a table cell or a short form.
+#
+# **Notes:** Its store today is a stand-in that keeps nothing: the `String` encodes the file's name
+# and size, which is enough to show the row again after a reload.
+#
+# - `label: Reactive<String>`: What the input is called: above its box, or beside the box of a
+#   checkbox or switch. A screen reader reads it too.
+# - `value: Bind<String?>`: The state holding what the file store gave for the file, as
+#   `state.bind()`; `none` while no file is attached.
+# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
+#   ask; one line where possible. `error` takes its place while there is one.
+# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
+#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
+#   checks nothing: set it from your own check, `none` for no error.
+# - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
+#   most fields are required, write `"Optional"` in `help` on the others instead.
+# - `disabled: Reactive<Bool> = false`: Turns off dropping, browsing and removing.
+# - `readOnly: Reactive<Bool> = false`: Turns off dropping, browsing and removing, as `disabled`
+#   does, for a review step.
+# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
+#   out in columns; `Span.Cell` sits in one column.
+# - `accept: Reactive<Array<String>> = []`: The types taken: an extension (`pdf` or `.pdf`), a kind
+#   (`image`, `audio`, `video`, `text` or `font`) or a MIME type (`image/png`); none takes anything.
+#   The zone names them as `PDF or image`.
+# - `maxSize: Reactive<Int?> = none`: The most bytes a file may hold (1 MB is 1,048,576); a bigger
+#   one isn't taken. The zone prints it as `up to 10 MB`.
+# - `variant: Reactive<UploadVariant> = UploadVariant.Dropzone`: A drop zone, or one small button.
 fn fileUpload(
   label: Reactive<String>
   value: Bind<String?>

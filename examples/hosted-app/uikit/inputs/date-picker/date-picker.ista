@@ -6,18 +6,44 @@ import Bind, Reactive from '/pkg/kit/state'
 import Span from '/pkg/values/span/span'
 import Json from '/std/json'
 
+# A date box under its label, as wide as its column, typed segment by segment in the reader's locale
+# (its order, such as `dd/mm/yyyy`), with a calendar button at its end that opens a calendar to pick
+# from.
 struct DatePicker:
+  # What the input is called: above its box, or beside the box of a checkbox or switch. A screen
+  # reader reads it too.
   label: Reactive<String>
+  # The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field of a
+  # struct state.
   value: Bind<String>
+  # A muted line under the input, for a format, a limit or why you ask; one line where possible.
+  # `error` takes its place while there is one.
   help: Reactive<String?>
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
+  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
+  # check, `none` for no error.
   error: Reactive<String?>
+  # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
+  # `"Optional"` in `help` on the others instead.
   required: Reactive<Bool>
+  # Dims it; it can't be focused or changed.
   disabled: Reactive<Bool>
+  # Shows the value without letting it change, for a review step: a text, number or date box loses
+  # its border and takes the panel fill, its text still selectable; a checkbox or switch dims as
+  # `disabled` does.
   readOnly: Reactive<Bool>
+  # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
+  # one column.
   span: Reactive<Span>
+  # One `Date`, a `DateTime` to the minute, or a `Range` of days (`DateMode`).
   mode: Reactive<DateMode>
+  # The earliest day, as `YYYY-MM-DD`: earlier days can't be picked, and one typed is written as
+  # `min`.
   min: Reactive<String?>
+  # The latest day, as `YYYY-MM-DD`: later days can't be picked, and one typed is written as `max`.
   max: Reactive<String?>
+  # Refuses the weekend of the reader's region (usually Saturday and Sunday): off in the calendar,
+  # and not written when typed.
   noWeekends: Reactive<Bool>
 
 fn toJson(self: DatePicker) -> Json:
@@ -26,6 +52,54 @@ fn toJson(self: DatePicker) -> Json:
 fn handle<E: Inert>(self: DatePicker, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A date box under its label, as wide as its column, typed segment by segment in the reader's locale
+# (its order, such as `dd/mm/yyyy`), with a calendar button at its end that opens a calendar to pick
+# from.
+#
+# **Behaves:** Its state holds ISO 8601 text (`DateMode` shows each form), empty for none. A day
+# typed or picked is written to the state at once; a half-typed one (a year under 1000, say) isn't,
+# and stays shown until the box is left. A range is written once both its ends are set. A day typed
+# outside `min` and `max` is written as that bound; a weekend typed under `noWeekends` isn't
+# written. In the calendar today is outlined and a picked day filled; a range's days between its
+# ends sit on a muted fill; days outside the bounds are dimmed and weekends under `noWeekends`
+# dimmed and struck through, neither can be picked. A single date's calendar has a `Today` button (a
+# date and time gets today at 00:00), left out when the input can't be changed. The calendar opens
+# below the box, above it near the window's bottom, 284 px wide; in a window under 640 px wide it is
+# a sheet from the bottom edge at full width. In a narrow box a range's two ends wrap onto two
+# lines. The box is 40 px high, 44 px in a compact box (under 520 px wide).
+#
+# **Use:** A day, a day and time or a stretch of days a person knows: a due date, a day off, a trip.
+# Set `min` and `max` to the days that make sense, and `noWeekends` for working days only. It pairs
+# with `when` for dates that depend on an answer, such as a leave's dates once its kind is picked.
+#
+# **Notes:** The state, `min` and `max` are plain `String`s, never a date type; `min` and `max` are
+# `YYYY-MM-DD` text, and a time in either is ignored.
+#
+# - `label: Reactive<String>`: What the input is called: above its box, or beside the box of a
+#   checkbox or switch. A screen reader reads it too.
+# - `value: Bind<String>`: The state it shows and edits, as `state.bind()`, or `state.bind("name")`
+#   for one field of a struct state.
+# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
+#   ask; one line where possible. `error` takes its place while there is one.
+# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
+#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
+#   checks nothing: set it from your own check, `none` for no error.
+# - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
+#   most fields are required, write `"Optional"` in `help` on the others instead.
+# - `disabled: Reactive<Bool> = false`: Dims it; it can't be focused or changed.
+# - `readOnly: Reactive<Bool> = false`: Shows the value without letting it change, for a review
+#   step: a text, number or date box loses its border and takes the panel fill, its text still
+#   selectable; a checkbox or switch dims as `disabled` does.
+# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
+#   out in columns; `Span.Cell` sits in one column.
+# - `mode: Reactive<DateMode> = DateMode.Date`: One `Date`, a `DateTime` to the minute, or a `Range`
+#   of days (`DateMode`).
+# - `min: Reactive<String?> = none`: The earliest day, as `YYYY-MM-DD`: earlier days can't be
+#   picked, and one typed is written as `min`.
+# - `max: Reactive<String?> = none`: The latest day, as `YYYY-MM-DD`: later days can't be picked,
+#   and one typed is written as `max`.
+# - `noWeekends: Reactive<Bool> = false`: Refuses the weekend of the reader's region (usually
+#   Saturday and Sunday): off in the calendar, and not written when typed.
 fn datePicker(
   label: Reactive<String>
   value: Bind<String>

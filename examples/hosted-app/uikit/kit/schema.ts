@@ -28,7 +28,7 @@ export interface Component<N extends string = string, P extends Props = Props> {
   readonly name: N;
   readonly props: P;
   readonly handWritten: boolean;
-  readonly doc?: ComponentDoc<P>;
+  readonly doc: ComponentDoc<P>;
 }
 
 const trails = (prop: Prop) =>
@@ -44,7 +44,7 @@ const optionalOfNone = ({ optional, value }: Bound) => optional && value.safePar
 export const defineComponent = <const N extends string, const P extends Props>(
   name: N,
   props: P,
-  options: { readonly handWritten?: boolean; readonly doc?: ComponentDoc<P> } = {},
+  options: { readonly handWritten?: boolean; readonly doc: ComponentDoc<P> },
 ): Component<N, P> => {
   const all = Object.values(props);
   const trailing = all.filter(trails).length;
@@ -56,23 +56,18 @@ export const defineComponent = <const N extends string, const P extends Props>(
       throw new Error(`${name}.${key}: an optional bind can't bind a value that may be none`);
     }
   }
-  return {
-    name,
-    props,
-    handWritten: options.handWritten ?? false,
-    ...(options.doc !== undefined && { doc: options.doc }),
-  };
+  return { name, props, handWritten: options.handWritten ?? false, doc: options.doc };
 };
 
 /** An extern the kit declares: its name, its parameters in order, and its help (Markdown). */
 export interface Extern<P extends z.ZodRawShape = z.ZodRawShape> {
   readonly name: string;
   readonly params: P;
-  readonly doc?: string;
+  readonly doc: string;
 }
 
 export const externOf = <const P extends z.ZodRawShape>(
   name: string,
   params: P,
-  doc?: string,
-): Extern<P> => ({ name, params, ...(doc !== undefined && { doc }) });
+  doc: string,
+): Extern<P> => ({ name, params, doc });

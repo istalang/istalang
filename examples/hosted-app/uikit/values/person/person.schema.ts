@@ -1,6 +1,8 @@
 /**
- * A person, by id (the contract's `PersonId`): what a component names a person by. The platform's
- * profiles give their name and photo (content/avatar/profiles.ts); the app never holds them.
+ * A person, by id (the contract's `PersonId`), which is what a component names a person by. The
+ * platform's profiles give their name (content/avatar/profiles.ts); the app holds only ids. A type
+ * of another package, so `istaType` carries no help for it: its own declaration
+ * (ista/contract/people.ista) is where one would go.
  */
 
 import { z } from 'zod';

@@ -8,12 +8,20 @@ import Icon from '/pkg/values/icon/icon'
 import Size from '/pkg/values/size/size'
 import Json from '/std/json'
 
+# A square button holding only an icon, for compact, well-known actions in rows and toolbars: edit,
+# delete, more. Its `label` is what screen readers read and shows as its tooltip.
 struct IconButton<E: Inert>:
+  # The icon drawn; the only thing it shows.
   icon: Reactive<Icon>
+  # Names the action: the tooltip and what screen readers read. Required.
   label: Reactive<String>
+  # What a press does (`responds`, `calls` or `runs`); none for a menu's trigger.
   press: Action<E>?
+  # How much it stands out (`ButtonVariant`).
   variant: Reactive<ButtonVariant>
+  # `Sm` inside tables, toolbars and section headers.
   size: Reactive<Size>
+  # Dims it and ignores presses.
   disabled: Reactive<Bool>
 
 fn toJson<E: Inert>(self: IconButton<E>) -> Json:
@@ -22,6 +30,30 @@ fn toJson<E: Inert>(self: IconButton<E>) -> Json:
 fn handle<E: Inert>(self: IconButton<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A square button holding only an icon, for compact, well-known actions in rows and toolbars: edit,
+# delete, more. Its `label` is what screen readers read and shows as its tooltip.
+#
+# **Behaves:** A press runs its `press` action; `disabled` dims it and takes no press. The label
+# appears as a tooltip on hover (after half a second) and on keyboard focus, and on a long press on
+# touch. It is as tall as a labelled `button` of its size, and as wide: 32, 40 and 48 px for Sm, Md
+# and Lg. In a compact box (under 520 px wide) Sm and Md grow to 40 and 44 px for touch.
+#
+# **Use:** Edit, delete, more, in table rows, toolbars and section headers. It is Ghost, a bare icon
+# until hovered; `ButtonVariant.Secondary` gives it a box. Left without a `press`, it is a trigger:
+# as `menu`'s `trigger`, a press opens the menu, as in
+# `menu(trigger: iconButton(Icon.Ellipsis, "More"))`.
+#
+# **Notes:** Don't wrap it in a `tooltip`: its label already is its tooltip. An action whose icon
+# isn't well known deserves a `button` with words.
+#
+# - `icon: Reactive<Icon>`: The icon drawn; the only thing it shows.
+# - `label: Reactive<String>`: Names the action: the tooltip and what screen readers read. Required.
+# - `press: Action<E>? = none`: What a press does (`responds`, `calls` or `runs`); none for a menu's
+#   trigger.
+# - `variant: Reactive<ButtonVariant> = ButtonVariant.Ghost`: How much it stands out
+#   (`ButtonVariant`).
+# - `size: Reactive<Size> = Size.Md`: `Sm` inside tables, toolbars and section headers.
+# - `disabled: Reactive<Bool> = false`: Dims it and ignores presses.
 fn iconButton<E: Inert = Never>(
   icon: Reactive<Icon>
   label: Reactive<String>

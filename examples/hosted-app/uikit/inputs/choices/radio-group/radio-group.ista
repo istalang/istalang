@@ -7,16 +7,33 @@ import Option from '/pkg/values/option/option'
 import Span from '/pkg/values/span/span'
 import Encodable, Json from '/std/json'
 
+# One choice from a few options, all visible at once: a round mark before each option's icon, label,
+# count and, under the label, description, with the group's label above and its help or error below.
 struct RadioGroup<V: Inert & Encodable = String>:
+  # What the group is called, above it. A screen reader reads it too. Required.
   label: Reactive<String>
+  # The state holding the picked option's value, as `state.bind()`; `none` while nothing is picked.
   value: Bind<V?>
+  # A muted line under the input, for a format, a limit or why you ask; one line where possible.
+  # `error` takes its place while there is one.
   help: Reactive<String?>
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
+  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
+  # check, `none` for no error.
   error: Reactive<String?>
+  # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
+  # `"Optional"` in `help` on the others instead.
   required: Reactive<Bool>
+  # Takes no pick; the marks dim.
   disabled: Reactive<Bool>
+  # Takes no pick and dims the marks as `disabled` does, for a review step.
   readOnly: Reactive<Bool>
+  # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
+  # one column.
   span: Reactive<Span>
+  # What to choose among (`Option`), in this order. Required.
   options: Reactive<Array<Option<V>>>
+  # How the options are set out.
   layout: Reactive<ChoiceLayout>
 
 fn toJson<V: Inert & Encodable = String>(self: RadioGroup<V>) -> Json:
@@ -29,6 +46,39 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 ) -> Handled<E>:
   handleComponent(self, path, value)
 
+# One choice from a few options, all visible at once: a round mark before each option's icon, label,
+# count and, under the label, description, with the group's label above and its help or error below.
+#
+# **Behaves:** Picking an option stores its value in the bound state. None is picked until then, and
+# a person can't unpick one (the state can go back to `none`). `ChoiceLayout.Auto` sets the options
+# side by side while they all fit in one row and stacks them once they don't, measured again as the
+# box resizes; it stacks them too when any option has a description. `disabled` and `readOnly` take
+# no pick and dim the marks. An `error` shows its message under the group, which draws no error
+# border of its own.
+#
+# **Use:** Two to six options a person should see without opening anything, best when they need a
+# short description. For a longer list use `singleSelect`; for one yes or no, `checkbox`; for a
+# switch between views of what is shown, `segmentedControl`. An option's `value` is any value of the
+# bound state's type, such as an enum's variant.
+#
+# - `label: Reactive<String>`: What the group is called, above it. A screen reader reads it too.
+#   Required.
+# - `value: Bind<V?>`: The state holding the picked option's value, as `state.bind()`; `none` while
+#   nothing is picked.
+# - `options: Reactive<Array<Option<V>>>`: What to choose among (`Option`), in this order. Required.
+# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
+#   ask; one line where possible. `error` takes its place while there is one.
+# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
+#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
+#   checks nothing: set it from your own check, `none` for no error.
+# - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
+#   most fields are required, write `"Optional"` in `help` on the others instead.
+# - `disabled: Reactive<Bool> = false`: Takes no pick; the marks dim.
+# - `readOnly: Reactive<Bool> = false`: Takes no pick and dims the marks as `disabled` does, for a
+#   review step.
+# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
+#   out in columns; `Span.Cell` sits in one column.
+# - `layout: Reactive<ChoiceLayout> = ChoiceLayout.Auto`: How the options are set out.
 fn radioGroup<V: Inert & Encodable = String>(
   label: Reactive<String>
   value: Bind<V?>

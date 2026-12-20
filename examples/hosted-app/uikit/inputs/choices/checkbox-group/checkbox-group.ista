@@ -6,16 +6,34 @@ import Option from '/pkg/values/option/option'
 import Span from '/pkg/values/span/span'
 import Encodable, Json from '/std/json'
 
+# Several independent picks from a visible list: a square mark before each option's icon, label,
+# count and, under the label, description, in one column or two, with the group's label above and
+# its help or error below.
 struct CheckboxGroup<V: Inert & Encodable = String>:
+  # What the group is called, above it. A screen reader reads it too. Required.
   label: Reactive<String>
+  # The state holding the values checked, as `state.bind()`, in the order they were checked.
   value: Bind<Array<V>>
+  # A muted line under the input, for a format, a limit or why you ask; one line where possible.
+  # `error` takes its place while there is one.
   help: Reactive<String?>
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
+  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
+  # check, `none` for no error.
   error: Reactive<String?>
+  # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
+  # `"Optional"` in `help` on the others instead.
   required: Reactive<Bool>
+  # Takes no pick; the marks dim.
   disabled: Reactive<Bool>
+  # Takes no pick and dims the marks as `disabled` does, for a review step.
   readOnly: Reactive<Bool>
+  # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
+  # one column.
   span: Reactive<Span>
+  # What to choose among (`Option`), in this order. Required.
   options: Reactive<Array<Option<V>>>
+  # 1 or 2 (more counts as 2): 2 for long lists, and only from a 520 px box up.
   columns: Reactive<Int>
 
 fn toJson<V: Inert & Encodable = String>(self: CheckboxGroup<V>) -> Json:
@@ -28,6 +46,40 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 ) -> Handled<E>:
   handleComponent(self, path, value)
 
+# Several independent picks from a visible list: a square mark before each option's icon, label,
+# count and, under the label, description, in one column or two, with the group's label above and
+# its help or error below.
+#
+# **Behaves:** Checking an option adds its value to the end of the bound list and unchecking removes
+# it, so the list keeps the order the picks were made in, not the options'. Nothing is checked until
+# the state says so. With `columns: 2` the options fill two equal columns row by row once the box is
+# 520 px wide or more; a compact box keeps one. `disabled` and `readOnly` take no pick and dim the
+# marks. An `error` shows its message under the group, which draws no error border of its own.
+#
+# **Use:** Picks that don't exclude each other, such as the topics to be notified about, from a list
+# short enough to read whole; give a long one two columns. One choice only is a `radioGroup`; one
+# yes or no that is saved with the form is a `checkbox`; a long list or open-ended picks, a
+# `multiSelect`. The field props sit on the group, not on each option.
+#
+# - `label: Reactive<String>`: What the group is called, above it. A screen reader reads it too.
+#   Required.
+# - `value: Bind<Array<V>>`: The state holding the values checked, as `state.bind()`, in the order
+#   they were checked.
+# - `options: Reactive<Array<Option<V>>>`: What to choose among (`Option`), in this order. Required.
+# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
+#   ask; one line where possible. `error` takes its place while there is one.
+# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
+#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
+#   checks nothing: set it from your own check, `none` for no error.
+# - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
+#   most fields are required, write `"Optional"` in `help` on the others instead.
+# - `disabled: Reactive<Bool> = false`: Takes no pick; the marks dim.
+# - `readOnly: Reactive<Bool> = false`: Takes no pick and dims the marks as `disabled` does, for a
+#   review step.
+# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
+#   out in columns; `Span.Cell` sits in one column.
+# - `columns: Reactive<Int> = 1`: 1 or 2 (more counts as 2): 2 for long lists, and only from a 520
+#   px box up.
 fn checkboxGroup<V: Inert & Encodable = String>(
   label: Reactive<String>
   value: Bind<Array<V>>

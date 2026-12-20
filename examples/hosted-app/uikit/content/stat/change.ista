@@ -2,7 +2,12 @@
 
 import Direction from '/pkg/content/stat/direction'
 
+# How a stat's number moved since a point of comparison, and whether that is good news.
 struct Change:
+  # The change as text, with its sign or unit ("+8%", "0.4 days"), written after the arrow.
   value: String
+  # Which way the number moved; sets the arrow.
   direction: Direction
+  # Which way is good for this number. The change is green when `direction` is the same, red when
+  # not: `Down` for costs and waiting times.
   good: Direction

@@ -1,12 +1,14 @@
 /**
  * The ista types a prop's zod schema stands for beyond the kit's primitives (generate.ts maps
- * `z.string()`, `int()`, `z.boolean()` and arrays itself): a kit enum (`variantsOf`, or `enumOf` when
+ * `z.string()`, `int()`, `z.boolean()` and arrays itself): a kit enum (`variantsOf`, or `enumOf`
+ * when
  * every variant is bare) or struct (`structOf`), generated where the catalog places it
  * (components.ts `TYPES`), or a type of another package (`istaType`, `json`), each with the zod
  * schema of its JSON; and a type parameter (`TypeParam`, registered as `param`), which makes what
  * holds it, a kit struct or a component, generic in it.
  *
- * A kit enum or struct may carry its help (`TypeDoc`): a sentence for the type and a line per variant
+ * A kit enum or struct may carry its help (`TypeDoc`): a sentence for the type and a line per
+ * variant
  * or field, which the generator writes as the comments the LSP shows (doc-comments.ts).
  */
 
@@ -36,8 +38,8 @@ export interface TypeDoc<M extends string = string> {
 /** A kit enum or struct, generated where the catalog places it, or a type another package declares. */
 export type IstaName =
   | ({ readonly kind: 'param' } & TypeParam)
-  | { readonly kind: 'enum'; readonly name: string; readonly doc?: TypeDoc }
-  | { readonly kind: 'struct'; readonly name: string; readonly doc?: TypeDoc }
+  | { readonly kind: 'enum'; readonly name: string; readonly doc: TypeDoc }
+  | { readonly kind: 'struct'; readonly name: string; readonly doc: TypeDoc }
   | { readonly kind: 'foreign'; readonly name: string; readonly module: string };
 
 export const istaNames = z.registry<IstaName>();
@@ -45,15 +47,12 @@ export const istaNames = z.registry<IstaName>();
 /** An ista `Int`, which crosses as a `bigint`. */
 export const int = () => z.bigint();
 
-/** `doc` as the registry holds it, none left out. */
-const documented = (doc: TypeDoc | undefined) => (doc === undefined ? {} : { doc });
-
 /** An ista struct of `shape`'s fields, in order; a nullable field is optional, none by default. */
 export const structOf = <const S extends z.ZodRawShape>(
   name: string,
   shape: S,
-  doc?: TypeDoc<keyof S & string>,
-) => z.object(shape).register(istaNames, { kind: 'struct', name, ...documented(doc) });
+  doc: TypeDoc<keyof S & string>,
+) => z.object(shape).register(istaNames, { kind: 'struct', name, doc });
 
 /** An ista type of another package, as its JSON (`wire`) crosses. */
 export const istaType = <T extends z.ZodType>(name: string, module: string, wire: T): T => {
@@ -65,7 +64,7 @@ export const istaType = <T extends z.ZodType>(name: string, module: string, wire
 export const variantsOf = <const V extends Readonly<Record<string, z.ZodRawShape>>>(
   name: string,
   variants: V,
-  doc?: TypeDoc<keyof V & string>,
+  doc: TypeDoc<keyof V & string>,
 ) =>
   z
     .discriminatedUnion(
@@ -74,7 +73,7 @@ export const variantsOf = <const V extends Readonly<Record<string, z.ZodRawShape
         z.object({ _type: z.literal(tag), ...shape }),
       ) as unknown as [z.ZodObject, ...z.ZodObject[]],
     )
-    .register(istaNames, { kind: 'enum', name, ...documented(doc) }) as unknown as z.ZodType<
+    .register(istaNames, { kind: 'enum', name, doc }) as unknown as z.ZodType<
     {
       [T in keyof V]: { readonly _type: T } & { readonly [F in keyof V[T]]: z.output<V[T][F]> };
     }[keyof V]
@@ -92,7 +91,7 @@ export const json = <T>() =>
 export const enumOf = <const V extends readonly [string, ...string[]]>(
   name: string,
   values: V,
-  doc?: TypeDoc<V[number]>,
+  doc: TypeDoc<V[number]>,
 ) =>
   variantsOf(
     name,

@@ -7,13 +7,22 @@ import Size from '/pkg/values/size/size'
 import Tone from '/pkg/values/tone/tone'
 import Json from '/std/json'
 
+# Body copy and short values: plain, translatable text in the kit's body size and ink. The only way
+# to show prose.
 struct Text:
+  # The words, as plain text.
   text: Reactive<String>
+  # `Sm` for meta lines and dense lists.
   size: Reactive<Size>
+  # What the words mean, as colour: success, warning and danger colour it.
   tone: Reactive<Tone>
+  # Secondary ink, for supporting lines; overrides `tone`.
   muted: Reactive<Bool>
+  # Semibold, for the one phrase that matters.
   strong: Reactive<Bool>
+  # Cuts it after 1 to 3 lines (others draw as the nearest), the whole text in a tooltip.
   lines: Reactive<Int?>
+  # How its lines line up in its box; `Center` only where the layout centres.
   align: Reactive<Align>
 
 fn toJson(self: Text) -> Json: encodeComponent("Text", self)
@@ -21,6 +30,34 @@ fn toJson(self: Text) -> Json: encodeComponent("Text", self)
 fn handle<E: Inert>(self: Text, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# Body copy and short values: plain, translatable text in the kit's body size and ink. The only way
+# to show prose.
+#
+# **Behaves:** It wraps over as many lines as it needs, breaking a word too long to fit. `Size.Sm`
+# is 13.5 px, for meta lines and dense lists; `Size.Md` and `Size.Lg` both draw at body size (15
+# px). `muted` draws it in the secondary ink and wins over `tone`. `Tone.Success`, `Tone.Warning`
+# and `Tone.Danger` colour it, `Tone.Neutral` leaves the main ink and `Tone.Info` draws the
+# secondary ink, as `muted` does. `strong` makes it semibold. `lines` cuts it after that many lines
+# with an ellipsis, and hovering or focusing it shows the whole text in a tooltip. A text left at
+# `Align.Start` follows its box, such as a table's end column; `Align.Stretch` justifies its lines
+# and `Align.Baseline` lines up as `Start`.
+#
+# **Use:** Sentences, paragraphs and short values: a meta line under a title (`Size.Sm`, `muted`), a
+# status word (`tone`), a long value that mustn't take over a row (`lines`). A status or category on
+# a record is a `badge`, ids and paths are `code`, titles are `heading`s.
+#
+# **Notes:** `Align.Center` is for layouts that centre their content, such as an `emptyState`.
+#
+# - `text: Reactive<String>`: The words, as plain text.
+# - `size: Reactive<Size> = Size.Md`: `Sm` for meta lines and dense lists.
+# - `tone: Reactive<Tone> = Tone.Neutral`: What the words mean, as colour: success, warning and
+#   danger colour it.
+# - `muted: Reactive<Bool> = false`: Secondary ink, for supporting lines; overrides `tone`.
+# - `strong: Reactive<Bool> = false`: Semibold, for the one phrase that matters.
+# - `lines: Reactive<Int?> = none`: Cuts it after 1 to 3 lines (others draw as the nearest), the
+#   whole text in a tooltip.
+# - `align: Reactive<Align> = Align.Start`: How its lines line up in its box; `Center` only where
+#   the layout centres.
 fn text(
   text: Reactive<String>
   size: Reactive<Size> = Size.Md

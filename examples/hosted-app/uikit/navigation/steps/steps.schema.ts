@@ -1,11 +1,9 @@
 /**
- * Where a person is in a multi-step process (kit: Steps): its steps as options (their label and
- * description; the one option shape), in order, and the current one named by its value, as a
- * picker's choice is, so an app binds its own stage (an enum's variant), never a place in the list.
- * Steps before the current one are done and those after it upcoming; `current` is one of the
- * steps' values (the app's to keep so), else every step reads as upcoming. It is a bind so that, when
- * `revisit`, a finished step pressed goes back to it (the kit's `onStepClick`). `failed` marks the
- * current step red (the kit's `status: 'error'`).
+ * Steps' props and help.
+ *
+ * - **The steps are options and the current one is named by its value**, as a picker's choice is, so
+ *   an app binds its own stage (an enum's variant), never a place in the list.
+ * - `current` is a bind so that, when `revisit`, a finished step pressed goes back to it.
  */
 
 import { z } from 'zod';
@@ -14,9 +12,28 @@ import { defineComponent } from '../../kit/schema.ts';
 import { choiceValue } from '../../values/option/choice-value.ts';
 import { option } from '../../values/option/option.schema.ts';
 
-export const steps = defineComponent('Steps', {
-  steps: z.array(option),
-  current: bind(choiceValue()),
-  failed: z.boolean().default(false),
-  revisit: z.boolean().default(false),
-});
+export const steps = defineComponent(
+  'Steps',
+  {
+    steps: z.array(option),
+    current: bind(choiceValue()),
+    failed: z.boolean().default(false),
+    revisit: z.boolean().default(false),
+  },
+  {
+    doc: {
+      shows:
+        'Where a person is in a multi-step process, such as a wizard or the stages of a request: each step numbered and named, those before the current one checked, the current one outlined, the rest quiet.',
+      behaves:
+        "From a regular box width (520 px) every step shows in a row, joined by lines (solid after a done step, light after the others), with its `icon` and `count` beside the label; its `description` is not drawn. In a compact box it shows the current step's name and “Step 3 of 4” over a progress bar. `failed` turns the current step red (its outline, or the name and the bar). It never advances itself: `current` is the app's to change. A done step is pressable only with `revisit`, and only in the row of a regular box. If `current` matches none of the steps, every step reads as upcoming.",
+      use: "A wizard or the stages of a request, 2 to 7 steps, usually at the top of a `page`. Keep `current` in a state of your own, an enum's variant, and move it with your own buttons. Not for switching views of one thing: that is `tabs`.",
+      props: {
+        steps: 'The steps in order, as `Option`s: each `label` names a step.',
+        current:
+          "The current step's `value`: bind a state of your own (an enum's variant), not a place in the list. A press on a done step sets it, with `revisit`.",
+        failed: 'Marks the current step red, for a stage that went wrong.',
+        revisit: 'Lets a person press a done step to go back to it.',
+      },
+    },
+  },
+);

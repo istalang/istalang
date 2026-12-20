@@ -4,8 +4,12 @@ import Children, encodeComponent, flatten, handleComponent, Handled, Node from '
 import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
+# Menu items that belong together, under an optional small title, set apart from what is above by a
+# line.
 struct MenuGroup<E: Inert>:
+  # A caption over its items; none draws only the dividing line.
   title: Reactive<String?>
+  # Its `menuItem`s, as its trailing block.
   items: Array<Node<E>>
 
 fn toJson<E: Inert>(self: MenuGroup<E>) -> Json:
@@ -14,6 +18,17 @@ fn toJson<E: Inert>(self: MenuGroup<E>) -> Json:
 fn handle<E: Inert>(self: MenuGroup<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# Menu items that belong together, under an optional small title, set apart from what is above by a
+# line.
+#
+# **Behaves:** The title is small uppercase monospace. The line and the space above it are left out
+# when it is the first thing in the menu.
+#
+# **Use:** Inside a `menu`, to part its items into kinds (a title such as "Export" or "Edit"), or,
+# with no title, to set a few apart, such as the destructive ones.
+#
+# - `title: Reactive<String?> = none`: A caption over its items; none draws only the dividing line.
+# - `items: fn() -> Children<Node<E>>`: Its `menuItem`s, as its trailing block.
 fn menuGroup<E: Inert = Never>(
   title: Reactive<String?> = none
   items: fn() -> Children<Node<E>>

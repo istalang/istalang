@@ -6,14 +6,26 @@ import Reactive from '/pkg/kit/state'
 import CardVariant from '/pkg/layout/card/card-variant'
 import Json from '/std/json'
 
+# A bordered box that groups related content so it stands apart: a summary, a record in a grid, a
+# group of settings. A `title` and `description` head it, small things (`actions`) at the end of
+# that header, then its content, then a `footer` of buttons below a line.
 struct Card<E: Inert>:
+  # Its heading, a level-3 title (15.5 px, semibold).
   title: Reactive<String?>
+  # A quieter line under the title.
   description: Reactive<String?>
+  # Small things at the end of the header: a `badge`, an `iconButton` or a `menu`. Drawn as they
+  # are, never folded, so keep them few.
   actions: Array<Node<E>>
+  # Buttons below a line, in an actions row; written primary last.
   footer: Array<Node<E>>
+  # `CardVariant.Muted` for side notes and secondary information.
   variant: Reactive<CardVariant>
+  # Makes the whole card one pressable target (`responds`, `calls` or `runs`); none: a plain box.
   press: Action<E>?
+  # Pulsing lines in place of the content, the card marked busy.
   loading: Reactive<Bool>
+  # Its content, as the trailing block: each child 16 px under the last.
   children: Array<Node<E>>
 
 fn toJson<E: Inert>(self: Card<E>) -> Json:
@@ -22,6 +34,36 @@ fn toJson<E: Inert>(self: Card<E>) -> Json:
 fn handle<E: Inert>(self: Card<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A bordered box that groups related content so it stands apart: a summary, a record in a grid, a
+# group of settings. A `title` and `description` head it, small things (`actions`) at the end of
+# that header, then its content, then a `footer` of buttons below a line.
+#
+# **Behaves:** It fills its box across and down, so cards side by side in a `grid` end level.
+# Padding is 24 px, or 16 px when the box it sits in is compact (under 520 px); its content reads
+# the card's own width, not the screen's. `loading` swaps the content for three pulsing lines and
+# marks the card busy; the header and footer stay. The `footer` is an actions row: aligned to the
+# end, written primary last, folding buttons past three into a More menu, never the primary, and
+# stacked full width with the primary on top when the card is compact. With a `press`, the whole
+# card is one target: it takes a hover border, a focus ring and the keyboard like any button.
+#
+# **Use:** Group what must stand apart; a titled part of a page is a `section`, not a card. Never a
+# card inside a card: use a `separator` or `section` inside it. A pressable card holds no buttons of
+# its own. At most one `ButtonVariant.Primary`, in the `footer`. Several side by side go in a
+# `grid`, as a dashboard holds a `stat` in each.
+#
+# - `title: Reactive<String?> = none`: Its heading, a level-3 title (15.5 px, semibold).
+# - `description: Reactive<String?> = none`: A quieter line under the title.
+# - `actions: Children<Node<E>> = none`: Small things at the end of the header: a `badge`, an
+#   `iconButton` or a `menu`. Drawn as they are, never folded, so keep them few.
+# - `footer: Children<Node<E>> = none`: Buttons below a line, in an actions row; written primary
+#   last.
+# - `variant: Reactive<CardVariant> = CardVariant.Default`: `CardVariant.Muted` for side notes and
+#   secondary information.
+# - `press: Action<E>? = none`: Makes the whole card one pressable target (`responds`, `calls` or
+#   `runs`); none: a plain box.
+# - `loading: Reactive<Bool> = false`: Pulsing lines in place of the content, the card marked busy.
+# - `children: fn() -> Children<Node<E>>`: Its content, as the trailing block: each child 16 px
+#   under the last.
 fn card<E: Inert = Never>(
   title: Reactive<String?> = none
   description: Reactive<String?> = none

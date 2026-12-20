@@ -5,9 +5,20 @@ import ColumnWidth from '/pkg/records/table/column-width'
 import Align from '/pkg/values/align/align'
 import Encodable from '/std/json'
 
+# One column of a table: its header, how its cells line up, how wide and how important it is, and
+# what pressing its head sorts by.
 struct TableColumn<K: Inert & Encodable = String>:
+  # The head's text, in capitals and never wrapping, so keep it short; in a compact card, the label
+  # of this column's value. Empty for a column of buttons.
   header: String
+  # How its cells line up: `Align.End` for numbers and money, which also sets their digits to line
+  # up; `Center`; `Stretch` justifies; `Baseline` is as `Start`.
   align: Align = Align.Start
+  # How wide it is, relative to the table and never in pixels.
   width: ColumnWidth = ColumnWidth.Auto
+  # How important it is (`ColumnPriority`); `Low` ones hide first.
   priority: ColumnPriority = ColumnPriority.High
+  # What pressing its head sorts by: a value of the app's own, such as a variant of an enum, which
+  # the table's `sort` names, so moving columns about breaks nothing. None for a column that doesn't
+  # sort, or when the table has no `sort`.
   sortBy: K? = none

@@ -6,21 +6,50 @@ import Bind, Reactive from '/pkg/kit/state'
 import Span from '/pkg/values/span/span'
 import Json from '/std/json'
 
+# A box for a whole number under its label, as wide as its column, with its unit, currency code or
+# `%` after the number and, with `stepper`, a − and a + at its ends.
 struct NumberInput:
+  # What the input is called: above its box, or beside the box of a checkbox or switch. A screen
+  # reader reads it too.
   label: Reactive<String>
+  # The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field of a
+  # struct state.
   value: Bind<Int>
+  # A muted line under the input, for a format, a limit or why you ask; one line where possible.
+  # `error` takes its place while there is one.
   help: Reactive<String?>
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
+  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
+  # check, `none` for no error.
   error: Reactive<String?>
+  # Draws a red `*` after the label; nothing is checked. Where most fields are required, write
+  # `"Optional"` in `help` on the others instead.
   required: Reactive<Bool>
+  # Dims it; it can't be focused or changed.
   disabled: Reactive<Bool>
+  # Shows the value without letting it change, for a review step: a text, number or date box loses
+  # its border and takes the panel fill, its text still selectable; a checkbox or switch dims as
+  # `disabled` does.
   readOnly: Reactive<Bool>
+  # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
+  # one column.
   span: Reactive<Span>
+  # What follows the number: nothing, the `currency` code or a `%` (`NumberFormat`). The number
+  # itself is shown the same under each.
   format: Reactive<NumberFormat>
+  # The code shown after the number under `NumberFormat.Currency`, such as `EUR`; unused under the
+  # other formats.
   currency: Reactive<String?>
+  # The lowest number it writes: a lower one typed is written as `min`, and the stepper stops there.
   min: Reactive<Int?>
+  # The highest number it writes: a higher one typed is written as `max`, and the stepper stops
+  # there.
   max: Reactive<Int?>
+  # How much one press of the stepper's − or + changes the number. What is typed isn't held to it.
   step: Reactive<Int>
+  # Text after the number, such as `kg` or `days`, in place of the format's own.
   unit: Reactive<String?>
+  # Adds a − before and a + after the number, inside the box, for small counts.
   stepper: Reactive<Bool>
 
 fn toJson(self: NumberInput) -> Json:
@@ -29,6 +58,56 @@ fn toJson(self: NumberInput) -> Json:
 fn handle<E: Inert>(self: NumberInput, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A box for a whole number under its label, as wide as its column, with its unit, currency code or
+# `%` after the number and, with `stepper`, a − and a + at its ends.
+#
+# **Behaves:** Each number typed is written to its state as it is typed. It always holds a number:
+# what is typed that is no whole number (nothing, `1.5`, a letter) isn't written, stays shown while
+# the box has focus, and gives way to the state's number when it is left. The number shows grouped
+# as the reader's locale groups it (`1,234,567`), and typing with or without the group separators
+# reads alike. A number typed below `min` or above `max` is written as that bound. The stepper's
+# buttons step by `step`, stop at the bounds and are disabled with the input. A phone offers its
+# numeric keyboard. The box is 40 px high, 44 px in a compact box (under 520 px wide); its text is
+# 14 px, 16 px on a touch screen, where a phone zooms into a smaller one on focus.
+#
+# **Use:** Anything that is a whole number: a count, an amount, a percentage, hours. `stepper` suits
+# small counts; `min` and `max` hold it to what is valid. Digits that aren't a quantity (a phone
+# number, an id) belong in `textInput`.
+#
+# **Notes:** It holds an `Int`: there are no decimals. `min` and `max` hold what a person types or
+# steps to, not a number the state already holds.
+#
+# - `label: Reactive<String>`: What the input is called: above its box, or beside the box of a
+#   checkbox or switch. A screen reader reads it too.
+# - `value: Bind<Int>`: The state it shows and edits, as `state.bind()`, or `state.bind("name")` for
+#   one field of a struct state.
+# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
+#   ask; one line where possible. `error` takes its place while there is one.
+# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
+#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
+#   checks nothing: set it from your own check, `none` for no error.
+# - `required: Reactive<Bool> = false`: Draws a red `*` after the label; nothing is checked. Where
+#   most fields are required, write `"Optional"` in `help` on the others instead.
+# - `disabled: Reactive<Bool> = false`: Dims it; it can't be focused or changed.
+# - `readOnly: Reactive<Bool> = false`: Shows the value without letting it change, for a review
+#   step: a text, number or date box loses its border and takes the panel fill, its text still
+#   selectable; a checkbox or switch dims as `disabled` does.
+# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
+#   out in columns; `Span.Cell` sits in one column.
+# - `format: Reactive<NumberFormat> = NumberFormat.Number`: What follows the number: nothing, the
+#   `currency` code or a `%` (`NumberFormat`). The number itself is shown the same under each.
+# - `currency: Reactive<String?> = none`: The code shown after the number under
+#   `NumberFormat.Currency`, such as `EUR`; unused under the other formats.
+# - `min: Reactive<Int?> = none`: The lowest number it writes: a lower one typed is written as
+#   `min`, and the stepper stops there.
+# - `max: Reactive<Int?> = none`: The highest number it writes: a higher one typed is written as
+#   `max`, and the stepper stops there.
+# - `step: Reactive<Int> = 1`: How much one press of the stepper's − or + changes the number. What
+#   is typed isn't held to it.
+# - `unit: Reactive<String?> = none`: Text after the number, such as `kg` or `days`, in place of the
+#   format's own.
+# - `stepper: Reactive<Bool> = false`: Adds a − before and a + after the number, inside the box, for
+#   small counts.
 fn numberInput(
   label: Reactive<String>
   value: Bind<Int>

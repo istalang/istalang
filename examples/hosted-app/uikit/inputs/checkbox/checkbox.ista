@@ -5,15 +5,34 @@ import Bind, Reactive from '/pkg/kit/state'
 import Span from '/pkg/values/span/span'
 import Json from '/std/json'
 
+# An 18 px box with its label beside it and, under the label, its `description` in muted ink: one
+# yes or no, `true` or `false` in its state. It is as wide as its label, not its column. Its `help`
+# or `error` sits under that row.
 struct Checkbox:
+  # Says what checking means (`"I agree to the terms"`), beside the box.
   label: Reactive<String>
+  # The state it shows and edits, as `state.bind()`, or `state.bind("name")` for one field of a
+  # struct state.
   value: Bind<Bool>
+  # A muted line under the input, for a format, a limit or why you ask; one line where possible.
+  # `error` takes its place while there is one.
   help: Reactive<String?>
+  # Why the value is wrong, shown in place of `help` in the danger colour with an alert icon; a
+  # text, number or date box also gets a red border. The kit checks nothing: set it from your own
+  # check, `none` for no error.
   error: Reactive<String?>
+  # Draws no mark on a checkbox: say it in `help`, or in `error` when it is left unchecked.
   required: Reactive<Bool>
+  # Dims it; it can't be focused or changed.
   disabled: Reactive<Bool>
+  # Shows the value without letting it change, for a review step: a text, number or date box loses
+  # its border and takes the panel fill, its text still selectable; a checkbox or switch dims as
+  # `disabled` does.
   readOnly: Reactive<Bool>
+  # `Span.Full` takes the whole row of a `form` or `grid` laid out in columns; `Span.Cell` sits in
+  # one column.
   span: Reactive<Span>
+  # A line of detail under the label.
   description: Reactive<String?>
 
 fn toJson(self: Checkbox) -> Json:
@@ -22,6 +41,35 @@ fn toJson(self: Checkbox) -> Json:
 fn handle<E: Inert>(self: Checkbox, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# An 18 px box with its label beside it and, under the label, its `description` in muted ink: one
+# yes or no, `true` or `false` in its state. It is as wide as its label, not its column. Its `help`
+# or `error` sits under that row.
+#
+# **Behaves:** Pressing the box or its label flips its state at once. Checked, the box is filled
+# with a tick. `disabled` and `readOnly` dim the box. An `error` colours its message only: the box
+# gets no red border.
+#
+# **Use:** One yes or no that goes with a form's other answers, such as agreeing to terms or copying
+# someone in. Several related picks from a list: `checkboxGroup`. A setting that applies the moment
+# it is flipped: `switch`; in a `form` that saves on submit, use a checkbox instead.
+#
+# - `label: Reactive<String>`: Says what checking means (`"I agree to the terms"`), beside the box.
+# - `value: Bind<Bool>`: The state it shows and edits, as `state.bind()`, or `state.bind("name")`
+#   for one field of a struct state.
+# - `help: Reactive<String?> = none`: A muted line under the input, for a format, a limit or why you
+#   ask; one line where possible. `error` takes its place while there is one.
+# - `error: Reactive<String?> = none`: Why the value is wrong, shown in place of `help` in the
+#   danger colour with an alert icon; a text, number or date box also gets a red border. The kit
+#   checks nothing: set it from your own check, `none` for no error.
+# - `required: Reactive<Bool> = false`: Draws no mark on a checkbox: say it in `help`, or in `error`
+#   when it is left unchecked.
+# - `disabled: Reactive<Bool> = false`: Dims it; it can't be focused or changed.
+# - `readOnly: Reactive<Bool> = false`: Shows the value without letting it change, for a review
+#   step: a text, number or date box loses its border and takes the panel fill, its text still
+#   selectable; a checkbox or switch dims as `disabled` does.
+# - `span: Reactive<Span> = Span.Cell`: `Span.Full` takes the whole row of a `form` or `grid` laid
+#   out in columns; `Span.Cell` sits in one column.
+# - `description: Reactive<String?> = none`: A line of detail under the label.
 fn checkbox(
   label: Reactive<String>
   value: Bind<Bool>

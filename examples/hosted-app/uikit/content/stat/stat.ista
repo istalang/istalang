@@ -5,10 +5,16 @@ import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
 import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
+# One number that matters: a label, its value in large bold figures, an optional change beside the
+# value and a small help line under it.
 struct Stat:
+  # What is measured, in a few words.
   label: Reactive<String>
+  # The number, as the text to show.
   value: Reactive<String>
+  # A small line under the value, such as the period or the comparison.
   help: Reactive<String?>
+  # How it moved (`Change`); none draws no change.
   change: Reactive<Change?>
 
 fn toJson(self: Stat) -> Json: encodeComponent("Stat", self)
@@ -16,6 +22,23 @@ fn toJson(self: Stat) -> Json: encodeComponent("Stat", self)
 fn handle<E: Inert>(self: Stat, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# One number that matters: a label, its value in large bold figures, an optional change beside the
+# value and a small help line under it.
+#
+# **Behaves:** The value and the change are text, drawn as given: the view formats them ("€4,120",
+# "1.8 days"). A `change` shows an arrow (↑ for `Direction.Up`, ↓ for `Direction.Down`) and its
+# text, green when its `direction` is its `good` one and red when not, so a rise in cost reads red.
+# When the box is too narrow for both, the change wraps below the value. A stat takes no press and
+# keeps its size in any box.
+#
+# **Use:** Dashboards and summaries: several in a `grid`, usually each in a `card`. Keep the label
+# to a few words and the help to the period or the comparison ("This quarter").
+#
+# - `label: Reactive<String>`: What is measured, in a few words.
+# - `value: Reactive<String>`: The number, as the text to show.
+# - `help: Reactive<String?> = none`: A small line under the value, such as the period or the
+#   comparison.
+# - `change: Reactive<Change?> = none`: How it moved (`Change`); none draws no change.
 fn stat(
   label: Reactive<String>
   value: Reactive<String>

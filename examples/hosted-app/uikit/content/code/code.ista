@@ -4,12 +4,31 @@ import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
 import Reactive from '/pkg/kit/state'
 import Json from '/std/json'
 
-struct Code { text: Reactive<String>, block: Reactive<Bool> }
+# Code as it is written, on the mono face: an id, a path or a key inline, or with `block` several
+# lines in a dark panel.
+struct Code:
+  # The code, exactly as written.
+  text: Reactive<String>
+  # A panel of several lines instead of an inline run.
+  block: Reactive<Bool>
 
 fn toJson(self: Code) -> Json: encodeComponent("Code", self)
 
 fn handle<E: Inert>(self: Code, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# Code as it is written, on the mono face: an id, a path or a key inline, or with `block` several
+# lines in a dark panel.
+#
+# **Behaves:** Inline, it is a small run on a muted fill, as wide as its text and never stretched by
+# the column it sits in. A `block` is a panel as wide as its column that keeps the text's line
+# breaks and spaces, never wraps and scrolls sideways when a line is wider than the panel. There is
+# no syntax colouring and no copy button.
+#
+# **Use:** Ids, paths, keys and short snippets inline; `block` for a few lines of code or a payload.
+# Prose is a `text`.
+#
+# - `text: Reactive<String>`: The code, exactly as written.
+# - `block: Reactive<Bool> = false`: A panel of several lines instead of an inline run.
 fn code(text: Reactive<String>, block: Reactive<Bool> = false) -> Node<Never>:
   Code{text, block}

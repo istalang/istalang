@@ -6,11 +6,20 @@ import Reactive from '/pkg/kit/state'
 import Tone from '/pkg/values/tone/tone'
 import Json from '/std/json'
 
+# A message about the page or a section that stays until it is no longer true: a blocked step, a
+# warning before submitting, a summary of errors. A box in the colours and icon of its tone, a
+# one-line title, the text below it and, if given, one action.
 struct Alert<E: Inert>:
+  # One line, in the colour of its tone. Required.
   title: Reactive<String>
+  # What it means (`Tone`): its colours and its icon. `Tone.Neutral` takes the Info icon.
   tone: Reactive<Tone>
+  # One small button at its end, such as `button("Review", runs(review), size: Size.Sm)`; Secondary
+  # or Ghost.
   action: Array<Node<E>>
+  # What a press on its close button does; with none, there is no close button.
   dismiss: Action<E>?
+  # The text below the title, as its trailing block: one or two `text`s.
   children: Array<Node<E>>
 
 fn toJson<E: Inert>(self: Alert<E>) -> Json:
@@ -19,6 +28,29 @@ fn toJson<E: Inert>(self: Alert<E>) -> Json:
 fn handle<E: Inert>(self: Alert<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
+# A message about the page or a section that stays until it is no longer true: a blocked step, a
+# warning before submitting, a summary of errors. A box in the colours and icon of its tone, a
+# one-line title, the text below it and, if given, one action.
+#
+# **Behaves:** A `Tone.Danger` or `Tone.Warning` alert is announced to screen readers at once, any
+# other politely. Its text is set at a size of its own (13.5 px) whatever size a `text` in it was
+# given. Where the alert is 520 px wide or more, its `action` sits at the end, beside the text;
+# narrower, below the text. A `dismiss` adds a close button at the top end; pressing it only runs
+# that action, so the view must hide the alert itself, for instance with a state read by `when`.
+#
+# **Use:** In or above the content it is about, written in one or two sentences:
+# `alert("Over budget", tone: Tone.Warning) { text("198 USD above the team limit.") }`. For
+# something that just happened and needs no lasting place, use a toast instead.
+#
+# - `title: Reactive<String>`: One line, in the colour of its tone. Required.
+# - `tone: Reactive<Tone> = Tone.Info`: What it means (`Tone`): its colours and its icon.
+#   `Tone.Neutral` takes the Info icon.
+# - `action: Children<Node<E>> = none`: One small button at its end, such as
+#   `button("Review", runs(review), size: Size.Sm)`; Secondary or Ghost.
+# - `dismiss: Action<E>? = none`: What a press on its close button does; with none, there is no
+#   close button.
+# - `children: fn() -> Children<Node<E>>`: The text below the title, as its trailing block: one or
+#   two `text`s.
 fn alert<E: Inert = Never>(
   title: Reactive<String>
   tone: Reactive<Tone> = Tone.Info
