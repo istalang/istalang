@@ -112,6 +112,34 @@ describe('the Requests list', () => {
   );
 });
 
+describe('the Requests list sort', () => {
+  it(
+    'orders its rows by the key a column names, whichever its place, and by the one chosen next',
+    async () => {
+      const { open, edit, drawn } = await listing();
+      expect(rowsIn((await open()).text)[0]).toBe('PR-2041');
+      const sortBy = async (by: string, descending: boolean) =>
+        rowsIn(
+          (
+            await edit(pathOf(drawn(), 'Table', undefined, 'sort'), {
+              by: { _type: by },
+              descending,
+            })
+          ).text,
+        );
+      expect((await sortBy('Amount', false))[0]).toBe('PR-2046');
+      expect(await sortBy('Id', true)).toEqual([
+        'PR-2048',
+        'PR-2047',
+        'PR-2046',
+        'PR-2045',
+        'PR-2044',
+      ]);
+    },
+    longTestTimeout,
+  );
+});
+
 describe('the Onboarding wizard', () => {
   const onboarding = async () => {
     const page = await showcaseOpened(showcaseWorld(), 'onboarding');
@@ -242,6 +270,31 @@ describe('the Settings form', () => {
       expect((await press(pathOf(drawn(), 'Button', 'Save changes', 'press'))).text).not.toContain(
         'Not saved',
       );
+    },
+    longTestTimeout,
+  );
+});
+
+describe('the Settings an enum keeps', () => {
+  it(
+    'saves topics and a digest chosen, and no digest when none is, as the process decodes them',
+    async () => {
+      const page = await showcaseOpened(showcaseWorld(), 'settings');
+      await page.open();
+      const drawn = () => lastOutput(page.sara.screen, VIEW)?.drawing;
+      const save = async () =>
+        (await page.press(pathOf(drawn(), 'Button', 'Save changes', 'press'))).text;
+      await page.edit(pathOf(drawn(), 'CheckboxGroup', 'About', 'value'), [
+        { _type: 'Budget' },
+        { _type: 'Mentions' },
+      ]);
+      await page.edit(pathOf(drawn(), 'SingleSelect', 'Digest', 'value'), { _type: 'Daily' });
+      expect(await save()).not.toContain('Not saved');
+      expect(page.told()).toBe('Settings saved');
+
+      await page.edit(pathOf(drawn(), 'SingleSelect', 'Digest', 'value'), null);
+      expect(await save()).not.toContain('Not saved');
+      expect(page.told()).toBe('Settings saved');
     },
     longTestTimeout,
   );
