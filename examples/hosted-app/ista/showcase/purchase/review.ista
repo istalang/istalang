@@ -77,6 +77,7 @@ fn reviewView(p: ReviewProps):
       reason = await modal(reasonView, ReasonProps, "Reject request")
       if reason is None: return
     const decision = Decision:
+      id: p.id
       outcome: chosen
       notify: notify()
       comment: comment()
@@ -124,7 +125,7 @@ fn _page(request: Request, decision: fn() -> Children<Node<Never>>) -> Node<Neve
     request.title
     description: `${request.id} · submitted on ${request.submitted[0..10]}`
     back: link("My tasks", href: "/tasks")
-    status: _statusBadge(request.status)
+    status: statusBadge(request.status)
     actions: button("Download PDF", icon: Icon.Download)
   ) {[
     steps(_stageOptions(), shows(request.stage), failed: request.status == Status.Rejected)
@@ -224,12 +225,13 @@ fn _people() -> Array<Option>: [
   for person in _colleagues: Option{value: person, label: person}
 ]
 
-fn _statusBadge(status: Status) -> Node<Never>:
+# A request's status as every screen of it shows it.
+fn statusBadge(status: Status) -> Node<Never>:
   match status:
-    case InReview: badge("In review", Tone.Info, dot: true)
-    case Approved: badge("Approved", Tone.Success, dot: true)
-    case SentBack: badge("Sent back", Tone.Warning, dot: true)
-    case Rejected: badge("Rejected", Tone.Danger, dot: true)
+    case InReview: badge(status.label, Tone.Info, dot: true)
+    case Approved: badge(status.label, Tone.Success, dot: true)
+    case SentBack: badge(status.label, Tone.Warning, dot: true)
+    case Rejected: badge(status.label, Tone.Danger, dot: true)
 
 # The one primary action, named for what the approver chose.
 fn _decideButton(chosen: Outcome?, press: Action<Never>) -> Node<Never>:

@@ -6,6 +6,7 @@
 #   readable while one export is built.
 
 import * as pages from '/lib/appkit/pages/page'
+import serve from '/lib/appkit/views/show'
 import PersonId, Viewer from '/lib/contract/people'
 import iconButton from '/lib/uikit/actions/icon-button/icon-button'
 import avatarGroup from '/lib/uikit/content/avatar-group/avatar-group'
@@ -21,7 +22,7 @@ import spinner from '/lib/uikit/feedback/spinner/spinner'
 import segmentedControl from '/lib/uikit/inputs/choices/segmented-control/segmented-control'
 import runs from '/lib/uikit/kit/action'
 import Node from '/lib/uikit/kit/component'
-import computed, state from '/lib/uikit/kit/state'
+import computed, Fetched, query, state from '/lib/uikit/kit/state'
 import toast from '/lib/uikit/kit/toast'
 import card from '/lib/uikit/layout/card/card'
 import grid from '/lib/uikit/layout/grid/grid'
@@ -34,6 +35,7 @@ import Option from '/lib/uikit/values/option/option'
 import Size from '/lib/uikit/values/size/size'
 import Tone from '/lib/uikit/values/tone/tone'
 import euros from '../money'
+import Recent, recentlyHappened from '../purchase/request'
 
 # One period's figures; amounts are whole euros.
 struct Figures:
@@ -43,20 +45,11 @@ struct Figures:
   approved: Int = 0
   budget: Int = 0
 
-enum Happened { Submitted, Approved, SentBack }
-
-struct Activity:
-  who: PersonId
-  happened: Happened
-  subject: String
-  when: String
-
 struct Overview:
   team: String
   members: Array<PersonId>
   # By period key (`_periods`).
   figures: Map<String, Figures>
-  activity: Array<Activity>
   preparing: Array<String>
 
 const _periods = [
@@ -91,35 +84,16 @@ const _sample = Overview:
       budget: 40000
     }
   ]
-  activity: [
-    Activity{
-      who: "sara"
-      happened: Happened.Submitted
-      subject: "Laptops for design team"
-      when: "2 hours ago"
-    }
-    Activity{
-      who: "ali"
-      happened: Happened.Approved
-      subject: "Conference tickets"
-      when: "Yesterday"
-    }
-    Activity{
-      who: "hana"
-      happened: Happened.SentBack
-      subject: "Office chairs"
-      when: "Monday"
-    }
-  ]
   preparing: ["Q4 spending report"]
 
 ista async fn overviewPage(viewer: Viewer):
   ista async fn load() -> Overview: clone(_sample)
-  await pages.page(viewer, overviewView, load)
+  await pages.page(viewer, overviewView, load, serves: [serve(recentlyHappened)])
 
 fn overviewView(o: Overview):
   const period = state("quarter")
   const figures = clone(o.figures)
+  const happened = query(recentlyHappened, 3)
   ista async fn invite(): toast("Invitation sent", Tone.Success)
   const shown = computed { figures.get(period()) ?? Figures{} }
   page(
@@ -148,14 +122,18 @@ fn overviewView(o: Overview):
     ]}
     grid(columns: 2) {[
       section("Recent activity") {[
-        list {[
-          for activity in o.activity: listItem(
-            activity.subject
-            description: activity.when
-            leading: avatar(activity.who)
-            trailing: _happenedBadge(activity.happened)
-          )
-        ]}
+        computed {
+          list(loading: happened() is Loading) {[
+            for recent in _recent(happened()): listItem(
+              recent.request
+              description: recent.happened.time[0..10]
+              leading: match recent.happened.actor:
+                case PersonId as who: avatar(who)
+                case None: none
+              trailing: badge(recent.happened.title, recent.happened.tone, dot: true)
+            )
+          ]}
+        }
       ]}
       section(
         "Team"
@@ -198,8 +176,8 @@ fn _change(now: Int, before: Int) -> Change?:
     good: Direction.Down
   }
 
-fn _happenedBadge(happened: Happened) -> Node<Never>:
-  match happened:
-    case Submitted: badge("Submitted", Tone.Info, dot: true)
-    case Approved: badge("Approved", Tone.Success, dot: true)
-    case SentBack: badge("Sent back", Tone.Warning, dot: true)
+# What happened lately, none while it is asked for.
+fn _recent(fetched: Fetched<Array<Recent>>) -> Array<Recent>:
+  match fetched:
+    case Ready(recent): recent
+    case _: []

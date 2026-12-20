@@ -1,11 +1,24 @@
-# What `decide` records on the request (request.ista): an approval moves it a stage on, a rejection
-# needs a reason that isn't blank, and a decided request takes no second decision.
+# The requests the process holds (request.ista): what `decide` records on one (an approval moves it a
+# stage on, a rejection needs a reason that isn't blank, a decided request takes no second
+# decision), what `findRequests` answers (the search and status filter, the sort by amount, a page of
+# `pageSize`, the total of every match) and what `archive` takes out. The suites share the held list,
+# so each touches requests of its own: decisions PR-2041, the archive PR-2045 and PR-2046, last.
 
-import assertEq, Suite, Test, test from '/std/testing'
 import Person, Viewer from '/lib/contract/people'
-import decide, Decision, Outcome, requestOf, Status from './request'
+import TableSort from '/lib/uikit/records/table/table-sort'
+import assertEq, Suite, Test, test from '/std/testing'
+import (
+  archive, decide, Decision, findRequests, Outcome, pageSize
+  requestOf, Shown, Status
+) from './request'
 
-const _ali = Viewer{person: Person{id: "ali", name: "Ali"}, lang: "en"}
+const _ali = Viewer:
+  person: Person{id: "ali", name: "Ali"}
+  lang: "en"
+
+const _sara = Viewer:
+  person: Person{id: "sara", name: "Sara"}
+  lang: "en"
 
 @Suite{"deciding on a purchase request"}
 fn requestSuite() -> Array<Test>: [
@@ -13,12 +26,63 @@ fn requestSuite() -> Array<Test>: [
 ]
 
 ista async fn decides():
-  const approved = await decide(_ali, Decision{outcome: Outcome.Approve, comment: "Fine"})
+  const approved = await decide(
+    _ali
+    Decision{
+      id: "PR-2041"
+      outcome: Outcome.Approve
+      comment: "Fine"
+    }
+  )
   assertEq(approved, Ok(Status.InReview))
   assertEq((await requestOf(_ali, "PR-2041"))?.stage, 2)
   assertEq((await requestOf(_ali, "PR-2041"))?.history.at(-1)?.description, "Fine")
-  const blank = Decision{outcome: Outcome.Reject, reason: "  "}
+  const blank = Decision:
+    id: "PR-2041"
+    outcome: Outcome.Reject
+    reason: "  "
   assertEq(await decide(_ali, blank), Err("A rejection needs its reason."))
-  const rejected = Decision{outcome: Outcome.Reject, reason: "Over budget"}
+  const rejected = Decision:
+    id: "PR-2041"
+    outcome: Outcome.Reject
+    reason: "Over budget"
   assertEq(await decide(_ali, rejected), Ok(Status.Rejected))
   assertEq(await decide(_ali, rejected), Err("This request was decided already."))
+
+@Suite{"finding requests"}
+fn findingSuite() -> Array<Test>: [
+  test("filters, sorts and pages, counting every match", finds)
+  test("archives what it is given, and nothing else", archives)
+]
+
+ista async fn finds():
+  const first = await findRequests(_sara, Shown{})
+  assertEq(first.total, 8)
+  assertEq(first.rows.length(), pageSize)
+  assertEq(first.rows[0].id, "PR-2041")
+  const second = await findRequests(_sara, Shown{page: 2})
+  assertEq(second.rows.length(), 8 - pageSize)
+  const cheapest = await findRequests(
+    _sara
+    Shown{sort: TableSort{column: 3}}
+  )
+  assertEq(cheapest.rows[0].id, "PR-2046")
+  const approved = await findRequests(
+    _sara
+    Shown{status: "Approved"}
+  )
+  assertEq([for row in approved.rows: row.id], ["PR-2043", "PR-2042"])
+  const searched = await findRequests(
+    _sara
+    Shown{search: " CHAIRS "}
+  )
+  assertEq([for row in searched.rows: row.id], ["PR-2043"])
+  const past = await findRequests(_sara, Shown{page: 9})
+  assertEq(past.rows.length(), 0)
+
+ista async fn archives():
+  const before = (await findRequests(_sara, Shown{})).total
+  await archive(_sara, ["PR-2045", "PR-2046"])
+  const left = await findRequests(_sara, Shown{})
+  assertEq(left.total, before - 2)
+  assertEq(left.rows.some(fn row: row.id == "PR-2045"), false)

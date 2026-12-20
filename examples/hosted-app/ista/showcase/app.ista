@@ -11,7 +11,7 @@ import onboardingPage from './onboarding/onboarding'
 import overviewPage from './overview/overview'
 import peoplePage from './people/people'
 import reviewPage from './purchase/review'
-import requestsPage from './requests/requests-view'
+import requestsPage from './purchase/requests-list'
 import settingsPage from './settings/settings-view'
 
 enum Role { Everyone }

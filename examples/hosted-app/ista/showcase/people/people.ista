@@ -6,7 +6,7 @@
 # - Paging is the view's, over what the search matched: the pager's total follows the search.
 
 import * as pages from '/lib/appkit/pages/page'
-import * as math from '/std/math'
+import pageOf from '../paging'
 import PersonId, Viewer from '/lib/contract/people'
 import iconButton from '/lib/uikit/actions/icon-button/icon-button'
 import avatar from '/lib/uikit/content/avatar/avatar'
@@ -115,10 +115,7 @@ fn peopleView(directory: Directory):
     const needle = search().trim().toLowerCase()
     [for member in members if needle == "" or _mentions(member, needle): clone(member)]
   }
-  const onPage = computed {
-    const start = math.min((shownPage() - 1) * _pageSize, matching().length())
-    matching()[start..math.min(start + _pageSize, matching().length())]
-  }
+  const onPage = computed { pageOf(matching(), shownPage(), _pageSize) }
   page("People", description: `${members.length()} people across every team`) {[
     textInput("Search people", search.bind(), search: true, placeholder: "Name, role or team")
     computed {

@@ -62,11 +62,20 @@ struct Setup:
   plan: String = "team"
   agreed: Bool = false
 
-const _steps = [
-  Option{value: "team", label: "Your team"}
-  Option{value: "invite", label: "Invite people"}
-  Option{value: "plan", label: "Choose a plan"}
-  Option{value: "done", label: "Done"}
+enum Stage { Team, Invite, Pricing, Done }
+
+# The stages in order: the Steps component shows the index of the one at hand.
+const _stages = [Stage.Team, Stage.Invite, Stage.Pricing, Stage.Done]
+
+fn get label(self: Stage) -> String:
+  match self:
+    case Team: "Your team"
+    case Invite: "Invite people"
+    case Pricing: "Choose a plan"
+    case Done: "Done"
+
+fn _stepOptions() -> Array<Option>: [
+  for stage in _stages: Option{value: stage.label, label: stage.label}
 ]
 
 const _industries = [
@@ -105,16 +114,18 @@ ista async fn onboardingPage(viewer: Viewer):
 
 fn onboardingView(offer: Offer):
   const plans = clone(offer.plans)
+  # The index into `_stages` of the stage at hand.
   const step = state(0)
+  const at = computed { _stages[step()] }
   const setup = state(Setup{})
   const missing = state<String?>(none)
   ista async fn next():
-    match _missing(step(), setup()):
+    match _missing(at(), setup()):
       case String as why: missing.set(why)
       case None:
         missing.set(none)
         step.set(step() + 1)
-        if step() == 3:
+        if at() == Stage.Done:
           toast(`${setup().team} is ready`, Tone.Success)
 
   ista async fn back():
@@ -122,19 +133,20 @@ fn onboardingView(offer: Offer):
     step.set(step() - 1)
 
   page("Set up your team", width: PageWidth.Narrow) {[
-    steps(_steps, step.bind())
+    steps(_stepOptions(), step.bind())
     when(computed { missing() is String }) {[
       alert("One more thing", tone: Tone.Warning) {[
         text(computed { missing() ?? "" })
       ]}
     ]}
     card(
-      footer: when(computed { step() < 3 }) {[
+      footer: when(computed { at() != Stage.Done }) {[
         row(justify: Justify.Between) {[
           button("Back", runs(back), disabled: computed { step() == 0 })
           button(
             computed {
-              if step() == 2: "Finish" else: "Next"
+              if _stages.at(step() + 1) == Stage.Done: "Finish"
+              else: "Next"
             }
             runs(next)
             variant: ButtonVariant.Primary
@@ -142,7 +154,7 @@ fn onboardingView(offer: Offer):
         ]}
       ]}
     ) {[
-      when(computed { step() == 0 }) {[
+      when(computed { at() == Stage.Team }) {[
         stack {[
           heading("Tell us about your team", level: 2)
           textInput("Team name", setup.bind("team"), required: true, placeholder: "Design")
@@ -150,7 +162,7 @@ fn onboardingView(offer: Offer):
           singleSelect("Industry", setup.bind("industry"), options: _industries)
         ]}
       ]}
-      when(computed { step() == 1 }) {[
+      when(computed { at() == Stage.Invite }) {[
         stack {[
           heading("Invite people", level: 2)
           multiSelect(
@@ -169,7 +181,7 @@ fn onboardingView(offer: Offer):
           )
         ]}
       ]}
-      when(computed { step() == 2 }) {[
+      when(computed { at() == Stage.Pricing }) {[
         stack {[
           heading("Choose a plan", level: 2)
           grid(columns: 3) {[
@@ -184,7 +196,7 @@ fn onboardingView(offer: Offer):
           checkbox("I agree to the terms", setup.bind("agreed"))
         ]}
       ]}
-      when(computed { step() == 3 }) {[
+      when(computed { at() == Stage.Done }) {[
         emptyState(
           "You're all set"
           description: computed { `${setup().team} can start making requests.` }
@@ -199,12 +211,12 @@ fn onboardingView(offer: Offer):
   ]}
 
 # Why `setup` can't leave step `at` yet, or none.
-fn _missing(at: Int, setup: Setup) -> String?:
+fn _missing(at: Stage, setup: Setup) -> String?:
   match at:
-    case 0:
+    case Team:
       if setup.team.trim() == "": "Give your team a name."
       else: none
-    case 2:
+    case Pricing:
       if not setup.agreed: "Agree to the terms to finish."
       else: none
     case _: none
