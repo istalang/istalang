@@ -65,6 +65,9 @@ const appData: Readonly<Record<string, HostExterns>> = {
     '/pkg/settings.settings': () => ({}),
     '/pkg/balances/balances.balances': () => ({ key: 'balances' }),
   },
+  showcase: {
+    '/pkg/purchase/request.requests': () => ({ key: 'requests' }),
+  },
 };
 
 /** The installation's externs of each app, its notices, its table rows and its apps' registrations. */

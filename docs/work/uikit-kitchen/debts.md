@@ -30,7 +30,7 @@ takes `Node<Never>` views and answers none when they close, or `Never` decodes f
 
 ## D4 · The showcase's requests are held per page process (p3b)
 
-- [ ] The showcase's requests are held per page process (`ista const`, one value per context),
+- [x] The showcase's requests are held per page process (`ista const`, one value per context),
 so the Requests page (and the review it opens) and the Purchase request page each hold their own copy,
 and a decision on one page doesn't show on the other. Direction: keep them in an appkit table
-(contract/tables), as leave keeps balances, so every page reads one store.
+(contract/tables), as leave keeps balances, so every page reads one store. Paid in p5: the app's `requests` table, seeded by `init`; the rules (`_found`, `_decideOn`) are pure and tested apart from it, the table through the host.
