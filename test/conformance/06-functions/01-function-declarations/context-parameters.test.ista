@@ -138,6 +138,11 @@ ista async fn blockAcrossCommit() -> Int:
 
 fn withBody(body: fn() using{g: Int} -> Int) -> Int: Using{g: 21} { body() }
 
+# A `fn` lambda writing no clause takes the one of the type it is expected as, as a block does: that
+# clause provides to its calls, shadowing what encloses the lambda.
+fn lambdaTakesExpected() -> Int: withBody(fn(): reads())
+fn lambdaTakesExpectedPastOuter() using{g: Int} -> Int: withBody(fn(): reads())
+
 fn who() using{g: Int} -> Caller?: __caller
 fn who2() -> Caller?: __caller
 fn callerInBlock() -> Caller?: Using{g: 1} { who() }
@@ -214,6 +219,8 @@ fn tests() -> Array<Test>: [
   test("'using' is a name outside a signature", fn(): assertEq(usingIsAName() + using(), 9))
   test("a static function's context", fn(): assertEq(staticFunction(), 4))
   test("a generic function's context", fn(): assertEq(genericFunction(), 6))
+  test("a lambda takes the clause of the type it is expected as", fn(): assertEq(lambdaTakesExpected(), 210))
+  test("a lambda's expected clause shadows what encloses it", fn(): assertEq(Using{g: 1} { lambdaTakesExpectedPastOuter() }, 210))
   test("a function fits a parameter typed with its context", fn(): assertEq(withBody(fn() using{g: Int}: g * 2) + withBody(reads), 252))
   test("a call in a block still passes its caller", fn(): assert(callerInBlock() != none))
   test("a function reading __caller beside a block reads its caller", fn(): assert(callerBesideContext() != none))
