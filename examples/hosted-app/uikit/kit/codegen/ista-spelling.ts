@@ -5,6 +5,8 @@
  *
  * - A type is imported by its path in the package (`/pkg/…`); `qualified` spells it with that path,
  *   as the runtime keys an extern's parameters.
+ * - A choice's value (`choiceValue`) is the type parameter `V`, and a kit struct holding one, at any
+ *   depth, is generic in it (`Option<V>`).
  */
 
 import type { z } from 'zod';
@@ -32,8 +34,35 @@ const typeGroups = new Map<z.ZodType, string>(
   ),
 );
 
+/** The type parameter a choice's value is, and the bound and default it is declared with. */
+export const VALUE_PARAM = 'V';
+export const VALUE_BOUND = `${VALUE_PARAM}: Inert & Encodable`;
+export const VALUE_DEFAULT = 'String';
+
+/** Whether `schema` holds a choice's value, at any depth: what holds one is generic in it. */
+export function holdsValue(schema: z.ZodType): boolean {
+  const named = istaNames.get(schema);
+  if (named?.kind === 'param') {
+    return true;
+  }
+  const d = def(schema);
+  switch (d.type) {
+    case 'object':
+      return Object.values(d.shape as Record<string, z.ZodType>).some(holdsValue);
+    case 'union':
+      return (d.options as z.ZodType[]).some(holdsValue);
+    case 'array':
+      return holdsValue(d.element as z.ZodType);
+    case 'default':
+    case 'nullable':
+      return holdsValue(d.innerType as z.ZodType);
+    default:
+      return false;
+  }
+}
+
 /** The module declaring the ista type `named`, which `schema` registered. */
-function moduleOf(schema: z.ZodType, named: IstaName): string {
+function moduleOf(schema: z.ZodType, named: Exclude<IstaName, { kind: 'param' }>): string {
   if (named.kind === 'foreign') {
     return named.module;
   }
@@ -57,10 +86,14 @@ export const use = (imports: Imports, module: string, name: string) =>
  * (`String?`, as a bind of one is: a reactive prop or a struct field peels its own first). */
 export function istaTypeOf(schema: z.ZodType, imports: Imports, qualified = false): string {
   const named = istaNames.get(schema);
+  if (named?.kind === 'param') {
+    return named.name;
+  }
   if (named !== undefined) {
     const module = moduleOf(schema, named);
     use(imports, module, named.name);
-    return qualified ? `${module}.${named.name}` : named.name;
+    const name = qualified ? `${module}.${named.name}` : named.name;
+    return holdsValue(schema) ? `${name}<${VALUE_PARAM}>` : name;
   }
   const d = def(schema);
   switch (d.type) {

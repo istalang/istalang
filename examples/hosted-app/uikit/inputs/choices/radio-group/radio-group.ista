@@ -5,30 +5,34 @@ import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
 import Bind, Reactive from '/pkg/kit/state'
 import Option from '/pkg/values/option/option'
 import Span from '/pkg/values/span/span'
-import Json from '/std/json'
+import Encodable, Json from '/std/json'
 
-struct RadioGroup:
+struct RadioGroup<V: Inert & Encodable>:
   label: Reactive<String>
-  value: Bind<String?>
+  value: Bind<V?>
   help: Reactive<String?>
   error: Reactive<String?>
   required: Reactive<Bool>
   disabled: Reactive<Bool>
   readOnly: Reactive<Bool>
   span: Reactive<Span>
-  options: Reactive<Array<Option>>
+  options: Reactive<Array<Option<V>>>
   layout: Reactive<ChoiceLayout>
 
-fn toJson(self: RadioGroup) -> Json:
+fn toJson<V: Inert & Encodable>(self: RadioGroup<V>) -> Json:
   encodeComponent("RadioGroup", self)
 
-fn handle<E: Inert>(self: RadioGroup, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<E: Inert, V: Inert & Encodable>(
+  self: RadioGroup<V>
+  path: Array<String>
+  value: Json
+) -> Handled<E>:
   handleComponent(self, path, value)
 
-fn radioGroup(
+fn radioGroup<V: Inert & Encodable = String>(
   label: Reactive<String>
-  value: Bind<String?>
-  options: Reactive<Array<Option>>
+  value: Bind<V?>
+  options: Reactive<Array<Option<V>>>
   help: Reactive<String?> = none
   error: Reactive<String?> = none
   required: Reactive<Bool> = false

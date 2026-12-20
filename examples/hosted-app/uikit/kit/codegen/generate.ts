@@ -10,6 +10,8 @@
  *
  * - **Generic in `E`**, what its view's buttons respond, only when a component holds an action or
  *   nested components; otherwise its constructor gives a `Node<Never>`, which fits any tree.
+ * - **Generic in `V`**, a choice's value (ista-types.ts `choiceValue`), when a component or a kit
+ *   struct holds one: a `String` unless its caller's binds and options say otherwise.
  * - **Its constructor** takes the props without a default first, then those with one (ista's rule),
  *   each in the schema's order, and the trailing nested prop last, as the block a call ends with.
  * - **A nullable prop** is a `Reactive<T?>` defaulting to none, so a value that comes and goes (an
@@ -25,7 +27,7 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import process from 'node:process';
 import { formatText } from 'istalang/formatter';
-import type { z } from 'zod';
+import { z } from 'zod';
 import { EXTERNS, GROUPS, TYPES } from '../../components.ts';
 import { type Extern, istaNames } from '../ista-types.ts';
 import { type Bound, type Kind, kindOf, type Prop } from '../props.ts';
@@ -33,12 +35,16 @@ import type { Component } from '../schema.ts';
 import {
   componentPlace,
   def,
+  holdsValue,
   type Imports,
   istaTypeOf,
   istaValueOf,
   peeled,
   typePlace,
   use,
+  VALUE_BOUND,
+  VALUE_DEFAULT,
+  VALUE_PARAM,
 } from './ista-spelling.ts';
 
 /** The prop of kind `K`. */
@@ -57,6 +63,20 @@ export const HEADER =
 const camel = (name: string) => `${name[0]?.toLowerCase()}${name.slice(1)}`;
 
 const KIT = '/pkg/kit';
+
+/** Type parameters as written after a name, none when `params` is empty. */
+const typeParams = (params: readonly (string | false)[]) => {
+  const given = params.filter((param) => param !== false);
+  return given.length === 0 ? '' : `<${given.join(', ')}>`;
+};
+
+/** The schemas a prop holds a value of: a bind's value, a reactive prop itself. */
+const valueSchemaOf = (prop: Prop): z.ZodType | undefined => {
+  if (prop instanceof z.ZodType) {
+    return prop;
+  }
+  return prop.kind === 'bind' ? prop.value : undefined;
+};
 
 /** A prop as the struct's field type, the constructor's parameter (with its default, if any), and
  * the field's value in the struct the constructor builds. */
@@ -161,23 +181,31 @@ export function componentModule(group: string, component: Component): Generated 
     ...istaProps[kindOf(prop)](prop, imports),
   }));
   const generic = props.some(({ kind }) => kind === 'action' || kind === 'nested');
+  const valued = entries.some(([, prop]) => {
+    const schema = valueSchemaOf(prop);
+    return schema !== undefined && holdsValue(schema);
+  });
+  if (valued) {
+    use(imports, '/std/json', 'Encodable');
+  }
   const params = props.toSorted((a, b) => rank(a) - rank(b));
-  const self = `${name}${generic ? '<E>' : ''}`;
+  const self = `${name}${typeParams([generic && 'E', valued && VALUE_PARAM])}`;
   const fields = props.map(({ key, value }) => value(key));
+  const declared = typeParams([generic && 'E: Inert', valued && VALUE_BOUND]);
   const text = [
     HEADER,
     '',
     importLines(imports),
     '',
-    `struct ${name}${generic ? '<E: Inert>' : ''}:`,
+    `struct ${name}${declared}:`,
     ...props.map(({ key, field }) => `  ${key}: ${field}`),
     '',
-    `fn toJson${generic ? '<E: Inert>' : ''}(self: ${self}) -> Json: encodeComponent("${name}", self)`,
+    `fn toJson${declared}(self: ${self}) -> Json: encodeComponent("${name}", self)`,
     '',
-    `fn handle<E: Inert>(self: ${self}, path: Array<String>, value: Json) -> Handled<E>:`,
+    `fn handle${typeParams(['E: Inert', valued && VALUE_BOUND])}(self: ${self}, path: Array<String>, value: Json) -> Handled<E>:`,
     '  handleComponent(self, path, value)',
     '',
-    `fn ${camel(name)}${generic ? '<E: Inert = Never>' : ''}(`,
+    `fn ${camel(name)}${typeParams([generic && 'E: Inert = Never', valued && `${VALUE_BOUND} = ${VALUE_DEFAULT}`])}(`,
     ...params.map(({ key, type, fallback }) =>
       fallback === undefined ? `  ${key}: ${type}` : `  ${key}: ${type} = ${fallback}`,
     ),
@@ -199,7 +227,7 @@ function structField(key: string, schema: z.ZodType, imports: Imports): string {
 /** A kit enum's or struct's module, in the catalog's `group` folder, from its schema. */
 export function typeModule(group: string, schema: z.ZodType): Generated {
   const named = istaNames.get(schema);
-  if (named === undefined || named.kind === 'foreign') {
+  if (named === undefined || named.kind === 'foreign' || named.kind === 'param') {
     throw new Error('a kit type is made by variantsOf, enumOf or structOf');
   }
   const { path } = typePlace(group, named.name);
@@ -219,7 +247,12 @@ export function typeModule(group: string, schema: z.ZodType): Generated {
     body = `enum ${named.name}:\n${variants.map((variant) => `  ${variant}`).join('\n')}`;
   } else {
     const fields = fieldsOf(def(schema).shape as Record<string, z.ZodType>);
-    body = `struct ${named.name}:\n${fields.map((field) => `  ${field}`).join('\n')}`;
+    const valued = holdsValue(schema);
+    if (valued) {
+      use(imports, '/std/json', 'Encodable');
+    }
+    const declared = typeParams([valued && `${VALUE_BOUND} = ${VALUE_DEFAULT}`]);
+    body = `struct ${named.name}${declared}:\n${fields.map((field) => `  ${field}`).join('\n')}`;
   }
   return formatted([HEADER, '', importLines(imports), '', body].join('\n'), path);
 }

@@ -13,7 +13,7 @@ import { focusRing } from '../../actions/button/button.tsx';
 import { Track, WHOLE } from '../../feedback/track.tsx';
 import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
-import { OptionLabel } from '../../values/option/option.tsx';
+import { choiceKey, OptionLabel } from '../../values/option/option.tsx';
 import { toneColours } from '../../values/tone/tone.ts';
 import { steps } from './steps.schema.ts';
 
@@ -87,7 +87,7 @@ export const stepsUi = uiOf(steps, {
               <li
                 aria-current={state === 'current' || state === 'failed' ? 'step' : undefined}
                 className="flex items-center gap-2.5 [&:not(:first-child)]:flex-1"
-                key={each.value}
+                key={choiceKey(each.value)}
               >
                 {index === 0 ? null : (
                   <span

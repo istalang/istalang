@@ -10,7 +10,7 @@
  */
 
 import { type ReactNode, type RefObject, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { Option } from '../../values/option/option.tsx';
+import { choiceKey, type Option } from '../../values/option/option.tsx';
 import { ChoiceRow } from '../field/choice-row.tsx';
 import { markClass } from '../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../field/field.tsx';
@@ -97,10 +97,10 @@ export function FieldGroup({
                 onChange={(event) => change(event.target.checked)}
                 required={kind === 'radio' && frame.required}
                 type={kind}
-                value={option.value}
+                value={choiceKey(option.value)}
               />
             }
-            key={option.value}
+            key={choiceKey(option.value)}
             option={option}
           />
         ))}

@@ -46,9 +46,10 @@ import {
 import { focusRing } from '../../../actions/button/button.tsx';
 import { CloseButton } from '../../../actions/glyph-buttons.tsx';
 import { groupTitleClass } from '../../../actions/menu-group/menu-group.tsx';
+import type { ChoiceValue } from '../../../kit/ista-types.ts';
 import type { DrawnProps, Edited } from '../../../kit/ui.ts';
 import { Overlay } from '../../../overlays/overlay.tsx';
-import { type Option, OptionLabel } from '../../../values/option/option.tsx';
+import { choiceKey, type Option, OptionLabel, valueOfKey } from '../../../values/option/option.tsx';
 import { controlFrame, controlStates, controlText } from '../../field/control.ts';
 import { describedBy, Field, type FieldFrame, fixed } from '../../field/field.tsx';
 import type { listProps } from './list-props.ts';
@@ -59,7 +60,7 @@ type List = DrawnProps<typeof listProps>;
 /** How many options a list holds before it is searchable unless told. */
 const SEARCHABLE_PAST = 8;
 
-/** The key of the item that creates what was typed: no option's value starts with a NUL. */
+/** The key of the item that creates what was typed: no option's key (its JSON) starts with a NUL. */
 const CREATE = '\u0000create';
 
 const NO_OPTIONS = 'No options';
@@ -70,9 +71,9 @@ const everyOption = ({ options, groups }: List) => [
   ...groups.flatMap(({ options: grouped }) => grouped),
 ];
 
-/** `value`'s label among `options`, or the value itself. */
-const labelOf = (options: readonly Option[], value: string) =>
-  options.find((each) => each.value === value)?.label ?? value;
+/** `value`'s label among `options`, or the value itself (a created one is the text typed). */
+const labelOf = (options: readonly Option[], value: ChoiceValue) =>
+  options.find((each) => choiceKey(each.value) === choiceKey(value))?.label ?? String(value);
 
 const itemClass =
   'flex items-start gap-2 rounded-item px-2.5 py-2 text-row text-ink-1 outline-none data-focused:bg-surface-container data-disabled:opacity-45 data-selected:font-medium';
@@ -97,7 +98,10 @@ const enterTakes = (
     return null;
   }
   const first = options.find((each) => filter(each.label, typed));
-  return first?.value ?? (creating === null ? null : CREATE);
+  if (first !== undefined) {
+    return choiceKey(first.value);
+  }
+  return creating === null ? null : CREATE;
 };
 
 /** Where the first stretch of `label` as long as `typed` matches it, or -1. */
@@ -131,7 +135,7 @@ function Item({ option, typed }: { readonly option: Option; readonly typed: stri
     <ListBoxItem
       aria-label={option.label}
       className={itemClass}
-      id={option.value}
+      id={choiceKey(option.value)}
       textValue={option.label}
     >
       {({ isSelected }) => (
@@ -159,13 +163,13 @@ function Items({
   return (
     <ListBox className="flex max-h-72 flex-col outline-none" renderEmptyState={() => <Empty />}>
       {list.options.map((each) => (
-        <Item key={each.value} option={each} typed={typed} />
+        <Item key={choiceKey(each.value)} option={each} typed={typed} />
       ))}
       {list.groups.map(({ group, options }) => (
         <ListBoxSection key={group}>
           <Header className={groupTitleClass}>{group}</Header>
           {options.map((each) => (
-            <Item key={each.value} option={each} typed={typed} />
+            <Item key={choiceKey(each.value)} option={each} typed={typed} />
           ))}
         </ListBoxSection>
       ))}
@@ -192,8 +196,8 @@ function Tags({
   disabled,
 }: {
   readonly options: readonly Option[];
-  readonly picked: readonly string[];
-  readonly pick: (values: string[]) => void;
+  readonly picked: readonly ChoiceValue[];
+  readonly pick: (values: ChoiceValue[]) => void;
   readonly disabled: boolean;
 }) {
   if (picked.length === 0) {
@@ -202,14 +206,16 @@ function Tags({
   return (
     <TagGroup
       aria-label="Picked"
-      {...(disabled ? {} : { onRemove: (keys) => pick(picked.filter((each) => !keys.has(each))) })}
+      {...(disabled
+        ? {}
+        : { onRemove: (keys) => pick(picked.filter((each) => !keys.has(choiceKey(each)))) })}
     >
       <TagList className="flex flex-wrap gap-1.5">
         {picked.map((value) => (
           <Tag
             className="flex h-6.5 items-center gap-1 rounded-sm bg-surface-container ps-2.25 pe-1 font-medium text-ink-1 text-sm outline-none"
-            id={value}
-            key={value}
+            id={choiceKey(value)}
+            key={choiceKey(value)}
             textValue={labelOf(options, value)}
           >
             {labelOf(options, value)}
@@ -227,16 +233,23 @@ function Tags({
   );
 }
 
-/** Keys picked as the values they are. */
-const valuesOf = (keys: Key | readonly Key[] | null) =>
-  keys === null ? [] : (Array.isArray(keys) ? keys : [keys]).map(String);
+/** Keys picked, as react-aria gives them. */
+const keysOf = (keys: Key | readonly Key[] | null): readonly Key[] => {
+  if (keys === null) {
+    return [];
+  }
+  return Array.isArray(keys) ? keys : [keys];
+};
+
+/** The keys of what is picked, as the list's items are keyed. */
+const keysPicked = (picked: readonly ChoiceValue[]) => picked.map(choiceKey);
 
 export interface PickerProps {
   readonly frame: FieldFrame;
   readonly list: List;
   readonly multiple: boolean;
   /** What is picked: one value at most unless `multiple`. */
-  readonly picked: Edited<string[]>;
+  readonly picked: Edited<ChoiceValue[]>;
 }
 
 /** A select's or a multi-select's picker, in its frame. */
@@ -274,18 +287,25 @@ interface Placed {
   readonly box: RefObject<HTMLDivElement | null>;
 }
 
-/** What picking `keys` hands on: what was typed, where the create item was picked. */
+/** What picking `keys` among `options` hands on: each key's option's value, what was typed where
+ * the create item was picked, and a pick no option has any longer kept as it was. */
 const picking =
-  ({ edit }: PickerProps['picked'], created: string) =>
+  ({ value, edit }: PickerProps['picked'], options: readonly Option[], created: string) =>
   (keys: Key | readonly Key[] | null) =>
-    edit(valuesOf(keys).map((each) => (each === CREATE ? created : each)));
+    edit(
+      keysOf(keys).map((key) =>
+        key === CREATE
+          ? created
+          : (valueOfKey(options, key) ?? value.find((each) => choiceKey(each) === String(key))),
+      ),
+    );
 
 /** What a multi-select's button or search says once something is picked. */
 const ADD_MORE = 'Add…';
 
 /** What a control with nothing typed or shown says: that it loads, else, once a multi-select holds
  * picks, that more can be added, else its placeholder. */
-const promptOf = (list: List, multiple: boolean, picked: readonly string[]) => {
+const promptOf = (list: List, multiple: boolean, picked: readonly ChoiceValue[]) => {
   if (list.loading) {
     return LOADING;
   }
@@ -306,9 +326,9 @@ function Listed({ frame, list, multiple, picked, id, box }: PickerProps & Placed
       aria-label={frame.label}
       className="flex min-w-0 flex-1 self-stretch"
       isDisabled={fixed(frame)}
-      onChange={picking(picked, '')}
+      onChange={picking(picked, options, '')}
       selectionMode={multiple ? 'multiple' : 'single'}
-      value={multiple ? picked.value : (picked.value[0] ?? null)}
+      value={multiple ? keysPicked(picked.value) : (keysPicked(picked.value)[0] ?? null)}
     >
       <Button
         {...describedBy(id, frame)}
@@ -381,14 +401,14 @@ function Searched(props: PickerProps & Placed) {
       menuTrigger="focus"
       onChange={(keys) => {
         setTyped(null);
-        picking(picked, text)(keys);
+        picking(picked, options, text)(keys);
       }}
       onInputChange={(input) => {
         setTyped(input);
         list.search?.edit(input);
       }}
       selectionMode={multiple ? 'multiple' : 'single'}
-      value={multiple ? picked.value : (picked.value[0] ?? null)}
+      value={multiple ? keysPicked(picked.value) : (keysPicked(picked.value)[0] ?? null)}
     >
       <div className="flex min-w-0 flex-1 items-center gap-2 self-stretch">
         <SearchInput
