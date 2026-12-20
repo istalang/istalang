@@ -10,7 +10,8 @@
  *   converting variant by variant; from the same `any` type, it is the value itself. From a union,
  *   each member's value converts as a value of that member, so a value of `A | B` inside an `any`
  *   type is an `A` or a `B`.
- * - A dispatch entry takes what the required function takes, its receiver first, and is async when
+ * - A dispatch entry takes what the required function takes, its context and receiver first, and
+ *   passes its context on to each member's function, rebuilt as a wrapper's is; it is async when
  *   the function gives a future, async or not (§6.4), awaiting the call it makes, so what a member
  *   gives converts as the value of the future the call gives. On a union, a member with one value
  *   (a literal, `none`) holds nothing, so its function gets that value; on the one type a union
@@ -30,6 +31,7 @@
 import type { Argument } from '../../../definition/instructions/calls.ts';
 import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
+import type { TypeReference } from '../../../definition/tables/types.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import type { SignatureParameter } from '../../checker/check.ts';
 import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
@@ -47,13 +49,16 @@ import {
   dispatchSubstitution,
   resultOfCall,
 } from '../calls/closed-calls.ts';
+import type { ContextGiven } from '../calls/contexts.ts';
 import { emitWitnessCall } from '../calls/fitted-calls.ts';
 import type { Lowering, TypedValue } from '../context.ts';
 import { fittedIn } from '../functions/fits/index.ts';
+import { contextPassedOn } from '../functions/fits/wrapping.ts';
 import { entryModeOf } from '../functions/modes.ts';
 import type { EntryOf } from '../tables/entries.ts';
-import { parameterTypeOf } from '../tables/entry-parameters.ts';
+import { entryOrdered, entryTakenApart, parameterTypeOf } from '../tables/entry-parameters.ts';
 import { tableKey } from '../tables/keys/names.ts';
+import type { TypeTable } from '../tables/type-table/index.ts';
 import { convertedIntoAny } from '../values/into-any.ts';
 import { heldAt, heldStep, heldVariants } from '../values/members/holdings.ts';
 import { outOfUnion } from '../values/members/index.ts';
@@ -81,31 +86,74 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
   const givesFuture = awaited !== undefined;
   const result = concrete(awaited?.value ?? written);
   const kindOfDispatch = concrete(awaited?.mode ?? markOfFunction(checker, required));
+  const context = tables.declared.contextParameterOf(required, substitution);
   const code = new SynthesizedCode(lowering, required.name.span, {
-    parameters: parameters.map((parameter, index) =>
-      parameterTypeOf(tables.types, {
-        type: index === 0 ? laidOut : parameter.type,
-        passing: parameter.passing,
-      }),
-    ),
+    parameters: dispatchTaking(tables.types, { parameters, context, receiver: laidOut }),
     result: tables.types.reference(result),
     mode: entryModeOf(givesFuture, kindOfDispatch),
   });
-  const [receiver] = code.parameters;
-  if (receiver === undefined) {
-    unreachable(`'${required.name.text}' is called through any without its receiver.`);
+  const taken = entryTakenApart([...code.parameters.keys()], context !== undefined);
+  const [receiverAt] = taken.written;
+  const receiver = receiverAt === undefined ? undefined : code.parameters[receiverAt];
+  if (receiverAt === undefined || receiver === undefined) {
+    return unreachable(`'${required.name.text}' is called through any without its receiver.`);
   }
+  // Each member's function is called on the entry's behalf, so it is given the entry's context.
+  const passedContext = contextPassedOn(
+    code,
+    taken.context === undefined ? undefined : code.parameters[taken.context],
+    context?.type,
+  );
   // A receiver by `&` is switched on by the value it refers to.
   const switched = references[0] === true ? loaded(code, receiver, laidOut) : receiver;
   switchOverMembers(code, laidOut, switched, (type, variant) => {
-    const self = memberReceiver(code, switched, { on: laidOut, type, variant, references });
-    const given = memberCalled(lowering, code, { dispatch, type, self, parameters, givesFuture });
+    const at = { on: laidOut, type, variant, references, receiverAt };
+    const self = memberReceiver(code, switched, at);
+    const given = memberCalled(lowering, code, {
+      dispatch,
+      type,
+      self,
+      parameters,
+      givesFuture,
+      passed: taken.written.slice(1),
+      context: passedContext,
+    });
     code.return(fittedIn(code, given, result, code.span));
   });
-  const generic = dispatch.typeArguments.map((type) => tableKey(checker, type));
-  const name = `${tableKey(checker, on)}.${required.name.text}${generic.length === 0 ? '' : `<${generic.join(', ')}>`}`;
-  const header = tables.headerAt(name, checker.moduleOf(required), required.name.span);
+  const header = tables.headerAt(
+    dispatchName(checker, dispatch),
+    checker.moduleOf(required),
+    required.name.span,
+  );
   return code.entry(header);
+}
+
+/**
+ * What a dispatch entry takes, in its entry's order: the required function's `context` where it
+ * takes one, and its `parameters`, the receiver as the value it switches on is laid out.
+ */
+function dispatchTaking(
+  types: TypeTable,
+  {
+    parameters,
+    context,
+    receiver,
+  }: {
+    readonly parameters: readonly SignatureParameter[];
+    readonly context: SignatureParameter | undefined;
+    readonly receiver: Type;
+  },
+): readonly TypeReference[] {
+  const written = parameters.map(({ type, passing }, index) =>
+    parameterTypeOf(types, { type: index === 0 ? receiver : type, passing }),
+  );
+  return entryOrdered(written, context && parameterTypeOf(types, context));
+}
+
+/** The name of `dispatch`'s entry: the `any` type's, its function's, and its type arguments. */
+function dispatchName(checker: Lowering['checker'], { on, required, typeArguments }: Dispatch) {
+  const generic = typeArguments.map((type) => tableKey(checker, type));
+  return `${tableKey(checker, on)}.${required.name.text}${generic.length === 0 ? '' : `<${generic.join(', ')}>`}`;
 }
 
 /**
@@ -123,7 +171,7 @@ export function dispatchEntry(lowering: Lowering, dispatch: Dispatch): FunctionD
 function memberCalled(
   lowering: Lowering,
   code: SynthesizedCode,
-  { dispatch, type, self, parameters, givesFuture }: MemberCall,
+  { dispatch, type, self, parameters, givesFuture, passed, context }: MemberCall,
 ): TypedValue {
   const { checker } = lowering;
   const receives = isMethod(dispatch.required);
@@ -131,8 +179,8 @@ function memberCalled(
     receives && index === 0 ? type : parameter.type,
   );
   const closed = closeWitness(dispatchWitness(lowering, dispatch, type), dispatch, checker);
-  const passed = code.parameters.slice(1).map((_, index) => code.passedOn(index + 1));
-  const toEmit = { span: code.span, call: closed, arguments: [self, ...passed] };
+  const others = passed.map((position) => code.passedOn(position));
+  const toEmit = { span: code.span, call: closed, arguments: [self, ...others], context };
   const call = emitWitnessCall(code, toEmit, passedAs);
   const gives = resultOfCall(lowering, closed);
   const awaits = givesFuture && awaitedOf(checker, gives) !== undefined;
@@ -141,7 +189,8 @@ function memberCalled(
 }
 
 /**
- * A member's call in a dispatch entry: on `self`, a value of `type`, taking `parameters`, the
+ * A member's call in a dispatch entry: on `self`, a value of `type`, taking `parameters`, the rest
+ * passed on from the entry's parameters at `passed`, its context built as `context` gives, the
  * entry async where the required function gives a future (`givesFuture`).
  */
 interface MemberCall {
@@ -150,6 +199,8 @@ interface MemberCall {
   readonly self: Register | Argument;
   readonly parameters: readonly SignatureParameter[];
   readonly givesFuture: boolean;
+  readonly passed: readonly number[];
+  readonly context: ContextGiven | undefined;
 }
 
 /** The call `type`, a member of the `any` type `dispatch` is made through, meets its function with. */
@@ -250,11 +301,13 @@ function memberReceiver(
     type,
     variant,
     references,
+    receiverAt,
   }: {
     readonly on: Type;
     readonly type: Type;
     readonly variant: number;
     readonly references: readonly boolean[];
+    readonly receiverAt: number;
   },
 ): Register | Argument {
   const byReference = references[0] === true;
@@ -263,10 +316,10 @@ function memberReceiver(
     return byReference ? code.inCell(value, type) : value;
   }
   if (on.kind !== 'any' && on.kind !== 'union') {
-    return code.passedOn(0);
+    return code.passedOn(receiverAt);
   }
   return byReference
-    ? code.passedOn(0, [heldStep(variant)], type)
+    ? code.passedOn(receiverAt, [heldStep(variant)], type)
     : heldAt(code, receiver, { variant, held: type }, code.span);
 }
 

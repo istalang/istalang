@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-20
+last_updated: 2026-12-21
 tags: [reuse, lowering, definition, ir, instructions]
 ---
 
@@ -90,7 +90,7 @@ tags: [reuse, lowering, definition, ir, instructions]
 - Lowering reads declared types, bodies and flows, and substitutes, only through `src/compiler/lowering/declared-types.ts` (`tables.declared`): lowering holds its checker as a `LoweringChecker`, which has none of the checker's raw readers of declared types or bodies, so the compiler refuses a bypass. A key, a declared type persisted for the host and the type a codec is chosen by read the types as written (`written…Of`); a written type is laid out only through `concreteIn`.
 - Emit every `call` through `emitCall` / `emitFunctionCall` / `emitFunctionCallInto`, and every value conversion through `FunctionContext.fitted`.
 - The order a body runs in and what it releases where are decided once, by its flow (`checker/rules/flow/build/`); lowering maps each operation and exit to instructions (`lowering/flow/`) and decides nothing of either. A construct's meaning changes in the flow builder, never in lowering.
-- Implicit arguments are passed only through `withContext` (`calls/contexts.ts`), which fills, places and lets go of a callee's `__context`, `calledContext` filling it of its caller's key and what is provided (`ContextGiven`, each fitted to its field), `contextRebuilt` (`functions/fits/wrapping.ts`) of a struct by name, as a wrap and a struct spread do; an entry's parameter order is decided only by `tables/entry-parameters.ts`; never a context placed or released anywhere else.
+- Implicit arguments are passed only through `withContext` (`calls/contexts.ts`), which fills, places and lets go of a callee's `__context`, `calledContext` filling it of its caller's key and what is provided (`ContextGiven`, each fitted to its field), `contextRebuilt` (`functions/fits/wrapping.ts`) of a struct by name, as a wrap and a struct spread do, `contextPassedOn` there of the context of an entry calling a function on its behalf (a wrapper, a trait's dispatch entry); an entry's parameter order is decided only by `tables/entry-parameters.ts`; never a context placed or released anywhere else.
 - A function converted to another function type is a closure of one `wrapping` conversion entry (`wrappingEntry`, `DefinitionTables.index`); never an entry kind of its own for one form of it, a plain function made async included. A future it gives is followed by one of its own (`convertedFuture`, prelude `_converted`), never awaited by an entry of its own, so the call stays the function's.
 - Lower every checked body through `instanceLowering`, `nestedLowering` or, for a context constant's initializer, `accessorLowering` (`functions/index.ts`), and syntaxless code through `SynthesizedCode`.
 - Lower std code a program needs only once it reaches a function, as the job server once it reaches `runtime.delegate`, from `lowerStarts` (`src/compiler/lowering/lower.ts`), naming it in the Definition as `main` is, never from code every program reaches.

@@ -66,7 +66,7 @@ export function wrappingEntry(
     type: from.context,
     span: at.span,
     caller: undefined,
-    given: contextGiven(
+    given: contextPassedOn(
       code,
       taken.context === undefined ? undefined : code.parameters[taken.context],
       to.context,
@@ -130,13 +130,13 @@ function fittedArguments(
 }
 
 /**
- * What a wrapper builds the context of the function it wraps of (proposal 24): its own context,
- * `given` of type `own` where it takes one, rebuilt field by field, fitted as the checker fits it,
- * a field only its own context holds dropped and one it lacks `none`
- * (checker/types/fitting/fit/conversions/contexts.ts); else nothing, every field `none`, as a call
- * providing nothing fills it.
+ * What an entry calling another function on its behalf, a wrapper or a trait's dispatch entry,
+ * builds that function's context of (proposal 24): its own context, `given` of type `own` where it
+ * takes one, rebuilt field by field, fitted as the checker fits it, a field only its own context
+ * holds dropped and one it lacks `none` (checker/types/fitting/fit/conversions/contexts.ts); else
+ * nothing, every field `none`, as a call providing nothing fills it.
  */
-function contextGiven(
+export function contextPassedOn(
   code: SynthesizedCode,
   given: Register | undefined,
   own: Type | undefined,

@@ -195,6 +195,30 @@ fn iteratedInBlock() -> Int:
   }
   sum
 
+trait Drawn { fn drawn(self: Self, by: Int) using{g: Int} -> Int }
+trait Shaped { fn shaped(self: Self) using Ctx -> Int }
+trait Bumped { fn bump(self: &Self) using{g: Int}, fn value(self: Self) -> Int }
+struct Dot { x: Int }
+struct Frame { w: Int }
+fn drawn(self: Dot, by: Int) using{g: Int} -> Int: self.x + by + g
+fn drawn(self: Frame, by: Int) using{g: Int} -> Int: self.w * by + g
+fn shaped(self: Dot) using Ctx as c -> Int: self.x + c.g
+fn bump(self: &Dot) using{g: Int}: self.x = self.x + g
+fn value(self: Dot) -> Int: self.x
+
+fn drawnThroughAny() -> Int:
+  const items: Array<any(Drawn)> = [Dot{x: 1}, Frame{w: 2}]
+  Using{g: 5} { items[0].drawn(10) * 100 + items[1].drawn(10) }
+
+fn shapedThroughAny() -> Int:
+  const n: any(Shaped) = Dot{x: 1}
+  Using{g: 7} { n.shaped() }
+
+fn bumpedThroughAny() -> Int:
+  let n: any(Bumped) = Dot{x: 1}
+  Using{g: 4} { n.bump() }
+  n.value()
+
 @Suite{"context parameters"}
 fn tests() -> Array<Test>: [
   test("a block provides its fields to the calls in it", fn(): assertEq(Using{g: 2} { passesOn() }, 21))
@@ -254,4 +278,7 @@ fn tests() -> Array<Test>: [
   test("a lambda in a block captures its open context", fn(): assertEq(capturedOnceSolved(), 100))
   test("an operator's function takes its caller's clause", fn(): assertEq(Using{g: 10} { operatorInClause() }, 13))
   test("a block's context survives a commit inside it", async fn(): assertEq(await blockAcrossCommit(), 50))
+  test("a call through 'any' passes its context to the member's function", fn(): assertEq(drawnThroughAny(), 1625))
+  test("a call through 'any' passes a named context", fn(): assertEq(shapedThroughAny(), 8))
+  test("a call through 'any' on a '&' receiver passes its context", fn(): assertEq(bumpedThroughAny(), 5))
 ]
