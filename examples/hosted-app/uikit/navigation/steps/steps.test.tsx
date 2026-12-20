@@ -22,7 +22,7 @@ const steps = (revisit: boolean, failed = false): Node => ({
   steps: [optionOf('details', 'Details'), optionOf('items', 'Items'), optionOf('send', 'Send')],
   current: 'items',
   failed,
-  revisit,
+  revisit: revisit ? 'items' : null,
 });
 
 describe('steps', () => {
@@ -46,7 +46,7 @@ describe('steps', () => {
     cleanup();
     const { edit } = drawn(steps(true, true));
     fireEvent.click(screen.getByRole('button', { name: DETAILS }));
-    expect(edit.mock.calls).toEqual([['/current', 'details']]);
+    expect(edit.mock.calls).toEqual([['/revisit', 'details']]);
     expect(screen.queryByRole('button', { name: SEND })).toBeNull();
   });
 });

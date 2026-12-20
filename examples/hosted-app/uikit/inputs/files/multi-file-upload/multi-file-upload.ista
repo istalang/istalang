@@ -2,7 +2,7 @@
 
 import UploadVariant from '/pkg/inputs/files/upload-variant'
 import encodeComponent, handleComponent, Handled, Node from '/pkg/kit/component'
-import Bind, Reactive from '/pkg/kit/state'
+import Editable, Reactive from '/pkg/kit/state'
 import Span from '/pkg/values/span/span'
 import Json from '/std/json'
 
@@ -13,9 +13,8 @@ import Json from '/std/json'
 struct MultiFileUpload:
   # What the input is called, which a screen reader reads too.
   label: Reactive<String>
-  # The state holding what the file store gave for each file, as `state.bind()`, in the order
-  # attached.
-  value: Bind<Array<String>>
+  # The state holding what the file store gave for each file, in the order attached.
+  value: Editable<Array<String>>
   # A muted line under the input, for a format, a limit or why you ask; one line where possible.
   # `error` takes its place while there is one.
   help: Reactive<String?>
@@ -69,8 +68,7 @@ fn handle<E: Inert>(self: MultiFileUpload, path: Array<String>, value: Json) -> 
 # and size, which is enough to show the rows again after a reload.
 #
 # - `label` — What the input is called, which a screen reader reads too.
-# - `value` — The state holding what the file store gave for each file, as `state.bind()`, in the
-#   order attached.
+# - `value` — The state holding what the file store gave for each file, in the order attached.
 # - `help = none` — A muted line under the input, for a format, a limit or why you ask; one line
 #   where possible. `error` takes its place while there is one.
 # - `error = none` — Why the value is wrong, shown in place of `help` in the danger colour with an
@@ -90,7 +88,7 @@ fn handle<E: Inert>(self: MultiFileUpload, path: Array<String>, value: Json) -> 
 # - `variant = UploadVariant.Dropzone` — A drop zone, or one small button.
 fn multiFileUpload(
   label: Reactive<String>
-  value: Bind<Array<String>>
+  value: Editable<Array<String>>
   help: Reactive<String?> = none
   error: Reactive<String?> = none
   required: Reactive<Bool> = false

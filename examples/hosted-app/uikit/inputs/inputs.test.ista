@@ -49,7 +49,7 @@ fn ordering(_: Int) -> Node<Picked>:
   form(columns: 2, errors: ["Overlap"], actions: button("Send", responds(Picked.Send))) {[
     singleSelect(
       "Vendor"
-      vendor.bind()
+      vendor
       options: computed {
         match found():
           case Ready(names): [
@@ -57,15 +57,15 @@ fn ordering(_: Int) -> Node<Picked>:
           ]
           case _: []
       }
-      search: typed.bind()
+      search: typed
       creatable: true
     )
-    multiSelect("Tags", tags.bind(), options: options)
-    radioGroup("Priority", priority.bind(), options)
-    checkboxGroup("Days", days.bind(), options, columns: 2)
-    segmentedControl("View", view.bind(), options)
-    fileUpload("Receipt", receipt.bind(), accept: ["pdf"], maxSize: 1000)
-    multiFileUpload("Extras", extras.bind())
+    multiSelect("Tags", tags, options: options)
+    radioGroup("Priority", priority, options)
+    checkboxGroup("Days", days, options, columns: 2)
+    segmentedControl("View", view, options)
+    fileUpload("Receipt", receipt, accept: ["pdf"], maxSize: 1000)
+    multiFileUpload("Extras", extras)
   ]}
 
 @Suite{"inputs and form through a mounted tree"}

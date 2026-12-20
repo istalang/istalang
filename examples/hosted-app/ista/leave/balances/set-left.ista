@@ -30,8 +30,8 @@ fn _setLeftForm(p: SetLeftProps):
   panel("Set days left") {
     match p.outcome:
       case None: [
-        textInput("Person", set.bind("person"), required: true)
-        numberInput("Days left", set.bind("left"), min: 0)
+        textInput("Person", set.field("person"), required: true)
+        numberInput("Days left", set.field("left"), min: 0)
         button("Set", responds(computed { set() }), variant: ButtonVariant.Primary)
       ]
       case done: badge(done)

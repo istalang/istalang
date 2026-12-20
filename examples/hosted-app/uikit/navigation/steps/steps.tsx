@@ -54,13 +54,13 @@ function stateOf(index: number, current: number, failed: boolean): StepState {
 
 export const stepsUi = uiOf(steps, {
   view: ({ steps: all, current, failed, revisit }) => {
-    const at = all.findIndex((each) => sameValue(each.value, current.value));
+    const at = all.findIndex((each) => sameValue(each.value, current));
     const shown = all[at];
     const step = (index: number, value: unknown, content: ReactNode) =>
-      revisit && index < at ? (
+      revisit !== null && index < at ? (
         <Button
           className={`flex shrink-0 items-center gap-2 rounded-(--radius) text-start ${focusRing}`}
-          onPress={() => current.edit(value)}
+          onPress={() => revisit.edit(value)}
         >
           {content}
         </Button>

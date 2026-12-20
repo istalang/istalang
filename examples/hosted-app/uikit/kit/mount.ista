@@ -1,5 +1,5 @@
 # A mounted view: its setup run once into a scope, its tree encoded whole as the drawing, and what a
-# person does at a field path decided as the tree stands (`input`): the bind there takes the value,
+# person does at a field path decided as the tree stands (`input`): the input there takes the value,
 # the button there is pressed. Both run in the scope, so a computed component's own computeds are
 # the mount's.
 
@@ -42,9 +42,9 @@ fn drawing<E: Inert>(self: Mounted<E>) -> json.Json:
   self.scope.drawIn(draw)
   clone(drawn->value)
 
-# What a person did at `path` (`/children/1/value`), as the tree stands: the bind there takes
+# What a person did at `path` (`/children/1/value`), as the tree stands: the input there takes
 # `value`, the button there gives what it does. An error when nothing takes it there or the value
-# doesn't fit the bind.
+# doesn't fit the input.
 fn input<E: Inert>(self: Mounted<E>, path: String, esc value: json.Json) -> Result<Act<E>?, String>:
   const root = self._tree()
   const segments = [for segment in path.split("/") if segment != "": segment]

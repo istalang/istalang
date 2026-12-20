@@ -7,7 +7,7 @@
  */
 
 import { z } from 'zod';
-import { bind } from '../../../kit/props.ts';
+import { editable } from '../../../kit/props.ts';
 import { option, optionGroup } from '../../../values/option/option.schema.ts';
 
 /** What a select takes besides its field props: its options and how they are found. */
@@ -15,7 +15,7 @@ export const listProps = {
   options: z.array(option).default([]),
   groups: z.array(optionGroup).default([]),
   searchable: z.boolean().nullable(),
-  search: bind(z.string(), { optional: true }),
+  search: editable(z.string(), { optional: true }),
   creatable: z.boolean().default(false),
   placeholder: z.string().default('Choose…'),
   loading: z.boolean().default(false),

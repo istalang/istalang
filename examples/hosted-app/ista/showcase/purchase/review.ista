@@ -17,7 +17,7 @@ import (
   Action, actions, alert, Align, avatar, badge, button
   ButtonVariant, card, Children, ColumnPriority, computed
   descriptionItem, descriptionList, form, Icon, link, multiSelect
-  Node, Option, page, query, radioGroup, runs, section, shows
+  Node, Option, page, query, radioGroup, runs, section
   Size, Span, spinner, state, steps, table, TableColumn, tableRow
   text, textArea, timeline, timelineItem, TimelineOrder, toast
   Tone
@@ -80,14 +80,14 @@ fn reviewView(p: ReviewProps) -> Node<Never>:
                   computed { _decideButton(outcome(), runs(submit)) }
                 ]}
               ) {[
-                radioGroup("Decision", outcome.bind(), _outcomeOptions(), required: true)
+                radioGroup("Decision", outcome, _outcomeOptions(), required: true)
                 multiSelect(
                   "Also notify"
-                  notify.bind()
+                  notify
                   options: _people()
                   placeholder: "Choose people"
                 )
-                textArea("Comment", comment.bind(), span: Span.Full)
+                textArea("Comment", comment, span: Span.Full)
               ]}
             }
           }
@@ -106,7 +106,7 @@ fn _page(request: Request, decision: fn() -> Children<Node<Never>>) -> Node<Neve
     status: statusBadge(request.status)
     actions: button("Download PDF", icon: Icon.Download)
   ) {[
-    steps(_stageOptions(), shows(request.stage), failed: request.status == Status.Rejected)
+    steps(_stageOptions(), request.stage, failed: request.status == Status.Rejected)
     if request.total > request.budget:
       alert("Over the team budget", tone: Tone.Warning) {
         text(`The total is ${request.total - request.budget} over this quarter's budget.`)

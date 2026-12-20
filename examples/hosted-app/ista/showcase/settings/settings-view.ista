@@ -103,7 +103,7 @@ fn settingsView(loaded: Settings):
     when(computed { refused().length() > 0 }) {
       alert("Not saved", tone: Tone.Danger) { text(computed { refused().join(" ") }) }
     }
-    tabs(_tabs, tab.bind()) {[
+    tabs(_tabs, tab) {[
       tabPanel(SettingsTab.Profile) {[
         _profile(settings)
         separator()
@@ -119,21 +119,21 @@ fn settingsView(loaded: Settings):
         form {[
           switch(
             "Email me"
-            settings.bind("emailMe")
+            settings.field("emailMe")
             description: "Turn off to hear only in the app"
           )
           when(computed { settings().emailMe }) {[
-            checkboxGroup("About", settings.bind("about"), _topics)
+            checkboxGroup("About", settings.field("about"), _topics)
             singleSelect(
               "Digest"
-              settings.bind("digest")
+              settings.field("digest")
               options: _digests
               placeholder: "No digest"
             )
           ]}
           checkbox(
             "Copy my team lead"
-            settings.bind("copyLead")
+            settings.field("copyLead")
             description: "On decisions over €5,000"
           )
         ]}
@@ -142,7 +142,7 @@ fn settingsView(loaded: Settings):
         form(columns: 2) {[
           numberInput(
             "Hours per week"
-            settings.bind("hoursPerWeek")
+            settings.field("hoursPerWeek")
             min: 1
             max: 60
             unit: "h"
@@ -150,7 +150,7 @@ fn settingsView(loaded: Settings):
           )
           datePicker(
             "Away"
-            settings.bind("away")
+            settings.field("away")
             mode: DateMode.Range
             help: "Requests go to your team lead meanwhile"
           )
@@ -174,14 +174,14 @@ fn settingsView(loaded: Settings):
 
 fn _profile(settings: State<Settings>) -> Node<Never>:
   form(columns: 2) {[
-    textInput("Name", settings.bind("name"), required: true)
-    textInput("Email", settings.bind("email"), kind: TextKind.Email, required: true)
-    textInput("Phone", settings.bind("phone"), kind: TextKind.Phone)
+    textInput("Name", settings.field("name"), required: true)
+    textInput("Email", settings.field("email"), kind: TextKind.Email, required: true)
+    textInput("Phone", settings.field("phone"), kind: TextKind.Phone)
     fileUpload(
       "Photo"
-      settings.bind("photo")
+      settings.field("photo")
       accept: [".png", ".jpg"]
       help: "Square, at least 256 px"
     )
-    textArea("About you", settings.bind("bio"), maxLength: 280, span: Span.Full)
+    textArea("About you", settings.field("bio"), maxLength: 280, span: Span.Full)
   ]}

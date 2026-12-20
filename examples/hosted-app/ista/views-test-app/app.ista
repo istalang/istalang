@@ -63,7 +63,7 @@ fn probeView(p: Props):
     button("Free", calls(free, 100))
     button("Done", responds(0))
     text(computed { `step:${step()}` })
-    numberInput("Typed", typed.bind())
+    numberInput("Typed", typed)
     button("Work", runs(work))
     button("Ask", runs(ask))
     button("Sure", confirmed("Sure?", runs(sure)))

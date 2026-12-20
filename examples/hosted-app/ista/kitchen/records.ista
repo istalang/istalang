@@ -86,10 +86,10 @@ fn recordsView():
     shelf("Table and TableRow") {[
       table(
         _columns
-        selection: selected.bind()
+        selection: selected
         selectionActions: [button("Approve", told("Approve")), button("Export", told("Export"))]
-        sort: sort.bind()
-        page: shownPage.bind()
+        sort: sort
+        page: shownPage
         total: 196
       ) {[
         for request in _requests: tableRow(

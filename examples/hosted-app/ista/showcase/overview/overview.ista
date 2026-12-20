@@ -89,7 +89,7 @@ fn overviewView(o: Overview):
   const shown = computed { figures.figuresOf(period()) }
   page(
     description: `${o.team} team · spending and approvals`
-    actions: segmentedControl("Period", period.bind(), _periods)
+    actions: segmentedControl("Period", period, _periods)
   ) {[
     grid(columns: 3) {[
       stat(

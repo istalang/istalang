@@ -13,7 +13,7 @@ fn approval(p: ApprovalProps):
   const comment = state("")
   const request = p.request
   panel(`${p.requester}: ${request.days} days from ${request.from}`, note: request.reason) {[
-    textArea("Comment", comment.bind())
+    textArea("Comment", comment)
     row {[
       button(
         "Approve"

@@ -11,10 +11,12 @@ import { istaNames } from '../../kit/ista-types.ts';
 /** An app's value as it crosses: the JSON of whatever the app gave. */
 export type AppValue = unknown;
 
-/** An app's value in a schema: the type parameter `name` of what holds it. */
+/** An app's value in a schema: the type parameter `name` of what holds it. It is never none, a
+ * holder that may hold none saying so with `.nullable()` (a select's pick), so an optional editable
+ * of one (Steps' `revisit`) crosses `null` only when left out (schema.ts). */
 export const appValue = (name: string) =>
   z
-    .custom<AppValue>(() => true)
+    .custom<AppValue>((value) => value !== null)
     .register(istaNames, {
       kind: 'param',
       name,

@@ -1,7 +1,7 @@
 /** SegmentedControl's props and help (kit: SegmentedControl). */
 
 import { z } from 'zod';
-import { bind } from '../../../kit/props.ts';
+import { editable } from '../../../kit/props.ts';
 import { defineComponent } from '../../../kit/schema.ts';
 import { REGULAR_FROM } from '../../../kit/styling/size-class.ts';
 import { choiceValue } from '../../../values/option/choice-value.ts';
@@ -11,7 +11,7 @@ export const segmentedControl = defineComponent(
   'SegmentedControl',
   {
     label: z.string(),
-    value: bind(choiceValue()),
+    value: editable(choiceValue()),
     options: z.array(option),
     showLabel: z.boolean().default(false),
     disabled: z.boolean().default(false),
@@ -26,7 +26,7 @@ export const segmentedControl = defineComponent(
         label:
           'Names the control for screen readers; shown above it only with `showLabel`. Required.',
         value:
-          "The state holding the picked option's value (`bind()` of a state); it is never `none`, since a segment is always picked.",
+          "The state holding the picked option's value (`editable()` of a state); it is never `none`, since a segment is always picked.",
         options:
           'The segments (`Option`), in this order: each its icon, label and count, never its description.',
         showLabel: 'Shows `label` above the control.',

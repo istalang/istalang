@@ -17,7 +17,7 @@ import responds from './action'
 import Node from './component'
 import nodeAt, responded, untaken from './drawing-nodes.test'
 import mount from './mount'
-import computed, shows, state from './state'
+import computed, state from './state'
 
 enum Picked { Count(n: Int) }
 
@@ -26,7 +26,7 @@ fn nested(start: Int) -> Node<Picked>:
   const count = state(start)
   card("Nested", actions: button("Help", responds(Picked.Count(0)))) {[
     row {[
-      numberInput("Count", count.bind())
+      numberInput("Count", count)
       button("Pick", responds(computed { Picked.Count(count()) }))
     ]}
     text("after")
@@ -37,11 +37,11 @@ fn computedPart(start: Int) -> Node<Picked>:
   const count = state(start)
   const other = state(0)
   card("Computed") {[
-    numberInput("Count", count.bind())
+    numberInput("Count", count)
     computed {
       if count() < 5:
         button("Pick", responds(computed { Picked.Count(count()) }))
-      else: numberInput("Other", other.bind())
+      else: numberInput("Other", other)
     }
   ]}
 
@@ -55,11 +55,11 @@ fn gated(shown: Bool) -> Node<Picked>:
         if poison() == 1: panic("a hidden child was evaluated")
         else: text("revealed")
       }
-      numberInput("Inside", state(0).bind())
+      numberInput("Inside", state(0))
       button("Inside", responds(Picked.Count(1)))
     ]}
-    numberInput("Show", showing.bind())
-    numberInput("Unpoison", poison.bind())
+    numberInput("Show", showing)
+    numberInput("Unpoison", poison)
   ]}
 
 # Steps at twice `n`, a stage they show and never move (no revisit), beside the field that edits `n`.
@@ -67,8 +67,8 @@ fn doubled(start: Int) -> Node<Picked>:
   const n = state(start)
   const stages = [for i in 0..12: Option{value: i, label: `Stage ${i}`}]
   card("Shown") {[
-    steps(stages, shows(computed { n() * 2 }))
-    numberInput("N", n.bind())
+    steps(stages, computed { n() * 2 })
+    numberInput("N", n)
   ]}
 
 @Suite{"events through a mounted tree"}
@@ -79,7 +79,7 @@ fn eventsSuite() -> Array<Test>: [
   test("never reach below a hidden when, whose children are not evaluated", hiddenTakesNothing)
   test("reach below a when once shown, children keeping their states", shownTakesEvents)
   test("are refused, with the reason, where nothing takes them", refusals)
-  test("are refused by a bind that only shows a value, which follows what it shows", shownRefuses)
+  test("are refused by a prop that only shows a value, which follows what it shows", shownRefuses)
 ]
 
 ista fn routesThroughNesting():
@@ -154,7 +154,7 @@ ista fn shownRefuses():
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "current"]), json.encode(6))
   assertEq(
     responded(mounted.input("/children/0/current", json.encode(1)))
-    Err("This value is shown, not edited")
+    untaken<Picked>()
   )
   assertEq(responded(mounted.input("/children/1/value", json.encode(5))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "current"]), json.encode(10))

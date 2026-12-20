@@ -23,8 +23,7 @@ export const multiSelect = defineComponent(
       props: {
         ...boxedFieldDoc,
         ...listDoc,
-        value:
-          'The state holding the values picked, as `state.bind()`, in the order they were picked.',
+        value: 'The state holding the values picked, in the order they were picked.',
         disabled:
           'Keeps the list from opening and the tags from being removed; the box greys, its text dims.',
         readOnly:

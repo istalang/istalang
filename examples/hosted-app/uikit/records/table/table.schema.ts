@@ -10,7 +10,7 @@
 
 import { z } from 'zod';
 import { enumOf, structOf } from '../../kit/ista-types.ts';
-import { bind, nested } from '../../kit/props.ts';
+import { editable, nested } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
 import { REGULAR_FROM, WIDE_FROM } from '../../kit/styling/size-class.ts';
 import { align } from '../../values/align/align.schema.ts';
@@ -82,9 +82,9 @@ export const table = defineComponent(
   'Table',
   {
     columns: z.array(tableColumn),
-    selection: bind(z.array(z.string()), { optional: true }),
+    selection: editable(z.array(z.string()), { optional: true }),
     selectionActions: nested(),
-    sort: bind(tableSort, { optional: true }),
+    sort: editable(tableSort, { optional: true }),
     ...collection,
     rows: nested({ trailing: true }),
   },

@@ -30,9 +30,9 @@ fn tabbed(start: String) -> Node<Picked>:
       Option{value: "details", label: "Details"}
       Option{value: "history", label: "History"}
     ]
-    at.bind()
+    at
   ) {[
-    tabPanel("details") { numberInput("Count", count.bind()) }
+    tabPanel("details") { numberInput("Count", count) }
     tabPanel("history") { button("Again", responds(Picked.Reject)) }
   ]}
 
@@ -43,8 +43,8 @@ fn stepped(start: String) -> Node<Picked>:
       Option{value: "a", label: "Cart"}
       Option{value: "b", label: "Pay"}
     ]
-    at.bind()
-    revisit: true
+    at
+    revisit: at
   )
 
 fn crumbs(start: Int) -> Node<Picked>:
@@ -57,7 +57,7 @@ fn crumbs(start: Int) -> Node<Picked>:
 @Suite{"navigation components in a mounted view"}
 fn suite() -> Array<Test>: [
   test("tabs select by their bind, every panel kept encoded", tabsSelect)
-  test("steps move by their bind, a step's value", stepsMove)
+  test("steps move by `revisit`, a step's value; `current` is only shown", stepsMove)
   test("a crumb presses only when it has a press", crumbPresses)
 ]
 
@@ -78,12 +78,15 @@ ista fn tabsSelect():
 ista fn stepsMove():
   const mounted = mount(stepped, "b")
   assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode("b"))
-  assertEq(responded(mounted.input("/current", json.encode("a"))), Ok(none))
+  assertEq(responded(mounted.input("/revisit", json.encode("a"))), Ok(none))
   assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode("a"))
   assertEq(
-    responded(mounted.input("/current", json.encode(0)))
+    responded(mounted.input("/revisit", json.encode(0)))
     Err("The value doesn't fit the input")
   )
+  # `current` holds the same state, but is only shown: an edit there is refused, the state kept.
+  assertEq(responded(mounted.input("/current", json.encode("b"))), untaken<Picked>())
+  assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode("a"))
   assertEq(responded(mounted.input("/steps", json.encode(0))), untaken<Picked>())
 
 ista fn crumbPresses():

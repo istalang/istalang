@@ -26,10 +26,10 @@ fn inputsView():
   page(description: "Each input bound to a state of this page, its value echoed below it") {[
     shelf("TextInput") {[
       grid(columns: 2) {[
-        textInput("Name", name.bind(), help: "Up to 20 characters", maxLength: 20, required: true)
+        textInput("Name", name, help: "Up to 20 characters", maxLength: 20, required: true)
         textInput(
           "Email"
-          email.bind()
+          email
           kind: TextKind.Email
           placeholder: "name@example.com"
           error: computed {
@@ -38,22 +38,22 @@ fn inputsView():
             else: none
           }
         )
-        textInput("Search", state("").bind(), search: true)
-        textInput("Read only", state("Set by the system").bind(), readOnly: true)
-        textInput("Disabled", state("").bind(), disabled: true)
+        textInput("Search", state(""), search: true)
+        textInput("Read only", state("Set by the system"), readOnly: true)
+        textInput("Disabled", state(""), disabled: true)
       ]}
       echo { name() }
     ]}
     shelf("TextArea") {[
-      textArea("Notes", notes.bind(), rows: 4, placeholder: "Anything to add", maxLength: 200)
+      textArea("Notes", notes, rows: 4, placeholder: "Anything to add", maxLength: 200)
       echo { notes() }
     ]}
     shelf("NumberInput") {[
       grid(columns: 2) {[
-        numberInput("Count", count.bind(), min: 0, max: 10, help: "0 to 10")
+        numberInput("Count", count, min: 0, max: 10, help: "0 to 10")
         numberInput(
           "Price"
-          price.bind()
+          price
           format: NumberFormat.Currency
           currency: "EUR"
           step: 100
@@ -63,15 +63,15 @@ fn inputsView():
     ]}
     shelf("DatePicker") {[
       grid(columns: 2) {[
-        datePicker("Due", due.bind(), noWeekends: true, help: "No weekends")
-        datePicker("Meeting", state("").bind(), mode: DateMode.DateTime)
-        datePicker("Trip", state("").bind(), mode: DateMode.Range, span: Span.Full)
+        datePicker("Due", due, noWeekends: true, help: "No weekends")
+        datePicker("Meeting", state(""), mode: DateMode.DateTime)
+        datePicker("Trip", state(""), mode: DateMode.Range, span: Span.Full)
       ]}
       echo { due() }
     ]}
     shelf("Checkbox and Switch") {[
-      checkbox("I agree to the terms", agreed.bind(), description: "Required to continue")
-      switch("Live updates", live.bind(), description: "Turns on at once")
+      checkbox("I agree to the terms", agreed, description: "Required to continue")
+      switch("Live updates", live, description: "Turns on at once")
       echo { `${agreed()} / ${live()}` }
     ]}
     shelf("Form") {
@@ -85,10 +85,10 @@ fn inputsView():
           button("Submit", told("Submit"), variant: ButtonVariant.Primary)
         ]
       ) {[
-        textInput("First name", state("").bind(), required: true)
-        textInput("Last name", state("").bind(), required: true)
-        textArea("Address", state("").bind(), span: Span.Full)
-        checkbox("Agreed", agreed.bind())
+        textInput("First name", state(""), required: true)
+        textInput("Last name", state(""), required: true)
+        textArea("Address", state(""), span: Span.Full)
+        checkbox("Agreed", agreed)
       ]}
     }
   ]}

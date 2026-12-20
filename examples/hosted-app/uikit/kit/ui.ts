@@ -28,7 +28,7 @@ export interface Child {
 /** How a view is given `prop`, by its kind: what crosses, with what a person does to it. */
 type DrawnOf<P extends Prop> = {
   readonly reactive: WireOf<P, never>;
-  readonly bind: MaybeOf<P, Edited<HeldBy<P>>>;
+  readonly editable: MaybeOf<P, Edited<HeldBy<P>>>;
   readonly action: MaybeOf<P, () => void>;
   readonly nested: readonly Child[];
 }[KindOf<P>];

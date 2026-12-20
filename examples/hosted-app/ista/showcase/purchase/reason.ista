@@ -17,7 +17,7 @@ fn reasonView() -> Node<String>:
   form(actions: button("Reject request", runs(reject), variant: ButtonVariant.Danger)) {
     textArea(
       "Reason"
-      reason.bind()
+      reason
       required: true
       help: "The requester sees this reason."
       error: missing

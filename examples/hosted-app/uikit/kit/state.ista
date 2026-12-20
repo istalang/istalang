@@ -137,7 +137,7 @@ fn op_call<T: Inert & Decodable>(self: State<T>) -> T:
     case Ok(value): value
     case Err(e): panic(e.message)
 
-# Its value in the mount that made it, for the kit's own reads (a bind, a reactive prop), which that
+# Its value in the mount that made it, for the kit's own reads (an input's value, a reactive prop), which that
 # mount alone evaluates, so they need no decoding.
 fn _read<T: Inert>(self: State<T>) -> T:
   self._source.read()
@@ -147,35 +147,21 @@ fn _read<T: Inert>(self: State<T>) -> T:
 fn set<T: Inert & Encodable>(self: State<T>, value: T):
   _ = (self._held->set)("", json.encode(value))
 
-# Where an input's edits go: a state's key, and a field of it (dotted), or the whole state.
-struct Edits { key: String, path: String }
-
-# A state, or one field of a struct state, as an input edits it; or, with no `edits`, a value it
-# shows and refuses to change (`shows`).
-struct Bind<T: Inert>:
-  edits: Edits?
-  value: Computed<T>
-
-fn bind<T: Inert>(self: State<T>) -> Bind<T>:
-  Bind{edits: Edits{key: self.key, path: ""}, value: computed { self._read() }}
-
-# `value` where a component takes a bind, shown and never edited: a stage a process owns, drawn by a
-# component that could also move it (Steps' `current`). Only for a component that offers no edit
-# while showing it (Steps with `revisit` off): its drawing doesn't say the bind is shown, so an
-# input shown read-only takes its own bind and `readOnly: true` instead.
-fn shows<T: Inert>(esc value: Reactive<T>) -> Bind<T>:
-  Bind{edits: none, value: computed { valueOf(value) }}
+# One field of a struct state, as an input edits it: the state's key, the field's name, and how to
+# read the field from the state, decoded from the state's JSON as an edit is written into it.
+struct Field<T: Inert>:
+  key: String
+  path: String
+  _value: inert fn() -> T
 
 # `field` is checked against the struct's keys.
-fn bind<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
+fn field<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
   self: State<S>
   field: K
-) -> Bind<S[K]>:
+) -> Field<S[K]>:
   const name: String = field
-  Bind{
-    edits: Edits{key: self.key, path: name}
-    value: computed { _field<S[K]>(json.encode(self._read()), name) }
-  }
+  fn value() -> S[K]: _field<S[K]>(json.encode(self._read()), name)
+  Field{key: self.key, path: name, _value: value}
 
 fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
   const value = match whole:
@@ -198,8 +184,13 @@ fn edit(self: Scope, key: String, path: String, value: json.Json) -> Bool:
 fn computed<T: Inert>(esc eval: inert fn() -> T) -> Computed<T>:
   _here()->graph.computed(eval)
 
-# What a component takes where a value may change: the value, a computed of it, or a state.
-type Reactive<T: Inert> = T | Computed<T> | State<T>
+# What an input takes: a state, or a field of one, read and written by the person's edits.
+type Editable<T: Inert> = State<T> | Field<T>
+
+# What a component takes where a value may change: the value, a computed of it, or something an
+# input edits. It is only read: whether a prop takes edits is its declared type's to say, never what
+# it holds.
+type Reactive<T: Inert> = T | Computed<T> | Editable<T>
 
 # What it holds now: read where it changes, so a computed or a drawing reading it is evaluated again
 # when it does.
@@ -207,6 +198,7 @@ fn valueOf<T: Inert>(value: Reactive<T>) -> T:
   match clone(value):
     case Computed<T> as changing: changing()
     case State<T> as kept: kept._read()
+    case Field<T> as field: (field._value)()
     case fixed: fixed
 
 # ---- queries

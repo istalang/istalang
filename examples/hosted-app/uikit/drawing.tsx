@@ -165,7 +165,7 @@ export interface DrawingActions {
  * optional may hold `null` itself, an input with nothing picked). */
 const drawnProps = {
   reactive: (value) => value,
-  bind: (value, at, actions, prop) =>
+  editable: (value, at, actions, prop) =>
     leftOut(prop, value) ? null : { value, edit: (edited: unknown) => actions.edit(at, edited) },
   action: (value, at, actions, prop) => (leftOut(prop, value) ? null : () => actions.press(at)),
   nested: (value, at, actions) =>

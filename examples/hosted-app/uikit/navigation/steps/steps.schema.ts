@@ -3,11 +3,12 @@
  *
  * - **The steps are options and the current one is named by its value**, as a picker's choice is, so
  *   an app binds its own stage (an enum's variant), never a place in the list.
- * - `current` is a bind so that, when `revisit`, a finished step pressed goes back to it.
+ * - `current` is only shown; `revisit`, when given, is the state a finished step pressed sets, so an
+ *   app that never moves back passes a value it doesn't own (a request's stage).
  */
 
 import { z } from 'zod';
-import { bind } from '../../kit/props.ts';
+import { editable } from '../../kit/props.ts';
 import { defineComponent } from '../../kit/schema.ts';
 import { REGULAR_FROM } from '../../kit/styling/size-class.ts';
 import { choiceValue } from '../../values/option/choice-value.ts';
@@ -17,9 +18,9 @@ export const steps = defineComponent(
   'Steps',
   {
     steps: z.array(option),
-    current: bind(choiceValue()),
+    current: choiceValue(),
     failed: z.boolean().default(false),
-    revisit: z.boolean().default(false),
+    revisit: editable(choiceValue(), { optional: true }),
   },
   {
     doc: {
@@ -30,9 +31,10 @@ export const steps = defineComponent(
       props: {
         steps: 'The steps in order, as `Option`s: each `label` names a step.',
         current:
-          "The current step's `value`: bind a state of your own (an enum's variant), not a place in the list. A press on a done step sets it, with `revisit`.",
+          "The current step's `value` (an enum's variant), not a place in the list: usually a state of your own.",
         failed: 'Marks the current step red, for a stage that went wrong.',
-        revisit: 'Lets a person press a done step to go back to it.',
+        revisit:
+          'The state a press on a done step sets, usually the one given as `current`: `steps(stages, stage, revisit: stage)`. Left out, done steps are not pressable.',
       },
     },
   },

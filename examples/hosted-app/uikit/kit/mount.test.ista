@@ -1,4 +1,4 @@
-# A mounted view encodes its tree as the drawing, an edit sets its bind's state and a press gives
+# A mounted view encodes its tree as the drawing, an edit sets its input's state and a press gives
 # its act as the tree stands, and queries are asked as the drawing reads them. How events are
 # routed, a hidden `when` and every refusal: events.test.ista.
 
@@ -24,7 +24,7 @@ fn counter(start: Int) -> Node<Picked>:
   card("Count") {[
     text(computed { `${count()}` })
     when(computed { count() > 1 }) { badge("many") }
-    numberInput("Count", count.bind(), max: 3)
+    numberInput("Count", count, max: 3)
     button("Pick", responds(computed { Picked.Count(count()) }))
   ]}
 
@@ -35,13 +35,13 @@ fn checked(start: Int) -> Node<Never>:
     if count() > 3: "Too many" else: none
   }
   card("Checked") {[
-    numberInput("Count", count.bind(), error: error)
+    numberInput("Count", count, error: error)
   ]}
 
 @Suite{"a mounted view"}
 fn drawingSuite() -> Array<Test>: [
   test("encodes its tree as the drawing", encodesTree)
-  test("edits the bind at a path", editsAtPath)
+  test("edits the input at a path", editsAtPath)
   test("decides a press as the tree stands", decidesPress)
   test("draws a nullable prop as null, then its text, then null again", drawsComingAndGoingError)
   test("draws a query's failure once it is answered", drawsFailure)

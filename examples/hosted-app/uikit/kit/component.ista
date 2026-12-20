@@ -12,7 +12,7 @@
 import * as json, Encodable, Json from '/std/json'
 import Act, Action from './action'
 import Computed from './computed'
-import Bind, Edits, Reactive, State, valueOf from './state'
+import Editable, Field, Reactive, State, valueOf from './state'
 
 # Why an event at a path no node takes does nothing.
 const untakenReason = "Nothing there takes it"
@@ -66,7 +66,8 @@ fn handle<C: Component<E>, E>(self: Computed<C>, path: Array<String>, value: Jso
 # Props are drawn here, the traits' module, where a witness for a union's members may be declared.
 
 # A reactive prop draws as what it holds now, read where it changes so the drawing is evaluated again
-# when it does; nothing a person does lands on one.
+# when it does; nothing a person does lands on one, even a state it holds: only a prop declared
+# `Editable` takes edits.
 fn drawn<T: Inert & Encodable>(self: Reactive<T>) -> Json:
   json.encode(valueOf(self))
 
@@ -81,17 +82,17 @@ fn drawn<T: Inert & Encodable>(self: Reactive<T?>) -> Json:
 fn handle<T: Inert, E>(self: Reactive<T?>, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()
 
-# An input's value draws as it is now; an edit at its own path sets its state's field.
-fn drawn<T: Inert & Encodable>(self: Bind<T>) -> Json:
-  json.encode(self.value())
+# An input's value draws as it is now; an edit at its own path sets its state, or the state's field.
+fn drawn<T: Inert & Encodable>(self: Editable<T>) -> Json:
+  json.encode(valueOf(self))
 
-fn handle<T: Inert, E>(self: Bind<T>, path: Array<String>, value: Json) -> Handled<E>:
+fn handle<T: Inert, E>(self: Editable<T>, path: Array<String>, value: Json) -> Handled<E>:
   if path.length() > 0: return nothingThere()
-  match self.edits:
-    case Edits as edits: Handled.Edit(edits.key, edits.path)
-    case None: Handled.Refused("This value is shown, not edited")
+  match clone(self):
+    case State<T> as whole: Handled.Edit(whole.key, "")
+    case Field<T> as field: Handled.Edit(field.key, field.path)
 
-# An optional bind or action (`Bind<T>?`, `Action<E>?`): none draws as nothing and takes nothing.
+# An optional input value or action (`Editable<T>?`, `Action<E>?`): none draws as nothing and takes nothing.
 fn drawn<P: Drawn>(self: P?) -> Json:
   match clone(self):
     case None: json.encode(none)

@@ -21,8 +21,7 @@ export const checkboxGroup = defineComponent(
       use: "Picks that don't exclude each other, such as the topics to be notified about, from a list short enough to read whole; give a long one two columns. One choice only is a `radioGroup`; one yes or no that is saved with the form is a `checkbox`; a long list or open-ended picks, a `multiSelect`. The field props sit on the group, not on each option.",
       props: {
         ...fieldGroupDoc,
-        value:
-          'The state holding the values checked, as `state.bind()`, in the order they were checked.',
+        value: 'The state holding the values checked, in the order they were checked.',
         columns: `1 or 2 (more counts as 2): 2 for long lists, and only from a ${REGULAR_FROM} px box up.`,
       },
     },

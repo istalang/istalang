@@ -109,10 +109,10 @@ fn requestsView():
     ]
   ) {[
     grid(columns: 2) {[
-      textInput("Search", shown.bind("search"), search: true, placeholder: "Title or id")
+      textInput("Search", shown.field("search"), search: true, placeholder: "Title or id")
       singleSelect(
         "Status"
-        shown.bind("status")
+        shown.field("status")
         options: _statusOptions()
         placeholder: "Any status"
       )
@@ -125,14 +125,14 @@ fn requestsView():
           const answer = _found(found())
           table(
             _columns
-            selection: selected.bind()
+            selection: selected
             selectionActions: button(
               "Archive"
               confirmed("Archive the selected requests?", runs(archiveSelected))
               variant: ButtonVariant.Danger
             )
-            sort: shown.bind("sort")
-            page: shown.bind("page")
+            sort: shown.field("sort")
+            page: shown.field("page")
             pageSize: pageSize
             total: answer.total
             loading: found() is Loading
@@ -148,7 +148,7 @@ fn requestsView():
     }
     dialog(
       "New request"
-      composing.bind()
+      composing
       description: "Saved as a draft until you submit it"
       actions: [
         button("Cancel", runs { composing.set(false) })
@@ -156,17 +156,17 @@ fn requestsView():
       ]
     ) {
       form(columns: 2) {[
-        textInput("Title", draft.bind("title"), required: true, span: Span.Full)
+        textInput("Title", draft.field("title"), required: true, span: Span.Full)
         numberInput(
           "Amount"
-          draft.bind("amount")
+          draft.field("amount")
           format: NumberFormat.Currency
           currency: "EUR"
           min: 0
         )
-        datePicker("Needed by", draft.bind("neededBy"), noWeekends: true)
-        textArea("Justification", draft.bind("justification"), span: Span.Full)
-        multiFileUpload("Quotes", draft.bind("quotes"), accept: [".pdf"], span: Span.Full)
+        datePicker("Needed by", draft.field("neededBy"), noWeekends: true)
+        textArea("Justification", draft.field("justification"), span: Span.Full)
+        multiFileUpload("Quotes", draft.field("quotes"), accept: [".pdf"], span: Span.Full)
       ]}
     }
   ]}

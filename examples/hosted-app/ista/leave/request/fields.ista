@@ -10,9 +10,9 @@ import Request from './request'
 
 fn requestFields(request: State<Request>, left: Int):
   stack {[
-    datePicker("From", request.bind("from"), required: true)
-    numberInput("Days", request.bind("days"), min: 1, max: left)
-    textArea("Reason", request.bind("reason"), rows: 3)
+    datePicker("From", request.field("from"), required: true)
+    numberInput("Days", request.field("days"), min: 1, max: left)
+    textArea("Reason", request.field("reason"), rows: 3)
   ]}
 
 fn sendButton(request: State<Request>) -> Node<Never>:

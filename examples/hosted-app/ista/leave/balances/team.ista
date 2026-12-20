@@ -35,7 +35,7 @@ fn teamView(p: TeamProps):
       "People"
       description: "Only those whose days were ever changed; the rest have the yearly days"
     ) {[
-      textInput("Search", search.bind(), search: true)
+      textInput("Search", search, search: true)
       computed {
         match found():
           case Loading: text("Searching…")

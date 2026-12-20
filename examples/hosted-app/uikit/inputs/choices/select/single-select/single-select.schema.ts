@@ -27,8 +27,7 @@ export const singleSelect = defineComponent(
       props: {
         ...boxedFieldDoc,
         ...listDoc,
-        value:
-          "The state holding the picked option's value, as `state.bind()`; `none` while nothing is picked.",
+        value: "The state holding the picked option's value; `none` while nothing is picked.",
         disabled: 'Keeps the list from opening; the box greys, its text dims.',
         readOnly:
           'Keeps the list from opening, for a review step: the box loses its border and takes the panel fill, as a text box does.',
