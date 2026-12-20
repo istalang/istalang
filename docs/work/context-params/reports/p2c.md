@@ -40,3 +40,11 @@ REVIEW: lopiva (r7)
 RISK:
 - `isOpenStruct` routing: a future reader branching on `kind === 'nominal'` for "fields at positions" would miss open structs. docs/reuse names the rule.
 - `rest` parts are skipped by the lifetimes analysis, as comprehension parts are.
+
+# RECHECK: merge d77d16970 (P2a brought in) · VERDICT: approve
+
+The merge takes P2a's commits in unchanged, and those are outside P2c's scope. The conflict resolution sits on the seams and is correct:
+- **`fieldsRead`.** P2c's helper (read struct fields by name) and P2a's `taking` parameter for `rebuiltAs` meet in one unit. `fieldsRead` now takes `fields` plus `taking`, and `rebuiltAs` and `structMade` both call it, so no second helper appears.
+- **`AnonymousStructType.origin`.** The resolution keeps both `FieldSpread` and `Parameter`.
+
+No new findings.
