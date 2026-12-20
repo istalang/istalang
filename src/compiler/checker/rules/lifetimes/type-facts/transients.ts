@@ -51,29 +51,6 @@ type Reached =
 
 const unseenCode: Reached = { kind: 'unseen' };
 
-/** What a call of each function reaches, at any depth: the functions it may run, and unseen code. */
-function callsReached(
-  checker: CheckerContext,
-  callsOf: (caller: FunctionDeclaration) => CallsMade,
-): (caller: FunctionDeclaration) => readonly Reached[] {
-  const { identityOf } = checker.typeKeys;
-  return closedSets<CheckerNote, FunctionDeclaration, FunctionDeclaration, Reached>(
-    checker.entries,
-    {
-      name: 'lifetime calls reached',
-      identityOf,
-      own: (caller) => [
-        { kind: 'function', function: caller },
-        ...(callsOf(caller).unseen ? [unseenCode] : []),
-      ],
-      edgesOf: (caller) => callsOf(caller).callees,
-      targetOf: (callee) => callee,
-      through: (_caller, _callee, items) => items,
-      keyOf: (item) => (item.kind === 'unseen' ? 'unseen' : String(identityOf(item.function))),
-    },
-  );
-}
-
 /** Which transients a future holds (the banner). */
 export function transientReach(
   checker: CheckerContext,
