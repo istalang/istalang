@@ -15,7 +15,7 @@ ista async fn daysLeft(viewer: Viewer):
   keep(shown)
 
 fn _daysLeft(days: DaysLeft):
-  card("Days left", description: `Back to ${days.yearly} on ${resetsOn}`) {[
+  card("Your leave", description: `Back to ${days.yearly} on ${resetsOn}`) {[
     daysMeter(days)
   ]}
 

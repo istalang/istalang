@@ -4,9 +4,9 @@
  *
  * - **The services are the chat's last item**, a row of buttons each starting one, as a chat offers
  *   what to ask next; a started service's view joins the thread above them.
- * - **Its parts are laid out by the page's box** (the kit's size classes): wide, the chat beside a
- *   column holding To do above Following; regular, the chat above To do and Following side by side;
- *   compact, one column.
+ * - **What waits on the person comes first**: To do and Following side by side from regular (the
+ *   kit's size classes), one above the other when compact, then the chat across the page, which
+ *   grows as services start, so it never pushes them out of sight.
  */
 
 import { Plus } from 'lucide-react';
@@ -108,23 +108,21 @@ export function ChatPage(props: ChatPageProps) {
       description="What you started, what waits on you, and what you follow"
       title={<HeadingText step={HEADINGS.page}>{TITLE}</HeadingText>}
     >
-      <div className="grid gap-6 @wide:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <section
-          aria-label={TITLE}
-          className="flex min-w-0 flex-col gap-4 rounded-lg border border-hairline bg-chat-surface p-4"
-        >
-          <Views screen={props.screen} views={props.here} />
-          <Starts services={props.services} start={props.start} />
-        </section>
-        <div className="grid content-start gap-6 @regular:grid-cols-2 @wide:grid-cols-1">
-          <Part count={props.todo.length} empty="Nothing waits on you" title="To do">
-            <Views screen={props.screen} views={props.todo} />
-          </Part>
-          <Part count={props.following.length} empty="You follow nothing yet" title="Following">
-            <Views screen={props.screen} views={props.following} />
-          </Part>
-        </div>
+      <div className="grid gap-6 @regular:grid-cols-2">
+        <Part count={props.todo.length} empty="Nothing waits on you" title="To do">
+          <Views screen={props.screen} views={props.todo} />
+        </Part>
+        <Part count={props.following.length} empty="You follow nothing yet" title="Following">
+          <Views screen={props.screen} views={props.following} />
+        </Part>
       </div>
+      <section
+        aria-label={TITLE}
+        className="flex min-w-0 flex-col gap-4 rounded-lg border border-hairline bg-chat-surface p-4"
+      >
+        <Views screen={props.screen} views={props.here} />
+        <Starts services={props.services} start={props.start} />
+      </section>
     </PageFrame>
   );
 }
