@@ -9,7 +9,6 @@
 
 import { z } from 'zod';
 
-/** A kit enum or struct, generated where the catalog places it, or a type another package declares. */
 /** A type parameter: its name, its bound as written after its name with the module and name of
  * each trait it names, and the type it is where a caller says nothing of it. */
 export interface TypeParam {
@@ -19,6 +18,7 @@ export interface TypeParam {
   readonly fallback: string;
 }
 
+/** A kit enum or struct, generated where the catalog places it, or a type another package declares. */
 export type IstaName =
   | ({ readonly kind: 'param' } & TypeParam)
   | { readonly kind: 'enum'; readonly name: string }

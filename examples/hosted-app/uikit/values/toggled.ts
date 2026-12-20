@@ -1,7 +1,7 @@
 /**
  * A pick in a list of picks (a checkbox group's values, a table's selected row ids): turning one on
  * adds it at the end, off removes it. One home, so every multi-pick keeps its order alike. Picks
- * are compared by their JSON (option.tsx `choiceKey`), so a pick that is an enum's variant is one.
+ * are one choice by their JSON (option/choice-value.ts `sameChoice`), an enum's variant among them.
  */
 
 import { sameChoice } from './option/choice-value.ts';

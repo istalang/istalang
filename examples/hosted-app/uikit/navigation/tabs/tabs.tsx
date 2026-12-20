@@ -9,12 +9,17 @@ import { focusRing } from '../../actions/button/button.tsx';
 import { isNode } from '../../components.ts';
 import { type Child, uiOf } from '../../kit/ui.ts';
 import { elementsOf } from '../../layout/children.ts';
-import { choiceKey, sameChoice, valueOfKey } from '../../values/option/choice-value.ts';
+import {
+  type ChoiceValue,
+  choiceKey,
+  sameChoice,
+  valueOfKey,
+} from '../../values/option/choice-value.ts';
 import { OptionLabel } from '../../values/option/option.tsx';
 import { tabs } from './tabs.schema.ts';
 
 /** Whether a child is the panel of the tab whose value is `selected`. */
-const isPanelOf = ({ node }: Child, selected: unknown) =>
+const isPanelOf = ({ node }: Child, selected: ChoiceValue) =>
   isNode(node, 'TabPanel') && sameChoice(node.id, selected);
 
 export const tabsUi = uiOf(tabs, {
