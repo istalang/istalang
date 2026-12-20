@@ -13,6 +13,8 @@ import {
   opened,
   viewOfPage,
 } from '../../platform/installation/opened.test-kit.ts';
+import type { Node } from '../../uikit/components.ts';
+import { placedNodesOf } from '../../uikit/drawing.tsx';
 
 /** The app's key as installed. */
 export const APP = 'showcase';
@@ -28,33 +30,30 @@ export const showcaseWorld = appWorld('showcase', APP);
 export const showcaseOpened = (world: World, page: string) => opened(world, APP, page);
 
 /**
- * The field path of `field` on the first node of `type` in `drawing`, in drawing order, the one
- * labelled `label` when given (its `label`, `title`, `text` or `id`): where a person's edit or press
- * lands (`/children/1/value`), found by what the screen shows so a test follows a screen's layout
- * changes.
+ * The first node of `type` in `drawing`, in drawing order, the one labelled `label` when given (its
+ * `label`, `title`, `text` or `id`), with its path: found by what the screen shows, so a test follows
+ * a screen's layout changes.
  */
-export function pathOf(drawing: unknown, type: string, label: string | undefined, field: string) {
-  const found = (node: unknown, path: string): string | undefined => {
-    if (typeof node !== 'object' || node === null) {
-      return undefined;
-    }
-    const record = node as Record<string, unknown>;
-    const named =
-      label === undefined || [record.label, record.title, record.text, record.id].includes(label);
-    if (record._type === type && named) {
-      return `${path}/${field}`;
-    }
-    for (const [key, value] of Object.entries(record)) {
-      const hit = found(value, `${path}/${key}`);
-      if (hit !== undefined) {
-        return hit;
-      }
-    }
-    return undefined;
+export function placedNodeOf(
+  drawing: Node | null | undefined,
+  type: string,
+  label?: string,
+): readonly [path: string, node: Node] {
+  const labelled = (node: Node) => {
+    const { label: named, title, text, id } = node as Record<string, unknown>;
+    return label === undefined || [named, title, text, id].includes(label);
   };
-  const at = found(drawing, '');
-  if (at === undefined) {
+  const found = placedNodesOf(drawing).find(([, node]) => node._type === type && labelled(node));
+  if (found === undefined) {
     throw new Error(`no ${type} ${label ?? ''} in the drawing`);
   }
-  return at;
+  return found;
 }
+
+/** Where a person's edit or press of `field` on that node lands (`/children/1/value`). */
+export const pathOf = (
+  drawing: Node | null | undefined,
+  type: string,
+  label: string | undefined,
+  field: string,
+) => `${placedNodeOf(drawing, type, label)[0]}/${field}`;

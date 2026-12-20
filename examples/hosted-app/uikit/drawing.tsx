@@ -216,14 +216,23 @@ export function DrawingView({
   return <NodeView actions={actions} node={drawing} path="" />;
 }
 
-/** Every node of `drawing`, the root first, each before the nodes nested in it. */
-export function nodesOf(drawing: Node | null | undefined): readonly Node[] {
-  const below = (node: Node, path: string): readonly Node[] => [
-    node,
+/**
+ * Every node of `drawing` with its path, where an edit or a press to it lands, the root first, each
+ * before the nodes nested in it.
+ */
+export function placedNodesOf(
+  drawing: Node | null | undefined,
+): readonly (readonly [path: string, node: Node])[] {
+  const below = (node: Node, path: string): readonly (readonly [string, Node])[] => [
+    [path, node],
     ...nestedOf(node, path).flatMap(([at, child]) => below(child, at)),
   ];
   return drawing ? below(drawing, '') : [];
 }
+
+/** Every node of `drawing`, the root first, each before the nodes nested in it. */
+export const nodesOf = (drawing: Node | null | undefined): readonly Node[] =>
+  placedNodesOf(drawing).map(([, node]) => node);
 
 /** `drawing` as one line of text, its nodes in order. */
 export const textOf = (drawing: Node | null | undefined): string =>

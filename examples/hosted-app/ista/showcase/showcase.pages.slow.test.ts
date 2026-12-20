@@ -9,12 +9,16 @@ import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { lastOutput } from '../../platform/installation/opened.test-kit.ts';
 import { textOf } from '../../uikit/drawing.tsx';
-import { MODAL, pathOf, showcaseOpened, showcaseWorld, VIEW } from './showcase.test-kit.ts';
+import {
+  MODAL,
+  pathOf,
+  placedNodeOf,
+  showcaseOpened,
+  showcaseWorld,
+  VIEW,
+} from './showcase.test-kit.ts';
 
 /** A drawing as JSON, its integers as numbers. */
-const jsonOf = (drawing: unknown) =>
-  JSON.stringify(drawing, (_, value) => (typeof value === 'bigint' ? Number(value) : value));
-
 const rowsIn = (text: string) => [...text.matchAll(/PR-\d+/gu)].map(([id]) => id);
 
 describe('the Requests list', () => {
@@ -123,7 +127,7 @@ describe('the Onboarding wizard', () => {
       expect((await press(pathOf(drawn(), 'Button', 'Back', 'press'))).text).toContain(
         'Tell us about your team',
       );
-      expect(jsonOf(drawn())).toContain('"value":"Design"');
+      expect(placedNodeOf(drawn(), 'TextInput', 'Team name')[1]).toMatchObject({ value: 'Design' });
     },
     longTestTimeout,
   );
@@ -144,13 +148,15 @@ describe('the Onboarding wizard', () => {
       await edit(pathOf(drawn(), 'Checkbox', 'I agree to the terms', 'value'), true);
       const done = await press(pathOf(drawn(), 'Button', 'Finish', 'press'));
       expect(done.text).toContain("You're all set");
-      expect(jsonOf(drawn())).toContain('Design can start making requests.');
+      expect(placedNodeOf(drawn(), 'EmptyState', "You're all set")[1]).toMatchObject({
+        description: 'Design can start making requests.',
+      });
       expect(done.told).toBe('Design is ready');
       expect(told()).toBe('Design is ready');
 
       const again = await press(pathOf(drawn(), 'Button', 'Start over', 'press'));
       expect(again.text).toContain('Tell us about your team');
-      expect(jsonOf(drawn())).toContain('"value":""');
+      expect(placedNodeOf(drawn(), 'TextInput', 'Team name')[1]).toMatchObject({ value: '' });
     },
     longTestTimeout,
   );
