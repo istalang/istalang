@@ -30,12 +30,18 @@ export interface StartShape {
 
 /** Whether a host may start a function, or an instance of one, of `shape`. */
 export function isStartable(shape: StartShape): boolean {
-  return (
-    shape.hasBody && !shape.usesContext && shape.parameters.every(({ reference }) => !reference)
-  );
+  return callable(shape) && !shape.usesContext;
 }
 
-/** Whether a function of `shape` may be the program's `main`. */
+/**
+ * Whether a function of `shape` is the program's `main`, shaped as one: a `main` writing a
+ * context is still `main`, which checking refuses its clause (§6.1), never another function.
+ */
 export function isMainShaped(shape: StartShape): boolean {
-  return isStartable(shape) && !shape.isIsta && shape.awaits && shape.parameters.length === 0;
+  return callable(shape) && !shape.isIsta && shape.awaits && shape.parameters.length === 0;
+}
+
+/** Whether a host can call a function of `shape` but for its context: a body, no `&` parameter. */
+function callable(shape: StartShape): boolean {
+  return shape.hasBody && shape.parameters.every(({ reference }) => !reference);
 }

@@ -103,9 +103,11 @@ function boundFieldsOf(using: UsingClause | undefined): readonly string[] {
   if (using === undefined || using.alias !== undefined || using.shape.kind !== 'Fields') {
     return [];
   }
-  return using.shape.entries.flatMap((entry) =>
+  // Each name once: a repeated one is the braces' to report, as a struct type's is.
+  const names = using.shape.entries.flatMap((entry) =>
     entry.kind === 'FieldEntry' && entry.field.kind === 'Identifier' ? [entry.field.text] : [],
   );
+  return [...new Set(names)];
 }
 
 /** The short struct pattern `{a, b}` binding each of `names`, empty at `span`. */
