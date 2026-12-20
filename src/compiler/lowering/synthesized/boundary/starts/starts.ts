@@ -169,7 +169,8 @@ function lambdaStartable({ checker }: Lowering, held: HeldLambda): Startable | u
   // A constant's lambda captures nothing, so it is sendable whatever function type holds it (§6.4).
   const signature = held.type;
   const code = codeOf(checker, signature.mark, signature.result);
-  if (!isStartable(shapeOf({ hasBody: true }, signature.parameters, code))) {
+  const declared = { hasBody: true, usesContext: signature.context !== undefined };
+  if (!isStartable(shapeOf(declared, signature.parameters, code))) {
     return undefined;
   }
   return crossing(checker, {
@@ -186,7 +187,7 @@ function lambdaStartable({ checker }: Lowering, held: HeldLambda): Startable | u
  * declaration is, `declared`, and how its type takes `parameters` and what `code` it is.
  */
 function shapeOf(
-  declared: Pick<StartShape, 'hasBody'>,
+  declared: Pick<StartShape, 'hasBody' | 'usesContext'>,
   parameters: readonly { readonly passing: { readonly kind: string } }[],
   code: Pick<Startable, 'mark' | 'awaits'>,
 ): StartShape {

@@ -7,11 +7,12 @@
  */
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { ImplicitRole } from '../../../surface/calls/call-sites.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
-import type { Argument, Place, ValueId } from '../../../surface/flow/flow-ir.ts';
+import type { Argument, Place, ProvidedField, ValueId } from '../../../surface/flow/flow-ir.ts';
 import { substitute } from '../../../types/parts/substitution.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { unfolded } from '../../../types/type/recursive-types.ts';
@@ -52,9 +53,26 @@ function emitCall(
     );
     builder.emit({ op: 'unknown', site, into, operands });
   } else {
-    builder.emit({ op: 'call', site, into, call, role, arguments: arguments_ });
+    const provided = providedFields(builder, site);
+    builder.emit({ op: 'call', site, into, call, role, arguments: arguments_, provided });
   }
   return into;
+}
+
+/**
+ * The fields of its callee's context the call at `site` takes from the functions around it (§6.1),
+ * each read from the context providing it, as checking found it (checked-body.ts `provisionsAt`).
+ */
+export function providedFields(builder: FlowBuilder, site: NodeOf<string>): ProvidedField[] {
+  return [...builder.body.provisionsAt(site)].map(([name, holder]) => {
+    const whole = builder.variable(holder);
+    const of = builder.valueOf(whole).type ?? unreachable('A context is typed.');
+    const field = builder.inputs.checker.fieldsOf(of)?.find((each) => each.name === name);
+    const value = builder.temporary(site, field?.type);
+    const step = { kind: 'field', of, name } as const;
+    builder.emit({ op: 'read', site, into: value, from: whole, part: { kind: 'step', step } });
+    return { name, value };
+  });
 }
 
 /** What calling `call` gives, its function's result as the call instantiates it. */

@@ -1,6 +1,6 @@
 /**
  * Formatting a signature's context clause, `using{…}`, `using Ctx`, `using S`, each maybe `as c`
- * (§6.3): braces right after `using`, as after a struct's name; a name a space apart; reparsing to
+ * (§6.1): braces right after `using`, as after a struct's name; a name a space apart; reparsing to
  * the tree printed.
  */
 

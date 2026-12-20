@@ -85,12 +85,7 @@ export function bindFunction(
     bindMark(binder, node, inner);
   }
   bindParameters(binder, node, inner);
-  const context = node.kind === 'FunctionDeclaration' ? node.context : undefined;
-  if (context?.pattern !== undefined) {
-    // The parser's `__context` (proposal 24), seen past where it stands, as a written parameter is.
-    binder.walk.pattern(binder, context.pattern, inner, { into: inner, declaration: context });
-    binder.enter(node, inner, endOf(context.span));
-  }
+  bindContext(binder, node, inner);
   if (node.returnType !== undefined) {
     binder.walk.type(binder, node.returnType, inner);
   }
@@ -108,6 +103,27 @@ export function bindFunction(
   if (block !== undefined) {
     binder.walk.block(binder, block, body);
   }
+}
+
+/**
+ * A function's `using` clause and the `__context` the parser added for it (§6.1), seen past where
+ * it stands, as a written parameter is.
+ */
+function bindContext(binder: LocalBinder, node: FunctionDeclaration | Lambda, scope: Scope): void {
+  if (node.using !== undefined) {
+    binder.walk.type(binder, node.using.shape, scope);
+  }
+  const { context } = node;
+  if (context === undefined) {
+    return;
+  }
+  if (context.pattern !== undefined) {
+    binder.walk.pattern(binder, context.pattern, scope, { into: scope, declaration: context });
+  }
+  if (context.name !== undefined) {
+    binder.declareVariable(scope, context.name, context);
+  }
+  binder.enter(node, scope, endOf(context.span));
 }
 
 function bindParameters(

@@ -15,7 +15,7 @@ import { headForms } from '../../../syntax/tokens/words/head-forms.ts';
 import { qualifiersOf } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Invalid } from '../../../syntax/tree/node.ts';
 import type { Parser } from '../../parser.ts';
-import { implicitContext } from '../declarations/implicit-contexts.ts';
+import { implicitContext } from '../parts/implicit-contexts.ts';
 import { parseParameters, parseSignatureTail } from '../parts/functions.ts';
 import { parseHead } from '../parts/heads.ts';
 

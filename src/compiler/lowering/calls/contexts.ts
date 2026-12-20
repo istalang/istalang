@@ -8,7 +8,8 @@
  * - A call fills it (`calledContext`): `__caller` with its caller's key where the call is a direct
  *   or a constrained one written in a keyed function (§6.1), else nothing provides it. A hidden
  *   entry never provides, so a value call, a host's start, and a call no keyed function writes,
- *   give `none`.
+ *   give `none`. Each other field is what the function around the call providing it holds, read
+ *   where the call is (checker flow `ProvidedField`), else `none`.
  * - A wrap fills it from the context its own call was given (functions/fits/wrapping.ts), as a
  *   struct rebuilt field by field (values/struct-values.ts `rebuiltAs`).
  */
@@ -29,19 +30,34 @@ import { memberConstant } from '../values/variant-values.ts';
 
 /**
  * The context of type `type` a call passes its callee, written at `span`: `__caller` holding the
- * key `caller` gives where it gives one, every other field `none`.
+ * key `caller` gives where it gives one, each field `provided` names its value there, read from
+ * the function around the call providing it and fitted to the field's type, every other field
+ * `none`.
  */
 export function calledContext(
   context: CodeContext,
   type: Type,
-  { span, caller }: { readonly span: AnchoredSpan; readonly caller: string | undefined },
+  { span, caller, provided = new Map() }: CalledContext,
 ): Register {
   return contextOf(context, type, span, (field) =>
     field.name === callerParameter && caller !== undefined
       ? callerKey(context, field.type, caller, span)
-      : undefined,
+      : provided.get(field.name)?.(field.type),
   );
 }
+
+/** What fills a call's context: where it is written, its caller's key, and what is provided. */
+interface CalledContext {
+  readonly span: AnchoredSpan;
+  readonly caller: string | undefined;
+  readonly provided?: ProvidedValues | undefined;
+}
+
+/**
+ * The fields of a call's context the functions around it provide (§6.1), by name: each its value
+ * fitted to the type its field wants.
+ */
+export type ProvidedValues = ReadonlyMap<string, (wanted: Type) => Register>;
 
 /**
  * Writes the call `write` makes, passing its callee's context where it takes one, which `fill`

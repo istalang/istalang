@@ -14,6 +14,7 @@ import Float, Int from '/std/math'
 import String from '/std/strings'
 
 export Cancelled, catch, try from '/std/_attempts'
+export Using from '/std/_contexts'
 export Deferred, Holder, holder, onExit, start from '/std/lifetimes'
 export at, includes, iterate, length, op_add, op_compare, op_index, String, toString from '/std/strings'
 export (
@@ -595,13 +596,16 @@ type Captures = Tethered | Disposing
 
 # The one function type (§6.4): `Args` is the tuple of its parameters, `(A,)` for one, a pack, or
 # items written `&T` for parameters taken by reference. Every other spelling is its sugar:
-# `sendable live fn(A) -> R` is `Fn<(A,), R, Live, Never>`.
+# `sendable live fn(A) -> R` is `Fn<(A,), R, Live, Never>`, `fn() using{g: G} -> R` is
+# `Fn<(), R, Never, Captures, {g: G}>`.
 extern struct Fn<
   takes Args
   gives Result
   gives Mark: Persistence = Never
   # what tethers its values, a type within `Captures`
   gives Send: Captures = Captures
+  # the struct of its context (§6.1), none for none; fitted by a conversion of its own, invariant
+  Context: {} = struct {}
 >
 
 # What `spawn` gives (§17.1): a handle to the new instance, compared by identity, which holds nothing.

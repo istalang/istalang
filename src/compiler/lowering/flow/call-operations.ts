@@ -8,15 +8,23 @@
  */
 
 import type { Argument as DefinitionArgument } from '../../../definition/instructions/calls.ts';
+import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { Argument, OperationOf, ValueId } from '../../checker/surface/flow/flow-ir.ts';
+import type {
+  Argument,
+  OperationOf,
+  ProvidedField,
+  ValueId,
+} from '../../checker/surface/flow/flow-ir.ts';
 import type { ParameterSlot, Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import { emitCall } from '../calls/call-instructions.ts';
-import { calledContext, withContext } from '../calls/contexts.ts';
+import { calledContext, type ProvidedValues, withContext } from '../calls/contexts.ts';
 import { emitFunctionCall } from '../calls/emit-call.ts';
 import { emitWitnessCallInto } from '../calls/fitted-calls.ts';
 import { packElementsOf } from '../calls/packs.ts';
+import { fittedIn } from '../functions/fits/index.ts';
+import { contextRebuilt } from '../functions/fits/wrapping.ts';
 import { argumentPassed } from '../functions/owned-parameters.ts';
 import { listKeyOfStart } from './key-of-starts.ts';
 import { passedArguments } from './places/index.ts';
@@ -49,6 +57,7 @@ export function called(writer: FlowWriter, operation: OperationOf<'call'>): void
     call: closed,
     arguments: arguments_,
     caller: () => context.checker.callers.keyAt(context.module, site),
+    provided: providedRegisters(writer, operation.provided, span),
   };
   const result = writer.typeOf(into);
   // A call's value has the type the checker gave it, a literal perhaps, laid out as what the callee
@@ -66,6 +75,39 @@ export function called(writer: FlowWriter, operation: OperationOf<'call'>): void
   if (done !== undefined) {
     writer.context.code.letGo([done], span);
   }
+}
+
+/**
+ * The context of type `needed` a value's call passes it: of the struct a spread fills it with
+ * (§6.1), else as any call fills one, of what the functions around it provide.
+ */
+function valueCallContext(
+  writer: FlowWriter,
+  { site, provided, filling }: OperationOf<'callValue'>,
+  needed: Type,
+): Register {
+  const { context } = writer;
+  const { span } = site;
+  if (filling !== undefined) {
+    const given = { register: writer.registerOf(filling), type: writer.typeOf(filling) };
+    return contextRebuilt(context, given, needed, span);
+  }
+  const registers = providedRegisters(writer, provided, span);
+  return calledContext(context, needed, { span, caller: undefined, provided: registers });
+}
+
+/** What functions around a call at `span` provide its callee's context, by name (§6.1). */
+function providedRegisters(
+  writer: FlowWriter,
+  provided: readonly ProvidedField[],
+  span: AnchoredSpan,
+): ProvidedValues {
+  return new Map(
+    provided.map(({ name, value }) => [
+      name,
+      (wanted: Type) => fittedIn(writer.context, writer.typed(value), wanted, span),
+    ]),
+  );
 }
 
 /** What an `onAwait` call, given `given`, waits on: the future it is handed first. */
@@ -96,9 +138,7 @@ export function calledValue(writer: FlowWriter, operation: OperationOf<'callValu
   // A value's call fills its context as any call does, but no caller's key reaches it (§6.1).
   const filling = calleeType.kind === 'function' ? calleeType.context : undefined;
   const fill =
-    filling === undefined
-      ? undefined
-      : () => calledContext(context, filling, { span, caller: undefined });
+    filling === undefined ? undefined : () => valueCallContext(writer, operation, filling);
   const target = { kind: 'value', register: writer.registerOf(callee) } as const;
   const result = context.tables.types.reference(writer.typeOf(into));
   const dst = withContext(context, { fill, span }, (laidOut) =>

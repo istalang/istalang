@@ -47,6 +47,7 @@ import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { NamedType, TypeNode } from '../../syntax/types/index.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
 import {
+  blockContextEntity,
   implicitParameterEntity,
   isImplicitParameter,
   namesImplicitParameter,
@@ -150,12 +151,17 @@ export class LocalBinder {
   }
 
   /**
-   * Makes the variable `block`'s `it` declares (§6.5), recorded for its name and defined in no
-   * scope: the checker binds the uses it means, by the type `block` is expected as.
+   * Makes the variables `block`'s `it` and its `__context` declare (§6.5, §6.1), recorded for their
+   * names and defined in no scope: the checker binds the uses of `it`, and takes the context, by the
+   * type `block` is expected as.
    */
   implicitParameter(block: BlockLambda): void {
-    const entity = implicitParameterEntity(this.module, block);
-    this.record(entity.name, entity);
+    for (const entity of [
+      implicitParameterEntity(this.module, block),
+      blockContextEntity(this.module, block),
+    ]) {
+      this.record(entity.name, entity);
+    }
   }
 
   /** Records what `name` denotes without defining it in a scope. */

@@ -39,6 +39,7 @@ describe('typeText', () => {
     '(fn(Int) -> Int)?',
     'Array<(sendable fn() -> Int)?>',
     'fn() -> (fn() -> Int)?',
+    'fn(Int) using{ g: Int } -> Int',
   ])('spells %s as written', (written) => {
     expect(spelled(written)).toBe(written);
   });

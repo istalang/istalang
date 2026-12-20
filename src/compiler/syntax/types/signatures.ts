@@ -32,7 +32,7 @@ export interface WordedType extends NodeOf<'WordedType'> {
 /**
  * What follows a signature's parameters, read and printed alike for a function declaration, a
  * function type and a lambda: its context clause and its result type, each where written (§6.1,
- * §6.3, §6.4).
+ * §6.1, §6.4).
  */
 export interface SignatureTail {
   readonly using: UsingClause | undefined;
@@ -40,7 +40,7 @@ export interface SignatureTail {
 }
 
 /**
- * `using{g: Graph}`, `using Ctx`, `using S`, each maybe `as c` (§6.3): the context a function takes,
+ * `using{g: Graph}`, `using Ctx`, `using S`, each maybe `as c` (§6.1): the context a function takes,
  * a struct type, a shape declaration's name or a type parameter, and the name its whole is bound
  * by, which a function type may not write.
  */

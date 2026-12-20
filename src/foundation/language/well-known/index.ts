@@ -183,5 +183,11 @@ export const receiverParameter = 'self';
  */
 export const callerParameter = '__caller';
 
+/**
+ * What a function's one hidden parameter, the struct of its context, is named where its `using`
+ * clause binds it no name of its own (§6.1), which the parser adds and no code may declare.
+ */
+export const contextParameter = '__context';
+
 /** What a trait calls the type meeting it (§8.2). */
 export const selfType = 'Self';

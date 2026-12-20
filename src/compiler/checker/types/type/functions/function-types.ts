@@ -120,17 +120,19 @@ function packed(
 }
 
 /**
- * The function type `Fn<Args, Result, Mark, Send>` names (§6.4), given its arguments in that
- * order: `Args`, a tuple, gives its parameters, each passed as its item is (`&T`, `mut T`); a
- * pack, or anything else, ends it as `functionType` takes a pack.
+ * The function type `Fn<Args, Result, Mark, Send, Context>` names (§6.4), given its arguments in
+ * that order: `Args`, a tuple, gives its parameters, each passed as its item is (`&T`, `mut T`); a
+ * pack, or anything else, ends it as `functionType` takes a pack; `Context`, a struct of no
+ * fields, is no context (§6.1).
  */
 export function fnType([
   args = errorType,
   result = errorType,
   mark = errorType,
   send = errorType,
-]: readonly Type[]): FunctionType {
-  return functionType({ mark, send, parameters: [], pack: args, result });
+  context,
+]: readonly (Type | undefined)[]): FunctionType {
+  return functionType({ mark, send, parameters: [], pack: args, result, context });
 }
 
 /**

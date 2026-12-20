@@ -15,7 +15,7 @@ import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/call-instructions.ts';
 import { calledContext, withContext } from '../../calls/contexts.ts';
-import type { Lowering } from '../../context.ts';
+import type { CodeContext, Lowering, TypedValue } from '../../context.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { SynthesizedCode } from '../../synthesized/index.ts';
 import { languageSite } from '../../synthesized/sites.ts';
@@ -138,13 +138,27 @@ function contextFill(
     return () => calledContext(code, needed, { span, caller: undefined });
   }
   const own = to.context;
-  const shape = needed.kind === 'anonymous' ? needed : unreachable('A context is a struct.');
-  return () =>
-    rebuiltAs(code, given, { from: own, to: shape, taking: fittedOrNone(code, span) }, span);
+  return () => contextRebuilt(code, { register: given, type: own }, needed, span);
 }
 
-/** How a wrap takes each field of the context it rebuilds: fitted, or `none` where it lacks one. */
-function fittedOrNone(code: SynthesizedCode, span: AnchoredSpan): FieldTaking {
+/**
+ * The context `needed` built of `given`, a struct (§6.1): each field from the field of its name,
+ * fitted as the checker fits it, one `given` lacks `none` and one only `given` holds dropped. A wrap
+ * builds the context its value needs so, and a struct spread fills a call's.
+ */
+export function contextRebuilt(
+  code: CodeContext,
+  given: TypedValue,
+  needed: Type,
+  span: AnchoredSpan,
+): Register {
+  const shape = needed.kind === 'anonymous' ? needed : unreachable('A context is a struct.');
+  const taking = fittedOrNone(code, span);
+  return rebuiltAs(code, given.register, { from: given.type, to: shape, taking }, span);
+}
+
+/** How a context is rebuilt of a struct, each field: fitted, or `none` where it lacks one. */
+function fittedOrNone(code: CodeContext, span: AnchoredSpan): FieldTaking {
   return {
     read: (read, field) => fittedIn(code, read, field.type, span),
     lacking: (field) => noneOf(code, field.type, span),

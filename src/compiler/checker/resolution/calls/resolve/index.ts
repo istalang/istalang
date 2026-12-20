@@ -38,6 +38,7 @@ import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { reachesError } from '../../../types/inference/system-reading.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
+import { substitute } from '../../../types/parts/substitution.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { checkKeyArguments } from '../../../types/written/keys/key-types.ts';
@@ -56,6 +57,7 @@ import type { Application } from '../../choosing/choice.ts';
 import { numericLeaves } from '../../choosing/ranking/numeric-preferences.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
+import { provideContext } from '../context-provisions.ts';
 import { changeReceiver } from '../places.ts';
 import { explainNone } from './explanations.ts';
 import { expectWrittenArguments } from './written-expectations.ts';
@@ -362,4 +364,14 @@ function recordChosen(context: BodyContext, chosen: Chosen): void {
   const frame = context.functions.current;
   const call = judgedCall(context, { at: site.span, frame, application, instantiation });
   context.calls.record(site, receiver === undefined ? call : { ...call, receiver });
+  const { signature } = application;
+  const hidden = signature.parameters.find((slot) => slot.hidden);
+  provideContext(context, {
+    site,
+    callee: `'${signature.declaration.name.text}'`,
+    needed:
+      hidden === undefined
+        ? undefined
+        : substitute(hidden.type, instantiation.substitution, context.checker.typeRules),
+  });
 }

@@ -97,6 +97,9 @@
       // Models later phases read, split from the surface files above by subject.
       "src/compiler/checker/surface/patterns/checked-tests.ts",
       "src/compiler/checker/surface/declared/literal-forms.ts",
+      // A declared function's parameters as later phases read them, beside its hidden context's
+      // type, which declarations and nested functions alike derive (§6.1).
+      "src/compiler/checker/surface/declared/parameters.ts",
       // The type model lowering and tools read.
       "src/compiler/checker/types/type/alias-uses.ts",
       "src/compiler/checker/types/type/computed/computed-types.ts",
@@ -562,8 +565,8 @@
       "src/compiler/checker/rules=13",
       // How each written construct resolves to a type: per-family folders and files beside the
       // resolver (the type algebra as written among them) and the checks every written item shares
-      // (its literals, its words).
-      "src/compiler/checker/types/written=12",
+      // (its literals, its words, a `using` clause's struct).
+      "src/compiler/checker/types/written=13",
       // A flow written as instructions: its writer and layout, one module per kind of what it writes
       // (operations, calls, exits, variables, life ends, its end), and the starts a call's writing
       // lists (key-of-starts.ts, whose one caller is call-operations.ts), beside a folder per family
@@ -571,6 +574,8 @@
       "src/compiler/lowering/flow=12"
     ],
     "max-exports-for": [
+      // The names and modules the language knows by role, one constant each, every phase's one home.
+      "src/foundation/language/well-known/index.ts=11",
       // The tree a served form shows: one type per node kind and event, the renderer's contract.
       "examples/FormBuilder/form-builder/renderer/tree.ts=18",
       // The renderer's class recipes, one per kind of surface, so every view draws from one table.

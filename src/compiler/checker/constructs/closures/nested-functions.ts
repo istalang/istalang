@@ -34,6 +34,7 @@ import type { BlockFrame } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
+import { contextStructOf } from '../../surface/declared/parameters.ts';
 import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
 import { sendType } from '../../types/type/functions/function-qualifiers.ts';
@@ -53,6 +54,7 @@ import {
 import { declareParameter } from '../patterns/targets.ts';
 import { FunctionScope } from './function-scope.ts';
 import { nestedTypeOf, recordedNested } from './nested-types.ts';
+import { providedBy } from './provided-contexts.ts';
 import { ReturnScope } from './returns.ts';
 
 /** A local `fn`: its name, a `const` holding the function, from here on (§6.4). */
@@ -65,7 +67,10 @@ export function checkLocalFunction(context: BodyContext, node: FunctionDeclarati
   if (body !== undefined) {
     checkNested(context, node, {
       name: node.name,
-      parameters: nestedParameters(context, node.parameters, undefined),
+      parameters: [
+        ...nestedParameters(context, node.parameters, undefined),
+        ...nestedContext(context, node.context),
+      ],
       declaredResult: declaredBodyResult(context.checker, node, (written) =>
         context.resolveType(written),
       ),
@@ -110,6 +115,7 @@ export function checkNested(
     ),
     reach: header.reach,
     block: header.block,
+    provides: providedBy(context.checker, context.module, parameters),
   });
   // Its body reads what holds where it is written, of what nothing changes before it runs.
   const { narrowing } = context;
@@ -127,9 +133,11 @@ export function checkNested(
   const finished = (produces: Type, solved?: (type: Type) => Type): FunctionType =>
     recordedNested(context, { ...header, node, scope }, produces, solved);
   const type = finished(result);
+  scope.recorded(() => finished(result));
   if (context.scopes.isOpen) {
     context.scopes.whenSolved((solved) => {
       finished(solved(result), solved);
+      scope.recorded(() => finished(solved(result), solved));
     });
   }
   return type;
@@ -253,4 +261,16 @@ function typedAs(
  * calls run in, where it says.
  */
 export type ParameterSlots = Pick<FunctionType, 'parameters' | 'pack'> &
-  Partial<Pick<FunctionType, 'mark'>>;
+  Partial<Pick<FunctionType, 'mark' | 'context'>>;
+
+/** A nested function's `__context`, where its `using` clause writes one (§6.1), hidden. */
+export function nestedContext(
+  context: BodyContext,
+  node: Parameter | undefined,
+): readonly NestedParameter[] {
+  if (node === undefined) {
+    return [];
+  }
+  const type = contextStructOf(context.checker, context.module, node);
+  return [{ node, type, passing: plainValue, hidden: true, rest: undefined }];
+}

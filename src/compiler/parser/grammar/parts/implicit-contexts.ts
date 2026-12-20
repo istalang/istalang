@@ -1,14 +1,15 @@
 /**
- * A function's one hidden parameter `__context` (§6.3, proposal 24): the struct of its context,
+ * A function's one hidden parameter `__context` (§6.1, proposal 24): the struct of its context,
  * the fields its `using` clause writes and `__caller` where a named function's body reads it (§6.1),
  * which a call fills by name. The parser puts it in the tree as an ordinary pattern parameter, so
  * every phase binds, types and lowers it as one, keeping no rule of its own but where a rule asks
  * for written parameters. It stands in the function's own field (`context`), after the written
  * ones, so what reads a head as written, or asks for its last parameter, never meets it.
  *
- * - It binds the clause's `as` name to the whole; else each field braces name, bare. A shape's or a
- *   type parameter's fields are not known to the parser, so such a clause binds them only through
- *   `as`; it provides them to its calls all the same.
+ * - It binds the clause's `as` name to the whole, and else each field braces name, bare, the whole
+ *   named `__context`, which no code may write: a call reads a field it provides through the
+ *   whole. A shape's or a type parameter's fields are not known to the parser, so such a clause
+ *   binds them only through `as`; it provides them to its calls all the same.
  * - Only a module's function, a static, a method or a trait's function holds `__caller`. A local
  *   function or a lambda naming it reads its named function's, captured. An extern's code is the
  *   host's, so it takes no context.
@@ -21,7 +22,10 @@
  *   (syntax/tree/traversal.ts `nodesAt`), so nothing at a position finds it.
  */
 
-import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
+import {
+  callerParameter,
+  contextParameter,
+} from '../../../../foundation/language/well-known/index.ts';
 import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import type { StructPattern } from '../../../syntax/patterns/structs.ts';
 import type { SyntaxNode as Node } from '../../../syntax/tree/index.ts';
@@ -75,16 +79,20 @@ export function implicitContext(
   }
   const { span } = place;
   const bound = [...boundFieldsOf(using), ...(caller ? [callerParameter] : [])];
-  const name = using?.alias;
+  // A node of its own, empty, as the parameter's every node is: the clause holds the one written.
+  const name: Identifier = {
+    kind: 'Identifier',
+    span,
+    text: using?.alias?.text ?? contextParameter,
+  };
   return {
     kind: 'Parameter',
     span,
     words: undefined,
     isRest: false,
     isImplicit: true,
-    ...(name !== undefined && bound.length === 0
-      ? { name, pattern: undefined }
-      : { name, pattern: fieldsPattern(span, bound) }),
+    name,
+    pattern: bound.length === 0 ? undefined : fieldsPattern(span, bound),
     type: undefined,
     defaultValue: undefined,
   };

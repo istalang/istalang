@@ -13,6 +13,7 @@ import type {
   BlockFrame,
   CapturedUse,
   FunctionFrame,
+  ProvidedContext,
 } from '../../contexts/body/function-frames.ts';
 import type { Capture, NestedFunction } from '../../surface/body/checked-function.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -28,6 +29,8 @@ interface FunctionOwn {
   readonly reach?: AnchoredSpan | undefined;
   /** For a block lambda, what its position made of it (blocks.ts). */
   readonly block?: BlockFrame | undefined;
+  /** What its context provides the calls in it (provided-contexts.ts). */
+  readonly provides?: ProvidedContext | undefined;
 }
 
 /** What a body's own code is checked as: the function it is, if any, whether it may wait, its kind. */
@@ -35,12 +38,13 @@ export interface OwnScope {
   readonly function: FunctionDeclaration | undefined;
   readonly isAsync: boolean;
   readonly codeMark: Type;
+  readonly provides?: ProvidedContext | undefined;
 }
 
 /** The scope of a body's own code, as `own` says it is checked (wiring/body/body-kinds.ts). */
 export function rootScope(own: OwnScope, returns: ReturnScope): FunctionScope {
-  const { isAsync, codeMark } = own;
-  return new FunctionScope(own.function, { isAsync, codeMark, returns });
+  const { isAsync, codeMark, provides } = own;
+  return new FunctionScope(own.function, { isAsync, codeMark, returns, provides });
 }
 
 /** One function being checked: the body's own, or a nested one. */
@@ -52,7 +56,9 @@ export class FunctionScope implements FunctionFrame {
   readonly returns: ReturnScope;
   readonly enclosing: EnclosingScopes;
   readonly block: BlockFrame | undefined;
+  readonly provides: ProvidedContext | undefined;
   readonly #captures = new Map<Identifier, CapturedUse>();
+  #recorded: (() => void) | undefined;
   #reliesOnMark = false;
 
   constructor(checked: NestedFunction | undefined, own: FunctionOwn) {
@@ -63,6 +69,7 @@ export class FunctionScope implements FunctionFrame {
     this.returns = own.returns;
     this.enclosing = new EnclosingScopes();
     this.block = own.block;
+    this.provides = own.provides;
   }
 
   get captures(): ReadonlyMap<Identifier, CapturedUse> {
@@ -72,7 +79,17 @@ export class FunctionScope implements FunctionFrame {
   capture(entity: VariableEntity, site: Identifier): void {
     if (!this.#captures.has(entity.name)) {
       this.#captures.set(entity.name, { entity, site });
+      this.#recorded?.();
     }
+  }
+
+  /**
+   * Notes that the function was recorded, as `record` records it again: a capture noted after,
+   * by a call a scope completes once it settles (a context its callee takes, §6.1), records it
+   * anew with it.
+   */
+  recorded(record: () => void): void {
+    this.#recorded = record;
   }
 
   get reliesOnMark(): boolean {

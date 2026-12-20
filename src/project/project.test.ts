@@ -99,6 +99,7 @@ describe('loadProject', () => {
       ['/std/decimal', true],
       ['/std/_endings', true],
       ['/std/_attempts', true],
+      ['/std/_contexts', true],
       ['/std/inbox', true],
     ]);
   });

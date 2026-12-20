@@ -42,6 +42,7 @@ import { implicitParameterUse } from '../../../constructs/closures/blocks.ts';
 import { rootScope } from '../../../constructs/closures/function-scope.ts';
 import { FunctionScopes } from '../../../constructs/closures/functions.ts';
 import { inferLambda } from '../../../constructs/closures/lambdas.ts';
+import { providedBy } from '../../../constructs/closures/provided-contexts.ts';
 import { ReturnScope } from '../../../constructs/closures/returns.ts';
 import { Desugarings } from '../../../constructs/desugaring/index.ts';
 import { FieldReads } from '../../../constructs/expressions/access/member-access.ts';
@@ -73,7 +74,7 @@ import { ImplicitCalls } from '../../../resolution/applying/implicit.ts';
 import { CallRecords } from '../../../resolution/calls/call-records.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
-import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import type { CheckedBody, ContextProvisions } from '../../../surface/body/checked-body.ts';
 import type { ValueSite } from '../../../surface/body/checked-fit.ts';
 import { entityInBody } from '../../../surface/body/chosen-names.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
@@ -165,7 +166,11 @@ export class BodyChecker implements BodyContext {
       kind.declaredResult,
       kind.kind === 'function' ? 'function' : 'value',
     );
-    const root = rootScope(ownScopeOf(this.checker, kind), returns);
+    const provides =
+      kind.kind === 'function'
+        ? providedBy(checker, module, checker.parametersOf(kind.declaration))
+        : undefined;
+    const root = rootScope({ ...ownScopeOf(this.checker, kind), provides }, returns);
     this.functions = new FunctionScopes(root, this.#passes);
     this.roots = new BodyRoots(this, returns, (roots, type) => this.#finished(roots, type));
   }
@@ -264,7 +269,7 @@ export class BodyChecker implements BodyContext {
 
   inferLambda(
     node: Expression,
-    parameters: Pick<FunctionType, 'parameters' | 'pack'>,
+    parameters: Pick<FunctionType, 'parameters' | 'pack'> & Partial<Pick<FunctionType, 'context'>>,
     guide?: Type,
   ): Type {
     if (node.kind === 'Parenthesized') {
@@ -415,6 +420,10 @@ export class BodyChecker implements BodyContext {
 
   recordChosen(name: Identifier, entity: Entity): void {
     this.#records.chosenEntities.set(name, entity);
+  }
+
+  recordProvisions(site: NodeOf<string>, provisions: ContextProvisions): void {
+    this.#records.provisions.set(site, provisions);
   }
 
   chosenEntityOf(name: Identifier): Entity | undefined {

@@ -28,8 +28,11 @@ import type { FunctionDeclaration } from './functions.ts';
 export function declaredStartShapeOf(
   declaration: FunctionDeclaration,
   bodyOf: (declaration: FunctionDeclaration) => Block | undefined,
-): Pick<StartShape, 'hasBody'> {
-  return { hasBody: bodyOf(declaration) !== undefined };
+): Pick<StartShape, 'hasBody' | 'usesContext'> {
+  return {
+    hasBody: bodyOf(declaration) !== undefined,
+    usesContext: declaration.using !== undefined,
+  };
 }
 
 /**

@@ -2,6 +2,8 @@
  * Block lambdas (§6.5), a trailing lambda written as a block, `g { … }` or `g f(x)`: a lambda
  * declaring no parameters, which takes the ones the function type it is expected as has.
  *
+ * - Where that type takes a context (§6.1), the block takes it too, hidden, and provides its fields
+ *   to the calls in it, as `Using{g: x} { … }` provides `g` (provided-contexts.ts).
  * - With exactly one, it is the block's `it`, the variable binding made for the block and defined
  *   in no scope (binder `implicitParameterOf`); with none or several, the block ignores them, so it
  *   binds no `it`, which then means what it means outside, as in Kotlin.
@@ -16,6 +18,7 @@
  */
 
 import {
+  blockContextEntity,
   blockParameter,
   namesImplicitParameter,
 } from '../../../binder/entities/implicit-parameters.ts';
@@ -35,6 +38,7 @@ import {
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
+import { plainValue } from '../../types/type/functions/passing.ts';
 import type { ParameterSlots } from './nested-functions.ts';
 
 /** The parameters `block` takes where its position gives `slots`: its `it`, or ones it ignores. */
@@ -56,7 +60,13 @@ export function blockParameters(
     hidden: false,
     rest: undefined,
   }));
-  return { parameters, frame: { implicit, arity: taken.length } };
+  const holder = blockContextEntity(context.module, block).owner;
+  const taking = slots?.context;
+  const hidden =
+    taking === undefined || holder.kind !== 'BlockParameter'
+      ? []
+      : [{ node: holder, type: taking, passing: plainValue, hidden: true, rest: undefined }];
+  return { parameters: [...parameters, ...hidden], frame: { implicit, arity: taken.length } };
 }
 
 /**

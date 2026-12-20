@@ -16,7 +16,6 @@ import { closureTemplates } from './closures.ts';
 import { collectionTemplates } from './collections.ts';
 import { concurrencyTemplates } from './concurrency.ts';
 import { conditionTemplates } from './conditions.ts';
-import { contextTemplates } from './contexts.ts';
 import { copyTemplates } from './copies.ts';
 import { headClauseTemplates } from './head-clauses.ts';
 import { cycleTemplates, lifetimeTemplates } from './lifetimes.ts';
@@ -209,7 +208,6 @@ export const checkerDiagnostics = defineDiagnostics('checker', {
   ...collectionTemplates,
   ...patternTemplates,
   ...closureTemplates,
-  ...contextTemplates,
   ...concurrencyTemplates,
   ...lifetimeTemplates,
   ...cycleTemplates,

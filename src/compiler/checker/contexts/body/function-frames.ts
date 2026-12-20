@@ -83,6 +83,8 @@ export interface FunctionFrame {
   readonly enclosing: Enclosing;
   /** For a block lambda (§6.5), its `it` and how many parameters it takes; else none. */
   readonly block: BlockFrame | undefined;
+  /** What its context provides the calls in it (§6.1); none where it provides nothing. */
+  readonly provides: ProvidedContext | undefined;
   /** The variables the function captures, by the name each declares, in the order first used. */
   readonly captures: ReadonlyMap<Identifier, CapturedUse>;
   /** Notes that the function captures `entity`, used where `site` is written. */
@@ -111,6 +113,16 @@ export interface Enclosing {
   readonly innermostLoop: Loop | undefined;
   /** The innermost scope around labelled `name`. */
   readonly labelled: (name: Identifier) => Loop | undefined;
+}
+
+/**
+ * What a function's context provides the calls written in it (§6.1): the variable holding it, and
+ * its type, which a block's position may still be inferring; each field it holds but `__caller`, a
+ * hidden entry, which never provides (resolution/calls/context-provisions.ts).
+ */
+export interface ProvidedContext {
+  readonly holder: VariableEntity;
+  readonly type: Type;
 }
 
 /** What a block's position made of it: its `it`, where it takes one, and how many it takes. */

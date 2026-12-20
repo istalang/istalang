@@ -22,10 +22,14 @@ export function waitedOnBy(expectation: Type | undefined): Type | undefined {
   return target !== undefined && isComputed(target) ? formDecidedBy(target) : undefined;
 }
 
-/** What a function of `shape` takes: its parameters' types and its pack, as one tuple. */
+/**
+ * What a function of `shape` takes: its parameters' types, its pack and its context (§6.1), as one
+ * tuple.
+ */
 function inputsOf(shape: NonNullable<ReturnType<typeof expectedFunction>>): Type {
   return tupleType([
     ...shape.parameters.map((parameter) => parameter.type),
     ...(shape.pack === undefined ? [] : [shape.pack]),
+    ...(shape.context === undefined ? [] : [shape.context]),
   ]);
 }

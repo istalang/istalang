@@ -21,7 +21,7 @@ import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
 import { variantOfName } from '../../../../surface/fields/named-variants.ts';
 import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
-import { callsAsyncValue, resolvedCall, valueAt } from '../implicit-calls.ts';
+import { callsAsyncValue, providedFields, resolvedCall, valueAt } from '../implicit-calls.ts';
 import { enterPlace } from '../places.ts';
 import { madeVariant } from '../variants.ts';
 import { stepTarget } from './chains.ts';
@@ -33,13 +33,27 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
   const into = builder.temporaryOf(node);
   if (builder.body.valueCalls.has(node)) {
     const callee = calleeValue(builder, node);
-    const passed = prepared(builder, node, undefined);
-    const binding = builder.body.valueCalls.get(node)?.binding;
+    const made = builder.body.valueCalls.get(node);
+    const written = prepared(builder, node, undefined);
+    // A struct spread filling the context is bound apart, last (§6.1).
+    const passed = made?.fillsContext === true ? written.slice(0, -1) : written;
+    const filling = made?.fillsContext === true ? written.at(-1) : undefined;
+    const binding = made?.binding;
     const order = binding === undefined ? undefined : argumentsInOrder(binding);
     const ordered = order?.flatMap(({ index }) => passed[index] ?? []) ?? passed;
     const spreads = order?.flatMap(({ isSpread }, index) => (isSpread ? [index] : [])) ?? [];
     const async = callsAsyncValue(builder, callee);
-    builder.emit({ op: 'callValue', site: node, into, callee, arguments: ordered, spreads, async });
+    builder.emit({
+      op: 'callValue',
+      site: node,
+      into,
+      callee,
+      arguments: ordered,
+      provided: providedFields(builder, node),
+      filling: filling?.kind === 'value' ? filling.value : undefined,
+      spreads,
+      async,
+    });
     return into;
   }
   const call = builder.body.resolved.get(node);

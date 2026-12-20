@@ -10,10 +10,11 @@
  */
 
 import type { ModuleId } from '../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import { takesCaller } from '../../surface/declared/parameters.ts';
+import { bindsCaller } from '../../surface/declared/parameters.ts';
 
 /** Warns of each call `bodies`, all of `module`, make that leaves out a key it can't pass. */
 export function checkKeylessCalls(
@@ -32,4 +33,10 @@ export function checkKeylessCalls(
       checker.report(module, checkerDiagnostics.keylessCaller(site.span, call.function.name.text));
     }
   }
+}
+
+/** Whether `declaration`'s context holds `__caller`, which its direct calls fill with a key. */
+function takesCaller(declaration: Pick<FunctionDeclaration, 'context'>): boolean {
+  const { context } = declaration;
+  return context !== undefined && bindsCaller(context);
 }

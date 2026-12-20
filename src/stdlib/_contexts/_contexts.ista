@@ -1,0 +1,15 @@
+# The contexts module: `Using{g: graph} { … }` provides a context (§6.1), running the block, every
+# call in it whose callee's `using` clause names `g` taking this `g`, unless a nearer one provides
+# it. The prelude re-exports `Using`; its `op_call` lives here, so, found through `Using`, it never
+# joins a program's own.
+#
+# - `Using`'s fields are the context's, spread from `S`, which its literal infers from its items.
+# - The block is expected as a function taking `S` as its context, so it provides those fields to
+#   the calls in it; the spread passes the struct to it whole, the one way to pass a context.
+# - The block takes its mark from the call's, as `try`'s work does (/std/_attempts), so a block in
+#   ista code may call ista code.
+
+struct Using<S: {}> { ...S }
+
+M fn op_call<S: {}, R, M: Persistence>(self: Using<S>, body: Fn<(), R, M, Captures, S>) -> R:
+  body(...self)

@@ -1,0 +1,75 @@
+#@ spec: §6.1
+# A function's `using` clause names the context it reads (§6.1, proposal 24): each call takes each of
+# its fields, by name, from the nearest function around the call providing it, a `Using{…} { … }`
+# block or a function whose own clause names it.
+
+import * as runtime from '/std/runtime'
+import assert, assertEq, Suite, Test, test from '/std/testing'
+
+shape Ctx { g: Int }
+
+fn reads() using{g: Int} -> Int: g * 10
+fn passesOn() using{g: Int} -> Int: reads() + 1
+fn label() using{label: String?} -> String: label ?? "none"
+fn both() using{a: Int, b: Int} -> Int: a * 10 + b
+fn named() using Ctx as c -> Int: c.g + reads()
+fn shadowing() using{g: Int} -> Int: Using{g: g + 1} { reads() }
+
+fn nested() -> Int: Using{g: 1} { Using{g: 2} { reads() } }
+fn outerStaysReachable() -> Int: Using{a: 1} { Using{b: 2} { both() } }
+fn wider() -> Int: Using{g: 3, extra: "unused"} { reads() }
+fn optionalLeftOut() -> String: Using{g: 1} { label() }
+fn optionalGiven() -> String: Using{label: "set"} { label() }
+
+fn spread() -> Int:
+  const f: fn() using{g: Int} -> Int = reads
+  const s = struct{g: 4, extra: true}
+  f(...s)
+
+fn needsLess() -> Int:
+  const f: fn() using{g: Int, x: String} -> Int = reads
+  Using{g: 5, x: "x"} { f() }
+
+fn needsNone() -> Int:
+  const f: fn() using{g: Int} -> Int = fn(): 7
+  Using{g: 5} { f() }
+
+fn sameType() -> Bool:
+  const f: fn() using{a: Int, b: Int} -> Int = both
+  const h: fn() using{b: Int, a: Int} -> Int = f
+  Using{a: 1, b: 2} { h() } == 12
+
+fn lambdaClause() -> Int:
+  const f = fn() using{g: Int}: reads() + 100
+  Using{g: 1} { f() }
+
+fn localClause() -> Int:
+  fn local() using{g: Int} -> Int: reads() * 2
+  Using{g: 3} { local() }
+
+ista async fn acrossCommit() -> Int:
+  await Using{g: 6} { awaited() }
+
+ista async fn awaited() using{g: Int} -> Int:
+  await runtime.commit()
+  reads()
+
+@Suite{"context parameters"}
+fn tests() -> Array<Test>: [
+  test("a block provides its fields to the calls in it", fn(): assertEq(Using{g: 2} { passesOn() }, 21))
+  test("a function's own clause provides to its calls", fn(): assertEq(Using{g: 2} { reads() }, 20))
+  test("a named shape's context, bound whole by 'as'", fn(): assertEq(Using{g: 1} { named() }, 11))
+  test("the nearest provider of a name wins", fn(): assertEq(nested(), 20))
+  test("a clause's own field shadows an outer one", fn(): assertEq(Using{g: 1} { shadowing() }, 20))
+  test("an outer field stays reachable past a nearer block", fn(): assertEq(outerStaysReachable(), 12))
+  test("a wider context provides what is named", fn(): assertEq(wider(), 30))
+  test("an optional field nothing provides is none", fn(): assertEq(optionalLeftOut(), "none"))
+  test("an optional field provided", fn(): assertEq(optionalGiven(), "set"))
+  test("a struct spread fills a value's context", fn(): assertEq(spread(), 40))
+  test("a function needing less fits a type of more", fn(): assertEq(needsLess(), 50))
+  test("a function needing none fits a type of some", fn(): assertEq(needsNone(), 7))
+  test("field order makes no other type", fn(): assert(sameType()))
+  test("a lambda's clause", fn(): assertEq(lambdaClause(), 110))
+  test("a local function's clause", fn(): assertEq(localClause(), 60))
+  test("a context lives across a commit", async fn(): assertEq(await acrossCommit(), 60))
+]

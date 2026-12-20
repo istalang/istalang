@@ -62,6 +62,8 @@ export function itemLoop(
       into: step,
       callee: cursor,
       arguments: [],
+      provided: [],
+      filling: undefined,
       spreads: [],
       async: callsAsyncValue(builder, cursor),
     } as const;

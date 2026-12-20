@@ -82,8 +82,11 @@ export interface CollectionRecord {
 export interface ValueCallRecord {
   /** Remembers a named local function for its use diagnostics once value calls have settled. */
   readonly readLocal: (name: Identifier, declaration: FunctionDeclaration) => void;
-  /** Records that `node` calls a function value, its arguments not judged yet. */
-  readonly record: (node: Call) => void;
+  /**
+   * Records that `node` calls a function value, its arguments not judged yet, and whether its last
+   * one, a struct spread, fills the value's context (§6.1).
+   */
+  readonly record: (node: Call, fillsContext: boolean) => void;
   /** Records how `node`'s arguments fill the value's parameters, as judging them bound them. */
   readonly bind: (node: Call, binding: Binding) => void;
   readonly has: (node: Call) => boolean;

@@ -301,6 +301,13 @@ export const bodyFacts: { readonly [Name in FactName]: FactEntry<Name> } = {
     instantiated: asChecked,
     joined: firstFound,
   },
+  provisionsAt: {
+    at:
+      ({ records }, pass) =>
+      (site) =>
+        records.provisions.get(site, pass) ?? new Map(),
+    instantiated: asChecked,
+  },
   candidatesAt: {
     at: (recorded, pass) => (site) =>
       recorded.units.calls.candidatesAt(coreAt(recorded, pass, site), pass),

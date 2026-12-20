@@ -10,9 +10,9 @@ import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
 import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
-import type { Identifier } from '../../../syntax/tree/node.ts';
+import type { Identifier, NodeOf } from '../../../syntax/tree/node.ts';
 import type { FieldPassType, Pass, Passes } from '../../contexts/passes/passes.ts';
-import type { FieldGiver } from '../../surface/body/checked-body.ts';
+import type { ContextProvisions, FieldGiver } from '../../surface/body/checked-body.ts';
 import type { RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 
@@ -43,6 +43,7 @@ export function bodyRecords(passes: Passes) {
       fields.map(by.field),
     ),
     chosenEntities: passes.table<Identifier, Entity>(),
+    provisions: passes.table<NodeOf<string>, ContextProvisions>(),
     // A fit of a type a local's uses still decide waits for them to settle (`Scopes.fitsLater`),
     // and a field loop's passes are of a subject read settled (`BodyContext.settled`), so neither
     // records one of their variables.

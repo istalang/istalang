@@ -50,7 +50,7 @@ import {
 } from '../type/traits/trait.ts';
 import { tuplePassings } from '../type/tuples.ts';
 import { holdsRecursion } from '../type/type-children.ts';
-import { ownFutureValue, spelledAsFn, writtenFnSlots } from './function-spellings.ts';
+import { ownFutureValue, spelledAsFn, usingText, writtenFnSlots } from './function-spellings.ts';
 import type { NamedDeclaration, Writing } from './naming.ts';
 import {
   groupedAsMember,
@@ -248,7 +248,7 @@ function functionPartsIn(printing: Printing, type: FunctionType): FunctionTextPa
   return {
     head: `${modifiersText(modifiersOf(type))}${awaited === undefined ? '' : 'async '}fn(`,
     parameters,
-    tail: `) -> ${textIn(printing, awaited ?? type.result)}`,
+    tail: `)${usingText(type, (each) => textIn(printing, each))} -> ${textIn(printing, awaited ?? type.result)}`,
   };
 }
 

@@ -220,8 +220,11 @@ function judgeLambda(context: BodyContext, node: Lambda, expected: Type | undefi
   // (`writtenInputs`), and so is a simple mark there, its body's to decide (§6.4): a bare `T` is
   // that bound alone (`id(fn(): live())` in live code).
   if (shape !== undefined && isPrimitive(shape.result, 'Never')) {
-    const { parameters, pack, mark } = shape;
-    return context.inferLambda(node, isSimpleMark(mark) ? { parameters, pack } : shape);
+    const { parameters, pack, mark, context: taken } = shape;
+    return context.inferLambda(
+      node,
+      isSimpleMark(mark) ? { parameters, pack, context: taken } : shape,
+    );
   }
   if (shape === undefined || !context.scopes.holds(shape.result)) {
     return checkLambda(context, node, expected);

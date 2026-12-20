@@ -13,6 +13,8 @@ import { allWitnessCalls, type FunctionCall, type ResolvedCall } from './resolve
  */
 export interface ValueCallMade {
   readonly binding: Binding | undefined;
+  /** Whether its last argument, a struct spread, fills the callee's context (§6.1), bound apart. */
+  readonly fillsContext: boolean;
 }
 
 /**

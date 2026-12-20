@@ -12,9 +12,10 @@ import { type FormRole, formPosition } from './form-variance.ts';
 import { neverType } from './primitives.ts';
 
 /** The function-type position each of `Fn`'s type parameters stands for, in declared order. */
-const roles: readonly FormRole[] = ['pack', 'result', 'mark', 'send'];
+const roles: readonly FormRole[] = ['pack', 'result', 'mark', 'send', 'context'];
 
-const written = { takes: 'contravariant', gives: 'covariant' } as const;
+/** The variance a parameter's word writes, none invariant. */
+const written = { takes: 'contravariant', gives: 'covariant', none: 'same' } as const;
 
 it("writes in Fn's declaration the variance form-variance.ts gives each of its positions", () => {
   const prelude = parseText(stdModuleSources[languageModules.prelude]);
@@ -23,7 +24,7 @@ it("writes in Fn's declaration the variance form-variance.ts gives each of its p
   );
   const parameters =
     fn?.kind === 'ExternStructDeclaration' ? typeParametersOf(fn.typeParameters) : [];
-  expect(parameters.map(({ variance }) => variance && written[variance])).toEqual(
+  expect(parameters.map(({ variance }) => written[variance ?? 'none'])).toEqual(
     roles.map((role) => formPosition(role, neverType).variance.kind),
   );
 });

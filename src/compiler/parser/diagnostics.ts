@@ -373,6 +373,6 @@ export const parserDiagnostics = defineDiagnostics('parser', {
   namedTypeContext: {
     code: 2146,
     message: () =>
-      "A function type's context binds no name: 'as' stands only in a function's or a lambda's 'using' clause (§6.3).",
+      "A function type's context binds no name: 'as' stands only in a function's or a lambda's 'using' clause (§6.1).",
   },
 });

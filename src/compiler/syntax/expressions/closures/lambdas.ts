@@ -26,7 +26,7 @@ export interface DeclaredLambda extends NodeOf<'Lambda'>, SignatureTail {
   readonly qualifiers: FunctionQualifiers;
   readonly name: Identifier | undefined;
   readonly parameters: readonly (Parameter | Invalid)[];
-  /** Its `__context`, where its `using` clause writes one (§6.3; FunctionDeclaration's twin). */
+  /** Its `__context`, where its `using` clause writes one (§6.1; FunctionDeclaration's twin). */
   readonly context: Parameter | undefined;
   readonly body: Expression;
 }

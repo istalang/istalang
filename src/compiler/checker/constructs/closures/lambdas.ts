@@ -40,7 +40,12 @@ import { errorType, expectsError, neverType } from '../../types/type/primitives.
 import { blockTail, type Produced, producedBy } from '../agreement/agreement.ts';
 import { declaredBodyResult, wholeWrittenTypeOf } from '../declarations/functions/signatures.ts';
 import { blockAccepts, blockParameters } from './blocks.ts';
-import { checkNested, nestedParameters, type ParameterSlots } from './nested-functions.ts';
+import {
+  checkNested,
+  nestedContext,
+  nestedParameters,
+  type ParameterSlots,
+} from './nested-functions.ts';
 import { givenKindOf, heldKindOf } from './nested-types.ts';
 
 /**
@@ -261,7 +266,13 @@ function checkLambdaAs(
       : declaredBodyResult(context.checker, node, (written) => context.resolveType(written));
   const { parameters, block } = isBlockLambda(node)
     ? blockOf(context, node, slots)
-    : { parameters: nestedParameters(context, node.parameters, slots), block: undefined };
+    : {
+        parameters: [
+          ...nestedParameters(context, node.parameters, slots),
+          ...nestedContext(context, node.context),
+        ],
+        block: undefined,
+      };
   return checkNested(context, node, {
     name: node.name,
     parameters,

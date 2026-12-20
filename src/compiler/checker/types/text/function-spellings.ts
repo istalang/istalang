@@ -4,7 +4,7 @@
  * already give, and `async fn` where it gives a future of its own kind.
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import { callerParameter, wellKnown } from '../../../../foundation/language/well-known/index.ts';
 import { sameNormalForm } from '../identity/identity.ts';
 import { isConcreteMark } from '../type/functions/code-marks.ts';
 import { isFnDefault, sendabilityOf } from '../type/functions/function-qualifiers.ts';
@@ -16,8 +16,40 @@ export function spelledAsFn({ mark, send }: FunctionType): boolean {
   return !isConcreteMark(mark) || sendabilityOf(send) === undefined;
 }
 
-/** The mark and sendability `Fn<…>` writes after the result: up to the last not its default. */
+/**
+ * A function type's `using` clause as written (§6.1), ` using{g: Graph}` or ` using S`, `text`
+ * spelling its context; nothing where it writes none.
+ */
+export function usingText(type: FunctionType, text: (type: Type) => string): string {
+  const written = writtenContextOf(type);
+  if (written === undefined) {
+    return '';
+  }
+  const spelled = text(written);
+  return spelled.startsWith('{') ? ` using${spelled}` : ` using ${spelled}`;
+}
+
+/**
+ * The context a function type's text writes (§6.1): its own, but `__caller`, a hidden entry no
+ * clause writes; undefined where that leaves none.
+ */
+function writtenContextOf({ context }: FunctionType): Type | undefined {
+  if (context?.kind !== 'anonymous') {
+    return context;
+  }
+  const fields = context.fields.filter(({ name }) => name !== callerParameter);
+  return fields.length === 0 ? undefined : { ...context, fields };
+}
+
+/**
+ * The mark, sendability and context `Fn<…>` writes after the result: up to the last not its
+ * default, the context's being none.
+ */
 export function writtenFnSlots(type: FunctionType): readonly Type[] {
+  const context = writtenContextOf(type);
+  if (context !== undefined) {
+    return [type.mark, type.send, context];
+  }
   const slots = [
     ['mark', type.mark],
     ['send', type.send],

@@ -259,7 +259,7 @@ function isTypeNode(parameter: TypeNode | RestType): parameter is TypeNode {
   return parameter.kind !== 'RestType';
 }
 
-/** Whether `node` names a shape as a `using` clause, which stands for its entries' struct (§6.3). */
+/** Whether `node` names a shape as a `using` clause, which stands for its entries' struct (§6.1). */
 function namesContextShape(
   { checker, module }: Resolution,
   node: NamedType,

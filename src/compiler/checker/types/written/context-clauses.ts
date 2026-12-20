@@ -1,5 +1,5 @@
 /**
- * A shape named as a function's context, `using Ctx` (§6.3, proposal 24): the struct of its entries,
+ * A shape named as a function's context, `using Ctx` (§6.1, proposal 24): the struct of its entries,
  * one field per entry, whose type is the type the entry names. A context is a value the function
  * reads, a struct a call builds by name, so an entry asking more than a type (a trait, a nested
  * shape, `[_]`) names no field's type, and is reported.

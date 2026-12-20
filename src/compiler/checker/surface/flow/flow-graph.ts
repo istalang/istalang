@@ -13,6 +13,7 @@ import type {
   Operation,
   Part,
   Place,
+  ProvidedField,
   ValueId,
 } from './flow-ir.ts';
 
@@ -53,9 +54,14 @@ export function valuesReadBy(operation: Operation): readonly ValueId[] {
     case 'write':
       return [...placeValues(operation.place), operation.value];
     case 'call':
-      return operation.arguments.flatMap(argumentValues);
+      return [...operation.arguments.flatMap(argumentValues), ...providedValues(operation)];
     case 'callValue':
-      return [operation.callee, ...operation.arguments.flatMap(argumentValues)];
+      return [
+        operation.callee,
+        ...operation.arguments.flatMap(argumentValues),
+        ...providedValues(operation),
+        ...(operation.filling === undefined ? [] : [operation.filling]),
+      ];
     case 'suspend':
       return operation.awaited;
     case 'release':
@@ -65,6 +71,11 @@ export function valuesReadBy(operation: Operation): readonly ValueId[] {
       return unhandled;
     }
   }
+}
+
+/** The values a call reads into its callee's context. */
+function providedValues({ provided }: { readonly provided: readonly ProvidedField[] }): ValueId[] {
+  return provided.map(({ value }) => value);
 }
 
 /** The values `operation` writes, whole or in part, by `&` or by ending them. */

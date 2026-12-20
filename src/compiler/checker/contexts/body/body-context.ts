@@ -24,7 +24,12 @@ import type { Identifier, Invalid, NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { NestedParameter } from '../../check.ts';
-import type { ChainLink, FieldGiver, FieldSource } from '../../surface/body/checked-body.ts';
+import type {
+  ChainLink,
+  ContextProvisions,
+  FieldGiver,
+  FieldSource,
+} from '../../surface/body/checked-body.ts';
 import type { AssignedPart, RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
 import type { CoreExpression, Sugar } from '../../surface/body/sugars.ts';
 import type { FieldRead, FieldReading } from '../../surface/fields/checked-field.ts';
@@ -94,7 +99,7 @@ export interface BodyContext extends CheckedModule {
    */
   readonly inferLambda: (
     node: Expression,
-    parameters: Pick<FunctionType, 'parameters' | 'pack'>,
+    parameters: Pick<FunctionType, 'parameters' | 'pack'> & Partial<Pick<FunctionType, 'context'>>,
     guide?: Type,
   ) => Type;
   /** The type `node` was checked to have; the error type for a node not checked yet. */
@@ -188,6 +193,8 @@ export interface BodyContext extends CheckedModule {
    * (types/written/names/named-types.ts), a block's `it` (constructs/closures/blocks.ts).
    */
   readonly recordChosen: (name: Identifier, entity: Entity) => void;
+  /** Records where the call at `site` takes its callee's context from (§6.1). */
+  readonly recordProvisions: (site: NodeOf<string>, provisions: ContextProvisions) => void;
   /** What checking chose `name` to denote; undefined for one not checked yet or bound whole. */
   readonly chosenEntityOf: (name: Identifier) => Entity | undefined;
   /**

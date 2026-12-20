@@ -98,6 +98,9 @@ export interface LabelResolution {
   readonly exitOf: (exit: Break | Continue) => Loop | undefined;
 }
 
+/** Each field of a call's context, by name, and the variable holding the context providing it. */
+export type ContextProvisions = ReadonlyMap<string, VariableEntity>;
+
 /** A node a body types, and the type it has there, as checked. */
 interface MadeType {
   readonly site: NodeOf<string>;
@@ -238,6 +241,12 @@ export interface BodyFacts {
    * variant, by the type expected of it (§5.3); a block's `it`, by its arity (§6.5).
    */
   readonly chosenEntityOf: (name: Identifier) => Entity | undefined;
+  /**
+   * Where the call at `site` takes each field of its callee's context from (§6.1): the variable
+   * holding the context of the nearest function around it providing the field's name; a field
+   * absent from it is one nothing provides, `none`, or `__caller` (§6.1).
+   */
+  readonly provisionsAt: (site: NodeOf<string>) => ContextProvisions;
   /** The functions a call site chose among, in the order considered; none where nothing was. */
   readonly candidatesAt: (site: ResolvedSite) => readonly CallCandidate[];
   /** The target of each loop exit (§11.1). */

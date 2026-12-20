@@ -52,6 +52,15 @@ import type { TypeTest } from '../patterns/checked-tests.ts';
 /** A value of a flow function, by its position in `FlowFunction.values`. */
 export type ValueId = number;
 
+/**
+ * A field of a call's context, read from the function around it providing it (§6.1; checked-body.ts
+ * `provisionsAt`), which the call's context is filled with by name.
+ */
+export interface ProvidedField {
+  readonly name: string;
+  readonly value: ValueId;
+}
+
 /** A block of a flow function, by its position in `FlowFunction.blocks`; the entry is 0. */
 export type BlockId = number;
 
@@ -199,12 +208,16 @@ export type Operation = { readonly site: NodeOf<string> } & (
       readonly call: ResolvedCall;
       readonly role: ImplicitRole | undefined;
       readonly arguments: readonly Argument[];
+      readonly provided: readonly ProvidedField[];
     }
   | {
       readonly op: 'callValue';
       readonly into: ValueId;
       readonly callee: ValueId;
       readonly arguments: readonly Argument[];
+      readonly provided: readonly ProvidedField[];
+      /** The struct a spread fills the callee's context with (§6.1), apart from the arguments. */
+      readonly filling: ValueId | undefined;
       readonly spreads: readonly number[];
       /**
        * Whether the callee may be an async function, whose frame holds what it is given: its type

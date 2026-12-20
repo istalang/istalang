@@ -12,7 +12,7 @@
 
 import { primitiveNames } from '../primitives.ts';
 import { operatorFunctions } from '../well-known/implicit-calls.ts';
-import { callerParameter, selfType } from '../well-known/index.ts';
+import { callerParameter, contextParameter, selfType } from '../well-known/index.ts';
 
 export type Convention = 'type' | 'value' | 'function';
 
@@ -47,7 +47,7 @@ export function isBuiltInTypeName(name: string): boolean {
  * (§6.1).
  */
 export function isReservedName(name: string): boolean {
-  return name === callerParameter;
+  return name === callerParameter || name === contextParameter;
 }
 
 /** Whether `name` is the wildcard. */

@@ -129,6 +129,9 @@ function checkFunction(
   if (node.isExtern) {
     checkHostBoundary(checker, module, node);
     refusePatterns(checker, module, node, 'an extern function');
+    if (node.using !== undefined) {
+      checker.report(module, checkerDiagnostics.contextOnBoundary(node.using.span, 'extern'));
+    }
   }
   checkKeeps(checker, node);
   if (checker.annotations.suiteTitleOf(module, node) !== undefined) {
@@ -152,11 +155,17 @@ function checkFieldDefaults(
   }
 }
 
-/** `main` gives its host an outcome as JSON (§17.4), so what it gives must be `Encodable`. */
+/**
+ * `main` gives its host an outcome as JSON (§17.4), so what it gives must be `Encodable`; and the
+ * host provides no context, so it writes no `using` clause (§6.1).
+ */
 function checkOutcome(checker: CheckerContext, node: FunctionDeclaration, module: ModuleId): void {
   const bodyOf = (declaration: FunctionDeclaration) => checker.inputs.bodyOf(module, declaration);
   if (checker.isStd(module) || !isMain(node, bodyOf)) {
     return;
+  }
+  if (node.using !== undefined) {
+    checker.report(module, checkerDiagnostics.contextOnBoundary(node.using.span, 'start'));
   }
   const outcome = outcomeOf(checker, checker.resultOf(node));
   crossesToHost(checker, { module, at: node.returnType ?? node.name }, outcome, 'write');

@@ -63,15 +63,19 @@ export function heldKindOf(
   return kind === undefined || isSimpleMark(kind) ? undefined : kind;
 }
 
-/** How a nested function of `parameters` is typed, by what it gives, its sendability and mark. */
+/**
+ * How a nested function of `parameters` is typed, by what it gives, its sendability and mark: its
+ * hidden one, its `__context`, its context (§6.1).
+ */
 export function nestedTypeOf(
-  context: BodyContext,
+  { checker }: BodyContext,
   node: NestedFunction,
   parameters: readonly NestedParameter[],
 ): (produces: Type, send: Type, mark: Type) => FunctionType {
   const rest = parameters.find((parameter) => parameter.rest !== undefined);
+  const context = parameters.find((parameter) => parameter.hidden);
   const slots = parameters
-    .filter((parameter) => parameter !== rest)
+    .filter((parameter) => parameter !== rest && parameter !== context)
     .map((parameter) => ({ type: parameter.type, passing: parameter.passing }));
   return (produces, send, mark) =>
     functionType({
@@ -79,7 +83,8 @@ export function nestedTypeOf(
       mark,
       parameters: slots,
       pack: rest?.type,
-      result: headResult(context.checker.fitting, node.qualifiers, mark, produces),
+      context: context?.type,
+      result: headResult(checker.fitting, node.qualifiers, mark, produces),
     });
 }
 

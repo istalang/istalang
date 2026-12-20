@@ -21,6 +21,15 @@ export function handMadeSpan(from: number, to = from): AnchoredSpan {
   return { segment: handMade, from, to };
 }
 
+/** The fields a dump shows only where they hold something (`dumpField`). */
+const shownOnlyWritten: ReadonlySet<string> = new Set([
+  'trailing',
+  'context',
+  'implements',
+  'extends',
+  'using',
+]);
+
 function dumpField(
   tree: TreeBodies,
   name: string,
@@ -31,12 +40,11 @@ function dumpField(
   if (name === 'mark') {
     return value === undefined ? undefined : namedTypeText(value as NamedType);
   }
-  // A call's trailing lambda and a head's `implements` or `extends` clause show only where written, a
-  // function's `__context` only where the parser added it, and a lambda's form only where it is a
-  // block.
+  // A call's trailing lambda, a head's `implements` or `extends` clause and a signature's `using`
+  // one show only where written, a function's `__context` only where the parser added it, and a
+  // lambda's form only where it is a block.
   if (
-    ((name === 'trailing' || name === 'context' || name === 'implements' || name === 'extends') &&
-      value === undefined) ||
+    (shownOnlyWritten.has(name) && value === undefined) ||
     (name === 'form' && value === 'declared')
   ) {
     return undefined;

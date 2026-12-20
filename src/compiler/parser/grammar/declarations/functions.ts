@@ -33,7 +33,7 @@ import { documentedBy, type WithDocstring } from '../layout/docstrings.ts';
 import { parseDocumentedStatementBody } from '../parts/bodies/blocks.ts';
 import { parseParameters, parseSignatureTail } from '../parts/functions.ts';
 import { parseFunctionHead } from '../parts/heads.ts';
-import { contextPlace, implicitContext } from './implicit-contexts.ts';
+import { contextPlace, implicitContext } from '../parts/implicit-contexts.ts';
 import { withImplicitMark } from './implicit-marks.ts';
 import { parseTypeParameters } from './type-parameters.ts';
 

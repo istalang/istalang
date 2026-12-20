@@ -1,0 +1,51 @@
+# What a call's context can't be filled with (§6.1, proposal 24): a required field nothing provides
+# (5553), the nearest provider's value of another type (5554), and a spread lacking one (5556); a
+# clause bound whole by `as` binds no field bare; and an extern or `main` takes no context (5552).
+
+fn reads() using{g: Int} -> Int: g
+fn texts() using{g: String} -> String: g
+
+fn unprovided() -> Int: reads()
+#~^ 5553 `reads()`
+
+fn mistyped() -> String: Using{g: 1} { texts() }
+#~^ 5554 `texts()`
+
+fn shadowedByWrongType() using{g: String} -> Int: Using{g: 1} { texts().length() }
+#~^ 5554 `texts()`
+
+fn spreadLacking() -> Int:
+  const f: fn() using{g: Int} -> Int = reads
+  f(...struct{h: 1})
+  #~^ 5556 `struct{h: 1}`
+
+fn wholeOnly() using{g: Int} as c -> Int: g
+#~^ 4000 `g`
+
+extern fn external() using{g: Int} -> Int
+#~^ 5552 `using{g: Int}`
+
+# Two functions apart only in their contexts clash: no call tells them apart (§6.3).
+fn over() using{a: Int} -> Int: a
+fn over() using{b: Int} -> Int: b
+#~^ 5105 `over`
+
+# A context a type parameter is names its fields only per instantiation: only a spread fills it (5557).
+fn unfilled<S: {}>(body: fn() using S -> Int) -> Int: body()
+#~^ 5557 `body()`
+
+# A clause names a struct type, a shape whose entries are types, or a type parameter (5550, 5551); a
+# type parameter's clause holds only its fields, so its function can't read `__caller` (5555); and
+# a function type binds no name (2146).
+fn notStruct() using Int -> Int: 1
+#~^ 5550 `Int`
+
+shape Asks { g: Stringable }
+fn asksCondition() using Asks -> Int: 1
+#~^ 5551 `Asks`
+
+fn openWithCaller<S: {}>() using S -> Caller?: __caller
+#~^ 5555 `using S`
+
+fn named(f: fn() using{g: Int} as c -> Int) -> Int: 1
+#~^ 2146 `c`

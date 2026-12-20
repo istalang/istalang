@@ -3,6 +3,7 @@
  * parameters, `it` or a function's `__caller` (§6.1), no text declares.
  */
 
+import { contextParameter } from '../../../foundation/language/well-known/index.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { BlockLambda } from '../../syntax/expressions/closures/lambdas.ts';
@@ -56,6 +57,24 @@ export function implicitParameterEntity(module: ModuleId, block: BlockLambda): V
 }
 
 const implicitParameterName = 'it';
+
+/**
+ * The variable holding a block lambda's `__context` (§6.1, §6.5), where the function type it is
+ * expected as takes one, which the checker decides: the block provides its fields to the calls in
+ * it, as a function's written clause does. No text names it.
+ */
+export function blockContextEntity(module: ModuleId, block: BlockLambda): VariableEntity {
+  return memo(blockContexts, block, () => {
+    const name: Identifier = {
+      kind: 'Identifier',
+      span: startOf(block.span),
+      text: contextParameter,
+    };
+    return { kind: 'variable', module, name, owner: blockParameter(block, name) };
+  });
+}
+
+const blockContexts = new WeakMap<BlockLambda, VariableEntity>();
 
 /** Whether `name` is `it`, which may name a block's parameter (§6.5). */
 export function namesImplicitParameter(name: Identifier): boolean {

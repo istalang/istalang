@@ -38,6 +38,7 @@ import {
   withSolvedTypes,
 } from '../../../resolution/applying/argument-fit.ts';
 import { checkCallMark } from '../../../resolution/applying/call-marks.ts';
+import { provideContext } from '../../../resolution/calls/context-provisions.ts';
 import { explain } from '../../../resolution/calls/resolve/explanations.ts';
 import {
   abandonUnmade,
@@ -62,8 +63,8 @@ import type { FunctionType, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { insideOptional } from '../access/inside-optional.ts';
 import { stoppedOperation } from '../stopped-operations.ts';
-
 import { callStruct } from './callable-structs.ts';
+import { contextSpreadOf } from './context-spreads.ts';
 
 /**
  * The type each argument of a call of a value of `callee`'s type is known to take before it is
@@ -108,12 +109,12 @@ export class ValueCalls implements ValueCallRecord {
     this.#calls = passes.table();
   }
 
-  record(node: Call): void {
-    this.#calls.set(node, { binding: undefined });
+  record(node: Call, fillsContext: boolean): void {
+    this.#calls.set(node, { binding: undefined, fillsContext });
   }
 
   bind(node: Call, binding: Binding): void {
-    this.#calls.set(node, { binding });
+    this.#calls.set(node, { binding, fillsContext: this.#calls.get(node)?.fillsContext === true });
   }
 
   has(node: Call): boolean {
@@ -164,7 +165,9 @@ export function checkValueCall(
   if (invoked !== undefined) {
     return invoked;
   }
-  context.valueCalls.record(call.node);
+  const filling =
+    calleeType.kind === 'function' ? contextSpreadOf(context, call.written, calleeType) : undefined;
+  context.valueCalls.record(call.node, filling !== undefined);
   if (calleeType.kind === 'function') {
     checkCallMark(context, {
       at: call.node.span,
@@ -172,6 +175,13 @@ export function checkValueCall(
       calleeMark: calleeType.mark,
       callee: valueNamed(callee),
     });
+    if (filling === undefined) {
+      provideContext(context, {
+        site: call.node,
+        callee: valueNamed(callee),
+        needed: calleeType.context,
+      });
+    }
   } else {
     context.report(
       insideOptional(callee.span, calleeType, '(') ??
@@ -179,7 +189,8 @@ export function checkValueCall(
     );
     return errorType;
   }
-  const { node, written, typeArguments } = call;
+  const { node, typeArguments } = call;
+  const written = filling === undefined ? call.written : call.written.slice(0, -1);
   if (written.some(({ type }) => type?.kind === 'error')) {
     return errorType;
   }

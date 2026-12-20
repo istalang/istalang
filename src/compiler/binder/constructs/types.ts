@@ -59,6 +59,7 @@ const typeHandlers: Handlers<LocalBinder, TypeNode, [Scope], void> = {
       ),
       scope,
     );
+    bindTypes(binder, node.using === undefined ? [] : [node.using.shape], scope);
     bindTypes(binder, node.returnType === undefined ? [] : [node.returnType], scope);
   },
   Fields: (binder, node, scope) => bindFieldsNode(binder, node, scope),

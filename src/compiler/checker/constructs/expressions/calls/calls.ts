@@ -99,9 +99,15 @@ function checkCallMade(
   const typeArguments = callTypeArguments(node)?.map((argument) => context.resolveType(argument));
   const calleeType = read.kind === 'named' ? undefined : read.type;
   const known = valueParameterTypes(calleeType, node, typeArguments);
-  const written = writtenArgumentsOf(node).map((argument, index): WrittenArgument => {
+  const arguments_ = writtenArgumentsOf(node);
+  const written = arguments_.map((argument, index): WrittenArgument => {
     if (argument === misplaced) {
       return { ...writtenArgument(context, argument, undefined), type: errorType };
+    }
+    if (argument.kind === 'Spread' && mayFillContext(calleeType, index === arguments_.length - 1)) {
+      // A struct spread whole, which fills the context (context-spreads.ts), not its items.
+      const type = context.expression(argument.expression);
+      return { node: argument.expression, passing: 'value', type, isSpread: true };
     }
     return writtenArgument(context, argument, known[index]);
   });
@@ -113,6 +119,14 @@ function checkCallMade(
     context.scopes.abandon(call.written.map((argument) => argument.type));
   }
   return type;
+}
+
+/**
+ * Whether a call's spread, `isLast` of its arguments, may fill the context of a callee of
+ * `calleeType`, a function value's taking one, rather than spread items (§6.1).
+ */
+function mayFillContext(calleeType: Type | undefined, isLast: boolean): boolean {
+  return isLast && calleeType?.kind === 'function' && calleeType.context !== undefined;
 }
 
 /** What `call` calls, by what was read of its callee. */

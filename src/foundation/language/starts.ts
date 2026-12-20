@@ -24,11 +24,15 @@ export interface StartShape {
   readonly awaits: boolean;
   /** Whether it is ista code, which runs only in an instance. */
   readonly isIsta: boolean;
+  /** Whether it takes a context a `using` clause writes, which no host provides (§6.1). */
+  readonly usesContext: boolean;
 }
 
 /** Whether a host may start a function, or an instance of one, of `shape`. */
 export function isStartable(shape: StartShape): boolean {
-  return shape.hasBody && shape.parameters.every(({ reference }) => !reference);
+  return (
+    shape.hasBody && !shape.usesContext && shape.parameters.every(({ reference }) => !reference)
+  );
 }
 
 /** Whether a function of `shape` may be the program's `main`. */
