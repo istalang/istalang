@@ -7,7 +7,7 @@ import Encodable, Json from '/std/json'
 
 struct Steps<V: Inert & Encodable = String>:
   steps: Reactive<Array<Option<V>>>
-  current: Bind<Int>
+  current: Bind<V>
   failed: Reactive<Bool>
   revisit: Reactive<Bool>
 
@@ -23,7 +23,7 @@ fn handle<E: Inert, V: Inert & Encodable = String>(
 
 fn steps<V: Inert & Encodable = String>(
   steps: Reactive<Array<Option<V>>>
-  current: Bind<Int>
+  current: Bind<V>
   failed: Reactive<Bool> = false
   revisit: Reactive<Bool> = false
 ) -> Node<Never>:

@@ -39,7 +39,7 @@ const _tabs = [
 
 fn navigationView(_: NoProps):
   const shownPage = state(2)
-  const stage = state(1)
+  const stage = state("manager")
   const tab = state("details")
   page(description: "Links, breadcrumbs, pages, steps and tabs") {[
     shelf("Link") {[
@@ -66,7 +66,7 @@ fn navigationView(_: NoProps):
         button("Next", told("Next"))
       ]}
       echo { stage() }
-      steps(_stages, state(2).bind(), failed: true)
+      steps(_stages, state("finance").bind(), failed: true)
     ]}
     shelf("Tabs and TabPanel") {[
       tabs(_tabs, tab.bind()) {[

@@ -1,8 +1,8 @@
 /**
  * @vitest-environment happy-dom
  *
- * Steps: the current one marked (as failed too), "Step n of m" for a narrow box, and a finished step
- * pressed going back to it only when steps may be revisited.
+ * Steps: the current one, named by its value, marked (as failed too), "Step n of m" for a narrow box,
+ * and a finished step pressed going back to it, by its value, only when steps may be revisited.
  */
 
 import { cleanup, fireEvent, screen } from '@testing-library/react';
@@ -20,7 +20,7 @@ const SEND = /Send/u;
 const steps = (revisit: boolean, failed = false): Node => ({
   _type: 'Steps',
   steps: [optionOf('details', 'Details'), optionOf('items', 'Items'), optionOf('send', 'Send')],
-  current: 1n,
+  current: 'items',
   failed,
   revisit,
 });
@@ -46,7 +46,7 @@ describe('steps', () => {
     cleanup();
     const { edit } = drawn(steps(true, true));
     fireEvent.click(screen.getByRole('button', { name: DETAILS }));
-    expect(edit.mock.calls).toEqual([['/current', 0n]]);
+    expect(edit.mock.calls).toEqual([['/current', 'details']]);
     expect(screen.queryByRole('button', { name: SEND })).toBeNull();
   });
 });

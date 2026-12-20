@@ -65,7 +65,7 @@ fn gated(shown: Bool) -> Node<Picked>:
 # Steps at twice `n`, a stage they show and never move (no revisit), beside the field that edits `n`.
 fn doubled(start: Int) -> Node<Picked>:
   const n = state(start)
-  const stages = [for i in 0..12: Option{value: `${i}`, label: `Stage ${i}`}]
+  const stages = [for i in 0..12: Option{value: i, label: `Stage ${i}`}]
   card("Shown") {[
     steps(stages, shows(computed { n() * 2 }))
     numberInput("N", n.bind())

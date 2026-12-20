@@ -40,7 +40,7 @@ fn tabbed(start: String) -> Node<Picked>:
     ]}
   ]}
 
-fn stepped(start: Int) -> Node<Picked>:
+fn stepped(start: String) -> Node<Picked>:
   const at = state(start)
   steps(
     [
@@ -61,7 +61,7 @@ fn crumbs(start: Int) -> Node<Picked>:
 @Suite{"navigation components in a mounted view"}
 fn suite() -> Array<Test>: [
   test("tabs select by their bind, every panel kept encoded", tabsSelect)
-  test("steps move by their bind, an int", stepsMove)
+  test("steps move by their bind, a step's value", stepsMove)
   test("a crumb presses only when it has a press", crumbPresses)
 ]
 
@@ -80,12 +80,12 @@ ista fn tabsSelect():
   assertEq(nodeAt(mounted.drawing(), ["children", "0", "children", "0", "value"]), json.encode(5))
 
 ista fn stepsMove():
-  const mounted = mount(stepped, 1)
-  assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode(1))
-  assertEq(responded(mounted.input("/current", json.encode(0))), Ok(none))
-  assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode(0))
+  const mounted = mount(stepped, "b")
+  assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode("b"))
+  assertEq(responded(mounted.input("/current", json.encode("a"))), Ok(none))
+  assertEq(nodeAt(mounted.drawing(), ["current"]), json.encode("a"))
   assertEq(
-    responded(mounted.input("/current", json.encode("0")))
+    responded(mounted.input("/current", json.encode(0)))
     Err("The value doesn't fit the input")
   )
   assertEq(responded(mounted.input("/steps", json.encode(0))), untaken<Picked>())

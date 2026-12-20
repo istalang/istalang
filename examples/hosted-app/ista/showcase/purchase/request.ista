@@ -17,6 +17,7 @@ import TableSort from '/lib/uikit/records/table/table-sort'
 import Tone from '/lib/uikit/values/tone/tone'
 import * as tables, eq, patch, query, replace, set from '/lib/appkit/tables/tables'
 import Query, RowId, Table from '/lib/contract/tables'
+import after from '../ordered'
 import pageOf from '../paging'
 
 struct Item:
@@ -57,14 +58,29 @@ struct Request:
   justification: String
   items: Array<Item>
   budget: Int
-  # The approval stage it waits at, an index into `stages`.
-  stage: Int = 1
+  # The approval stage it waits at.
+  stage: ApprovalStage = ApprovalStage.TeamLead
   status: Status = Status.InReview
   history: Array<Happened> = []
   # Archived from the list: kept, shown nowhere.
   archived: Bool = false
 
-const stages = ["Request", "Team lead", "Finance", "Purchasing"]
+# Where a request waits for approval: each of `stages` in turn.
+enum ApprovalStage { Requested, TeamLead, Finance, Purchasing }
+
+const stages = [
+  ApprovalStage.Requested
+  ApprovalStage.TeamLead
+  ApprovalStage.Finance
+  ApprovalStage.Purchasing
+]
+
+fn get label(self: ApprovalStage) -> String:
+  match self:
+    case Requested: "Request"
+    case TeamLead: "Team lead"
+    case Finance: "Finance"
+    case Purchasing: "Purchasing"
 
 fn get total(self: Request) -> Int:
   let sum = 0
@@ -289,7 +305,7 @@ fn _sample(
     justification: `${title} for the design team.`
     items: [item]
     budget: 10000
-    stage: if status == Status.InReview: 1 else: 0
+    stage: if status == Status.InReview: ApprovalStage.TeamLead else: ApprovalStage.Requested
     status
     history: match decided:
       case Happened as outcome: [filed, outcome]
@@ -393,12 +409,13 @@ ista fn _decideOn(request: &Request, viewer: Viewer, decision: Decision) -> Resu
   else: decision.comment
   match decision.outcome:
     case Approve:
-      # The last stage's approval ends the review there: the stage stays one of `stages`.
-      if request.stage + 1 < stages.length(): request.stage += 1
-      else: request.status = Status.Approved
+      # The last stage's approval ends the review there, at that stage.
+      match after(stages, request.stage):
+        case ApprovalStage as next: request.stage = next
+        case None: request.status = Status.Approved
       _record(&request, viewer, "Approved", said, Tone.Success)
     case SendBack:
-      request.stage = 0
+      request.stage = ApprovalStage.Requested
       request.status = Status.SentBack
       _record(&request, viewer, "Sent back", said, Tone.Warning)
     case Reject:

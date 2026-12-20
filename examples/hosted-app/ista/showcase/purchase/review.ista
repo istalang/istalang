@@ -50,7 +50,9 @@ import Size from '/lib/uikit/values/size/size'
 import Span from '/lib/uikit/values/span/span'
 import Tone from '/lib/uikit/values/tone/tone'
 import ReasonProps, reasonView from './reason'
-import decide, Decision, Outcome, outcomes, Request, requestOf, stages, Status from './request'
+import (
+  ApprovalStage, decide, Decision, Outcome, outcomes, Request, requestOf, stages, Status
+) from './request'
 
 struct ReviewProps { id: String }
 
@@ -211,8 +213,8 @@ fn _items(request: Request) -> Node<Never>:
     ]}
   ]}
 
-fn _stageOptions() -> Array<Option>: [
-  for stage in stages: Option{value: stage, label: stage}
+fn _stageOptions() -> Array<Option<ApprovalStage>>: [
+  for stage in stages: Option{value: stage, label: stage.label}
 ]
 
 fn _outcomeOptions() -> Array<Option<Outcome>>: [

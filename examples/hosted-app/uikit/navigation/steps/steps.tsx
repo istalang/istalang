@@ -13,7 +13,7 @@ import { focusRing } from '../../actions/button/button.tsx';
 import { Track, WHOLE } from '../../feedback/track.tsx';
 import { SIZE_CLASS } from '../../kit/styling/size-class.ts';
 import { uiOf } from '../../kit/ui.ts';
-import { valueKey } from '../../kit/value-key.ts';
+import { sameValue, valueKey } from '../../kit/value-key.ts';
 import { OptionLabel } from '../../values/option/option.tsx';
 import { toneColours } from '../../values/tone/tone.ts';
 import { steps } from './steps.schema.ts';
@@ -54,13 +54,13 @@ function stateOf(index: number, current: number, failed: boolean): StepState {
 
 export const stepsUi = uiOf(steps, {
   view: ({ steps: all, current, failed, revisit }) => {
-    const at = Number(current.value);
+    const at = all.findIndex((each) => sameValue(each.value, current.value));
     const shown = all[at];
-    const step = (index: number, content: ReactNode) =>
+    const step = (index: number, value: unknown, content: ReactNode) =>
       revisit && index < at ? (
         <Button
           className={`flex shrink-0 items-center gap-2 rounded-(--radius) text-start ${focusRing}`}
-          onPress={() => current.edit(BigInt(index))}
+          onPress={() => current.edit(value)}
         >
           {content}
         </Button>
@@ -98,6 +98,7 @@ export const stepsUi = uiOf(steps, {
                 )}
                 {step(
                   index,
+                  each.value,
                   <>
                     <span
                       className={`flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular-nums ${look.mark}`}
@@ -120,6 +121,8 @@ export const stepsUi = uiOf(steps, {
       </nav>
     );
   },
-  text: ({ steps: all, current }) =>
-    `Step ${Number(current) + 1} of ${all.length}: ${all[Number(current)]?.label ?? ''}`,
+  text: ({ steps: all, current }) => {
+    const at = all.findIndex((each) => sameValue(each.value, current));
+    return `Step ${at + 1} of ${all.length}: ${all[at]?.label ?? ''}`;
+  },
 });
