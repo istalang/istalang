@@ -29,12 +29,23 @@ export type ConstantEvaluation =
   | { readonly failure: ConstantFailure }
   | { readonly reachesMistake: true };
 
+/**
+ * Whether everything checked while computing the constant so far, the bodies lowering the call
+ * checked among it, holds no error: what the evaluator asks once it lowered the call, before
+ * running it, since only lowering knows every function the call reaches.
+ */
+export type CheckedClean = () => boolean;
+
 /** Computes a constant's call of a function at build time. */
 export interface ConstantEvaluator {
-  /** What calling `instance`, closed, with `args`, one per parameter in order, gives. */
+  /**
+   * What calling `instance`, closed, with `args`, one per parameter in order, gives; nothing run
+   * where `checkedClean` says what the lowered call reaches holds a mistake.
+   */
   readonly evaluate: (
     instance: FunctionInstance,
     args: readonly ConstantForm[],
+    checkedClean: CheckedClean,
   ) => ConstantEvaluation;
 }
 

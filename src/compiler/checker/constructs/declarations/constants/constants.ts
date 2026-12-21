@@ -24,6 +24,7 @@
  *   initializers keep their checking.
  */
 
+import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -316,7 +317,11 @@ export class ConstantChecks {
     if (evaluator === undefined) {
       return refused(call, { kind: 'unevaluated' });
     }
-    const evaluation = evaluator.evaluate(instance, args);
+    const evaluation = evaluator.evaluate(instance, args, () =>
+      this.#seams.checker.entries
+        .notesReached()
+        .every((note) => note.kind !== 'diagnostic' || !isError(note.diagnostic)),
+    );
     if ('reachesMistake' in evaluation) {
       return unknown;
     }

@@ -16,9 +16,12 @@
  *   again after an edit lowers the call afresh, for its new checker, and reads back the value it
  *   already has. Lowering is cheap next to compiling and running, and a checker's instances aren't
  *   the same objects after an edit, so the bytes are the key.
- * - **A reach holding a mistake runs nothing**: lowering meets code checking found a mistake in
- *   where a function only the call's arguments hold has one (`LoweredMistake`), which is reported
- *   where it is, so the call reports nothing more.
+ * - **A reach holding a mistake runs nothing**: only lowering knows every function the call reaches,
+ *   those its arguments' values hold among them, and it checks each body it lowers, so once it
+ *   lowered the call the evaluator asks the checker whether everything checked for the constant
+ *   holds no error (`CheckedClean`), and runs nothing where it does; lowering stops at a mistake it
+ *   can't write at all (`LoweredMistake`). The mistake is reported where it is, and the call
+ *   reports nothing more.
  */
 
 import { definitionBytes } from '../../../../definition/definition.ts';
@@ -41,7 +44,7 @@ import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluatorOf {
   const ends = new Map<string, LiveEnd | undefined>();
   return (checker) => ({
-    evaluate: (instance, args) => {
+    evaluate: (instance, args, checkedClean) => {
       const callee: ClosedCall = {
         kind: 'function',
         instance,
@@ -70,7 +73,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
           { fold: false },
         ),
       );
-      if (lowered === undefined) {
+      if (lowered === undefined || !checkedClean()) {
         return { reachesMistake: true };
       }
       const { program, lowering } = lowered;

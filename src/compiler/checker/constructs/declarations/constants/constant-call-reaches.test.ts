@@ -27,6 +27,12 @@ const mistypedValues: Record<string, Record<string, string>> = {
   'a field of an argument constant': {
     main: `struct R { run: fn() -> Int }\n${bad}\nfn call(r: R) -> Int: r.run()\nconst r = R{run: bad}\nconst x = call(r)\n`,
   },
+  'a `break` outside a loop': {
+    main: `${apply}\nfn bad() -> Int:\n  break\n  1\nconst x = apply(bad)\n`,
+  },
+  'a mistyped constant in its body': {
+    main: `${apply}\nfn bad() -> Int:\n  const s: String = 1\n  s.length()\nconst x = apply(bad)\n`,
+  },
   "an argument's `any` value": {
     main: [
       'struct S { a: Int }',
