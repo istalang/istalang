@@ -28,9 +28,9 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
+import { loadedSideRunner } from '../compile-entry.ts';
 import { logLine } from '../log-lines.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
-import { loadedSideRunner } from '../side-runner.ts';
 
 interface TestOptions {
   readonly filter?: string;

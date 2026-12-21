@@ -9,7 +9,7 @@
 
 import { finished } from 'node:stream/promises';
 import { type CommandDefinition, exitCodes } from '../command.ts';
-import { loadedSideRunner } from '../side-runner.ts';
+import { loadedSideRunner } from '../compile-entry.ts';
 
 export const defineLspCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   cli

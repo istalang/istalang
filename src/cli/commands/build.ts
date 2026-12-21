@@ -37,9 +37,8 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { compiledEntry } from '../compile-entry.ts';
+import { compiledEntry, loadedSideRunner } from '../compile-entry.ts';
 import { programInterface } from '../program-interface.ts';
-import { loadedSideRunner } from '../side-runner.ts';
 
 interface BuildOptions {
   readonly out: string;

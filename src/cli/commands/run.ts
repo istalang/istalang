@@ -38,11 +38,10 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { compiledEntry } from '../compile-entry.ts';
+import { compiledEntry, loadedSideRunner } from '../compile-entry.ts';
 import { directoryStore } from '../directory-store.ts';
 import { loadHostModule } from '../host-module.ts';
 import { logLine } from '../log-lines.ts';
-import { loadedSideRunner } from '../side-runner.ts';
 
 interface RunOptions {
   readonly store?: string;

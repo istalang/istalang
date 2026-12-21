@@ -629,7 +629,7 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
   form, `result-forms.ts`), memoized by the side Definition's bytes. A `Program` names its runner (`Program.sideRunner`, an
   app seam like its loaders), and `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator, so every
   app checks through it; a program with no runner reports a constant's call as needing one.
-- **Composition roots**: the CLI loads the runner (`cli/side-runner.ts`) only once a command compiles (`build`, `run`,
+- **Composition roots**: the CLI loads the runner (`cli/compile-entry.ts` `loadedSideRunner`) only once a command compiles (`build`, `run`,
   `check`, `test`, `lsp`), and `--constant-fuel` raises its fuel; the language server's projects run their constants as a
   build does; tests use `runtime/host/side-program.test-kit.ts`. Only the runtime compiles a Definition in process
   (`run/compiled/in-process.ts`, held by `.dependency-cruiser.mjs`).

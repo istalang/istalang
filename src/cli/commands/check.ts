@@ -16,8 +16,8 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
+import { loadedSideRunner } from '../compile-entry.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
-import { loadedSideRunner } from '../side-runner.ts';
 
 export const defineCheckCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   cli

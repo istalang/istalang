@@ -7,6 +7,11 @@
  * default), or as a file's path, `.ista` implied, whose package is the nearest manifest above it.
  * Diagnostics, warnings included, go to the error stream as `check` renders them; what stopped it is
  * an exit code.
+ *
+ * A program's constants' calls run as it is checked (§5.1), on the runner of what a build runs as it
+ * compiles (definition/runs/side-programs.ts), loaded when a command first compiles
+ * (`loadedSideRunner`), so one that doesn't (`fmt`, the package manager) never loads the runtime
+ * and the std's natives.
  */
 
 import { dirname, relative, resolve } from 'node:path';
@@ -170,4 +175,13 @@ function entryFileOf(
     return { exit: exitCodes.couldNotRun };
   }
   return { path: relative(cwd, file), root };
+}
+
+/** The runner of a command's side programs, each start spending `fuel` at most, if given. */
+export async function loadedSideRunner(fuel?: number): Promise<SideProgramRunner> {
+  const [{ sideProgramRunner }, { stdNatives }] = await Promise.all([
+    import('../runtime/host/side-program.ts'),
+    import('../stdlib/natives.ts'),
+  ]);
+  return sideProgramRunner(stdNatives, fuel === undefined ? {} : { fuel });
 }
