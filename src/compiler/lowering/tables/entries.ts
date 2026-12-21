@@ -105,7 +105,7 @@ export type LoweredEntry =
    */
   | {
       readonly kind: 'constantLeaves';
-      /** Where it stands, for its traces: an exported constant, or a host extern annotated. */
+      /** Where it stands, for its traces: an exported constant, a host extern, or a start's function. */
       readonly anchor: ConstantDeclaration | HostExternDeclaration;
       readonly leaves: readonly ConstantLeaf[];
     }

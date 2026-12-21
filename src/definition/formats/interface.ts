@@ -17,6 +17,9 @@
  *   `$ref`s into `types.write` give every part's, so a per-part type would mirror them, but for a
  *   part an `any` type holds (`held`), whose static type says nothing of the value's; its JSON is
  *   the held type's, with no tag of its own.
+ * - **Annotations of types** stand apart from `types`, by declaration: a field's are one across a
+ *   generic struct's instances (§5.5), while `types` keys each instance, and a schema would hold
+ *   them twice, once per direction, and nowhere for a field its JSON leaves out.
  * - Locations are `<module>:<line>:<column>`, one-based, as traces write them.
  */
 
@@ -86,6 +89,27 @@ const parameter = z.strictObject({ name: z.string(), type: keyType, schema });
 /** A tool annotation (§9) on a declaration: its type, the schema of its JSON, and that JSON. */
 const annotation = typed.extend({ value: jsonValue });
 
+const annotations = z.array(annotation);
+
+/**
+ * A declaration's fields' annotations: a field crossing by its JSON key, lining up with its
+ * schema's `properties`; a field `@JsonSkip` leaves out of its JSON, having no key, by its name.
+ */
+const fieldAnnotations = z.strictObject({
+  fields: z.record(z.string(), annotations),
+  skipped: z.record(z.string(), annotations),
+});
+
+/**
+ * A struct's or an enum's annotations (§5.5): its declaration's, as written, a type parameter named
+ * there a `parameter` type, and its fields', an enum's by variant. One per declaration, whatever its
+ * instances, since a field's annotations name none of its type parameters.
+ */
+const declarationAnnotations = z.union([
+  z.strictObject({ declaration: annotations, ...fieldAnnotations.shape }),
+  z.strictObject({ declaration: annotations, variants: z.record(z.string(), fieldAnnotations) }),
+]);
+
 const start = z.strictObject({
   key: z.string(),
   /** Its kind, `live` or `ista`, which says where a host's call runs it (§17.3); null for an unmarked function. */
@@ -106,14 +130,14 @@ const extern = z.strictObject({
   parameters: z.array(parameter),
   /** A function's result, a constant's type. */
   result: typed,
-  annotations: z.array(annotation),
+  annotations,
   location,
 });
 
 /** An exported constant: its type, the schema of its JSON as written, which names every part's type, and that JSON. */
 const constant = typed.extend({
   value: jsonValue,
-  annotations: z.array(annotation),
+  annotations,
   /** Where each JSON pointer into `value` is written. */
   locations: z.record(z.string(), location),
   /**
@@ -139,6 +163,11 @@ const programInterface = z.strictObject({
   /** Every host extern the module holds: any start may call any of them, so none lists its own. */
   externs: z.array(extern),
   constants: z.record(z.string(), constant),
+  /**
+   * The annotations of every struct and enum `types` names that has any, by its declaration's key
+   * name (no type arguments), so a host-side tool reads a schema's annotations beside it.
+   */
+  annotations: z.record(z.string(), declarationAnnotations),
 });
 
 export type ProgramInterface = z.output<typeof programInterface>;

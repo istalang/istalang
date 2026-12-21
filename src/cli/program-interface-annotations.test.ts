@@ -1,0 +1,175 @@
+/**
+ * `ista build --interface` writes the annotations of the structs and enums whose schemas it writes
+ * (§5.5, §17.3), so a host-side tool reads a row type's `@PrimaryKey` beside its schema: by
+ * declaration, its own and its fields', a field by its JSON key, a skipped one by its name.
+ */
+
+import { describe, expect, it } from 'vitest';
+import { built } from './program-interface.test-kit.ts';
+
+const rows = `from '/std/json' import JsonName, JsonSkip
+
+struct PrimaryKey
+
+struct Column { name: String }
+
+struct References<T>
+
+struct Table { name: String }
+
+struct User:
+  @PrimaryKey
+  id: Int
+
+@Table{"posts"}
+struct Post:
+  @PrimaryKey
+  id: Int
+
+  @Column{"author_id"}
+  @References<User>
+  @JsonName{"author"}
+  authorId: Int
+
+  title: String
+
+  @JsonSkip
+  @Column{"never"}
+  cache: Int = 0
+
+fn latest() -> Post: Post{id: 1, authorId: 2, title: "t"}
+`;
+
+const named = (name: string, ...types: object[]) => ({
+  kind: 'named',
+  name: `/pkg/main.${name}`,
+  arguments: types,
+});
+const ref = (name: string) => ({ $ref: `#/$defs/~1pkg~1main.${name}` });
+
+describe('annotations in an interface', () => {
+  it("writes a declaration's and its fields' annotations, by JSON key and, skipped, by name", async () => {
+    const written = await built({ 'main.ista': rows }, '--start', 'latest');
+    expect(written).toMatchObject({
+      externs: [],
+      constants: {},
+      annotations: {
+        '/pkg/main.Post': {
+          declaration: [{ type: named('Table'), schema: ref('Table'), value: { name: 'posts' } }],
+          fields: {
+            id: [{ type: named('PrimaryKey'), value: {} }],
+            author: [
+              { type: named('Column'), value: { name: 'author_id' } },
+              {
+                type: named('References', named('User')),
+                schema: ref('References<~1pkg~1main.User>'),
+                value: {},
+              },
+              { value: { name: 'author' } },
+            ],
+          },
+          skipped: { cache: [{}, { type: named('Column'), value: { name: 'never' } }] },
+        },
+      },
+    });
+  });
+
+  it("writes the annotations of a type it names only through an annotation's type", async () => {
+    const written = await built({ 'main.ista': rows }, '--start', 'latest');
+    expect(written).toMatchObject({
+      annotations: { '/pkg/main.User': { declaration: [], fields: { id: [{}] }, skipped: {} } },
+      types: { write: { '/pkg/main.User': {} } },
+    });
+    expect(written).not.toHaveProperty(['annotations', '/pkg/main.Column']);
+  });
+
+  it("writes the annotations of an annotation's own fields, to a fixpoint", async () => {
+    const files = {
+      'main.ista': `struct Doc { text: String }
+
+struct Column:
+  @Doc{"the column's name"}
+  name: String
+
+struct Row:
+  @Column{"row_id"}
+  id: Int
+
+fn row() -> Row: Row{id: 1}
+`,
+    };
+    expect(await built(files, '--start', 'row')).toMatchObject({
+      annotations: {
+        '/pkg/main.Row': { fields: { id: [{ value: { name: 'row_id' } }] } },
+        '/pkg/main.Column': { fields: { name: [{ value: { text: "the column's name" } }] } },
+      },
+    });
+  });
+
+  it("writes a variant's fields' annotations, and a generic declaration's naming its parameter", async () => {
+    const files = {
+      'main.ista': `struct Note { text: String }
+
+struct Tag<T>
+
+@Tag<T>
+struct Box<T>:
+  value: T
+
+enum Decision:
+  Approved
+  Rejected(
+    @Note{"who"}
+    by: String,
+  )
+
+fn decide() -> Decision: Decision.Approved
+fn boxed() -> Box<Int>: Box{value: 1}
+`,
+    };
+    const written = await built(files, '--start', 'decide', '--start', 'boxed');
+    expect(written).toMatchObject({
+      annotations: {
+        '/pkg/main.Decision': {
+          declaration: [],
+          // biome-ignore lint/style/useNamingConvention: a variant's name, as declared.
+          variants: { Rejected: { fields: { by: [{ value: { text: 'who' } }] }, skipped: {} } },
+        },
+        '/pkg/main.Box': {
+          declaration: [{ type: named('Tag', { kind: 'parameter', name: 'T' }), value: {} }],
+          fields: {},
+          skipped: {},
+        },
+      },
+    });
+    expect(written).not.toHaveProperty([
+      'annotations',
+      '/pkg/main.Decision',
+      'variants',
+      'Approved',
+    ]);
+  });
+
+  it('writes a function in a field annotation as its start key, and refuses one no start lists', async () => {
+    const files = {
+      'main.ista': `struct Check { run: fn(Int) -> Bool }
+
+struct Row:
+  @Check{run: positive}
+  id: Int
+
+fn positive(n: Int) -> Bool: n > 0
+fn row() -> Row: Row{id: 1}
+`,
+    };
+    expect(await built(files, '--start', 'row', '--start', 'positive')).toMatchObject({
+      annotations: {
+        '/pkg/main.Row': { fields: { id: [{ value: { run: '/pkg/main.positive(Int)' } }] } },
+      },
+    });
+    expect(await built(files, '--start', 'row')).toEqual({
+      code: 1,
+      err: 'ista: /pkg/main:4:3: a function in this annotation is no start of this build.\n',
+    });
+  });
+});
