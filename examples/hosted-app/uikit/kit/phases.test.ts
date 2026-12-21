@@ -108,6 +108,36 @@ fn v() using ViewSetup -> Node<Never>:
   text(\`\${s()}\`)`,
     codes: [5558],
   },
+  'a view writing no clause making a state and a query then mounted': {
+    body: `ista async fn answer(viewer: Viewer, n: Int) -> Int: n
+
+fn v(n: Int) -> Node<Never>:
+  const s = state(n)
+  const q = query(answer, s)
+  text(computed { _ = q(); \`\${s()}\` })
+
+fn w() -> Mounted<Never>: mount(v, 1)`,
+    codes: [],
+  },
+  'a setup helper writing no clause called by a view writing none': {
+    body: `fn counter() -> State<Int>: state(0)
+
+fn v(n: Int) -> Node<Never>:
+  const s = counter()
+  text(computed { \`\${s()}\` })
+
+fn w() -> Mounted<Never>: mount(v, 1)`,
+    codes: [],
+  },
+  'a view writing no clause reading a query in its setup': {
+    body: `ista async fn answer(viewer: Viewer, n: Int) -> Int: n
+
+fn v() -> Node<Never>:
+  const q = query(answer, 1)
+  _ = q()
+  text("x")`,
+    codes: [5558],
+  },
   'a view writing no clause that only reads where mount takes it': {
     body: `fn r(s: State<Int>) -> Node<Never>: text(\`\${s()}\`)
 
