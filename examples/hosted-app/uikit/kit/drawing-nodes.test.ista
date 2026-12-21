@@ -1,4 +1,4 @@
-# ReactiveRunner a mounted view in tests: the node at a field path of its drawing, a text node as it
+# Reading a mounted view in tests: the node at a field path of its drawing, a text node as it
 # encodes, what an input came to as a press's response (an act may hold a handler, which no
 # assertion can print), and what an input nothing takes comes to.
 
