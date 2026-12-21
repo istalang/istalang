@@ -1,0 +1,695 @@
+src/stdlib/futures/futures.test.ista:106:3: error 5230: This is a second holder of a value that a disposal running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 106 |   await all
+     |   ^^^^^^^^^
+src/stdlib/futures/futures.test.ista:102:3: note: Where a disposal may run, which may copy it
+ 102 |   const (a, b) = (Slot.create<Outcome>(), Slot.create<Outcome>())
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/stdlib/futures/futures.test.ista:112:3: error 5230: This is a second holder of a value that a disposal running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 112 |   await all
+     |   ^^^^^^^^^
+src/stdlib/futures/futures.test.ista:109:3: note: Where a disposal may run, which may copy it
+ 109 |   const (a, b) = (Slot.create<Outcome>(), Slot.create<Outcome>())
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/stdlib/futures/futures.test.ista:170:3: error 5230: This is a second holder of a value that a disposal running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 170 |   await either
+     |   ^^^^^^^^^^^^
+src/stdlib/futures/futures.test.ista:166:3: note: Where a disposal may run, which may copy it
+ 166 |   const (a, b) = (Slot.create<Outcome>(), Slot.create<Outcome>())
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/stdlib/futures/futures.test.ista:177:3: error 5230: This is a second holder of a value that a disposal running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 177 |   await either
+     |   ^^^^^^^^^^^^
+src/stdlib/futures/futures.test.ista:173:3: note: Where a disposal may run, which may copy it
+ 173 |   const (a, b) = (Slot.create<Outcome>(), Slot.create<Outcome>())
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/stdlib/futures/futures.test.ista:245:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 245 |   const got = await all
+     |               ^^^^^^^^^
+src/stdlib/futures/futures.test.ista:247:9: note: Where code running meanwhile may copy it
+ 247 |   (got, await late)
+     |         ^^^^^^^^^^
+
+src/stdlib/futures/futures.test.ista:247:4: error 5230: This is a second holder of a value that a disposal running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 247 |   (got, await late)
+     |    ^^^
+src/stdlib/futures/futures.test.ista:239:3: note: Where a disposal may run, which may copy it
+ 239 |   const s = Slot.create<Outcome>()
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/stdlib/futures/futures.test.ista:256:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 256 |   const got = await either
+     |               ^^^^^^^^^^^^
+src/stdlib/futures/futures.test.ista:258:9: note: Where code running meanwhile may copy it
+ 258 |   (got, await late)
+     |         ^^^^^^^^^^
+
+src/stdlib/futures/futures.test.ista:258:4: error 5230: This is a second holder of a value that a disposal running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 258 |   (got, await late)
+     |    ^^^
+src/stdlib/futures/futures.test.ista:250:3: note: Where a disposal may run, which may copy it
+ 250 |   const s = Slot.create<Outcome>()
+     |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+std:prelude:522:7: error 5231: This copies a value that code running meanwhile may copy while two holders hold it, and no clone causes the copy (§7.2).
+ 522 |       cancel(false)
+     |       ^^^^^^^^^^^^^
+
+src/stdlib/prelude/prelude.test.ista:110:15: error 5231: This copies a value that code running meanwhile may copy while two holders hold it, and no clone causes the copy (§7.2).
+ 110 |     assertEq([texts[0]("a", "b"), texts[0]("b", "a")], [-1, 1])
+     |               ^^^^^^^^^^^^^^^^^^
+
+src/stdlib/prelude/prelude.test.ista:110:35: error 5231: This copies a value that code running meanwhile may copy while two holders hold it, and no clone causes the copy (§7.2).
+ 110 |     assertEq([texts[0]("a", "b"), texts[0]("b", "a")], [-1, 1])
+     |                                   ^^^^^^^^^^^^^^^^^^
+
+std:reactives:246:30: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 246 |     match json.decode<T>(_at(json.encode(source.current()), target, value)):
+     |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+std:reactives:246:11: note: Where code running meanwhile may copy it
+ 246 |     match json.decode<T>(_at(json.encode(source.current()), target, value)):
+     |           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+std:reactives:246:42: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 246 |     match json.decode<T>(_at(json.encode(source.current()), target, value)):
+     |                                          ^^^^^^^^^^^^^^^^
+std:reactives:246:30: note: Where code running meanwhile may copy it
+ 246 |     match json.decode<T>(_at(json.encode(source.current()), target, value)):
+     |                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+std:reactives:251:17: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 251 |     json.encode(source.read())
+     |                 ^^^^^^^^^^^^^
+std:reactives:251:5: note: Where code running meanwhile may copy it
+ 251 |     json.encode(source.read())
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+std:runtime:91:41: error 5231: This copies a value that code running meanwhile may copy while two holders hold it, and no clone causes the copy (§7.2).
+ 91 |     _serving: if servers.length() == 1: servers[0](host)
+    |                                         ^^^^^^^^^^^^^^^^
+
+15 errors, 0 warnings.
+## examples/FormBuilder
+form-builder/forms/checks.ista:70:18: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 70 |         if val < n.toValue(): "Too small" else: none
+    |                  ^^^^^^^^^^^
+form-builder/forms/checks.ista:70:18: note: Where code running meanwhile may copy it
+ 70 |         if val < n.toValue(): "Too small" else: none
+    |                  ^^^^^^^^^^^
+
+form-builder/forms/checks.ista:78:18: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 78 |         if val > n.toValue(): "Too large" else: none
+    |                  ^^^^^^^^^^^
+form-builder/forms/checks.ista:78:18: note: Where code running meanwhile may copy it
+ 78 |         if val > n.toValue(): "Too large" else: none
+    |                  ^^^^^^^^^^^
+
+form-builder/forms/form.ista:83:8: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 83 |       (self.view.drawn.read().nodes[0], json.encode(self.model.seen()))
+    |        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+form-builder/forms/form.ista:83:41: note: Where code running meanwhile may copy it
+ 83 |       (self.view.drawn.read().nodes[0], json.encode(self.model.seen()))
+    |                                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+form-builder/forms/form.ista:97:3: error 5180: 'self' is kept after the call, which its parameter doesn't say: write 'esc self', or keep a clone(self) (§6.1).
+ 97 |   self: Form<M>
+    |   ^^^^^^^^^^^^^
+
+form-builder/forms/form.test.ista:377:14: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 377 |     assertEq(s.list, ["x", "y"])
+     |              ^^^^^^
+form-builder/forms/form.test.ista:377:5: note: Where code running meanwhile may copy it
+ 377 |     assertEq(s.list, ["x", "y"])
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+form-builder/forms/list.ista:113:14: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 113 |   for row in self.rows.read(): row.node.seen()
+     |              ^^^^^^^^^^^^^^^^
+form-builder/forms/list.ista:113:32: note: Where code running meanwhile may copy it
+ 113 |   for row in self.rows.read(): row.node.seen()
+     |                                ^^^^^^^^^^^^^^^
+
+form-builder/forms/list.ista:121:14: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 121 |   for row in self.rows.read(): out.push(row.node.read()?)
+     |              ^^^^^^^^^^^^^^^^
+form-builder/forms/list.ista:121:41: note: Where code running meanwhile may copy it
+ 121 |   for row in self.rows.read(): out.push(row.node.read()?)
+     |                                         ^^^^^^^^^^^^^^^
+
+form-builder/forms/model.ista:111:18: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 111 |   const before = self.entry.current()
+     |                  ^^^^^^^^^^^^^^^^^^^^
+form-builder/forms/model.ista:112:9: note: Where code running meanwhile may copy it
+ 112 |   match json.parse<T?>(value):
+     |         ^^^^^^^^^^^^^^^^^^^^^
+
+form-builder/forms/model.ista:179:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 179 |   const tag = self.tag.seen()
+     |               ^^^^^^^^^^^^^^^
+form-builder/forms/model.ista:184:55: note: Where code running meanwhile may copy it
+ 184 |       for k, g in ...self.cases: [k]: if active == k: g.seen()
+     |                                                       ^^^^^^^^
+
+form-builder/forms/model.ista:193:18: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 193 |   const active = self.tag.read()?
+     |                  ^^^^^^^^^^^^^^^^
+form-builder/forms/model.ista:200:11: note: Where code running meanwhile may copy it
+ 200 |           g.read()?
+     |           ^^^^^^^^
+
+form-builder/forms/repeat-views.ista:69:28: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 69 |     const views = rowViews(self.list.rows.read())
+    |                            ^^^^^^^^^^^^^^^^^^^^^
+form-builder/forms/repeat-views.ista:69:19: note: Where code running meanwhile may copy it
+ 69 |     const views = rowViews(self.list.rows.read())
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+form-builder/forms/repeat-views.ista:107:42: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 107 |         here.visible.read() and rowViews(self.list.rows.read()).some(fn each: each.view.route.eval(event))
+     |                                          ^^^^^^^^^^^^^^^^^^^^^
+form-builder/forms/repeat-views.ista:107:33: note: Where code running meanwhile may copy it
+ 107 |         here.visible.read() and rowViews(self.list.rows.read()).some(fn each: each.view.route.eval(event))
+     |                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+form-builder/forms/variant-views.ista:62:16: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 62 |         body = drawn.nodes.at(0)
+    |                ^^^^^^^^^^^^^^^^^
+form-builder/forms/variant-views.ista:81:19: note: Where code running meanwhile may copy it
+ 81 |           errors: shownErrors(errors, entry.touched, here)
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+form-builder/forms/variant-views.ista:64:19: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 64 |     const entry = tag.entry.read()
+    |                   ^^^^^^^^^^^^^^^^
+form-builder/forms/variant-views.ista:65:20: note: Where code running meanwhile may copy it
+ 65 |     const errors = fieldErrors(tag, checks, tag.seen())
+    |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+form-builder/forms/views.ista:60:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 60 |       case f: f.seen()
+    |               ^^^^^^^^
+form-builder/forms/views.ista:89:28: note: Where code running meanwhile may copy it
+ 89 |     if current != none and orNone(resolves) == false:
+    |                            ^^^^^^^^^^^^^^^^
+
+src/forms/order/order.test.ista:201:23: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 201 |     assertEq(errorsAt(tree(form), "n2"), ["Wir liefern nicht nach kp"])
+     |                       ^^^^^^^^^^
+src/forms/order/order.test.ista:201:5: note: Where code running meanwhile may copy it
+ 201 |     assertEq(errorsAt(tree(form), "n2"), ["Wir liefern nicht nach kp"])
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/forms/order/order.test.ista:234:23: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 234 |     assertEq(errorsAt(tree(form), "n1"), ["The order was not approved"])
+     |                       ^^^^^^^^^^
+src/forms/order/order.test.ista:234:5: note: Where code running meanwhile may copy it
+ 234 |     assertEq(errorsAt(tree(form), "n1"), ["The order was not approved"])
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+src/forms/order/order.test.ista:247:23: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 247 |     assertEq(errorsAt(tree(form), "n10"), ["Invalid format"])
+     |                       ^^^^^^^^^^
+src/forms/order/order.test.ista:247:5: note: Where code running meanwhile may copy it
+ 247 |     assertEq(errorsAt(tree(form), "n10"), ["Invalid format"])
+     |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+18 errors, 0 warnings.
+## examples/hosted-app/ista/contract
+## examples/hosted-app/ista/test-app
+## examples/hosted-app/ista/views-test-app
+app.ista:88:17: error 5230: This is a second holder of a value that a disposal running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 88 |   const shown = show(
+    |                 ^^^^^
+app.ista:96:3: note: Where a disposal may run, which may copy it
+ 96 |   _ = await shown.next()
+    |   ^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/action.ista:38:47: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                               ^^^^^^^^^^^^
+../../uikit/kit/action.ista:38:35: note: Where code running meanwhile may copy it
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:63:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 63 |   self().toJson()
+    |   ^^^^^^
+../../uikit/kit/component.ista:63:3: note: Where code running meanwhile may copy it
+ 63 |   self().toJson()
+    |   ^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:66:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 66 |   self().handle(path, value)
+    |   ^^^^^^
+../../uikit/kit/component.ista:66:3: note: Where code running meanwhile may copy it
+ 66 |   self().handle(path, value)
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:74:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 74 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:74:3: note: Where code running meanwhile may copy it
+ 74 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:82:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 82 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:82:3: note: Where code running meanwhile may copy it
+ 82 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:91:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 91 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:91:3: note: Where code running meanwhile may copy it
+ 91 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:121:7: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^
+../../uikit/kit/component.ista:121:7: note: Where code running meanwhile may copy it
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/queries.ista:64:31: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 64 |     const given = json.encode(valueOf(arg))
+    |                               ^^^^^^^^^^^^
+../../uikit/kit/queries.ista:64:19: note: Where code running meanwhile may copy it
+ 64 |     const given = json.encode(valueOf(arg))
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+9 errors, 0 warnings.
+## examples/hosted-app/ista/appkit
+inbox/inbox.ista:31:17: error 5230: This is a second holder of a value that a disposal running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 31 |   const shown = showToEach(title, view, props, clone(people), Place.Todo(due), serves)
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+inbox/inbox.ista:33:16: note: Where a disposal may run, which may copy it
+ 33 |     case None: await shown.next()
+    |                ^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/action.ista:38:47: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                               ^^^^^^^^^^^^
+../../uikit/kit/action.ista:38:35: note: Where code running meanwhile may copy it
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:63:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 63 |   self().toJson()
+    |   ^^^^^^
+../../uikit/kit/component.ista:63:3: note: Where code running meanwhile may copy it
+ 63 |   self().toJson()
+    |   ^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:66:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 66 |   self().handle(path, value)
+    |   ^^^^^^
+../../uikit/kit/component.ista:66:3: note: Where code running meanwhile may copy it
+ 66 |   self().handle(path, value)
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:74:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 74 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:74:3: note: Where code running meanwhile may copy it
+ 74 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:82:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 82 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:82:3: note: Where code running meanwhile may copy it
+ 82 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:91:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 91 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:91:3: note: Where code running meanwhile may copy it
+ 91 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:121:7: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^
+../../uikit/kit/component.ista:121:7: note: Where code running meanwhile may copy it
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/queries.ista:64:31: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 64 |     const given = json.encode(valueOf(arg))
+    |                               ^^^^^^^^^^^^
+../../uikit/kit/queries.ista:64:19: note: Where code running meanwhile may copy it
+ 64 |     const given = json.encode(valueOf(arg))
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+9 errors, 0 warnings.
+## examples/hosted-app/ista/showcase
+people/people.ista:104:36: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 104 |   const onPage = computed { pageOf(matching(), shownPage(), _pageSize) }
+     |                                    ^^^^^^^^^^
+people/people.ista:104:48: note: Where code running meanwhile may copy it
+ 104 |   const onPage = computed { pageOf(matching(), shownPage(), _pageSize) }
+     |                                                ^^^^^^^^^^^
+
+people/people.ista:112:25: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 112 |           for member in onPage(): _card(member)
+     |                         ^^^^^^^^
+people/people.ista:112:35: note: Where code running meanwhile may copy it
+ 112 |           for member in onPage(): _card(member)
+     |                                   ^^^^^^^^^^^^^
+
+purchase/requests-list.ista:128:33: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 128 |           const answer = _found(found())
+     |                                 ^^^^^^^
+purchase/requests-list.ista:141:22: note: Where code running meanwhile may copy it
+ 141 |             loading: found() is Loading
+     |                      ^^^^^^^
+
+../../uikit/kit/action.ista:38:47: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                               ^^^^^^^^^^^^
+../../uikit/kit/action.ista:38:35: note: Where code running meanwhile may copy it
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:63:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 63 |   self().toJson()
+    |   ^^^^^^
+../../uikit/kit/component.ista:63:3: note: Where code running meanwhile may copy it
+ 63 |   self().toJson()
+    |   ^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:66:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 66 |   self().handle(path, value)
+    |   ^^^^^^
+../../uikit/kit/component.ista:66:3: note: Where code running meanwhile may copy it
+ 66 |   self().handle(path, value)
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:74:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 74 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:74:3: note: Where code running meanwhile may copy it
+ 74 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:82:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 82 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:82:3: note: Where code running meanwhile may copy it
+ 82 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:91:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 91 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:91:3: note: Where code running meanwhile may copy it
+ 91 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:121:7: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^
+../../uikit/kit/component.ista:121:7: note: Where code running meanwhile may copy it
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/queries.ista:64:31: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 64 |     const given = json.encode(valueOf(arg))
+    |                               ^^^^^^^^^^^^
+../../uikit/kit/queries.ista:64:19: note: Where code running meanwhile may copy it
+ 64 |     const given = json.encode(valueOf(arg))
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+11 errors, 0 warnings.
+## examples/hosted-app/ista/kitchen
+../../uikit/kit/action.ista:38:47: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                               ^^^^^^^^^^^^
+../../uikit/kit/action.ista:38:35: note: Where code running meanwhile may copy it
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:63:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 63 |   self().toJson()
+    |   ^^^^^^
+../../uikit/kit/component.ista:63:3: note: Where code running meanwhile may copy it
+ 63 |   self().toJson()
+    |   ^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:66:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 66 |   self().handle(path, value)
+    |   ^^^^^^
+../../uikit/kit/component.ista:66:3: note: Where code running meanwhile may copy it
+ 66 |   self().handle(path, value)
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:74:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 74 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:74:3: note: Where code running meanwhile may copy it
+ 74 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:82:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 82 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:82:3: note: Where code running meanwhile may copy it
+ 82 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:91:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 91 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:91:3: note: Where code running meanwhile may copy it
+ 91 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:121:7: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^
+../../uikit/kit/component.ista:121:7: note: Where code running meanwhile may copy it
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/queries.ista:64:31: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 64 |     const given = json.encode(valueOf(arg))
+    |                               ^^^^^^^^^^^^
+../../uikit/kit/queries.ista:64:19: note: Where code running meanwhile may copy it
+ 64 |     const given = json.encode(valueOf(arg))
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+8 errors, 0 warnings.
+## examples/hosted-app/ista/leave
+../appkit/inbox/inbox.ista:31:17: error 5230: This is a second holder of a value that a disposal running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 31 |   const shown = showToEach(title, view, props, clone(people), Place.Todo(due), serves)
+    |                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../appkit/inbox/inbox.ista:33:16: note: Where a disposal may run, which may copy it
+ 33 |     case None: await shown.next()
+    |                ^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/action.ista:38:47: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                               ^^^^^^^^^^^^
+../../uikit/kit/action.ista:38:35: note: Where code running meanwhile may copy it
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:63:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 63 |   self().toJson()
+    |   ^^^^^^
+../../uikit/kit/component.ista:63:3: note: Where code running meanwhile may copy it
+ 63 |   self().toJson()
+    |   ^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:66:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 66 |   self().handle(path, value)
+    |   ^^^^^^
+../../uikit/kit/component.ista:66:3: note: Where code running meanwhile may copy it
+ 66 |   self().handle(path, value)
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:74:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 74 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:74:3: note: Where code running meanwhile may copy it
+ 74 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:82:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 82 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:82:3: note: Where code running meanwhile may copy it
+ 82 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:91:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 91 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+../../uikit/kit/component.ista:91:3: note: Where code running meanwhile may copy it
+ 91 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/component.ista:121:7: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^
+../../uikit/kit/component.ista:121:7: note: Where code running meanwhile may copy it
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+../../uikit/kit/queries.ista:64:31: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 64 |     const given = json.encode(valueOf(arg))
+    |                               ^^^^^^^^^^^^
+../../uikit/kit/queries.ista:64:19: note: Where code running meanwhile may copy it
+ 64 |     const given = json.encode(valueOf(arg))
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+9 errors, 0 warnings.
+## examples/hosted-app/uikit
+kit/action.ista:38:47: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                               ^^^^^^^^^^^^
+kit/action.ista:38:35: note: Where code running meanwhile may copy it
+ 38 |   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
+    |                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kit/component.ista:63:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 63 |   self().toJson()
+    |   ^^^^^^
+kit/component.ista:63:3: note: Where code running meanwhile may copy it
+ 63 |   self().toJson()
+    |   ^^^^^^^^^^^^^^^
+
+kit/component.ista:66:3: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 66 |   self().handle(path, value)
+    |   ^^^^^^
+kit/component.ista:66:3: note: Where code running meanwhile may copy it
+ 66 |   self().handle(path, value)
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kit/component.ista:74:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 74 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+kit/component.ista:74:3: note: Where code running meanwhile may copy it
+ 74 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kit/component.ista:82:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 82 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+kit/component.ista:82:3: note: Where code running meanwhile may copy it
+ 82 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kit/component.ista:91:15: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 91 |   json.encode(valueOf(self))
+    |               ^^^^^^^^^^^^^
+kit/component.ista:91:3: note: Where code running meanwhile may copy it
+ 91 |   json.encode(valueOf(self))
+    |   ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kit/component.ista:121:7: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^
+kit/component.ista:121:7: note: Where code running meanwhile may copy it
+ 121 |       self[index].handle(path[1..], value)
+     |       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kit/mount.test.ista:80:12: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 80 |   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("1"))
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+kit/mount.test.ista:80:58: note: Where code running meanwhile may copy it
+ 80 |   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("1"))
+    |                                                          ^^^^^^^^^^^^^
+
+kit/mount.test.ista:87:12: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 87 |   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("2"))
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+kit/mount.test.ista:87:58: note: Where code running meanwhile may copy it
+ 87 |   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("2"))
+    |                                                          ^^^^^^^^^^^^^
+
+kit/mount.test.ista:122:12: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 122 |   assertEq(_shown(mounted), textNode("…"))
+     |            ^^^^^^^^^^^^^^^
+kit/mount.test.ista:122:29: note: Where code running meanwhile may copy it
+ 122 |   assertEq(_shown(mounted), textNode("…"))
+     |                             ^^^^^^^^^^^^^
+
+kit/mount.test.ista:125:12: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 125 |   assertEq(_shown(mounted), textNode("Not yours to start"))
+     |            ^^^^^^^^^^^^^^^
+kit/mount.test.ista:125:29: note: Where code running meanwhile may copy it
+ 125 |   assertEq(_shown(mounted), textNode("Not yours to start"))
+     |                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+kit/mount.test.ista:134:12: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 134 |   assertEq(_shown(mounted), textNode("2"))
+     |            ^^^^^^^^^^^^^^^
+kit/mount.test.ista:134:29: note: Where code running meanwhile may copy it
+ 134 |   assertEq(_shown(mounted), textNode("2"))
+     |                             ^^^^^^^^^^^^^
+
+kit/mount.test.ista:148:12: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 148 |   assertEq(_shown(again), textNode("2"))
+     |            ^^^^^^^^^^^^^
+kit/mount.test.ista:148:27: note: Where code running meanwhile may copy it
+ 148 |   assertEq(_shown(again), textNode("2"))
+     |                           ^^^^^^^^^^^^^
+
+kit/mount.test.ista:150:12: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 150 |   assertEq(nodeAt(mounted.remount(counter, 1).drawing(), ["children", "0"]), textNode("3"))
+     |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+kit/mount.test.ista:150:78: note: Where code running meanwhile may copy it
+ 150 |   assertEq(nodeAt(mounted.remount(counter, 1).drawing(), ["children", "0"]), textNode("3"))
+     |                                                                              ^^^^^^^^^^^^^
+
+kit/mount.test.ista:165:16: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 165 |       assertEq(nodeAt(second.drawing(), ["children", "0"]), textNode("2"))
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+kit/mount.test.ista:165:61: note: Where code running meanwhile may copy it
+ 165 |       assertEq(nodeAt(second.drawing(), ["children", "0"]), textNode("2"))
+     |                                                             ^^^^^^^^^^^^^
+
+kit/mount.test.ista:175:16: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 175 |       assertEq(nodeAt(second.drawing(), ["children", "0"]), textNode("6"))
+     |                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+kit/mount.test.ista:175:61: note: Where code running meanwhile may copy it
+ 175 |       assertEq(nodeAt(second.drawing(), ["children", "0"]), textNode("6"))
+     |                                                             ^^^^^^^^^^^^^
+
+kit/queries.ista:64:31: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 64 |     const given = json.encode(valueOf(arg))
+    |                               ^^^^^^^^^^^^
+kit/queries.ista:64:19: note: Where code running meanwhile may copy it
+ 64 |     const given = json.encode(valueOf(arg))
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+overlays/overlays.test.ista:33:12: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 33 |   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("Say why."))
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+overlays/overlays.test.ista:33:58: note: Where code running meanwhile may copy it
+ 33 |   assertEq(nodeAt(mounted.drawing(), ["children", "0"]), textNode("Say why."))
+    |                                                          ^^^^^^^^^^^^^^^^^^^^
+
+records/records.test.ista:69:19: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 69 |   const drawing = mount(requests, 0).drawing()
+    |                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+records/records.test.ista:72:39: note: Where code running meanwhile may copy it
+ 72 |   assertEq(nodeAt(drawing, ["page"]), json.encode(none as Int?))
+    |                                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+
+records/records.test.ista:79:12: error 5230: This is a second holder of a value that code running meanwhile may copy while state behind a handle still holds it: write clone(…) around it, so a clone causes the copy (§7.2).
+ 79 |   assertEq(nodeAt(drawing, ["items", "1", "press"]), json.encode(none as Bool?))
+    |            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+records/records.test.ista:79:54: note: Where code running meanwhile may copy it
+ 79 |   assertEq(nodeAt(drawing, ["items", "1", "press"]), json.encode(none as Bool?))
+    |                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+20 errors, 0 warnings.
