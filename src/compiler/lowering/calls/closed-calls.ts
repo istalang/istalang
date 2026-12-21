@@ -13,7 +13,7 @@
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { SignatureParameter } from '../../checker/check.ts';
+import type { ContextParameter, SignatureParameter } from '../../checker/check.ts';
 import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
 import type { Binding } from '../../checker/surface/calls/call-bindings.ts';
 import type {
@@ -95,7 +95,7 @@ export function calledParameters(
   called: ClosedCall,
 ): {
   readonly written: readonly SignatureParameter[];
-  readonly context: SignatureParameter | undefined;
+  readonly context: ContextParameter | undefined;
 } {
   const declaration = calledDeclaration(called);
   const substitution = substitutionOfCall(checker, called);

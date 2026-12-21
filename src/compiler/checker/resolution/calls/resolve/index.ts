@@ -34,6 +34,7 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
 import { isCalling } from '../../../surface/calls/call-sites.ts';
 import { callCandidate } from '../../../surface/calls/resolved-call.ts';
+import { declaredContextOf } from '../../../surface/declared/contexts.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { reachesError } from '../../../types/inference/system-reading.ts';
@@ -268,9 +269,14 @@ export function abandonUnmade(context: BodyContext, types: readonly (Type | unde
   return explained;
 }
 
-/** The context a candidate's `declaration` takes, its own parameters open; none for none. */
-function declaredContextOf(context: BodyContext, { declaration }: Candidate): Type | undefined {
-  return context.checker.contextParameterOf(declaration)?.type;
+/**
+ * The context whose fields a candidate's `declaration` may read of the frames around its call, its
+ * own parameters open: its written clause's. One not written reads none of them before it is
+ * inferred.
+ */
+function providedNeedOf(context: BodyContext, { declaration }: Candidate): Type | undefined {
+  const declared = declaredContextOf(context.checker, declaration);
+  return declared?.kind === 'written' ? declared.type : undefined;
 }
 
 /**
@@ -280,7 +286,7 @@ function declaredContextOf(context: BodyContext, { declaration }: Candidate): Ty
 function noteCandidates(context: BodyContext, request: CallRequest): void {
   captureProviders(
     context,
-    request.candidates.map((each) => declaredContextOf(context, each)),
+    request.candidates.map((each) => providedNeedOf(context, each)),
   );
   context.calls.recordCandidates(
     request.site,

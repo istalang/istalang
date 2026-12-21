@@ -27,7 +27,7 @@ import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses } from '../../../syntax/tree/span-order.ts';
 import { fieldChildrenOf } from '../../../syntax/tree/traversal.ts';
-import type { NestedParameter } from '../../check.ts';
+import type { ContextParameter, NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import {
   type BlockFrame,
@@ -46,7 +46,7 @@ export function blockParameters(
   slots: ParameterSlots | undefined,
 ): {
   readonly parameters: readonly NestedParameter[];
-  readonly context: NestedParameter | undefined;
+  readonly context: ContextParameter | undefined;
   readonly frame: BlockFrame;
 } {
   const taken = slots?.parameters ?? [];

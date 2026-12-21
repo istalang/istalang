@@ -32,6 +32,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { calledContextOf } from '../../surface/declared/contexts.ts';
 import { withinBudget } from '../../types/algebra/emptiness/measures.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
@@ -124,7 +125,7 @@ export function signatureOf(
   const { typeRules: rules } = checker;
   const parameters = checker.parametersOf(declaration);
   const receives = isMethod(declaration);
-  const context = checker.contextParameterOf(declaration)?.type;
+  const context = calledContextOf(checker, declaration);
   return {
     declaration,
     context: context && substitute(context, substitution, rules),

@@ -30,7 +30,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, Statement } from '../../../../syntax/statements/index.ts';
 import { tailExpressionOf } from '../../../../syntax/statements/readings.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
-import type { SignatureParameter } from '../../../check.ts';
+import type { NestedParameter } from '../../../check.ts';
 import type { CheckedBody, FlowChecker } from '../../../surface/body/checked-body.ts';
 import type { NestedFunction } from '../../../surface/body/checked-function.ts';
 import { isSugar } from '../../../surface/body/sugars.ts';
@@ -57,7 +57,7 @@ export interface FlowSource {
 /** A root a body was checked from: a function's block or a value, and the parameters it sees. */
 export interface FlowRoot {
   readonly root: Block | Expression;
-  readonly parameters: readonly SignatureParameter[];
+  readonly parameters: readonly NestedParameter[];
 }
 
 /**

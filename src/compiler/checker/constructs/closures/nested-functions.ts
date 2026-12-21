@@ -18,7 +18,7 @@
  * - The type is recorded with the parameters and captures for lowering (`functionOf`).
  */
 
-import { lambdaContextEntity } from '../../../binder/entities/implicit-parameters.ts';
+import { contextEntity } from '../../../binder/entities/implicit-parameters.ts';
 import {
   type FunctionDeclaration,
   nestedFunctionSpan,
@@ -30,13 +30,14 @@ import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { NestedParameter } from '../../check.ts';
+import type { ContextParameter, NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { BlockFrame } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
-import { codeParameters, contextStructOf } from '../../surface/declared/parameters.ts';
+import { contextOf } from '../../surface/declared/contexts.ts';
+import { codeParameters } from '../../surface/declared/parameters.ts';
 import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
 import { sendType } from '../../types/type/functions/function-qualifiers.ts';
@@ -70,7 +71,7 @@ export function checkLocalFunction(context: BodyContext, node: FunctionDeclarati
     checkNested(context, node, {
       name: node.name,
       parameters: nestedParameters(context, node.parameters, undefined),
-      context: nestedContext(context, node.context),
+      context: contextOf(context.checker, context.module, node),
       declaredResult: declaredBodyResult(context.checker, node, (written) =>
         context.resolveType(written),
       ),
@@ -116,7 +117,7 @@ export function checkNested(
     ),
     reach: header.reach,
     block: header.block,
-    provides: providedBy(context.checker, context.module, header.context),
+    provides: providedBy(context.module, header.context),
   });
   // Its body reads what holds where it is written, of what nothing changes before it runs.
   const { narrowing } = context;
@@ -192,7 +193,7 @@ interface NestedHeader {
   readonly name: Identifier | undefined;
   readonly parameters: readonly NestedParameter[];
   /** Its `__context`, where its clause or its position gives it one (§6.1). */
-  readonly context: NestedParameter | undefined;
+  readonly context: ContextParameter | undefined;
   /** What its body is declared to give, its call giving a future of it where it is async. */
   readonly declaredResult: Type | undefined;
   /** A future of `declaredResult`, which a plain lambda's body may give instead (§6.4). */
@@ -266,7 +267,7 @@ export type ParameterSlots = Pick<FunctionType, 'parameters' | 'pack'> &
 
 /**
  * A lambda's `__context` (§6.1, §6.4): the one its `using` clause writes, else the one of the
- * function type it is expected as, held by its unwritten `__context`, which provides its fields to
+ * function type it is expected as, held alike by its `contextEntity`, which provides its fields to
  * the calls in it, a block's alike (§6.5); none where neither gives one, so its calls take theirs
  * from what encloses it.
  */
@@ -274,26 +275,12 @@ export function lambdaContext(
   context: BodyContext,
   lambda: Lambda,
   slots: ParameterSlots | undefined,
-): NestedParameter | undefined {
-  if (lambda.context !== undefined) {
-    return nestedContext(context, lambda.context);
-  }
+): ContextParameter | undefined {
+  const written = contextOf(context.checker, context.module, lambda);
   const taking = slots?.context;
-  if (taking === undefined) {
-    return undefined;
+  if (written !== undefined || taking === undefined) {
+    return written;
   }
-  const holder = lambdaContextEntity(context.module, lambda).owner;
+  const holder = contextEntity(context.module, lambda).owner;
   return { node: holder, type: taking, passing: plainValue, rest: undefined };
-}
-
-/** A nested function's `__context`, where its `using` clause writes one (§6.1). */
-export function nestedContext(
-  context: BodyContext,
-  node: Parameter | undefined,
-): NestedParameter | undefined {
-  if (node === undefined) {
-    return undefined;
-  }
-  const type = contextStructOf(context.checker, context.module, node);
-  return { node, type, passing: plainValue, rest: undefined };
 }

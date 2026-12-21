@@ -33,7 +33,7 @@ import { documentedBy, type WithDocstring } from '../layout/docstrings.ts';
 import { parseDocumentedStatementBody } from '../parts/bodies/blocks.ts';
 import { parseParameters, parseSignatureTail } from '../parts/functions.ts';
 import { parseFunctionHead } from '../parts/heads.ts';
-import { contextPlace, implicitContext } from '../parts/implicit-contexts.ts';
+import { readsCaller } from '../parts/implicit-contexts.ts';
 import { withImplicitMark } from './implicit-marks.ts';
 import { parseTypeParameters } from './type-parameters.ts';
 
@@ -71,7 +71,6 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
   });
   const hasParameters = cursor.at('(');
   const parameters = hasParameters ? parseParameters(parser) : missingParameters(parser);
-  const contextAt = hasParameters ? contextPlace(parser, { isExtern, isLocal }) : undefined;
   const tail = parseSignatureTail(parser);
   const { value: body, doc, headerEnd } = parseFunctionBody(parser, form, start);
   const declaration: FunctionDeclaration = {
@@ -86,7 +85,7 @@ export function parseFunction(parser: Parser, place: FunctionPlace): FunctionDec
     name,
     typeParameters,
     parameters,
-    context: implicitContext(parser, contextAt, { using: tail.using, body }),
+    readsCaller: readsCaller(parser, { isExtern, isLocal }, body),
     ...tail,
     ...documentedBy(doc),
   };

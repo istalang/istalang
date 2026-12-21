@@ -28,14 +28,12 @@ import type { AssociatedType } from '../../syntax/declarations/associated-types.
 import { isGenericDeclaration, type TypeBinder } from '../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../syntax/declarations/functions.ts';
 import type { Module } from '../../syntax/declarations/index.ts';
-import { isBlockLambda, type Lambda } from '../../syntax/expressions/closures/lambdas.ts';
-import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
-import type { Comprehension, FieldHeader } from '../../syntax/expressions/collections.ts';
+import type { BlockLambda, Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Expression } from '../../syntax/expressions/index.ts';
 import type { Annotatable } from '../../syntax/items.ts';
 import type { Pattern } from '../../syntax/patterns/index.ts';
-import type { Block, VariableDeclaration } from '../../syntax/statements/index.ts';
-import type { For } from '../../syntax/statements/loops.ts';
+import type { TargetOwner } from '../../syntax/statements/declared-targets.ts';
+import type { Block } from '../../syntax/statements/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../syntax/tree/index.ts';
 import {
   type Identifier,
@@ -49,7 +47,6 @@ import { binderDiagnostics } from '../diagnostics.ts';
 import {
   implicitParameterEntity,
   isImplicitParameter,
-  lambdaContextEntity,
   namesImplicitParameter,
 } from '../entities/implicit-parameters.ts';
 import { conventionOf } from '../entities/index.ts';
@@ -67,12 +64,6 @@ const variantsByModule = new SequenceMemo<Module['items'][number], Map<string, V
 function isInvalid(node: SyntaxNode): node is Invalid {
   return node.kind === 'Invalid';
 }
-
-/**
- * A declaration whose targets are patterns, owning every name they bind (§4.5): a parameter
- * owns its pattern's names (§6.1).
- */
-type TargetOwner = VariableDeclaration | For | FieldHeader | Comprehension | Parameter;
 
 /** Where a pattern's bindings go (../constructs/patterns.ts). */
 export interface PatternBindings {
@@ -151,19 +142,12 @@ export class LocalBinder {
   }
 
   /**
-   * Makes the variables `lambda`'s unwritten parameters declare, recorded for their names and
-   * defined in no scope: a block's `it` (§6.5), and the `__context` of a lambda writing no `using`
-   * clause (§6.1). The checker binds the uses of `it`, and takes the context, by the type `lambda`
-   * is expected as.
+   * Makes the variable a block's `it` declares (§6.5), recorded for its name and defined in no
+   * scope: the checker binds its uses by the type `block` is expected as.
    */
-  unwrittenParameters(lambda: Lambda): void {
-    const entities = [
-      ...(isBlockLambda(lambda) ? [implicitParameterEntity(this.module, lambda)] : []),
-      ...(lambda.context === undefined ? [lambdaContextEntity(this.module, lambda)] : []),
-    ];
-    for (const entity of entities) {
-      this.record(entity.name, entity);
-    }
+  implicitParameter(block: BlockLambda): void {
+    const entity = implicitParameterEntity(this.module, block);
+    this.record(entity.name, entity);
   }
 
   /** Records what `name` denotes without defining it in a scope. */
@@ -262,7 +246,7 @@ export class LocalBinder {
   /** Declares the local name of `owner`, which may itself be a function. */
   declareVariable(scope: Scope, name: Identifier, owner: VariableOwner): void {
     const entity = variableEntity(this.module, name, owner);
-    // A name the parser adds (`isImplicitParameter`), `__caller`, follows no convention.
+    // A name no text declares (`isImplicitParameter`), `__caller`, follows no convention.
     this.declare(
       scope,
       name,

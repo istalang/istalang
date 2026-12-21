@@ -79,12 +79,6 @@ interface ParameterParts extends NodeOf<'Parameter'> {
   readonly words: ParameterWords | undefined;
   /** `...name`, collecting the remaining arguments. */
   readonly isRest: boolean;
-  /**
-   * Added by the parser, written by no text: a function's `__context`, holding its `__caller`
-   * (§6.1, proposal 24). No argument reaches it, and no signature, key, start or editor shows it; a type parameter's twin is
-   * `TypeBinder.isImplicit`.
-   */
-  readonly isImplicit: boolean;
   readonly type: TypeNode | undefined;
   readonly defaultValue: Expression | undefined;
 }

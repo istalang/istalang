@@ -67,7 +67,6 @@ function parseParameter(parser: Parser): Parameter {
     span,
     words,
     isRest,
-    isImplicit: false,
     ...binding,
     type,
     defaultValue,

@@ -13,6 +13,7 @@ import type {
 } from '../../syntax/declarations/index.ts';
 import type { Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Parameter } from '../../syntax/expressions/closures/parameters.ts';
+import type { UnwrittenParameter } from '../../syntax/expressions/closures/unwritten-parameters.ts';
 import type { Comprehension, FieldHeader } from '../../syntax/expressions/collections.ts';
 import type { SelectCase } from '../../syntax/expressions/control/select.ts';
 import type { AsPattern, NamePattern, RestPattern } from '../../syntax/patterns/index.ts';
@@ -20,7 +21,6 @@ import type { BindFieldPattern } from '../../syntax/patterns/structs.ts';
 import type { VariableDeclaration } from '../../syntax/statements/index.ts';
 import type { For } from '../../syntax/statements/loops.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
-import type { UnwrittenParameter } from './implicit-parameters.ts';
 
 /** The node declaring a variable's name, where the checker reads its type and mutability. */
 export type VariableOwner =

@@ -26,8 +26,6 @@ export interface DeclaredLambda extends NodeOf<'Lambda'>, SignatureTail {
   readonly qualifiers: FunctionQualifiers;
   readonly name: Identifier | undefined;
   readonly parameters: readonly (Parameter | Invalid)[];
-  /** Its `__context`, where its `using` clause writes one (§6.1; FunctionDeclaration's twin). */
-  readonly context: Parameter | undefined;
   readonly body: Expression;
 }
 
@@ -40,7 +38,6 @@ export interface BlockLambda extends NodeOf<'Lambda'> {
   readonly qualifiers: FunctionQualifiers;
   readonly name: undefined;
   readonly parameters: readonly [];
-  readonly context: undefined;
   readonly using: undefined;
   readonly returnType: undefined;
   readonly body: Block;
@@ -63,7 +60,6 @@ export function blockLambda(span: AnchoredSpan, form: BlockForm, body: Block): B
     qualifiers,
     name: undefined,
     parameters: [],
-    context: undefined,
     using: undefined,
     returnType: undefined,
     body,

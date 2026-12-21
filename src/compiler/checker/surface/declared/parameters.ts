@@ -12,29 +12,12 @@
  * - **Never a rest parameter's,** which takes no word (§6.1), nor an extern's: a native holds what
  *   it keeps itself (§5.5), so its every argument is borrowed.
  *
- * A function's hidden parameter is its `__context` (§6.1, proposal 24): the struct of its context,
- * derived from the parameter the parser added (parser/grammar/parts/implicit-contexts.ts)
- * wherever it is needed, never stored. It is what its `using` clause writes, with `__caller:
- * Caller?` beside its fields where a named function's body reads `__caller`, the prelude's `Caller`
- * given here rather than written, since a module may name another `Caller`. A clause naming a type
- * parameter has fields only an instantiation decides, so nothing can be put beside them: such a
- * function reading `__caller` is reported, its context the error type.
+ * A function's hidden parameter is its `__context` (§6.1, proposal 24), its context apart
+ * (constructs/declarations/functions/contexts.ts), bound after its written ones.
  */
 
-import { callerParameter, wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
-import { parentOf } from '../../../syntax/tree/traversal.ts';
 import type { NestedParameter } from '../../check.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { optionalOf } from '../../types/algebra/index.ts';
-import { anonymousStructType } from '../../types/type/fields/anonymous-structs.ts';
 import type { Passing } from '../../types/type/functions/passing.ts';
-import type { FieldMember, Type } from '../../types/type/index.ts';
-import { errorType } from '../../types/type/primitives.ts';
-import { clauseContext } from '../../types/written/context-clauses.ts';
 
 /** Whether a call passing `passing` hands its argument over (the banner). */
 export function handsOver(passing: Passing): boolean {
@@ -50,54 +33,9 @@ export function ownsParameter(parameter: NestedParameter): boolean {
  * What a function's code binds as it starts, in its flow's order: its written `parameters`, then
  * its `__context` (§6.1), `context`, where it takes one.
  */
-export function codeParameters<Taken>(
-  parameters: readonly Taken[],
-  context: Taken | undefined,
-): readonly Taken[] {
+export function codeParameters<Written, Context>(
+  parameters: readonly Written[],
+  context: Context | undefined,
+): readonly (Written | Context)[] {
   return context === undefined ? parameters : [...parameters, context];
-}
-
-/** Whether `node`, a function's hidden `__context`, binds `__caller`, which its body reads. */
-export function bindsCaller(node: Parameter): boolean {
-  const { pattern } = node;
-  return (
-    pattern?.kind === 'StructPattern' &&
-    pattern.fields.some(
-      (field) => field.kind === 'BindFieldPattern' && field.field.text === callerParameter,
-    )
-  );
-}
-
-/** The type of `node`, a function's `__context` (the banner). */
-export function contextStructOf(checker: CheckerContext, module: ModuleId, node: Parameter): Type {
-  // The node is its function's or lambda's own field, beside the clause it holds.
-  const owner = parentOf(checker.inputs.treeOf(module), node);
-  const using =
-    owner?.kind === 'FunctionDeclaration' || owner?.kind === 'Lambda'
-      ? owner.using
-      : unreachable('A function or a lambda holds its context.');
-  const written =
-    using === undefined
-      ? undefined
-      : clauseContext({ checker, module }, using, (shape) => checker.resolveType(module, shape));
-  const caller: readonly FieldMember[] = bindsCaller(node)
-    ? [{ name: callerParameter, type: callerType(checker) }]
-    : [];
-  if (written === undefined) {
-    return anonymousStructType(node, caller);
-  }
-  if (caller.length === 0 || written.kind === 'error') {
-    return written;
-  }
-  if (written.kind !== 'anonymous') {
-    // Reported once, the error type its `__caller` then reads.
-    checker.report(module, checkerDiagnostics.callerBesideOpenContext((using ?? node).span));
-    return errorType;
-  }
-  return anonymousStructType(node, [...written.fields, ...caller]);
-}
-
-/** `Caller?`, the prelude's `Caller` (§6.1). */
-function callerType(checker: Pick<CheckerContext, 'wellKnownType' | 'typeRules'>): Type {
-  return optionalOf(checker.wellKnownType(wellKnown.caller) ?? errorType, checker.typeRules);
 }

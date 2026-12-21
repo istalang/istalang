@@ -33,7 +33,7 @@ import type { Register } from '../../../definition/operands.ts';
 import type { FunctionDefinition } from '../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../definition/tables/types.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { SignatureParameter } from '../../checker/check.ts';
+import type { ContextParameter, SignatureParameter } from '../../checker/check.ts';
 import type { ResolvedCall } from '../../checker/surface/calls/resolved-call.ts';
 import { memberWitness } from '../../checker/surface/calls/witness-closing/index.ts';
 import { markOfFunction } from '../../checker/types/marks/function-marks.ts';
@@ -140,7 +140,7 @@ function dispatchTaking(
     receiver,
   }: {
     readonly parameters: readonly SignatureParameter[];
-    readonly context: SignatureParameter | undefined;
+    readonly context: ContextParameter | undefined;
     readonly receiver: Type;
   },
 ): readonly TypeReference[] {

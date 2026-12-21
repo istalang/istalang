@@ -4,13 +4,10 @@
  * (constructs/patterns/walk/index.ts).
  */
 
-import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
-import type { Comprehension, FieldHeader } from '../../../syntax/expressions/collections.ts';
 import type { SelectCase } from '../../../syntax/expressions/control/select.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StructPattern, VariantCallPattern } from '../../../syntax/patterns/structs.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
-import type { For } from '../../../syntax/statements/loops.ts';
+import type { TargetOwner as DeclaredTargetOwner } from '../../../syntax/statements/declared-targets.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { PartStep, TargetStep } from './checked-steps.ts';
@@ -20,13 +17,7 @@ import type { PatternTest } from './checked-tests.ts';
  * What binds targets (§4.5): a declaration, a `for` or comprehension for each item, a parameter's
  * pattern for its argument (§6.1), or a select case's `as` for the value of its future (§15.4).
  */
-export type TargetOwner =
-  | VariableDeclaration
-  | For
-  | FieldHeader
-  | Comprehension
-  | Parameter
-  | SelectCase;
+export type TargetOwner = DeclaredTargetOwner | SelectCase;
 
 /**
  * A pattern naming fields of what it takes apart: a struct pattern's items, a struct's or an

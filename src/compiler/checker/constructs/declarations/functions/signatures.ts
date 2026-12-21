@@ -40,7 +40,6 @@ import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { takesTrailing } from '../../../resolution/choosing/binding/binding.ts';
-import { contextStructOf } from '../../../surface/declared/parameters.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { bodyValueOf } from '../../../types/type/functions/function-qualifiers.ts';
 import {
@@ -203,9 +202,6 @@ export function writtenTypeOf(
   node: Parameter,
   resolve: (written: TypeNode) => Type,
 ): Type | undefined {
-  if (node.isImplicit) {
-    return contextStructOf(checker, module, node);
-  }
   return resolvedOrCut(node, node.type ?? namedByPattern(checker, module, node), resolve);
 }
 
@@ -390,20 +386,4 @@ export function declaredBodyResult(
     return undefined;
   }
   return bodyValueOf(checker, declaration.qualifiers, resolve(declaration.returnType));
-}
-
-/** `declaration`'s hidden `__context`, typed by its clause (§6.1); none where it takes none. */
-export function contextParameterOf(
-  checker: CheckerContext,
-  declaration: FunctionDeclaration,
-): SignatureParameter | undefined {
-  const { context } = declaration;
-  return (
-    context && {
-      node: context,
-      type: contextStructOf(checker, checker.moduleOf(declaration), context),
-      passing: plainValue,
-      rest: undefined,
-    }
-  );
 }

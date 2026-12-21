@@ -14,7 +14,7 @@
 
 import { awaits, type FunctionQualifiers } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { NestedParameter } from '../../check.ts';
+import type { ContextParameter, NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
@@ -89,10 +89,10 @@ export function nestedTypeOf(
 }
 
 /** `parameter` with its types as `solved` settles them. */
-function settledParameter(
-  parameter: NestedParameter,
+function settledParameter<Taken extends NestedParameter>(
+  parameter: Taken,
   solved: (type: Type) => Type,
-): NestedParameter {
+): Taken {
   const { rest } = parameter;
   return {
     ...parameter,
@@ -124,7 +124,7 @@ export function recordedNested(
     readonly node: NestedFunction;
     readonly name: Identifier | undefined;
     readonly parameters: readonly NestedParameter[];
-    readonly context: NestedParameter | undefined;
+    readonly context: ContextParameter | undefined;
     readonly givenMark: Type | undefined;
     readonly scope: FunctionScope;
   },

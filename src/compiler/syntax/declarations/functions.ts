@@ -40,11 +40,11 @@ export interface FunctionDeclaration
   readonly typeParameters: TypeParameters;
   readonly parameters: readonly (Parameter | Invalid)[];
   /**
-   * The hidden parameter `__context` the parser adds where the body reads `__caller` (§6.1,
-   * proposal 24): apart from the written ones, so what reads a head as written, or asks for its
-   * last parameter, never meets it.
+   * Whether its body reads `__caller` (§6.1), which the parser decides as it reads the body
+   * (parser/grammar/parts/implicit-contexts.ts): a field of the context it takes, held by
+   * binding's `contextEntity`. Never a local function's or an extern's.
    */
-  readonly context: Parameter | undefined;
+  readonly readsCaller: boolean;
 }
 
 /**

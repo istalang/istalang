@@ -9,12 +9,13 @@
  * reads its siblings' types from the body holding them, the very body being finished there.
  */
 
+import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import { bindsCaller } from '../../surface/declared/parameters.ts';
+import { contextFieldsOf } from '../../types/fitting/fit/conversions/contexts.ts';
 
 /** Warns of each call `bodies`, all of `module`, make that leaves out a key it can't pass. */
 export function checkKeylessCalls(
@@ -27,7 +28,7 @@ export function checkKeylessCalls(
     if (
       made.kind === 'call' &&
       call.kind === 'function' &&
-      takesCaller(call.function) &&
+      takesCaller(checker, call.function) &&
       checker.callers.keyAt(module, site) === undefined
     ) {
       checker.report(module, checkerDiagnostics.keylessCaller(site.span, call.function.name.text));
@@ -36,7 +37,10 @@ export function checkKeylessCalls(
 }
 
 /** Whether `declaration`'s context holds `__caller`, which its direct calls fill with a key. */
-function takesCaller(declaration: Pick<FunctionDeclaration, 'context'>): boolean {
-  const { context } = declaration;
-  return context !== undefined && bindsCaller(context);
+function takesCaller(
+  checker: Pick<CheckerContext, 'contextParameterOf'>,
+  declaration: FunctionDeclaration,
+): boolean {
+  const fields = contextFieldsOf(checker.contextParameterOf(declaration)?.type);
+  return fields?.some(({ name }) => name === callerParameter) ?? false;
 }

@@ -16,7 +16,6 @@ import type {
 import { memo } from '../../foundation/structures/memo/index.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Bindings } from '../binder/bindings.ts';
-import type { UnwrittenParameter } from '../binder/entities/implicit-parameters.ts';
 import type { Entity } from '../binder/entities/index.ts';
 import type { ModuleId } from '../program/module-ids.ts';
 import type { Program } from '../program/program.ts';
@@ -25,6 +24,7 @@ import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration, Declaration } from '../syntax/declarations/index.ts';
 import type { AliasDeclaration } from '../syntax/declarations/type-declarations.ts';
 import type { Parameter } from '../syntax/expressions/closures/parameters.ts';
+import type { UnwrittenParameter } from '../syntax/expressions/closures/unwritten-parameters.ts';
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import type { CheckedBody } from './surface/body/checked-body.ts';
@@ -125,11 +125,11 @@ export interface Checker {
   /** Its written parameters, in order; its context is apart (`contextParameterOf`). */
   readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
   /**
-   * Its hidden `__context` (§6.1), a parameter the parser adds (`Parameter.isImplicit`): never a
-   * position, a function value's parameter or an overload's difference, nor shown in a key, a
-   * start's signature or the editor; none for a function taking none.
+   * Its hidden `__context` (§6.1), its solved context (constructs/declarations/functions/contexts.ts):
+   * never a position, a function value's parameter or an overload's difference, nor shown in a
+   * key, a start's signature or the editor; none for a function taking none.
    */
-  readonly contextParameterOf: (declaration: FunctionDeclaration) => SignatureParameter | undefined;
+  readonly contextParameterOf: (declaration: FunctionDeclaration) => ContextParameter | undefined;
   /** What calling the function yields: `Future<T>` for an async one. */
   readonly resultOf: (declaration: FunctionDeclaration) => Type;
   /** The checked body of a function with one: its expressions' types and its calls' targets. */
@@ -387,6 +387,9 @@ export interface SignatureParameter<Node extends Parameter | UnwrittenParameter 
 
 /** A parameter of a function nested in a body, a block's among them (§6.4, §6.5). */
 export type NestedParameter = SignatureParameter<Parameter | UnwrittenParameter>;
+
+/** A function's or a lambda's `__context`, held by the parameter binding makes for it. */
+export type ContextParameter = SignatureParameter<UnwrittenParameter>;
 
 /**
  * The parameters a function value takes of those its binding binds: `positional`, as a body naming

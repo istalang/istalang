@@ -7,7 +7,7 @@ import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { NestedParameter } from '../../check.ts';
+import type { ContextParameter, NestedParameter } from '../../check.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
 
 /**
@@ -21,7 +21,7 @@ export interface CheckedFunction {
   readonly result: Type;
   readonly parameters: readonly NestedParameter[];
   /** Its `__context` (§6.1), apart from its written parameters; none for none. */
-  readonly context: NestedParameter | undefined;
+  readonly context: ContextParameter | undefined;
   readonly captures: readonly Capture[];
 }
 

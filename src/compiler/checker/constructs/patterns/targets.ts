@@ -8,12 +8,8 @@
  * pattern is refused or taken apart alike wherever it binds.
  */
 
-import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
 import { typingPattern } from '../../../syntax/expressions/closures/parameters.ts';
-import type { Comprehension, FieldHeader } from '../../../syntax/expressions/collections.ts';
-import { declaredTargets } from '../../../syntax/statements/declared-targets.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
-import type { For } from '../../../syntax/statements/loops.ts';
+import { declaredTargets, type TargetOwner } from '../../../syntax/statements/declared-targets.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -22,11 +18,7 @@ import { walkTargets } from './walk/index.ts';
 /**
  * Takes a value of `type` apart into `owner`'s targets, declaring each name with its part's type.
  */
-export function declareTargets(
-  context: BodyContext,
-  owner: VariableDeclaration | For | Comprehension | FieldHeader | Parameter,
-  type: Type,
-): void {
+export function declareTargets(context: BodyContext, owner: TargetOwner, type: Type): void {
   const typed = owner.kind === 'Parameter' ? typingPattern(owner) : undefined;
   const bindings = walkTargets(context, declaredTargets(owner), type, { site: owner, typed });
   for (const { name, type: part } of bindings) {

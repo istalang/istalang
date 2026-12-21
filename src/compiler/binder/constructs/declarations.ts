@@ -48,6 +48,7 @@ import { bodyOf, type SyntaxNode } from '../../syntax/tree/index.ts';
 import type { Invalid } from '../../syntax/tree/node.ts';
 import { endOf } from '../../syntax/tree/span-order.ts';
 import { binderDiagnostics } from '../diagnostics.ts';
+import { contextEntity } from '../entities/implicit-parameters.ts';
 import { selfEntity, typeEntity } from '../entities/types.ts';
 import { variableEntity } from '../entities/variables.ts';
 import type { LocalBinder } from '../module/local-binder.ts';
@@ -91,8 +92,8 @@ export function bindFunction(
   }
   const body = Scope.ofBody(inner, node);
   if (node.kind === 'Lambda') {
-    binder.unwrittenParameters(node);
     if (isBlockLambda(node)) {
+      binder.implicitParameter(node);
       binder.walk.block(binder, node.body, body);
     } else {
       binder.walk.expression(binder, node.body, body);
@@ -106,24 +107,29 @@ export function bindFunction(
 }
 
 /**
- * A function's `using` clause and the `__context` the parser added for it (§6.1), seen past where
- * it stands, as a written parameter is.
+ * A function's `using` clause and the `__context` holding its context (§6.1,
+ * entities/implicit-parameters.ts `contextEntity`), seen past where it stands, as a written
+ * parameter is: its `as` name and the fields it binds bare. Unnamed, it is recorded, defined in no
+ * scope.
  */
 function bindContext(binder: LocalBinder, node: FunctionDeclaration | Lambda, scope: Scope): void {
   if (node.using !== undefined) {
     binder.walk.type(binder, node.using.shape, scope);
   }
-  const { context } = node;
-  if (context === undefined) {
-    return;
+  const holder = contextEntity(binder.module, node);
+  const { pattern, span } = holder.owner;
+  if (pattern !== undefined) {
+    binder.walk.pattern(binder, pattern, scope, { into: scope, declaration: holder.owner });
   }
-  if (context.pattern !== undefined) {
-    binder.walk.pattern(binder, context.pattern, scope, { into: scope, declaration: context });
+  const named = node.using?.alias !== undefined;
+  if (named) {
+    binder.declare(scope, holder.name, holder);
+  } else {
+    binder.record(holder.name, holder);
   }
-  if (context.name !== undefined) {
-    binder.declareVariable(scope, context.name, context);
+  if (pattern !== undefined || named) {
+    binder.enter(node, scope, span);
   }
-  binder.enter(node, scope, endOf(context.span));
 }
 
 function bindParameters(

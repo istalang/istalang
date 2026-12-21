@@ -125,6 +125,20 @@ describe('a tree parsed after an edit', () => {
     );
   });
 
+  it('parses a header again when its edited body starts or stops reading __caller', () => {
+    const reading = 'fn f() using{g: Int} -> Caller?: __caller\n';
+    const notReading = 'fn f() using{g: Int} -> Caller?: none\n';
+    for (const [before, after] of [
+      [notReading, reading],
+      [reading, notReading],
+    ] as const) {
+      const previous = parsed(before);
+      const [f] = parsed(after, previous).root.items;
+      expect(f).not.toBe(previous.root.items[0]);
+      expect(f?.kind === 'FunctionDeclaration' && f.readsCaller).toBe(after === reading);
+    }
+  });
+
   it('parses again a function whose body stands in its header, when its body changed', () => {
     const before = parsed('i: fn f() -> Int:\n  1\n');
     const text = 'i: fn f() -> Int:\n  2\n';

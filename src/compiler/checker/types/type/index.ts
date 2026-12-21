@@ -61,7 +61,7 @@ import type {
   TraitDeclaration,
   TypeAliasDeclaration,
 } from '../../../syntax/declarations/type-declarations.ts';
-import type { Parameter } from '../../../syntax/expressions/closures/parameters.ts';
+import type { UnwrittenParameter } from '../../../syntax/expressions/closures/unwritten-parameters.ts';
 import type { FieldHeader } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { StructLiteral } from '../../../syntax/expressions/structs/index.ts';
@@ -201,7 +201,7 @@ export interface FieldMember {
  * A struct type without a name (§5.2): introduced by a `{…}` type, by a
  * `struct{…}` literal with nothing to take a type from, by a shared struct as the value behind it
  * (§5.4), by a struct as the anonymous struct its value converts into, by a struct pattern's
- * rest (§11.3), or by a function's context, which its hidden parameter holds (proposal 24). Its fields are in name order; `origin` is where it was written, which no relation
+ * rest (§11.3), or by a function's context, which its `__context` holds (proposal 24). Its fields are in name order; `origin` is where it was written, which no relation
  * reads.
  */
 export interface AnonymousStructType extends WrittenThrough {
@@ -212,7 +212,7 @@ export interface AnonymousStructType extends WrittenThrough {
     | DeclaredStruct
     | RestPattern
     | FieldSpread
-    | Parameter;
+    | UnwrittenParameter;
   readonly fields: readonly FieldMember[];
 }
 

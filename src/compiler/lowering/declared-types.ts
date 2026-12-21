@@ -27,7 +27,13 @@
 import { mappedItems } from '../../foundation/structures/equality.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { CheckedConstant, Checker, SignatureParameter } from '../checker/check.ts';
+import type {
+  CheckedConstant,
+  Checker,
+  ContextParameter,
+  NestedParameter,
+  SignatureParameter,
+} from '../checker/check.ts';
 import type { CheckedBody } from '../checker/surface/body/checked-body.ts';
 import type { NestedFunction } from '../checker/surface/body/checked-function.ts';
 import { substitutionOf } from '../checker/surface/calls/witness-closing/index.ts';
@@ -102,7 +108,7 @@ export interface DeclaredTypes {
   readonly contextParameterOf: (
     declaration: FunctionDeclaration,
     substitution: Substitution,
-  ) => SignatureParameter | undefined;
+  ) => ContextParameter | undefined;
   /** The result of `declaration` in the instance or call `substitution` makes. */
   readonly resultOf: (declaration: FunctionDeclaration, substitution: Substitution) => Type;
   /** What the top-level constant `declaration` was checked to, its type concrete. */
@@ -144,8 +150,8 @@ export function declaredTypesOf(checker: Checker): DeclaredTypes {
   const concreteIn = (substitution: Substitution, type: Type): Type =>
     withoutDifferences(substitute(type, substitution, checker.typeRules), checker.typeRules);
   const concrete = (type: Type): Type => concreteIn(noSubstitution, type);
-  const concreteParameter = (substitution: Substitution, parameter: SignatureParameter) => {
-    const type = concreteIn(substitution, parameter.type);
+  const concreteParameter = <Taken extends NestedParameter>(at: Substitution, parameter: Taken) => {
+    const type = concreteIn(at, parameter.type);
     return type === parameter.type ? parameter : { ...parameter, type };
   };
   const concreteFields = concreteFieldsBy(concrete);
