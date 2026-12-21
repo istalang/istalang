@@ -11,7 +11,7 @@
  *   steps back to over copies, joins, part reads, a value's parts and a call's result read out of
  *   an argument (../state/flow-writes.ts `walkedBack`) was made as: a closure as its summary says over what it captured, a function
  *   named as a value as its own, an input what its caller's value may, and a value put into an
- *   `any` what the witnesses that puts in do (../../summaries/dispatch.ts `witnessesPutIn`),
+ *   `any` what the witnesses that puts in do (../../summaries/dispatch.ts `callsPutIn`),
  *   whichever requirement is called. A straight closure's call runs its summary instead, which
  *   says this and more (../calls/callbacks/substituted-invocations.ts): the same reading of it.
  *

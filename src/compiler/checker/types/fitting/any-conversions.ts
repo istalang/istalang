@@ -7,10 +7,13 @@
  * inferred contexts they read (resolution/conformance/witnesses/witness-contexts.ts).
  */
 
+import type { Checker } from '../../check.ts';
 import { isKeyedFit, type WrittenFit } from '../../surface/body/checked-fit.ts';
+import type { Witness } from '../../surface/calls/resolved-call.ts';
 import { UnfoldingPairs } from '../identity/unfolding-pairs.ts';
+import { isKnown } from '../parts/knowing.ts';
 import { mentionsError } from '../parts/type-parts.ts';
-import { type AnyType, membersOf, type Type } from '../type/index.ts';
+import { type AnyType, anyOfTrait, membersOf, type TraitBound, type Type } from '../type/index.ts';
 import { conversionParts, type PartRules, partPairs, splitProducts } from './conversion-parts.ts';
 import type { Fit } from './fit/index.ts';
 
@@ -33,6 +36,37 @@ export function conversionsOf(
     ? membersOf(into).flatMap((field) => anyConversionsBetween(rules, from, field, relating))
     : fitConversions(rules, { from, to: into, fit }, relating);
   return conversions.filter(({ member }) => !mentionsError(member));
+}
+
+/** A witness a value put into an `any` carries: the trait bound it meets, at its `position` there. */
+export interface PutWitness {
+  readonly traitBound: TraitBound;
+  readonly position: number;
+  readonly witness: Witness;
+}
+
+/**
+ * The witnesses `conversion` puts into its `any`, in each trait bound's order, as lowering finds
+ * them (resolution/conformance/trait-objects.ts `memberWitnesses`); undefined where some can't be
+ * named here, a type parameter's or a computed type's, for each call instantiating the function to
+ * name. A value of another `any` puts in none.
+ */
+export function witnessesPutIn(
+  rules: Pick<Checker, 'traitObjects'>,
+  { to, member }: Conversion,
+): readonly PutWitness[] | undefined {
+  if (member.kind === 'any') {
+    return [];
+  }
+  const put = to.traitBounds.flatMap((traitBound) =>
+    (rules.traitObjects.memberWitnesses(anyOfTrait(traitBound), member) ?? []).map(
+      (witness, position) => ({ traitBound, position, witness }),
+    ),
+  );
+  const named =
+    put.every(({ witness }) => witness.kind !== 'call' || witness.call.kind === 'function') &&
+    (put.length > 0 || isKnown(member));
+  return named ? put : undefined;
 }
 
 /** The values a value of `from` fitted to `to` as `fit` says puts into an `any`. */

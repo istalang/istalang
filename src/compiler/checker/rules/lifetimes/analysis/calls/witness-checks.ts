@@ -100,7 +100,7 @@ export function putIntoAny(at: At, { to, member }: Conversion, site: NodeOf<stri
   // A union goes in member by member, each with a witness of its own.
   for (const each of membersOf(member)) {
     const conversion = { to, member: each };
-    const witnesses = at.analysis.context.witnessesPutIn(conversion);
+    const witnesses = at.analysis.context.callsPutIn(conversion);
     if (witnesses === undefined) {
       at.analysis.liftConversion(conversion);
     } else {

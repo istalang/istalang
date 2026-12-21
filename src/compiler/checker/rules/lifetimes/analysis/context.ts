@@ -62,7 +62,7 @@ export interface AnalysisContext {
     operation: Operation,
   ) => readonly FunctionCall[];
   /** The witnesses a conversion puts into its `any`; undefined where only an instantiation names them. */
-  readonly witnessesPutIn: (conversion: Conversion) => readonly FunctionCall[] | undefined;
+  readonly callsPutIn: (conversion: Conversion) => readonly FunctionCall[] | undefined;
 
   /** What the default of `declaration`'s parameter at `index` relates to, of those before it. */
   readonly defaultResult: (declaration: FunctionDeclaration, index: number) => GivenValue;
