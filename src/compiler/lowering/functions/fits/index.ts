@@ -37,7 +37,6 @@ import { languageSite } from '../../synthesized/sites.ts';
 import { constantValue, emitConstant } from '../../tables/constants.ts';
 import type { ConversionEntry } from '../../tables/instances/index.ts';
 import { conversionName } from '../../tables/instances/instance-keys.ts';
-import { tableKey } from '../../tables/keys/names.ts';
 import { convertedIntoAny } from '../../values/into-any.ts';
 import { intoUnion } from '../../values/members/index.ts';
 import { rebuiltAs, tupleOf } from '../../values/struct-values.ts';
@@ -238,7 +237,7 @@ export function fittedIn(
 ): Register {
   const fit =
     code.checker.fitValue(typed, to) ??
-    unreachable(`A part converted into ${tableKey(code.checker, to)} fits it.`);
+    unreachable(`A part converted into ${code.checker.keys.type(to)} fits it.`);
   return appliedFit(code, typed, fit, span);
 }
 
@@ -269,7 +268,7 @@ function rebuildingIn(code: CodeContext, span: AnchoredSpan): Rebuilding {
 function fitBetween(context: Pick<CodeContext, 'checker'>, from: Type, to: Type): Fit {
   return (
     context.checker.fitOf(from, to) ??
-    unreachable(`A part converted into ${tableKey(context.checker, to)} fits it.`)
+    unreachable(`A part converted into ${context.checker.keys.type(to)} fits it.`)
   );
 }
 

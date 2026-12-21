@@ -90,7 +90,7 @@ function patternStarts(
   const fieldsOfVariant: FieldsOfVariant = (name) =>
     members
       .flatMap((member) => checker.lookup.accessibleMembersOf(module, member).variants)
-      .find((variant) => variant.name === name)?.fields ?? [];
+      .find((variant) => variant.name === name)?.declared ?? [];
   const covered = variantsCovered(place.parsed, pattern, fieldsOfVariant);
   const variants = members.flatMap((member) =>
     checker.lookup

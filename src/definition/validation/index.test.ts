@@ -12,7 +12,13 @@ import {
   testDefinitionOf,
 } from '../../../test/main-runs.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
-import { codeEntry, externEntry, programOf, withModeChanged } from '../definition.test-kit.ts';
+import {
+  codeEntry,
+  externEntry,
+  keyedByPlace,
+  programOf,
+  withModeChanged,
+} from '../definition.test-kit.ts';
 import { encodeDefinition, readDefinition } from '../definition.ts';
 import type { DictionaryItem } from '../tables/dictionaries.ts';
 import type { Definition } from '../tables/index.ts';
@@ -80,6 +86,7 @@ describe('the starts', () => {
       functions: [...program.functions, { ...externEntry, result: { kind: 'slot', slot: 0 } }],
       functionKeys: [...program.functionKeys, BigInt(program.functions.length)],
       dictionaries: [...program.dictionaries, { function: program.functions.length, items }],
+      dictionaryKeys: [...program.dictionaryKeys, BigInt(program.dictionaries.length)],
     });
 
   it("passes a shared extern's dictionary holding the type its signature reads", () => {
@@ -135,19 +142,18 @@ describe('a slot read by pass', () => {
       ),
     ),
   );
-  /** `looping` with the first item of each of its first dictionary's `passes` items changed. */
+  /** `looping` with each `passes` item of each of its dictionaries changed. */
   const changedPasses = (
     change: (items: readonly PassRead[]) => readonly PassRead[],
-  ): Definition => {
-    const [first, ...others] = looping.dictionaries;
-    if (first === undefined) {
-      throw new Error('No dictionary.');
-    }
-    const items = first.items.map((item) =>
-      item.kind === 'passes' ? { ...item, items: [...change(item.items)] } : item,
-    );
-    return { ...looping, dictionaries: [{ ...first, items }, ...others] };
-  };
+  ): Definition => ({
+    ...looping,
+    dictionaries: looping.dictionaries.map((dictionary) => ({
+      ...dictionary,
+      items: dictionary.items.map((item) =>
+        item.kind === 'passes' ? { ...item, items: [...change(item.items)] } : item,
+      ),
+    })),
+  });
 
   it('passes the items a loop run at run time reads', () => {
     expect(validationIssues(looping)).toEqual([]);
@@ -165,5 +171,32 @@ describe('a slot read by pass', () => {
       changedPasses((items) => (items[0]?.kind === 'field' ? [...items, items[0]] : items)),
     );
     expect(issues.some((issue) => issue.includes('its counter for'))).toBe(true);
+  });
+});
+
+describe('keys', () => {
+  const twoTypes = keyedByPlace({
+    ...programOf([codeEntry([], [{ kind: 'unreachable' }])]),
+    types: ['A', 'B'].map((name) => ({
+      kind: 'struct' as const,
+      name,
+      arguments: [],
+      disposable: false,
+      heap: false,
+      fields: [],
+    })),
+  });
+
+  it('passes each table keyed ascending, a key per entry', () => {
+    expect(validationIssues(twoTypes)).toEqual([]);
+  });
+
+  it.each<[string, Partial<Definition>, string]>([
+    ['types keyed out of order', { typeKeys: [1n, 0n] }, "type key 1 isn't above the one before"],
+    ['a type with no key', { typeKeys: [0n] }, '1 keys for 2 type entries'],
+    ['a dictionary with no key', { dictionaryKeys: [0n] }, '1 keys for 0 dictionary entries'],
+    ['functions keyed alike', { functionKeys: [0n, 0n] }, '2 keys for 1 function entries'],
+  ])('refuses %s', (_, keys, issue) => {
+    expect(validationIssues({ ...twoTypes, ...keys }).join('\n')).toContain(issue);
   });
 });

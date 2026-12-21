@@ -18,8 +18,9 @@ import type { FieldSource } from '../../surface/body/checked-body.ts';
 import { passedOf } from '../../surface/calls/call-bindings.ts';
 import type { FunctionCall } from '../../surface/calls/resolved-call.ts';
 import { type ConstantForm, formAt } from '../../surface/declared/constants/constant-form.ts';
-import { variantOfName } from '../../surface/fields/named-variants.ts';
-import { laidOut } from '../../types/type/fields/field-order.ts';
+import { variantNamedIn, variantOfName } from '../../surface/fields/named-variants.ts';
+import { laidOut, namedValues } from '../../types/type/fields/field-order.ts';
+import type { Type } from '../../types/type/index.ts';
 import { computed, itemsOf, type Outcome, refused, unknown } from './forms.ts';
 import type { ComputationScope } from './scope.ts';
 
@@ -106,7 +107,25 @@ export function variantCall(node: Call, walk: FieldComputation): Outcome {
       }
     }
   }
-  return computed({ kind: 'variant', type, name: constructed.variant.name.text, fields });
+  const name = constructed.variant.name.text;
+  return computed({
+    kind: 'variant',
+    type,
+    name,
+    fields: laidOutVariant(scope, type, name, fields),
+  });
+}
+
+/** A variant's `fields`, computed as declared, as the defaults read them, laid out as its value is. */
+function laidOutVariant(
+  scope: ComputationScope,
+  type: Type,
+  name: string,
+  fields: readonly ConstantForm[],
+): ConstantForm[] {
+  const { variant } =
+    variantNamedIn(scope.checker, type, name) ?? unreachable(`A variant '${name}' is built.`);
+  return laidOut(variant.fields, namedValues(variant.declared, fields));
 }
 
 /** Compute source fields in declaration order, then lay them out in the struct's field order. */

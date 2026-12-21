@@ -4,7 +4,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { codeEntry, externEntry, programOf } from '../definition.test-kit.ts';
+import { codeEntry, externEntry, keyedByPlace, programOf } from '../definition.test-kit.ts';
 import type { Definition } from '../tables/index.ts';
 import type { TypeDefinition } from '../tables/types.ts';
 import type { Value } from '../values/values.ts';
@@ -152,10 +152,8 @@ describe('an entry named with no dictionary', () => {
       ],
     );
   /** `caller` beside `entry` as function 1, which dictionary 0 shares. */
-  const sharing = (caller: ReturnType<typeof codeEntry>): Definition => ({
-    ...programOf([caller, entry]),
-    dictionaries: [{ function: 1, items: [] }],
-  });
+  const sharing = (caller: ReturnType<typeof codeEntry>): Definition =>
+    keyedByPlace({ ...programOf([caller, entry]), dictionaries: [{ function: 1, items: [] }] });
 
   it('passes a call naming a shared entry by its dictionary', () => {
     expect(validationIssues(sharing(calling({ kind: 'instance', dictionary: 0 })))).toEqual([]);
