@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-11-17
+last_updated: 2026-12-21
 tags: [performance, profiling, tooling]
 ---
 
@@ -16,7 +16,7 @@ The tools are in `scripts/profile/`; each file's banner gives its usage. They al
 |---|---|
 | How long does a cold build take, phase by phase (load, bind, check, lower, write, then deploy and start, or run the tests)? | `npm run profile:cold -- <dir> [runs] [minimal\|fb\|std-tests]`: one fresh process per run, no cache |
 | Where does the test suite's CPU go, by file and phase? | `npm run profile:suite -- [vitest options]`: a profile per test file in `.vitest/profiles/`, read with `profile:analyze -- .vitest/profiles '*'` |
-| Where does a whole check spend its time, on which inputs? | `npm run profile:check -- <dir> cpu [workload…]` (form builder cold and warm, std tests, every std module, decimal tests ×16, corpus) |
+| Where does a whole check spend its time, on which inputs? | `npm run profile:check -- <dir> cpu [workload…]` (form builder cold and warm, std tests, every std module, decimal tests ×16, corpus, each hosted-app package `hosted:<package>`, an editor's re-check after an edit `edit:<name>`); its times compare two commits with the script copied into the other's checkout (its banner) |
 | How many times is a function really called? | the same with `count`: exact counts from V8's precise coverage, joined into `profile:analyze`'s report |
 | What is the GC's share spent on? | the same with `alloc`, then `npm run profile:allocations -- <dir> <workload>` |
 | Shares across the whole toolchain (LSP queries, formatter, incremental edit, scaling)? | `npm run profile -- <dir>` (`toolchain.ts`) |
