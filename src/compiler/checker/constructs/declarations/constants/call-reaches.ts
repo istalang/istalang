@@ -14,8 +14,9 @@
  * - A reach reading back the constant computing it, through any of its constants' values, lies on
  *   a cycle, which the constants' table reports (5027): an entry on a cycle answers its stand-in,
  *   so the call doesn't run.
- * - A reach whose checking reported an error doesn't run either: the error is reported where it
- *   is, and the constant calling into it reports nothing more.
+ * - A reach whose checking reported an error doesn't run either, nor one in a module whose text or
+ *   names hold one (a parse or binder error, which checking its code doesn't report again): the
+ *   error is reported where it is, and the constant calling into it reports nothing more.
  */
 
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
@@ -70,6 +71,7 @@ function runsClean(
   root: FunctionDeclaration,
 ): boolean {
   const functions = new Set([root]);
+  const modules = new Set<ModuleId>();
   const read = new Set<VariableDeclaration>();
   const pending: VariableDeclaration[] = [];
   const reachThrough = (calls: readonly ResolvedCall[]) => {
@@ -87,6 +89,7 @@ function runsClean(
   };
   for (const declaration of functions) {
     const module = checker.moduleOf(declaration);
+    modules.add(module);
     const item = itemOf(checker, module, declaration);
     if (item !== undefined) {
       checker.checkItem(module, item);
@@ -98,14 +101,26 @@ function runsClean(
       const declaredIn = constants.moduleOfItem(constant);
       const body = checker.constantBodyOf(constant);
       if (declaredIn !== undefined && body !== undefined) {
+        modules.add(declaredIn);
         reachThrough(body.madeCalls().map(({ call }) => call));
         readNamed(declaredIn, constant.initializer);
       }
     }
   }
-  return !checker.entries
-    .notesReached()
-    .some((note) => note.kind === 'diagnostic' && isError(note.diagnostic));
+  return !(
+    [...modules].some((module) => writtenWithError(checker, module)) ||
+    checker.entries
+      .notesReached()
+      .some((note) => note.kind === 'diagnostic' && isError(note.diagnostic))
+  );
+}
+
+/** Whether `module`'s text or names hold an error (the banner). */
+function writtenWithError(checker: CheckerContext, module: ModuleId): boolean {
+  return [
+    ...checker.inputs.treeOf(module).diagnostics,
+    ...checker.bindings.diagnosticsOf(module),
+  ].some(isError);
 }
 
 /** The top-level item of `module` holding `declaration`, or `declaration` itself. */

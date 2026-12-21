@@ -94,6 +94,17 @@ describe('a call not run', () => {
     ['in a body', ['fn f() -> Int: "no"'], 5001],
     ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001],
     ["of the item's whole check", ['@BlocksRelease', 'fn f() -> Int: 1'], 5958],
+    [
+      "of its module's names",
+      [
+        'enum E { A(n: Int) }',
+        'const n = 1',
+        'fn f() -> Int:',
+        '  match E.A(2):',
+        '    case A(n): n',
+      ],
+      4025,
+    ],
   ])('reaching an error %s reports only the error', (_, callee, code) => {
     const { codes, asked } = checkedWithEvaluator(
       [...callee, 'const x = f()', 'const y = x'].join('\n'),
