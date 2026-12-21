@@ -22,6 +22,8 @@
  *   code or a type of its extern's signature.
  * - **An entry's own items** (what its field loops run at run time read by pass) lead each member's
  *   dictionary, its class's slots after them; such an entry has a dictionary even alone in its class.
+ * - **What another build knows a closure's instance by** outlives the fold: a dictionary keeps its
+ *   member's key and captures' types, and an entry with none lists every other member's (`sharing`).
  * - **A dictionary only where it is read:** a class whose entry reads no slot, carries no items and
  *   keeps no state per instance has none, its members one instance. A transient is such state, and
  *   so is an ista entry's frame, which a snapshot persists and another build resumes by its own
@@ -29,7 +31,9 @@
  *   so it stops once every class left needs its own.
  */
 
+import { makesInstances } from '../../../../definition/analysis/instance-makers.ts';
 import { encodeJson } from '../../../../definition/formats/codec.ts';
+import { keyNumberOf } from '../../../../definition/keys/key-numbers.ts';
 import { type ClosureTarget, referencesIn, renumbered } from '../../../../definition/references.ts';
 import type { FunctionId } from '../../../../definition/table-ids.ts';
 import {
@@ -39,6 +43,7 @@ import {
   type SlotRead,
 } from '../../../../definition/tables/dictionaries.ts';
 import {
+  capturedTypes,
   type ExternFunction,
   type FunctionDefinition,
   type SignatureType,
@@ -153,32 +158,29 @@ function foldedBy(
       closure: ({ function: entry }) => closureOf(entry),
     },
   });
+  const typesCells = makesInstances(unfolded);
   const dictionaries: Dictionary[] = [];
   const dictionaryKeys: string[] = [];
   const shared = new Map<FoldClass, ClassEntry>();
   for (const members of classes) {
     const [own] = members;
-    const folding = classEntry(named, members, { instanceOf, numbering });
-    const fingerprintOf = (member: FunctionId) => {
-      const fingerprint = numbering.fingerprints[member];
-      return fingerprint === undefined ? {} : { fingerprint };
+    const folding = classEntry(named, members, { instanceOf, numbering, typesCells });
+    const alone = {
+      ...folding.entry,
+      ...fingerprintOf(numbering, own),
+      ...sharingOf(named, members, numbering),
     };
-    shared.set(members, {
-      ...folding,
-      entry: instances.has(own) ? folding.entry : { ...folding.entry, ...fingerprintOf(own) },
-    });
+    shared.set(members, { ...folding, entry: instances.has(own) ? folding.entry : alone });
     for (const [at, member] of members.entries()) {
       const instance = instances.get(member);
       if (instance !== undefined) {
-        const memberEntry = named.functions[member];
-        const ownItems = memberEntry?.kind === 'code' ? (memberEntry.items ?? []) : [];
-        const memberItems = folding.items.map(
+        const items = folding.items.map(
           (column) => column[at] ?? unreachable('An item per member.'),
         );
         dictionaries[instance.dictionary] = {
           function: own,
-          items: [...ownItems, ...memberItems],
-          ...fingerprintOf(member),
+          ...dictionaryOf(named.functions[member], items),
+          ...fingerprintOf(numbering, member),
         };
         dictionaryKeys[instance.dictionary] =
           numbering.keys[member] ?? unreachable('A key per entry.');
@@ -186,6 +188,40 @@ function foldedBy(
     }
   }
   return { named, shared, dictionaries, dictionaryKeys };
+}
+
+/** What the dictionary of the instance `entry` was holds: its own items, then its class's `items`. */
+function dictionaryOf(
+  entry: UnfoldedFunction | undefined,
+  items: readonly DictionaryItem[],
+): Pick<Dictionary, 'items' | 'captures'> {
+  const captures = capturedTypes(entry);
+  const own = entry?.kind === 'code' ? (entry.items ?? []) : [];
+  return { items: [...own, ...items], ...(captures.length === 0 ? {} : { captures }) };
+}
+
+function fingerprintOf(
+  { fingerprints }: EntryNumbering,
+  member: FunctionId,
+): { readonly fingerprint?: bigint } {
+  const fingerprint = fingerprints[member];
+  return fingerprint === undefined ? {} : { fingerprint };
+}
+
+/**
+ * What `members`' entry says of those sharing it beside its own, which no dictionary tells apart
+ * (definition/tables/functions.ts `sharing`).
+ */
+function sharingOf(
+  { functions }: Unfolded,
+  [_own, ...others]: FoldClass,
+  { keys }: EntryNumbering,
+): Pick<FunctionDefinition, 'sharing'> {
+  const sharing = others.map((member) => ({
+    key: keyNumberOf(keys[member] ?? unreachable('A key per entry.')),
+    captures: capturedTypes(functions[member]),
+  }));
+  return sharing.length === 0 ? {} : { sharing };
 }
 
 /** `pass`'s program, its entries left numbered in order, with `keys`, the keys of the entries left. */
@@ -221,6 +257,7 @@ function unsharedOf({ starts, purpose }: Pick<Unfolded, 'starts' | 'purpose'>): 
 interface ClassScope {
   readonly instanceOf: InstanceOf;
   readonly numbering: EntryNumbering;
+  readonly typesCells: boolean;
 }
 
 /** The entry a class's members share, and each slot's items, by member. */
@@ -233,7 +270,7 @@ interface ClassEntry {
 function classEntry(
   { functions, types }: Unfolded,
   members: FoldClass,
-  { instanceOf, numbering }: ClassScope,
+  { instanceOf, numbering, typesCells }: ClassScope,
 ): { readonly entry: FunctionDefinition; readonly items: readonly (readonly DictionaryItem[])[] } {
   const [own] = members;
   const ownEntry = functions[own] ?? unreachable(`No function ${String(own)}.`);
@@ -246,7 +283,7 @@ function classEntry(
     return entry?.kind === 'code' ? { entry, types, index } : unreachable('Only code folds.');
   });
   const { items, slot } = classSlots(ownItems.length);
-  const sharing: Sharing = { members: scopes, instanceOf, slot, alike: allAlike };
+  const sharing: Sharing = { members: scopes, instanceOf, slot, alike: allAlike, typesCells };
   const instructions = ownEntry.instructions.map((_, at) =>
     sharedOf(
       scopes.map(({ entry }) => entry.instructions[at] ?? unreachable('Members are alike.')),

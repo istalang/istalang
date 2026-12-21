@@ -62,6 +62,7 @@ describe('fuel in compiled code', () => {
       constants: [],
       dictionaries: [],
       onFrames: false,
+      typesCells: false,
     });
     expect(lines[1]?.trim()).toBe(spendingFuel);
     const spending = lines.flatMap((line, at) => (line.includes(spendingFuel) ? [at] : []));

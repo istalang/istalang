@@ -52,6 +52,11 @@ const program = z.strictObject({
   /** The key of the start a host starts naming none: `main`'s, when the program has one. */
   main: z.string().optional(),
   jobServer: functionId.optional(),
+  /**
+   * Set where the program can make an instance, a context's or one spawned, whose snapshots
+   * another build may read: what only such a reader needs is in no other program's build.
+   */
+  persists: z.literal(true).optional(),
 });
 
 const tests = z.strictObject({
@@ -77,8 +82,8 @@ export const tables = z.strictObject({
   types: z.array(typeDefinition),
   functions: z.array(functionDefinition),
   /**
-   * Each function's key number (../keys/key-numbers.ts), ascending: a function's number is its
-   * key's place. `typeKeys` and `dictionaryKeys` are the same for types and dictionaries.
+   * Each function's key number (../keys/key-numbers.ts), by its index, no two alike. `typeKeys` and
+   * `dictionaryKeys` are the same for types and dictionaries.
    */
   functionKeys: z.array(z.bigint()),
   typeKeys: z.array(z.bigint()),

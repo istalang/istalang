@@ -170,7 +170,10 @@ function lowerProgram<Prepared>(
     mainStart !== undefined && wanted.some(({ key }) => key === mainStart.key)
       ? mainStart.key
       : undefined;
-  const jobServer = lowerFromStarts(lowering, wanted);
+  lowerFromStarts(lowering, wanted);
+  const jobServer = lowerReached(checker, tables, (lowerEntry) =>
+    tables.lowerFieldDefaults(lowerEntry),
+  );
   const definition = tables.finish({
     kind: 'program',
     ...(mainKey === undefined ? {} : { main: mainKey }),
@@ -352,30 +355,34 @@ export function lowerTests(
 
 /**
  * Lists `starts`, then lowers everything reached from them and from what was asked for before: the
- * one way every build lowers, so a rule of what a build starts holds in each; the job server's
- * index (`lowerReached`).
+ * one way every build lowers, so a rule of what a build starts holds in each.
  */
 function lowerFromStarts(
   lowering: { readonly checker: Checker; readonly tables: DefinitionTables },
   starts: readonly Startable[],
-): FunctionId | undefined {
+): void {
   for (const startable of starts) {
     listStart(lowering, startable);
   }
-  return lowerReached(lowering.checker, lowering.tables);
+  lowerReached(lowering.checker, lowering.tables);
 }
 
 /**
- * Lowers every entry referenced so far, and every entry those reference; the index of the job
- * server, which lowering asks for as it reaches an instance of `delegate`.
+ * Lowers what `reach` reaches, every entry referenced so far and every entry those reference
+ * unless told; the index of the job server, which lowering asks for as it reaches an instance of
+ * `delegate`.
  */
-function lowerReached(checker: Checker, tables: DefinitionTables): FunctionId | undefined {
+function lowerReached(
+  checker: Checker,
+  tables: DefinitionTables,
+  reach: DefinitionTables['lowerReached'] = (lowerEntry) => tables.lowerReached(lowerEntry),
+): FunctionId | undefined {
   const runtime = runtimeFunctionsOf(checker);
   const server =
     runtime === undefined
       ? undefined
       : ({ kind: 'instance', instance: rootInstance(checker, runtime.jobServer) } as const);
-  tables.lowerReached((entry) => {
+  reach((entry) => {
     const delegates = entry.kind === 'instance' && entry.instance.declaration === runtime?.delegate;
     if (delegates && server !== undefined) {
       tables.index(server);

@@ -16,7 +16,7 @@
  */
 
 import { encodeJson } from '../../../definition/formats/codec.ts';
-import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import type { RunTables } from '../../../definition/run/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import type { Advanced, Finished, LogRecord, StartOptions } from '../../instance-state.ts';
 import { Refusal } from '../../refusal.ts';
@@ -24,7 +24,7 @@ import { Future } from '../../run/objects/future.ts';
 import type { HostEntry } from '../binding.ts';
 import type { DurableWorld } from '../durable-world.ts';
 import { keptOutcome } from '../instances/answering.ts';
-import type { WorldProgram } from '../program.ts';
+import type { WorldProgram } from '../programs/program.ts';
 import { runUntil } from '../world-driving.ts';
 import { type Activation, type ActivationOptions, activate } from './activation.ts';
 import { hostTurn } from './host-turns.ts';
@@ -58,7 +58,7 @@ export function deployed(hosting: Hosting, program: WorldProgram): DeployedProgr
     hash,
     tables,
     start: (name, request = {}) =>
-      hostTurn(() => started(hosting.world(request), program, name, request)),
+      hostTurn(() => started(hosting.world(request, { running: program }), program, name, request)),
     activate: (context, options = {}) =>
       hostTurn(() => activate(hosting, program, context, options)),
     outcomeText: (finished) =>

@@ -49,17 +49,16 @@ export function instanceCalls(hosting: Hosting): InstanceCalls {
         world.drain();
         return advancedOf(world, resident, logs);
       });
-  const programOf = (snapshot: Snapshot) => hosting.bind(snapshot.definition);
   return {
     retry: recovered(retried),
     terminate: recovered((world, resident, { message, trace }) =>
       terminate(resident, { message, trace }, world.recovery),
     ),
     inspect: (instance) => {
-      const snapshot = committed(instance);
-      return committedInspection(programOf(snapshot), snapshot);
+      const { program, snapshot } = hosting.programs.read(committed(instance));
+      return committedInspection(program, snapshot);
     },
-    programOf: (instance) => deployed(hosting, programOf(committed(instance))),
+    programOf: (instance) => deployed(hosting, hosting.programs.read(committed(instance)).program),
   };
 }
 

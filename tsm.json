@@ -186,7 +186,10 @@
       // The signature an extern's native is bound by, which the code bakes and the run reads.
       "src/definition/tables/extern-signature.ts",
       // The run tables: what a run reads of a program, its readers across run/ and host/.
-      "src/definition/tables/run-tables.ts",
+      "src/definition/run/run-tables.ts",
+      "src/definition/run/run-frames.ts",
+      // The legend a store keeps of a program, for whatever build reads its snapshots.
+      "src/definition/run/legend.ts",
       // Primitive operations.
       "src/definition/instructions/primitive-ops.ts",
       // The persisted key number of every keyed table (docs/arch/definition.md, Names).
@@ -210,8 +213,8 @@
       // (docs/arch/optimizer.md): the optimizer its first user.
       "src/definition/tables/code-edits.ts",
       // A Definition holds only the constants it references (docs/arch/definition.md, Names):
-      // beside references.ts, whose walk finds them, for every pass giving a Definition.
-      "src/definition/referenced-constants.ts",
+      // for every pass giving a Definition.
+      "src/definition/tables/referenced-constants.ts",
       // A code entry's blocks, dominators and loops: Definition-level dataflow's one home
       // (docs/arch/architecture.md, definition/analysis/), which codegen prints structured code from.
       "src/definition/analysis/cfg.ts",

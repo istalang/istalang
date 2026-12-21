@@ -165,13 +165,13 @@ export class JsonForms implements JsonCodecs {
 
   fieldsCall(type: NominalType, variant?: string): FunctionCall {
     const { declaration } = type.entity;
-    if (declaration.kind !== 'StructDeclaration' && declaration.kind !== 'EnumDeclaration') {
-      return unreachable('Only a struct or variant declares JSON field initializers.');
+    if (declaration.kind === 'ExternStructDeclaration') {
+      return unreachable('Only a struct or variant declares field initializers.');
     }
     const entry = writtenFieldGroupOf(declaration, variant)?.defaults();
     return (
       (entry && callWithTypes(this.#seams.checker, [directFunction(entry)], type.arguments)) ??
-      unreachable('A decoded row with an initializer has an instantiable fields entry.')
+      unreachable('A row with an initializer has an instantiable fields entry.')
     );
   }
 

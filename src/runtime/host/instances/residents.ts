@@ -3,7 +3,9 @@
  * store as its last commit says, and the ends watched of instances spawned but not yet made.
  *
  * - **Reading back.** An instance the world doesn't hold is read from the store with the program
- *   its snapshot names; one the store lacks is none.
+ *   that runs it (../programs/known-programs.ts); one the store lacks is none. One read as another
+ *   program's than committed it commits so at once where it runs here, so what completing it did is
+ *   done once.
  * - **Scope.** A scoped world runs one instance and those it spawns there, and reads any other only
  *   for its end (../durable-world.ts); any other world runs every one it holds.
  * - **Spawned, not yet made.** A spawn makes its child only as its parent's segment commits (§14),
@@ -16,15 +18,19 @@ import { Refusal } from '../../refusal.ts';
 import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
-import type { WorldProgram } from '../program.ts';
+import type { WorldProgram } from '../programs/program.ts';
 import { Resident, type ResidentMade } from './resident.ts';
 import { type Snapshot, snapshotFormat } from './snapshot/format.ts';
 
 /** What the residents need of their world. */
 export interface ResidentSeams {
   readonly store: InstanceStore;
-  /** The program bound to a Definition's hash. */
-  readonly bind: (hash: string) => WorldProgram;
+  /** The program running the instance a snapshot is of, and the snapshot in its terms. */
+  readonly read: (snapshot: Snapshot) => {
+    readonly program: WorldProgram;
+    readonly committed: Snapshot;
+  };
+  readonly now: () => bigint;
   /** A fresh run of a resident, read back as it last committed if it did. */
   readonly committedRun: (resident: Resident) => Run;
   /** Told of each resident made that hasn't ended, which begins a life (live-runs/open-runtimes.ts). */
@@ -94,7 +100,11 @@ export class Residents {
 
   /** The instance `name`, resident again as `snapshot`, the store's of it, says. */
   loaded(name: string, snapshot: Snapshot): Resident {
-    return this.made({ name, program: this.#seams.bind(snapshot.definition), committed: snapshot });
+    const resident = this.made({ name, ...this.#seams.read(snapshot) });
+    if (resident.committed !== snapshot && !resident.ended && this.runs(resident)) {
+      resident.feed(() => undefined, this.#seams.now());
+    }
+    return resident;
   }
 
   /** A resident `made`, which begins a life if it runs; the watches of it a spawn left handed over. */

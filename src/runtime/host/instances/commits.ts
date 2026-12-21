@@ -24,7 +24,7 @@ import type { InstanceEnd } from '../../run/instances/instances.ts';
 import type { Run } from '../../run/run.ts';
 import type { InstanceStore } from '../../store.ts';
 import type { HostReports } from '../binding.ts';
-import { tracedOf } from '../program.ts';
+import { tracedOf } from '../programs/program.ts';
 import type { Resident } from './resident.ts';
 import { auditCounts } from './snapshot/count-audit.ts';
 import { type PersistedStatus, type Snapshot, snapshotFormat } from './snapshot/format.ts';

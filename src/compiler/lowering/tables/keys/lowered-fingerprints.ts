@@ -1,9 +1,15 @@
 /**
- * The fingerprints (docs/work/stable-persistence/design.md §2) of the ista entries no source was
- * written for: code lowering built with no body behind it (functions/code/code-entry.ts). Such an
- * entry is what lowering wrote: its instructions, its registers and what they name, every
- * reference by its key, and each type it reaches as laid out.
+ * What of the ista entries' fingerprints (docs/work/stable-persistence/design.md §2) lowered code
+ * says, once the tables are finished.
  *
+ * - **Every entry's covers what its frames keep:** at each of its parks, the site, and each keep's
+ *   key and type by key. An entry's own text and what it resolves to (checker/rules/durable-keys/)
+ *   decide that already, but list by hand each fact lowering reads from outside the text; a fact
+ *   that list missed would have a frame's value read as another type, where this refuses it. Taken
+ *   before folding, of each instance's own registers: a shared entry's state one member's types.
+ * - **Code lowering built with no body** (functions/code/code-entry.ts) has no text: it is what
+ *   lowering wrote, its instructions, its registers and what they name, every reference by its key,
+ *   and each type it reaches as laid out.
  * - **Not by the toolchain's version,** which would refuse such a frame on every upgrade: only a
  *   toolchain writing the entry otherwise, whose register numbers key its frames, changes it.
  * - **Never where it stands or what labels it** (`placed`), which an edit elsewhere moves.
@@ -19,7 +25,7 @@ import { encodeJson } from '../../../../definition/formats/codec.ts';
 import { keyNumberOf } from '../../../../definition/keys/key-numbers.ts';
 import { type Renumbering, renumbered } from '../../../../definition/references.ts';
 import type { TypeId } from '../../../../definition/table-ids.ts';
-import { typeDefinition } from '../../../../definition/tables/types.ts';
+import { typeDefinition, typeReference } from '../../../../definition/tables/types.ts';
 import { value } from '../../../../definition/values/on-disk.ts';
 import { compareOrdered } from '../../../../foundation/language/values/order.ts';
 import { FirstMetNumbering } from '../../../../foundation/structures/first-met.ts';
@@ -44,7 +50,7 @@ interface Spelled {
 
 /**
  * The fingerprint of each of `tables`' functions running as ista code: its source's where it has
- * one, else as lowered; undefined for any other.
+ * one, with what its frames keep, else as lowered; undefined for any other.
  */
 export function fingerprintsOf(tables: Unfolded, keys: TableKeys): readonly (bigint | undefined)[] {
   const types = new Map<TypeId, Spelled>();
@@ -63,14 +69,27 @@ export function fingerprintsOf(tables: Unfolded, keys: TableKeys): readonly (big
     const texts = reached.map((index) => typeOf(index).text).sort(compareOrdered);
     return keyNumberOf(JSON.stringify([own.text, ...texts]));
   };
+  const keptBy = (entry: UnfoldedCode) =>
+    entry.instructions.flatMap((each) =>
+      each.kind === 'park'
+        ? [[each.site, ...each.keeps.map(({ register, key }) => [key, typeAt(entry, register)])]]
+        : [],
+    );
+  const typeAt = (entry: UnfoldedCode, register: number) =>
+    spelled(typeReference, at(entry.registers, register).type, { tables, keys }).text;
+  const fingerprintOf = (entry: UnfoldedCode) =>
+    entry.fingerprint === undefined
+      ? asLowered(entry)
+      : keyNumberOf(JSON.stringify([String(entry.fingerprint), keptBy(entry)]));
   return tables.functions.map((entry) =>
-    entry.kind === 'code' && entry.mode === 'ista'
-      ? (entry.fingerprint ?? asLowered(entry))
-      : undefined,
+    entry.kind === 'code' && entry.mode === 'ista' ? fingerprintOf(entry) : undefined,
   );
 }
 
-/** What labels and places an entry, blanked: no part of what its code does. */
+/**
+ * What labels and places an entry, blanked: no part of what its code does. Only an entry names a
+ * module, so `spelled` names none: this one's number would be whichever lowering reached first.
+ */
 const placed: Pick<UnfoldedCode, 'name' | 'module' | 'span' | 'spans' | 'annotations'> = {
   name: '',
   module: 0,
@@ -93,7 +112,6 @@ function spelled<Part>(
       types.add(index);
       return named.numberOf(`type ${at(keys.types, index)}`);
     },
-    module: (index) => named.numberOf(`module ${at(tables.modules, index).id}`),
   };
   const constant = (index: number) => {
     const contents = renumbered(value, tables.constants[index] ?? null, naming);

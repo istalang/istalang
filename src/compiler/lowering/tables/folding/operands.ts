@@ -25,6 +25,7 @@ import type {
   InstructionOf,
 } from '../../../../definition/instructions/instruction.ts';
 import type { Place } from '../../../../definition/instructions/places.ts';
+import type { TypeId } from '../../../../definition/table-ids.ts';
 import {
   type InstanceOperand,
   isSlot,
@@ -139,10 +140,12 @@ const foldables: { readonly [Kind in FoldableKind]: Foldable<InstructionOf<Kind>
     blanked: (i, scope) => ({ ...i, disposes: cellDispose(scope, i) !== undefined }),
     shared: (each, sharing) => {
       const [first] = each;
-      const disposes = each.map((i, at) => cellDispose(memberAt(sharing, at), i));
-      return allAlike(disposes)
-        ? (first ?? unreachable('A class has members.'))
-        : sharedBuiltType(each, sharing);
+      const own = first ?? unreachable('A class has members.');
+      const scopes = each.map((i, at) => [memberAt(sharing, at), i] as const);
+      const stated = sharing.typesCells
+        ? scopes.map(([scope, i]) => sharedStructOf(scope, i))
+        : scopes.map(([scope, i]) => cellDispose(scope, i));
+      return allAlike(stated) ? own : sharedBuiltType(each, sharing);
     },
   },
   switch: {
@@ -312,6 +315,12 @@ function builtTypeItem(sharing: Sharing): (instruction: Building, at: number) =>
   return (building, at) => ({ kind: 'type', type: builtTypeIn(memberAt(sharing, at), building) });
 }
 
+/** The shared struct a cell made in `dst` is the value of; none for a variable's cell. */
+function sharedStructOf({ entry, types }: MemberScope, building: Building): TypeId | undefined {
+  const type = builtTypeOf(entry, building);
+  return type === undefined || isSlot(type) || types[type]?.kind !== 'shared' ? undefined : type;
+}
+
 /** The `dispose` a cell made in `dst` runs: its named type's, if it declares one. */
 function cellDispose(
   { entry, types }: MemberScope,
@@ -350,7 +359,7 @@ function sharedInstance(
   if (first !== undefined && sharing.alike(named)) {
     return first;
   }
-  if (calledSelf && sharing.members.every((member) => member.entry.captures === 0)) {
+  if (calledSelf && sharing.members.every((member) => member.entry.captures.length === 0)) {
     return { kind: 'own' };
   }
   return sharing.slot(named.map((instance) => ({ kind: 'instance', instance })));

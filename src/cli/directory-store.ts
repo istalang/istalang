@@ -1,6 +1,6 @@
 /**
  * The instance store behind `ista run --store <dir>`: a Definition's bytes at
- * `definitions/<hash>.bin` and an instance's snapshot at `instances/<name>.json`, each as the
+ * `definitions/<hash>.bin`, a program's legend at `legends/<hash>.json` and an instance's snapshot at `instances/<name>.json`, each as the
  * runtime writes it (runtime/store.ts).
  *
  * Each write goes to a temporary file in the same directory, which is then renamed over the old
@@ -18,12 +18,15 @@ import type { RemovableStore } from '../runtime/store.ts';
 
 export function directoryStore(directory: string): RemovableStore {
   const definitions = join(directory, 'definitions');
+  const legends = join(directory, 'legends');
   const instances = join(directory, 'instances');
   return {
     readDefinition: (hash) => readIfPresent(fileIn(definitions, hash, binary)),
     writeDefinition: (hash, bytes) => {
       writeAtomically(definitions, fileIn(definitions, hash, binary), bytes);
     },
+    readLegend: (hash) => readTextIfPresent(fileIn(legends, hash, json)),
+    writeLegend: (hash, text) => writeAtomically(legends, fileIn(legends, hash, json), text),
     readSnapshot: (instance) => readTextIfPresent(fileIn(instances, instance, json)),
     writeSnapshots: (snapshots) => {
       for (const [instance, text] of snapshots) {

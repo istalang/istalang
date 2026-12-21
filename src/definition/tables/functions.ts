@@ -30,15 +30,25 @@ import { z } from 'zod';
 import { codeModes } from '../../foundation/language/well-known/marks.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { type InstructionOf, instruction } from '../instructions/instruction.ts';
-import { type Label, offset, type Register } from '../operands.ts';
+import { offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
-import { value } from '../values/on-disk.ts';
+import { integer, value } from '../values/on-disk.ts';
 import { orSlot, type SlotRead } from './dictionaries.ts';
 import { fingerprint } from './instance-reference.ts';
-import { typeReference } from './types.ts';
+import { type TypeReference, typeReference } from './types.ts';
 
 /** [start, end) offsets into the function's module: the shape of text/Span. */
 const span = z.strictObject({ start: offset, end: offset });
+
+/**
+ * An instance folded into an entry that no dictionary tells apart from the others there: its key's
+ * number (../keys/key-numbers.ts), and its own captures' types, of which the entry's registers state
+ * only one member's.
+ */
+const sharingInstance = z.strictObject({
+  key: integer,
+  captures: z.array(typeReference),
+});
 
 const common = {
   /** Qualified and instantiated, `/std/inbox.send<Verdict>`: for traces, waypoints and messages. */
@@ -52,6 +62,11 @@ const common = {
    * closures `==` reads as this one's (§6.4, `bodyOf`); absent on that one.
    */
   body: functionId.optional(),
+  /**
+   * The instances sharing it beside the one it is keyed as (dictionaries.ts), by which another build
+   * finds a function value of it; absent where it is one instance's, or each has a dictionary.
+   */
+  sharing: z.array(sharingInstance).min(1).optional(),
   /**
    * Set on the language's own machinery, a prelude function no program calls or one it nests: one
    * private to the prelude (`_unwrap`, which `!` calls; the waits `select` and `await` run) or a
@@ -83,8 +98,11 @@ export const codeFunction = z.strictObject({
    * reference.
    */
   parameters: z.array(z.strictObject({ hasDefault: z.boolean() })),
-  /** How many captured values a closure of this function carries. */
-  captures: z.int().nonnegative(),
+  /**
+   * The names of the captured values a closure of this function carries, in the order it carries
+   * them, by which another build of it finds each.
+   */
+  captures: z.array(z.string()),
   /**
    * Set on a function value widened (§8.1, §6.4): the entry converting the arguments and result
    * of the function value in its first capture, so that a call of it is that function's own call,
@@ -136,12 +154,6 @@ export type ExternFunction = Extract<FunctionDefinition, { kind: 'extern' }>;
 /** The code a frame steps through: a code entry's instructions, or a run frame's. */
 type FrameCode = Pick<CodeFunction, 'instructions'>;
 
-/** The `park` at `label` in `entry`, where a frame stands parked; undefined where none stands. */
-export function parkAt(entry: FrameCode, label: Label): InstructionOf<'park'> | undefined {
-  const park = entry.instructions[label];
-  return park?.kind === 'park' ? park : undefined;
-}
-
 /** Whether a call of `entry` starts an execution of its own, which may wait: a live or ista one. */
 export function startsExecution(entry: CodeFunction): boolean {
   return entry.mode !== 'simple';
@@ -160,6 +172,21 @@ export function ownsParameters(entry: FunctionDefinition): readonly boolean[] {
       ? entry.parameters.map((_, index) => entry.registers[index]?.borrowed === false)
       : entry.parameters.map(() => false),
   );
+}
+
+/** The types of what a closure of `entry` carries, in order: none for an extern's, or no entry's. */
+export function capturedTypes(
+  entry:
+    | Pick<CodeFunction, 'kind' | 'parameters' | 'captures' | 'registers'>
+    | Pick<ExternFunction, 'kind'>
+    | undefined,
+): TypeReference[] {
+  if (entry?.kind !== 'code') {
+    return [];
+  }
+  const { parameters, captures, registers } = entry;
+  const first = parameters.length;
+  return registers.slice(first, first + captures.length).map(({ type }) => type);
 }
 
 const transientKeys = new WeakMap<FrameCode, ReadonlyMap<Register, string>>();

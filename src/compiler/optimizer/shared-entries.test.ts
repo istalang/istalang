@@ -8,10 +8,10 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { liveMain, runtimeImport } from '../../../test/main-runs.test-kit.ts';
-import { withReferencedConstants } from '../../definition/referenced-constants.ts';
 import { type Renumbering, renumbered } from '../../definition/references.ts';
 import { codeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
+import { withReferencedConstants } from '../../definition/tables/referenced-constants.ts';
 import { type RunType, runType } from '../../definition/tables/types.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { checkProgram } from '../checker/check.ts';

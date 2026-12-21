@@ -24,6 +24,7 @@
  *   it as they end (instances/host-answers.ts); the instances whose end a commit made are `ended`.
  */
 
+import { hexToBytes } from '@noble/hashes/utils.js';
 import { copied } from '../../definition/values/replacing.ts';
 import type { Value } from '../../definition/values/values.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
@@ -43,16 +44,24 @@ import { readBackCalls } from './instances/host-answers.ts';
 import { type RecoverySeams, terminate } from './instances/recovery.ts';
 import { firstArrived, type Resident } from './instances/resident.ts';
 import { Residents } from './instances/residents.ts';
+import type { Snapshot } from './instances/snapshot/format.ts';
 import { restore } from './instances/snapshot/restore.ts';
 import { LiveRuns } from './live-runs/index.ts';
 import { LiveSeeds } from './live-runs/live-seeds.ts';
 import { OpenRuntimes } from './live-runs/open-runtimes.ts';
-import type { WorldProgram } from './program.ts';
+import type { KnownPrograms } from './programs/known-programs.ts';
+import type { WorldProgram } from './programs/program.ts';
+import { apartWorld, settled } from './programs/translation/settle.ts';
 
 /** How a world runs, beyond its binding. */
 export interface WorldOptions {
   /** What a test's code asks of its world, when it runs a test (§18). */
   readonly testing?: TestingWorld;
+  /**
+   * The program the host runs here, which runs an instance whose own nothing can
+   * (programs/known-programs.ts).
+   */
+  readonly running?: WorldProgram | undefined;
   /** The one instance it runs, with those it spawns: an activation's (entries/activation.ts). */
   readonly scope?: string;
   /** Where its live runs' seeds come from: its runtime's, counted across its worlds. */
@@ -75,26 +84,27 @@ export class DurableWorld implements World {
   /** The std's natives, with the host's externs bound to its extern declarations. */
   readonly #natives: Natives;
   readonly #live = new LiveRuns();
-  readonly #bind: (hash: string) => WorldProgram;
+  readonly #programs: KnownPrograms;
   /** What committing and recovering an instance need of this world. */
   readonly recovery: RecoverySeams;
   readonly #runtimes = new OpenRuntimes();
 
-  /** A world bound by `binding`, reading a Definition by its hash through `bind`, as `options` say. */
+  /** A world bound by `binding`, running its instances with `programs`, as `options` say. */
   constructor(
     binding: HostBinding,
-    bind: (hash: string) => WorldProgram,
-    { testing, scope, liveSeeds = new LiveSeeds(), externs = {} }: WorldOptions = {},
+    programs: KnownPrograms,
+    { testing, scope, running, liveSeeds = new LiveSeeds(), externs = {} }: WorldOptions = {},
   ) {
     this.binding = binding;
     this.#natives = withHost(binding.natives, externs);
-    this.#bind = bind;
+    this.#programs = programs;
     this.#liveSeeds = liveSeeds;
     const began = ({ name, program }: Resident) => this.#runtimes.began(name, program.hash);
     this.residents = new Residents(
       {
         store: binding.store,
-        bind,
+        read: (snapshot) => this.#read(snapshot, running),
+        now: () => binding.clock.now(),
         committedRun: (each) => this.#committedRun(each),
         began,
       },
@@ -353,6 +363,20 @@ export class DurableWorld implements World {
     return took || ran;
   }
 
+  /** The program running `snapshot`'s instance, and the snapshot in its terms, whole (settle.ts). */
+  #read(snapshot: Snapshot, running: WorldProgram | undefined) {
+    const { program, ...read } = this.#programs.read(snapshot, running);
+    const { clock } = this.binding;
+    const now = clock.now();
+    const made = {
+      instance: new Instance(snapshot.instance, true, snapshot.lineage),
+      clock: { now: () => now, until: clock.until },
+      seed: hexToBytes(snapshot.seed),
+      log: () => undefined,
+    };
+    return { program, committed: settled(read, () => this.#run(program, made, apartWorld)) };
+  }
+
   /**
    * A fresh run of `resident`, read back as it last committed if it did: of the program bound to
    * its Definition's hash, as an instance loaded from the store is, the calls running in it
@@ -366,7 +390,7 @@ export class DurableWorld implements World {
     const run =
       committed === undefined
         ? this.#runOf(resident)
-        : this.#runOf(resident, this.#bind(resident.program.hash));
+        : this.#runOf(resident, this.#programs.own(resident.program.hash));
     if (committed !== undefined) {
       restore(run, committed, readBackCalls(resident, committed, this.#heard));
     }
@@ -396,9 +420,13 @@ export class DurableWorld implements World {
     return run;
   }
 
-  /** A run of `program`, as the instance, on the clock, seed and log `made` gives, of this world. */
-  #run(program: WorldProgram, made: Pick<RunSeams, 'instance' | 'clock' | 'seed' | 'log'>): Run {
-    const seams = { ...made, natives: this.#natives, world: this, version: program.hash };
+  /** A run of `program`, as the instance, on the clock, seed and log `made` gives, of `world`. */
+  #run(
+    program: WorldProgram,
+    made: Pick<RunSeams, 'instance' | 'clock' | 'seed' | 'log'>,
+    world: World = this,
+  ): Run {
+    const seams = { ...made, natives: this.#natives, world, version: program.hash };
     return new Run(program.tables, program.code, {
       ...seams,
       holderTestMode: this.binding.holderTestMode,

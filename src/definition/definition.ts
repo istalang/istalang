@@ -4,13 +4,13 @@
  *
  * It is a flat set of tables (modules, types, functions, constants) that refer to each other by
  * index. A deploy writes it once; the store keys its bytes by the program's identity, the hash of
- * the tables its run reads (tables/run-tables.ts `keyedTablesOf`), which a built module of it has
+ * the tables its run reads (run/run-tables.ts `keyedTablesOf`), which a built module of it has
  * too, and every instance refers to that identity for its whole life.
  *
  * - Its bytes are avsc's (formats/binary-format.ts), derived from its zod schema, which never runs
  *   on one. Whatever carries a Definition carries an `EncodedDefinition`; nothing outside this
  *   module knows how it is encoded. A built module embeds the tables its run reads instead
- *   (tables/run-tables.ts).
+ *   (run/run-tables.ts).
  * - Validation covers more than shapes (./validation/): every index lands in its table, no
  *   constant holds a handle, and every owned register is let go of exactly once on every path (the
  *   ownership verifier). It runs where bytes come from outside the toolchain (a store, a file), so a
@@ -20,13 +20,13 @@
 
 import { defineBinaryFormat } from './formats/binary-format.ts';
 import { FormatError } from './formats/format.ts';
+import { keyedTablesOf } from './run/program-identity.ts';
 import { type Definition, tables } from './tables/index.ts';
-import { keyedTablesOf } from './tables/run-tables.ts';
 import { validationIssues } from './validation/index.ts';
 
 const name = 'istalang-definition';
 
-const version = 27;
+const version = 28;
 
 const definitionFormat = defineBinaryFormat(name, version, tables);
 

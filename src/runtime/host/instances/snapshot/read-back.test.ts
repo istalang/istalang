@@ -10,7 +10,9 @@ import { programRunning } from '../../../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../../../compiler/compile.test-kit.ts';
 import { contentHash, defineBinaryFormat } from '../../../../definition/formats/binary-format.ts';
 import { FormatError } from '../../../../definition/formats/format.ts';
-import { parkAt } from '../../../../definition/tables/functions.ts';
+import { keyedTablesOf } from '../../../../definition/run/program-identity.ts';
+import { parkOf } from '../../../../definition/run/run-frames.ts';
+import { frameOf } from '../../../../definition/run/run-tables.ts';
 import { tables } from '../../../../definition/tables/index.ts';
 import { Refusal } from '../../../refusal.ts';
 import { startToEnd, testRuntime } from '../../../runtime.test-kit.ts';
@@ -83,10 +85,10 @@ describe('reading an instance back', () => {
     });
     expect(executions.length).toBeGreaterThan(0);
     for (const { function: index, parkedAt, registers } of executions) {
-      const entry = waitingProgram.definition.functions[index];
-      const park = entry?.kind === 'code' ? parkAt(entry, parkedAt) : undefined;
+      const frame = frameOf(keyedTablesOf(waitingProgram).tables, index);
+      const park = frame && parkOf(frame, parkedAt);
       expect(registers).toHaveLength(park?.keeps.length ?? -1);
-      expect(registers.length).toBeLessThan(entry?.kind === 'code' ? entry.registers.length : 0);
+      expect(registers.length).toBeLessThan(frame?.registers.length ?? 0);
     }
   });
 

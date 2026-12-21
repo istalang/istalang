@@ -25,6 +25,7 @@ const scopeOf = (entry: CodeFunction = codeEntry([], [])): EntryScope => ({
   constants: [],
   dictionaries: [],
   onFrames: false,
+  typesCells: false,
   nameOf: register,
   classOf: registerClassesIn(entry, []),
   unwinding: { unwound: [], readAfter: () => true },

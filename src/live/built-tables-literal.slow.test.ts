@@ -1,5 +1,5 @@
 /**
- * A built module embeds its run tables as a literal of its code (definition/tables/run-tables.ts
+ * A built module embeds its run tables as a literal of its code (definition/run/run-tables.ts
  * `embeddedOf`), so text that is awkward in a literal or in a script (quotes, backslashes, line
  * separators, `</script>`, astral characters) in the tables, a union's literal members among them,
  * must come back unchanged from a debug and a release build, minified or not.

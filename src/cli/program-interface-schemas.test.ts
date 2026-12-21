@@ -10,7 +10,7 @@ import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import { compileProgram } from '../compiler/compile.ts';
 import { idOf } from '../compiler/program/program.test-kit.ts';
 import type { ProgramInterface } from '../definition/formats/interface.ts';
-import { keyedTablesOf } from '../definition/tables/run-tables.ts';
+import { keyedTablesOf } from '../definition/run/program-identity.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
 import { realTime } from '../runtime/clock.ts';
 import { startLive } from '../runtime/program.ts';

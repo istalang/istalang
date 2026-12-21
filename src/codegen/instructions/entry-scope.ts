@@ -12,6 +12,8 @@ export interface EntryScope extends EntryHolders {
   readonly functions: readonly FunctionDefinition[];
   readonly constants: readonly Value[];
   readonly dictionaries: readonly Dictionary[];
+  /** Whether a shared struct's cell states its type, as an instance's snapshot persists it. */
+  readonly typesCells: boolean;
   /** Whether the entry runs on its frame record, saving its registers where it parks. */
   readonly onFrames: boolean;
 }

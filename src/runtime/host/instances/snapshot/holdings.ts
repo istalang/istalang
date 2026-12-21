@@ -13,7 +13,7 @@
  *   disposable (run/holders/lifetimes/).
  */
 
-import { frameOf } from '../../../../definition/tables/run-tables.ts';
+import { frameOf } from '../../../../definition/run/run-tables.ts';
 import { lifetimeOf } from '../../../../definition/tables/type-facts.ts';
 import type { Value } from '../../../../definition/values/values.ts';
 import { Cell } from '../../../run/objects/cell.ts';

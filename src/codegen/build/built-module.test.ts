@@ -1,6 +1,7 @@
 /**
  * A built module (built-module.ts) embeds the tables its run reads, the same for a debug and a
- * release build, holding no constants, dictionaries, signatures, names, spans or keys; a debug
+ * release build, holding no constants, dictionaries, signatures, names or spans, nor, but for a
+ * program making instances, keys; a debug
  * build's code keeps its debug information and a release build's none.
  */
 
@@ -8,11 +9,12 @@ import { runInNewContext } from 'node:vm';
 import { expect, it } from 'vitest';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { FormatError } from '../../definition/formats/format.ts';
+import { programKeysOf } from '../../definition/run/program-keys.ts';
 import {
   type EmbeddedTables,
   embeddedTables,
   runTablesOf,
-} from '../../definition/tables/run-tables.ts';
+} from '../../definition/run/run-tables.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import { builtModule, releaseModule } from './built-module.ts';
 
@@ -54,19 +56,10 @@ it('embeds the same run tables in a debug and a release build, as the run reads 
   expect(release).toEqual(debug);
   expect(debug.tables).toEqual(runTablesOf(definition));
   expect(definition.dictionaries).not.toEqual([]);
-  expect(Object.keys(debug.tables)).toEqual([
-    'modules',
-    'types',
-    'functions',
-    'starts',
-    'purpose',
-    'functionKeys',
-    'typeKeys',
-    'dictionaryKeys',
-  ]);
+  expect(Object.keys(debug.tables)).toEqual(['modules', 'types', 'functions', 'starts', 'purpose']);
 });
 
-it('keeps instructions of only the entries that start an execution', () => {
+it('keeps a frame of only the entries that start an execution', () => {
   const { functions } = runTablesOf(definition);
   const framed = functions.flatMap((entry, index) =>
     entry.kind === 'code' && entry.frame !== undefined ? [index] : [],
@@ -76,6 +69,32 @@ it('keeps instructions of only the entries that start an execution', () => {
   );
   expect(framed).toEqual(starting);
   expect(framed).not.toEqual([]);
+});
+
+/** A program making instances: a context's call, waiting. */
+const persisting = compiledEncoded(
+  [
+    "from '/std/time' import * as time",
+    'ista async fn waiting(): await time.delay(1s)',
+    'live async fn main(): await time.delay(1s)',
+  ].join('\n'),
+).definition;
+
+it('keeps the waits of ista frames alone, which a snapshot stands at', () => {
+  const { functions } = runTablesOf(persisting);
+  const waiting = functions.flatMap((entry) =>
+    entry.kind === 'code' && entry.frame !== undefined
+      ? [[entry.frame.mode, entry.frame.parks.length > 0] as const]
+      : [],
+  );
+  expect(waiting).toContainEqual(['ista', true]);
+  expect(waiting).toContainEqual(['live', false]);
+  expect(waiting).not.toContainEqual(['live', true]);
+});
+
+it('keeps the keys another build reads its snapshots by where it makes instances alone', () => {
+  expect(embedded(releaseModule(persisting)).keys).toEqual(programKeysOf(persisting));
+  expect(embedded(releaseModule(definition)).keys).toBeUndefined();
 });
 
 it('keeps the debug information with a debug build alone', () => {

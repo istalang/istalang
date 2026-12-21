@@ -22,7 +22,6 @@ import {
   type FunctionInstance,
   substitutionOf,
 } from '../../checker/surface/calls/witness-closing/index.ts';
-import { markOfFunction } from '../../checker/types/marks/function-marks.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { ContextConstantDeclaration } from '../../syntax/declarations/index.ts';
 import { awaits } from '../../syntax/tokens/words/qualifiers.ts';
@@ -31,7 +30,7 @@ import type { Lowering } from '../context.ts';
 import type { DeclaredTypes } from '../declared-types.ts';
 import type { BodyOwner, FieldPassStep, NestedInstance } from '../tables/instances/index.ts';
 import type { EntryHeader } from '../tables/tables.ts';
-import { entryModeOf } from './modes.ts';
+import { entryModeOf, instanceKind } from './modes.ts';
 
 /** What lowering an entry starts from: what owns its body, the body read through it, the tables. */
 interface LoweredFunction extends Lowering {
@@ -67,14 +66,6 @@ export interface Frame {
   readonly result: Type;
   /** The name a nested function calls itself by. */
   readonly self: Identifier | undefined;
-}
-
-/** The kind of `instance`'s code: its function's, as the instance's type arguments make it. */
-function instanceKind({ checker, tables }: Lowering, instance: FunctionInstance): Type {
-  return tables.declared.concreteIn(
-    substitutionOf(instance),
-    markOfFunction(checker, instance.declaration),
-  );
 }
 
 /** What `instance`'s entry is lowered from; undefined for an instance with no body, an extern. */

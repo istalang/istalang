@@ -55,6 +55,8 @@ export function writeRunTimeLoop(
     instanceOf: (entry) => ({ kind: 'entry', function: entry }),
     slot: byPass,
     alike: () => false,
+    // Whether the program makes instances isn't known until every entry is lowered.
+    typesCells: true,
   });
   code.append(shared.slice(entries.length));
   if (struct !== undefined && comprehension !== undefined) {

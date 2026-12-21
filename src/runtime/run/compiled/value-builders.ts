@@ -166,15 +166,15 @@ export class ValueBuilders {
   /**
    * A new cell holding `value`, moved in, which it lets go of as it goes when `valueCounted`; held
    * by the register it lands in when `counted`, its own holders counted. A shared struct's, of type
-   * entry `disposing`, runs the `dispose` it declares as it is let go of.
+   * entry `shared`, runs the `dispose` it declares, if any, as it is let go of.
    */
   readonly cell = (
     value: Value,
     valueCounted: boolean,
     counted: boolean,
-    disposing?: number,
+    shared?: number,
   ): Cell => {
-    const made = new Cell(this.#newId(), value, { valueCounted, counted }, disposing);
+    const made = new Cell(this.#newId(), value, { valueCounted, counted }, shared);
     this.#lifetimes.hold(made as unknown as Value);
     return made;
   };

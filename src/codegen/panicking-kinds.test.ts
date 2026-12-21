@@ -106,6 +106,7 @@ function unwoundAt(
     constants: [],
     dictionaries: [],
     onFrames: false,
+    typesCells: false,
   });
   const unwound: unknown[][] = [];
   const named = helpers(throwing, unwound);

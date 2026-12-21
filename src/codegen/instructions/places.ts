@@ -33,8 +33,7 @@ export const placeEmitters = {
     const valueCounted = holdsCounted(scope, i.value);
     const counted = holdsCounted(scope, i.dst);
     const shared = transientKeysOf(scope.entry).get(i.dst);
-    const dispose = disposing(scope, i);
-    const made_ = `${scope.nameOf(i.dst)} = cell(${scope.nameOf(i.value)}, ${valueCounted}, ${counted}${dispose});${movedOut(scope, i, at)}`;
+    const made_ = `${scope.nameOf(i.dst)} = cell(${scope.nameOf(i.value)}, ${valueCounted}, ${counted}${sharedStructOf(scope, i)});${movedOut(scope, i, at)}`;
     return shared === undefined
       ? made_
       : `${made_} shareTransient(${transient(scope, shared)}, ${scope.nameOf(i.dst)});`;
@@ -105,10 +104,11 @@ function transient(scope: EntryScope, key: string): string {
 }
 
 /**
- * What `newCell` passes to dispose of its cell: the type entry whose declared `dispose` it runs,
- * the slot's where the entry is shared; nothing for a type with none.
+ * What `newCell` passes of the shared struct its cell is the value of: its type entry, the slot's
+ * where the entry is shared, whose declared `dispose` the cell runs; nothing for a variable's cell,
+ * or where the type has no `dispose` and no snapshot persists it (`EntryScope.typesCells`).
  */
-function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
+function sharedStructOf(scope: EntryScope, i: InstructionOf<'newCell'>): string {
   const type = builtTypeOf(scope.entry, i);
   if (type === undefined) {
     return '';
@@ -116,7 +116,10 @@ function disposing(scope: EntryScope, i: InstructionOf<'newCell'>): string {
   if (isSlot(type)) {
     return `, ${slotRead(scope, type)}`;
   }
-  return disposeOf(scope.types, type) === undefined ? '' : `, ${String(type)}`;
+  const stated =
+    disposeOf(scope.types, type) !== undefined ||
+    (scope.typesCells && scope.types[type]?.kind === 'shared');
+  return stated ? `, ${String(type)}` : '';
 }
 
 /** Before a `return`: the transients this call shared stop being shared with calls nested later. */

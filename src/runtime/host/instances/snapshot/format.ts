@@ -26,10 +26,11 @@ import { z } from 'zod';
 import { contentHashText } from '../../../../definition/formats/binary-format.ts';
 import { defineFormat } from '../../../../definition/formats/format.ts';
 import { count, type Label, label, type Register } from '../../../../definition/operands.ts';
+import { parkOf, type RunFrame } from '../../../../definition/run/run-frames.ts';
 import { bindingId, functionId, objectId, typeId } from '../../../../definition/table-ids.ts';
-import { type CodeFunction, parkAt } from '../../../../definition/tables/functions.ts';
 import { instanceReference } from '../../../../definition/tables/instance-reference.ts';
 import { externPayload, integer, value } from '../../../../definition/values/on-disk.ts';
+import type { Value } from '../../../../definition/values/values.ts';
 
 /** A step a reference's path takes (run/objects/reference.ts `Step`). */
 const step = z.strictObject({ kind: z.enum(['tuple', 'field']), index: count });
@@ -61,8 +62,8 @@ const object = z.discriminatedUnion('kind', [
     valueCounted: z.boolean(),
     /** Whether its holders are counted, as a cell of a type reaching a disposable has them. */
     counted: z.boolean(),
-    /** Its shared struct's type, whose declared `dispose` runs as it goes (§16). */
-    disposing: typeId.optional(),
+    /** The shared struct it is the value of, whose declared `dispose` runs as it goes (§16). */
+    shared: typeId.optional(),
   }),
   z.strictObject({
     kind: z.literal('future'),
@@ -127,11 +128,8 @@ export type Replay = z.output<typeof replay>;
  * The registers a frame standing at `at` of `entry` keeps, its `park`'s `keeps` in their order,
  * which a snapshot writes and reads back; undefined where no `park` stands there.
  */
-export function keepsAt(
-  entry: Pick<CodeFunction, 'instructions'>,
-  at: Label,
-): readonly Register[] | undefined {
-  return parkAt(entry, at)?.keeps.map((keep) => keep.register);
+export function keepsAt(entry: RunFrame, at: Label): readonly Register[] | undefined {
+  return parkOf(entry, at)?.keeps.map((keep) => keep.register);
 }
 
 const status = z.discriminatedUnion('kind', [
@@ -148,6 +146,25 @@ const status = z.discriminatedUnion('kind', [
 ]);
 
 export type PersistedStatus = z.output<typeof status>;
+
+/** `status` with each value it holds, its outcome or what a retry calls again, as `map` gives it. */
+export function statusWith(given: PersistedStatus, map: (value: Value) => Value): PersistedStatus {
+  if (given.kind === 'finished') {
+    return { ...given, outcome: map(given.outcome) };
+  }
+  if (given.kind !== 'panicked' || given.replay === undefined) {
+    return given;
+  }
+  const { replay: again } = given;
+  const call = map(again.call);
+  return {
+    ...given,
+    replay:
+      again.kind === 'start'
+        ? { ...again, call }
+        : { ...again, call, passed: again.passed.map(map) },
+  };
+}
 
 const body = z.strictObject({
   definition: contentHashText,
@@ -203,6 +220,6 @@ const body = z.strictObject({
 export type Snapshot = z.output<typeof body>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
-const version = 12;
+const version = 13;
 
 export const snapshotFormat = defineFormat('istalang-snapshot', version, body);

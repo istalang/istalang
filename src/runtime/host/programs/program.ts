@@ -1,12 +1,12 @@
 /**
  * A program as a host's runtime runs it (§17.1): its identity, the hash of its run tables, which every
  * snapshot of its instances names, whether deployed from a Definition or as a built module
- * (`istalang/live`), with the code its runs execute (index.ts).
+ * (`istalang/live`), with the code its runs execute (../index.ts).
  */
 
-import type { KeyedTables } from '../../definition/tables/run-tables.ts';
-import type { CompiledProgram } from '../run/compiled/instantiation.ts';
-import type { Traced } from '../run/compiled/traces.ts';
+import type { KeyedTables } from '../../../definition/run/run-tables.ts';
+import type { CompiledProgram } from '../../run/compiled/instantiation.ts';
+import type { Traced } from '../../run/compiled/traces.ts';
 
 /** The program a world runs: the tables its run reads, the hash it is known by, its code. */
 export interface WorldProgram extends KeyedTables {

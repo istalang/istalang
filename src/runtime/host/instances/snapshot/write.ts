@@ -15,7 +15,7 @@
 
 import { bytesToHex } from '@noble/hashes/utils.js';
 import type { Register } from '../../../../definition/operands.ts';
-import { frameOf } from '../../../../definition/tables/run-tables.ts';
+import { frameOf } from '../../../../definition/run/run-tables.ts';
 import { handleTo } from '../../../../definition/values/builders.ts';
 import { tooDeepToPersist } from '../../../../definition/values/depth.ts';
 import { replacingParts } from '../../../../definition/values/replacing.ts';
@@ -278,7 +278,7 @@ function fieldsOf(object: RunObject, naming: Naming): PersistedObject {
       value: persisted(object.value),
       valueCounted: object.valueCounted,
       counted: object.counted,
-      ...(object.disposing === undefined ? {} : { disposing: object.disposing }),
+      ...(object.shared === undefined ? {} : { shared: object.shared }),
     };
   }
   if (object instanceof Future) {
