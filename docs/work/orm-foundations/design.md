@@ -105,19 +105,23 @@ One generic unit runs compiled code at build time; the interface's leaves progra
 (`--interface`/`--const` export) is its first user, moved onto it, constant evaluation its second,
 later compile-time features (macros) its next. No second way to run code at build time.
 
-- **Ownership:**
-  - `compiler/lowering/side-programs/`: the request (closed function instances, each with its
-    arguments as forms) and its lowering into one side Definition beside the program, never into
-    it. Listed in `dependency-layers.mjs`.
-  - `SideProgramRunner` (interface, same folder): runs a side Definition's entries, returning per
-    entry the run's end (§4) unchanged, no second failure shape.
-  - Its one implementation: `runtime/side-program.ts`, beside `program.ts`, over `startLive` and
-    the in-process backend, with the refusing binding (§2) and a `Budget`. No second start path:
-    `startLive` itself ends with the finished `Value` and a typed failure (§4).
+- **Ownership** (as built in P2; the compiler can't import the runtime, so the seam sits in
+  `definition/`, which both import):
+  - `definition/runs/side-programs.ts`: `SideProgram` (a side Definition and its start keys, one per
+    call) and `SideProgramRunner` (runs each start on its own, giving each its `LiveEnd`, §4,
+    unchanged: no second failure shape). `definition/runs/live-ends.ts`: `LiveEnd`.
+  - `compiler/lowering/synthesized/side-calls.ts`: the request (`SideRequest` of `SideCall`s: a
+    closed call, its arguments as forms with their types), each call lowered as a start of its own
+    (`listSideCalls`). `lowering/lower.ts`: `lowerSideProgram`, over `lowerApart`, the one place a
+    program is lowered apart from the one a build starts (`lowerInstance` too).
+  - Its one implementation: `runtime/host/side-program.ts` (`sideProgramRunner(natives)`), over
+    `startLive` and the in-process backend; P3b adds the refusing binding (§2) and a `Budget`. No
+    second start path: the host's start itself ends as a `LiveEnd`.
 - **One policy for every side program:** the leaves program only runs codecs over compile-time
   values and calls no extern, so it runs under the same refusing binding. No per-request policy.
-- **Enforced by lint:** only `runtime/side-program.ts`, the runtime and the test runner
-  (`runtime/testing/run-tests.ts`) import `run/compiled/in-process.ts` (dependency-cruiser rule).
+- **Enforced by lint:** only the runtime (its host, the side-program runner, the test runner)
+  imports `run/compiled/in-process.ts` outside tests (dependency-cruiser
+  `in-process-compiled-outside-runtime`).
 - `docs/arch/architecture.md` states build-time execution (side programs, the runner seam, its
   composition roots) and "constants have no run-time initialization; calls run while checking".
 
@@ -133,9 +137,9 @@ type RunFailure =
   | { kind: 'refused'; capability: 'clock' | 'random' | 'log' | 'host'; trace: string }
   | { kind: 'outOfFuel'; trace: string };
 
-// runtime/program.ts: LiveEnd, extended in its owner (P2). `finished` keeps `outcome`/`text` for
-// the JSON readers (live/program.ts, goldens) and adds the run's `value`; fuel and refusal are no
-// longer panic messages.
+// definition/runs/live-ends.ts (P2; the runtime's start produces it, the compiler's seam names it).
+// `finished` keeps `outcome`/`text` for the JSON readers (live/program.ts, goldens) and adds the
+// run's `value`; fuel and refusal are no longer panic messages.
 type LiveEnd =
   | { kind: 'finished'; value: Value; outcome: unknown; text: string }
   | { kind: 'failed'; failure: RunFailure }
@@ -158,8 +162,9 @@ interface ConstantEvaluator {
   measured costly.
 - `unconvertible` is the evaluator's own (Value → form, §2), not a run's: a run never produces it.
 - Readers of `LiveEnd` (`live/program.ts`, `cli/program-interface.ts`, goldens, the runner) all
-  move to this shape in P2; no reader matches message text (`fuel.ts`'s `overBudget` becomes the
-  `outOfFuel` variant's rendering, one home).
+  move to this shape in P2; no reader matches message text. What each variant says is
+  `failureMessage` (`foundation/language/failure-messages.ts`, beside `run-failure.ts`, which stays
+  P3a's contract file); a host shown only text imports it as `istalang/failure-messages`.
 - `ClosedInstance` is the checker's existing closed function instance; the implementer names the
   exact type, the contract is "closed instance in, form or failure out".
 

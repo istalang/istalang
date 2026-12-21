@@ -5,8 +5,9 @@
 
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { Panic } from '../../natives/panic.ts';
-import { Fuel, overBudget } from './fuel.ts';
+import { outOfFuelMessage } from '../../../foundation/language/failure-messages.ts';
+import { Fuel } from './fuel.ts';
+import { OutOfFuel } from './out-of-fuel.ts';
 
 describe('fuel', () => {
   it('panics exactly once what a step spent passes its budget', () => {
@@ -28,7 +29,7 @@ describe('fuel', () => {
           }
           const over = totals.findIndex((total) => total > limit);
           expect(panicked?.at ?? -1).toBe(over);
-          expect(panicked?.error ?? new Panic(overBudget)).toEqual(new Panic(overBudget));
+          expect(panicked?.error ?? new OutOfFuel()).toEqual(new OutOfFuel());
         },
       ),
     );
@@ -39,7 +40,7 @@ describe('fuel', () => {
     fuel.spend(10);
     fuel.refill();
     expect(() => fuel.spend(10)).not.toThrow();
-    expect(() => fuel.spend(1)).toThrow(overBudget);
+    expect(() => fuel.spend(1)).toThrow(outOfFuelMessage);
   });
 
   it('never runs out without a budget', () => {

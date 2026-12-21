@@ -205,6 +205,15 @@ export default {
       },
     },
     {
+      // A Definition is compiled in process only by the runtime: its host deploys and test runner,
+      // and the build's side programs (runtime/host/side-program.ts), so there is no second way to
+      // run code at build time.
+      name: 'in-process-compiled-outside-runtime',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/runtime/' },
+      to: { path: '^src/runtime/run/compiled/in-process\\.ts$' },
+    },
+    {
       name: 'checker-internals-imported',
       severity: 'error',
       from: { path: '^src/', pathNot: '^src/compiler/checker/' },

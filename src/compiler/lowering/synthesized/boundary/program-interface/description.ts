@@ -38,9 +38,9 @@ import { writtenPart } from '../../../../syntax/expressions/literals/written-par
 import type { Lowering } from '../../../context.ts';
 import { type StartTarget, startDeclarationOf } from '../../../tables/entries.ts';
 import { keyOf, keyType } from '../../../tables/keys/extern-keys.ts';
+import type { SideAnchor } from '../../side-calls.ts';
 import type { Startable } from '../starts/starts.ts';
 import { type ExportedJson, exportedValue } from './constant-export.ts';
-import type { LeavesAnchor } from './constant-leaves.ts';
 import {
   type DescribedDeclarations,
   describedDeclarations,
@@ -96,7 +96,7 @@ export interface DescribedInterface {
    * exported, else the first start listed. Every other value the interface holds is reached from
    * a start (a held extern's annotations, a type's), so where there are leaves there is an anchor.
    */
-  readonly anchor: LeavesAnchor | undefined;
+  readonly anchor: SideAnchor | undefined;
   readonly starts: readonly InterfaceStart[];
   readonly externs: readonly DescribedExtern[];
   readonly constants: readonly ExportedConstant<DescribedValue, TypedJson>[];

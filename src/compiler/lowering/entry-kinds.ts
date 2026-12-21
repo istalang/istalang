@@ -35,11 +35,8 @@ import {
   hostConstantEntry,
   hostNativeEntry,
 } from './synthesized/boundary/host-externs.ts';
-import {
-  constantLeavesEntry,
-  constantLeavesKey,
-} from './synthesized/boundary/program-interface/constant-leaves.ts';
 import { startableOf, startEntry } from './synthesized/boundary/starts/starts.ts';
+import { sideCallEntry } from './synthesized/side-calls.ts';
 import { anyConversionEntry, anyFieldEntry, dispatchEntry } from './synthesized/trait-objects.ts';
 import {
   type EntryIdentity,
@@ -120,10 +117,10 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
         : heldName(keys.declaration(target.constant), target),
     entry: (lowering, { target }) => startEntry(lowering, startedBy(lowering, target)),
   },
-  constantLeaves: {
-    // One per program, the only kind of its program but what it reaches.
-    identity: () => constantLeavesKey,
-    entry: constantLeavesEntry,
+  sideCall: {
+    // Keyed as its start is, unique in its side program.
+    identity: (_keys, { key }) => key,
+    entry: sideCallEntry,
   },
   converting: {
     identity: (keys, { from, to }) => `${keys.type(from)}->${keys.type(to)}`,

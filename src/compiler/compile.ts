@@ -175,15 +175,15 @@ type Compilation =
   | { readonly kind: 'unconstant'; readonly names: readonly string[] };
 
 /**
- * A compiled program's interface: the build's own program writing its exported values' leaves,
- * started by `key`, which only a run can give; and the interface, given the text that run's outcome
- * is (none without leaves).
+ * A compiled program's interface: the build's side program writing its exported values' leaves,
+ * which only a run can give; and the interface, given each leaf's JSON text that run wrote (none
+ * without leaves).
  */
 export interface DescribedBuild {
-  readonly leaves:
-    | { readonly definition: Definition; readonly key: string; readonly location: string }
-    | undefined;
-  readonly interfaceOf: (written: string | undefined) => ReturnType<DescribedModule['interfaceOf']>;
+  readonly leaves: DescribedModule['leaves'];
+  readonly interfaceOf: (
+    written: readonly string[] | undefined,
+  ) => ReturnType<DescribedModule['interfaceOf']>;
 }
 
 /** What a build asks of a compilation beyond a whole program's `main` (`compileProgram`). */
@@ -266,7 +266,10 @@ function compiledDescribed(program: Program, roots: DescribedRoots, hasMain: boo
     definition,
     hasMain,
     described: {
-      leaves: leaves && { ...leaves, definition: optimize(leaves.definition) },
+      leaves: leaves && {
+        ...leaves,
+        program: { ...leaves.program, definition: optimize(leaves.program.definition) },
+      },
       interfaceOf: (written) => interfaceOf({ packages: program.packages, written }),
     },
   };

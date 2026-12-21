@@ -10,8 +10,8 @@ import { describe, expect, it } from 'vitest';
 import { runtimeImport } from '../../../test/main-runs.test-kit.ts';
 import { compiledEncoded } from '../../compiler/compile.test-kit.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
+import { outOfFuelMessage } from '../../foundation/language/failure-messages.ts';
 import { Refusal } from '../refusal.ts';
-import { overBudget } from '../run/executions/fuel.ts';
 import { startToEnd, testRuntime } from '../runtime.test-kit.ts';
 import type { Budget } from './binding.ts';
 import { snapshotFormat } from './instances/snapshot/format.ts';
@@ -110,7 +110,7 @@ describe('a budget', () => {
     const test = testRuntime({ budget: { fuel: 10_000 } });
     await test.runtime.deploy(spinning).start('main', {});
     const panicked = test.runtime.inspect('c').state;
-    expect(panicked).toMatchObject({ kind: 'panicked', message: overBudget });
+    expect(panicked).toMatchObject({ kind: 'panicked', message: outOfFuelMessage });
     const [before, after] = test.store.commits.slice(-2).map((text) => snapshotFormat.read(text));
     expect({ ...after, status: before?.status }).toEqual(before);
     const retried = await test.runtime.retry('c');
@@ -121,7 +121,7 @@ describe('a budget', () => {
     expect(await ended([10_000, 0, ''])).toMatchObject({ kind: 'finished' });
     expect(await ended([10_000, 0, ''], { fuel: 1000 })).toMatchObject({
       kind: 'panicked',
-      message: overBudget,
+      message: outOfFuelMessage,
       trace: expect.stringContaining('/pkg/main:8:'),
     });
   });
@@ -130,7 +130,7 @@ describe('a budget', () => {
     expect(await ended([0, 300, ''], { fuel: 1000 })).toMatchObject({ kind: 'finished' });
     expect(await ended([0, 2000, ''], { fuel: 1000 })).toMatchObject({
       kind: 'panicked',
-      message: overBudget,
+      message: outOfFuelMessage,
       trace: expect.stringContaining('/pkg/main.sum'),
     });
   });
@@ -139,7 +139,7 @@ describe('a budget', () => {
     const text = 'x'.repeat(100_000);
     expect(await ended([0, 0, text], { fuel: 50_000 })).toMatchObject({
       kind: 'panicked',
-      message: overBudget,
+      message: outOfFuelMessage,
     });
     expect(await ended([0, 0, text], { fuel: 200_000 })).toMatchObject({ kind: 'finished' });
   });
@@ -153,13 +153,13 @@ describe('a budget', () => {
     expect(await logged('x'.repeat(1000))).toMatchObject({ kind: 'finished' });
     expect(await logged('x'.repeat(100_000))).toMatchObject({
       kind: 'panicked',
-      message: overBudget,
+      message: outOfFuelMessage,
     });
     const shared = await startToEnd(testRuntime({ budget: { fuel: 50_000 } }), working, {
       function: '/pkg/main.loggedShared(Int)',
       arguments: [60],
     });
-    expect(shared).toMatchObject({ kind: 'panicked', message: overBudget });
+    expect(shared).toMatchObject({ kind: 'panicked', message: outOfFuelMessage });
   });
 
   it('charges joining strings by what it makes, so a doubling repeat runs out', async () => {
@@ -171,7 +171,7 @@ describe('a budget', () => {
     expect(await repeated(1000, { fuel: 100_000 })).toMatchObject({ kind: 'finished' });
     expect(await repeated(5_000_000, { fuel: 100_000 })).toMatchObject({
       kind: 'panicked',
-      message: overBudget,
+      message: outOfFuelMessage,
       trace: expect.stringContaining('/std/strings.repeat'),
     });
   });
@@ -198,7 +198,7 @@ describe('a budget', () => {
     expect(await compare({ fuel: 200_000 })).toMatchObject({ kind: 'finished', outcome: 'false' });
     expect(await compare({ fuel: 60_000 })).toMatchObject({
       kind: 'panicked',
-      message: overBudget,
+      message: outOfFuelMessage,
     });
   });
 
@@ -218,7 +218,7 @@ describe('a budget', () => {
           const fits = bounded.kind !== 'panicked';
           expect(fits ? bounded : unbounded).toEqual(unbounded);
           expect(fits ? doubled : unbounded).toEqual(unbounded);
-          expect(fits || bounded.message === overBudget).toBe(true);
+          expect(fits || bounded.message === outOfFuelMessage).toBe(true);
         },
       ),
       { numRuns: 25 },
@@ -261,7 +261,7 @@ describe("an entry's budget", () => {
     await program.activate('f', { call: fillCall(1000), budget: { fuel: 1000 } });
     expect(test.runtime.inspect('f').state).toMatchObject({
       kind: 'panicked',
-      message: overBudget,
+      message: outOfFuelMessage,
     });
     const retried = await test.runtime.retry('f', { budget: { fuel: 10_000_000 } });
     expect(retried.state.kind).not.toBe('panicked');

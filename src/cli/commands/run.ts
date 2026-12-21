@@ -19,7 +19,7 @@
  * read or the host module can't implement externs.
  */
 
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { encodeDefinition } from '../../definition/definition.ts';
 import { FormatError } from '../../definition/formats/format.ts';
@@ -29,7 +29,7 @@ import type { HostExterns } from '../../runtime/host/boundary/host-natives.ts';
 import type { DeployedProgram } from '../../runtime/host/entries/programs.ts';
 import type { Runtime } from '../../runtime/host/index.ts';
 import type { Advanced } from '../../runtime/instance-state.ts';
-import { seedBytes } from '../../runtime/random-draws.ts';
+import { freshSeed } from '../../runtime/random-draws.ts';
 import { Refusal } from '../../runtime/refusal.ts';
 import { type InstanceStore, memoryStore } from '../../runtime/store.ts';
 import {
@@ -87,7 +87,7 @@ async function run(
     natives: stdNatives,
     store,
     clock: realTime,
-    seed: randomBytes(seedBytes),
+    seed: freshSeed(),
     reports,
   });
   return start({ runtime, store, reports, environment, externs: host }, entry, options);

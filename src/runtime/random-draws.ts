@@ -21,6 +21,11 @@ import { utf8ToBytes } from '@noble/hashes/utils.js';
 
 /** How many bytes a seed has. */
 export const seedBytes = 32;
+
+/** A host's fresh secret seed: the platform's random bytes, in Node and a browser alike. */
+export function freshSeed(): Uint8Array {
+  return crypto.getRandomValues(new Uint8Array(seedBytes));
+}
 /** How many bytes a draw's index is hashed as: a 64-bit unsigned integer, most significant first. */
 const indexBytes = 8;
 

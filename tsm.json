@@ -238,8 +238,6 @@
       "src/definition/keys/native-keys.ts",
       // The host API's vocabulary (§17.1): where an instance stands.
       "src/runtime/instance-state.ts",
-      // The runtime's live start, through which live/ and the goldens start a program.
-      "src/runtime/program.ts",
       // The std's ModuleLoader, through which project/ and the server load the std.
       "src/stdlib/stdlib-loader.ts",
       // The std natives table, for every app that runs a program: live/, and `ista run` and `ista test`
@@ -568,8 +566,9 @@
       "src/compiler/lowering/tables=11",
       // The Definition: its contract files (references and the constants they keep among them),
       // one folder per family of tables, values and instructions, and one per kind of pass over
-      // them (formats, validation, analysis).
-      "src/definition=12",
+      // them (formats, validation, analysis), and runs/: what running it gives (how a start ends,
+      // side programs and their runner), the contract the runtime gives back to the compiler.
+      "src/definition=13",
       // The representation layer: one file per subject of the type model, functions/ and fields/ grouped.
       "src/compiler/checker/types/type=20",
       // Each sub-folder is one depcruise layer (typeModelLayers, inference, traits).

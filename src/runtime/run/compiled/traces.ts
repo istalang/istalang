@@ -15,7 +15,8 @@
  *   arguments and result (§8.1), and an `untraced` one is the language's own machinery
  *   (`FunctionDefinition.untraced`): none shows (codegen/program-debug.ts `lineFrameOf`).
  * - A panic is a thrown `Panic`, or a host limit `panicOf` names (a stack overflow is the recursion
- *   panic); anything else thrown is a bug.
+ *   panic); anything else thrown is a bug. A run's failure says which panic it was (`failureOf`):
+ *   one out of fuel (`OutOfFuel`) is its own variant.
  * - The recursion panic's trace starts at the call that nested too deep, the innermost frame
  *   standing at a `call`: the host's stack runs out anywhere in the cycle, a runtime helper an
  *   instruction calls included, so its innermost frame alone would depend on the stack's depth when
@@ -34,10 +35,13 @@
 import type { ProgramDebug } from '../../../codegen/program-debug.ts';
 import type { Label } from '../../../definition/operands.ts';
 import type { RunTables } from '../../../definition/tables/run-tables.ts';
+import { failureMessage } from '../../../foundation/language/failure-messages.ts';
+import type { RunFailure } from '../../../foundation/language/run-failure.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
 import { positionIn } from '../../../foundation/text/line-map.ts';
 import { locationText } from '../../../foundation/text/locations.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
+import { OutOfFuel } from '../executions/out-of-fuel.ts';
 
 /** A stack frame's location: where it is, then its line and column. */
 const frameLocation = /(?<where>[^\s(@]+):(?<line>\d+):\d+\)?\s*$/u;
@@ -77,23 +81,22 @@ export class Traces {
     this.#shift = located === undefined ? 0 : located.line - siteLine;
   }
 
-  /** The panic `error` is, its trace read off its stack; anything else is a bug, rethrown. */
-  panicOf(error: unknown): { readonly message: string; readonly trace: string } {
+  /** The failure the panic `error` is, its trace read off its stack; anything else is a bug, rethrown. */
+  failureOf(error: unknown): RunFailure {
     const panic = panicOf(error);
     if (panic === undefined) {
       throw error;
     }
-    const cause = panic.cause instanceof Error ? panic.cause : panic;
-    if (panic.trace !== undefined) {
-      return { message: panic.message, trace: panic.trace };
-    }
-    const located = this.#located(cause.stack);
-    const call = exhaustsStack(cause) ? located.findIndex(({ calling }) => calling) : -1;
-    const frames = (call < 0 ? located : located.slice(call)).map(({ frame }) => frame);
-    return {
-      message: panic.message,
-      trace: traceText(this.#program, [...frames, ...this.#awaiting(error)]),
-    };
+    const trace = panic.trace ?? this.#traceOf(panic, error);
+    return panic instanceof OutOfFuel
+      ? { kind: 'outOfFuel', trace }
+      : { kind: 'panicked', message: panic.message, trace };
+  }
+
+  /** The panic `error` is, as its message and trace (`failureOf`). */
+  panicOf(error: unknown): { readonly message: string; readonly trace: string } {
+    const failure = this.failureOf(error);
+    return { message: failureMessage(failure), trace: failure.trace };
   }
 
   /** Where every running frame is, innermost first, as an `Error`'s `trace` reads (§12). */
@@ -130,6 +133,15 @@ export class Traces {
    */
   #awaiting(unwinding?: unknown): readonly TracedFrame[] {
     return parkedFramesOf(this.#program, () => this.#awaitChain(unwinding));
+  }
+
+  /** The trace of `panic`, thrown as `error`, read off the stack it was made on. */
+  #traceOf(panic: Error, error: unknown): string {
+    const cause = panic.cause instanceof Error ? panic.cause : panic;
+    const located = this.#located(cause.stack);
+    const call = exhaustsStack(cause) ? located.findIndex(({ calling }) => calling) : -1;
+    const frames = (call < 0 ? located : located.slice(call)).map(({ frame }) => frame);
+    return traceText(this.#program, [...frames, ...this.#awaiting(error)]);
   }
 
   /** The program's frames of `stack`, innermost first, each with whether it stands at a `call`. */
