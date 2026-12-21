@@ -75,6 +75,19 @@ describe("an exported constant's type", () => {
     });
   });
 
+  it("is what a call computed, a generic function's included (§5.1)", async () => {
+    const main = `${pages}\nfn paged<V>(title: String, view: V) -> Page<V>: Page{title, view}\nconst called = paged("Called", Home{left: 2})\n`;
+    const written = await built({ 'main.ista': main }, '--start', 'other', '--const', 'called');
+    expect(written).toMatchObject({
+      constants: {
+        '/pkg/main.called': {
+          type: { kind: 'named', name: '/pkg/main.Page', arguments: [home] },
+          value: { title: 'Called', view: { left: 2 } },
+        },
+      },
+    });
+  });
+
   it("writes a function's schema as the start key it is written as", async () => {
     const files = {
       'main.ista':
