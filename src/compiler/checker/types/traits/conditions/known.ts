@@ -43,7 +43,7 @@ import {
   typeBoundOf,
 } from '../../conditions/reading/guarantees.ts';
 import { traitBoundOn } from '../../parts/substitution.ts';
-import { isOpaque } from '../../type/computed/computed-types.ts';
+import { isOpaque, opaqueKeysOf } from '../../type/computed/computed-types.ts';
 import type { Condition, ConditionStage, Shape } from '../../type/conditions/conditions.ts';
 import type { TraitBound, Type, TypeParameterType, VariableType } from '../../type/index.ts';
 import { standingTypeParameterOf } from '../../type/index.ts';
@@ -244,8 +244,15 @@ function entryAt(checker: CheckerContext, shape: Shape, key: Type): Condition {
   if (name !== undefined) {
     return shapeEntryOf(shape, name)?.condition ?? unconstrained;
   }
-  if (key.kind === 'keys') {
-    return shape.others ?? unconstrained;
+  const opaque = opaqueKeysOf(key);
+  if (opaque !== undefined) {
+    // Keys no entry names (`keyof(S) - "id"` beside `id`); `keyof(S)` whole may be any field.
+    const others = shape.others ?? unconstrained;
+    const left = new Set(opaque.minus.flatMap((each) => keyName(each) ?? []));
+    const entries = shape.entries.filter((entry) => !left.has(entry.field));
+    return entries.length === 0
+      ? others
+      : commonCondition(checker, [others, ...entries.map((entry) => entry.condition)]);
   }
   const members = keyMembers(checker, key);
   const [only] = members;

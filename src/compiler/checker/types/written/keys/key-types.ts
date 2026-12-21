@@ -35,6 +35,7 @@ import { memberUnionOf } from '../../conditions/reading/guarantees.ts';
 import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { type Substitution, substitute, substitutionFor } from '../../parts/substitution.ts';
 import { typeText } from '../../text/type-text.ts';
+import { isKey } from '../../traits/fields/struct-keys.ts';
 import { aliasedAs } from '../../type/alias-uses.ts';
 import { keySourcesOf } from '../../type/computed/computed-types.ts';
 import { anonymousStructType } from '../../type/fields/anonymous-structs.ts';
@@ -55,7 +56,7 @@ import { checkKeyName } from './field-visibility.ts';
 
 /** `keyof(S)` (§5.2): the union of `S`'s keys; the error type, reported, for no struct type. */
 export function keysWritten(written: Written, node: TypeNode, owner: Type): Type {
-  const keys = written.checker.typeRules.keysOf(owner, []);
+  const keys = written.checker.typeRules.keysOf(owner);
   if (keys === undefined) {
     reportWritten(written, checkerDiagnostics.noStructKeys(node.span, typeText(owner)));
     return errorType;
@@ -171,24 +172,6 @@ function mappedKeysWritten(
     return errorType;
   }
   return keys;
-}
-
-/**
- * Whether `key` may stand among a mapped entry's keys: a String literal, `Never`, a struct's other
- * keys not known yet, or a type standing for one member (a member parameter, a member-bounded
- * associated type), one of its union's.
- */
-function isKey(checker: CheckerContext, key: Type): boolean {
-  switch (key.kind) {
-    case 'literal':
-      return typeof key.value === 'string';
-    case 'keys':
-      return true;
-    case 'primitive':
-      return key.name === 'Never';
-    default:
-      return unionStoodFor(key, checker.typeRules) !== undefined;
-  }
 }
 
 /** Whether `name` can name a field, as a key a mapped entry makes one of (§2.1, §5.2). */

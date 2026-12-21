@@ -133,7 +133,7 @@ function reachedBy(context: BodyContext, node: Index, accessor: string): Reached
     storage: namedStorage(container, node.target),
   };
   // Keys read through a mistake are the error type, which takes any key silently.
-  const keys = rules.keysOf(container, []);
+  const keys = rules.keysOf(container);
   const indexed = knownKeys(keys) !== undefined && declares(context, container, accessor);
   const expectedKey =
     keys === undefined || selected.storage === undefined ? keys : aliasedAs(keys, selected);

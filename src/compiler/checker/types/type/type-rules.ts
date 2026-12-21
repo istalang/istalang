@@ -55,11 +55,11 @@ export interface TypeRules {
    */
   readonly fieldType: (of: Type, key: Type) => Type | undefined;
   /**
-   * The keys of `of` but those `without` names (§5.2): a known struct type's field names as a union
-   * of String literals, `Never` for none; a struct type not known yet's, the literals its
-   * constraints name beside the opaque `KeysType` of the others.
+   * The keys of `of` (§5.2): a known struct type's field names as a union of String literals,
+   * `Never` for none; a struct type not known yet's, the literals its constraints name beside its
+   * opaque `KeysType` less them. Some names left out are `withoutKeys`'s.
    */
-  readonly keysOf: (of: Type, without: readonly string[]) => Type | undefined;
+  readonly keysOf: (of: Type) => Type | undefined;
   /**
    * The mapped struct type of `parts` (§5.2), its value read through `outer` too: once its keys are
    * String literals, the anonymous struct of its named fields and one per key, the key and `outer`

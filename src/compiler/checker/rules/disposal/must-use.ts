@@ -171,7 +171,7 @@ export function heldType(
     boundedParts: (part) => {
       const holding = holdingTypeOf(guaranteedBy(rules.knownBoundsOf(part)));
       return [
-        ...membersOf(knownKeys(rules.keysOf(part, [])) ?? neverType).flatMap((key) =>
+        ...membersOf(knownKeys(rules.keysOf(part)) ?? neverType).flatMap((key) =>
           key.kind === 'literal' ? (rules.fieldType(part, key) ?? []) : [],
         ),
         ...(holding === undefined ? [] : [holding]),

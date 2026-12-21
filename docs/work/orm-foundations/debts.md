@@ -1,0 +1,1 @@
+- [ ] `test/conformance/08-generics-and-traits/02-traits/never.ista` fails on main (0592ac400): `use12(xs)` with `T: json.Decodable` over `Array<Never>` no longer reports 5101. Pre-existing, unrelated to orm-foundations; for the human to route.

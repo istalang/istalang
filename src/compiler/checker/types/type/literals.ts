@@ -4,6 +4,7 @@
  * not a rule.
  */
 
+import { opaqueKeysOf } from './computed/computed-types.ts';
 import type { LiteralType, LiteralValue, Type } from './index.ts';
 import { isPrimitive, primitiveType } from './primitives.ts';
 
@@ -26,11 +27,11 @@ export function isLiteralOrNone(type: Type): boolean {
 }
 
 /**
- * Whether `type` is a literal type, or the keys of a struct not known yet, each instantiation a
- * String literal (§5.2).
+ * Whether `type` is a literal type, or keys of a struct not known yet, each instantiation a String
+ * literal (§5.2).
  */
 export function isLiteralLike(type: Type): boolean {
-  return type.kind === 'literal' || type.kind === 'keys';
+  return type.kind === 'literal' || opaqueKeysOf(type) !== undefined;
 }
 
 /** The base type of a literal of `value`: `Int`, `String` or `Bool`. */
@@ -51,7 +52,7 @@ export function literalBase(value: LiteralValue): LiteralBase {
  * own.
  */
 export function literalBaseOf(type: Type): Type | undefined {
-  if (type.kind === 'keys') {
+  if (opaqueKeysOf(type) !== undefined) {
     return primitiveType('String');
   }
   return type.kind === 'literal' ? primitiveType(literalBase(type.value)) : undefined;
