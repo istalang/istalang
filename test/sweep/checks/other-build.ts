@@ -2,7 +2,8 @@
  * An instance going on in another build of its program than it last committed in ends as one staying
  * in its own does (docs/arch/runtime.md, "Snapshots"): each context start of a program a host can
  * call with nothing is driven to its end, or to where no time wakes it, every instance it reaches
- * woken as its timer comes due, each activation in a fresh runtime over one store. In one run every
+ * woken as its timer comes due, then read back as it was left, each activation in a fresh runtime
+ * over one store. In one run every
  * activation is of the optimized program; in the other they take turns with the program left
  * unoptimized, whose registers, labels and tables are its own, so every snapshot is translated
  * (runtime/host/programs/translation/). Both are deployed as built modules, which leave the store
@@ -71,6 +72,11 @@ async function driven(
     // biome-ignore lint/performance/noAwaitInLoops: each activation goes on from the one before.
     await activated(next);
   }
+  // Each instance left, ended or waiting for good, is read back by the other build too.
+  for (const instance of [...store.instances(), ...store.instances()]) {
+    // biome-ignore lint/performance/noAwaitInLoops: each activation goes on from the one before.
+    await activated(instance);
+  }
   return shown;
 }
 
@@ -125,10 +131,17 @@ function untraced(shown: object): unknown {
 }
 
 async function endsAlike(_: undefined, { subject }: { readonly subject: ProgramSubject }) {
-  const { definition } = compiledOf(subject);
-  const starts = definition.starts.filter(({ runs, function: entry }) => {
+  const { definition, start } = compiledOf(subject);
+  // A batch's Definition lists every case's starts: this one's are its own module's.
+  const module = start.key?.slice(0, -'main()'.length) ?? '';
+  const starts = definition.starts.filter(({ key, runs, function: entry }) => {
     const code = definition.functions[entry];
-    return runs === 'context' && code?.kind === 'code' && code.parameters.length === 0;
+    return (
+      runs === 'context' &&
+      key.startsWith(module) &&
+      code?.kind === 'code' &&
+      code.parameters.length === 0
+    );
   });
   if (starts.length === 0) {
     return { skipped: 'has no context start a host can call with nothing' };
