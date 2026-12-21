@@ -16,7 +16,7 @@ struct User { id: Int }
 @Tag<T>
 struct Box<T> { item: T }
 struct Plain { n: Int }
-fn types(user: User, ints: Box<Int>, texts: Box<String>, plain: Plain, result: Result<Int, String>): ()
+fn types(user: User, ints: Box<Int>, texts: Box<String>, plain: Plain, result: Result<Int, String>, items: Array<Int>): ()
 `;
 const program = stdProgramOf({ 'main.ista': source });
 const checker = checkedApart(program);
@@ -32,6 +32,10 @@ function declaredOn(index: number): readonly string[] {
 it("are a struct's and an enum's, as written", () => {
   expect(declaredOn(0)).toEqual(['Table']);
   expect(declaredOn(4)).toEqual(['MustUse']);
+});
+
+it("are an extern type's, from its declaration in the std", () => {
+  expect(declaredOn(5)).toEqual(['UnboundedSize']);
 });
 
 it('are the same for every instance, their type parameters unsubstituted', () => {

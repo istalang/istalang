@@ -63,6 +63,20 @@ describe('annotated fields', () => {
     expect(formattedTwice(text)).toEqual([expected, expected]);
   });
 
+  it('take no blank line after a docstring, which is no field before them', () => {
+    const expected = lines(
+      'struct S:',
+      '  """doc"""',
+      '  @A',
+      '  a: Int',
+      '  b: Int',
+      '',
+      'struct A',
+    );
+    const text = lines('struct S:', '  """doc"""', '  @A a: Int', '  b: Int', '', 'struct A');
+    expect(formattedTwice(text)).toEqual([expected, expected]);
+  });
+
   it('keep fields without annotations as they were', () => {
     const text = 'struct P { x: Int, y: Int }\n';
     expect(formattedTwice(text)).toEqual([text, text]);

@@ -16,7 +16,7 @@ import { needsLeadingComma } from '../../compiler/parser/parse.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import type { Printer } from '../printer.ts';
-import { isAnnotatedField } from './item-lines.ts';
+import { setsApartAnnotatedField } from './item-lines.ts';
 import { firstCodeText } from './printed-text.ts';
 
 const { breakParent, conditionalGroup, group, hardline, ifBreak, indent, join, line, softline } =
@@ -60,7 +60,9 @@ function commaItems(printer: Printer, items: readonly SyntaxNode[]): builders.Do
     const first = firstCodeText(doc);
     const comma = first !== undefined && needsLeadingComma(first) ? ',' : ifBreak('', ',');
     // An annotated field's annotations break the list and stand above it, a blank line before them.
-    return [comma, line, isAnnotatedField(item) ? hardline : '', doc];
+    const previous = items[index - 1];
+    const blank = previous !== undefined && setsApartAnnotatedField(previous, item);
+    return [comma, line, blank ? hardline : '', doc];
   });
 }
 

@@ -40,7 +40,7 @@ export function itemLines(
       return first ?? printer.print(item);
     }
     const blank =
-      blankBetween(printer, previous, item) || isAnnotatedField(item)
+      blankBetween(printer, previous, item) || setsApartAnnotatedField(previous, item)
         ? newline
         : blankAfter(previous);
     return [newline, blank, printer.print(item)];
@@ -80,9 +80,17 @@ function blankAfter(node: SyntaxNode): builders.Doc {
     : '';
 }
 
-/** Whether `item` is a field with annotations, which a blank line sets apart from the field before it. */
+/** Whether `item` is a field with annotations, which a list never holds on one line. */
 export function isAnnotatedField(item: SyntaxNode): boolean {
   return item.kind === 'DeclaredField' && (item.annotations?.length ?? 0) > 0;
+}
+
+/**
+ * Whether a blank line stands between `previous` and `item` as an annotated field and the field
+ * before it: never after a docstring or another kind of member, which no field precedes.
+ */
+export function setsApartAnnotatedField(previous: SyntaxNode, item: SyntaxNode): boolean {
+  return previous.kind === 'DeclaredField' && isAnnotatedField(item);
 }
 
 /** Whether the source has a blank line between two items, their comments included. */
