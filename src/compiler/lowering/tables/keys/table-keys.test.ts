@@ -13,7 +13,6 @@ import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { resolveWrittenTypes } from '../../../../../test/written-types.test-kit.ts';
 import { encodeDefinition } from '../../../../definition/definition.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { tableKey } from './names.ts';
 
 /** Declarations the written types below name. */
 const declarations = [
@@ -158,7 +157,7 @@ describe('table keys', () => {
         const { checker, types, diagnosticCodes } = resolveWrittenTypes(texts, declarations);
         expect(diagnosticCodes).toEqual([]);
         const keys = types.map((type) => checker.typeKeys.typeKey(type));
-        const tableKeys = types.map((type) => tableKey(checker, type));
+        const tableKeys = types.map((type) => checker.keys.type(type));
         keys.forEach((key, first) => {
           keys.forEach((other, second) => {
             expect(tableKeys[first] === tableKeys[second]).toBe(key === other);
@@ -177,13 +176,13 @@ describe('table keys', () => {
     expect(diagnosticCodes).toEqual([]);
     const spy = vi.spyOn(checker.typeKeys, 'keyWith');
     const [unionA, unionB, foldedTree, unfoldedTree] = types;
-    const firstUnion = tableKey(checker, unionA ?? unreachable('Written.'));
+    const firstUnion = checker.keys.type(unionA ?? unreachable('Written.'));
     const callsAfterFirstUnion = spy.mock.calls.length;
-    expect(tableKey(checker, unionB ?? unreachable('Written.'))).toBe(firstUnion);
+    expect(checker.keys.type(unionB ?? unreachable('Written.'))).toBe(firstUnion);
     expect(spy).toHaveBeenCalledTimes(callsAfterFirstUnion);
-    const firstTree = tableKey(checker, foldedTree ?? unreachable('Written.'));
+    const firstTree = checker.keys.type(foldedTree ?? unreachable('Written.'));
     const callsAfterFirstTree = spy.mock.calls.length;
-    expect(tableKey(checker, unfoldedTree ?? unreachable('Written.'))).toBe(firstTree);
+    expect(checker.keys.type(unfoldedTree ?? unreachable('Written.'))).toBe(firstTree);
     expect(spy).toHaveBeenCalledTimes(callsAfterFirstTree);
     spy.mockRestore();
   });

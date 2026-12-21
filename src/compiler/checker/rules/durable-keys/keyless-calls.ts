@@ -1,6 +1,6 @@
 /**
  * A call that would pass its caller's key and can't (§6.1): its callee takes `__caller` in its
- * context, which the call fills, from a lambda its siblings leave no key (caller-keys.ts), so the
+ * context, which the call fills, from a lambda its siblings leave no key (index.ts), so the
  * callee reads `none`, as through a function value, where its author would expect a key. Warned of
  * at the call, once the bodies holding it are checked: a function's code and defaults, a constant's
  * initializer, a struct's field defaults.
@@ -29,7 +29,7 @@ export function checkKeylessCalls(
       made.kind === 'call' &&
       call.kind === 'function' &&
       takesCaller(checker, call.function) &&
-      checker.callers.keyAt(module, site) === undefined
+      checker.keys.callerAt(module, site) === undefined
     ) {
       checker.report(module, checkerDiagnostics.keylessCaller(site.span, call.function.name.text));
     }

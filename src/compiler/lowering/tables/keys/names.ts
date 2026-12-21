@@ -6,8 +6,9 @@
  * - Names are labels for traces, identifying nothing: a declared type's entry is named by its
  *   declaration, with its type arguments beside it, and a function instance's name spells its type
  *   arguments by their table keys (instances/index.ts); definition.md, "Names", has the rule.
- * - A type's table key is its key (types/identity/type-keys/index.ts) with each identity spelled by
- *   its qualified name in place of a number, from the same structural walk: canonical, injective
+ * - A type's table key is the checker's durable key of it (checker/rules/durable-keys/): its key
+ *   (types/identity/type-keys/index.ts) with each identity spelled by its qualified name in place of
+ *   a number, from the same structural walk: canonical, injective
  *   over keys, and a function of the type alone, never of an alias it was written through or of
  *   what else the program declares (§4.6), so it is persisted. A union orders its variants by their
  *   members' table keys and names each by one, and an entry a declaration doesn't name is named by
@@ -23,17 +24,6 @@ import { qualifiedIdentities } from '../../../checker/surface/qualified-names.ts
 import type { IdentitySpelling } from '../../../checker/types/identity/type-keys/structure.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
-
-/** `type`'s table key (the banner), computed once per key of each program. */
-export function tableKey(checker: LoweringChecker, type: Type): string {
-  const byKey = memo(tableKeysByProgram, checker, () => new Map<string, string>());
-  return memo(byKey, checker.typeKeys.typeKey(type), () =>
-    checker.typeKeys.keyWith(type, loweredIdentities(checker), (part) => tableKey(checker, part)),
-  );
-}
-
-/** Each program's table key of each type key. */
-const tableKeysByProgram = new WeakMap<LoweringChecker, Map<string, string>>();
 
 /** Identities spelled as table keys spell them, none of a type lowering finds still open. */
 function loweredIdentities(checker: LoweringChecker): IdentitySpelling {
@@ -66,7 +56,7 @@ export function namesOnlyStd(checker: LoweringChecker, type: Type): boolean {
     };
     checker.typeKeys.keyWith(type, spelling, (part) => {
       onlyStd &&= namesOnlyStd(checker, part);
-      return tableKey(checker, part);
+      return checker.keys.type(part);
     });
     return onlyStd;
   });

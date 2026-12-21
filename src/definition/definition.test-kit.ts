@@ -13,7 +13,7 @@ import type { CodeMode } from '../foundation/language/well-known/marks.ts';
 import { type EncodedDefinition, encodeDefinition, type KeyedDefinition } from './definition.ts';
 import type { Instruction } from './instructions/instruction.ts';
 import type { CodeFunction, ExternFunction, FunctionDefinition } from './tables/functions.ts';
-import type { Definition } from './tables/index.ts';
+import type { Definition, UnnumberedDefinition } from './tables/index.ts';
 
 /** Where hand-written code stands: nowhere in a source. */
 const noSpan = { start: 0, end: 0 };
@@ -56,15 +56,25 @@ export const externEntry: ExternFunction = {
  * `Unit`, with no start.
  */
 export function programOf(functions: readonly FunctionDefinition[]): Definition {
-  return {
+  return keyedByPlace({
     modules: [{ id: 'main', lineStarts: [0] }],
     types: [],
     functions: [...functions],
-    functionKeys: functions.map((_, at) => BigInt(at)),
     constants: [null],
     dictionaries: [],
     starts: [],
     purpose: { kind: 'program' },
+  });
+}
+
+/** `definition`, each function, type and dictionary keyed by its place. */
+export function keyedByPlace(definition: UnnumberedDefinition): Definition {
+  const placed = (entries: readonly unknown[]) => entries.map((_, at) => BigInt(at));
+  return {
+    ...definition,
+    functionKeys: placed(definition.functions),
+    typeKeys: placed(definition.types),
+    dictionaryKeys: placed(definition.dictionaries),
   };
 }
 

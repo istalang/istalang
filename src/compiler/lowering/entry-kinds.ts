@@ -88,7 +88,7 @@ export const entryKinds: { readonly [Kind in EntryKind]: EntryKindRow<Kind> } = 
   nested: {
     identity: (keys, { nested }) => nestedKey(keys, nested),
     body: {
-      key: (keys, { nested }) => keys.node(nested.node.span, nested.owner),
+      key: (keys, { nested }) => keys.nested(nested.node, nested.owner),
       nameParts: (checker, { nested }) => nestedNameParts(checker, nested),
     },
     entry: (lowering, { nested }) => nestedLowering(lowering, nested).lowerNested(nested.node),

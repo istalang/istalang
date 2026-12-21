@@ -48,7 +48,6 @@ import type { Parameter } from '../../../syntax/expressions/closures/parameters.
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { type HeldLambda, heldName } from '../entries.ts';
-import { tableKey } from './names.ts';
 
 /** A parameter as a key spells it: its type, whether by `&`, and its node when declared. */
 interface KeyedParameter extends Pick<ParameterSlot, 'type' | 'passing'> {
@@ -121,7 +120,7 @@ function recursiveKeyType(
     (recursive.alias?.kind === 'alias' ? recursive.alias : undefined) ??
     (label?.kind === 'alias' ? label : undefined);
   return alias === undefined
-    ? { kind: 'literal', text: tableKey(checker, recursive) }
+    ? { kind: 'literal', text: checker.keys.type(recursive) }
     : aliasKeyType(checker, alias, part);
 }
 

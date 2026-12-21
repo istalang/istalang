@@ -3,7 +3,7 @@
  * canonical name (its `ModuleId`), so they depend neither on where a module's file lives nor on
  * where the toolchain runs (docs/arch/definition.md, "Types and locations"). Lowering's names and
  * table keys spell declarations by them (lowering/tables/keys/names.ts), and so do callers' keys
- * (§6.1, ../rules/callers/caller-keys.ts), which the checker owns: one spelling of a declaration.
+ * (§6.1, ../rules/durable-keys/), which the checker owns: one spelling of a declaration.
  */
 
 import { qualifiedName } from '../../../foundation/language/well-known/index.ts';

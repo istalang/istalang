@@ -55,7 +55,6 @@ import {
 } from '../../../checker/types/type/recursive-types.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { entryParametersOf } from '../entry-parameters.ts';
-import { tableKey } from '../keys/names.ts';
 import type { TableRequests } from '../requests.ts';
 import { type AnyEntry, anyEnum } from './any-entries.ts';
 import {
@@ -203,20 +202,20 @@ export class TypeTable {
 
   /** The members of the union `type` in the order of its enum's variants. */
   unionMembers(type: UnionType): readonly Type[] {
-    const keyed = type.members.map((member) => ({ member, key: tableKey(this.#checker, member) }));
+    const keyed = type.members.map((member) => ({ member, key: this.#checker.keys.type(member) }));
     return keyed.sort((a, b) => compareOrdered(a.key, b.key)).map(({ member }) => member);
   }
 
   /** The variant of the union `type`'s enum holding a value of `member`, one of its members. */
   unionVariant(type: UnionType, member: Type): number {
     const index = this.unionMembers(type).findIndex((each) => sameNormalForm(each, member));
-    return index >= 0 ? index : unreachable(`${tableKey(this.#checker, member)} is no member.`);
+    return index >= 0 ? index : unreachable(`${this.#checker.keys.type(member)} is no member.`);
   }
 
   /** The index of the enum standing for the `any` type `type`, with the variants it has so far. */
   anyIndex(type: AnyType): TypeId {
     const checker = this.#checker;
-    const name = tableKey(checker, type);
+    const name = checker.keys.type(type);
     const index = memo(this.#indexes, name, () => {
       const disposable = checker.reachesDisposable(type);
       const entry: AnyEntry = { kind: 'any', name, disposable, members: [] };
@@ -236,7 +235,7 @@ export class TypeTable {
     const held = baseOf(member);
     const { index, entry } = this.#anyEntry(type);
     const { members } = entry;
-    const name = tableKey(this.#checker, held);
+    const name = this.#checker.keys.type(held);
     const at = members.findIndex((each) => compareOrdered(each.name, name) >= 0);
     const variant = at < 0 ? members.length : at;
     if (members[variant]?.name !== name) {
@@ -263,13 +262,13 @@ export class TypeTable {
     const index = this.anyIndex(type);
     const entry = this.#entries[index];
     if (entry?.kind !== 'any') {
-      unreachable(`${tableKey(this.#checker, type)} has an entry of another kind.`);
+      unreachable(`${this.#checker.keys.type(type)} has an entry of another kind.`);
     }
     return { index, entry };
   }
 
   #entryOf(type: Type, layout: () => TypeDefinition): TypeId {
-    return this.keyed(tableKey(this.#checker, type), layout, type);
+    return this.keyed(this.#checker.keys.type(type), layout, type);
   }
 
   /**
@@ -314,7 +313,7 @@ export class TypeTable {
   #aliasEntry(type: RecursiveType, unfolded: TupleType | FunctionType): TypeId {
     return this.#entryOf(type, () => ({
       kind: 'alias',
-      name: tableKey(this.#checker, type),
+      name: this.#checker.keys.type(type),
       arguments: [],
       type: this.#structural(unfolded),
       ...factsOf(this.#checker, type),

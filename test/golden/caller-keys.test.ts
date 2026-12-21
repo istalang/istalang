@@ -29,7 +29,7 @@ it('spells every caller of the fixture as kept', () => {
   const { tree } = programModule(program, module);
   const keys = nodesUnder(tree, tree.root).flatMap((node) =>
     node.kind === 'Call' && calleeNameOf(node)?.text === 'remember'
-      ? [checker.callers.keyAt(module, node) ?? 'none']
+      ? [checker.keys.callerAt(module, node) ?? 'none']
       : [],
   );
   const spelled = `${keys.join('\n')}\n`;
