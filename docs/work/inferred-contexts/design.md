@@ -37,7 +37,12 @@ Evidence: `research/checker-contexts.md`. Language: spec §6.1, Context paramete
   for (§17.3).
 - A function named as a value carries its inferred context in its type; a call through the value
   takes it where the value is called (§6.4), never through the function naming it, so such a call
-  brings nothing into that function's context.
+  brings nothing into that function's context. Inference follows direct calls only: a call through
+  any value, whatever context its type writes, needs nothing of an open frame, so what it takes is
+  provided around it (5553 otherwise; `throughValue`, `throughWrittenValue` in
+  invalid-inferred-contexts.ista). Chosen by the human over inferring through values, which would
+  type values solved while solving and bring back cycles, and over today's split by how the value
+  was typed.
 
 ## Shape in the compiler
 

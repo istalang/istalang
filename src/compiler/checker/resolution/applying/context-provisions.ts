@@ -77,6 +77,7 @@ export function fillCalleeContext(context: BodyContext, call: CalleeCall): void 
     span: call.span,
     callee: `'${written ?? signature.declaration.name.text}'`,
     needed: calleeContextOf(context, call),
+    through: 'direct',
     inferred: { callee: signature.declaration, substitution: call.instantiation.substitution },
     binding,
     argumentOf: call.argumentOf,
@@ -102,13 +103,15 @@ export function calleeContextOf(
 
 /**
  * A call filling a context: the node its provisions are recorded under, the span reports name, how
- * they name its callee, the context it takes, and the function it calls where that context is
- * still inferred.
+ * they name its callee, whether it calls a function directly or through a value, the context it
+ * takes, and the function it calls where that context is still inferred.
  */
 interface ContextCall {
   readonly site: NodeOf<string>;
   readonly span: AnchoredSpan;
   readonly callee: string;
+  /** A call through a value needs nothing of an open frame: inference follows direct calls. */
+  readonly through: 'direct' | 'value';
   readonly needed: ReadContext | undefined;
   readonly inferred?: Pick<ContextEdge, 'callee' | 'substitution'> | undefined;
 }
@@ -233,7 +236,7 @@ function provideSolved(
   call: ContextCall,
   solved: (type: Type) => Type,
 ): void {
-  const { site, span, callee, needed } = call;
+  const { site, span, callee, needed, through } = call;
   if (needed?.kind === 'inferred') {
     const provided = context.functions.frames.flatMap(({ provides }) =>
       provides?.kind === 'known' ? (contextFieldsOf(solved(provides.type)) ?? []) : [],
@@ -254,7 +257,7 @@ function provideSolved(
   const provided = new Map<string, Provision>();
   for (const field of settled.fields) {
     const nearest = nearestFrame(context.functions.frames, ({ provides }) =>
-      provisionOf(provides, field, solved),
+      provisionOf(provides, field, { solved, through }),
     );
     if (nearest?.found === 'needed') {
       needOwn(context, field, { span, callee });
@@ -289,17 +292,17 @@ function provideSolved(
 }
 
 /**
- * What `provides` gives the field `field` a call needs, read as `solved` gives it: a provision of it,
- * `needed` where it is an open frame, which needs every field nothing nearer provides but
- * `__caller`, the call's own; none where it gives nothing.
+ * What `provides` gives the field `field` a call made `through` needs, read as `solved` gives it: a
+ * provision of it; `needed` where it is an open frame and the call direct, which needs every field
+ * nothing nearer provides but `__caller`, the call's own; none where it gives nothing.
  */
 function provisionOf(
   provides: ProvidedContext | undefined,
   field: FieldMember,
-  solved: (type: Type) => Type,
+  { solved, through }: { readonly solved: (type: Type) => Type } & Pick<ContextCall, 'through'>,
 ): Provision | 'needed' | undefined {
   if (provides?.kind === 'open') {
-    return field.name === callerParameter ? undefined : 'needed';
+    return field.name === callerParameter || through === 'value' ? undefined : 'needed';
   }
   const type = provides === undefined ? undefined : fieldOf(provides, field.name, solved);
   return provides === undefined || type === undefined

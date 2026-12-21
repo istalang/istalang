@@ -312,6 +312,7 @@ function completeValueCall(
     site: node,
     span: node.span,
     callee: valueNamed(calledName(node)),
+    through: 'value',
     needed: valueContextOf(call.callee.context),
     binding: taken.binding,
     argumentOf: (argument) => given[argument],
