@@ -25,29 +25,30 @@ const codeOf = (text: string) => {
 };
 
 describe('normalizedCode', () => {
-  it('takes out comments and layout, keeping a space only between two words', () => {
+  it('takes out comments and layout, keeping a space only between two words and each line by its depth', () => {
     expect(codeOf('fn f(x: Int) -> Int:\n  # twice\n  x  *  2  # done\n')).toBe(
-      'fn f(x:Int)->Int:x*2',
+      'fn f(x:Int)->Int:\n\tx*2',
     );
   });
 
-  it('joins the code on both sides of a comment taken out', () => {
-    expect(codeOf('fn f() -> Int:\n  1 +\n  # the rest\n  2\n')).toBe('fn f()->Int:1+2');
+  it('takes out a comment on a line of its own with its line', () => {
+    expect(codeOf('fn f() -> Int:\n  # first\n  1\n')).toBe(codeOf('fn f() -> Int:\n  1\n'));
   });
 
-  it('is the same however the code is laid out or commented', () => {
+  it('is the same however wide its indents, its layout within lines, or its comments', () => {
     const layouts = fc.constantFrom(' ', '  ', '\t');
+    const indents = fc.constantFrom(' ', '  ', '    ', '\t');
     fc.assert(
-      fc.property(layouts, layouts, fc.boolean(), (inner, outer, commented) => {
-        const comment = commented ? `${outer}# note\n ` : '';
-        const text = `fn f(a:${inner}Int,${outer}b: Int)${inner}->${outer}Int:\n ${comment} a${inner}+${outer}b\n`;
-        expect(codeOf(text)).toBe('fn f(a:Int,b:Int)->Int:a+b');
+      fc.property(layouts, layouts, indents, fc.boolean(), (inner, outer, indent, commented) => {
+        const comment = commented ? `${indent}# note\n` : '';
+        const text = `fn f(a:${inner}Int,${outer}b: Int)${inner}->${outer}Int:\n${comment}${indent}if a > b:\n${indent}${indent}a${inner}+${outer}b\n${indent}else: b\n`;
+        expect(codeOf(text)).toBe('fn f(a:Int,b:Int)->Int:\n\tif a>b:\n\t\ta+b\n\telse:b');
       }),
     );
   });
 
   it('keeps the text of strings, templates and regexes verbatim', () => {
-    expect(codeOf('fn f() -> String:\n  "a  b" + `c  ${ 1 }  d`\n')).toBe(
+    expect(codeOf('fn f() -> String: "a  b" + `c  ${ 1 }  d`\n')).toBe(
       'fn f()->String:"a  b"+`c  ${1}  d`',
     );
     expect(codeOf('fn f() -> String: "x "\n')).not.toBe(codeOf('fn f() -> String: "x"\n'));
