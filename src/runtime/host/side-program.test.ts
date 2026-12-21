@@ -69,3 +69,49 @@ describe("the side programs' runner", () => {
     ]);
   });
 });
+
+describe('a side run refuses', () => {
+  /** How the side start of `name` in the program `body` ends. */
+  const sideEnded = (body: readonly string[], name: string, fuel?: number): LiveEnd => {
+    const program = compiledEncoded(lines(...body, 'live async fn main(): ()'));
+    const key =
+      keyedTablesOf(program).tables.starts.find((each) => each.key.endsWith(`.${name}()`))?.key ??
+      '';
+    const runner = sideProgramRunner(stdNatives, fuel === undefined ? {} : { fuel });
+    const [end] = runner.run({ definition: program.definition, keys: [key] });
+    return end ?? { kind: 'unsettled' };
+  };
+
+  it.each([
+    ['clock', ["from '/std/time' import * as time", 'fn read() -> Int: time.now().value']],
+    [
+      'random',
+      ["from '/std/random' import * as random", 'fn read() -> Int: random.integer(0..10)'],
+    ],
+    ['log', ["from '/std/log' import * as log", 'fn read() -> Int:', '  log.info("hi")', '  1']],
+    ['host', ['extern fn ask() -> Int', 'fn read() -> Int: ask()']],
+  ])('%s, as its own failure where reached', (capability, body) => {
+    expect(sideEnded(body, 'read')).toMatchObject({
+      kind: 'failed',
+      failure: { kind: 'refused', capability },
+    });
+  });
+
+  it('nothing else: zone data reads', () => {
+    const body = [
+      "from '/std/time' import Zone",
+      'fn read() -> String: String(Zone.parse("Europe/Berlin")!)',
+    ];
+    expect(sideEnded(body, 'read')).toMatchObject({
+      kind: 'finished',
+    });
+  });
+
+  it('a call that never ends, out of fuel', () => {
+    const body = ['fn spun(n: Int) -> Int: spun(n + 1)', 'fn read() -> Int: spun(0)'];
+    expect(sideEnded(body, 'read', 1000)).toMatchObject({
+      kind: 'failed',
+      failure: { kind: 'outOfFuel' },
+    });
+  });
+});

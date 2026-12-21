@@ -34,14 +34,16 @@ import { Future } from './objects/future.ts';
 import { Resource } from './objects/resource.ts';
 import type { RunObject } from './objects/run-object.ts';
 import type { WeakReference } from './objects/weak-reference.ts';
+import { type Refusing, requireAllowed } from './refused-capabilities.ts';
 import type { Run } from './run.ts';
 import { runPrimitivesOf } from './run-primitives.ts';
 import { startKeyOf } from './start-keys.ts';
 
-/** What the run's capabilities read of the host: its clock and where logs go. */
+/** What the run's capabilities read of the host: its clock, where logs go, and what it refuses. */
 interface CapabilitySeams {
   readonly clock: Clock;
   readonly log: (record: LogRecord) => void;
+  readonly refusing?: Refusing | undefined;
 }
 
 /** The capabilities of `run`. */
@@ -53,11 +55,18 @@ export function capabilitiesOf(run: Run, seams: CapabilitySeams): NativeCapabili
       create: (type, payload) => new Resource(run.newId(), type, payload) as unknown as Value,
       payloadOf: (handle) => (handle as unknown as Resource).payload,
     },
-    random: { draw: () => run.draw() },
+    random: {
+      draw: () => {
+        requireAllowed(seams.refusing, 'random');
+        return run.draw();
+      },
+    },
     effects: { key: () => effectKeyOf(run) },
     logs: {
-      write: (record) =>
-        seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record }),
+      write: (record) => {
+        requireAllowed(seams.refusing, 'log');
+        seams.log({ instance: run.instance.name, time: seams.clock.now(), ...record });
+      },
     },
     instances: {
       spawn: (closure, type, options) => {
