@@ -16,7 +16,7 @@ function messagesOf(text: string): readonly string[] {
 
 describe('the messages', () => {
   const keyed = [
-    "import Encodable from '/std/json'",
+    "from '/std/json' import Encodable",
     'struct Table<R> { _key: String }',
     'struct Balance { person: String, days: Int }',
     'fn eq<R: { [_]: Encodable }, K in keyof(R)>(self: Table<R>, field: K, value: R[K]) -> Int: 0',

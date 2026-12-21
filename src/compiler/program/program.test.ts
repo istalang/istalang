@@ -46,9 +46,9 @@ function resolvedImportsOf(program: Program, key: string): Record<string, string
 describe('loading', () => {
   it('loads everything the roots import, transitively, each module once', () => {
     const program = programOf({
-      main: "import a from '/pkg/a'\nimport b from '/pkg/b'",
-      a: "import c from '/pkg/c'",
-      b: "import c from '/pkg/c'",
+      main: "from '/pkg/a' import a\nfrom '/pkg/b' import b",
+      a: "from '/pkg/c' import c",
+      b: "from '/pkg/c' import c",
       c: 'fn c(): 1',
       unused: 'fn u(): 1',
     });
@@ -57,8 +57,8 @@ describe('loading', () => {
 
   it('follows import cycles without looping', () => {
     const program = programOf({
-      a: "import b from '/pkg/b'",
-      b: "import a from '/pkg/a'\nimport b from '/pkg/b'",
+      a: "from '/pkg/b' import b",
+      b: "from '/pkg/a' import a\nfrom '/pkg/b' import b",
     });
     expect(loadedPaths(program)).toEqual(['a', 'b']);
     expect(resolvedImportsOf(program, 'b')).toEqual({ "'/pkg/a'": 'a', "'/pkg/b'": 'b' });
@@ -96,12 +96,12 @@ describe('a path names exactly one module', () => {
   }
 
   it('leaves an import no loader answers unresolved', () => {
-    const program = load("import a from '/pkg/nowhere'", () => undefined);
+    const program = load("from '/pkg/nowhere' import a", () => undefined);
     expect(program.modules.get(main)?.directiveTargets.size).toBe(0);
   });
 
   it('accepts paths in whatever syntax a loader understands, under its own scheme', () => {
-    const program = load("import lib from 'pkg:library@2'", (path) =>
+    const program = load("from 'pkg:library@2' import lib", (path) =>
       path === 'pkg:library@2' ? moduleOf(library) : undefined,
     );
     expect(program.modules.get(main)?.directiveTargets.size).toBe(1);
@@ -110,7 +110,7 @@ describe('a path names exactly one module', () => {
 
   it('reports a path two loaders answer with different modules, naming both', () => {
     const program = load(
-      "import lib from '/pkg/library'",
+      "from '/pkg/library' import lib",
       () => moduleOf(library),
       () => moduleOf(other),
     );
@@ -122,7 +122,7 @@ describe('a path names exactly one module', () => {
 
   it("takes two loaders answering with the same module as one answer, the first one's", () => {
     const program = load(
-      "import lib from '/pkg/library'",
+      "from '/pkg/library' import lib",
       () => moduleOf(library, 'fn open(): 1'),
       () => moduleOf(library, 'fn saved(): 1'),
     );
@@ -135,9 +135,9 @@ describe('reading', () => {
   it('reads each module once per build, however many imports name it', () => {
     // Paths in a host loader's own syntax: `mem:` and the module's key.
     const files = {
-      main: "import a from 'mem:a'\nimport b from 'mem:b'",
-      a: "import b from 'mem:b'\nimport main from 'mem:main'",
-      b: "import a from 'mem:a'",
+      main: "from 'mem:a' import a\nfrom 'mem:b' import b",
+      a: "from 'mem:b' import b\nfrom 'mem:main' import main",
+      b: "from 'mem:a' import a",
     };
     const reads = new Map<string, number>();
     const counting: ModuleLoader = (path) => {
@@ -168,7 +168,7 @@ describe('reading', () => {
         return '';
       },
     });
-    const main = { id: idOf('main'), label: 'main', read: () => "import x from '/pkg/x'" };
+    const main = { id: idOf('main'), label: 'main', read: () => "from '/pkg/x' import x" };
     buildProgram({
       stdLiterals,
       roots: [main],
@@ -194,7 +194,7 @@ describe('a random module graph', () => {
     return Object.fromEntries(
       imports.map((targets, index) => [
         `m${index}`,
-        targets.map((target) => `import x from './m${target}'`).join('\n'),
+        targets.map((target) => `from './m${target}' import x`).join('\n'),
       ]),
     );
   }
@@ -261,7 +261,7 @@ describe('a random module graph', () => {
 
 describe('rebuilding from a previous snapshot', () => {
   const files = {
-    main: "import a from '/pkg/a'\nimport b from '/pkg/b'",
+    main: "from '/pkg/a' import a\nfrom '/pkg/b' import b",
     a: 'fn a(): 1',
     b: 'fn b(): 2',
   };
@@ -282,7 +282,7 @@ describe('rebuilding from a previous snapshot', () => {
 
   it('drops a module nothing imports any more', () => {
     const before = programOf(files);
-    const after = programOf({ ...files, main: "import a from '/pkg/a'" }, { previous: before });
+    const after = programOf({ ...files, main: "from '/pkg/a' import a" }, { previous: before });
     expect(loadedPaths(after)).toEqual(['main', 'a']);
   });
 });

@@ -1,9 +1,9 @@
 # What a table's patches carry: `replace` sets every field of a row, each as its JSON, so a record
 # changed whole is written in one update. A field loop runs in key order, so the changes do too.
 
-import Change, Patch, Table from '/lib/contract/tables'
-import assertEq, Suite, Test, test from '/std/testing'
-import patch, replace, set from './tables'
+from '/lib/contract/tables' import Change, Patch, Table
+from '/std/testing' import assertEq, Suite, Test, test
+from './tables' import patch, replace, set
 
 struct _Row { name: String, left: Int, tags: Array<String> }
 

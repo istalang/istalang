@@ -14,7 +14,7 @@ import type { HostCall } from '../runtime/host/boundary/host-natives.ts';
 import { endedAs } from './built-program.test-kit.ts';
 
 const source = [
-  "import * as json from '/std/json'",
+  "from '/std/json' import * as json",
   'struct Point { x: Int, y: Int }',
   'enum Shape { Dot, Circle(r: Float), Rect(w: Int, h: Int) }',
   'struct Box<T> { value: T }',

@@ -5,10 +5,10 @@
 #
 #   ista run --host order-demo.host.mjs order-demo.ista
 
-import * as json from '/std/json'
-import User from '../../../form-builder/forms/form'
-import Group from '../../../form-builder/forms/model'
-import orderForm, OrderModel, OrderParams, validateOrder from './order.gen'
+from '/std/json' import * as json
+from '../../../form-builder/forms/form' import User
+from '../../../form-builder/forms/model' import Group
+from './order.gen' import orderForm, OrderModel, OrderParams, validateOrder
 
 const params = OrderParams{region: "eu"}
 

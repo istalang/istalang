@@ -1,6 +1,6 @@
 # Proposal 19 behaviour table: row by row; proposal 19 rules beyond the table.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 enum Decision:
   Approved

@@ -2,7 +2,7 @@
 # the construction knows the parameter (§5.1): the function the instance's witness gives, so a
 # constant built with that default holds the witness itself, as a body building it does.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Loads { fn Self.load(id: Int) -> Self }
 

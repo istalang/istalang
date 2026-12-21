@@ -10,7 +10,7 @@ import { programGives, programRunning } from '../main-runs.test-kit.ts';
 
 describe('conversions composing inside types (§4.1, §5.2, §8.1, §6.4, §4.5)', () => {
   it('converts `Array<Int>` into `Array<Int?>`, persists across a commit, and round-trips through JSON', async () => {
-    const decls = ['import * as json from "/std/json"', 'import * as time from "/std/time"'];
+    const decls = ['from "/std/json" import * as json', 'from "/std/time" import * as time'];
     const body = [
       'const ints: Array<Int> = [10, 20, 30]',
       'const opts: Array<Int?> = ints',

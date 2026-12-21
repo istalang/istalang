@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-13
-last_updated: 2026-12-17
+last_updated: 2026-12-21
 tags: [reuse, language, modules, program, binder, names]
 ---
 
@@ -72,13 +72,14 @@ tags: [reuse, language, modules, program, binder, names]
 - walk a list's items in the binder (a module's items, a block's statements, fields, variants, cases, entries), each item's annotations bound there but a generic declaration's, and every item but an Invalid one going to its handler → `LocalBinder.eachItem` (`src/compiler/binder/module/local-binder.ts`); the handler of an Invalid standing where one node goes, which binds the annotations the parser rejected there → `bindRejected` (`src/compiler/binder/constructs/shared-handlers.ts`)
 - bind a `TypeBinder` (a type parameter, an associated type requirement, an `infer`, a mapped or loop key) in one walk → `bindTypeBinder`; a type parameter's parts apart, what it sees before its name is in scope (its `in` part and its default) and after (its bounds) → `bindBinderAhead`, `bindBinderBehind` (`src/compiler/binder/constructs/types.ts`)
 - make an entity, once per node it stands for, so it outlives edits elsewhere → `variableEntity` (`src/compiler/binder/entities/variables.ts`), `typeEntity`, `selfEntity`, `variantEntity` (`src/compiler/binder/entities/types.ts`), `namespaceEntity` (`src/compiler/binder/entities/namespaces.ts`), `functionsEntity` (`src/compiler/binder/entities/functions.ts`); an import's placeholder, one per imported name → `importPlaceholder` (`src/compiler/binder/module/scope.ts`)
+- write an import's or a re-export's text from its path and items, as the formatter spells every one → `directiveText` (`src/formatter/imports.ts`); never a template of your own
 - read an import's names: the name each binds, its alias or the export's, and the names recovery left whole, its `* as m` and `*` items aside → `boundName`, `importedNames` (`src/compiler/syntax/declarations/module-directives.ts`); use `isModuleDirective` for either an import or a re-export
 - in the editor, where what a name denotes is declared: its declaring name, the node that name declares (what a definition spans), and what documents it (the comments right above it, then its docstring) → `declaringNameOf`, `declaringNodeOf` (`src/editor/language-service/reading/declaring-node.ts`), `documentationOf` (`src/editor/language-service/reading/documentation.ts`); the declared types a set of types names, with their declaring names → `typeLinks` (`src/editor/language-service/hover/type-links.ts`)
 - ask whether a bare `*` from an imported name's path binds it too (a public export under its own name, which the formatter drops beside one) → `isBoundByAll` (`src/compiler/syntax/declarations/module-directives.ts`)
 - normalize a function lookup by public name and declaration-specific spelling origins → `namedFunctions`, `directFunction`, `uniqueFunctions` (`src/compiler/binder/function-names.ts`).
 - resolve public names, including aliased and star re-exports across cycles → `Bindings.exportsOf`, whose tables are built by `linkExports` (`src/compiler/binder/link/re-exports.ts`). Direct declarations remain in their own module.
 - what a module's `import *` binds, what it sees past its top level, and the uses its names make ambiguous → `linkStarImports`, `beyondTopLevel`, `refuseAmbiguousUses` (`src/compiler/binder/link/top-level/star-imports.ts`), read through `Bindings.topLevelNamed`, `Bindings.topLevelNames`, `Bindings.visibleAt`, and every entity brought in, ambiguous names' too, through `Bindings.topLevelEntities`; what an importer sees of a module by name → `importedName` and `exportedName` (`src/compiler/binder/link/top-level/exported.ts`)
-- tell whether a name reaches its entity through a renaming import (`import a as b`), and by which alias → `Bindings.originsOf` (`src/compiler/binder/bindings.ts`)
+- tell whether a name reaches its entity through a renaming import (`from 'p' import a as b`), and by which alias → `Bindings.originsOf` (`src/compiler/binder/bindings.ts`)
 - resolve what an `Identifier` denotes or list a module's exports → `Bindings.entityOf`, `Bindings.exportsOf` (`src/compiler/binder/bindings.ts`)
 - resolve a name a body uses where it is written, noting closure captures → `BodyContext.useEntity`; only ask → `BodyContext.entityOf` (`src/compiler/checker/contexts/body/body-context.ts`)
 - read what a name of a checked body denotes, as checking chose it where binding left it open (a bare variant, a block's `it`, §6.5), else as bound; the one read for every phase after checking → `entityInBody` (`src/compiler/checker/surface/body/chosen-names.ts`); a block's `it`, made by binding and declared by no text → `implicitParameterEntity`, `isImplicitParameter` (`src/compiler/binder/entities/implicit-parameters.ts`), `Bindings.implicitParameterOf`

@@ -2,7 +2,7 @@
 # type, a function argument's parameters bind it, and a value of it passes and compares with `==`
 # as any type parameter's does.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn call<...A, R>(f: fn(...A) -> R, ...args: A) -> R: f(...args)
 

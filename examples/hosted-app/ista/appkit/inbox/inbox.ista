@@ -1,12 +1,12 @@
 # Asking people through their Inbox: a view shown in their To do until one of them responds, or in
 # what they follow, as the code awaiting them runs on.
 
-import * as time, Duration, Time from '/std/time'
-import Place from '/lib/contract/mailbox'
-import membersOf, notify, PersonId, Viewer, viewerOf from '/lib/contract/people'
-import Node, Setup from '/lib/uikit/uikit'
-import Decodable, Encodable from '/std/json'
-import Acted, next, Served, show, Shown, showToEach from '../views/show'
+from '/std/time' import * as time, Duration, Time
+from '/lib/contract/mailbox' import Place
+from '/lib/contract/people' import membersOf, notify, PersonId, Viewer, viewerOf
+from '/lib/uikit/uikit' import Node, Setup
+from '/std/json' import Decodable, Encodable
+from '../views/show' import Acted, next, Served, show, Shown, showToEach
 
 # Who is asked: one person, or everyone holding a role.
 enum Audience<R> { Member(id: PersonId), AnyOf(role: R) }

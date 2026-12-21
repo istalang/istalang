@@ -88,10 +88,7 @@ function dumpAsFormatted(tree: SyntaxTree): string {
   const { items } = tree.root;
   const imports = items.filter(isModuleDirective);
   const pathKey = ({ kind, path }: ModuleDirective) =>
-    kind +
-    (path.kind === 'StringLiteral'
-      ? JSON.stringify(simplifiedImportOf(undefined, path.value))
-      : dump(tree, path));
+    kind + JSON.stringify(simplifiedImportOf(undefined, path.value));
   const allPaths = new Set(
     imports.flatMap((each) =>
       each.items.some((item) => item.kind === 'ImportedAll') ? [pathKey(each)] : [],

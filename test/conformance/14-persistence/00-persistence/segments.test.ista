@@ -5,9 +5,9 @@
 # seen through the calls a mock records, is re-runs.test.ista's; how deep a persisted value nests,
 # persisted-depth.test.ista's.
 
-import * as runtime from '/std/runtime'
-import * as testing, assertEq, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/testing' import * as testing, assertEq, Suite, Test, test
+from '/std/time' import * as time
 
 ista async fn deep(n: Int) -> Int:
   if n == 0:

@@ -10,10 +10,10 @@
 #   hidden node's expressions are never brought up to date (computed.ista), and a hidden data
 #   node is shown exactly when one of its writers is visible (`Shown`).
 
-import Encodable from '/std/json'
-import Computed, Graph, Source, Thunk from '../computed/computed'
-import Shown from './model'
-import FormEvent, Node from './tree'
+from '/std/json' import Encodable
+from '../computed/computed' import Computed, Graph, Source, Thunk
+from './model' import Shown
+from './tree' import FormEvent, Node
 
 # Where a view is built: its form's graph and submit flag, and whether its parent is visible.
 struct Place:

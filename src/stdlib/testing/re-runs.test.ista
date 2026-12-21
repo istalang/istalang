@@ -1,8 +1,8 @@
 # Tests that run a scenario twice: as it is, and in an instance that discards and re-runs every
 # segment before committing it (§18), so a std module's tests check both with one expectation.
 
-import Encodable from '/std/json'
-import assertEq, spawnCrashingEveryAwait, Test, test from '/std/testing'
+from '/std/json' import Encodable
+from '/std/testing' import assertEq, spawnCrashingEveryAwait, Test, test
 
 # Two tests of `scenario`, run as it is and with every segment re-run, each expecting `expected`.
 fn runAndReRun<R: Encodable & Sendable>(

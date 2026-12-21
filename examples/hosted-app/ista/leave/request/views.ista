@@ -1,11 +1,11 @@
 # What the request process shows: the approver's view and the requester's tracking of it.
 
-import (
+from '/lib/uikit/uikit' import (
   badge, button, ButtonVariant, computed, responds, row, Setup, stat
   state, text, textArea, Tone
-) from '/lib/uikit/uikit'
-import panel from '../panel'
-import Decision, Did, LeaveStatus, Request from './request'
+)
+from '../panel' import panel
+from './request' import Decision, Did, LeaveStatus, Request
 
 struct ApprovalProps { requester: String, request: Request }
 

@@ -11,8 +11,8 @@ import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../test/main-runs.test-kit.ts';
 import { decimalJsRoundings, type Rounding, roundings } from './rounding-oracle.test-kit.ts';
 
-const declarations = `import * as math from '/std/math'
-import Rounding from '/std/math'
+const declarations = `from '/std/math' import * as math
+from '/std/math' import Rounding
 fn f(text: String) -> Float:
   match Float.parse(text):
     case Ok(value): value

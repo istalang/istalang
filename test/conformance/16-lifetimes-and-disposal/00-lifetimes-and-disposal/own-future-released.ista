@@ -2,7 +2,7 @@
 # A running call holds its own future until it suspends: one releasing the last holder of its own
 # future runs on, and is stopped at its next `await` (§16), here started from a live `main`.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Keeper:
   running: Future<Unit, Ista>? = none

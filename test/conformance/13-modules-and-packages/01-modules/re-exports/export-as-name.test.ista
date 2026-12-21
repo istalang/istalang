@@ -1,7 +1,7 @@
 # `export` is a keyword only at the head of a re-export (§13.1, §2.2): elsewhere it is an ordinary
 # name, of a function, a parameter or a call.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn export(x: Int) -> Int: x
 

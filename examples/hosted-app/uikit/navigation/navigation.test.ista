@@ -3,21 +3,21 @@
 # without one takes no press. An unselected TabPanel still encodes its children and still takes
 # events (only `when` gates encoding).
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
-import button from '../actions/button/button'
-import numberInput from '../inputs/number-input/number-input'
-import responds from '../kit/action'
-import Node from '../kit/component'
-import nodeAt, responded, untaken from '../kit/drawing-nodes.test'
-import mount from '../kit/mount'
-import computed, Setup, state from '../kit/state'
-import Option from '../values/option/option'
-import breadcrumb from './breadcrumb/breadcrumb'
-import breadcrumbs from './breadcrumbs/breadcrumbs'
-import steps from './steps/steps'
-import tabPanel from './tab-panel/tab-panel'
-import tabs from './tabs/tabs'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
+from '../actions/button/button' import button
+from '../inputs/number-input/number-input' import numberInput
+from '../kit/action' import responds
+from '../kit/component' import Node
+from '../kit/drawing-nodes.test' import nodeAt, responded, untaken
+from '../kit/mount' import mount
+from '../kit/state' import computed, Setup, state
+from '../values/option/option' import Option
+from './breadcrumb/breadcrumb' import breadcrumb
+from './breadcrumbs/breadcrumbs' import breadcrumbs
+from './steps/steps' import steps
+from './tab-panel/tab-panel' import tabPanel
+from './tabs/tabs' import tabs
 
 enum Picked { Home, Reject }
 

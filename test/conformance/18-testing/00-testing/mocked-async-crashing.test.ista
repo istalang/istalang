@@ -2,8 +2,8 @@
 # not the segments of the instances awaiting it crash at every await (§14): a nested spawn awaiting
 # it twice, and a select it loses to a timer. The cases count no calls, which double when crashing.
 
-import * as time from '/std/time'
-import assertEq, mock, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+from '/std/time' import * as time
+from '/std/testing' import assertEq, mock, spawnCrashingEveryAwait, Suite, Test, test
 
 ista async fn slow(n: Int) -> Int: panic("reached the real one")
 

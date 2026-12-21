@@ -2,7 +2,7 @@
 # past the last is the last one, so a filter that leaves fewer pages than the pager is on shows its
 # matches, as the pager itself counts them, not an empty page.
 
-import * as math from '/std/math'
+from '/std/math' import * as math
 
 # The items of page `page` (from 1, the last page when past it), `size` to a page.
 fn pageOf<T>(items: Array<T>, page: Int, size: Int) -> Array<T>:

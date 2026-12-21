@@ -3,7 +3,7 @@
 # written to `*x`; a function value takes it as a declared function does, and so does a literal's
 # spread.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Lease { name: String, renewals: Int = 0 }
 

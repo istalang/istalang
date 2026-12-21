@@ -1,16 +1,16 @@
 # A Dialog as a view uses it, through a mounted tree: it closes through its `open` state, and while
 # closed it still encodes its children and takes events (only `when` gates encoding).
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
-import button from '../actions/button/button'
-import text from '../content/text/text'
-import responds from '../kit/action'
-import Node from '../kit/component'
-import nodeAt, responded, textNode from '../kit/drawing-nodes.test'
-import mount from '../kit/mount'
-import Setup, state from '../kit/state'
-import dialog from './dialog/dialog'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
+from '../actions/button/button' import button
+from '../content/text/text' import text
+from '../kit/action' import responds
+from '../kit/component' import Node
+from '../kit/drawing-nodes.test' import nodeAt, responded, textNode
+from '../kit/mount' import mount
+from '../kit/state' import Setup, state
+from './dialog/dialog' import dialog
 
 enum Picked { Reject }
 

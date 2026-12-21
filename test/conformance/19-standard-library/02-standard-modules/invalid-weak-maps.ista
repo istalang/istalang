@@ -1,8 +1,8 @@
 # A WeakMap keys only a Disposable, so its entries can go when their key does, and like
 # JavaScript's it can't be listed or counted (§19.2 `collections`).
-import * as json from '/std/json'
-import WeakMap from '/std/collections'
-import Inbox from '/std/inbox'
+from '/std/json' import * as json
+from '/std/collections' import WeakMap
+from '/std/inbox' import Inbox
 
 type Boxes = WeakMap<Inbox<Int>, Int>
 

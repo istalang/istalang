@@ -3,9 +3,9 @@
 # statement ended and the combinator returned, withdrawing its wait, while one held in a variable
 # lives on and resolves later.
 
-import * as futures from '/std/futures'
-import assertEq, Suite, Test, test from '/std/testing'
-import later from './futures.test'
+from '/std/futures' import * as futures
+from '/std/testing' import assertEq, Suite, Test, test
+from './futures.test' import later
 
 ista async fn unheldLoserWithdrawn() -> Int:
   const (a, s) = (Slot.create<Int>(), Slot.create<Int>())

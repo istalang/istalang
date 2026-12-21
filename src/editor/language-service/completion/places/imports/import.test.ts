@@ -1,6 +1,6 @@
 /**
- * Completion in an import: the names a module exports, imported cleanly when written in, and the
- * words between an import's parts. The paths in it are module-paths.test.ts's.
+ * Completion in an import or a re-export: the names a module exports, imported cleanly when
+ * written in, the stars each direction takes, and the words between the parts. The paths in it are module-paths.test.ts's.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -20,45 +20,57 @@ describe('completion in an import', () => {
       (name) => name !== 'prelude' && name !== 'testing',
     );
     for (const module of modules) {
-      const offered = names(`import ‸ from '/std/${module}'`);
+      const offered = names(`from '/std/${module}' import ‸`).filter((name) => name !== '* as');
       expect(offered, module).not.toHaveLength(0);
-      const written = mainProgram(`import ${offered.join(', ')} from '/std/${module}'\n`);
+      const written = mainProgram(`from '/std/${module}' import ${offered.join(', ')}\n`);
       expect(checkProgram(written.program).diagnosticsOf(written.module), module).toEqual([]);
     }
   });
 
   it('leaves out what the file imports by name already, but not the name being written', () => {
-    const offered = names("import Duration from '/std/time'", "import Ti‸, now from '/std/time'");
+    const offered = names("from '/std/time' import Duration", "from '/std/time' import Ti‸, now");
     expect(offered).toContain('Time');
     expect(offered).not.toContain('Duration');
     expect(offered).not.toContain('now');
   });
 
-  it('offers `from` right after a name or the alias, in an import without one', () => {
-    expect(names('import * as m ‸')).toEqual(['from']);
-    expect(names('import from ‸')).toEqual(['from']);
-    expect(names('import a fr‸')).toEqual(['from']);
-    expect(names('import a from ‸')).toEqual([]);
-    expect(names('import a from m ‸')).toEqual([]);
-    expect(names("import a ‸ from '/std/time'")).toEqual([]);
+  it('offers the direction after the path, and nothing after a name', () => {
+    expect(names("from '/std/time' ‸")).toEqual(['import', 'export']);
+    expect(names("from '/std/time' import Duration ‸")).toEqual([]);
+    expect(names("from '/std/time' import (Duration) ‸")).toEqual([]);
+  });
+
+  it("offers `* as` beside an import's names, `*` beside a re-export's, `as` after an import's `*`", () => {
+    expect(names("from '/std/time' import ‸")).toContain('* as');
+    expect(names("from '/std/time' import ‸")).not.toContain('*');
+    expect(names("from '/std/time' export ‸")).toEqual(expect.arrayContaining(['*', 'Duration']));
+    expect(names("from '/std/time' export ‸")).not.toContain('* as');
+    expect(names("from '/std/time' import * ‸")).toEqual(['as']);
+    expect(names("from '/std/time' export * ‸")).toEqual([]);
+  });
+
+  it('offers nothing where the path names no module', () => {
+    expect(names("from '/std/nowhere' import ‸")).toEqual([]);
+    expect(names("from '/std/nowhere' export ‸")).toEqual([]);
+    expect(names("from '/std/nowhere' import (‸)")).toEqual([]);
+    expect(names("from '/std/nowhere' import (Duration, ‸)")).toEqual([]);
   });
 
   it('offers the exports in parentheses, on a line of their own too, by export name', () => {
-    expect(names("import (‸) from '/std/time'")).toContain('Duration');
-    const listed = names('import (', '  Duration as Span', '  ‸', ") from '/std/time'");
+    expect(names("from '/std/time' import (‸)")).toContain('Duration');
+    const listed = names("from '/std/time' import (", '  Duration as Span', '  ‸', ')');
     expect(listed).toContain('Time');
     expect(listed).not.toContain('Duration');
-    expect(names("import (Time, ‸) from '/std/time'")).not.toContain('Time');
+    expect(names("from '/std/time' import (Time, ‸)")).not.toContain('Time');
   });
 
-  it('offers nothing for an alias, which is a new name, and `from` after the parentheses', () => {
-    expect(names("import Duration as ‸ from '/std/time'")).toEqual([]);
-    expect(names("import (Duration as ‸) from '/std/time'")).toEqual([]);
-    expect(names('import (Duration) ‸')).toEqual(['from']);
-    expect(names('import Duration as Span ‸')).toEqual(['from']);
+  it('offers nothing for an alias, which is a new name', () => {
+    expect(names("from '/std/time' import Duration as ‸")).toEqual([]);
+    expect(names("from '/std/time' import (Duration as ‸)")).toEqual([]);
+    expect(names("from '/std/time' import Duration as Span ‸")).toEqual([]);
   });
 
   it('offers the exports at a name spelled as a keyword so far', () => {
-    expect(names("import in‸ from '/std/inbox'")).not.toHaveLength(0);
+    expect(names("from '/std/inbox' import in‸")).not.toHaveLength(0);
   });
 });

@@ -1,6 +1,6 @@
 # a type match on a meet or a difference over a type not known yet (bug 6)
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct S { a: Int }
 type Named<T> = match T:

@@ -1,13 +1,13 @@
 # Each person's days of leave left, one row per person who ever had them changed; a person with no
 # row has the yearly days.
 
-import * as tables, eq, patch, query, set from '/lib/appkit/tables/tables'
-import Month, When from '/lib/appkit/schedules/schedules'
-import holds, PersonId, Viewer from '/lib/contract/people'
-import Row, Table from '/lib/contract/tables'
-import Time from '/std/time'
-import Role from '../roles'
-import settings from '../settings'
+from '/lib/appkit/tables/tables' import * as tables, eq, patch, query, set
+from '/lib/appkit/schedules/schedules' import Month, When
+from '/lib/contract/people' import holds, PersonId, Viewer
+from '/lib/contract/tables' import Row, Table
+from '/std/time' import Time
+from '../roles' import Role
+from '../settings' import settings
 
 struct Balance { person: PersonId, left: Int }
 

@@ -29,7 +29,7 @@ function parameterTypesOf(source: string): { readonly types: readonly Type[] } {
 describe('proposal 5 behaviour table: row by row', () => {
   it('row 12: "Json?" is "Json"', () => {
     const { types } = parameterTypesOf(
-      "import Json from '/std/json'\nfn check(a: Json, b: Json?): ()",
+      "from '/std/json' import Json\nfn check(a: Json, b: Json?): ()",
     );
     const [plain, optional] = types;
     expect(plain !== undefined && optional !== undefined && sameNormalForm(plain, optional)).toBe(
@@ -61,13 +61,13 @@ describe('proposal 5 behaviour table: row by row', () => {
 
   it('row 30: "ista fmt" on a bare import too long for its line formats it parenthesized, its names filling lines', () => {
     const longBare =
-      "import approvePurchaseRequest, rejectPurchaseRequest, cancelPurchaseRequest, notifyPurchaseReviewers, ChargeVerdict from '/pkg/purchase/approval/workflow'\n";
+      "from '/pkg/purchase/approval/workflow' import approvePurchaseRequest, rejectPurchaseRequest, cancelPurchaseRequest, notifyPurchaseReviewers, ChargeVerdict\n";
     expect(formatText(longBare)).toBe(
       lines(
-        'import (',
+        "from '/pkg/purchase/approval/workflow' import (",
         '  approvePurchaseRequest, cancelPurchaseRequest, ChargeVerdict',
         '  notifyPurchaseReviewers, rejectPurchaseRequest',
-        ") from '/pkg/purchase/approval/workflow'",
+        ')',
         '',
       ),
     );

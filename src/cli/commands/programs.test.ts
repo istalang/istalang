@@ -16,7 +16,7 @@ import { ista } from '../cli.test-kit.ts';
 function manifest(programs: Readonly<Record<string, string>> = {}): string {
   const lines = Object.entries(programs).map(([name, entry]) => `    "${name}": "${entry}"`);
   return [
-    "import Package from '/std/package'",
+    "from '/std/package' import Package",
     'const package = Package:',
     '  name: "github.com/acme/tools"',
     '  version: "1.2.3"',
@@ -36,7 +36,7 @@ const tools = {
   'package.ista': manifest({ reindex: '/pkg/tools/reindex', main: '/pkg/app' }),
   'app.ista': returning('"app"'),
   'main.ista': returning('"main"'),
-  'tools/reindex.ista': `import package from '/pkg/package'\n${returning('`reindex ${package.version}`')}`,
+  'tools/reindex.ista': `from '/pkg/package' import package\n${returning('`reindex ${package.version}`')}`,
 };
 
 describe('ista run', () => {

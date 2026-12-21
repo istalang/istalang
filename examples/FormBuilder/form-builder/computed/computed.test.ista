@@ -1,7 +1,7 @@
 # The computed module (docs/work/done/computed/design.md; plan C1's criteria).
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
-import Computed, Graph, Thunk from './computed'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
+from './computed' import Computed, Graph, Thunk
 
 @Suite{"computed"}
 fn computedSuite() -> Array<Test>: [

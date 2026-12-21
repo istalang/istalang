@@ -1,6 +1,6 @@
 # Exhaustiveness splits a type as the algebra does.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn f(r: Result<Int, Never>) -> Int:
   match r:

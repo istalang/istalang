@@ -1,6 +1,6 @@
 # Field loop bodies at run time; field loops run at run time.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn total<S: {[_]: Int}>(self: S) -> Int:
   let n = 0

@@ -2,7 +2,7 @@
 # under a shape (§8.6), takes every field its items don't give from its spread's value, those the
 # shape doesn't name included.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn renumbered<T: {x: exactly Int}>(t: T) -> T: struct{...t, x: 2}
 

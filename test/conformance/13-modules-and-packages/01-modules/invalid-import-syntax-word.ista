@@ -1,0 +1,5 @@
+# An import's path is followed by `import`, or a re-export's by `export` (§13.1): one with neither
+# is malformed, reported once (2001).
+
+from '/std/time' Duration
+#~^ 2001 `Duration`

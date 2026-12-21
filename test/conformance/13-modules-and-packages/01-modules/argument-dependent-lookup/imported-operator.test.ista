@@ -1,9 +1,9 @@
 # An operator declared in a module other than its type's is found once it is imported by name
 # (§13.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
-import Money from './bare-money'
-import op_add from './ops'
+from '/std/testing' import assertEq, Suite, Test, test
+from './bare-money' import Money
+from './ops' import op_add
 
 fn doubled(a: Money) -> Int: (a + a).cents
 

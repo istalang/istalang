@@ -3,8 +3,8 @@
 # defaults; an overload prefers default numeric leaves, and a rejected candidate's destination
 # stays its own (spec §3.4, §4.2, §6.3).
 
-import Decimal from '/std/decimal'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/decimal' import Decimal
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn pick<T>(a: T, b: T, c: T) -> T: b
 

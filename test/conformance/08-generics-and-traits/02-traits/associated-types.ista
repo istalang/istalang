@@ -1,6 +1,6 @@
 # associated types
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 extern shared struct Box<T, K in Persistence>
 trait Waits<T>:

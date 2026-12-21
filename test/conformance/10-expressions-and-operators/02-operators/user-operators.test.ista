@@ -5,7 +5,7 @@
 # them, and each function is a value like any other. Every compound assignment `x op= y` is
 # `x = x op y`, on a variable, a field, an element and through a handle.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Vec { x: Int, y: Int }
 

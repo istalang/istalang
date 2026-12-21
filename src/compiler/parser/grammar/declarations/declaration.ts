@@ -49,7 +49,6 @@ import {
 type DeclarationParselet = (parser: Parser) => Declaration | undefined;
 
 const topLevelParselets: Partial<Record<CursorKind, DeclarationParselet>> = {
-  import: parseModuleDirective,
   struct: (parser) => (namedNext(parser) ? parseStruct(parser) : undefined),
   enum: parseEnum,
   trait: parseTrait,
@@ -57,12 +56,8 @@ const topLevelParselets: Partial<Record<CursorKind, DeclarationParselet>> = {
 } satisfies StartParselets<DeclarationWord, DeclarationParselet>;
 
 const wordParselets = {
-  export: (parser) => {
-    const next = parser.cursor.kindAt(1);
-    return namedNext(parser) || next === '*' || next === '('
-      ? parseModuleDirective(parser)
-      : undefined;
-  },
+  from: (parser) =>
+    parser.cursor.kindAt(1) === 'string' ? parseModuleDirective(parser) : undefined,
   type: (parser) => (namedNext(parser) ? parseTypeAlias(parser) : undefined),
   shape: (parser) => (namedNext(parser) ? parseShape(parser) : undefined),
   shared: parseModified,

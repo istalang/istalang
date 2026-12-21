@@ -1,14 +1,14 @@
 # The Set days left service, HR's: whose and how many, then set.
 
-import keep, next, show, update from '/lib/appkit/views/show'
-import holds, PersonId, Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/views/show' import keep, next, show, update
+from '/lib/contract/people' import holds, PersonId, Viewer
+from '/lib/uikit/uikit' import (
   badge, button, ButtonVariant, computed, numberInput, responds, Setup
   state, textInput
-) from '/lib/uikit/uikit'
-import panel from '../panel'
-import Role from '../roles'
-import changeLeft from './balances'
+)
+from '../panel' import panel
+from '../roles' import Role
+from './balances' import changeLeft
 
 struct SetLeft { person: PersonId = "", left: Int = 0 }
 

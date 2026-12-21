@@ -3,8 +3,8 @@
 # target doesn't write, other than its own state or a test module's handles: neither one keeping
 # its argument nor one writing a handle of the program's that its target only reads.
 
-import mock from '/std/testing'
-import Counter, read from './program-under-test'
+from '/std/testing' import mock
+from './program-under-test' import Counter, read
 
 fn length(xs: Array<Int>) -> Int: xs.length()
 

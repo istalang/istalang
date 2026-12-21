@@ -3,9 +3,9 @@
 # returned or passed; overloads choose among such literals as among plain ones, the more specific
 # first, and a literal of agreeing items keeps its own type (spec §4.6, §6.3).
 
-import * as json from '/std/json'
-import Json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/json' import Json
+from '/std/testing' import assertEq, Suite, Test, test
 
 type Tree = Int | Array<Tree>
 

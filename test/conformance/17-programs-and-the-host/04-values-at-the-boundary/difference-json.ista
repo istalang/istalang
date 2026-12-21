@@ -5,7 +5,7 @@
 # difference over a type parameter crosses by the codec of the type each instantiation reduces it
 # to, so a type has one codec however it is reached (§8.2).
 
-import * as json, Decodable, Encodable from '/std/json'
+from '/std/json' import * as json, Decodable, Encodable
 
 struct Plain { code: Int - 0 }
 

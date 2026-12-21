@@ -3,7 +3,7 @@
 # type arguments as `op_call(Panel{…}, xs)` and `add(Panel{…}, xs)` do (§6.2): from the call's
 # arguments and the type it is expected to have.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Component<E>:
   fn draw(self: Self) -> Array<E>

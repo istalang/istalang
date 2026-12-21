@@ -20,9 +20,9 @@ import type { HostCall, HostExterns } from '../boundary/host-natives.ts';
 const cases = compiledEncoded(
   lines(
     runtimeImport,
-    "import * as random from '/std/random'",
-    "import Inbox from '/std/inbox'",
-    "import * as log from '/std/log'",
+    "from '/std/random' import * as random",
+    "from '/std/inbox' import Inbox",
+    "from '/std/log' import * as log",
     'extern live async fn charge(id: String) -> String',
     'extern fn note(text: String)',
     'ista const answers = Inbox.create<String>()',
@@ -227,7 +227,7 @@ describe('an activation', () => {
     const program = testRuntime({ store: recordingStore(losing) }).runtime.deploy(
       compiledEncoded(
         lines(
-          "import * as time from '/std/time'",
+          "from '/std/time' import * as time",
           'ista async fn parent() -> Int:',
           '  const child = spawn later()',
           '  match await child.result():',

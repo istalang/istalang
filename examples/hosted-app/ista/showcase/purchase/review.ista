@@ -9,11 +9,11 @@
 #   crosses to the process needs no parsing.
 # - Whatever `decide` refuses is shown as the form's error; what it records is told in a toast.
 
-import * as pages from '/lib/appkit/pages/page'
-import call, modal from '/lib/appkit/views/handlers'
-import serve from '/lib/appkit/views/show'
-import PersonId, Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/appkit/views/handlers' import call, modal
+from '/lib/appkit/views/show' import serve
+from '/lib/contract/people' import PersonId, Viewer
+from '/lib/uikit/uikit' import (
   Action, actions, alert, Align, avatar, badge, button
   ButtonVariant, card, Children, ColumnPriority, computed
   descriptionItem, descriptionList, form, Icon, link, multiSelect
@@ -21,13 +21,13 @@ import (
   Size, Span, spinner, state, steps, table, TableColumn, tableRow
   text, textArea, timeline, timelineItem, TimelineOrder, toast
   Tone
-) from '/lib/uikit/uikit'
-import dayOf from '../dates'
-import reasonView from './reason'
-import (
+)
+from '../dates' import dayOf
+from './reason' import reasonView
+from './request' import (
   ApprovalStage, decide, Decision, Outcome, outcomes, Request
   requestOf, stages, Status
-) from './request'
+)
 
 struct ReviewProps { id: String }
 

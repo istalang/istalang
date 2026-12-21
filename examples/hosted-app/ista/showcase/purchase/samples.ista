@@ -2,11 +2,11 @@
 # one of several items with its whole history, and the rest one item each, at every status, so each
 # page has something to show and the overview something that happened.
 
-import * as tables from '/lib/appkit/tables/tables'
-import * as time, DateTime, Time from '/std/time'
-import PersonId from '/lib/contract/people'
-import Tone from '/lib/uikit/uikit'
-import ApprovalStage, Happened, Item, Request, requests, Status from './request'
+from '/lib/appkit/tables/tables' import * as tables
+from '/std/time' import * as time, DateTime, Time
+from '/lib/contract/people' import PersonId
+from '/lib/uikit/uikit' import Tone
+from './request' import ApprovalStage, Happened, Item, Request, requests, Status
 
 # Fills the table with the samples: the app's `init` calls it once, at install.
 ista async fn seedRequests():

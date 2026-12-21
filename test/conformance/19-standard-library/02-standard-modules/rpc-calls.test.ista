@@ -2,9 +2,9 @@
 # that instance's, the caller's too when they are one; a call a server took runs to its end after
 # its caller lets go of it, its reply dropped; and a call made while no server exists waits for one.
 
-import * as rpc from '/std/rpc'
-import * as runtime from '/std/runtime'
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/rpc' import * as rpc
+from '/std/runtime' import * as runtime
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 ista async fn broken(n: Int) -> Int: panic("boom " + n)
 

@@ -2,9 +2,9 @@
 # That a discarded segment logs nothing is the runtime's to show (runtime/host/instances/commits.test.ts).
 # No function of the module can fail, so it has no failing case (m4-m5.md, "Acceptance").
 
-import * as json from '/std/json'
-import * as log, Level from '/std/log'
-import assertEq, calls, mock, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/log' import * as log, Level
+from '/std/testing' import assertEq, calls, mock, Suite, Test, test
 
 fn ignored(level: Level, message: String, fields: json.Json): ()
 

@@ -1,6 +1,6 @@
 # A field whose name starts with `_` is private to the module declaring it (spec §13.1).
 
-import Secret from './private-fields-lib'
+from './private-fields-lib' import Secret
 
 fn f(s: Secret) -> Int:
   if s is Kept(...): s._code

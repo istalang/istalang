@@ -2,7 +2,7 @@
 # A mock's replacement may write a handle the test module declares (proposal 25B rule 5), the test
 # module told by what the program loaded it as, not by its file name.
 
-import assertEq, mock, Suite, test, Test from '/std/testing'
+from '/std/testing' import assertEq, mock, Suite, test, Test
 
 shared struct Box:
   v: Int

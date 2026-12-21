@@ -2,7 +2,7 @@
 # name written (5031), the field pass knowing the comparison true (5421); the same text read as a
 # plain `String` names nothing.
 
-import Box from './field-privacy-lib'
+from './field-privacy-lib' import Box
 
 fn comparesTheKey(b: Box) -> Bool:
   let seen = false

@@ -1,6 +1,6 @@
 # a member with no function of its own
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # meets the trait through the narrower of two unions, one holding the other
 trait Describe { fn describe(self: Self) -> String }

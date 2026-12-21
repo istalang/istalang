@@ -2,7 +2,7 @@
 # end (§19.3), on an array and on a string alike, wherever its bounds fall. Each call warns to use
 # the range subscript (§5.5).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 const xs = [1, 2, 3]
 const s = "abc"

@@ -1,6 +1,6 @@
 # A pattern whose type is cut short.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 # binds its names at the error type, so an or-pattern's alternatives still agree
 #@ outcome: "draft|other|other|sent|other|42|7"

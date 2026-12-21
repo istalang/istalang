@@ -4,7 +4,7 @@
 # Err exit giving `Result<Never, E>` and a body with both none and Err exits an optional Result.
 # To translate between an absent value and an error, `match` handles the alternatives.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct NotFound { key: String }
 

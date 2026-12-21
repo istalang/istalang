@@ -36,7 +36,7 @@ import type {
 import { isBlockLambda, type Lambda } from '../../syntax/expressions/closures/lambdas.ts';
 import type { Entity } from '../entities/index.ts';
 
-/** `a`, or `a as b`, in `import a from 'path'`, until linking finds the export it names. */
+/** `a`, or `a as b`, in `from 'path' import a`, until linking finds the export it names. */
 export interface ImportPlaceholder {
   readonly kind: 'import';
   readonly imported: ImportedName;
@@ -56,7 +56,7 @@ export function importPlaceholder(
   return memo(placeholders, imported, () => ({ kind: 'import', imported, declaration }));
 }
 
-/** `*` in `import * from 'path'`, whose names linking binds (../link/top-level/star-imports.ts). */
+/** `*` in `from 'path' import *`, whose names linking binds (../link/top-level/star-imports.ts). */
 export interface StarImport {
   readonly imported: ImportedAll;
   readonly declaration: ImportDeclaration;

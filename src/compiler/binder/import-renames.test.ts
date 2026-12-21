@@ -65,11 +65,11 @@ describe('both forms of a named import', () => {
         importedArbitrary,
         fc.array(separators, { minLength: 4, maxLength: 4 }),
         (names, joins) => {
-          const bare = `import ${names.map(spelled).join(', ')} from '/pkg/lib'\n`;
+          const bare = `from '/pkg/lib' import ${names.map(spelled).join(', ')}\n`;
           const listed = names
             .map((each, index) => (index === 0 ? '' : joins[index - 1]) + spelled(each))
             .join('');
-          const parenthesized = `import (\n  ${listed}\n) from '/pkg/lib'\n`;
+          const parenthesized = `from '/pkg/lib' import (\n  ${listed}\n)\n`;
           const expected = bindingsOf(bare);
           expect(boundReport({ main: bare, lib })).toEqual(reportedNothing);
           expect(boundReport({ main: parenthesized, lib })).toEqual(reportedNothing);

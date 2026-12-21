@@ -1,39 +1,50 @@
 /**
- * Imports (§13.1): `import a, b as c, * as m, * from 'path'`, or the same items in parentheses.
- * `from` is a keyword only here (§2.2), and the path must be a string literal.
+ * Imports and re-exports (§13.1): `from 'path' import a, b as c, * as m, *`, or `export` for
+ * `import`, the items in parentheses or not. `from` is a keyword only before a path at a module's
+ * top level (§2.2), so the path is always a string literal; a `from` before anything else is a
+ * name. The path comes first, so an editor knows the module while the names are being written.
  *
- * Parenthesized items are a bracketed list (../layout/lists.ts), so a line break separates them as a `,`
- * does (§2.1) and the list may span lines; `*` first on a line starts an item. Bare items stay on the import's line, which a line break
- * ends, so a long import is written in parentheses.
- *
- * The names are read so that the path is too while they are still being written, which is when
- * an editor asks what the module exports: `from` ends the list wherever a path follows it, a name
- * missing before it or not (`import from 'm'`, `import a, from 'm'`), and a keyword standing for a
- * name, as one being typed may spell (`import in from 'm'`), is reported and passed over.
+ * Parenthesized items are a bracketed list (../layout/lists.ts), so a line break separates them as
+ * a `,` does (§2.1) and the list may span lines; `*` first on a line starts an item. Bare items
+ * stay on the directive's line, which a line break ends, so a long one is written in parentheses.
  */
 
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type {
   ImportedName,
   ImportItem,
   ModuleDirective,
 } from '../../../syntax/declarations/module-directives.ts';
-import type { StringLiteral } from '../../../syntax/expressions/literals/literals.ts';
-import { isKeyword } from '../../../syntax/tokens/words/keywords.ts';
-import { type Identifier, isMissingName, type Missing } from '../../../syntax/tree/node.ts';
 import type { CursorKind } from '../../cursor/index.ts';
 import type { Parser } from '../../parser.ts';
 import { parseDelimited } from '../layout/lists.ts';
+import { parseLiteral } from '../parts/literals.ts';
 
+/** `from 'path' import …` or `from 'path' export …`, at `from`, a path following it. */
 export function parseModuleDirective(parser: Parser): ModuleDirective {
   const { cursor } = parser;
-  const kind = parser.atWord('export') ? 'ExportDeclaration' : 'ImportDeclaration';
   const { start } = cursor.advance().span;
-  const isParenthesized = cursor.at('(');
+  const path = parseLiteral(parser);
+  if (path.kind !== 'StringLiteral') {
+    return unreachable('`from` declines where no path follows it.');
+  }
+  const kind = parser.atWord('export') ? 'ExportDeclaration' : 'ImportDeclaration';
+  if (kind === 'ExportDeclaration') {
+    cursor.advance();
+  } else if (parser.expect('import') === undefined) {
+    // With no direction the items are no directive's: the line's recovery skips them, unreported.
+    return { kind, span: parser.spanFrom(start), items: [], isParenthesized: false, path };
+  }
+  const { items, isParenthesized } = parseItems(parser);
+  return { kind, span: parser.spanFrom(start), items, isParenthesized, path };
+}
+
+function parseItems(parser: Parser): Pick<ModuleDirective, 'items' | 'isParenthesized'> {
+  const isParenthesized = parser.cursor.at('(');
   const items = isParenthesized
     ? parseDelimited(parser, '(', () => parseImportItem(parser), importItemOpeners).items
     : parseBareItems(parser);
-  const path = parseFrom(parser);
-  return { kind, span: parser.spanFrom(start), items, isParenthesized, path };
+  return { items, isParenthesized };
 }
 
 /** `*` opens an item on a new line, though `* as m` reads elsewhere as a multiplication (§2.1). */
@@ -63,35 +74,8 @@ function parseImportItem(parser: Parser): ImportItem {
 
 /** `a`, or `a as b`: an export, and the name it is bound as where it is renamed. */
 function parseImportedName(parser: Parser): ImportedName {
-  const name = exportedName(parser);
+  const name = parser.identifier('a name to import');
   const alias =
     parser.cursor.eat('as') === undefined ? undefined : parser.identifier('a name to bind');
   return { kind: 'ImportedName', span: parser.spanFrom(parser.startOf(name)), name, alias };
-}
-
-function exportedName(parser: Parser): Identifier {
-  const what = 'a name to import';
-  if (parser.atWord('from') && parser.cursor.kindAt(1) === 'string') {
-    const { span } = parser.missing(what);
-    return { kind: 'Identifier', span, text: '' };
-  }
-  const name = parser.identifier(what);
-  if (isMissingName(name) && isKeyword(parser.cursor.kind)) {
-    parser.cursor.advance();
-  }
-  return name;
-}
-
-/** `from 'path'`. */
-function parseFrom(parser: Parser): StringLiteral | Missing {
-  const { cursor } = parser;
-  if (!parser.atWord('from')) {
-    return parser.missing("'from'");
-  }
-  cursor.advance();
-  const token = cursor.eat('string');
-  if (token?.kind !== 'string') {
-    return parser.missing('a module path string');
-  }
-  return { kind: 'StringLiteral', span: parser.anchor(token.span), value: token.value };
 }

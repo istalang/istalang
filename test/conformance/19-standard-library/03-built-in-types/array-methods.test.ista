@@ -3,7 +3,7 @@
 # answer; `sort`'s order puts the left item first when negative. `xs.at(i)` is the safe read
 # (§10.2); invalid-array-methods.ista shows there is no `get`.
 
-import assert, assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 fn nan() -> Float: 0.0 / 0.0
 

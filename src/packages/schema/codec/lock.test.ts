@@ -104,7 +104,7 @@ describe('a lockfile', () => {
 
   it('reports a copy path, a name and a version that are wrong where they are written', () => {
     const lockfile = [
-      "import Lock, Locked, Pinned from '/std/package'",
+      "from '/std/package' import Lock, Locked, Pinned",
       '',
       'const lock = Lock:',
       '  packages:',
@@ -128,7 +128,7 @@ describe('a lockfile', () => {
   });
   it('reports a folder, a commit and a hash that are wrong where they are written', () => {
     const lockfile = [
-      "import Lock, Locked, Pinned from '/std/package'",
+      "from '/std/package' import Lock, Locked, Pinned",
       '',
       'const lock = Lock:',
       '  packages:',

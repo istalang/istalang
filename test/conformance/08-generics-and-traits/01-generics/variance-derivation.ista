@@ -1,6 +1,6 @@
 # variance derivation
 
-import * as inbox from "/std/inbox"
+from "/std/inbox" import * as inbox
 
 type Status = "a" | "b"
 

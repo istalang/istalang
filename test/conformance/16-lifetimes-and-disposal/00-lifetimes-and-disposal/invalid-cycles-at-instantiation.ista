@@ -6,7 +6,7 @@
 # the other way round. A generic callee always closing a cycle is in error at each call whose types
 # make the cycle reach a disposable.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Lease { n: Int }
 

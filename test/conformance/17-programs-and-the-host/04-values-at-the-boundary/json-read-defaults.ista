@@ -6,7 +6,7 @@
 # field reads by its left side's layout or as its nullable form when missing. A whole program, so
 # the sweeps read it from its persisted Definition. Each read shows what it gave.
 
-import * as json, Encodable, JsonSkip from '/std/json'
+from '/std/json' import * as json, Encodable, JsonSkip
 
 struct NoDefault { n: Int }
 

@@ -3,7 +3,7 @@
 # `x`, so two are `==` exactly when they refer to the same value; while `x` is held, `deref()` gives
 # it and `disposed()` hasn't resolved.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 ista fn resolved(signal: Future<Unit, Ista>) -> Bool:
   select:

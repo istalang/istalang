@@ -1,7 +1,7 @@
 # `->` on a union of shared structs (decision 38); `->` through a bound (decision 38 as amended);
 # `->` through a bound a type test narrowed runs as `.` does.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Circle { kind: "circle", r: Float }
 

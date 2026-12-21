@@ -3,7 +3,7 @@
 # getter of the trait its entry converts to, what it gives converted into the entry's type
 # (proposal 22, Rule 1).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 trait Named { fn name(self: Self) -> String }
 

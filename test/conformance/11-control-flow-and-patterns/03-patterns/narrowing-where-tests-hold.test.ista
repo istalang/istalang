@@ -1,7 +1,7 @@
 # ; a test runs as the match taking its value apart; reports; where a test holds and where it
 # fails.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 const a: Int? = 1
 

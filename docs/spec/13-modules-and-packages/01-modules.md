@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-28
-last_updated: 2026-11-28
+last_updated: 2026-12-21
 tags: [language, spec]
 ---
 
@@ -13,27 +13,27 @@ tags: [language, spec]
 A program is made of modules, one per file; source files use the `.ista` extension. The compiler merges the entry module and everything it imports, directly or transitively, into a single definition. A program's code therefore never changes partially: a deploy always replaces the whole set. Code from other projects comes in as packages (§13.2).
 
 ```ista
-import approve, Verdict from '/pkg/purchase/approve'
-import (
+from '/pkg/purchase/approve' import approve, Verdict
+from '/pkg/purchase/requests' import (
     approvePurchaseRequest
     rejectPurchaseRequest
     PurchaseVerdict
     notifyReviewers as notify             # bound as `notify`
-) from '/pkg/purchase/requests'
-import * as runtime from '/std/runtime'
+)
+from '/std/runtime' import * as runtime
 
 fn _normalize(id: String) -> String:     # private to this module
     …
 ```
 
-- **Exports.** Every top-level declaration is exported, except names starting with `_`, which only a test module (§18) of the same package may also name, from the modules it imports. A module can forward another module's public declarations with `export a, b from 'path'`, `export a as b from 'path'`, or `export * from 'path'`. A list may combine a bare star with named items, including renamed ones. Parentheses allow a multiline list as in an import. A re-export adds names to the public interface only. Code in that module imports any forwarded name it needs in its own scope. Multiple paths to the same declaration expose it once. Distinct functions with one public name form an overload set (§6.3). Conflicting overloads or non-function declarations are errors. Private names stay private across re-exports, including those written in test modules.
+- **Exports.** Every top-level declaration is exported, except names starting with `_`, which only a test module (§18) of the same package may also name, from the modules it imports. A module can forward another module's public declarations with `from 'path' export a, b`, `from 'path' export a as b`, or `from 'path' export *`. A list may combine a bare star with named items, including renamed ones. Parentheses allow a multiline list as in an import. A re-export adds names to the public interface only. Code in that module imports any forwarded name it needs in its own scope. Multiple paths to the same declaration expose it once. Distinct functions with one public name form an overload set (§6.3). Conflicting overloads or non-function declarations are errors. Private names stay private across re-exports, including those written in test modules.
 - **Internal modules.** A module whose file, or a folder on its path within its package, starts with `_` is internal to its package: only that package's modules may name it in an import or re-export path, test modules included, so `/std/_endings` is the standard library's own. A public module may re-export an internal module's names, which are then public, and argument-dependent lookup and conformance reach an internal module as they reach any.
-- **Imports.** `import a, b from 'path'` brings named exports into scope, its items on the import's line. In parentheses, `import (a, b) from 'path'`, they are a list (§2.1), which may span lines, with no `,` at a line's end. In either form an item is one of:
+- **Imports.** `from 'path' import a, b` brings named exports into scope, its items on the import's line. The path comes first, so an editor knows the module before the names are written. In parentheses, `from 'path' import (a, b)`, they are a list (§2.1), which may span lines, with no `,` at a line's end. In either form an item is one of:
   - `name`, or `name as alias`, which binds the export `name` as `alias`; only the alias is in scope, so one export may be bound under several names;
   - `* as m`, which binds the module as a namespace, used as `m.name`. In a test module, `m._helper` may name a private declaration of the directly imported module (§18).
   - `*`, which binds every export under its own name, as if the import listed each. The names starting with `_` aren't exports, so it binds none of them, even in a test module.
 
-  So `import (* as json, encode, decode) from '/std/json'` binds `json`, `encode` and `decode`. A name bound twice by imports that name it, or clashing with a local declaration, is a compile error. A name a `*` brings that something else gives too, another `*`, a declaration or import of the module, or the prelude, is an error only where it is used, as ambiguous: nothing shadows implicitly, and a module adding an export breaks no importer that doesn't use it. Two ways to the same export are one, and a function a `*` brings joins the prelude's overloads of its name, as one imported by name does.
+  So `from '/std/json' import (* as json, encode, decode)` binds `json`, `encode` and `decode`. A name bound twice by imports that name it, or clashing with a local declaration, is a compile error. A name a `*` brings that something else gives too, another `*`, a declaration or import of the module, or the prelude, is an error only where it is used, as ambiguous: nothing shadows implicitly, and a module adding an export breaks no importer that doesn't use it. Two ways to the same export are one, and a function a `*` brings joins the prelude's overloads of its name, as one imported by name does.
 - **Paths.** Each path must name exactly one module: a path that names none, or several, is a compile error. Which module a path names is decided by the module loaders of whatever runs the compiler, much as a bundler resolves imports, so a host may use its own paths and its own module store.
 - **The toolchain's paths.** The `ista` toolchain reads a path as segments separated by `/`, with the `.ista` extension implied. A segment holds letters, digits, `_`, `-` and `.`, but never starts or ends with `.`, so `order.gen` and `main.test` are segments. A path is absolute or relative, and nothing else is one: a bare `'json'` names no module.
   - An absolute path starts at a root: `/std/json` is a standard-library module, and `/pkg/billing/invoice` a module of the importing package, under its root. The package root is the nearest directory at or above where the toolchain runs that holds a `package.ista`, the package's manifest (§13.2), or that directory when none does. The manifest is the module `/pkg/package`, which any module of the package may import to read it, as `package.version`; the root's lockfile, `package-lock.ista`, is no module. `/ista` is held for the toolchain, so nothing under it is a module. The two roots never meet, so a project file can't shadow a std module: `/std/math` and a project's `/pkg/math` are two modules.

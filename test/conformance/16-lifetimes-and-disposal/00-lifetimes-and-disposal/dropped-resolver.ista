@@ -2,7 +2,7 @@
 # A resolver its holder lets go of unresolved panics the wait it was to resume, its trace standing
 # where it was let go (§16, §15.2): an awaitable's `onAwait` that neither registers nor resolves it.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Forgets { type Mode = Ista }
 

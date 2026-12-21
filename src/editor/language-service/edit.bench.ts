@@ -70,8 +70,8 @@ const decimalCopies = 7;
 /** `text`'s declarations `times` over, renamed in each copy, under its imports once. */
 function repeated(text: string, times: number): string {
   const lines = text.split('\n');
-  const imports = lines.filter((line) => line.startsWith('import '));
-  const rest = lines.filter((line) => !line.startsWith('import ')).join('\n');
+  const imports = lines.filter((line) => line.startsWith('from '));
+  const rest = lines.filter((line) => !line.startsWith('from ')).join('\n');
   const declared = [...rest.matchAll(declaredName)]
     .map((match) => match.groups?.name ?? '')
     .filter((name, index, all) => all.indexOf(name) === index);

@@ -74,7 +74,7 @@ describe('a required field', () => {
 describe('declared witness constraints and typed calls', () => {
   it('reports the unmet constraint on a declared witness instead of reporting the witness missing', () => {
     const text = [
-      'import * as json from "/std/json"',
+      'from "/std/json" import * as json',
       'struct Point { x: Int, y: Int }',
       'struct Box<T> { value: T }',
       'fn toJson<T: Stringable>(self: Box<T>) -> json.Json: json.encodeText(self.value)',

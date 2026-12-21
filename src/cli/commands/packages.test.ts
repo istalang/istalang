@@ -16,7 +16,7 @@ import { ista } from '../cli.test-kit.ts';
 /** A manifest for the package `name`, with `extra` lines (already indented) after its fields. */
 function manifest(name: string, ...extra: string[]): string {
   return [
-    "import Package from '/std/package'",
+    "from '/std/package' import Package",
     'const package = Package:',
     `  name: "github.com/acme/${name}"`,
     '  version: "1.0.0"',
@@ -29,7 +29,7 @@ function manifest(name: string, ...extra: string[]): string {
 
 /** A program printing its own package's name, read from its manifest as `/pkg/package`. */
 const namesItsPackage = [
-  "import package from '/pkg/package'",
+  "from '/pkg/package' import package",
   'live async fn main() -> String: package.name',
   '',
 ].join('\n');
@@ -87,17 +87,17 @@ describe('ista check', () => {
   });
 
   it('refuses a manifest importing, or re-exporting from, anything but /std', async () => {
-    const text = `export * from '/pkg/main'\n${manifest('outer')}`;
+    const text = `from '/pkg/main' export *\n${manifest('outer')}`;
     const run = await ista(project({ 'package.ista': text, 'main.ista': '' }), 'check');
     expect(run.code).toBe(1);
-    expect(run.out).toContain('package.ista:1:15: error 6010');
+    expect(run.out).toContain('package.ista:1:6: error 6010');
   });
 
   it('names the lockfile as no module when it is checked, or imported, by its path', async () => {
     const root = project({
       'package.ista': manifest('outer'),
       'package-lock.ista': '',
-      'main.ista': "import * as lock from '/pkg/package-lock'\n",
+      'main.ista': "from '/pkg/package-lock' import * as lock\n",
     });
     const named = await ista(root, 'check', 'package-lock.ista');
     expect(named.code).toBe(2);

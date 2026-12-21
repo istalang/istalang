@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-11
-last_updated: 2026-12-05
+last_updated: 2026-12-21
 tags: [language, guide]
 ---
 
@@ -46,9 +46,9 @@ ista async fn remindLater(role: String):
 ### 2.1 A whole program
 
 ```ista
-import * as time from '/std/time'
-import * as runtime from '/std/runtime'
-import Decodable from '/std/json'
+from '/std/time' import * as time
+from '/std/runtime' import * as runtime
+from '/std/json' import Decodable
 
 struct PurchaseRequest { id: String, amount: Int }
 struct Verdict { role: String, ok: Bool }
@@ -323,12 +323,12 @@ ista async fn approve(req: Req, roles: Array<String>) -> String:
 ### 2.11 Modules, host, JSON, tools (§13, §17)
 
 ```ista fragment
-import approve, Verdict from '/pkg/purchase/approve'   # a project file: purchase/approve.ista
-import * as time from '/std/time'                      # a standard-library module
-import helper from './helper'                     # relative to this file
+from '/pkg/purchase/approve' import approve, Verdict   # a project file: purchase/approve.ista
+from '/std/time' import * as time                      # a standard-library module
+from './helper' import helper                     # relative to this file
 ```
 
-- **Import lists and renames.** Bare names stay on one line, `import a, b as bee from './x'`; a longer list goes in parentheses and may break one name per line: `import (approve, decide as decidePurchase) from '/pkg/purchase/approve'`. Only an alias is in scope, so `import f as length` clashes with the prelude's `length`.
+- **Import lists and renames.** Bare names stay on one line, `from './x' import a, b as bee`; a longer list goes in parentheses and may break one name per line: `from '/pkg/purchase/approve' import (approve, decide as decidePurchase)`. Only an alias is in scope, so `import f as length` clashes with the prelude's `length`.
 - **Prelude (no import needed):** `Int`, `Float`, `Bool`, `String`, `None`, `Unit`, `Never`, `Optional`, `Result`/`Ok`/`Err`, `Error`, `Step`, `Range`, `RangeEnd`, `Array`, `Map`, `Slot`, `Future`, `Resolver`, `WeakRef`, `Instance`, `Shared`, `Deferred`, `Warn`, `Waypoint`, `Fn`, the marks `Mark`, `Persistence` and `Sendability`, `panic`, `spawn`, `Holder`, `holder`, `onExit`, `start`, and built-in traits (`Sendable`, `DataKind`, `Awaitable`, `Disposable`, `Iterable`, `Container`, `Indexable`, `IndexAssignable`, `Convertible`, `Default`, `Stringable`, `Parsable`, `Comparable`, arithmetic/bitwise traits).
 - **Standard library modules (§13.1, §19.2)**
   - `'inbox'`: `Inbox`, `Revertible`

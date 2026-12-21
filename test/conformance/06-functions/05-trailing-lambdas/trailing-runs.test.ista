@@ -2,7 +2,7 @@
 # map and sum, and a trailing lambda tests in a condition. Those waiting are whole programs
 # (trailing-retries.ista, trailing-releases.ista).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn double(n: Int) -> Int: n * 2
 fn mapsAndSums() -> Array<Int>:

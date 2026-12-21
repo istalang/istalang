@@ -18,14 +18,14 @@ function refusalOf(program: Program, use: NamePlace): string | undefined {
 describe('renaming refuses', () => {
   it("refuses a declaration a module's `*` imports make ambiguous where it uses the name (§13.1)", () => {
     const { program, named } = navigable({
-      main: "import * from '/pkg/lib'\nimport * from '/pkg/other'\nfn f(n: Int) -> Bool: n is limit\n",
+      main: "from '/pkg/lib' import *\nfrom '/pkg/other' import *\nfn f(n: Int) -> Bool: n is limit\n",
       lib: 'const limit = 3\n',
       other: 'fn limit() -> Int: 3\n',
     });
     expect(refusalOf(program, named('other', 'limit'))).toContain('ambiguous');
     expect(refusalOf(program, named('lib', 'limit'))).toContain('ambiguous');
     const unused = navigable({
-      main: "import * from '/pkg/lib'\nimport * from '/pkg/other'\nfn f(n: Int) -> Int: n\n",
+      main: "from '/pkg/lib' import *\nfrom '/pkg/other' import *\nfn f(n: Int) -> Int: n\n",
       lib: 'const limit = 3\n',
       other: 'fn limit() -> Int: 3\n',
     });

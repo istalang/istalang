@@ -1,8 +1,8 @@
 # Which items `pageOf` gives (paging.ista): pages from 1, the last one past the end, an empty list
 # for no items.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import pageOf from './paging'
+from '/std/testing' import assertEq, Suite, Test, test
+from './paging' import pageOf
 
 @Suite{"paging"}
 fn pagingSuite() -> Array<Test>: [test("pages from 1, the last one past the end", pages)]

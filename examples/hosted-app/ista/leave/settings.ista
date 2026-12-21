@@ -1,6 +1,6 @@
 # The installation's leave settings, bound by the platform at install.
 
-import Duration from '/std/time'
+from '/std/time' import Duration
 
 struct LeaveSettings:
   yearlyDays: Int = 26

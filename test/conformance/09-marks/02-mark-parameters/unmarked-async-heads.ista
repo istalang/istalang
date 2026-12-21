@@ -4,8 +4,8 @@
 # a requirement take it too: an unmarked async implementation meets an unmarked async requirement,
 # which generic code of either kind calls through its trait.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 async fn pause(x: Int) -> Int:
   await time.delay(1ms)

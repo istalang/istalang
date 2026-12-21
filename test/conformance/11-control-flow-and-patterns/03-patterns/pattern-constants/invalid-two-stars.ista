@@ -1,7 +1,7 @@
 # Two star imports of constants of one name are ambiguous in a pattern as in a read (§11.3, §13.1).
 
-import * from './lib'
-import * from './other'
+from './lib' import *
+from './other' import *
 
 fn f(n: Int) -> Bool: n is limit
 #~^ 4022 `limit`

@@ -1,7 +1,7 @@
 # settling
 
-import * as runtime from '/std/runtime'
-import Json from '/std/json'
+from '/std/runtime' import * as runtime
+from '/std/json' import Json
 
 struct Item<T> { value: T }
 enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }

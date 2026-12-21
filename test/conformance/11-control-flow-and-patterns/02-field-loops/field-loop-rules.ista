@@ -1,6 +1,6 @@
 # A field loop; opposite outcomes of one test in different passes of a field loop.
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 struct P { a: Int, b: Int }
 

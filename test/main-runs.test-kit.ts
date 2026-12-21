@@ -25,7 +25,7 @@ import type { Ending } from './golden/observation.ts';
 import type { RunWay } from './golden/pipeline/index.ts';
 
 /** The import every program running ista code from a live `main` starts with. */
-export const runtimeImport = "import * as runtime from '/std/runtime'";
+export const runtimeImport = "from '/std/runtime' import * as runtime";
 
 /**
  * The live function `live`, giving a `result` (none when undefined), that runs the ista call `call`
@@ -148,12 +148,12 @@ export function outcomesOf(reports: readonly TestReport[]): readonly string[] {
 /** A test module: the imports the runner tests' programs use, then `body`. */
 export function testModule(body: string): string {
   return [
-    "import Suite, Test, test, group, skip, only, assert, assertEq, FakeClock, FakeQueue, mock, calls, handle from '/std/testing'",
-    "import idle, reaches, waitingAt, state from '/std/testing'",
-    "import Decodable from '/std/json'",
-    "import * as testing from '/std/testing'",
-    "import * as time from '/std/time'",
-    "import Time, Duration from '/std/time'",
+    "from '/std/testing' import Suite, Test, test, group, skip, only, assert, assertEq, FakeClock, FakeQueue, mock, calls, handle",
+    "from '/std/testing' import idle, reaches, waitingAt, state",
+    "from '/std/json' import Decodable",
+    "from '/std/testing' import * as testing",
+    "from '/std/time' import * as time",
+    "from '/std/time' import Time, Duration",
     body,
   ].join('\n');
 }

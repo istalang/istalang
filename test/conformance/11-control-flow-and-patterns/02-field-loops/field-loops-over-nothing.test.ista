@@ -1,6 +1,6 @@
 # A loop over a struct with no fields; a value of type Never.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Empty
 

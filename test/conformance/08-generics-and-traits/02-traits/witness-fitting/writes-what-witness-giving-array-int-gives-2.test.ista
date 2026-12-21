@@ -1,8 +1,8 @@
 # a `toJson` giving less than Json is a codec
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
-import stringify from '/std/json'
+from '/std/json' import stringify
 
 # writes what a witness giving Array<Int> gives
 struct Point:

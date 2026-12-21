@@ -3,9 +3,9 @@
 # built, patterns and equality in the subject's representation, the default base for overloads
 # and unions, signed Float zero, receivers, getters, meets and singleton bounds (spec §3.4).
 
-import Decimal from '/std/decimal'
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
-import price, two from './constants-lib'
+from '/std/decimal' import Decimal
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
+from './constants-lib' import price, two
 
 const cost: Decimal = price
 

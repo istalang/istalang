@@ -1,0 +1,4 @@
+# The path comes first (§13.1): the order naming it last is malformed.
+
+import a from '/std/time'
+#~^ 2001 `import`

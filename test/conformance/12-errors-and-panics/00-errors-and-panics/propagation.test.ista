@@ -2,7 +2,7 @@
 # function; the presence test is the operand's checked type, alike across generic instantiations,
 # existential boxing (a boxed none absent, a boxed Result present) and an inferred optional result.
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 fn tick(count: &Int, x: Int?) -> Int?:
   count += 1

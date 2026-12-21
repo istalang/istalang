@@ -139,7 +139,7 @@ export function aliasingProgram(cases: readonly (readonly Step[])[]): {
   const text = programRunning(
     'Array<Int>',
     [...awaited, `[${shown}]`].join('\n'),
-    "import * as json from '/std/json'",
+    "from '/std/json' import * as json",
     declarations,
     ...rendered.map(({ text: body }) => body),
   );

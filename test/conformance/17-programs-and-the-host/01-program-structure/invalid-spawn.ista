@@ -5,9 +5,9 @@
 # computed now. An extern and a function a constraint requires are called in the new instance as
 # anywhere.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
-import Inbox from '/std/inbox'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from '/std/inbox' import Inbox
 
 struct Job { box: Inbox<Int> }
 

@@ -27,7 +27,7 @@ import { packageDiagnostics } from './diagnostics.ts';
 /** A manifest's text: the schema imported, then `body` as the lines of `const package`. */
 function manifestText(...body: string[]): string {
   return [
-    "import Package, Source from '/std/package'",
+    "from '/std/package' import Package, Source",
     '',
     'const package = Package:',
     ...body.map((line) => `  ${line}`),
@@ -166,7 +166,7 @@ describe('a manifest', () => {
   });
 
   it('reports an import from anywhere but /std at its path', () => {
-    const text = ["import f from '/pkg/main'", '', manifestText(...required)].join('\n');
+    const text = ["from '/pkg/main' import f", '', manifestText(...required)].join('\n');
     expect(reported(text)).toEqual(reportedOnce(6010, "'/pkg/main'"));
   });
 

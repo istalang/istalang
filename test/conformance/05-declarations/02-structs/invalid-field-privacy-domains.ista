@@ -3,7 +3,7 @@
 # a constraint and recursion (5031); an accessible arm is filtered by its narrowed domain first; and
 # a literal is checked against a member bound inferred from it.
 
-import Box, Row, RowOf, MaybeKey, KeysWithNamedConstraint, Nested, Selected, SelectedRow from './field-privacy-keys-lib'
+from './field-privacy-keys-lib' import Box, Row, RowOf, MaybeKey, KeysWithNamedConstraint, Nested, Selected, SelectedRow
 
 fn associated() -> Row.Key: "_n"
 #~^ 5031 `"_n"`

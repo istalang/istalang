@@ -1,2 +1,2 @@
-import Hidden from './hidden'
+from './hidden' import Hidden
 struct Thing {}

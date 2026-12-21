@@ -1,6 +1,6 @@
 # An upcast.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 ista async fn convertsValueIntoTypeWrittenFitting() -> String:
   const a = 3 as Int?

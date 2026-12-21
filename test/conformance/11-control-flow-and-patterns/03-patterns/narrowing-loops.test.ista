@@ -1,6 +1,6 @@
 # Loops.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn fInWhile(xs: Array<Int?>) -> Int:
   const x = xs[1]

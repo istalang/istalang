@@ -77,7 +77,7 @@ fn f() -> ${bound}: "name"`);
 
 it('rechecks an unchanged caller when an associated key switches between equal domains', () => {
   let previous: Program | undefined;
-  const main = `import Row from '/pkg/lib'
+  const main = `from '/pkg/lib' import Row
 fn key() -> Row.Key: "_n"`;
   for (const [owner, codes] of [
     ['Box', [5031]],

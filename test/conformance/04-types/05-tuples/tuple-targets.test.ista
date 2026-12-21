@@ -1,7 +1,7 @@
 # An assignment's target may be a struct literal taking the value apart into places, and a tuple of
 # values is sendable when its elements are (spec §4.5).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Pair { first: Int, second: Int }
 

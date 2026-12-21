@@ -21,7 +21,7 @@ import { entriesNamed, sharedEntries } from './folding.test-kit.ts';
 
 /** Two structs held alike, in place, a generic box of either, and their text. */
 const boxes = lines(
-  "import * as json from '/std/json'",
+  "from '/std/json' import * as json",
   'struct Foo { a: Int }',
   'struct Bar { b: Int }',
   'struct Box<T> { value: T }',
@@ -157,7 +157,7 @@ describe('folding instances', () => {
       'Int',
       ['_ = spawn child()', '0'].join('\n'),
       boxes,
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       'ista async fn held<T>(value: T) -> Box<T>:',
       '  const built = Box{value: value}',
       '  await time.delay(10ms)',
@@ -236,7 +236,7 @@ describe('folding instances', () => {
       'Int',
       ['_ = spawn child()', '0'].join('\n'),
       boxes,
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       'ista async fn tally<T>(value: T, inner: ista async fn() -> Int) -> Int:',
       '  transient let count = 0',
       '  count += 1',
@@ -285,7 +285,7 @@ describe('folding externs', () => {
   it('keeps every instance apart in a build a test may rebind', () => {
     const source = lines(
       boxes,
-      'import assert, Suite, Test, test from "/std/testing"',
+      'from "/std/testing" import assert, Suite, Test, test',
       '@Suite{"lengths"}',
       `fn suite() -> Array<Test>: [test("all", fn(): assert(${lengths} == 3))]`,
     );

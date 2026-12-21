@@ -1,6 +1,6 @@
 # A call written as another construct; a field loop's passes.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct S { a: Int, b: String }
 

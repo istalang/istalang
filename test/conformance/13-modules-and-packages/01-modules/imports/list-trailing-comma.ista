@@ -2,8 +2,8 @@
 # A parenthesized import list may end its last line with `,` (§13.1, §2.1), as one still being
 # typed does.
 
-import (
+from './lib' import (
   a,
-) from './lib'
+)
 
 fn one() -> Int: a()

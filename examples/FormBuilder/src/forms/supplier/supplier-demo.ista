@@ -6,13 +6,13 @@
 #
 #   ista run --host supplier-demo.host.mjs supplier-demo.ista
 
-import * as json from '/std/json'
-import replaceAll from '/std/strings'
-import Graph from '../../../form-builder/computed/computed'
-import User from '../../../form-builder/forms/form'
-import Group from '../../../form-builder/forms/model'
-import * as crm from './crm'
-import supplierForm, SupplierModel, SupplierParams, validateSupplier from './supplier.gen'
+from '/std/json' import * as json
+from '/std/strings' import replaceAll
+from '../../../form-builder/computed/computed' import Graph
+from '../../../form-builder/forms/form' import User
+from '../../../form-builder/forms/model' import Group
+from './crm' import * as crm
+from './supplier.gen' import supplierForm, SupplierModel, SupplierParams, validateSupplier
 
 const params = SupplierParams:
   region: "eu"

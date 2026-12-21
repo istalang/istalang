@@ -3,8 +3,8 @@
 # lambda, held and called by its taker alone; defaults are computed in their function, of its kind.
 # The calls a construct makes are invalid-implicit-calls.ista's.
 
-import * as time from '/std/time'
-import Inbox from '/std/inbox'
+from '/std/time' import * as time
+from '/std/inbox' import Inbox
 
 live async fn charge(a: Int) -> Int: a
 ista fn runJob(j: sendable live async fn() -> Int): ()

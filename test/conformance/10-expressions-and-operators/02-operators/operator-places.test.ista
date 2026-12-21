@@ -5,7 +5,7 @@
 # the map doesn't hold; and a comparison chain evaluates each operand once, stopping at the first
 # comparison that fails, with a program's own `op_compare`.
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 fn firstOf<C: Indexable<Int, String>>(c: C) -> String: c[0]
 

@@ -1,8 +1,8 @@
 # Missing nullable fields bypass the codec; supplied JSON null remains observable by it (§17.4).
-import * as json, decodeText, Json, JsonName from '/std/json'
-import Decimal from '/std/decimal'
-import * as time from '/std/time'
-import assert, assertEq, mock, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json, decodeText, Json, JsonName
+from '/std/decimal' import Decimal
+from '/std/time' import * as time
+from '/std/testing' import assert, assertEq, mock, Suite, Test, test
 
 struct Row { n: Json }
 fn increment(n: Int) -> Int: n + 1

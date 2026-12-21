@@ -4,7 +4,7 @@
 # an anonymous struct alias is built from braces and from an indented value; and a generic one is
 # matched by name with its arguments (spec §4.6).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 type Chain = (Int, Chain?)
 

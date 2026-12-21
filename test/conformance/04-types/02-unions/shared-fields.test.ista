@@ -3,7 +3,7 @@
 # shared structs, read with `->`, through a bound, and written or passed by `&` through a bound
 # narrowed to one member, the branch dead at another (spec §4.2, §5.4).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Circle { kind: "circle", r: Float }
 

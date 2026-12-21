@@ -1,7 +1,7 @@
 # A pattern's bare name sees the candidates an ordinary read does (§11.3, §13.1): a star import
 # beside a local constant is ambiguous.
 
-import * from './lib'
+from './lib' import *
 
 const limit = 1
 

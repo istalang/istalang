@@ -2,7 +2,7 @@
 # still calls its static function. Calling a field beside a method taking any receiver needs
 # parentheses (5505).
 
-import Scale from './callable-structs-lib'
+from './callable-structs-lib' import Scale
 
 fn asAFunction(s: Scale) -> fn(Int) -> Int: s
 #~^ 5001 `s`

@@ -3,7 +3,7 @@
 # two parts in turn; and overloads may take the two forms, a call choosing the one it fits as it is
 # (spec §4.2, §6.3).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 type S = (Int, String)
 

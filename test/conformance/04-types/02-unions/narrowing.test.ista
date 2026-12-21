@@ -3,7 +3,7 @@
 # return, on the right of `and` and `or`, in a `while` body, and in a `match` arm; and assigning the
 # variable forgets what a test taught (spec §4.2, §11.1, §11.3).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn branches(x: Int | String) -> String:
   if x is Int: `int ${x + 1}` else: `str ${x.length()}`

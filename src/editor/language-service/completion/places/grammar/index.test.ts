@@ -194,8 +194,7 @@ describe('completion offers the words the grammar takes where it stands', () => 
 
 it("offers a module's item words once each, only those a printed head starts with", () => {
   expect(completionNamesAt('‸')).toEqual([
-    'import',
-    'export',
+    'from',
     'struct',
     'enum',
     'trait',

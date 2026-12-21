@@ -12,7 +12,7 @@ function giving(value: number): string {
 /** A test module of one suite titled `title`, holding `tests`. */
 function suite(title: string, tests: string): string {
   return [
-    "import Suite, Test, test, failing, assertEq from '/std/testing'",
+    "from '/std/testing' import Suite, Test, test, failing, assertEq",
     `@Suite{"${title}"}`,
     `fn tests() -> Array<Test>: [${tests}]`,
   ].join('\n');
@@ -87,7 +87,7 @@ describe('a batch of suites', () => {
     const tests = [
       'failing("group", group("g", [test("a", fn(): assertEq(1, 2)), failing("own", test("b", fn(): assertEq(1, 2)))]))',
     ].join(', ');
-    const header = "import Suite, Test, test, group, failing, assertEq from '/std/testing'";
+    const header = "from '/std/testing' import Suite, Test, test, group, failing, assertEq";
     const text = [header, '@Suite{"s"}', `fn tests() -> Array<Test>: [${tests}]`].join('\n');
     const reports = (await batchOf({ 'm.test.ista': text }).tests()).get('m.test.ista') ?? [];
     expect(reports.map(({ outcome }) => outcome)).toMatchObject([
@@ -163,7 +163,7 @@ describe('a batch whose case declares a transient', () => {
 
   it('keeps apart a case importing a module that declares one', () => {
     const helper = 'fn counted() -> Int:\n  transient let n = 0\n  n\n';
-    const user = `import counted from './helper'\n${giving(2)}`;
+    const user = `from './helper' import counted\n${giving(2)}`;
     const batch = batchOf({ 'plain.ista': giving(1), 'user.ista': user, 'helper.ista': helper }, [
       'plain.ista',
       'user.ista',

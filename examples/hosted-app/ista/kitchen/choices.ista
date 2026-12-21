@@ -2,14 +2,14 @@
 # selects (short lists, long searchable ones, groups, creating a value), and the uploads, whose store
 # is the platform's fake. Every one bound to a live state, echoed below it.
 
-import * as pages from '/lib/appkit/pages/page'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   checkboxGroup, ChoiceLayout, fileUpload, grid, Icon
   multiFileUpload, multiSelect, Option, OptionGroup, page
   radioGroup, segmentedControl, Setup, singleSelect, state, UploadVariant
-) from '/lib/uikit/uikit'
-import echo, shelf from './shelf'
+)
+from './shelf' import echo, shelf
 
 ista async fn choicesPage(viewer: Viewer):
   await pages.page(viewer, choicesView)

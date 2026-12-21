@@ -4,7 +4,7 @@
 # is the anonymous struct of its fields (§5.4), which any value of that anonymous struct writes or
 # spreads into.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 type Point = { x: Int, y: Int }
 

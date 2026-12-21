@@ -1,6 +1,6 @@
 # async and ista, meets no Default, whose requirement is unmarked, which a map literal says
-import JsonSkip from '/std/json'
-import Bag from './bag'
+from '/std/json' import JsonSkip
+from './bag' import Bag
 
 struct Shelf { bag: Bag @JsonSkip }
 #~^ 5905 `@JsonSkip`

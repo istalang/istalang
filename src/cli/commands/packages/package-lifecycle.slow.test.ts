@@ -23,7 +23,7 @@ import { testRepository } from './vendoring/git.test-kit.ts';
 /** A manifest of `name` at `version`, with link lines (already indented) after its fields. */
 function manifest(name: string, version: string, ...links: string[]): string {
   return [
-    "import Package, Source from '/std/package'",
+    "from '/std/package' import Package, Source",
     'const package = Package:',
     `  name: "github.com/owner/${name}"`,
     `  version: "${version}"`,
@@ -79,7 +79,7 @@ describe('a package with a dependency whose own dependency has two versions', ()
         ),
         [licenseFile]: 'MIT\n',
         'router.ista': [
-          "import label from '/lib/forms/form'",
+          "from '/lib/forms/form' import label",
           'fn describe() -> String: "router+" + label()',
           '',
         ].join('\n'),
@@ -91,8 +91,8 @@ describe('a package with a dependency whose own dependency has two versions', ()
       const env = { [sshVariable]: join(sshDirectory, 'ssh.sh') };
       const root = tempProject({});
       const main = [
-        "import label from '/lib/forms/form'",
-        "import describe from '/lib/router/router'",
+        "from '/lib/forms/form' import label",
+        "from '/lib/router/router' import describe",
         'live async fn main() -> String: label() + " | " + describe()',
         '',
       ].join('\n');

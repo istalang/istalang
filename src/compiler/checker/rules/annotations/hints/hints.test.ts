@@ -101,7 +101,7 @@ describe('@OnEmpty', () => {
   });
 
   it('words a use whose alias an importing module reads, and again after the hint is edited', () => {
-    const main = ["import Strings from '/pkg/lib'", 'fn t(x: Strings<Int>): ()', 'fn f(): t(1)'];
+    const main = ["from '/pkg/lib' import Strings", 'fn t(x: Strings<Int>): ()', 'fn f(): t(1)'];
     const files = (hint: string) => ({
       'main.ista': main.join('\n'),
       lib: strings(hint).join('\n'),

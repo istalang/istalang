@@ -1,7 +1,7 @@
 # `==` and `!=` against a literal narrow as `is` and `is not` do; a comparison with a literal
 # narrows; a literal a failed test leaves out of a type.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Circle { kind: "circle", r: Float }
 

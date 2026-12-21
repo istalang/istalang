@@ -4,7 +4,7 @@
 # mark, §9.2); a written `Future<T>` names no kind. Only a lambda infers its mark: a local function
 # is of its written one.
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 extern live struct Socket
 

@@ -6,8 +6,8 @@
 # its await, its handler called with `Cancelled` after the work's own cleanups, before the winner's
 # body runs.
 
-import * as time from '/std/time'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/time' import * as time
+from '/std/testing' import assertEq, Suite, Test, test
 
 K async fn race<K in Persistence, T>(a: Future<T, K>, b: Future<T, K>) -> T:
   await select:

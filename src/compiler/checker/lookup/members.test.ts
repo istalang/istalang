@@ -64,13 +64,13 @@ describe('accessibleMembersOf', () => {
   it.each([
     [
       'a getter',
-      "import Decimal from '/std/decimal'\n" +
+      "from '/std/decimal' import Decimal\n" +
         'fn get amount(self: Decimal) -> String: "a"\nconst price = 1.234567890123456789\nfn main() -> String: price.amount\n',
       'getters',
     ],
     [
       'a method',
-      "import Decimal from '/std/decimal'\n" +
+      "from '/std/decimal' import Decimal\n" +
         'fn currency(self: Decimal) -> String: "c"\nfn main() -> String:\n  const p = 1.234567890123456789\n  p.currency()\n',
       'methods',
     ],

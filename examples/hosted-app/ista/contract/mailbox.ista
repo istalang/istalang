@@ -10,10 +10,10 @@
 # - `send`, `runAt` and `retire` are the host's externs: each takes effect once the segment calling
 #   it commits, so a segment run again repeats none of them twice in what it leaves.
 
-import Inbox from '/std/inbox'
-import Json from '/std/json'
-import Time from '/std/time'
-import PersonId from './people'
+from '/std/inbox' import Inbox
+from '/std/json' import Json
+from '/std/time' import Time
+from './people' import PersonId
 
 # What an instance receives. `by` is the person whose browser sent it, stamped by the server's host
 # from the session; none for a message sent on the same side.

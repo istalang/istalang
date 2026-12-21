@@ -8,10 +8,10 @@
 #   each computed it reaches is brought up to date once in it, and only those whose reads changed
 #   evaluate again.
 
-import * as json from '/std/json'
-import * as state, Scope, Setup from './state'
-import Act from './action'
-import Node from './component'
+from '/std/json' import * as json
+from './state' import * as state, Scope, Setup
+from './action' import Act
+from './component' import Node
 
 struct Mounted<E: Inert>:
   scope: Scope

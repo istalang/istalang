@@ -1,8 +1,8 @@
 # Calling a struct (§6.2) uses the overload its explicit `op_call` would: named, defaulted, generic,
 # optional and short forms of imported structs, through a field or a getter.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import Scale, Box from './callable-structs-lib'
+from '/std/testing' import assertEq, Suite, Test, test
+from './callable-structs-lib' import Scale, Box
 
 fn apply(f: fn() -> String) -> String: f()
 fn optional(s: Scale?) -> Int?: s?.(n: 4)

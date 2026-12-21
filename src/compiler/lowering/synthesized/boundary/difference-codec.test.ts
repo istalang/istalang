@@ -30,7 +30,7 @@ function entryOf(program: Program) {
  * only way this program writes an `Int`.
  */
 const writingOptional = [
-  "import * as json from '/std/json'",
+  "from '/std/json' import * as json",
   'live async fn main() -> String:',
   '  const present = 8 as Int?',
   '  json.stringify(present)',

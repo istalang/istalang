@@ -1,7 +1,7 @@
 # The key a view names a top-level function by when it calls or queries it, and its process finds it
 # by: what a `call` action and a `query` send up.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 fn wireKey<F>(f: F) -> String:
   runtime.keyOf(f) ?? panic("A view calls or queries a top-level function by its key.")

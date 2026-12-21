@@ -64,7 +64,7 @@ describe('entry keys of declarations', () => {
 
   it('tell a static apart from a function sharing its qualified name in another module', () => {
     const program = stdProgramOf({
-      main: "import * as other from '/pkg/main.Approval'\nstruct Approval { n: Int }\nfn Approval.render() -> Int: 1",
+      main: "from '/pkg/main.Approval' import * as other\nstruct Approval { n: Int }\nfn Approval.render() -> Int: 1",
       'main.Approval': 'fn render() -> Int: 2',
     });
     const keys = entryKeysOf(checkProgram(program));

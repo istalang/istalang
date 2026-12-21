@@ -1,8 +1,8 @@
 # `trim` strips JavaScript's whitespace, a listed set of code points, U+0085 not among them; a
 # template's `{}` counts only the `{}`s before it, whatever `{n}`s stand between (§19.2 `strings`).
 
-import * as strings from '/std/strings'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/strings' import * as strings
+from '/std/testing' import assertEq, Suite, Test, test
 
 @Suite{"trim's whitespace and format's counter"}
 fn suite() -> Array<Test>: [

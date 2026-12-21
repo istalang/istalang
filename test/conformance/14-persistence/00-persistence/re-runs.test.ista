@@ -7,10 +7,10 @@
 # callee's first await hands control back to its caller without ending the segment, the caller's
 # next await committing both (disposal at an await: disposed-at-await.test.ista).
 
-import * as runtime from '/std/runtime'
-import * as testing, assertEq, calls, FakeClock, idle, mock, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
-import Duration, Time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/testing' import * as testing, assertEq, calls, FakeClock, idle, mock, Suite, Test, test
+from '/std/time' import * as time
+from '/std/time' import Duration, Time
 
 extern fn seen(text: String)
 

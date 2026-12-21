@@ -3,8 +3,8 @@
 # (§16), so after what is older there: then it lets go of the work's variables, what its `try`
 # handler returns, which settles nothing, and its own variables, newest first.
 
-import * as log from '/std/log'
-import * as time from '/std/time'
+from '/std/log' import * as log
+from '/std/time' import * as time
 
 shared struct Lease { id: Int }
 

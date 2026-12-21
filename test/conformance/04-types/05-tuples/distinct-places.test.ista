@@ -1,7 +1,7 @@
 # One assignment may write two fields however spelled, and elements whose keys are known only when
 # running, even one literal key twice, left to right (spec §4.5).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Point { x: Int, y: Int }
 

@@ -18,8 +18,8 @@ function verdictOf(body: string) {
   );
 }
 
-const prelude = `import * as time from '/std/time'
-import Inbox from '/std/inbox'
+const prelude = `from '/std/time' import * as time
+from '/std/inbox' import Inbox
 struct Line { n: Int }
 struct Order { id: Int, lines: Array<Line> = [] }
 shared struct Cart { items: Array<Line> = [] }

@@ -1,7 +1,7 @@
 # Every function of two Decimal numbers takes a Decimal or an Int on either side, never a Float,
 # whose rounding is what a Decimal avoids (§19.2 `decimal`), and a Decimal is Powerable<Int> only;
 # invalid-decimal-floats.ista (§3.4) holds +, < and the constructor.
-import * as decimal, Decimal from '/std/decimal'
+from '/std/decimal' import * as decimal, Decimal
 
 fn product(d: Decimal, f: Float) -> Decimal: d * f
 #~^ 5016 `d * f`

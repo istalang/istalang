@@ -1,7 +1,7 @@
 # Maps (§19.3): keys compared by the built-in ==, entries kept in the order their keys were first
 # set, and the methods and aliases beside them.
 
-import assert, assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 fn isEven(n: Int) -> Bool: n % 2 == 0
 

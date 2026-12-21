@@ -1,8 +1,8 @@
 # A key type unioning two other modules' private fields (§5.2) has no accessible interpretation of
 # `"_n"`, in either order (5031).
 
-import A from './field-privacy-own'
-import B from './field-privacy-b-lib'
+from './field-privacy-own' import A
+from './field-privacy-b-lib' import B
 
 fn firstOrder() -> keyof(A) | keyof(B): "_n"
 #~^ 5031 `"_n"`

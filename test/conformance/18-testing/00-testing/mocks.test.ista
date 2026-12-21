@@ -7,10 +7,10 @@
 # an earlier test is gone in the next. What a replacement does for other instances, which B805
 # loses under crash-every-await, is mocks-across-instances.test.ista's.
 
-import * as runtime from '/std/runtime'
-import * as testing, assert, assertEq, expectPanic, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
-import Time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/testing' import * as testing, assert, assertEq, expectPanic, FakeQueue, handle, idle, mock, Suite, Test, test
+from '/std/time' import * as time
+from '/std/time' import Time
 
 fn greet() -> String: "hello"
 

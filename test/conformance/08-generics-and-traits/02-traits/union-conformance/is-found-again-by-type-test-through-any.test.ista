@@ -1,6 +1,6 @@
 # a union with its own function
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # is found again by a type test through the any
 trait Describe { fn describe(self: Self) -> String }

@@ -2,7 +2,7 @@
 # elements, a string its characters, a map its (key, value) entries; into a map literal, entries or
 # tuples, a later key's value winning.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 @Suite{"spreads"}
 fn suite() -> Array<Test>: [

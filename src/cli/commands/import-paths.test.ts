@@ -19,7 +19,7 @@ const clean = { code: 0, out: '', err: '' };
  * every bare path in a written import to its root, leaves a path these tests mean as written.
  */
 function importOf(path: string, name = 'm'): string {
-  return `import * as ${name} from ${JSON.stringify(path)}\n`;
+  return `from ${JSON.stringify(path)} import * as ${name}\n`;
 }
 
 /** A project whose `billing/invoice` module imports `paths`, each a namespace of its own. */
@@ -56,13 +56,13 @@ describe('which paths name a module', () => {
   });
 
   it('refuses a climb out of the root written at the root', async () => {
-    const root = project({ 'main.ista': "import * as m from '../x'\n" });
+    const root = project({ 'main.ista': "from '../x' import * as m\n" });
     expect((await ista(root, 'check')).code).toBe(1);
   });
 
   it('does not let a project file stand in for a std module', async () => {
     const root = project({
-      'main.ista': "import * as m from '/std/mine'\n",
+      'main.ista': "from '/std/mine' import * as m\n",
       'mine.ista': '',
     });
     expect((await ista(root, 'check')).code).toBe(1);
@@ -85,7 +85,7 @@ describe('which paths name a module', () => {
 
   it('resolves a test module imported by a relative path through a sibling folder', async () => {
     const root = project({
-      'suite/a.test.ista': "import * as shared from '../testing/shared.test'\n",
+      'suite/a.test.ista': "from '../testing/shared.test' import * as shared\n",
       'testing/shared.test.ista': 'fn shared() -> Int: 1\n',
     });
     expect(await ista(root, 'check')).toEqual(clean);
@@ -93,7 +93,7 @@ describe('which paths name a module', () => {
 
   it('keeps the std library apart from the project: /pkg inside std is std, not the project', async () => {
     const root = project({
-      'main.ista': "import * as s from '/std/strings'\n",
+      'main.ista': "from '/std/strings' import * as s\n",
       'strings.ista': 'fn projectOnly() -> Int: 1\n',
     });
     expect(await ista(root, 'check')).toEqual(clean);
@@ -102,12 +102,12 @@ describe('which paths name a module', () => {
 
 describe('formatting paths', () => {
   const written = [
-    "import * as a from '../billing/tax'",
-    "import * as b from '/pkg/../std/json'",
-    "import * as c from '/pkg/billing/tax'",
-    "import * as d from './../billing/tax'",
-    "import * as e from '../main/'",
-    "import * as f from '/pkg/./folder/../main'",
+    "from '../billing/tax' import * as a",
+    "from '/pkg/../std/json' import * as b",
+    "from '/pkg/billing/tax' import * as c",
+    "from './../billing/tax' import * as d",
+    "from '../main/' import * as e",
+    "from '/pkg/./folder/../main' import * as f",
   ];
 
   async function formatted(extra: Record<string, string> = {}) {

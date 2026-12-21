@@ -6,7 +6,7 @@
 # JSON trait is inert, an unconstrained one isn't, and a recursive type is unless something in its
 # cycle is disposable.
 
-import * as json from "/std/json"
+from "/std/json" import * as json
 
 shared struct Emitter:
   listeners: Array<inert fn(Int) -> Unit> = []

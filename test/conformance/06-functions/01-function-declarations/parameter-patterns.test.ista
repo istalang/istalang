@@ -6,7 +6,7 @@
 # apart in the instance it starts; and a pattern naming its type choosing an overload and inferring a
 # type argument.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Point { x: Int, y: Int }
 struct Pair<A, B> { first: A, second: B }

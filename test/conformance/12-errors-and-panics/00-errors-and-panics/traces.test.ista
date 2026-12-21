@@ -5,9 +5,9 @@
 # stands first, at the default; a call through a widened function value shows no wrapping frame.
 # After a wait, the frames since the call resumed are followed by each call awaiting the one before.
 
-import * as runtime from '/std/runtime'
-import * as strings from '/std/strings'
-import assert, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/strings' import * as strings
+from '/std/testing' import assert, Suite, Test, test
 
 fn failure() -> Error: Error{message: "m", code: "c"}
 

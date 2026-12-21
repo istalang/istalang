@@ -3,7 +3,7 @@
 # of that kind, nor does a body reaching the requirement only through `runtime.delegate` (§14),
 # which runs it as a job. A body calling it directly is of its kind, and refused where it isn't.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 trait Loads { live async fn Self.load(who: String) -> Self }
 

@@ -9,7 +9,7 @@ import { runtimeImport } from '../../test/main-runs.test-kit.ts';
 import { built } from './program-interface.test-kit.ts';
 import { startedGives, startKeys } from './starts.test-kit.ts';
 
-const views = `import Encodable, Decodable from '/std/json'
+const views = `from '/std/json' import Encodable, Decodable
 
 trait View:
   fn Self.render(props: Self, comment: Comment) -> String
@@ -118,9 +118,9 @@ struct Tagged<T: Tag> { value: Int }
 
   it('refuses a build two of whose starts share a key', async () => {
     const files = {
-      'main.ista': `import * as other from '/pkg/main.Approval'\n${views}`,
+      'main.ista': `from '/pkg/main.Approval' import * as other\n${views}`,
       'main.Approval.ista':
-        "import Approval, Comment from '/pkg/main'\nfn render(props: Approval, comment: Comment) -> String: comment.text",
+        "from '/pkg/main' import Approval, Comment\nfn render(props: Approval, comment: Comment) -> String: comment.text",
     };
     const refused = await startKeys(
       files,

@@ -17,7 +17,7 @@ const testLine = /^[✓✗-] /u;
 /** A test module with one suite, `title`, of a passing, a failing and a skipped test. */
 function suiteModule(title: string): string {
   return [
-    "import Suite, Test, test, skip from '/std/testing'",
+    "from '/std/testing' import Suite, Test, test, skip",
     'ista async fn passes():',
     '  ()',
     'ista async fn fails() -> Unit:',
@@ -34,7 +34,7 @@ function suiteModule(title: string): string {
 /** A test module with one suite, `title`, of one passing test. */
 function passingModule(title: string): string {
   return [
-    "import Suite, Test, test from '/std/testing'",
+    "from '/std/testing' import Suite, Test, test",
     'ista async fn passes():',
     '  ()',
     `@Suite{"${title}"}`,
@@ -88,7 +88,7 @@ describe('ista test', () => {
   it('marks a test failing as marked, with its reason, and counts it apart, exiting 0', async () => {
     const root = project({
       'a.test.ista': [
-        "import Suite, Test, test, failing from '/std/testing'",
+        "from '/std/testing' import Suite, Test, test, failing",
         'ista async fn fails() -> Unit:',
         '  panic("on purpose")',
         '@Suite{"a"}',
@@ -128,7 +128,7 @@ describe('ista test', () => {
   it("follows a failure's message with the trace through the failing functions", async () => {
     const root = project({
       'a.test.ista': [
-        "import Suite, Test, test from '/std/testing'",
+        "from '/std/testing' import Suite, Test, test",
         'fn inner() -> Unit: panic("trace me")',
         'ista async fn fails() -> Unit:',
         '  inner()',
@@ -147,7 +147,7 @@ describe('ista test', () => {
   it("traces a panic of `!` from where the `!` stands, never through the prelude's `_unwrap`", async () => {
     const root = project({
       'a.test.ista': [
-        "import Suite, Test, test from '/std/testing'",
+        "from '/std/testing' import Suite, Test, test",
         'fn fromResult() -> Int: (Err("bad") as Result<Int, String>)!',
         'fn fromOptional() -> Int: (none as Int?)!',
         'ista async fn failsOnErr() -> Unit:',
@@ -176,8 +176,8 @@ describe('ista test', () => {
   it('follows a failure with the log records its instances committed, one JSON line each', async () => {
     const root = project({
       'a.test.ista': [
-        "import Suite, Test, test from '/std/testing'",
-        "import * as log from '/std/log'",
+        "from '/std/testing' import Suite, Test, test",
+        "from '/std/log' import * as log",
         runtimeImport,
         'ista async fn fails() -> Unit:',
         '  log.info("kept", struct{n: 1})',
@@ -203,7 +203,7 @@ describe('ista test', () => {
   it('refuses a non-test module that imports a test module, running nothing', async () => {
     const root = project({
       'a.test.ista': passingModule('a'),
-      'prod.ista': "import Suite from './a.test'\nfn y() -> Int: 1",
+      'prod.ista': "from './a.test' import Suite\nfn y() -> Int: 1",
     });
     const run = await ista(root, 'check');
     expect(run.code).toBe(1);

@@ -16,7 +16,7 @@ import { type TestRepository, testRepository } from './vendoring/git.test-kit.ts
 /** A manifest of `name` at `version` with `links` lines (already indented) after its fields. */
 function manifest(name: string, version: string, ...links: string[]): string {
   return [
-    "import Package, Source from '/std/package'",
+    "from '/std/package' import Package, Source",
     'const package = Package:',
     `  name: "${name}"`,
     `  version: "${version}"`,

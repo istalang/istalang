@@ -2,7 +2,7 @@
 # its future before its callee ends, so no element may be passed by `&` to an async function (§7.3),
 # whether written `&`, taken as `&self`, or passed to an async function value. A variable may.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Job { runs: Int }
 

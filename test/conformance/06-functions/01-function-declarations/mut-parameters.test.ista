@@ -4,7 +4,7 @@
 # from the function type it is expected as, or writes them; `clone` gives its argument, sharing it.
 # A caller still reading what it passes to a `mut` parameter writes `clone` (§7.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Point { x: Int, y: Int }
 fn grown(mut xs: Array<Int>) -> Int:

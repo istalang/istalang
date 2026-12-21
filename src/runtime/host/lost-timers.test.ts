@@ -16,7 +16,7 @@ const encoded = compiledEncoded(
   programRunning(
     'Int',
     ['_ = spawn waiting()', '1'].join('\n'),
-    "import * as time from '/std/time'",
+    "from '/std/time' import * as time",
     'ista async fn waiting() -> Int:',
     '  const won: Int? = await select:',
     '    case time.delay(1ms): 1',

@@ -2,15 +2,15 @@
 # component in its main variants, sizes, tones and states, its inputs bound to live states. Written
 # as any app writes views, through the generated constructors only; open to everyone.
 
-import App, Page, run from '/lib/appkit/app/app'
-import actionsPage from './actions'
-import choicesPage from './choices'
-import contentPage from './content'
-import feedbackPage from './feedback'
-import inputsPage from './inputs'
-import layoutPage from './layout'
-import navigationPage from './navigation'
-import recordsPage from './records'
+from '/lib/appkit/app/app' import App, Page, run
+from './actions' import actionsPage
+from './choices' import choicesPage
+from './content' import contentPage
+from './feedback' import feedbackPage
+from './inputs' import inputsPage
+from './layout' import layoutPage
+from './navigation' import navigationPage
+from './records' import recordsPage
 
 enum Role { Everyone }
 

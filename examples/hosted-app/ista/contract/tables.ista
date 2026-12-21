@@ -2,8 +2,8 @@
 # operations, live. An app declares each table it owns as a top-level extern constant (`extern
 # balances: Table<Balance>`), which the platform binds at install to the table's handle.
 
-import * as json, Decodable, Encodable from '/std/json'
-import Time from '/std/time'
+from '/std/json' import * as json, Decodable, Encodable
+from '/std/time' import Time
 
 type RowId = String
 

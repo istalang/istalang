@@ -8,7 +8,7 @@
 # `let` sent is reported once, though the call misfits too (5647); and callbacks of different
 # arities a block can't tell apart are refused (5648).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Counter { n: Int }
 

@@ -14,7 +14,7 @@ import { tempProject as project } from '../project/project.test-kit.ts';
 import { ista } from './cli.test-kit.ts';
 import { built } from './program-interface.test-kit.ts';
 
-const wiring = `import Duration from '/std/time'
+const wiring = `from '/std/time' import Duration
 
 extern fn store(key: String, amount: Int) -> Int
 extern approver: Role

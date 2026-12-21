@@ -5,18 +5,19 @@
 import { isPrivate } from '../../../foundation/language/names/naming.ts';
 import type { StringLiteral } from '../expressions/literals/literals.ts';
 import type { Annotatable } from '../items.ts';
-import type { Identifier, Invalid, Missing, NodeOf } from '../tree/node.ts';
+import type { Identifier, Invalid, NodeOf } from '../tree/node.ts';
 
 /**
- * `import a, * as m, b as c from 'path'`, or the same items in parentheses, a list that may span
- * lines (§13.1, §2.1). `import * as m from 'path'` is one with a single item.
+ * `from 'path' import a, * as m, b as c`, or the same items in parentheses, a list that may span
+ * lines (§13.1, §2.1); `export` for `import` in a re-export. `from 'path' import * as m` is one
+ * with a single item. The path is always written: `from` heads a directive only before one.
  */
 interface Directive<Kind extends 'ImportDeclaration' | 'ExportDeclaration'>
   extends NodeOf<Kind>,
     Annotatable {
   readonly items: readonly (ImportItem | Invalid)[];
   readonly isParenthesized: boolean;
-  readonly path: StringLiteral | Missing;
+  readonly path: StringLiteral;
 }
 
 export type ImportDeclaration = Directive<'ImportDeclaration'>;

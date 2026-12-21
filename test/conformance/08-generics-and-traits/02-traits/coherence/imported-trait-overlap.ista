@@ -2,7 +2,7 @@
 # for unions of this module's types, sharing a member with no function of its own, overlap as a
 # local trait's do.
 
-import helper, Describe from './imported-trait-lib'
+from './imported-trait-lib' import helper, Describe
 
 struct Red: n: Int
 struct Green: n: Int

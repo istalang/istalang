@@ -11,7 +11,7 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import { checkedApart, diagnosedMain } from '../../../check.test-kit.ts';
 
 const main = [
-  "import helper from '/pkg/other'",
+  "from '/pkg/other' import helper",
   'enum Verdict { Approved, Rejected(by: String) }',
   'fn f() -> Verdict:',
   '  const g = Rejected("x")',

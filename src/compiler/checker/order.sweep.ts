@@ -37,14 +37,14 @@ interface Source {
 /** Two modules whose functions infer their results from each other's. */
 const crossModuleCycle = {
   a: [
-    "import g from 'b'",
+    "from 'b' import g",
     'fn f(n: Int):',
     '  if n > 0:',
     '    const x: Bool = g(n - 1)',
     '  return "none"',
   ].join('\n'),
   b: [
-    "import f from 'a'",
+    "from 'a' import f",
     'fn g(n: Int):',
     '  if n > 0:',
     '    const y: Bool = f(n - 1)',

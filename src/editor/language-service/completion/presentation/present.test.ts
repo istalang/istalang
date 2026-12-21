@@ -10,7 +10,7 @@ import { completionsAt } from '../index.ts';
 import { type Completion, ranksBefore } from './item.ts';
 
 const declarations = [
-  "import JsonSkip from '/std/json'",
+  "from '/std/json' import JsonSkip",
   'enum Color { Red, Green, Blue }',
   'enum Decision { Approved, Rejected(by: String) }',
   'struct Note:',

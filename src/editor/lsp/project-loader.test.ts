@@ -34,15 +34,15 @@ describe('an unsaved buffer', () => {
     const root = tempProject({ 'lib.ista': 'fn one() -> Int: 1\n', 'main.ista': '' });
     const main = moduleIdIn(join(root, 'main.ista'), root);
     const open = new Map([[buffer, 'fn two() -> Int: 2\n']]);
-    const offered = pathsAt(root, main, "import x from '/pkg/‸'\n", open);
+    const offered = pathsAt(root, main, "from '/pkg/‸' import x\n", open);
     expect(offered).toContain('lib');
     expect(offered).not.toContain('Untitled-1');
   });
 
   it('names the project root, never a relative folder, in its own imports', () => {
     const root = tempProject({ 'lib.ista': 'fn one() -> Int: 1\n' });
-    expect(pathsAt(root, buffer, "import x from '/pkg/‸'\n", new Map())).toContain('lib');
-    expect(pathsAt(root, buffer, "import x from './‸'\n", new Map())).toEqual([]);
+    expect(pathsAt(root, buffer, "from '/pkg/‸' import x\n", new Map())).toContain('lib');
+    expect(pathsAt(root, buffer, "from './‸' import x\n", new Map())).toEqual([]);
   });
 });
 

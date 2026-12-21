@@ -21,8 +21,8 @@ const waitingProgram = programRunning(
     'await time.delay(300ms)',
     'time.now().value - start.value >= 300',
   ].join('\n'),
-  "import * as log from '/std/log'",
-  "import * as time from '/std/time'",
+  "from '/std/log' import * as log",
+  "from '/std/time' import * as time",
 );
 
 const runLine = /^ista: run (?<name>\S+)$/mu;

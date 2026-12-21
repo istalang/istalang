@@ -1,6 +1,6 @@
 # An operator on a `Box` of this module's type: the type argument's module is no argument's home.
 
-import Box from './box'
+from './box' import Box
 
 struct Money { cents: Int }
 

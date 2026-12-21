@@ -15,7 +15,7 @@ import type { HostExterns } from './host-natives.ts';
 
 /** The declarations of a lease the host gives and releases. */
 const leases = [
-  "import * as time from '/std/time'",
+  "from '/std/time' import * as time",
   runtimeImport,
   'extern shared struct Lease',
   'extern fn open(name: String) -> Lease',
@@ -162,9 +162,9 @@ describe('a disposable host type', () => {
           'await time.delay(1s)',
           '1',
         ].join('\n'),
-        "import Revertible from '/std/inbox'",
-        "import Encodable from '/std/json'",
-        "import * as time from '/std/time'",
+        "from '/std/inbox' import Revertible",
+        "from '/std/json' import Encodable",
+        "from '/std/time' import * as time",
         'extern sendable struct Queue<T: Sendable>',
         'extern shared struct Sent',
         'extern fn dispose(self: Sent)',

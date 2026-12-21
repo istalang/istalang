@@ -1,7 +1,7 @@
 # several instantiations fitting, none closer (§8.2)
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * as json from '/std/json'
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/json' import * as json
 
 # runs the first declared for a value another `any` type brought, and finds it by its type
 trait Source<T>:

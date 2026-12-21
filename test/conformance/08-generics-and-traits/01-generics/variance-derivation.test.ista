@@ -1,6 +1,6 @@
 # contextual variance words `gives` and `takes` (§2.2, §8.1)
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # allows `gives` and `takes` as ordinary identifiers outside type parameter prefixes
 struct Wrapper { takes: Int }

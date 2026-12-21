@@ -1,8 +1,8 @@
 # A mapped struct type over a struct's keys (§5.2) takes the struct's fields, never its defaults or
 # annotations: a nominal struct converts into it, and it is written as JSON by its own field names.
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Annotated {
   id: Int = 10 @json.JsonName{"custom_id"}

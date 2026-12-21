@@ -1,6 +1,6 @@
 # a route an instantiation makes dead
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 struct Box<V> { v: V }
 struct Box2<T> { v: T }

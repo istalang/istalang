@@ -3,7 +3,7 @@
 # the function it wraps, as a direct call does (proposal 25B, rule 3): the callee writes it in place,
 # no other holder sharing it, so a test build's copy check passes; one only borrowing it reads it.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn growsPlain(mut xs: Array<Int>, x: Int) -> (Array<Int>, Int):
   xs.push(x)

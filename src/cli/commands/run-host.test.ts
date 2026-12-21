@@ -34,7 +34,7 @@ const program = programRunning(
     '  case Ok(value): "paid " + value',
     '  case Err(error): "failed " + error.message',
   ].join('\n'),
-  "import Decodable from '/std/json'",
+  "from '/std/json' import Decodable",
   'struct Order:',
   '  id: String',
   '  amount: Int',
@@ -239,7 +239,7 @@ describe('ista run --host', () => {
           'const band = limits.band',
           'limits.floor + limits.ceiling + band.low + limits.band.low',
         ].join('\n'),
-        "import * as limits from '/pkg/limits'",
+        "from '/pkg/limits' import * as limits",
       ),
       'host.mjs': "export default { '/pkg/limits.ceiling': () => 3 };\n",
     });
@@ -334,7 +334,7 @@ describe('ista run --host', () => {
         code.includes('extern sendable struct Queue'),
       ),
       ...specCode('20.3 Broadcast with expiry').map((code) =>
-        code.replace("import * as time from '/std/time'\n", ''),
+        code.replace("from '/std/time' import * as time\n", ''),
       ),
       programRunning('String', 'await announce("hello", ["ann", "bob"], 10ms)\n"done"'),
     ]);

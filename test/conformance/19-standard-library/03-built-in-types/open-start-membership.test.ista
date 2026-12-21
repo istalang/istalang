@@ -1,7 +1,7 @@
 # Membership with an open start extends without bound against the range's step (§19.3): up from its
 # end for a step of -1, down for a step of 1.
 
-import assert, Suite, Test, test from '/std/testing'
+from '/std/testing' import assert, Suite, Test, test
 
 @Suite{"an open start extends against its step"}
 fn suite() -> Array<Test>: [

@@ -5,7 +5,7 @@
 # `x != y`; `(a?).b` propagates first, then reads; and a difference over a boxed type keeps its
 # presence test.
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 shared struct Node { value: Int, next: Node? }
 

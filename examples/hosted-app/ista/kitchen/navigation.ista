@@ -1,13 +1,13 @@
 # The kit's navigation: links, breadcrumbs, pagination, steps (moving between them, and a failed
 # one) and tabs with their panels, each bound to a live state.
 
-import * as pages from '/lib/appkit/pages/page'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   breadcrumb, breadcrumbs, button, link, Option, page, pagination
   row, Setup, state, steps, tabPanel, tabs, text
-) from '/lib/uikit/uikit'
-import echo, shelf, told from './shelf'
+)
+from './shelf' import echo, shelf, told
 
 ista async fn navigationPage(viewer: Viewer):
   await pages.page(viewer, navigationView)

@@ -2,7 +2,7 @@
 # the module declares: a module declaring `Persistence` is reported once, for the prelude name it
 # reuses (§13.1), and its unmarked async heads stay generic over their mark.
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 type Persistence = Int
 #~^ 4008 `Persistence`

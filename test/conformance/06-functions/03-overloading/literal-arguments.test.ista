@@ -3,7 +3,7 @@
 # parameter's type, as a declaration's expected type builds it, nested too. A function taking it as
 # its own type beats one building it, and building never infers.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn f(x: { c: Int? }) -> String: `f:${x.c ?? 0}`
 fn g(x: (Int?,)) -> String: `g:${x.0 ?? 0}`

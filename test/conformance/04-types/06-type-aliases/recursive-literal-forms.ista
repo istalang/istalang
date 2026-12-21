@@ -4,7 +4,7 @@
 # a use is kept in a container of its values, and read through `?.` into a tuple and a function
 # (spec §4.6). This module checks clean.
 
-import Json from '/std/json'
+from '/std/json' import Json
 
 type U = Int | Array<U>
 

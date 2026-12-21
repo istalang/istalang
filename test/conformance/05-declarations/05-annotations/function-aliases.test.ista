@@ -1,8 +1,8 @@
 # A call through an alias (§5.5) runs the target: with the alias's labels, the target's defaults and
 # its witnesses, also when the alias is acquired as a function value.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import pair from './function-aliases-lib'
+from '/std/testing' import assertEq, Suite, Test, test
+from './function-aliases-lib' import pair
 
 fn throughAValue() -> String:
   const f: fn(Int) -> String = pair

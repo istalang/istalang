@@ -1,6 +1,6 @@
 # Select.
 
-import Inbox from '/std/inbox'
+from '/std/inbox' import Inbox
 
 ista const a = Inbox.create<Int>()
 

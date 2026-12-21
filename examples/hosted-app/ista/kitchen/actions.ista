@@ -1,14 +1,14 @@
 # The kit's actions: buttons in every variant, size and state, icon buttons, an actions row that
 # folds into More, and a menu with groups. What a press does is shown in a toast or a confirm.
 
-import * as pages from '/lib/appkit/pages/page'
-import confirmed from '/lib/appkit/views/handlers'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/appkit/views/handlers' import confirmed
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   actions, button, ButtonVariant, Icon, iconButton, menu
   menuGroup, menuItem, page, row, Size
-) from '/lib/uikit/uikit'
-import shelf, told from './shelf'
+)
+from './shelf' import shelf, told
 
 ista async fn actionsPage(viewer: Viewer):
   await pages.page(viewer, actionsView)

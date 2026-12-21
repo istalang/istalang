@@ -215,7 +215,7 @@ export const runSets: readonly RunEquivalence[] = [
     name: 'qualifiedCalls',
     type: 'Float',
     outcome: '3',
-    declarations: ["import * as math, sqrt from '/std/math'"],
+    declarations: ["from '/std/math' import * as math, sqrt"],
     members: {
       qualified: 'math.sqrt(9.0)',
       imported: 'sqrt(9.0)',

@@ -1,7 +1,7 @@
 # A method can also be called as a plain function (§6.2): `push(&s, 3)` is the same call as
 # `s.push(3)`, and a `self` by value alike.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Stack { items: Array<Int> }
 fn push(self: &Stack, n: Int): self.items.push(n)

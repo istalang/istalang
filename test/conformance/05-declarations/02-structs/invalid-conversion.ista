@@ -2,7 +2,7 @@
 # anonymous struct too (§8.1), but never from an anonymous struct into a struct, and never for a
 # struct with an annotated field, whose anonymous struct would drop what the annotation says.
 
-import JsonName from '/std/json'
+from '/std/json' import JsonName
 
 type Point = { x: Int, y: Int }
 struct Pixel { x: Int, y: Int }

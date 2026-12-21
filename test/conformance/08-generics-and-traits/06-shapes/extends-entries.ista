@@ -2,7 +2,7 @@
 # extended `[_]` reaching the extending shape's own fields, type arguments naming the shape's own
 # parameters, and every level of extending shapes.
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 shape Priced { price: Float, [_]: Encodable }
 shape Plain { price: Float }

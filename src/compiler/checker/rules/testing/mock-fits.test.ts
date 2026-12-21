@@ -10,7 +10,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../compile.test-kit.ts';
 
 const replacement = `
-import mock, Suite, test, Test from '/std/testing'
+from '/std/testing' import mock, Suite, test, Test
 
 shared struct Box:
   v: Int

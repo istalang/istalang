@@ -1,7 +1,7 @@
 # A callable struct's receiver (§6.2) is evaluated once, before the arguments, and one taken by `&`
 # is updated.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct State { n: Int }
 fn op_call(self: &State, n: Int): self.n = n

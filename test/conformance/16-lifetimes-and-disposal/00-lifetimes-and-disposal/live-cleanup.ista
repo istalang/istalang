@@ -3,7 +3,7 @@
 # the code that dropped it goes on: the call stops where it waits, releasing its variables newest
 # first, so the `try`'s cleanup runs before the function's own onExit callback.
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 live async fn worker(log: Shared<Array<String>>):
   const cleanup = onExit(fn(): log->value.push("deferred ran"))

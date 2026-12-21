@@ -5,8 +5,8 @@
 # `Result<T, E>` instantiated with `E = Never` takes the `Ok` case; and a value upcast into an `any`
 # type or a union is matched for what it holds.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/time' import * as time
 
 enum State { Idle, Busy(job: String, since: Int) }
 

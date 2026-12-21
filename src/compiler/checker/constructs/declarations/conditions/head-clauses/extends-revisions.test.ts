@@ -18,7 +18,7 @@ const base = [
 ].join('\n');
 
 const main = [
-  "import Shown, Hidden, Priced from './base'",
+  "from './base' import Shown, Hidden, Priced",
   'trait Mid extends Shown & Hidden { fn mid(self: Self) -> Int }',
   'shape Costly extends Priced { qty: Int }',
   'struct Thing implements Mid { n: Int, price: Float, qty: Int }',

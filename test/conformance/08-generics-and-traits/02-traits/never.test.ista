@@ -1,7 +1,7 @@
 # Never meets a trait
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * as json from '/std/json'
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/json' import * as json
 
 # whose requirements take a receiver, so code generic over it checks and runs
 fn show<T: Stringable>(xs: Array<T>) -> String:

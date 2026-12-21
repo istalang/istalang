@@ -1,12 +1,12 @@
 # An import's names may stand in parentheses over several lines, and `as` binds an export under
 # another name (spec §13.1).
 
-import (
+from '/std/time' import (
   Duration
   Time
-) from '/std/time'
-import Duration as Span from '/std/time'
-import assertEq, Suite, Test, test from '/std/testing'
+)
+from '/std/time' import Duration as Span
+from '/std/testing' import assertEq, Suite, Test, test
 
 @Suite{"import lists"}
 fn suite() -> Array<Test>: [

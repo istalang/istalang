@@ -3,8 +3,8 @@
 # replaces it (mocks-across-instances.test.ista for one that does); and a FakeQueue holds what is
 # posted to a key, oldest first, until received.
 
-import assert, assertEq, FakeQueue, handle, mock, Suite, Test, test from '/std/testing'
-import acquire, acquiresAndLets, Resource from './program-under-test'
+from '/std/testing' import assert, assertEq, FakeQueue, handle, mock, Suite, Test, test
+from './program-under-test' import acquire, acquiresAndLets, Resource
 
 extern sendable struct Queue
 

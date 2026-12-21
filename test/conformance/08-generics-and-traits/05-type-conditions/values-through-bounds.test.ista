@@ -1,6 +1,6 @@
 # a program reading values through bounds
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Box<T> { v: T }
 struct Item { value: Int }

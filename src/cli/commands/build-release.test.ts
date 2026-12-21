@@ -68,7 +68,7 @@ describe('ista build --release', () => {
         ),
         files: {
           'main.ista':
-            "import unfinished from '/lib/sketchy/api'\nlive async fn main() -> Int: unfinished()\n",
+            "from '/lib/sketchy/api' import unfinished\nlive async fn main() -> Int: unfinished()\n",
         },
       },
       [sketchy],

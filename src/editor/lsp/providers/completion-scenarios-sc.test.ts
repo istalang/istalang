@@ -240,8 +240,8 @@ const scenarios: readonly Scenario[] = [
     place: 'grammar',
     title: 'Imports in scope',
     src: [
-      "import delay from '/std/time'\nfn g():\n  ‸",
-      "import * as tm from '/std/time'\nfn g():\n  ‸",
+      "from '/std/time' import delay\nfn g():\n  ‸",
+      "from '/std/time' import * as tm\nfn g():\n  ‸",
     ],
     where: 'top',
     expect: { anyOf: ['delay', 'tm'] },

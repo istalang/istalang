@@ -1,14 +1,14 @@
 # The kit's content: type roles, badges in every tone, stats with a change, people as the platform
 # draws them (the app holds only ids), and the empty state.
 
-import * as pages from '/lib/appkit/pages/page'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   avatar, avatarGroup, badge, button, caption, Change, code
   Direction, emptyState, grid, heading, Icon, page, row, Size
   stat, text, Tone
-) from '/lib/uikit/uikit'
-import shelf, told from './shelf'
+)
+from './shelf' import shelf, told
 
 ista async fn contentPage(viewer: Viewer):
   await pages.page(viewer, contentView)

@@ -1,10 +1,10 @@
 # A value crosses to its host through the codecs its type declares, both ways (§17.4): the one
 # declared beside the type, not one the calling module declares for it, also through a generic
 # extern; and a disposable host type keeps its host's JSON, inside an array and an optional too.
-import * as runtime from '/std/runtime'
-import Json from '/std/json'
-import * as queue from './codec-queue'
-import Point from './codec-shapes'
+from '/std/runtime' import * as runtime
+from '/std/json' import Json
+from './codec-queue' import * as queue
+from './codec-shapes' import Point
 
 struct Name { text: String }
 

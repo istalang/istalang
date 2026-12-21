@@ -5,7 +5,7 @@
 # by what its `@Holds` says it holds rather than its type arguments (§5.5): an `Instance` holds
 # nothing, so it is sendable whatever it gives.
 
-import * as json from '/std/json'
+from '/std/json' import * as json
 
 fn sends<T: Sendable>(x: T): ()
 

@@ -1,7 +1,7 @@
 # Top-level declarations may appear in any order: a function, a struct, a constant and an alias
 # are used above where they are declared (spec §2.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn early() -> Int: later(Point{x: limit, y: 2})
 

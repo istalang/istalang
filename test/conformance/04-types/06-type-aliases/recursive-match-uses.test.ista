@@ -4,7 +4,7 @@
 # and a case's pattern naming a recursive use that reaches it picks a case as any type there does
 # (spec §4.6).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Node<T> { value: T, next: Array<Node<T>> }
 

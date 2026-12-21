@@ -2,7 +2,7 @@
 # it are the function's; and a header's `:` opens a statement body, not an indented value
 # (spec §3.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Retry { times: Int }
 

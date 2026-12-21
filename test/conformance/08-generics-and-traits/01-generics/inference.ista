@@ -1,9 +1,9 @@
 # inference
 
-import Encodable from '/std/json'
-import * as runtime from '/std/runtime'
-import * as json from '/std/json'
-import Json from '/std/json'
+from '/std/json' import Encodable
+from '/std/runtime' import * as runtime
+from '/std/json' import * as json
+from '/std/json' import Json
 
 type Thunk<T> = inert fn() -> T
 fn value<T: Encodable>(e: T | Thunk<T>) -> Array<T>: []

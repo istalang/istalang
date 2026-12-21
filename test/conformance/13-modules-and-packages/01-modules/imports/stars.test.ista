@@ -2,9 +2,9 @@
 # namespace and named items in one import; two ways to one export are one, here a `*` of its own
 # module and one of a module forwarding it.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * from '../re-exports/forwarding'
-import *, * as l, a as first from './lib'
+from '/std/testing' import assertEq, Suite, Test, test
+from '../re-exports/forwarding' import *
+from './lib' import *, * as l, a as first
 
 fn sum(p: Point) -> Int:
   a() + b() + c() + p.x + l.b() + first() + alpha()

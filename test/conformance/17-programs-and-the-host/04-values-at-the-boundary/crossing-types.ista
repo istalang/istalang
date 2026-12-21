@@ -5,8 +5,8 @@
 # whose keys aren't Stringable and a union that is neither optional nor of literals have none.
 # Each type is asked of Encodable (writes) and of Decodable (reads) in a function of its own.
 
-import Decodable, Encodable, Json from '/std/json'
-import * as time from '/std/time'
+from '/std/json' import Decodable, Encodable, Json
+from '/std/time' import * as time
 
 struct Point { x: Int }
 

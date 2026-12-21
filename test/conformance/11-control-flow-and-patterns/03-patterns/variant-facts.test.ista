@@ -5,7 +5,7 @@
 # variant reads its fields; a variant fact travels as a type fact does; an optional proved to hold
 # one variant of its enum; variants tests left sharing a field of one type read it.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 enum Decision:
   Approved

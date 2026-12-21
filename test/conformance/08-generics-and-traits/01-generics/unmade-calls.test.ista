@@ -1,6 +1,6 @@
 # a placeholder
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # compiles and runs a scoped view inside a mapped case with no type arguments written
 trait View<Sc> { fn run(self: Self, sc: Sc) -> Int }

@@ -2,8 +2,8 @@
 # context and `commit` are the conformance tree's. `isolate`'s failing case is a panic it gives back
 # as an `Err`.
 
-import * as runtime from '/std/runtime'
-import assert, assertEq, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 fn ownId() -> String: runtime.id()
 

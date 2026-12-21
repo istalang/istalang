@@ -2,7 +2,7 @@
 # live extern only through a job; no handle but a `sendable` one is sendable; an extern value's
 # type parameters are invariant unless `gives` or `takes` says otherwise, and a handle's always are.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 extern rate: Int
 

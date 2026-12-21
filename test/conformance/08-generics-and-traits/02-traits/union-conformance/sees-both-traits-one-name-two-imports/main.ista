@@ -1,5 +1,5 @@
 # sees both traits of one name two `*` imports bring, which makes the call ambiguous
-import * from './a'
-import * from './b'
+from './a' import *
+from './b' import *
 fn f(x: Int | Bool) -> Int: x.shows()
 #~^ 5127 `x.shows()`

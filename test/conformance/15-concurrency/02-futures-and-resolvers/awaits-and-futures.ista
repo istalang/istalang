@@ -1,6 +1,6 @@
 # Checking accepts; checking reports.
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 # await outside an async function
 ista fn awaitOutsideAsyncFunction(): await time.delay(1s)

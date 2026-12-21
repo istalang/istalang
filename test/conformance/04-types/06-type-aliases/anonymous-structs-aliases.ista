@@ -3,7 +3,7 @@
 # static functions for it, whichever alias of the anonymous struct they are declared through, and a
 # generic one names a family. An alias of an enum qualifies its variants.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 type Point = { x: Int, y: Int }
 type Spot = { y: Int, x: Int }

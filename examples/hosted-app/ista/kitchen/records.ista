@@ -1,15 +1,15 @@
 # The kit's records: a table with sorting, selection and its bulk actions, paging and row menus; a
 # list; a description list; a timeline. Rows are the page's own sample data.
 
-import * as pages from '/lib/appkit/pages/page'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   Align, avatar, badge, button, ColumnPriority, ColumnWidth
   descriptionItem, descriptionList, emptyState, Icon, list
   listItem, menuItem, Node, page, Setup, Span, state, table, TableColumn
   tableRow, TableSort, text, timeline, timelineItem, Tone
-) from '/lib/uikit/uikit'
-import echo, shelf, told from './shelf'
+)
+from './shelf' import echo, shelf, told
 
 ista async fn recordsPage(viewer: Viewer):
   await pages.page(viewer, recordsView)

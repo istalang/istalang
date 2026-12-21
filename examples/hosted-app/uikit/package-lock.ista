@@ -1,4 +1,4 @@
-import Lock, Locked, Pinned from '/std/package'
+from '/std/package' import Lock, Locked, Pinned
 
 const lock = Lock:
   packages:

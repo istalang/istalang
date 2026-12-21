@@ -2,7 +2,7 @@
 # declared function, lambda or local function, whatever its instantiation, so one body named at two
 # types or made in instances of two representations is one value, and one map key.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn made<T>(x: T) -> fn() -> Int: fn() -> Int: 1
 fn madeOptional<T>(x: T?) -> fn() -> Int: fn() -> Int: 1

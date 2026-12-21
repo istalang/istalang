@@ -4,7 +4,7 @@
 # struct lists its fields, and a struct's value converted into its anonymous struct keeps each value
 # with its field's name.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Late { z: Int, a: Int }
 

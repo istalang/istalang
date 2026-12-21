@@ -163,7 +163,7 @@ describe('a union no codec writes, wherever the walk reaches it', () => {
 
 describe("a constant's value is its codecs' JSON, to the last digit and tag", () => {
   const files = {
-    'main.ista': `import JsonBigInt from '/std/json'
+    'main.ista': `from '/std/json' import JsonBigInt
 
 struct Plain:
   count: Int
@@ -266,8 +266,8 @@ const richSource: fc.Arbitrary<string> = (() => {
     );
 })();
 
-const rich = (value: string) => `import Duration from '/std/time'
-import JsonBigInt, JsonName from '/std/json'
+const rich = (value: string) => `from '/std/time' import Duration
+from '/std/json' import JsonBigInt, JsonName
 
 enum Shape { Circle(radius: Int), Box(width: Int, height: Int), Empty }
 

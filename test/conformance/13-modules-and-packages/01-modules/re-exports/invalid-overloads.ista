@@ -2,6 +2,6 @@
 # even with no caller: indistinguishable ones are an error, located at a re-export contributing to
 # the conflict, renamed ones included.
 
-export pick from './left'
-export pick from './right'
+from './left' export pick
+from './right' export pick
 #~^ 5105 `pick`

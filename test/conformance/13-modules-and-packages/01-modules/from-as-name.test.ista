@@ -1,0 +1,25 @@
+# `from` heads a directive only before a path (§13.1, §2.2): a field, a parameter and a function
+# may still be named `from`, a call `from("x")` reads as a call, and `T.from` is the conversion
+# (§8.4), in a module that also opens with a from-import.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Span { from: Int, to: Int }
+
+fn from(x: Int) -> Int: x + 100
+
+fn width(from: Int, to: Int) -> Int: to - from
+
+fn start(s: Span) -> Int: s.from
+
+struct Celsius { degrees: Int }
+
+fn Celsius.from(value: Int) -> Celsius: Celsius{degrees: value}
+
+@Suite{"a name spelled from"}
+fn suite() -> Array<Test>: [
+  test("a field is read", fn(): assertEq(start(Span{from: 3, to: 9}), 3))
+  test("a parameter is used", fn(): assertEq(width(3, 9), 6))
+  test("a function is called", fn(): assertEq(from(1), 101))
+  test("T.from converts", fn(): assertEq(Celsius(7).degrees, 7))
+]

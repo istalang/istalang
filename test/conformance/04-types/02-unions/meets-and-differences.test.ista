@@ -1,8 +1,8 @@
 # a value of a parameter's difference, as the parameter's constraints know it
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
-import * as json from '/std/json'
+from '/std/json' import * as json
 
 struct Named { title: String }
 trait Titled:

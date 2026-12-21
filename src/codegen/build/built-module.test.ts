@@ -18,7 +18,7 @@ import { builtModule, releaseModule } from './built-module.ts';
 
 const { definition } = compiledEncoded(
   [
-    "import * as log from '/std/log'",
+    "from '/std/log' import * as log",
     'struct Foo { a: Int }',
     'struct Bar { b: Int }',
     'struct Box<T> { value: T }',

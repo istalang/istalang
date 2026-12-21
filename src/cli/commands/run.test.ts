@@ -35,7 +35,7 @@ describe('ista run', () => {
     const text = programRunning(
       'Int',
       'log.warn("careful", struct{n: 2})\n1',
-      "import * as log from '/std/log'",
+      "from '/std/log' import * as log",
     );
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
     expect(run.out).toBe('1\n');
@@ -93,7 +93,7 @@ describe('ista run', () => {
     const text = programRunning(
       'Int',
       ['spawn bad()', 'await time.delay(20ms)', '42'].join('\n'),
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       'ista async fn bad(): panic("spawned boom")',
     );
     const run = await ista(project({ 'main.ista': text }), 'run', 'main.ista');
@@ -105,7 +105,7 @@ describe('ista run', () => {
     const text = programRunning(
       'Int',
       ['spawn bad()', 'await time.delay(20ms)', '41 + (await runtime.delegate one())'].join('\n'),
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       'live async fn one() -> Int: 1',
       'ista async fn bad():',
       '  await time.delay(5ms)',

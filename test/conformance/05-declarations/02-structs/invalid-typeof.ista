@@ -3,7 +3,7 @@
 # of it, as an argument it fits no `keyof` (5001), as a type's index it is no key (5161); a field it
 # has none of is unknown (5013); and a constant typed by itself is a cycle (5027).
 
-import * as other from './typeof-lib'
+from './typeof-lib' import * as other
 
 struct Forms { approve: Int, reject: String }
 struct App { forms: Forms, title: String }

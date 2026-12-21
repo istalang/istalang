@@ -1,8 +1,8 @@
 # An operator on a type declared in another module finds its function in the type's own module
 # without an import (§13.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
-import Money from './money'
+from '/std/testing' import assertEq, Suite, Test, test
+from './money' import Money
 
 fn doubled(a: Money) -> Int: (a + a).cents
 

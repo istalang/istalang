@@ -35,8 +35,8 @@ function program(expression: string): string {
   return programRunning(
     'Int',
     expression,
-    "import * as strings from '/std/strings'",
-    "import Decimal from '/std/decimal'",
+    "from '/std/strings' import * as strings",
+    "from '/std/decimal' import Decimal",
     `fn decimalText(text: String) -> String:
   match Decimal.parse(text):
     case Ok(value): String(value)

@@ -28,7 +28,7 @@ async function shown({ declarations, key }: Showing, body: readonly string[]): P
     programRunning(
       undefined,
       body.join('\n'),
-      "import Json from '/std/json'\nimport * as json from '/std/json'",
+      "from '/std/json' import Json\nfrom '/std/json' import * as json",
       ...declarations,
     ),
   );
@@ -207,7 +207,7 @@ describe('a value given to a host again', () => {
   it('is the same object when given to an extern and returned in the outcome, its codec running once', async () => {
     const program = compiledEncoded(
       [
-        "import Json from '/std/json'",
+        "from '/std/json' import Json",
         'struct Item { name: String }',
         'struct Tree { total: Int, items: Array<Item>, fixed: Array<Int> }',
         'extern fn note()',
@@ -354,7 +354,7 @@ describe('a value two instances give a host', () => {
       programRunning(
         undefined,
         ['show(shared)', 'show(shared)'].join('\n'),
-        "import Json from '/std/json'",
+        "from '/std/json' import Json",
         'ista const label: String = runtime.id()',
         'struct Item { name: String }',
         'ista fn toJson(self: Item) -> Json: label',

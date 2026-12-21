@@ -2,7 +2,7 @@
 # Statics of one name on one type overload as top-level functions do (§6.2, §6.3): each call, and a
 # static named as a value, runs the overload chosen for it, whichever is declared first.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Box { n: Int }
 

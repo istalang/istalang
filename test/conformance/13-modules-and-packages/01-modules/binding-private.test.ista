@@ -1,11 +1,11 @@
 # A test module (§13.1) names the private declarations of the modules it imports, and imports
 # another test module and the program's other modules.
 
-import _hidden from './binding-imports-lib'
-import * as lib from './binding-imports-lib'
-import x from './binding-helper.test'
-import a from './binding-imports-lib'
-import assertEq, Suite, Test, test from '/std/testing'
+from './binding-imports-lib' import _hidden
+from './binding-imports-lib' import * as lib
+from './binding-helper.test' import x
+from './binding-imports-lib' import a
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn f(): lib._hidden()
 

@@ -4,8 +4,8 @@
 # runs alongside, cancelled at release. A whole program, as it waits seconds a test's real time
 # would run out on.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 fn shipping(log: Shared<Array<String>>, ships: Bool):
   const hold = holder()

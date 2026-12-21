@@ -4,7 +4,7 @@
 # No word tells overloads apart (§6.1): two functions differing only in their parameters' words
 # clash (5105).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Point { x: Int }
 

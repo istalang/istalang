@@ -187,7 +187,7 @@ export const kinds = {
     make: '1500ms',
     read: (p) => `\`\${${p}.value}\``,
     shows: '1500',
-    declarations: ["import Duration from '/std/time'"],
+    declarations: ["from '/std/time' import Duration"],
     words: valueWords,
   },
   sharedCell: {
@@ -230,7 +230,7 @@ export const kinds = {
     shows: '5',
     write: { line: (p) => `${p}.value = 6`, shows: '6' },
     words: valueWords,
-    declarations: ["import Time from '/std/time'"],
+    declarations: ["from '/std/time' import Time"],
   },
   range: {
     type: 'Range',
@@ -267,7 +267,7 @@ export const kinds = {
     read: (p) => `\`\${${p}.pending()[0]}\``,
     shows: '3',
     declarations: [
-      "import Inbox from '/std/inbox'",
+      "from '/std/inbox' import Inbox",
       'ista fn filledInbox() -> Inbox<Int>: { const box = Inbox.create<Int>(); box.send(3); box }',
     ],
     ista: true,

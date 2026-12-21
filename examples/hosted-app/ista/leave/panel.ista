@@ -1,6 +1,6 @@
 # A card with an optional note above what it holds: how leave's views look.
 
-import card, Children, Node, text from '/lib/uikit/uikit'
+from '/lib/uikit/uikit' import card, Children, Node, text
 
 fn panel<E: Inert = Never>(
   title: String

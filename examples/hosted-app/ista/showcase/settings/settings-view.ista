@@ -8,19 +8,19 @@
 # - **The API key is read, copied or regenerated**, never typed; regenerating asks first, since the
 #   old key stops working.
 
-import * as pages from '/lib/appkit/pages/page'
-import call, confirmed from '/lib/appkit/views/handlers'
-import serve from '/lib/appkit/views/show'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/appkit/views/handlers' import call, confirmed
+from '/lib/appkit/views/show' import serve
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   alert, breadcrumb, breadcrumbs, button, ButtonVariant, caption
   checkbox, checkboxGroup, code, computed, DateMode, datePicker
   fileUpload, form, Icon, iconButton, Node, numberInput, Option
   page, PageWidth, row, runs, section, separator, Setup, singleSelect
   Span, State, state, switch, tabPanel, tabs, text, textArea
   textInput, TextKind, toast, Tone, tooltip, when
-) from '/lib/uikit/uikit'
-import Digest, regenerateKey, saveSettings, Settings, settingsOf, Topic from './settings'
+)
+from './settings' import Digest, regenerateKey, saveSettings, Settings, settingsOf, Topic
 
 ista async fn settingsPage(viewer: Viewer):
   ista async fn load() -> Settings: await settingsOf(viewer)

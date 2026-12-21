@@ -3,7 +3,7 @@
 # 3): an element an assignment replaces, a map entry `delete` removes or an assignment overwrites,
 # and a popped element once dropped, so no removal leaves a holder behind or lets go twice.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Lease:
   name: String
