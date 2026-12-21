@@ -2,7 +2,7 @@
 
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Code as it is written, on the mono face: an id, a path or a key inline, or with `block` several
 # lines in a dark panel.
@@ -12,14 +12,9 @@ struct Code:
   # A panel of several lines instead of an inline run.
   block: Reactive<Bool>
 
-fn toJson(self: Code) using ReactiveRunner -> Json:
-  encodeComponent("Code", self)
+fn toJson(self: Code) -> Json: encodeComponent("Code", self)
 
-fn handle<E: Inert>(
-  self: Code
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Code, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Code as it is written, on the mono face: an id, a path or a key inline, or with `block` several

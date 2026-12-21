@@ -22,7 +22,7 @@ from '/lib/uikit/uikit' import (
   menuGroup, menuItem, multiFileUpload, Node, NumberFormat
   numberInput, Option, page, query, runs, singleSelect, Span
   table, TableColumn, tableRow, text, textArea, textInput, toast
-  Tone, ViewSetup
+  Tone
 )
 from '../money' import euros
 from './review' import ReviewProps, reviewView, statusBadge
@@ -65,7 +65,7 @@ const _columns: Array<TableColumn<RequestOrder>> = [
   }
 ]
 
-fn requestsView() using ViewSetup:
+fn requestsView():
   const shown = state(Shown{})
   const selected = state<Array<String>>([])
   const composing = state(false)

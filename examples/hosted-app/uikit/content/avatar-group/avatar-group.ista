@@ -2,7 +2,7 @@
 
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Several people as overlapping avatars: the first `max` drawn, then a "+n" chip for the rest.
 struct AvatarGroup<E: Inert>:
@@ -11,14 +11,10 @@ struct AvatarGroup<E: Inert>:
   # The `avatar`s, as its trailing block.
   avatars: Array<Node<E>>
 
-fn toJson<E: Inert>(self: AvatarGroup<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: AvatarGroup<E>) -> Json:
   encodeComponent("AvatarGroup", self)
 
-fn handle<E: Inert>(
-  self: AvatarGroup<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: AvatarGroup<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Several people as overlapping avatars: the first `max` drawn, then a "+n" chip for the rest.

@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/values/align/align' import Align
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A list of actions that opens from a trigger button, as a floating panel below it: row actions, a
 # More menu, a person's menu.
@@ -16,14 +16,10 @@ struct Menu<E: Inert>:
   # Its `menuItem`s and `menuGroup`s, as its trailing block.
   items: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Menu<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Menu<E>) -> Json:
   encodeComponent("Menu", self)
 
-fn handle<E: Inert>(
-  self: Menu<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Menu<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A list of actions that opens from a trigger button, as a floating panel below it: row actions, a

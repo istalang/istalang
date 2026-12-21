@@ -5,7 +5,7 @@ from '/pkg/values/option/option' import Option
 from '/pkg/values/option/option-group' import OptionGroup
 from '/pkg/values/span/span' import Span
 from '/std/json' import Encodable, Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # A field whose box holds the picked values as removable tags, then a button, or a search box, to
 # add more. It opens a list of options below the box, as wide as the box. The box starts 40 px tall
@@ -52,14 +52,14 @@ struct MultiSelect<V: Inert & Encodable = String>:
   # picks.
   loading: Reactive<Bool>
 
-fn toJson<V: Inert & Encodable = String>(self: MultiSelect<V>) using ReactiveRunner -> Json:
+fn toJson<V: Inert & Encodable = String>(self: MultiSelect<V>) -> Json:
   encodeComponent("MultiSelect", self)
 
 fn handle<E: Inert, V: Inert & Encodable = String>(
   self: MultiSelect<V>
   path: Array<String>
   value: Json
-) using ReactiveRunner -> Handled<E>:
+) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A field whose box holds the picked values as removable tags, then a button, or a search box, to

@@ -15,7 +15,7 @@ from '/lib/uikit/uikit' import (
   checkbox, emptyState, grid, heading, Icon, Justify
   multiFileUpload, multiSelect, Node, numberInput, Option, page
   PageWidth, row, runs, separator, singleSelect, stack, steps
-  text, textInput, toast, Tone, UploadVariant, ViewSetup, when
+  text, textInput, toast, Tone, UploadVariant, when
 )
 from '../ordered' import after, before
 
@@ -92,7 +92,7 @@ ista async fn onboardingPage(viewer: Viewer):
   ista async fn load() -> Offer: clone(_offer)
   await pages.page(viewer, onboardingView, load)
 
-fn onboardingView(offer: Offer) using ViewSetup:
+fn onboardingView(offer: Offer):
   const plans = clone(offer.plans)
   const at = state(Stage.Team)
   const setup = state(TeamSetup{})
@@ -201,11 +201,7 @@ fn _missing(at: Stage, setup: TeamSetup) -> String?:
       else: none
     case _: none
 
-fn _planCard(
-  plan: Plan
-  chosen: Computed<Bool>
-  choose: Action<Never>
-) using ViewSetup -> Node<Never>:
+fn _planCard(plan: Plan, chosen: Computed<Bool>, choose: Action<Never>) -> Node<Never>:
   card(
     plan.name
     description: plan.description

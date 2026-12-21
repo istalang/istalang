@@ -3,7 +3,7 @@
 # it. The comments on its declarations are its schema's help, held to it by generate.test.ts.
 
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner, valueOf
+from '/std/reactives' import Reactive, valueOf
 from '/pkg/kit/component' import (
   Children, encodeComponent, flatten, handleComponent, Handled
   Node, nothingThere
@@ -17,16 +17,12 @@ struct When<E: Inert>:
   # What shows, as its trailing block.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: When<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: When<E>) -> Json:
   if valueOf(self.shown): encodeComponent("When", self)
   else:
     encodeComponent("When", When<E>{shown: false, children: []})
 
-fn handle<E: Inert>(
-  self: When<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: When<E>, path: Array<String>, value: Json) -> Handled<E>:
   if valueOf(self.shown): handleComponent(self, path, value)
   else: nothingThere()
 

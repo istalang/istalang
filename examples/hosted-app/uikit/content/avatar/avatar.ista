@@ -4,7 +4,7 @@ from '/lib/contract/people' import PersonId
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/size/size' import Size
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A person, by their id: a round chip of their initials on a neutral fill, with their name beside it
 # when `showName` is set. The app holds only the id; the platform supplies the name.
@@ -16,14 +16,9 @@ struct Avatar:
   # Writes their name beside the chip.
   showName: Reactive<Bool>
 
-fn toJson(self: Avatar) using ReactiveRunner -> Json:
-  encodeComponent("Avatar", self)
+fn toJson(self: Avatar) -> Json: encodeComponent("Avatar", self)
 
-fn handle<E: Inert>(
-  self: Avatar
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Avatar, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A person, by their id: a round chip of their initials on a neutral fill, with their name beside it

@@ -2,7 +2,7 @@
 
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/std/json' import Encodable, Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # What one tab shows: its children, stacked 16 px apart, under the tab whose `value` is its `id`.
 struct TabPanel<E: Inert, V: Inert & Encodable = String>:
@@ -11,16 +11,14 @@ struct TabPanel<E: Inert, V: Inert & Encodable = String>:
   # What the tab shows, as the trailing block.
   children: Array<Node<E>>
 
-fn toJson<E: Inert, V: Inert & Encodable = String>(
-  self: TabPanel<E, V>
-) using ReactiveRunner -> Json:
+fn toJson<E: Inert, V: Inert & Encodable = String>(self: TabPanel<E, V>) -> Json:
   encodeComponent("TabPanel", self)
 
 fn handle<E: Inert, V: Inert & Encodable = String>(
   self: TabPanel<E, V>
   path: Array<String>
   value: Json
-) using ReactiveRunner -> Handled<E>:
+) -> Handled<E>:
   handleComponent(self, path, value)
 
 # What one tab shows: its children, stacked 16 px apart, under the tab whose `value` is its `id`.

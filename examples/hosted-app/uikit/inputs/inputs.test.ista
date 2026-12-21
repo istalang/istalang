@@ -12,7 +12,7 @@ from '../kit/action' import Act, responds
 from '../kit/component' import Node
 from '../kit/drawing-nodes.test' import nodeAt, responded, untaken
 from '../kit/mount' import mount
-from '../kit/queries' import query, ViewSetup
+from '../kit/queries' import query
 from '../values/option/option' import Option
 from './choices/checkbox-group/checkbox-group' import checkboxGroup
 from './choices/radio-group/radio-group' import radioGroup
@@ -32,7 +32,7 @@ ista async fn vendors(viewer: Viewer, typed: String) -> Array<String>: [
 
 # form > [single select searched through a query, multi select, radio group, checkbox group,
 # segmented control, file upload, multi file upload], actions [button]
-fn ordering(_: Int) using ViewSetup -> Node<Picked>:
+fn ordering(_: Int) -> Node<Picked>:
   const typed = state("")
   const vendor = state<String?>(none)
   const tags: State<Array<String>> = state([])

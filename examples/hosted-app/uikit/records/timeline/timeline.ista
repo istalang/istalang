@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/records/timeline/timeline-order' import TimelineOrder
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # What happened to a record, event by event, on a vertical line joining a dot per event: the usual
 # audit trail of a process (approvals, comments, status changes). Its events are `timelineItem`s.
@@ -13,14 +13,10 @@ struct Timeline<E: Inert>:
   # Its events, as the trailing block of `timelineItem`s, oldest first.
   items: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Timeline<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Timeline<E>) -> Json:
   encodeComponent("Timeline", self)
 
-fn handle<E: Inert>(
-  self: Timeline<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Timeline<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # What happened to a record, event by event, on a vertical line joining a dot per event: the usual

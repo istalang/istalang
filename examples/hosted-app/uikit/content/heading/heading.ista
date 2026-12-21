@@ -2,7 +2,7 @@
 
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A title in the kit's type scale, for a part or a group inside a `stack`: level 2 for a part of a
 # screen, level 3 for a group within it. `page`, `section` and `card` draw their own titles at these
@@ -13,14 +13,9 @@ struct Heading:
   # 1 for a page title, 2 for a part, 3 for a group.
   level: Reactive<Int>
 
-fn toJson(self: Heading) using ReactiveRunner -> Json:
-  encodeComponent("Heading", self)
+fn toJson(self: Heading) -> Json: encodeComponent("Heading", self)
 
-fn handle<E: Inert>(
-  self: Heading
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Heading, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A title in the kit's type scale, for a part or a group inside a `stack`: level 2 for a part of a

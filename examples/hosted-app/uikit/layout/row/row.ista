@@ -5,7 +5,7 @@ from '/pkg/values/align/align' import Align
 from '/pkg/values/justify/justify' import Justify
 from '/pkg/values/size/size' import Size
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Small things side by side on one line, wrapping onto the next when they run out of room: badges,
 # buttons, an avatar next to a name.
@@ -22,14 +22,10 @@ struct Row<E: Inert>:
   # What sits in the row, as the trailing block.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Row<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Row<E>) -> Json:
   encodeComponent("Row", self)
 
-fn handle<E: Inert>(
-  self: Row<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Row<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Small things side by side on one line, wrapping onto the next when they run out of room: badges,

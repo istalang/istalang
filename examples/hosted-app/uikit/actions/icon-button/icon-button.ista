@@ -6,7 +6,7 @@ from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/icon/icon' import Icon
 from '/pkg/values/size/size' import Size
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A square button holding only an icon, for compact, well-known actions in rows and toolbars: edit,
 # delete, more. Its `label` is what screen readers read and shows as its tooltip.
@@ -24,14 +24,10 @@ struct IconButton<E: Inert>:
   # Dims it and ignores presses.
   disabled: Reactive<Bool>
 
-fn toJson<E: Inert>(self: IconButton<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: IconButton<E>) -> Json:
   encodeComponent("IconButton", self)
 
-fn handle<E: Inert>(
-  self: IconButton<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: IconButton<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A square button holding only an icon, for compact, well-known actions in rows and toolbars: edit,

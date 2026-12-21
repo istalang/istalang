@@ -4,7 +4,7 @@ from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/option/option' import Option
 from '/pkg/values/span/span' import Span
 from '/std/json' import Encodable, Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # Several independent picks from a visible list: a square mark before each option's icon, label,
 # count and, under the label, description, in one column or two, with the group's label above and
@@ -35,14 +35,14 @@ struct CheckboxGroup<V: Inert & Encodable = String>:
   # 1 or 2 (more counts as 2): 2 for long lists, and only from a 520 px box up.
   columns: Reactive<Int>
 
-fn toJson<V: Inert & Encodable = String>(self: CheckboxGroup<V>) using ReactiveRunner -> Json:
+fn toJson<V: Inert & Encodable = String>(self: CheckboxGroup<V>) -> Json:
   encodeComponent("CheckboxGroup", self)
 
 fn handle<E: Inert, V: Inert & Encodable = String>(
   self: CheckboxGroup<V>
   path: Array<String>
   value: Json
-) using ReactiveRunner -> Handled<E>:
+) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Several independent picks from a visible list: a square mark before each option's icon, label,

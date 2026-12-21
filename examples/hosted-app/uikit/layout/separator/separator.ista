@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/layout/separator/orientation' import Orientation
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A thin line between groups that belong together but read better apart, with an optional short
 # `label` centred on it, such as "or".
@@ -13,14 +13,10 @@ struct Separator:
   # `Orientation.Vertical` only inside a `row`.
   orientation: Reactive<Orientation>
 
-fn toJson(self: Separator) using ReactiveRunner -> Json:
+fn toJson(self: Separator) -> Json:
   encodeComponent("Separator", self)
 
-fn handle<E: Inert>(
-  self: Separator
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Separator, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A thin line between groups that belong together but read better apart, with an optional short

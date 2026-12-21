@@ -3,7 +3,7 @@
 from '/pkg/kit/action' import Action
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Words that go somewhere: underlined, in the quiet ink, darker on hover.
 struct Link<E: Inert>:
@@ -16,14 +16,10 @@ struct Link<E: Inert>:
   # Opens `href` in a new tab and adds an arrow after the text.
   external: Reactive<Bool>
 
-fn toJson<E: Inert>(self: Link<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Link<E>) -> Json:
   encodeComponent("Link", self)
 
-fn handle<E: Inert>(
-  self: Link<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Link<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Words that go somewhere: underlined, in the quiet ink, darker on hover.

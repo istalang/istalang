@@ -216,7 +216,6 @@ export function componentModule(group: string, component: Component): Generated 
   for (const each of ['encodeComponent', 'Handled', 'handleComponent', 'Node']) {
     use(imports, `${KIT}/component`, each);
   }
-  use(imports, REACTIVES, 'ReactiveRunner');
   const { props, typed, params } = componentProps(component, imports);
   const generic = props.some(({ kind }) => kind === 'action' || kind === 'nested');
   const self = `${name}${typeParams([generic && 'E', ...typed.map((param) => param.name)])}`;
@@ -232,9 +231,9 @@ export function componentModule(group: string, component: Component): Generated 
     `struct ${name}${declared}:`,
     ...props.flatMap(({ key, field }) => [...comments.field(key), `  ${key}: ${field}`]),
     '',
-    `fn toJson${declared}(self: ${self}) using ReactiveRunner -> Json: encodeComponent("${name}", self)`,
+    `fn toJson${declared}(self: ${self}) -> Json: encodeComponent("${name}", self)`,
     '',
-    `fn handle${typeParams(['E: Inert', ...declaredParams(typed, imports)])}(self: ${self}, path: Array<String>, value: Json) using ReactiveRunner -> Handled<E>:`,
+    `fn handle${typeParams(['E: Inert', ...declaredParams(typed, imports)])}(self: ${self}, path: Array<String>, value: Json) -> Handled<E>:`,
     '  handleComponent(self, path, value)',
     '',
     ...comments.constructor,

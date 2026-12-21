@@ -4,7 +4,7 @@ from '/pkg/inputs/files/upload-variant' import UploadVariant
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/span/span' import Span
 from '/std/json' import Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # A field for attaching several files: a dashed drop zone reading `Drop files or browse`, with the
 # types and size each file may have printed under that, and below it a row for each file attached,
@@ -41,14 +41,10 @@ struct MultiFileUpload:
   # A drop zone, or one small button.
   variant: Reactive<UploadVariant>
 
-fn toJson(self: MultiFileUpload) using ReactiveRunner -> Json:
+fn toJson(self: MultiFileUpload) -> Json:
   encodeComponent("MultiFileUpload", self)
 
-fn handle<E: Inert>(
-  self: MultiFileUpload
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: MultiFileUpload, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A field for attaching several files: a dashed drop zone reading `Drop files or browse`, with the

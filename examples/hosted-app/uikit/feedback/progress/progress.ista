@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/tone/tone' import Tone
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A thin bar showing how far a known task has got, or that one of unknown length is running: an
 # upload, an import, a quota. Above it go its label and, at the end of that line, the percentage.
@@ -15,14 +15,10 @@ struct Progress:
   # The colour of the bar (`Tone`): `Tone.Success` once done, `Tone.Danger` over a limit.
   tone: Reactive<Tone>
 
-fn toJson(self: Progress) using ReactiveRunner -> Json:
+fn toJson(self: Progress) -> Json:
   encodeComponent("Progress", self)
 
-fn handle<E: Inert>(
-  self: Progress
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Progress, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A thin bar showing how far a known task has got, or that one of unknown length is running: an

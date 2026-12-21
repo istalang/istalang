@@ -20,7 +20,7 @@ from '/lib/uikit/uikit' import (
   descriptionList, form, Icon, link, multiSelect, Node, Option
   page, query, radioGroup, runs, section, Size, Span, spinner
   steps, table, TableColumn, tableRow, text, textArea, timeline
-  timelineItem, TimelineOrder, toast, Tone, ViewSetup
+  timelineItem, TimelineOrder, toast, Tone
 )
 from '../dates' import dayOf
 from './reason' import reasonView
@@ -39,7 +39,7 @@ ista async fn reviewPage(viewer: Viewer):
 # Who the approver may also tell, by id: an option's label is plain text, so it reads their id.
 const _colleagues: Array<PersonId> = ["ali", "hana"]
 
-fn reviewView(p: ReviewProps) using ViewSetup -> Node<Never>:
+fn reviewView(p: ReviewProps) -> Node<Never>:
   const found = query(requestOf, p.id)
   const outcome = state<Outcome?>(none)
   const notify = state<Array<String>>([])

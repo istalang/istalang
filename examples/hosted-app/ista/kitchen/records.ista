@@ -9,7 +9,6 @@ from '/lib/uikit/uikit' import (
   descriptionItem, descriptionList, emptyState, Icon, list
   listItem, menuItem, Node, page, Span, table, TableColumn
   tableRow, TableSort, text, timeline, timelineItem, Tone
-  ViewSetup
 )
 from './shelf' import echo, shelf, told
 
@@ -78,7 +77,7 @@ fn _status(approved: Bool) -> Node<Never>:
   if approved: badge("Approved", Tone.Success, dot: true)
   else: badge("In review", Tone.Info, dot: true)
 
-fn recordsView() using ViewSetup:
+fn recordsView():
   const selected = state<Array<String>>([])
   const sort = state(
     TableSort{by: SortedBy.Amount, descending: true}

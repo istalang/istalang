@@ -45,17 +45,13 @@ trait Prop<E> extends Drawn:
 fn nothingThere<E>() -> Handled<E>: Handled.Refused(untakenReason)
 
 # `self` as its node: `name` in `_type`, then each prop drawn.
-fn encodeComponent<C: { [_]: Drawn }>(name: String, self: C) using ReactiveRunner -> Json:
+fn encodeComponent<C: { [_]: Drawn }>(name: String, self: C) -> Json:
   let fields: Map<String, Json> = ["_type": json.encode(name)]
   for key, prop in ...self: fields[key] = prop.drawn()
   json.encode(fields)
 
 # What a person did at `path` below `self`: the prop its first segment names takes the rest.
-fn handleComponent<E, C: { [_]: Prop<E> }>(
-  self: C
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handleComponent<E, C: { [_]: Prop<E> }>(self: C, path: Array<String>, value: Json) -> Handled<E>:
   if path.length() == 0: return nothingThere()
   for key, prop in ...self:
     if key == path[0]: return prop.handle(path[1..], value)
@@ -63,14 +59,10 @@ fn handleComponent<E, C: { [_]: Prop<E> }>(
 
 # A computed of a component is one, as it is when encoded or handled: a part whose shape follows
 # state, its components set up anew when what it read changes, so it may make no state.
-fn toJson<C: Encoded & Inert>(self: Computed<C>) using ReactiveRunner -> Json:
+fn toJson<C: Encoded & Inert>(self: Computed<C>) -> Json:
   self().toJson()
 
-fn handle<C: Component<E>, E>(
-  self: Computed<C>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<C: Component<E>, E>(self: Computed<C>, path: Array<String>, value: Json) -> Handled<E>:
   self().handle(path, value)
 
 # Props are drawn here, the traits' module, where a witness for a union's members may be declared.
@@ -78,39 +70,27 @@ fn handle<C: Component<E>, E>(
 # A reactive prop draws as what it holds now, read where it changes so the drawing is evaluated again
 # when it does; nothing a person does lands on one, even a state it holds: only a prop declared
 # `Editable` takes edits.
-fn drawn<T: Inert & Encodable>(self: Reactive<T>) using ReactiveRunner -> Json:
+fn drawn<T: Inert & Encodable>(self: Reactive<T>) -> Json:
   json.encode(valueOf(self))
 
-fn handle<T: Inert, E>(
-  self: Reactive<T>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<T: Inert, E>(self: Reactive<T>, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()
 
 # A nullable one, `Reactive<T?>`, has overloads of its own: the union isn't inferred as a
 # `Reactive<T>` with a `T?`, its members being split between the two.
-fn drawn<T: Inert & Encodable>(self: Reactive<T?>) using ReactiveRunner -> Json:
+fn drawn<T: Inert & Encodable>(self: Reactive<T?>) -> Json:
   json.encode(valueOf(self))
 
-fn handle<T: Inert, E>(
-  self: Reactive<T?>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<T: Inert, E>(self: Reactive<T?>, path: Array<String>, value: Json) -> Handled<E>:
   nothingThere()
 
 # An input's value draws as it is now; an edit at its own path sets its state, or the state's field.
 # `drawn` reads as a `Reactive`'s does, but a field typed `Editable<T>` meets `Drawn` only through a
 # witness declared for that type itself: the union fitting `Reactive<T>` doesn't make one.
-fn drawn<T: Inert & Encodable>(self: Editable<T>) using ReactiveRunner -> Json:
+fn drawn<T: Inert & Encodable>(self: Editable<T>) -> Json:
   json.encode(valueOf(self))
 
-fn handle<T: Inert, E>(
-  self: Editable<T>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<T: Inert, E>(self: Editable<T>, path: Array<String>, value: Json) -> Handled<E>:
   if path.length() > 0: return nothingThere()
   match clone(self):
     case State<T> as whole:
@@ -120,29 +100,21 @@ fn handle<T: Inert, E>(
 
 # An optional input value or action (`Editable<T>?`, `Action<E>?`): none draws as nothing and takes
 # nothing.
-fn drawn<P: Drawn>(self: P?) using ReactiveRunner -> Json:
+fn drawn<P: Drawn>(self: P?) -> Json:
   match clone(self):
     case None: json.encode(none)
     case held: held.drawn()
 
-fn handle<P: Prop<E>, E>(
-  self: P?
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<P: Prop<E>, E>(self: P?, path: Array<String>, value: Json) -> Handled<E>:
   match clone(self):
     case None: nothingThere()
     case held: held.handle(path, value)
 
 # Nested components: each drawn as its node; a path's first segment is the component's index.
-fn drawn<E>(self: Array<Node<E>>) using ReactiveRunner -> Json:
+fn drawn<E>(self: Array<Node<E>>) -> Json:
   json.encode([for child in self: child.toJson()])
 
-fn handle<E>(
-  self: Array<Node<E>>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E>(self: Array<Node<E>>, path: Array<String>, value: Json) -> Handled<E>:
   if path.length() == 0: return nothingThere()
   match Int.parse(path[0]):
     case Ok(index) if index >= 0 and index < self.length():

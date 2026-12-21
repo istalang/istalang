@@ -58,8 +58,10 @@ scenario/     the leave story and several apps installed, in process and over HT
   context `view` as a `ReactiveSetup`, a computed, a drawing and a handler as a `ReactiveRunner`
   (`/std/reactives`), so a state made in a computed or read in a setup is a compile error (§6.1).
   A view's setup also provides its queries (`asking`, uikit `kit/queries.ista`): the two make the
-  kit's `ViewSetup`. A view function and a setup helper write `using ViewSetup`; a lambda given to
-  `computed`, `runs` or a children block takes its context from where it goes.
+  kit's `ViewSetup`. A view function and a setup helper write no clause: each takes the contexts its
+  calls need (§6.1), and a lambda given to `computed`, `runs` or a children block takes its context
+  from where it goes. A clause is written only where a call alone can't tell: a function calling a
+  function value, and a handler named inside a setup.
 
 ## Running it
 

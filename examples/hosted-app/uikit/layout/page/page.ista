@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/layout/page/page-width' import PageWidth
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # One screen, a view's root: its title (the page's one level-1 heading), a description line, a link
 # back to where it sits, a status beside the title and its main actions at the header's end, then
@@ -24,14 +24,10 @@ struct Page<E: Inert>:
   # What the page holds, as the trailing block: each child 24 px under the last.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Page<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Page<E>) -> Json:
   encodeComponent("Page", self)
 
-fn handle<E: Inert>(
-  self: Page<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Page<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # One screen, a view's root: its title (the page's one level-1 heading), a description line, a link

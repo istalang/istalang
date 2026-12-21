@@ -3,14 +3,14 @@
 from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
   badge, button, ButtonVariant, responds, row, stat, text
-  textArea, Tone, ViewSetup
+  textArea, Tone
 )
 from '../panel' import panel
 from './request' import Decision, Did, LeaveStatus, Request
 
 struct ApprovalProps { requester: String, request: Request }
 
-fn approval(p: ApprovalProps) using ViewSetup:
+fn approval(p: ApprovalProps):
   const comment = state("")
   const request = p.request
   panel(`${p.requester}: ${request.days} days from ${request.from}`, note: request.reason) {[

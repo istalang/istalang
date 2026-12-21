@@ -19,7 +19,7 @@ from '/lib/uikit/uikit' import (
   form, Icon, iconButton, Node, numberInput, Option, page
   PageWidth, row, runs, section, separator, singleSelect, Span
   switch, tabPanel, tabs, text, textArea, textInput, TextKind
-  toast, Tone, tooltip, ViewSetup, when
+  toast, Tone, tooltip, when
 )
 from './settings' import Digest, regenerateKey, saveSettings, Settings, settingsOf, Topic
 
@@ -71,7 +71,7 @@ const _digests = [
   Option{value: Digest.Weekly, label: "Every Monday"}
 ]
 
-fn settingsView(loaded: Settings) using ViewSetup:
+fn settingsView(loaded: Settings):
   const settings = state(clone(loaded))
   const tab = state(SettingsTab.Profile)
   const refused = state<Array<String>>([])

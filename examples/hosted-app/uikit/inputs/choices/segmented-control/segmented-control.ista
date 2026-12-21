@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/option/option' import Option
 from '/std/json' import Encodable, Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # A row of two to five short options on a muted track, the picked one raised, each segment its icon,
 # label and count on one line, 32 px tall. It is not a field: it has no help, error or required
@@ -21,14 +21,14 @@ struct SegmentedControl<V: Inert & Encodable = String>:
   # Dims every segment and ignores presses.
   disabled: Reactive<Bool>
 
-fn toJson<V: Inert & Encodable = String>(self: SegmentedControl<V>) using ReactiveRunner -> Json:
+fn toJson<V: Inert & Encodable = String>(self: SegmentedControl<V>) -> Json:
   encodeComponent("SegmentedControl", self)
 
 fn handle<E: Inert, V: Inert & Encodable = String>(
   self: SegmentedControl<V>
   path: Array<String>
   value: Json
-) using ReactiveRunner -> Handled<E>:
+) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A row of two to five short options on a muted track, the picked one raised, each segment its icon,

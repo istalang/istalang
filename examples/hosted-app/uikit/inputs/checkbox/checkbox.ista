@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/span/span' import Span
 from '/std/json' import Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # An 18 px box with its label beside it and, under the label, its `description` in muted ink: one
 # yes or no, `true` or `false` in its state. It is as wide as its label, not its column. Its `help`
@@ -31,14 +31,10 @@ struct Checkbox:
   # A line of detail under the label.
   description: Reactive<String?>
 
-fn toJson(self: Checkbox) using ReactiveRunner -> Json:
+fn toJson(self: Checkbox) -> Json:
   encodeComponent("Checkbox", self)
 
-fn handle<E: Inert>(
-  self: Checkbox
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Checkbox, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # An 18 px box with its label beside it and, under the label, its `description` in muted ink: one

@@ -2,7 +2,6 @@
 
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import ReactiveRunner
 
 # The path to the current page: its crumbs in a row, a chevron between each, the last one the
 # current page.
@@ -11,14 +10,10 @@ struct Breadcrumbs<E: Inert>:
   # `breadcrumb`s.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Breadcrumbs<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Breadcrumbs<E>) -> Json:
   encodeComponent("Breadcrumbs", self)
 
-fn handle<E: Inert>(
-  self: Breadcrumbs<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Breadcrumbs<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # The path to the current page: its crumbs in a row, a chevron between each, the last one the

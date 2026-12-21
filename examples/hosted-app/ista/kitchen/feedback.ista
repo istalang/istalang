@@ -9,7 +9,7 @@ from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
   alert, badge, button, ButtonVariant, dialog, Icon, iconButton
   Node, page, progress, row, runs, Size, spinner, stack, text
-  textInput, toast, ToastDuration, Tone, tooltip, ViewSetup
+  textInput, toast, ToastDuration, Tone, tooltip
 )
 from './shelf' import echo, shelf, told
 
@@ -17,7 +17,7 @@ ista async fn feedbackPage(viewer: Viewer):
   await pages.page(viewer, feedbackView)
 
 # The modal a handler opens: a name, answered back to the page.
-fn askName() using ViewSetup -> Node<String>:
+fn askName() -> Node<String>:
   const name = state("")
   const done = runs { respond(name()) }
   stack {[
@@ -25,7 +25,7 @@ fn askName() using ViewSetup -> Node<String>:
     button("Done", done, variant: ButtonVariant.Primary)
   ]}
 
-fn feedbackView() using ViewSetup:
+fn feedbackView():
   const dismissed = state(false)
   const open = state(false)
   const answered = state("nothing yet")

@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/values/icon/icon' import Icon
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # What a screen, table or list shows when there is nothing to show yet, centred: an icon on a quiet
 # tile, a title saying what is missing, a description saying how it gets filled, and the one action
@@ -18,14 +18,10 @@ struct EmptyState<E: Inert>:
   # A component drawn below the text, usually a `button`; none draws no action.
   action: Array<Node<E>>
 
-fn toJson<E: Inert>(self: EmptyState<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: EmptyState<E>) -> Json:
   encodeComponent("EmptyState", self)
 
-fn handle<E: Inert>(
-  self: EmptyState<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: EmptyState<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # What a screen, table or list shows when there is nothing to show yet, centred: an icon on a quiet

@@ -4,7 +4,7 @@ from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/icon/icon' import Icon
 from '/pkg/values/tone/tone' import Tone
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A short status or category on a record: one or two words on a small chip tinted by its `tone`, led
 # by a dot or an icon.
@@ -18,14 +18,9 @@ struct Badge:
   # A leading icon instead of the dot.
   icon: Reactive<Icon?>
 
-fn toJson(self: Badge) using ReactiveRunner -> Json:
-  encodeComponent("Badge", self)
+fn toJson(self: Badge) -> Json: encodeComponent("Badge", self)
 
-fn handle<E: Inert>(
-  self: Badge
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Badge, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A short status or category on a record: one or two words on a small chip tinted by its `tone`, led

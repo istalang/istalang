@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/span/span' import Span
 from '/std/json' import Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # A multi-line text box under its label, as wide as its column, for notes, reasons and descriptions.
 # Its `help` or `error` sits under it.
@@ -38,14 +38,10 @@ struct TextArea:
   # shows at the end of the line under the box.
   maxLength: Reactive<Int?>
 
-fn toJson(self: TextArea) using ReactiveRunner -> Json:
+fn toJson(self: TextArea) -> Json:
   encodeComponent("TextArea", self)
 
-fn handle<E: Inert>(
-  self: TextArea
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: TextArea, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A multi-line text box under its label, as wide as its column, for notes, reasons and descriptions.

@@ -16,11 +16,11 @@ from './action' import responds, runs
 from './component' import Node
 from './drawing-nodes.test' import nodeAt, responded, textNode
 from './mount' import mount, Mounted
-from './queries' import query, ViewSetup
+from './queries' import query
 
 enum Picked { Count(n: Int) }
 
-fn counter(start: Int) using ViewSetup -> Node<Picked>:
+fn counter(start: Int) -> Node<Picked>:
   const count = state(start)
   card("Count") {[
     text(computed { `${count()}` })
@@ -30,7 +30,7 @@ fn counter(start: Int) using ViewSetup -> Node<Picked>:
   ]}
 
 # A number field whose `error` is a `String?` that comes and goes with its own value.
-fn checked(start: Int) using ViewSetup -> Node<Never>:
+fn checked(start: Int) -> Node<Never>:
   const count = state(start)
   const error = computed {
     if count() > 3: "Too many" else: none
@@ -40,7 +40,7 @@ fn checked(start: Int) using ViewSetup -> Node<Never>:
   ]}
 
 # A handler that reads its state and sets it: run by the instance once pressed, as `act` runs it.
-fn doubling(start: Int) using ViewSetup -> Node<Never>:
+fn doubling(start: Int) -> Node<Never>:
   const count = state(start)
   card("Doubling") {[
     text(computed { `${count()}` })
@@ -50,7 +50,7 @@ fn doubling(start: Int) using ViewSetup -> Node<Never>:
 struct Pair { a: Int }
 
 # A handler that reads a field of its state and sets the state.
-fn pairDoubling(start: Int) using ViewSetup -> Node<Never>:
+fn pairDoubling(start: Int) -> Node<Never>:
   const pair = state(Pair{a: start})
   const a = pair.field("a")
   card("Pair") {[
@@ -103,7 +103,7 @@ ista fn decidesPress():
 
 ista async fn doubled(viewer: Viewer, n: Int) -> Int: n * 2
 
-fn asking(start: Int) using ViewSetup -> Node<Never>:
+fn asking(start: Int) -> Node<Never>:
   const found = query(doubled, start)
   card("Doubled") {
     computed {

@@ -5,7 +5,7 @@ from '/pkg/values/align/align' import Align
 from '/pkg/values/size/size' import Size
 from '/pkg/values/tone/tone' import Tone
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Body copy and short values: plain, translatable text in the kit's body size and ink. The only way
 # to show prose.
@@ -25,14 +25,9 @@ struct Text:
   # How its lines line up in its box; `Center` only where the layout centres.
   align: Reactive<Align>
 
-fn toJson(self: Text) using ReactiveRunner -> Json:
-  encodeComponent("Text", self)
+fn toJson(self: Text) -> Json: encodeComponent("Text", self)
 
-fn handle<E: Inert>(
-  self: Text
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Text, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Body copy and short values: plain, translatable text in the kit's body size and ink. The only way

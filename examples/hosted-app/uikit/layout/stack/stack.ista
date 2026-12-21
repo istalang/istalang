@@ -4,7 +4,7 @@ from '/pkg/kit/component' import Children, encodeComponent, flatten, handleCompo
 from '/pkg/values/align/align' import Align
 from '/pkg/values/size/size' import Size
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Its children in a column, one under the next, spaced by `gap`.
 struct Stack<E: Inert>:
@@ -15,14 +15,10 @@ struct Stack<E: Inert>:
   # What sits in the column, as the trailing block.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Stack<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Stack<E>) -> Json:
   encodeComponent("Stack", self)
 
-fn handle<E: Inert>(
-  self: Stack<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Stack<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Its children in a column, one under the next, spaced by `gap`.

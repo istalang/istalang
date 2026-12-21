@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/values/span/span' import Span
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # One label and value pair of a `descriptionList`: the label small and quiet, the value in regular
 # ink, under it or beside it as the list lays them out.
@@ -15,14 +15,10 @@ struct DescriptionItem<E: Inert>:
   # What the label names, as the trailing block.
   value: Array<Node<E>>
 
-fn toJson<E: Inert>(self: DescriptionItem<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: DescriptionItem<E>) -> Json:
   encodeComponent("DescriptionItem", self)
 
-fn handle<E: Inert>(
-  self: DescriptionItem<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: DescriptionItem<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # One label and value pair of a `descriptionList`: the label small and quiet, the value in regular

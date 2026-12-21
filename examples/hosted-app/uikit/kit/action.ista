@@ -44,8 +44,7 @@ fn runs(esc handler: inert ista async fn() using ReactiveRunner -> Unit) -> Acti
   ista async fn run(): await untrackedTask(handler)
   Action{act: fn(): Act.Run(run)}
 
-fn drawn<E>(self: Action<E>) using ReactiveRunner -> Json:
-  json.encode(true)
+fn drawn<E>(self: Action<E>) -> Json: json.encode(true)
 
 fn handle<E>(self: Action<E>, path: Array<String>, value: Json) using ReactiveRunner -> Handled<E>:
   if path.length() > 0: nothingThere()

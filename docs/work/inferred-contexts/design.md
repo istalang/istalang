@@ -163,7 +163,7 @@ function's, a constant's initializer, a context constant's, a function's default
   Queries }`, which `mount` provides and every view-taking type writes. `query` takes `ViewSetup`;
   `state` and `computed` take `ReactiveSetup`, which a `ViewSetup` provides. A view function writing
   no clause takes `asking` from its `query` calls only.
-- User code writes no clauses. View functions, setup helpers and named handlers drop their `using`.
+- User code writes no clauses. View functions and setup helpers drop their `using`.
 - The kit keeps written clauses only where a clause is the contract:
   - `state`, `computed` (`ReactiveSetup`) and `query` (`ViewSetup`);
   - the reads: `op_call` of `State` and `Computed`, `read`, `_read` and `valueOf`;
@@ -171,6 +171,16 @@ function's, a constant's initializer, a context constant's, a function's default
     `Component.handle`;
   - the function types the kit takes (computed's `eval`, `runs`' handler, `Action.act`, `echo`'s
     value, `mount`'s view).
+- Two kinds of function keep a written clause, because inference can't see their need (found in
+  P3):
+  - a function calling a function value, since a value call brings nothing in (§6.1 *Inferring*):
+    `Action`'s `handle`, appkit's `perform`, and the kit's `_unasked`;
+  - a function named inside a function with a written clause, or inside a setup, whose reads need
+    another `view` than its encloser's: `query`'s `keyed` and `unanswered`, and a handler named in a
+    setup (showcase's `submit`). Left to inference, its reads join its encloser's needs: a
+    conflict (5558) in a setup, a wrong provider (5554) under a written clause.
+- A trait implementation writes no clause: the generated components' `toJson` and `handle`, and the
+  kit's `drawn`s.
 - The compile-error tests in `phases.test.ts` still hold.
   - Most still fail at the misuse.
   - A view function that only reads now fails where `mount` takes it, as decided.

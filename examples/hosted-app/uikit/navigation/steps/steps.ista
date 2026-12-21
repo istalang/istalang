@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/option/option' import Option
 from '/std/json' import Encodable, Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # Where a person is in a multi-step process, such as a wizard or the stages of a request: each step
 # numbered and named, those before the current one checked, the current one outlined, the rest
@@ -20,14 +20,14 @@ struct Steps<V: Inert & Encodable = String>:
   # `steps(stages, stage, revisit: stage)`. Left out, done steps are not pressable.
   revisit: Editable<V>?
 
-fn toJson<V: Inert & Encodable = String>(self: Steps<V>) using ReactiveRunner -> Json:
+fn toJson<V: Inert & Encodable = String>(self: Steps<V>) -> Json:
   encodeComponent("Steps", self)
 
 fn handle<E: Inert, V: Inert & Encodable = String>(
   self: Steps<V>
   path: Array<String>
   value: Json
-) using ReactiveRunner -> Handled<E>:
+) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Where a person is in a multi-step process, such as a wizard or the stages of a request: each step

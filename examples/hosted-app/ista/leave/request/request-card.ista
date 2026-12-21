@@ -25,7 +25,7 @@ ista async fn requestPage(
 ista async fn requestLeave(viewer: Viewer):
   await requestPage(viewer, requestCard)
 
-fn requestCard(days: DaysLeft) using ViewSetup -> Node<Never>:
+fn requestCard(days: DaysLeft) -> Node<Never>:
   const request = state(Request{})
   card("New request", description: `${days.left} days left`, footer: sendButton(request)) {
     requestFields(request, days.left)

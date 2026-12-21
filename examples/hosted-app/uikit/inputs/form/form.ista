@@ -2,7 +2,7 @@
 
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Fields to be read top to bottom, in one or two columns, with form-wide `errors` above them and its
 # `actions` below, 16 px apart.
@@ -18,14 +18,10 @@ struct Form<E: Inert>:
   # The fields, as its trailing block, with any `section` or `separator` between them.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Form<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Form<E>) -> Json:
   encodeComponent("Form", self)
 
-fn handle<E: Inert>(
-  self: Form<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Form<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Fields to be read top to bottom, in one or two columns, with form-wide `errors` above them and its

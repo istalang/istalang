@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/size/size' import Size
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A turning ring with an optional label beside it: something is loading and nothing better can be
 # shown.
@@ -13,14 +13,9 @@ struct Spinner:
   # How big the ring is.
   size: Reactive<Size>
 
-fn toJson(self: Spinner) using ReactiveRunner -> Json:
-  encodeComponent("Spinner", self)
+fn toJson(self: Spinner) -> Json: encodeComponent("Spinner", self)
 
-fn handle<E: Inert>(
-  self: Spinner
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Spinner, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A turning ring with an optional label beside it: something is loading and nothing better can be

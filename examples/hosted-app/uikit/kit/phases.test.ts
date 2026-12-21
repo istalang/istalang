@@ -14,7 +14,8 @@ import { overlaidFiles } from '../../../../src/project/project-files.ts';
 
 const uikit = join(import.meta.dirname, '..');
 
-const header = `from '/std/reactives' import computed, state
+const header = `from '/std/reactives' import computed, State, state
+from './mount' import mount, Mounted
 from './queries' import query, ViewSetup
 from '/lib/contract/people' import Viewer
 from './component' import Node
@@ -94,6 +95,24 @@ fn v() using ViewSetup -> Node<Never>:
   const c = computed { s() + 1 }
   text(computed { \`\${s()} \${c()}\` })`,
     codes: [],
+  },
+  'a view writing no clause making states and reading them in a computed': {
+    body: `fn v() -> Node<Never>:
+  const s = state(1)
+  text(computed { \`\${s()}\` })`,
+    codes: [],
+  },
+  'a view writing no clause reading a state in its setup': {
+    body: `fn v() -> Node<Never>:
+  const s = state(1)
+  text(\`\${s()}\`)`,
+    codes: [5558],
+  },
+  'a view writing no clause that only reads where mount takes it': {
+    body: `fn r(s: State<Int>) -> Node<Never>: text(\`\${s()}\`)
+
+fn w(s: State<Int>) -> Mounted<Never>: mount(r, s)`,
+    codes: [5001],
   },
 } as const;
 

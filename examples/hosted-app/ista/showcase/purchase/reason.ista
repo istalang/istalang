@@ -4,10 +4,10 @@
 # from the process); this one is the field's.
 
 from '/lib/appkit/views/handlers' import respond
-from '/lib/uikit/uikit' import button, ButtonVariant, form, Node, runs, textArea, ViewSetup
+from '/lib/uikit/uikit' import button, ButtonVariant, form, Node, runs, textArea
 from '/std/reactives' import state
 
-fn reasonView() using ViewSetup -> Node<String>:
+fn reasonView() -> Node<String>:
   const reason = state("")
   const missing = state<String?>(none)
   const reject = runs {

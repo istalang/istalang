@@ -8,7 +8,7 @@ from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
   Align, avatar, button, calls, card, CardVariant, emptyState
   grid, page, query, section, stat, table, TableColumn, tableRow
-  text, textInput, ViewSetup
+  text, textInput
 )
 from '../settings' import settings
 from './balances' import Balance, findBalances, reset, resetsOn
@@ -20,7 +20,7 @@ ista async fn team(viewer: Viewer):
 
   await pages.page(viewer, teamView, load, serves: [serve(findBalances), serve(reset)])
 
-fn teamView(p: TeamProps) using ViewSetup:
+fn teamView(p: TeamProps):
   const search = state("")
   const found = query(findBalances, search)
   page(description: "Everyone's days left, and a reset for anyone's") {[

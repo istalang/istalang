@@ -18,12 +18,11 @@ from './action' import responds
 from './component' import Node
 from './drawing-nodes.test' import nodeAt, responded, untaken
 from './mount' import mount
-from './queries' import ViewSetup
 
 enum Picked { Count(n: Int) }
 
 # card(actions: [button]) > [row > [number field, button], text]
-fn nested(start: Int) using ViewSetup -> Node<Picked>:
+fn nested(start: Int) -> Node<Picked>:
   const count = state(start)
   card("Nested", actions: button("Help", responds(Picked.Count(0)))) {[
     row {[
@@ -34,7 +33,7 @@ fn nested(start: Int) using ViewSetup -> Node<Picked>:
   ]}
 
 # The part below the number field is a button while `count` is under 5 and a number field after.
-fn computedPart(start: Int) using ViewSetup -> Node<Picked>:
+fn computedPart(start: Int) -> Node<Picked>:
   const count = state(start)
   const other = state(0)
   const picked = computed { Picked.Count(count()) }
@@ -47,7 +46,7 @@ fn computedPart(start: Int) using ViewSetup -> Node<Picked>:
   ]}
 
 # A hidden child that panics when evaluated: its state starts hidden-and-poisoned.
-fn gated(shown: Bool) using ViewSetup -> Node<Picked>:
+fn gated(shown: Bool) -> Node<Picked>:
   const showing = state(if shown: 1 else: 0)
   const poison = state(if shown: 0 else: 1)
   card("Gated") {[
@@ -64,7 +63,7 @@ fn gated(shown: Bool) using ViewSetup -> Node<Picked>:
   ]}
 
 # Steps at twice `n`, a stage they show and never move (no revisit), beside the field that edits `n`.
-fn doubled(start: Int) using ViewSetup -> Node<Picked>:
+fn doubled(start: Int) -> Node<Picked>:
   const n = state(start)
   const stages = [
     for i in 0..12: Option{value: i, label: `Stage ${i}`}
@@ -75,7 +74,7 @@ fn doubled(start: Int) using ViewSetup -> Node<Picked>:
   ]}
 
 # A when shown by a state of its own, a prop that only reads it.
-fn followsState(start: Bool) using ViewSetup -> Node<Picked>:
+fn followsState(start: Bool) -> Node<Picked>:
   const showing = state(start)
   when(showing) {[
     text("shown")

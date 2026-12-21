@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/values/size/size' import Size
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Equal-width columns of children, wrapping onto new rows: the way to put larger blocks (cards,
 # stats, sections) side by side.
@@ -15,14 +15,10 @@ struct Grid<E: Inert>:
   # The cells, as the trailing block, filled in order.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Grid<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Grid<E>) -> Json:
   encodeComponent("Grid", self)
 
-fn handle<E: Inert>(
-  self: Grid<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Grid<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Equal-width columns of children, wrapping onto new rows: the way to put larger blocks (cards,

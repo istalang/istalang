@@ -2,7 +2,7 @@
 
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A titled part of a page, sitting right on the page's background with no box: a heading, an
 # optional description and `actions` at the end of the title row, then its children stacked 16 px
@@ -21,14 +21,10 @@ struct Section<E: Inert>:
   # What the section holds, as the trailing block: each child 16 px under the last.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Section<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Section<E>) -> Json:
   encodeComponent("Section", self)
 
-fn handle<E: Inert>(
-  self: Section<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Section<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A titled part of a page, sitting right on the page's background with no box: a heading, an

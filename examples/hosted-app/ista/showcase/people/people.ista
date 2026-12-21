@@ -11,7 +11,7 @@ from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
   avatar, badge, card, emptyState, grid, Icon, iconButton, Justify
   Node, page, pagination, row, runs, Size, text, textInput, toast
-  Tone, tooltip, ViewSetup
+  Tone, tooltip
 )
 from '../paging' import pageOf
 
@@ -93,7 +93,7 @@ ista async fn peoplePage(viewer: Viewer):
   ista async fn load() -> Directory: clone(_sample)
   await pages.page(viewer, peopleView, load)
 
-fn peopleView(directory: Directory) using ViewSetup:
+fn peopleView(directory: Directory):
   const members = clone(directory.members)
   const search = state("")
   const shownPage = state(1)

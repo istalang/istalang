@@ -4,7 +4,7 @@ from '/pkg/kit/action' import Action
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/layout/card/card-variant' import CardVariant
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A bordered box that groups related content so it stands apart: a summary, a record in a grid, a
 # group of settings. A `title` and `description` head it, small things (`actions`) at the end of
@@ -28,14 +28,10 @@ struct Card<E: Inert>:
   # Its content, as the trailing block: each child 16 px under the last.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Card<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Card<E>) -> Json:
   encodeComponent("Card", self)
 
-fn handle<E: Inert>(
-  self: Card<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Card<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A bordered box that groups related content so it stands apart: a summary, a record in a grid, a

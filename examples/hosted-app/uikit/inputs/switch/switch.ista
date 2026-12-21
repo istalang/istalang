@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/span/span' import Span
 from '/std/json' import Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # A toggle, a pill 38 px wide with a sliding knob, with its label beside it and, under the label,
 # its `description` in muted ink: one setting on or off, `true` or `false` in its state. It is as
@@ -31,14 +31,9 @@ struct Switch:
   # A line of detail under the label, such as what turning it on does.
   description: Reactive<String?>
 
-fn toJson(self: Switch) using ReactiveRunner -> Json:
-  encodeComponent("Switch", self)
+fn toJson(self: Switch) -> Json: encodeComponent("Switch", self)
 
-fn handle<E: Inert>(
-  self: Switch
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Switch, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A toggle, a pill 38 px wide with a sliding knob, with its label beside it and, under the label,

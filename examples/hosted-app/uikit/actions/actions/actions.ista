@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/values/justify/justify' import Justify
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # The row of buttons at the end of something: a form, a card, a dialog, a page. It orders and aligns
 # them and handles narrow widths, so the app need not.
@@ -17,14 +17,10 @@ struct Actions<E: Inert>:
   # The buttons, as its trailing block, in reading order, the primary last.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Actions<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Actions<E>) -> Json:
   encodeComponent("Actions", self)
 
-fn handle<E: Inert>(
-  self: Actions<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Actions<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # The row of buttons at the end of something: a form, a card, a dialog, a page. It orders and aligns

@@ -2,7 +2,7 @@
 
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Label and value pairs showing one record: a request's summary, a detail page's facts. Each pair is
 # a `descriptionItem`, its label small and quiet, its value in regular ink.
@@ -13,14 +13,10 @@ struct DescriptionList<E: Inert>:
   # Its pairs, as the trailing block of `descriptionItem`s.
   items: Array<Node<E>>
 
-fn toJson<E: Inert>(self: DescriptionList<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: DescriptionList<E>) -> Json:
   encodeComponent("DescriptionList", self)
 
-fn handle<E: Inert>(
-  self: DescriptionList<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: DescriptionList<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Label and value pairs showing one record: a request's summary, a detail page's facts. Each pair is

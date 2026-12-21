@@ -9,7 +9,6 @@ from '/lib/uikit/uikit' import (
   checkboxGroup, ChoiceLayout, fileUpload, grid, Icon
   multiFileUpload, multiSelect, Option, OptionGroup, page
   radioGroup, segmentedControl, singleSelect, UploadVariant
-  ViewSetup
 )
 from './shelf' import echo, shelf
 
@@ -62,7 +61,7 @@ const _teams = [
   }
 ]
 
-fn choicesView() using ViewSetup:
+fn choicesView():
   const size = state<String?>("m")
   const extras = state<Array<String>>([])
   const shown = state("list")

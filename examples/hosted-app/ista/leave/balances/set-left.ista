@@ -2,11 +2,8 @@
 
 from '/lib/appkit/views/show' import keep, next, show, update
 from '/lib/contract/people' import holds, PersonId, Viewer
+from '/lib/uikit/uikit' import badge, button, ButtonVariant, numberInput, responds, textInput
 from '/std/reactives' import computed, state
-from '/lib/uikit/uikit' import (
-  badge, button, ButtonVariant, numberInput, responds, textInput
-  ViewSetup
-)
 from '../panel' import panel
 from '../roles' import Role
 from './balances' import changeLeft
@@ -26,7 +23,7 @@ ista async fn setLeft(viewer: Viewer):
   )
   keep(form)
 
-fn _setLeftForm(p: SetLeftProps) using ViewSetup:
+fn _setLeftForm(p: SetLeftProps):
   const set = state(SetLeft{})
   panel("Set days left") {
     match p.outcome:

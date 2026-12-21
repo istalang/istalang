@@ -4,7 +4,7 @@ from '/pkg/kit/action' import Action
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/values/tone/tone' import Tone
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A message about the page or a section that stays until it is no longer true: a blocked step, a
 # warning before submitting, a summary of errors. A box in the colours and icon of its tone, a
@@ -22,14 +22,10 @@ struct Alert<E: Inert>:
   # The text below the title, as its trailing block: one or two `text`s.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Alert<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Alert<E>) -> Json:
   encodeComponent("Alert", self)
 
-fn handle<E: Inert>(
-  self: Alert<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Alert<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A message about the page or a section that stays until it is no longer true: a blocked step, a

@@ -5,7 +5,7 @@ from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/pkg/values/option/option' import Option
 from '/pkg/values/span/span' import Span
 from '/std/json' import Encodable, Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # One choice from a few options, all visible at once: a round mark before each option's icon, label,
 # count and, under the label, description, with the group's label above and its help or error below.
@@ -35,14 +35,14 @@ struct RadioGroup<V: Inert & Encodable = String>:
   # How the options are set out.
   layout: Reactive<ChoiceLayout>
 
-fn toJson<V: Inert & Encodable = String>(self: RadioGroup<V>) using ReactiveRunner -> Json:
+fn toJson<V: Inert & Encodable = String>(self: RadioGroup<V>) -> Json:
   encodeComponent("RadioGroup", self)
 
 fn handle<E: Inert, V: Inert & Encodable = String>(
   self: RadioGroup<V>
   path: Array<String>
   value: Json
-) using ReactiveRunner -> Handled<E>:
+) -> Handled<E>:
   handleComponent(self, path, value)
 
 # One choice from a few options, all visible at once: a round mark before each option's icon, label,

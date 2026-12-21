@@ -3,7 +3,7 @@
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/pkg/values/size/size' import Size
 from '/std/json' import Json
-from '/std/reactives' import Editable, Reactive, ReactiveRunner
+from '/std/reactives' import Editable, Reactive
 
 # A focused task on top of the page, which is dimmed behind it: a title, an optional description and
 # a close button on top, the body, and its actions at the bottom.
@@ -21,14 +21,10 @@ struct Dialog<E: Inert>:
   # The body, as its trailing block; it scrolls when it is tall.
   children: Array<Node<E>>
 
-fn toJson<E: Inert>(self: Dialog<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: Dialog<E>) -> Json:
   encodeComponent("Dialog", self)
 
-fn handle<E: Inert>(
-  self: Dialog<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Dialog<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A focused task on top of the page, which is dimmed behind it: a title, an optional description and

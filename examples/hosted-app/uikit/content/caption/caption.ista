@@ -2,7 +2,7 @@
 
 from '/pkg/kit/component' import encodeComponent, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # A small eyebrow over a title or a group: a few words in spaced capitals on the mono face, in the
 # secondary ink.
@@ -10,14 +10,9 @@ struct Caption:
   # The eyebrow, in normal case.
   text: Reactive<String>
 
-fn toJson(self: Caption) using ReactiveRunner -> Json:
-  encodeComponent("Caption", self)
+fn toJson(self: Caption) -> Json: encodeComponent("Caption", self)
 
-fn handle<E: Inert>(
-  self: Caption
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: Caption, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # A small eyebrow over a title or a group: a few words in spaced capitals on the mono face, in the

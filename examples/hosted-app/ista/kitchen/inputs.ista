@@ -8,14 +8,14 @@ from '/std/reactives' import computed, state
 from '/lib/uikit/uikit' import (
   button, ButtonVariant, checkbox, DateMode, datePicker, form
   grid, NumberFormat, numberInput, page, Span, switch, text
-  textArea, textInput, TextKind, Tone, ViewSetup
+  textArea, textInput, TextKind, Tone
 )
 from './shelf' import echo, shelf, told
 
 ista async fn inputsPage(viewer: Viewer):
   await pages.page(viewer, inputsView)
 
-fn inputsView() using ViewSetup:
+fn inputsView():
   const name = state("")
   const email = state("")
   const notes = state("")

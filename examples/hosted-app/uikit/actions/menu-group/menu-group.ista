@@ -2,7 +2,7 @@
 
 from '/pkg/kit/component' import Children, encodeComponent, flatten, handleComponent, Handled, Node
 from '/std/json' import Json
-from '/std/reactives' import Reactive, ReactiveRunner
+from '/std/reactives' import Reactive
 
 # Menu items that belong together, under an optional small title, set apart from what is above by a
 # line.
@@ -12,14 +12,10 @@ struct MenuGroup<E: Inert>:
   # Its `menuItem`s, as its trailing block.
   items: Array<Node<E>>
 
-fn toJson<E: Inert>(self: MenuGroup<E>) using ReactiveRunner -> Json:
+fn toJson<E: Inert>(self: MenuGroup<E>) -> Json:
   encodeComponent("MenuGroup", self)
 
-fn handle<E: Inert>(
-  self: MenuGroup<E>
-  path: Array<String>
-  value: Json
-) using ReactiveRunner -> Handled<E>:
+fn handle<E: Inert>(self: MenuGroup<E>, path: Array<String>, value: Json) -> Handled<E>:
   handleComponent(self, path, value)
 
 # Menu items that belong together, under an optional small title, set apart from what is above by a
