@@ -12,10 +12,10 @@
  * (contexts/body/context-records.ts); a constant's value or a parameter's default holds none.
  */
 
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
+import type { ModuleId } from '../../../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
+import type { CheckerContext } from '../../../../contexts/context.ts';
 
 /** Whether `declaration`, of `module`, is a local function inferring a context of its own. */
 export function infersOwnContext(

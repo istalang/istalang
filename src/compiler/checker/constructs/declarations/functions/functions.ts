@@ -25,8 +25,8 @@ import { sameNormalFormSpelled, sameOptionalType } from '../../../types/parts/sp
 import { headResult } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, unitType } from '../../../types/type/primitives.ts';
-import { enclosingFunctionOf } from '../../closures/value-only-functions.ts';
 import { BodyPasses, type Provisional, type ReadBody } from '../body-passes.ts';
+import { enclosingFunctionOf } from './contexts/value-only-functions.ts';
 import { functionAliases } from './function-aliases.ts';
 import { declaredResultOf } from './signatures.ts';
 

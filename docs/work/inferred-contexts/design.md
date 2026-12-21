@@ -131,7 +131,7 @@ function's, a constant's initializer, a context constant's, a function's default
   own: they read their enclosing function's frames lexically, so their needs flow up to the named
   function. A lambda stored and called later still needs the enclosing provider.
 - **A local function named only as a value** (no call names it outside its own body; P5,
-  `constructs/closures/value-only-functions.ts`) is its own inference root instead, its declared
+  `constructs/declarations/functions/contexts/value-only-functions.ts`) is its own inference root instead, its declared
   context `inferred`, as a module function's. Its provisional frame is open with records of its own
   (`ContextRecords.locals`, kept by the enclosing function's pass), which solving reads as any
   function's; its final pass reads its solved context, which its value's type carries. Where it is

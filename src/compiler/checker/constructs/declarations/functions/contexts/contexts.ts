@@ -8,7 +8,7 @@
  * - **Declared** (`declaredOf`, kept by `FunctionContexts.declaredContextOf`): its head alone: a
  *   written clause's struct, or `inferred` for a function with a body of its own writing none,
  *   which never reads as "takes none", a local function named only as a value among them
- *   (constructs/closures/value-only-functions.ts); none for one without, an extern, a requirement
+ *   (value-only-functions.ts); none for one without, an extern, a requirement
  *   or a local function writing none that is called directly.
  * - **Solved** (`FunctionContexts.contextParameterOf`): the struct it takes. A written clause's,
  *   with `__caller: Caller?` beside it where the body reads `__caller`, the prelude's `Caller`
@@ -47,8 +47,8 @@ import { aliasedAs } from '../../../../types/type/alias-uses.ts';
 import { anonymousStructType } from '../../../../types/type/fields/anonymous-structs.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType, noneType } from '../../../../types/type/primitives.ts';
-import { infersOwnContext } from '../../../closures/value-only-functions.ts';
 import { contextNeeds } from './context-needs.ts';
+import { infersOwnContext } from './value-only-functions.ts';
 
 /**
  * What solving reads of bodies: what a function's frame recorded in the provisional pass checking
