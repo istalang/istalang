@@ -1,0 +1,6 @@
+# What inferred-contexts.test.ista imports: a module's function writing no `using` clause, whose
+# context its importers' calls fill as any (§6.1).
+
+fn scaled(n: Int) using{scale: Int} -> Int: n * scale
+
+fn shown(n: Int) -> Int: scaled(n) + 1

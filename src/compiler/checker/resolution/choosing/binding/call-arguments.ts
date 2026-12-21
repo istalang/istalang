@@ -12,6 +12,7 @@ import type { ExactMatch, Inference } from '../../../types/inference/infer.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
+import type { SignatureContext } from '../signature-contexts.ts';
 import type { ArgumentSlot, BindingFailure } from './binding.ts';
 
 /**
@@ -38,7 +39,7 @@ export interface ArgumentMatching {
 export interface Takes {
   readonly typeParameters: readonly TypeBinder[];
   readonly parameters: readonly SignatureSlot[];
-  readonly context: Type | undefined;
+  readonly context: SignatureContext | undefined;
 }
 
 /**

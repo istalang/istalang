@@ -20,6 +20,7 @@
  */
 
 import { distinctItems, type Equality, sameEntries, sameItems } from '../equality.ts';
+import type { Cyclic } from '../memo/entries/entry.ts';
 import type { Entries, EntryTable } from '../memo/entries/index.ts';
 import { nodesReachedFrom } from './reachable.ts';
 import { stronglyConnected } from './strongly-connected.ts';
@@ -41,6 +42,11 @@ export interface ClosedSetOptions<Node extends object, Edge, Item> {
   readonly keyOf: (item: Item) => string;
   /** Whether two items are one, for an answer computed again (early cutoff); identity unless given. */
   readonly equal?: Equality<Item>;
+  /**
+   * How a node's edges answer where computing them reaches them again (memo/entries/): where
+   * `edgesOf` reads what may read a node's set back, a cycle through the table's own entries.
+   */
+  readonly cyclicEdges?: Cyclic<Node, readonly Edge[], void>;
 }
 
 /** Each node's set (the banner), read off its component's entry among `entries`'. */
@@ -48,10 +54,11 @@ export function closedSets<Note, Node extends object, Edge, Item>(
   entries: Entries<Note>,
   options: ClosedSetOptions<Node, Edge, Item>,
 ): (node: Node) => readonly Item[] {
-  const { name, identityOf, edgesOf, targetOf } = options;
+  const { name, identityOf, edgesOf, targetOf, cyclicEdges } = options;
   const edgesTable = entries.table({
     name: `${name}: edges`,
     compute: (node: Node) => edgesOf(node).filter((edge) => targetOf(edge) !== node),
+    ...(cyclicEdges === undefined ? {} : { cyclic: cyclicEdges }),
   });
   const edges = (node: Node) => edgesTable.get(node);
   const componentOf = entries.table({

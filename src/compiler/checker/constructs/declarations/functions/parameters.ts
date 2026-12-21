@@ -42,12 +42,14 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import type { ContextReading, ContextRecords } from '../../../surface/body/context-records.ts';
 import { childrenRunning } from '../../../surface/body/sugars.ts';
-import { FunctionContexts } from '../../../surface/declared/contexts.ts';
+import { type ContextRecordsOf, FunctionContexts } from '../../../surface/declared/contexts.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { BodyPasses, type ReadBody } from '../body-passes.ts';
 import {
   type DefaultValues,
   declaredParameters,
@@ -99,11 +101,17 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
 
 interface ParameterUnit {
   readonly checker: CheckerContext;
-  /** What `check` gives of a fresh body checking `declaration`'s defaults. */
+  /**
+   * What `check` gives of a fresh body checking `declaration`'s defaults, reading contexts as
+   * `reading` says, with what a provisional one recorded.
+   */
   readonly withDefaults: <Result>(
     declaration: FunctionDeclaration,
-    check: (body: DefaultsBody) => Result,
+    reading: ContextReading,
+    check: (body: DefaultsBody, records: () => ContextRecords | undefined) => Result,
   ) => Result;
+  /** What a function's provisional pass recorded, which solving its context reads. */
+  readonly contextRecordsOf: ContextRecordsOf;
 }
 
 /** Whether two lists of parameters are the same nodes, each typed and passed alike. */
@@ -131,13 +139,13 @@ export class Parameters {
   /** The type each parameter writing none takes from its default, in its function (the banner). */
   readonly #defaulted: EntryTable<CheckerNote, Parameter, Type, FunctionDeclaration>;
   /** Each function's defaults, checked against its parameters' types; none in a cycle. */
-  readonly #defaults: EntryTable<CheckerNote, FunctionDeclaration, CheckedBody | undefined>;
+  readonly #defaults: BodyPasses<FunctionDeclaration>;
   /** Whether each function's defaults end: no only for a member of a cycle of them (the banner). */
   readonly #ends: EntryTable<CheckerNote, FunctionDeclaration, boolean>;
 
   constructor(unit: ParameterUnit) {
     this.#unit = unit;
-    this.contexts = new FunctionContexts(unit.checker);
+    this.contexts = new FunctionContexts(unit.checker, unit.contextRecordsOf);
     const { checker } = unit;
     // A cycle running through a parameter its default types is that parameter's, which
     // `#defaulted` reports naming it, before or after this member: one cycle, one report.
@@ -167,10 +175,10 @@ export class Parameters {
     });
     // A default reaching its own function's defaults, `retries = o.retries` for a constant `o`
     // built by the struct, has nothing checked to read: readers take none, as for no defaults.
-    this.#defaults = checker.entries.table({
+    this.#defaults = new BodyPasses(checker, {
       name: 'parameter defaults',
-      compute: (declaration): CheckedBody | undefined => this.#checkDefaults(declaration),
-      cyclic: { standIn: () => undefined, reportMember },
+      check: (declaration, _, reading) => this.#checkDefaults(declaration, reading),
+      reportMember,
     });
     this.#defaulted = checker.entries.table({
       name: 'defaulted parameter',
@@ -236,13 +244,16 @@ export class Parameters {
    */
   defaultsOf(declaration: FunctionDeclaration): CheckedBody | undefined {
     const checked = this.#checkedDefaults(declaration);
-    return checked !== undefined && this.#ends.get(declaration) ? checked : undefined;
+    return checked !== undefined && this.#ends.get(declaration)
+      ? this.#defaults.final(declaration)
+      : undefined;
   }
 
+  /** The provisional pass of `declaration`'s defaults (../body-passes.ts), if it has any. */
   #checkedDefaults(declaration: FunctionDeclaration): CheckedBody | undefined {
     return defaultValuesOf(declaration.parameters).length === 0
       ? undefined
-      : this.#defaults.get(declaration);
+      : this.#defaults.provisional(declaration).body;
   }
 
   /**
@@ -278,10 +289,10 @@ export class Parameters {
    * The defaults of a function, each checked against its parameter's written type, or as it typed
    * its parameter where it writes none.
    */
-  #checkDefaults(declaration: FunctionDeclaration): CheckedBody {
+  #checkDefaults(declaration: FunctionDeclaration, reading: ContextReading): ReadBody {
     const values = defaultValuesOf(declaration.parameters);
     const parameters = this.parametersOf(declaration);
-    return this.#unit.withDefaults(declaration, (body) => {
+    return this.#unit.withDefaults(declaration, reading, (body, records) => {
       for (const parameter of parameters) {
         const { node } = parameter;
         if (node.defaultValue !== undefined) {
@@ -290,13 +301,14 @@ export class Parameters {
         }
         body.declare(node, parameter.type);
       }
-      return body.checked(values);
+      return { body: body.checked(values), records: records() };
     });
   }
 
   /**
    * The type `parameter`'s default gives it: the default checked after the parameters before it,
-   * each typed alone (`#typeAlone`).
+   * each typed alone (`#typeAlone`), reading contexts as declared, as a type is read
+   * (../body-passes.ts).
    */
   #defaultedType(declaration: FunctionDeclaration, parameter: Parameter): Type {
     const { defaultValue } = parameter;
@@ -312,7 +324,7 @@ export class Parameters {
       defaultValue,
       written.slice(0, written.indexOf(parameter)),
     );
-    return this.#unit.withDefaults(declaration, (body) => {
+    return this.#unit.withDefaults(declaration, 'declared', (body) => {
       for (const node of before) {
         body.declare(node, this.#typeAlone(declaration, node));
       }

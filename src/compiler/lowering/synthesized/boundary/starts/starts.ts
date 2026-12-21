@@ -30,15 +30,17 @@ import type { Register } from '../../../../../definition/operands.ts';
 import type { FunctionId } from '../../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../../definition/tables/functions.ts';
 import { isStartable, type StartShape } from '../../../../../foundation/language/starts.ts';
-import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import { callerParameter, wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { Persistence } from '../../../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { substitutionOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
 import { lambdaRunBy } from '../../../../checker/surface/declared/constant-form.ts';
+import { contextFieldsOf } from '../../../../checker/types/fitting/fit/conversions/contexts.ts';
 import { noSubstitution, substitute } from '../../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../../checker/types/type/functions/code-marks.ts';
 import { awaitedOf, outcomeOf } from '../../../../checker/types/type/functions/futures.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
+import { noneType } from '../../../../checker/types/type/primitives.ts';
 import { programModule } from '../../../../program/modules.ts';
 import type { Program } from '../../../../program/program.ts';
 import {
@@ -151,7 +153,11 @@ function functionStartable(
   const result = instantiated(written.result);
   const code = codeOf(checker, instantiated(checker.markOf(declaration)), result);
   const { tree } = programModule(checker.program, checker.moduleOf(declaration));
-  const declared = declaredStartShapeOf(declaration, (each) => bodyOf(tree, each));
+  const context = tables.declared.contextParameterOf(declaration, substitution)?.type;
+  const declared = {
+    ...declaredStartShapeOf(declaration, (each) => bodyOf(tree, each)),
+    usesContext: hostLacks(checker, context),
+  };
   if (!isStartable(shapeOf(declared, parameters, code))) {
     return undefined;
   }
@@ -169,7 +175,7 @@ function lambdaStartable({ checker }: Lowering, held: HeldLambda): Startable | u
   // A constant's lambda captures nothing, so it is sendable whatever function type holds it (§6.4).
   const signature = held.type;
   const code = codeOf(checker, signature.mark, signature.result);
-  const declared = { hasBody: true, usesContext: signature.context !== undefined };
+  const declared = { hasBody: true, usesContext: hostLacks(checker, signature.context) };
   if (!isStartable(shapeOf(declared, signature.parameters, code))) {
     return undefined;
   }
@@ -197,6 +203,17 @@ function shapeOf(
     awaits: code.awaits,
     isIsta: code.mark === 'ista',
   };
+}
+
+/** Whether `context`, a start's, holds a field no host gives, `none` not standing for it (§6.1). */
+function hostLacks(checker: LoweringChecker, context: Type | undefined): boolean {
+  const fields = contextFieldsOf(context);
+  return (
+    fields === undefined ||
+    fields.some(
+      ({ name, type }) => name !== callerParameter && checker.fitOf(noneType, type) === undefined,
+    )
+  );
 }
 
 /** A start's mark (§9.1), from the mark its type gives its code, and whether it gives a future. */

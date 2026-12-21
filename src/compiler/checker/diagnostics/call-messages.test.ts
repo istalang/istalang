@@ -80,7 +80,7 @@ describe('the messages', () => {
     });
 
     it('advise the shape where nothing provides it', () => {
-      expect(messagesOf([...shapes, 'fn f() -> Int: made()'].join('\n'))).toEqual([
+      expect(messagesOf([...shapes, 'fn f() using{} -> Int: made()'].join('\n'))).toEqual([
         "'made' needs a 'Making' context, and nothing here provides 'view': call it in a function whose 'using' clause is 'Making' (§6.1).",
       ]);
     });

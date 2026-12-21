@@ -42,7 +42,7 @@ import { implicitParameterUse } from '../../../constructs/closures/blocks.ts';
 import { rootScope } from '../../../constructs/closures/function-scope.ts';
 import { FunctionScopes } from '../../../constructs/closures/functions.ts';
 import { inferLambda } from '../../../constructs/closures/lambdas.ts';
-import { providedBy } from '../../../constructs/closures/provided-contexts.ts';
+import { noteCallerRead, ownProvided } from '../../../constructs/closures/provided-contexts.ts';
 import { ReturnScope } from '../../../constructs/closures/returns.ts';
 import { Desugarings } from '../../../constructs/desugaring/index.ts';
 import { FieldReads } from '../../../constructs/expressions/access/member-access.ts';
@@ -77,6 +77,7 @@ import { FlowDecisions } from '../../../rules/flow/flow-decisions.ts';
 import type { CheckedBody, ContextProvisions } from '../../../surface/body/checked-body.ts';
 import type { ValueSite } from '../../../surface/body/checked-fit.ts';
 import { entityInBody } from '../../../surface/body/chosen-names.ts';
+import { ContextRecorder } from '../../../surface/body/context-records.ts';
 import { type CoreExpression, isSugar } from '../../../surface/body/sugars.ts';
 import { statementPlace } from '../../../surface/declared/checked-annotation.ts';
 import type { FieldRead, FieldReading } from '../../../surface/fields/checked-field.ts';
@@ -104,6 +105,7 @@ import { BodyRoots } from './roots.ts';
 export class BodyChecker implements BodyContext {
   readonly checker: CheckerContext;
   readonly module: ModuleId;
+  readonly provisional: ContextRecorder | undefined;
   /** The passes field loops are checked in; every record of a node below is kept per pass. */
   readonly #passes = new Passes();
   /** Writes a record again once what its type holds open has settled (`Scopes.recorded`). */
@@ -142,6 +144,7 @@ export class BodyChecker implements BodyContext {
   constructor(checker: CheckerContext, module: ModuleId, kind: BodyKind, turns: LoopTurns) {
     this.checker = checker;
     this.module = module;
+    this.provisional = kind.reading === 'declared' ? new ContextRecorder() : undefined;
     ({ recordField: this.recordField, recordKey: this.recordKey } = writtenFieldNames(
       this,
       this.#records,
@@ -168,7 +171,7 @@ export class BodyChecker implements BodyContext {
     );
     const provides =
       kind.kind === 'function'
-        ? providedBy(module, checker.contextParameterOf(kind.declaration))
+        ? ownProvided(checker, module, kind.declaration, kind.reading)
         : undefined;
     const root = rootScope({ ...ownScopeOf(this.checker, kind), provides }, returns);
     this.functions = new FunctionScopes(root, this.#passes);
@@ -397,6 +400,7 @@ export class BodyChecker implements BodyContext {
         : this.entityOf(name);
     if (entity?.kind === 'variable') {
       this.functions.noteUse(this, name, entity);
+      noteCallerRead(this, name, entity);
     }
     return entity;
   }

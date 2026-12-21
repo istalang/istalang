@@ -39,12 +39,8 @@ export interface FunctionDeclaration
   readonly name: Identifier;
   readonly typeParameters: TypeParameters;
   readonly parameters: readonly (Parameter | Invalid)[];
-  /**
-   * Whether its body reads `__caller` (§6.1), which the parser decides as it reads the body
-   * (parser/grammar/parts/implicit-contexts.ts): a field of the context it takes, held by
-   * binding's `contextEntity`. Never a local function's or an extern's.
-   */
-  readonly readsCaller: boolean;
+  /** Whether it is declared in a body, not a module's, a type's or a trait's. */
+  readonly isLocal: boolean;
 }
 
 /**

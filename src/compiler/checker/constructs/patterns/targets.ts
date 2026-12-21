@@ -9,6 +9,7 @@
  */
 
 import { typingPattern } from '../../../syntax/expressions/closures/parameters.ts';
+import type { Pattern } from '../../../syntax/patterns/index.ts';
 import { declaredTargets, type TargetOwner } from '../../../syntax/statements/declared-targets.ts';
 import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
@@ -19,8 +20,21 @@ import { walkTargets } from './walk/index.ts';
  * Takes a value of `type` apart into `owner`'s targets, declaring each name with its part's type.
  */
 export function declareTargets(context: BodyContext, owner: TargetOwner, type: Type): void {
+  declareTargetsOf(context, owner, declaredTargets(owner), type);
+}
+
+/**
+ * Takes a value of `type` apart into `targets`, `owner`'s or a part of them, declaring each name
+ * with its part's type, as `owner`'s targets.
+ */
+export function declareTargetsOf(
+  context: BodyContext,
+  owner: TargetOwner,
+  targets: readonly Pattern[],
+  type: Type,
+): void {
   const typed = owner.kind === 'Parameter' ? typingPattern(owner) : undefined;
-  const bindings = walkTargets(context, declaredTargets(owner), type, { site: owner, typed });
+  const bindings = walkTargets(context, targets, type, { site: owner, typed });
   for (const { name, type: part } of bindings) {
     context.variables.declare(name, part);
   }

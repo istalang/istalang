@@ -29,8 +29,8 @@ function boundNames(holder: ReturnType<typeof contextEntity>): readonly string[]
 }
 
 describe('a function context', () => {
-  it('binds __caller where the body reads it, holding no text', () => {
-    const { holder } = holderOf('fn f(a: Int) -> Caller?: __caller');
+  it('binds __caller in each function of a module, read or not, holding no text', () => {
+    const { holder } = holderOf('fn f(a: Int) -> Int: a');
     expect(holder.name.text).toBe('__context');
     expect(boundNames(holder)).toEqual(['__caller']);
     expect(holder.owner.span.from).toBe(holder.owner.span.to);
@@ -41,10 +41,10 @@ describe('a function context', () => {
     expect(boundNames(holder)).toEqual(['g', '__caller']);
   });
 
-  it('binds a clause by its as name alone', () => {
+  it('binds a clause by its as name alone, beside __caller', () => {
     const { holder } = holderOf('fn f() using{g: Int} as c -> Int: c.g');
     expect(holder.name.text).toBe('c');
-    expect(boundNames(holder)).toEqual([]);
+    expect(boundNames(holder)).toEqual(['__caller']);
   });
 
   it('is what the body names its fields and its as name through', () => {

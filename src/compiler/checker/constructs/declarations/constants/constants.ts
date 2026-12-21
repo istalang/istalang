@@ -29,11 +29,13 @@ import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { computeConstant, computedValues } from '../../../rules/computation/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import type { ContextReading } from '../../../surface/body/context-records.ts';
 import { formAt, sameForm } from '../../../surface/declared/constant-form.ts';
 import type { TargetBinding } from '../../../surface/patterns/checked-pattern.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { BodyPasses, type ReadBody } from '../body-passes.ts';
 
 /** What ProgramChecker gives the unit: how to find a constant's module, and to check a value. */
 interface ConstantSeams {
@@ -48,7 +50,8 @@ interface ConstantSeams {
     module: ModuleId,
     declaration: VariableDeclaration,
     declared: Type | undefined,
-  ) => CheckedBody;
+    reading: ContextReading,
+  ) => ReadBody;
   /** Checks `value` in `module` as a value of its own, nothing expected of it. */
   readonly checkValue: (module: ModuleId, value: Expression) => CheckedBody;
 }
@@ -86,9 +89,10 @@ export class ConstantChecks {
   readonly #checks: EntryTable<CheckerNote, VariableDeclaration, CheckedDeclaration, ModuleId>;
   /**
    * Each initializer's checking, kept apart so that a constant's cycle keeps it, and so that a
-   * constant whose value checks alike again cuts off there.
+   * constant whose value checks alike again cuts off there; in two passes (../body-passes.ts), its
+   * value and targets read off the provisional one.
    */
-  readonly #bodies: EntryTable<CheckerNote, VariableDeclaration, CheckedBody, ModuleId>;
+  readonly #bodies: BodyPasses<VariableDeclaration, ModuleId>;
   /** Each name checked as a value of its own (`namedValueType`), by its node. */
   readonly #namedValues: EntryTable<CheckerNote, Identifier, Type, ModuleId>;
 
@@ -109,15 +113,13 @@ export class ConstantChecks {
         },
       },
     });
-    this.#bodies = seams.checker.entries.table({
+    this.#bodies = new BodyPasses(seams.checker, {
       name: 'constant bodies',
-      compute: (declaration, module) => {
+      check: (declaration, module, reading) => {
         const { checker } = this.#seams;
-        const declared =
-          declaration.type === undefined
-            ? undefined
-            : checker.resolveType(module, declaration.type);
-        return this.#seams.checkConstant(module, declaration, declared);
+        const written = declaration.type;
+        const declared = written === undefined ? undefined : checker.resolveType(module, written);
+        return this.#seams.checkConstant(module, declaration, declared, reading);
       },
     });
     this.#namedValues = seams.checker.entries.table({
@@ -149,7 +151,7 @@ export class ConstantChecks {
       return undefined;
     }
     this.#checked(declaration);
-    return this.#bodies.get(declaration, module);
+    return this.#bodies.final(declaration, module);
   }
 
   /** The checked constant `name` denotes in `module`; undefined when it denotes anything else. */
@@ -186,7 +188,10 @@ export class ConstantChecks {
 
   #check(module: ModuleId, declaration: VariableDeclaration): CheckedDeclaration {
     const { checker } = this.#seams;
-    const checked = this.#bodies.get(declaration, module);
+    const checked = this.#bodies.typed(declaration, module);
+    if (checked === undefined) {
+      return unchecked;
+    }
     const outcome = computeConstant(declaration.initializer, {
       checker,
       owner: { kind: 'constant', declaration },

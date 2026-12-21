@@ -123,4 +123,20 @@ export const closureTemplates = {
     message: (callee: string, context: string) =>
       `${callee} takes the context ${context}, whose fields only an instantiation names, so no function around the call provides them: pass a struct of them, spread last, '(...s)' (§6.1).`,
   },
+  contextConflict: {
+    code: 5558,
+    /** Each call as reports name it, quoted where a name, with the type it needs `field` as. */
+    message: (
+      name: string,
+      field: string,
+      first: { readonly callee: string; readonly type: string },
+      second: { readonly callee: string; readonly type: string },
+    ) =>
+      `'${name}' writes no 'using' clause, and its calls need '${field}' as ${first.type} (${first.callee}) and as ${second.type} (${second.callee}): write its clause, or provide '${field}' nearer one of them (§6.1).`,
+  },
+  contextInferredInCycle: {
+    code: 5559,
+    message: (name: string) =>
+      `'${name}' writes no 'using' clause, and its context is needed while it is inferred, as where it is used as a value by a function it calls: write its clause (§6.1).`,
+  },
 } as const;

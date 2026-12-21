@@ -11,47 +11,45 @@
 
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
-import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../../syntax/declarations/index.ts';
-import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { ContextConstantQueries } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import type { ContextReading } from '../../../surface/body/context-records.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { BodyPasses, type ReadBody } from '../body-passes.ts';
 
-/** How ProgramChecker checks `value`, a value of its own in `module`, against `declared`, `within` what. */
+/** How ProgramChecker checks the initializer of `within`, in `module`, against `declared`. */
 type ValueBody = (
   module: ModuleId,
   declared: Type | undefined,
-  within: FunctionDeclaration | ContextConstantDeclaration,
-  value: Expression,
-) => CheckedBody;
+  within: ContextConstantDeclaration,
+  reading: ContextReading,
+) => ReadBody;
 
 export class ContextConstantChecks implements ContextConstantQueries {
   readonly #checker: CheckerContext;
   /** Each constant's type, where a cycle through inferring one is found. */
   readonly #types: EntryTable<CheckerNote, ContextConstantDeclaration, Type, ModuleId>;
-  readonly #bodies: EntryTable<CheckerNote, ContextConstantDeclaration, CheckedBody, ModuleId>;
+  /** Each initializer's checking, in two passes (../body-passes.ts), its type the provisional's. */
+  readonly #bodies: BodyPasses<ContextConstantDeclaration, ModuleId>;
 
   constructor(checker: CheckerContext, valueBody: ValueBody) {
     this.#checker = checker;
-    this.#bodies = checker.entries.table({
+    this.#bodies = new BodyPasses(checker, {
       name: 'context constant bodies',
-      compute: (declaration, module) =>
-        valueBody(
-          module,
-          this.#declared(declaration, module),
-          declaration,
-          declaration.initializer,
-        ),
+      check: (declaration, module, reading) =>
+        valueBody(module, this.#declared(declaration, module), declaration, reading),
     });
     this.#types = checker.entries.table({
       name: 'context constants',
       compute: (declaration, module) =>
-        this.#declared(declaration, module) ?? this.#bodies.get(declaration, module).result,
+        this.#declared(declaration, module) ??
+        this.#bodies.typed(declaration, module)?.result ??
+        errorType,
       equal: sameNormalFormSpelled,
       cyclic: {
         standIn: () => errorType,
@@ -75,7 +73,7 @@ export class ContextConstantChecks implements ContextConstantQueries {
   bodyOf(declaration: ContextConstantDeclaration): CheckedBody {
     const module = this.#checker.moduleOf(declaration);
     this.#types.get(declaration, module);
-    return this.#bodies.get(declaration, module);
+    return this.#bodies.final(declaration, module);
   }
 
   /** The written type of `declaration`, if it has one. */

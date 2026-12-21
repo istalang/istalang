@@ -52,6 +52,7 @@ import type {
   Inapplicability,
   Takes,
 } from '../../../resolution/choosing/binding/call-arguments.ts';
+import { knownContext } from '../../../resolution/choosing/signature-contexts.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
@@ -203,7 +204,7 @@ export function checkValueCall(
     takes: {
       typeParameters: [],
       parameters: valueSlotsOf(calleeType),
-      context: calleeType.context,
+      context: knownContext(calleeType.context),
     },
     callee: calleeType,
     type: calleeType.result,

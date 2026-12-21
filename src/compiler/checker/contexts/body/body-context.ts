@@ -31,6 +31,7 @@ import type {
   FieldSource,
 } from '../../surface/body/checked-body.ts';
 import type { AssignedPart, RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
+import type { ContextRecorder } from '../../surface/body/context-records.ts';
 import type { CoreExpression, Sugar } from '../../surface/body/sugars.ts';
 import type { FieldRead, FieldReading } from '../../surface/fields/checked-field.ts';
 import type { KeySource } from '../../surface/fields/checked-keys.ts';
@@ -58,6 +59,11 @@ import type {
 } from './unit-records.ts';
 
 export interface BodyContext extends CheckedModule {
+  /**
+   * What a function's provisional pass records of the contexts it reads as declared (§6.1,
+   * surface/body/context-records.ts); none in a pass reading them solved.
+   */
+  readonly provisional: ContextRecorder | undefined;
   /**
    * Checks `node`, recording its type; `expected` guides inference but isn't enforced. It is checked
    * in the current constraint scope, or in one of its own, or in none, as its kind stands

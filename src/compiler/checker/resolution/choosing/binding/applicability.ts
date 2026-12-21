@@ -27,6 +27,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import { writtenTypeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
+import type { ContextReading } from '../../../surface/body/context-records.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
 import { Inference } from '../../../types/inference/infer.ts';
@@ -36,6 +37,7 @@ import type { Substitution } from '../../../types/parts/substitution.ts';
 import { fillsPack } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
+import { readContext } from '../signature-contexts.ts';
 import {
   type ArgumentSlot,
   argumentSlotsOf,
@@ -64,6 +66,11 @@ export interface Given {
   readonly endsInTrailing?: boolean | undefined;
   readonly written: readonly Type[] | undefined;
   readonly binder: Binder;
+  /**
+   * How the body making the call reads contexts (choosing/signature-contexts.ts), which decides
+   * whether a struct spread fills one; as declared unless given, alike for a call spreading none.
+   */
+  readonly contextReading?: ContextReading | undefined;
   /** The call's own site, which its variables stand at (types/inference/variables.ts). */
   readonly site?: NodeOf<string> | undefined;
   /** The constraint scope's inference each candidate's system starts as a copy of. */
@@ -103,6 +110,7 @@ export function takenBy(
     endsInTrailing = false,
     written,
     binder,
+    contextReading = 'declared',
     fitting = checker.fitting,
     ...at
   }: Given,
@@ -111,7 +119,15 @@ export function takenBy(
   if (counted !== undefined) {
     return counted;
   }
-  const bound = boundArguments(takes, binder, callArguments, endsInTrailing);
+  const taken = readContext(takes.context, contextReading);
+  // One still inferred binds as taken only by a call spreading a struct, which may fill it: every
+  // other call binds alike whatever it solves to, so a provisional pass binds as a final one would
+  // where it solves to none (constructs/declarations/functions/functions.ts).
+  const takesContext =
+    taken === 'inferred'
+      ? callArguments.some(({ spreadsStruct }) => spreadsStruct === true)
+      : taken !== undefined;
+  const bound = boundArguments(takes, binder, callArguments, { endsInTrailing, takesContext });
   if (!('binding' in bound)) {
     return bound;
   }
@@ -144,10 +160,13 @@ function boundArguments(
   takes: Takes,
   binder: Binder,
   callArguments: readonly CallArgument[],
-  endsInTrailing: boolean,
+  {
+    endsInTrailing,
+    takesContext,
+  }: { readonly endsInTrailing: boolean; readonly takesContext: boolean },
 ): ArgumentBinding | BindingFailure {
   const bind = (): ArgumentBinding | BindingFailure => {
-    const parameters = { slots: takes.parameters, takesContext: takes.context !== undefined };
+    const parameters = { slots: takes.parameters, takesContext };
     const binding = binder(parameters, ...bindingInputs(callArguments, endsInTrailing));
     return isBinding(binding)
       ? {
@@ -159,7 +178,7 @@ function boundArguments(
   };
   const byBinder = memo(ownBindings, takes.parameters, () => new Map());
   const byShape = memo(byBinder, binder, () => new Map());
-  const shape = `${argumentShape(callArguments, endsInTrailing)}${takes.context === undefined ? '' : '@'}`;
+  const shape = `${argumentShape(callArguments, endsInTrailing)}${takesContext ? '@' : ''}`;
   return memo(byShape, shape, bind);
 }
 

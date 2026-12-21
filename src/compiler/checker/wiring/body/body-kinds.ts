@@ -9,6 +9,7 @@
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { ContextConstantDeclaration } from '../../../syntax/declarations/index.ts';
 import type { OwnScope } from '../../constructs/closures/function-scope.ts';
+import type { ContextReading } from '../../surface/body/context-records.ts';
 import { type FunctionMarkLookup, markOfFunction } from '../../types/marks/function-marks.ts';
 import { kindType, simpleMark } from '../../types/type/functions/code-marks.ts';
 import type { Type } from '../../types/type/index.ts';
@@ -19,12 +20,19 @@ export type BodyKind =
       readonly declaration: FunctionDeclaration;
       readonly isAsync: boolean;
       readonly declaredResult: Type | undefined;
+      /**
+       * How it reads contexts (§6.1): as declared, in its provisional pass, which records what its
+       * own and its callees' inferred contexts leave open; or solved.
+       */
+      readonly reading: ContextReading;
     }
   | {
       readonly kind: 'value';
       readonly declaredResult: Type | undefined;
       /** The function whose defaults it computes, or the context constant it initializes. */
       readonly within?: FunctionDeclaration | ContextConstantDeclaration | undefined;
+      /** How it reads contexts, as a function's body does. */
+      readonly reading: ContextReading;
     };
 
 /**

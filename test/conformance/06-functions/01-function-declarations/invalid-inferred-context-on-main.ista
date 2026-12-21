@@ -1,0 +1,9 @@
+# `main` takes no context but `__caller` (§6.1): a field its calls need that `none` can't stand for is
+# reported at the first call bringing it in (5552); an optional one the host gives as `none`.
+
+fn reads() using{g: Int} -> Int: g
+fn label() using{name: String?} -> String: name ?? "none"
+fn both() -> Int: label().length() + reads()
+
+live async fn main() -> Int: both()
+#~^ 5552 `both()`

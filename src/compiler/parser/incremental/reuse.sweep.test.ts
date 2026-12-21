@@ -125,7 +125,7 @@ describe('a tree parsed after an edit', () => {
     );
   });
 
-  it('parses a header again when its edited body starts or stops reading __caller', () => {
+  it('keeps a header whose edited body starts or stops reading __caller, a fact of its check', () => {
     const reading = 'fn f() using{g: Int} -> Caller?: __caller\n';
     const notReading = 'fn f() using{g: Int} -> Caller?: none\n';
     for (const [before, after] of [
@@ -134,8 +134,7 @@ describe('a tree parsed after an edit', () => {
     ] as const) {
       const previous = parsed(before);
       const [f] = parsed(after, previous).root.items;
-      expect(f).not.toBe(previous.root.items[0]);
-      expect(f?.kind === 'FunctionDeclaration' && f.readsCaller).toBe(after === reading);
+      expect(f).toBe(previous.root.items[0]);
     }
   });
 

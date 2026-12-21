@@ -317,16 +317,33 @@ export function witnessMisfit(
  * (§6.1 "Fitting"), as a function value fits a function type: a call through the requirement
  * fills only the requirement's context. A context an instantiation decides, either's, is judged
  * where it is spread, never here.
+ *
+ * Conformance reads the witness's context as declared: an inferred one, which solving its body
+ * decides, is judged by the final pass of the body choosing it (`inferredWitnessMisfits`), since a
+ * witness whose body needs its own conformance, as a recursive type's, would read its body while
+ * checking it.
  */
 function unprovidedContextOf(
   checker: CheckerContext,
   required: Pick<Signature, 'context'>,
   call: ResolvedCall,
 ): readonly FieldMember[] {
-  const own = checker.contextParameterOf(call.function)?.type;
+  const declared = checker.declaredContextOf(call.function);
+  return declared?.kind === 'inferred'
+    ? []
+    : unfilledByRequirement(checker, required, call, declared?.type);
+}
+
+/** The fields `own`, the context of `call`, a witness, holds that `required`'s doesn't fill. */
+export function unfilledByRequirement(
+  checker: CheckerContext,
+  required: Pick<Signature, 'context'>,
+  call: ResolvedCall,
+  own: Type | undefined,
+): readonly FieldMember[] {
   const needed = own && substitute(own, callSubstitution(call), checker.typeRules);
   const fits = (found: Type, wanted: Type) => checker.fitOf(found, wanted) !== undefined;
-  return contextUnfilled(needed, required.context, fits) ?? [];
+  return contextUnfilled(needed, required.context?.written, fits) ?? [];
 }
 
 /**

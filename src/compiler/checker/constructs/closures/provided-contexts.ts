@@ -4,17 +4,130 @@
  * (binder/entities/implicit-parameters.ts `contextEntity`). A call takes each field its callee's
  * context names from the nearest function around it providing that name
  * (applying/context-provisions.ts).
+ *
+ * A body's own function reads its context as its pass does (surface/body/context-records.ts): its
+ * solved one; or, in its provisional pass, its written clause, else an open frame, whose fields are
+ * what its body needs. A provisional pass's `__context` is its written clause's, and none for one
+ * inferred, so a body no inferred context mattered to is checked the same in either pass
+ * (constructs/declarations/functions/functions.ts).
  */
 
+import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
 import { contextEntity } from '../../../binder/entities/implicit-parameters.ts';
+import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { BindFieldPattern } from '../../../syntax/patterns/structs.ts';
+import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { ContextParameter } from '../../check.ts';
+import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { ProvidedContext } from '../../contexts/body/function-frames.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import type { ContextReading } from '../../surface/body/context-records.ts';
+import { callerType } from '../../surface/declared/contexts.ts';
+import { contextFieldsOf } from '../../types/fitting/fit/conversions/contexts.ts';
+import { plainValue } from '../../types/type/functions/passing.ts';
+import { declareTargetsOf } from '../patterns/targets.ts';
 
 /** What a function in `module` taking the context parameter `hidden` provides, if any. */
 export function providedBy(
   module: ModuleId,
   hidden: Pick<ContextParameter, 'node' | 'type'> | undefined,
 ): ProvidedContext | undefined {
-  return hidden && { holder: contextEntity(module, hidden.node.function), type: hidden.type };
+  return (
+    hidden && {
+      kind: 'known',
+      holder: contextEntity(module, hidden.node.function),
+      type: hidden.type,
+    }
+  );
+}
+
+/** What `declaration`, a body's own function in `module`, provides as `reading` reads it. */
+export function ownProvided(
+  checker: Pick<CheckerContext, 'contextParameterOf' | 'declaredContextOf'>,
+  module: ModuleId,
+  declaration: FunctionDeclaration,
+  reading: ContextReading,
+): ProvidedContext | undefined {
+  if (reading === 'solved' || checker.declaredContextOf(declaration)?.kind !== 'inferred') {
+    return providedBy(module, ownContextParameter(checker, module, declaration, reading));
+  }
+  return { kind: 'open', holder: contextEntity(module, declaration) };
+}
+
+/** The `__context` `declaration`'s own body binds, as `reading` reads it (the banner). */
+export function ownContextParameter(
+  checker: Pick<CheckerContext, 'contextParameterOf' | 'declaredContextOf'>,
+  module: ModuleId,
+  declaration: FunctionDeclaration,
+  reading: ContextReading,
+): ContextParameter | undefined {
+  if (reading === 'solved') {
+    return checker.contextParameterOf(declaration);
+  }
+  const declared = checker.declaredContextOf(declaration);
+  return declared?.kind === 'written'
+    ? {
+        node: contextEntity(module, declaration).owner,
+        type: declared.type,
+        passing: plainValue,
+        rest: undefined,
+      }
+    : undefined;
+}
+
+/**
+ * Declares `declaration`'s own `__context`, `parameter`, in its body: its holder, and the names its
+ * pattern binds of the fields `parameter` holds. A name it doesn't hold is `__caller` where the body
+ * doesn't read it, or in a provisional pass, which reads it as a need (surface/body/context-records.ts):
+ * it is declared alone, of the type a read takes.
+ */
+export function declareOwnContext(
+  context: BodyContext,
+  declaration: FunctionDeclaration,
+  parameter: ContextParameter | undefined,
+): void {
+  const holder = contextEntity(context.module, declaration).owner;
+  const { pattern } = holder;
+  if (parameter !== undefined) {
+    context.variables.declareParameter(parameter);
+  }
+  if (pattern === undefined) {
+    return;
+  }
+  const fields = parameter === undefined ? [] : contextFieldsOf(parameter.type);
+  // Binding makes each entry bind a field bare (binder/entities/implicit-parameters.ts); a context
+  // whose fields an instantiation decides holds none of them, and one of the error type any.
+  const named = pattern.fields.filter((entry) => entry.kind === 'BindFieldPattern');
+  const held = ({ field }: BindFieldPattern) =>
+    fields === undefined
+      ? parameter?.type.kind === 'error'
+      : fields.some(({ name }) => name === field.text);
+  if (parameter !== undefined) {
+    declareTargetsOf(context, holder, [{ ...pattern, fields: named.filter(held) }], parameter.type);
+  }
+  for (const { field } of named.filter((entry) => !held(entry))) {
+    context.variables.declare(field, callerType(context.checker));
+  }
+}
+
+/**
+ * Notes that `name`, a use of `entity`, reads `__caller` where it is the one a body's own function
+ * binds: in a provisional pass, a need of the own frame (the banner), which the call gives itself.
+ */
+export function noteCallerRead(
+  context: BodyContext,
+  name: Identifier,
+  entity: VariableEntity,
+): void {
+  const { provisional } = context;
+  if (
+    provisional !== undefined &&
+    entity.owner.kind === 'UnwrittenParameter' &&
+    entity.name.text === callerParameter
+  ) {
+    const origin = { span: name.span, callee: `'${callerParameter}'` };
+    provisional.need({ name: callerParameter, type: callerType(context.checker), origin });
+  }
 }

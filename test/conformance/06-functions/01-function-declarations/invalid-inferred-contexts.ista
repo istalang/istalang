@@ -1,0 +1,37 @@
+# What a function writing no `using` clause can't take as its context (§6.1): one field needed as
+# two types (5558); a field past a written clause, which is the whole context (5553); a call through
+# a function value, which its function's calls don't reach, so its context is provided where it is
+# called (5553); a context a type parameter is, which no call infers (5100); a witness needing more
+# than its requirement gives (5101); and a spread into a function needing none (5121). `main`'s is
+# in invalid-inferred-context-on-main.ista.
+
+fn reads() using{g: Int} -> Int: g
+fn readsText() using{g: String} -> Int: g.length()
+fn readsH() using{h: Int} -> Int: h
+
+fn conflicting() -> Int: reads() + readsText()
+#~^ 5558 `conflicting`
+
+fn pinned() using{h: Int} -> Int: reads()
+#~^ 5553 `reads()`
+
+fn throughValue() -> Int:
+  const f = valued
+  f()
+  #~^ 5553 `f()`
+fn valued() -> Int: reads()
+
+fn opened<S: {}>() using S -> Int: 1
+fn callsOpened() -> Int: opened()
+#~^ 5100 `opened()`
+
+trait Drawn { fn drawn(self: Self) using{g: Int} -> Int }
+struct ReadsMore { x: Int }
+fn drawn(self: ReadsMore) -> Int: self.x + readsH()
+fn draw<T: Drawn>(t: T) -> Int: Using{g: 1, h: 2} { t.drawn() }
+fn witnessReadsMore() -> Int: draw(ReadsMore{x: 1})
+#~^ 5101 `draw(ReadsMore{x: 1})`
+
+fn plain() -> Int: 1
+fn spreadIntoNone() -> Int: plain(...struct{g: 1})
+#~^ 5121 `struct{g: 1}`

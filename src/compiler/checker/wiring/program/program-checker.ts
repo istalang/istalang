@@ -30,13 +30,8 @@ import type { ModuleId } from '../../../program/module-ids.ts';
 import type { Program } from '../../../program/program.ts';
 import type { TypeBinder } from '../../../syntax/declarations/binders.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type {
-  ContextConstantDeclaration,
-  Declaration,
-} from '../../../syntax/declarations/index.ts';
-import type { Expression } from '../../../syntax/expressions/index.ts';
+import type { Declaration } from '../../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
-import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
 import type { CheckedConstant, TraitObjects } from '../../check.ts';
@@ -47,14 +42,10 @@ import { ConstantChecks } from '../../constructs/declarations/constants/constant
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
 import { DeclaredOverloads } from '../../constructs/declarations/functions/declared-overloads.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
-import {
-  type DefaultsBody,
-  Parameters,
-} from '../../constructs/declarations/functions/parameters.ts';
+import { Parameters } from '../../constructs/declarations/functions/parameters.ts';
 import { Layouts } from '../../constructs/declarations/layout/index.ts';
 import { ModuleChecks } from '../../constructs/declarations/module-checks.ts';
 import { NotedChecks } from '../../constructs/declarations/noted-checks/index.ts';
-import { settledChecks } from '../../constructs/narrowing/loop-turns.ts';
 import type {
   CheckerContext,
   CheckerNote,
@@ -93,9 +84,7 @@ import { cellTypeOf } from '../../types/type/well-known.ts';
 import { literalKey } from '../../types/written/keys/literal-key.ts';
 import type { TypeMatchQueries } from '../../types/written/matches/type-match.ts';
 import { type ResolvedTypes, resolvedTypesOf } from '../../types/written/resolved-type-entries.ts';
-import { BodyChecker } from '../body/body-checker/index.ts';
-import type { BodyRoots } from '../body/body-checker/roots.ts';
-import type { BodyKind } from '../body/body-kinds.ts';
+import { BodyChecks } from './body-checks.ts';
 import { moduleRulesOf } from './module-rules.ts';
 import { isStdInput, programInputs, recordedBindings } from './program-inputs.ts';
 import { programTypeRules } from './program-type-rules.ts';
@@ -172,6 +161,7 @@ export class ProgramChecker implements CheckerContext {
   readonly isEndlessField: CheckerContext['isEndlessField'] = (declaration, field) =>
     this.#layouts.isEndlessField(declaration, field);
   readonly #functions: FunctionChecks;
+  readonly #bodyChecks = new BodyChecks(this);
   readonly #constants: ConstantChecks;
   readonly contextConstants: ContextConstantChecks;
   readonly #layouts: Layouts;
@@ -218,21 +208,21 @@ export class ProgramChecker implements CheckerContext {
     ({ typeRules: this.typeRules, fitting: this.fitting } = programTypeRules(this, this.#layouts));
     this.#functions = new FunctionChecks({
       checker: this,
-      checkBody: (module, declaration, declared) => this.#checkBody(module, declaration, declared),
+      checkBody: (...read) => this.#bodyChecks.checkFunction(...read),
     });
     this.#constants = new ConstantChecks({
       checker: this,
       moduleOfItem: (node) => this.bindings.itemModuleOf(node),
-      checkConstant: (module, declaration, declared) =>
-        this.#valueBody(module, declared, undefined, (roots) => roots.checkConstant(declaration)),
-      checkValue: (module, value) => this.#checkValue(module, value),
+      checkConstant: (...read) => this.#bodyChecks.checkConstant(...read),
+      checkValue: (module, value) => this.#bodyChecks.checkValue(module, value),
     });
-    this.contextConstants = new ContextConstantChecks(this, (module, declared, within, value) =>
-      this.#checkValue(module, value, declared, within),
+    this.contextConstants = new ContextConstantChecks(this, (...read) =>
+      this.#bodyChecks.checkInitializer(...read),
     );
     this.#parameters = new Parameters({
       checker: this,
-      withDefaults: (declaration, check) => this.#withDefaults(declaration, check),
+      withDefaults: (...read) => this.#bodyChecks.withDefaults(...read),
+      contextRecordsOf: (declaration) => this.#functions.contextRecordsOf(declaration),
     });
     this.#overloads = new DeclaredOverloads(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
@@ -243,7 +233,7 @@ export class ProgramChecker implements CheckerContext {
       this,
       moduleRulesOf(this, { notedChecks: this.#notedChecks, lifetimes: this.lifetimes }),
     );
-    this.annotations = new Annotations({ checker: this, checkValue: this.#checkValue.bind(this) });
+    this.annotations = new Annotations({ checker: this, checkValue: this.#bodyChecks.checkValue });
     this.json = new JsonForms({ checker: this, annotations: this.annotations });
     this.traitObjects = traitObjectsOf(this);
     this.rootGoals = programRootGoals(this, rootSearch);
@@ -255,65 +245,6 @@ export class ProgramChecker implements CheckerContext {
   readonly diagnosticsOf = (module: ModuleId) => this.#moduleChecks.diagnosticsOf(module);
   readonly diagnosticsReachedIn = (module: ModuleId, from: readonly ModuleId[]) =>
     this.#moduleChecks.diagnosticsReachedIn(module, from);
-
-  /** Checks a function's body, which must produce `declaredResult` if given. */
-  #checkBody(
-    module: ModuleId,
-    declaration: FunctionDeclaration,
-    declaredResult: Type | undefined,
-  ): CheckedBody {
-    const isAsync = awaits(declaration.qualifiers);
-    const body =
-      this.inputs.bodyOf(module, declaration) ??
-      unreachable('A function with no body had its body checked.');
-    const kind: BodyKind = { kind: 'function', declaration, isAsync, declaredResult };
-    return this.#checked(module, kind, (roots) => roots.checkFunction(body, declaration));
-  }
-
-  /**
-   * What `check` gives of a body checking a value of its own: a constant's, an annotation's, or
-   * one checked `within` a function, its defaults or a context constant's initializer.
-   */
-  #valueBody<Result>(
-    module: ModuleId,
-    declaredResult: Type | undefined,
-    within: FunctionDeclaration | ContextConstantDeclaration | undefined,
-    check: (roots: BodyRoots) => Result,
-  ): Result {
-    return this.#checked(module, { kind: 'value', declaredResult, within }, check);
-  }
-
-  /** `value`, a value of its own in `module`, checked as `#valueBody` says against `declared`. */
-  #checkValue(
-    module: ModuleId,
-    value: Expression,
-    declared?: Type,
-    within?: FunctionDeclaration | ContextConstantDeclaration,
-  ): CheckedBody {
-    return this.#valueBody(module, declared, within, (roots) => roots.checkValue(value));
-  }
-
-  /** What `check` gives of the body a function's defaults are checked in, each seeing those before it. */
-  #withDefaults<Result>(
-    declaration: FunctionDeclaration,
-    check: (body: DefaultsBody) => Result,
-  ): Result {
-    return this.#valueBody(this.moduleOf(declaration), undefined, declaration, (roots) =>
-      check(roots.parameterDefaults()),
-    );
-  }
-
-  /**
-   * What `check` gives of a body of `kind` in `module`, checked from its roots by a body checker of
-   * its own, again until its loops' turns settle (constructs/narrowing/loop-turns.ts).
-   */
-  #checked<Result>(module: ModuleId, kind: BodyKind, check: (roots: BodyRoots) => Result): Result {
-    return settledChecks(
-      this.typeRules,
-      (work, keeps) => this.entries.tentatively(work, keeps),
-      (turns) => check(new BodyChecker(this, module, kind, turns).roots),
-    );
-  }
 
   report(module: ModuleId, diagnostic: CheckerDiagnostic): void {
     this.entries.note({ kind: 'diagnostic', module, diagnostic });

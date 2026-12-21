@@ -34,6 +34,7 @@ import { type Application, chooseAsValue } from '../../../../resolution/choosing
 import { functionValueType } from '../../../../resolution/choosing/function-values.ts';
 import type { ChosenInstantiation } from '../../../../resolution/chosen-instantiation.ts';
 import { instantiate } from '../../../../resolution/conformance/conformance.ts';
+import { readingOf } from '../../../../surface/body/context-records.ts';
 import type { Admits } from '../../../../types/fitting/expected.ts';
 import { expectedFunction } from '../../../../types/fitting/expected.ts';
 import { substitute } from '../../../../types/parts/substitution.ts';
@@ -89,9 +90,10 @@ export function openedValue(
   const { inference, signature } = application;
   inference.expect(signature.result(), undefined);
   const placed = (declared: Type) => inference.open(declared);
+  const reading = readingOf(context.provisional);
   return {
     application,
-    type: functionValueType(application, placed, { mark: placed(signature.mark()) }),
+    type: functionValueType(application, placed, { mark: placed(signature.mark()), reading }),
   };
 }
 
@@ -192,7 +194,11 @@ export function madeValue(
     { call, holder, report: site.report },
     placed(application.signature.mark()),
   );
-  return { instantiation, type: functionValueType(application, placed, { mark }) };
+  if (checker.declaredContextOf(call.function) !== undefined) {
+    context.provisional?.value(call.function);
+  }
+  const reading = readingOf(context.provisional);
+  return { instantiation, type: functionValueType(application, placed, { mark, reading }) };
 }
 
 /**

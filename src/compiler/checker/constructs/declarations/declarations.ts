@@ -41,6 +41,7 @@ import type { Annotatable } from '../../../syntax/items.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { checkInferredWitnesses } from '../../resolution/conformance/witnesses/inferred-witnesses.ts';
 import { checkHostBoundary, crossesToHost } from '../../rules/boundary/host-boundary.ts';
 import { checkKeylessCalls } from '../../rules/callers/keyless-calls.ts';
 import { checkDisposeDeclaration, isDisposeFunction } from '../../rules/disposal/disposal.ts';
@@ -121,6 +122,7 @@ function checkFunction(
   checker.resultOf(node);
   checker.bodyOf(node);
   checkKeylessCalls(checker, module, codeBodiesOf(checker, node));
+  checkInferredWitnesses(checker, module, codeBodiesOf(checker, node));
   checkStatedTypeParameters(checker, module, node);
   hintTraitsForAny(checker, module, node);
   checkMemberName(checker, module, node);

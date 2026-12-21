@@ -4,13 +4,14 @@
  * text declares.
  *
  * A function's `__context` is binding's, not the parser's: whether it takes one, and its type, are
- * the checker's to decide (a written clause, `__caller` where its body reads it, or the type a
- * lambda is expected as), so every function has its holder and frames see one shape whatever
- * decides it. It binds a written clause's `as` name to the whole, and else each field its braces
- * name, bare, and `__caller`; a shape's or a type parameter's fields are not known to binding, so
- * such a clause binds them only through `as`, and provides them to its calls all the same. Its nodes
- * are empty, past its clause or its written parameters: an empty node holds no offset
- * (syntax/tree/traversal.ts `nodesAt`), so nothing at a position finds it.
+ * the checker's to decide (a written clause, what its body needs, or the type a lambda is expected
+ * as), so every function has its holder and frames see one shape whatever decides it. It binds a
+ * written clause's `as` name to the whole, and else each field its braces name, bare; and
+ * `__caller` in every function that may hold it (`holdsCaller`), whether or not its body reads it,
+ * since a read is what makes the checker give it one (§6.1). A shape's or a type parameter's fields
+ * are not known to binding, so such a clause binds them only through `as`, and provides them to its
+ * calls all the same. Its nodes are empty, past its clause or its written parameters: an empty node
+ * holds no offset (syntax/tree/traversal.ts `nodesAt`), so nothing at a position finds it.
  */
 
 import {
@@ -115,11 +116,12 @@ function headEndOf(taker: ContextTaker): AnchoredSpan {
 export type ContextEntity = VariableEntity & { readonly owner: UnwrittenParameter };
 
 /**
- * Whether `taker`'s context holds `__caller`: a named function's whose body reads it, as the parser
- * found (§6.1).
+ * Whether `taker`'s context may hold `__caller` (§6.1): a module's function, a static, a method or
+ * a trait's function. A local function or a lambda naming it reads its named function's, captured;
+ * an extern's code is the host's.
  */
-export function holdsCaller(taker: ContextTaker): boolean {
-  return taker.kind === 'FunctionDeclaration' && taker.readsCaller;
+function holdsCaller(taker: ContextTaker): boolean {
+  return taker.kind === 'FunctionDeclaration' && !taker.isExtern && !taker.isLocal;
 }
 
 /** The fields `using` binds bare: those its braces name, where it binds no `as` name. */

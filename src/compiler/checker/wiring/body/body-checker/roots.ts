@@ -7,6 +7,10 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Block, VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import { blockTail } from '../../../constructs/agreement/agreement.ts';
+import {
+  declareOwnContext,
+  ownContextParameter,
+} from '../../../constructs/closures/provided-contexts.ts';
 import type { ReturnScope } from '../../../constructs/closures/returns.ts';
 import {
   type DefaultsBody,
@@ -17,6 +21,7 @@ import { initializedType } from '../../../constructs/statements/variables.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import { type ContextRecords, readingOf } from '../../../surface/body/context-records.ts';
 import { codeParameters } from '../../../surface/declared/parameters.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { unitType } from '../../../types/type/primitives.ts';
@@ -34,16 +39,22 @@ export class BodyRoots {
     this.#finished = finish;
   }
 
+  /** What a provisional pass recorded of the contexts it read as declared; none for a final one. */
+  get contextRecords(): ContextRecords | undefined {
+    return this.#context.provisional;
+  }
+
   /** Checks a function's body against its parameters and its declared result, if any. */
   checkFunction(body: Block, declaration: FunctionDeclaration): CheckedBody {
-    const { checker } = this.#context;
-    const parameters = codeParameters(
-      checker.parametersOf(declaration),
-      checker.contextParameterOf(declaration),
-    );
-    for (const parameter of parameters) {
-      declareParameter(this.#context, parameter);
+    const context = this.#context;
+    const { checker, module } = context;
+    const written = checker.parametersOf(declaration);
+    const own = ownContextParameter(checker, module, declaration, readingOf(context.provisional));
+    for (const parameter of written) {
+      declareParameter(context, parameter);
     }
+    declareOwnContext(context, declaration, own);
+    const parameters = codeParameters(written, own);
     const result = this.#result.result(this.#context, () =>
       blockTail(this.#context, body, this.#context.block(body, this.#result.declared)),
     );

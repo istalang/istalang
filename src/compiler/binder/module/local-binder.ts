@@ -22,6 +22,7 @@
 
 import type { Diagnostic } from '../../../foundation/diagnostics/diagnostic.ts';
 import { type Convention, isUnnamed } from '../../../foundation/language/names/naming.ts';
+import { callerParameter } from '../../../foundation/language/well-known/index.ts';
 import { memo, SequenceMemo } from '../../../foundation/structures/memo/index.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import type { AssociatedType } from '../../syntax/declarations/associated-types.ts';
@@ -246,12 +247,14 @@ export class LocalBinder {
   /** Declares the local name of `owner`, which may itself be a function. */
   declareVariable(scope: Scope, name: Identifier, owner: VariableOwner): void {
     const entity = variableEntity(this.module, name, owner);
-    // A name no text declares (`isImplicitParameter`), `__caller`, follows no convention.
+    // A name no text declares (`isImplicitParameter`), `__caller`, follows no convention; and as no
+    // text may declare `__caller` (naming.ts), one that does is reported there, never as a clash.
+    const caller = name.text === callerParameter ? { clash: false as const } : {};
     this.declare(
       scope,
       name,
       entity,
-      isImplicitParameter(entity) ? {} : { convention: conventionOf(entity) },
+      isImplicitParameter(entity) ? caller : { convention: conventionOf(entity) },
     );
   }
 

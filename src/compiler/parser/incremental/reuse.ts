@@ -138,10 +138,9 @@ class SegmentReuse {
       );
     }
     if (old.kind === 'FunctionDeclaration' && node.kind === 'FunctionDeclaration') {
-      // Whether it reads `__caller` follows its body, so a header alike may differ in it.
       return (
         (this.#previous.bodies.get(old) === undefined) ===
-          (this.#fresh.bodies.get(node) === undefined) && old.readsCaller === node.readsCaller
+        (this.#fresh.bodies.get(node) === undefined)
       );
     }
     return true;

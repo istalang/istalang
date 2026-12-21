@@ -1,0 +1,63 @@
+#@ spec: §6.1
+# A function writing no `using` clause takes the context its body needs (§6.1): each field a call in
+# it needs that nothing nearer in it provides, through the functions it calls, a cycle of them
+# together; a module's exported function alike. A written clause is the whole context
+# (invalid-inferred-contexts.ista).
+
+from './inferred-contexts-lib' import * as lib
+from '/std/testing' import assert, assertEq, Suite, Test, test
+
+fn reads() using{g: Int} -> Int: g * 10
+
+# Directly, and through two calls.
+fn direct() -> Int: reads() + 1
+fn twoCalls() -> Int: direct() + 1
+
+# Functions calling each other take their needs together.
+fn even(n: Int) -> Int: if n == 0: reads() else: odd(n - 1)
+fn odd(n: Int) -> Int: if n == 0: 0 else: even(n - 1)
+
+# A block's context cuts a need, so its function takes none; a lambda's expected clause alike.
+fn cutByBlock() -> Int: Using{g: 3} { reads() }
+fn aboveCut() -> Int: Using{g: 9} { cutByBlock() }
+fn withBody(body: fn() using{g: Int} -> Int) -> Int: Using{g: 2} { body() }
+fn cutByLambda() -> Int: withBody(fn(): reads())
+
+# A lambda's calls need its function's context: called later, it reads the one its function took.
+fn insideMap() -> Array<Int>: [1, 2].map(fn(n): n + reads())
+fn stored() -> fn() -> Int:
+  const f = fn(): reads()
+  f
+
+# A generic callee's need, as the call instantiates it.
+fn holding<T>() using{v: T} -> T: v
+fn heldText() -> String: holding<String>()
+
+# `__caller` stays the function's own: each call gives its caller's key, so no caller needs it.
+fn who() -> Caller?: __caller
+fn callsWho() -> Caller?: who()
+
+# A witness whose context is inferred fits a requirement giving what it needs.
+trait Drawn { fn drawn(self: Self) using{g: Int} -> Int }
+struct Dot { x: Int }
+fn drawn(self: Dot) -> Int: self.x + reads()
+fn draw<T: Drawn>(t: T) -> Int: Using{g: 1} { t.drawn() }
+
+# A spread fills a context inferred to need what it gives.
+fn spreadInto() -> Int: direct(...struct{g: 5})
+
+@Suite{"inferred contexts"}
+fn tests() -> Array<Test>: [
+  test("a function takes what its calls need", fn(): assertEq(Using{g: 2} { direct() }, 21))
+  test("a need reaches through two calls", fn(): assertEq(Using{g: 2} { twoCalls() }, 22))
+  test("functions calling each other take their needs together", fn(): assertEq(Using{g: 3} { odd(3) }, 30))
+  test("a block's context cuts a need", fn(): assertEq(aboveCut(), 30))
+  test("a lambda's expected clause cuts a need", fn(): assertEq(cutByLambda(), 20))
+  test("a lambda's calls need its function's context", fn(): assertEq(Using{g: 1} { insideMap() }, [11, 12]))
+  test("a stored lambda reads the context its function took", fn(): assertEq(Using{g: 4} { stored() }(), 40))
+  test("a generic callee's need, instantiated", fn(): assertEq(Using{v: "x"} { heldText() }, "x"))
+  test("an imported function's need", fn(): assertEq(Using{scale: 3} { lib.shown(2) }, 7))
+  test("__caller stays a function's own", fn(): assert(callsWho() != none))
+  test("a witness's inferred context fits its requirement", fn(): assertEq(draw(Dot{x: 1}), 11))
+  test("a spread fills an inferred context", fn(): assertEq(spreadInto(), 51))
+]

@@ -7,6 +7,7 @@
  */
 
 import type { TakenParameters } from '../../check.ts';
+import type { ContextReading } from '../../surface/body/context-records.ts';
 import type { Binding } from '../../surface/calls/call-bindings.ts';
 import {
   type FunctionInstance,
@@ -15,7 +16,7 @@ import {
 import { substitute } from '../../types/parts/substitution.ts';
 import { namedFunctionType } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
-import { type Application, type SignatureReader, signatureOf } from './choice.ts';
+import { type Application, type Signature, type SignatureReader, signatureOf } from './choice.ts';
 
 /**
  * The type of `application`'s function as a value of `mark`, each type it declares `placed` as the
@@ -25,7 +26,16 @@ import { type Application, type SignatureReader, signatureOf } from './choice.ts
 export function functionValueType(
   { signature, binding }: Pick<Application, 'signature' | 'binding'>,
   placed: (declared: Type) => Type,
-  { mark, takes = 'positional' }: { readonly mark: Type; readonly takes?: TakenParameters },
+  {
+    mark,
+    takes = 'positional',
+    reading = 'solved',
+  }: {
+    readonly mark: Type;
+    readonly takes?: TakenParameters;
+    /** How the body naming it reads contexts (`valueContextOf`). */
+    readonly reading?: ContextReading;
+  },
 ): FunctionType {
   return namedFunctionType({
     mark,
@@ -37,8 +47,22 @@ export function functionValueType(
       )
       .map((slot) => ({ type: placed(slot.type), passing: slot.passing, rest: slot.rest })),
     result: placed(signature.result()),
-    context: signature.context && placed(signature.context),
+    context: valueContextOf(signature, placed, reading),
   });
+}
+
+/**
+ * The context `signature`'s function takes as a value, `placed` (§6.1): its solved one; or as a
+ * provisional pass reads it, its written one, one still inferred taken as none, which the final
+ * pass reads solved (constructs/declarations/body-passes.ts), so no type waits on a solution.
+ */
+function valueContextOf(
+  signature: Signature,
+  placed: (declared: Type) => Type,
+  reading: ContextReading,
+): Type | undefined {
+  const taken = reading === 'solved' ? signature.context?.solved() : signature.context?.written;
+  return taken && placed(taken);
 }
 
 /** The type of `instance`'s function as a value bound by `binding`, taking what it `takes`. */

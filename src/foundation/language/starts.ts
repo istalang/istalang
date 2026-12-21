@@ -24,7 +24,10 @@ export interface StartShape {
   readonly awaits: boolean;
   /** Whether it is ista code, which runs only in an instance. */
   readonly isIsta: boolean;
-  /** Whether it takes a context a `using` clause writes, which no host provides (§6.1). */
+  /**
+   * Whether it takes a context with a field no host gives: one `none` can't stand for (§6.1), a
+   * host giving `none` for every field.
+   */
   readonly usesContext: boolean;
 }
 

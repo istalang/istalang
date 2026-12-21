@@ -8,6 +8,9 @@
  * while that body is being checked is the function calling itself, directly or through others,
  * which needs a declared result: every result on the cycle stands for the error type, whichever
  * was asked first.
+ *
+ * A body is checked in two passes (../body-passes.ts): an inferred result is the provisional
+ * pass's, whose records solving its context reads; the final pass is the checked body.
  */
 
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
@@ -16,11 +19,13 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
+import type { ContextReading, ContextRecords } from '../../../surface/body/context-records.ts';
 import { markOfFunction } from '../../../types/marks/function-marks.ts';
 import { sameNormalFormSpelled, sameOptionalType } from '../../../types/parts/spellings.ts';
 import { headResult } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType, unitType } from '../../../types/type/primitives.ts';
+import { BodyPasses, type Provisional, type ReadBody } from '../body-passes.ts';
 import { functionAliases } from './function-aliases.ts';
 import { declaredResultOf } from './signatures.ts';
 
@@ -29,24 +34,27 @@ interface FunctionSeams {
   readonly checker: CheckerContext;
   /**
    * Checks the body of `declaration`, a function with one, in `module`, where it must produce
-   * `declaredResult` if given.
+   * `declaredResult` if given, reading contexts as `reading` says.
    */
   readonly checkBody: (
     module: ModuleId,
     declaration: FunctionDeclaration,
     declaredResult: Type | undefined,
-  ) => CheckedBody;
+    reading: ContextReading,
+  ) => ReadBody;
 }
 
 export class FunctionChecks {
   readonly functionAliasOf: CheckerContext['functionAliasOf'];
   readonly #checker: CheckerContext;
+  readonly #checkBody: FunctionSeams['checkBody'];
   readonly #declaredResults: EntryTable<CheckerNote, FunctionDeclaration, Type | undefined>;
   readonly #results: EntryTable<CheckerNote, FunctionDeclaration, Type>;
-  readonly #bodies: EntryTable<CheckerNote, FunctionDeclaration, CheckedBody>;
+  readonly #bodies: BodyPasses<FunctionDeclaration>;
 
   constructor({ checker, checkBody }: FunctionSeams) {
     this.#checker = checker;
+    this.#checkBody = checkBody;
     this.functionAliasOf = functionAliases(checker);
     const { entries } = checker;
     this.#declaredResults = entries.table({
@@ -59,8 +67,7 @@ export class FunctionChecks {
       name: 'results',
       compute: (declaration) => {
         const declared = this.#declaredResults.get(declaration);
-        const inferred =
-          declared === undefined ? this.#checkedBody(declaration)?.result : undefined;
+        const inferred = declared === undefined ? this.#typedBody(declaration)?.result : undefined;
         return headResult(
           checker.fitting,
           declaration.qualifiers,
@@ -80,15 +87,16 @@ export class FunctionChecks {
           ),
       },
     });
-    this.#bodies = entries.table({
+    this.#bodies = new BodyPasses(checker, {
       name: 'bodies',
-      compute: (declaration) =>
-        checkBody(
-          checker.moduleOf(declaration),
-          declaration,
-          this.#declaredResults.get(declaration),
-        ),
+      check: (declaration, _, reading) => this.#check(declaration, reading),
     });
+  }
+
+  /** `declaration`'s body, checked reading contexts as `reading` says. */
+  #check(declaration: FunctionDeclaration, reading: ContextReading): ReadBody {
+    const module = this.#checker.moduleOf(declaration);
+    return this.#checkBody(module, declaration, this.#declaredResults.get(declaration), reading);
   }
 
   /** What calling the function yields: `Future<T>` for an async one. */
@@ -104,14 +112,26 @@ export class FunctionChecks {
     if (this.#declaredResults.get(declaration) === undefined) {
       this.resultOf(declaration);
     }
-    return this.#checkedBody(declaration);
+    return this.#hasBody(declaration) ? this.#bodies.final(declaration) : undefined;
   }
 
-  /** The checked body of a function with one; a function without, such as an extern, has none. */
-  #checkedBody(declaration: FunctionDeclaration): CheckedBody | undefined {
+  /** What `declaration`'s provisional pass recorded (the banner); none for one without a body. */
+  contextRecordsOf(declaration: FunctionDeclaration): ContextRecords | undefined {
+    return this.#provisionalOf(declaration)?.records;
+  }
+
+  /** The provisional pass of a function with one; a function without, such as an extern, has none. */
+  #provisionalOf(declaration: FunctionDeclaration): Provisional | undefined {
+    return this.#hasBody(declaration) ? this.#bodies.provisional(declaration) : undefined;
+  }
+
+  /** The body a function's result is read off (../body-passes.ts `typed`); none without one. */
+  #typedBody(declaration: FunctionDeclaration): CheckedBody | undefined {
+    return this.#hasBody(declaration) ? this.#bodies.typed(declaration) : undefined;
+  }
+
+  #hasBody(declaration: FunctionDeclaration): boolean {
     const module = this.#checker.moduleOf(declaration);
-    return this.#checker.inputs.bodyOf(module, declaration) === undefined
-      ? undefined
-      : this.#bodies.get(declaration);
+    return this.#checker.inputs.bodyOf(module, declaration) !== undefined;
   }
 }

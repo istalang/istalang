@@ -31,6 +31,7 @@ import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { readingOf } from '../../../surface/body/context-records.ts';
 import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
 import { isCalling } from '../../../surface/calls/call-sites.ts';
 import { callCandidate } from '../../../surface/calls/resolved-call.ts';
@@ -38,6 +39,7 @@ import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { reachesError } from '../../../types/inference/system-reading.ts';
 import { mentionsOnlyPlaceholders } from '../../../types/inference/variables.ts';
+import { noSubstitution } from '../../../types/parts/substitution.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { checkKeyArguments } from '../../../types/written/keys/key-types.ts';
@@ -55,6 +57,11 @@ import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
 import type { Candidate } from '../../choosing/candidates.ts';
 import type { Application } from '../../choosing/choice.ts';
 import { numericLeaves } from '../../choosing/ranking/numeric-preferences.ts';
+import {
+  type ReadContext,
+  readContext,
+  signatureContext,
+} from '../../choosing/signature-contexts.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
 import { changeReceiver } from '../places.ts';
@@ -270,12 +277,11 @@ export function abandonUnmade(context: BodyContext, types: readonly (Type | unde
 
 /**
  * The context whose fields a candidate's `declaration` may read of the frames around its call, its
- * own parameters open: its written clause's. One not written reads none of them before it is
- * inferred.
+ * own parameters open, as the body's pass reads it (choosing/signature-contexts.ts).
  */
-function providedNeedOf(context: BodyContext, { declaration }: Candidate): Type | undefined {
-  const declared = context.checker.declaredContextOf(declaration);
-  return declared?.kind === 'written' ? declared.type : undefined;
+function providedNeedOf(context: BodyContext, { declaration }: Candidate): ReadContext {
+  const taken = signatureContext(context.checker, declaration, noSubstitution);
+  return readContext(taken, readingOf(context.provisional));
 }
 
 /**

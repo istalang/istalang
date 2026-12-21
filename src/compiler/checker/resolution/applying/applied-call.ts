@@ -31,6 +31,7 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { bodySite } from '../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import { readingOf } from '../../surface/body/context-records.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
 import type { Inference } from '../../types/inference/infer.ts';
 import { substitute } from '../../types/parts/substitution.ts';
@@ -112,8 +113,9 @@ export type CallChoice =
   | { readonly kind: 'none' | 'several'; readonly report: () => void };
 
 /** What choosing for `request` takes beside its arguments: how they end, and where it stands. */
-function choosingOf(request: CallApplication): Parameters<typeof choose>[3] {
+function choosingOf(context: BodyContext, request: CallApplication): Parameters<typeof choose>[3] {
   return {
+    contextReading: readingOf(context.provisional),
     endsInTrailing: endsInTrailingLambda(request.node),
     written: request.typeArguments,
     site: request.site,
@@ -129,7 +131,7 @@ function choosingOf(request: CallApplication): Parameters<typeof choose>[3] {
 export function chooseCall(context: BodyContext, request: CallApplication): CallChoice {
   const { checker } = context;
   const candidates = metThroughTraits(checker, request.candidates);
-  const given = choosingOf(request);
+  const given = choosingOf(context, request);
   const argumentsGiven = request.arguments.map((argument) =>
     argument.type === undefined ||
     argument.node === undefined ||
@@ -191,7 +193,7 @@ function choseOnBudget(
   request: CallApplication,
   choice: Extract<Choice, { readonly kind: 'chosen' }>,
 ): boolean {
-  const given = choosingOf(request);
+  const given = choosingOf(context, request);
   const again = chosenWithBudgetHolding(context.checker, candidates, request.arguments, given);
   return (
     again !== undefined &&

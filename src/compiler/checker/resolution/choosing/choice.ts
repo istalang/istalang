@@ -32,6 +32,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import type { ContextReading } from '../../surface/body/context-records.ts';
 import { withinBudget } from '../../types/algebra/emptiness/measures.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
@@ -58,6 +59,7 @@ import {
   reshapesArguments,
   unsettledMisfit,
 } from './ranking/tie-breaking.ts';
+import { type SignatureContext, signatureContext } from './signature-contexts.ts';
 
 /**
  * What a candidate takes and gives, with a requirement's trait mapped
@@ -70,7 +72,7 @@ export interface Signature {
   readonly typeParameters: readonly TypeBinder[];
   readonly parameters: readonly SignatureSlot[];
   /** The context it takes after them (§6.1), a requirement's trait mapped; none for none. */
-  readonly context: Type | undefined;
+  readonly context: SignatureContext | undefined;
   readonly result: () => Type;
   /** The mark of the function's code (§9.1), a requirement's trait mapped. */
   readonly mark: () => Type;
@@ -94,7 +96,13 @@ export type Choice =
 /** What reading a signature asks of the checker. */
 export type SignatureReader = Pick<
   CheckerContext,
-  'functionAliasOf' | 'parametersOf' | 'contextParameterOf' | 'resultOf' | 'markOf' | 'typeRules'
+  | 'functionAliasOf'
+  | 'parametersOf'
+  | 'declaredContextOf'
+  | 'contextParameterOf'
+  | 'resultOf'
+  | 'markOf'
+  | 'typeRules'
 >;
 
 /**
@@ -124,11 +132,9 @@ export function signatureOf(
   const { typeRules: rules } = checker;
   const parameters = checker.parametersOf(declaration);
   const receives = isMethod(declaration);
-  // Its solved context, while no inferred one holds more than `__caller` (surface/declared/contexts.ts).
-  const context = checker.contextParameterOf(declaration)?.type;
   return {
     declaration,
-    context: context && substitute(context, substitution, rules),
+    context: signatureContext(checker, declaration, substitution),
     typeParameters: [...typeParametersOf(declaration.typeParameters), ...inferred],
     parameters:
       substitution.size === 0
@@ -187,6 +193,7 @@ export function choose(
   candidates: readonly Candidate[],
   callArguments: readonly CallArgument[],
   {
+    contextReading,
     endsInTrailing,
     written,
     site,
@@ -195,6 +202,8 @@ export function choose(
     notesConflictingUses,
     preferring,
   }: {
+    /** How the body making the call reads contexts (`Given`). */
+    readonly contextReading?: ContextReading | undefined;
     /** Whether the last of `callArguments` is the call's trailing lambda (§6.5). */
     readonly endsInTrailing?: boolean | undefined;
     readonly written?: readonly Type[] | undefined;
@@ -214,6 +223,7 @@ export function choose(
     candidates,
     {
       callArguments,
+      contextReading,
       endsInTrailing,
       written,
       binder: bindArguments,

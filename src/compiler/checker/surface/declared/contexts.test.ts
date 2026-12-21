@@ -1,13 +1,20 @@
 /**
  * A function's solved context (contexts.ts) across edits: a body starting or stopping to read
- * `__caller` beside a written clause re-checks the context, as a fresh check gives it.
+ * `__caller` beside a written clause re-checks the context, as a fresh check gives it; an edit to a
+ * callee's body solves its callers' contexts again, cut off where the solution stays. And the two
+ * passes a body is checked in (constructs/declarations/body-passes.ts) stay apart: a final pass
+ * reading what its provisional one couldn't checks the body again, its lambdas capturing anew.
  */
 
 import { expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
+import { contextEntity } from '../../../binder/entities/implicit-parameters.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { Program } from '../../../program/program.ts';
+import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import { nodesUnder } from '../../../syntax/tree/traversal.ts';
+import type { Checker } from '../../check.ts';
 import { checkProgram } from '../../check.ts';
 import { contextFieldsOf } from '../../types/fitting/fit/conversions/contexts.ts';
 
@@ -54,4 +61,63 @@ it('declares a context of the head alone: written, inferred, or none for an exte
   expect(
     written?.kind === 'written' && contextFieldsOf(written.type)?.map(({ name }) => name),
   ).toEqual(['g']);
+});
+
+/** `main` checked after `previous`, with the functions whose body each pass checked, by pass. */
+function revised(main: string, previous?: Program) {
+  const program = stdProgramOf({ main }, previous);
+  const checked: { readonly table: string; readonly name: string }[] = [];
+  const checker = checkProgram(program, {
+    previous,
+    observe: (table, key) => {
+      if (table === 'bodies' || table === 'provisional bodies') {
+        checked.push({ table, name: (key as FunctionDeclaration).name.text });
+      }
+    },
+  });
+  checker.diagnosticsOf(idOf('main'));
+  return { program, checker, checked };
+}
+
+/** `main`'s function `name` in `program`. */
+function functionNamed(program: Program, name: string): FunctionDeclaration {
+  const found = programModule(program, idOf('main')).tree.root.items.find(
+    (item): item is FunctionDeclaration =>
+      item.kind === 'FunctionDeclaration' && item.name.text === name,
+  );
+  if (found === undefined) {
+    throw new Error(`'${name}' is declared.`);
+  }
+  return found;
+}
+
+/** The names of the context `name` takes, as `checker` solves it. */
+function solvedNames(checker: Checker, program: Program, name: string): readonly string[] {
+  const context = checker.contextParameterOf(functionNamed(program, name))?.type;
+  return (contextFieldsOf(context) ?? []).map((field) => field.name);
+}
+
+it("solves a caller's context again where only its callee's body changed, cut off where it stays", () => {
+  const head = 'fn reads() using{x: Int} -> Int: x\nfn f() -> Int: g()\n';
+  const first = revised(`${head}fn g() -> Int: 1\n`);
+  expect(solvedNames(first.checker, first.program, 'f')).toEqual([]);
+  const needing = revised(`${head}fn g() -> Int: reads()\n`, first.program);
+  expect(solvedNames(needing.checker, needing.program, 'f')).toEqual(['x']);
+  const alike = revised(`${head}fn g() -> Int: reads() + 1\n`, needing.program);
+  expect(solvedNames(alike.checker, alike.program, 'f')).toEqual(['x']);
+  expect(alike.checked.filter(({ name }) => name === 'f')).toEqual([]);
+});
+
+it('checks a body again where its provisional pass read an inferred context, apart', () => {
+  const main =
+    'fn reads() using{x: Int} -> Int: x\nfn f() -> Array<Int>: [1].map(fn(n): reads())\n';
+  // The provisional pass captures no context its open frame would provide: only the final one does.
+  const { program, checker } = revised(main);
+  const f = functionNamed(program, 'f');
+  const body = checker.bodyOf(f);
+  const lambda = nodesUnder(programModule(program, idOf('main')).tree, f).find(
+    (node) => node.kind === 'Lambda',
+  );
+  const captured = lambda?.kind === 'Lambda' ? body?.functionOf(lambda)?.captures : undefined;
+  expect(captured?.map(({ entity }) => entity)).toEqual([contextEntity(idOf('main'), f)]);
 });

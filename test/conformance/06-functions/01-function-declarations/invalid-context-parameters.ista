@@ -1,5 +1,6 @@
 # What a call's context can't be filled with (§6.1, proposal 24): a required field nothing provides
-# (5553), the nearest provider's value of another type (5554), and a spread lacking one (5556); a
+# in a function whose clause, written `using{}` here, pins its context (5553; one writing none takes
+# it, inferred-contexts.ista), the nearest provider's value of another type (5554), and a spread lacking one (5556); a
 # clause bound whole by `as` binds no field bare; a witness reading a field its requirement's
 # context doesn't give, which a call through the requirement can't fill (5101); and an extern takes
 # no context (5552; `main`'s is in invalid-context-on-main.ista).
@@ -7,7 +8,7 @@
 fn reads() using{g: Int} -> Int: g
 fn texts() using{g: String} -> String: g
 
-fn unprovided() -> Int: reads()
+fn unprovided() using{} -> Int: reads()
 #~^ 5553 `reads()`
 
 fn mistyped() -> String: Using{g: 1} { texts() }
@@ -22,18 +23,18 @@ fn lambdaShadowedByExpected() using{g: Int} -> Int: takesText(fn(): reads())
 #~^ 5554 `reads()`
 
 # A field neither its expected clause nor the function around it gives is unprovided.
-fn lambdaLacksOther() -> Int: Using{g: 1} { takesText2(fn(): reads() + other()) }
+fn lambdaLacksOther() using{} -> Int: Using{g: 1} { takesText2(fn(): reads() + other()) }
 #~^ 5553 `other()`
 fn other() using{h: Int} -> Int: h
 fn takesText2(body: fn() using{g: Int} -> Int) -> Int: Using{g: 2} { body() }
 
 struct Money { n: Int }
 fn op_add(a: Money, b: Money) using{g: Int} -> Money: Money{n: a.n + b.n + g}
-fn operatorUnprovided() -> Money: Money{n: 1} + Money{n: 2}
+fn operatorUnprovided() using{} -> Money: Money{n: 1} + Money{n: 2}
 #~^ 5553 `Money{n: 1} + Money{n: 2}`
 
 fn op_compare(a: Money, b: Money) using{g: Int} -> Int: a.n - b.n - g
-fn comparedUnprovided() -> Bool: Money{n: 1} < Money{n: 2}
+fn comparedUnprovided() using{} -> Bool: Money{n: 1} < Money{n: 2}
 #~^ 5553 `Money{n: 1} < Money{n: 2}`
 
 fn spreadLacking() -> Int:
@@ -79,15 +80,15 @@ shape Reading { view: String }
 fn made() using Making as c -> Int: c.view
 struct Reader {}
 fn op_call(self: Reader) using Reading as c -> Int: c.view.length()
-fn madeUnprovided() -> Int: made()
+fn madeUnprovided() using{} -> Int: made()
 #~^ 5553 `made()`
 fn readWhereMade() using Making -> Int:
   const r = Reader
   r()
   #~^ 5554 `r()`
 
-# A call out of any function providing nothing: a value call.
-fn valueCall(f: fn() using{g: Int} -> Int) -> Int: f()
+# A value call in a function providing nothing.
+fn valueCall(f: fn() using{g: Int} -> Int) using{} -> Int: f()
 #~^ 5553 `f()`
 
 # A provider whose type is wider than the field's is a wrong type, not a search further out.
