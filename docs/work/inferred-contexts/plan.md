@@ -11,7 +11,7 @@ Three phases in sequence, with a reviewer and qa on each:
 - **P3** moves hosted-app onto it. It needs P2's behaviour.
 - The editor change is a few lines through the existing `usingText`, so it is folded into P2
   rather than taking a worktree and examiners of its own.
-- A merge review closes the task, because no single phase review sees all three phases.
+- A merge review closes the task, because no single phase review sees every phase.
 
 ## P1 · Two readings, one holder
 - The context gets its declared and solved readings (design.md § One context, two readings). In
@@ -71,3 +71,20 @@ Three phases in sequence, with a reviewer and qa on each:
   - `phases.test.ts` asserts its errors with the new names;
   - `/std/reactives` exists and nothing under `examples/hosted-app` defines `Graph`, `Computed`, `State` or `Scope`;
   - a grep for `using` under `examples/hosted-app` finds only the clauses design.md lists.
+
+## P4 · Inference performance
+- After P3 merges and is released to main. Baseline: `056bdf775` (main before P1); head: the task
+  branch after P3.
+- Measure checking time and memory, baseline vs head, on: `examples/hosted-app` (uikit and each app
+  package), the std, the conformance corpus, and the editor's incremental re-check after a callee
+  body edit and after a caller body edit in hosted-app.
+- Profile the head; name each hotspot that inference adds (the provisional pass, the second body
+  check, the `closedSets` solve, incremental invalidation) with its share of time.
+- Fix those that are inference's own and cheap to fix (e.g. the reuse of the provisional pass
+  missing cases it could take); report the rest with numbers and a proposed fix.
+- **Acceptance:**
+  - `docs/work/inferred-contexts/research/performance.md` holds the before/after table, the
+    profile's hotspots and each fix's measured effect;
+  - every inference-caused slowdown over 10% on any measured target is either fixed or listed
+    with its cause and a proposed fix for the human to decide;
+  - no behaviour change: the quick tier passes.
