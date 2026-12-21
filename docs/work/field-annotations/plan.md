@@ -17,25 +17,26 @@ would otherwise copy, plus, as its own structural commit, the shared checker que
 "Shared checker query") both later phases read, so the contract exists before the fork. Then P2 and
 P3 in parallel, each in its own worktree: P2 is checker and lowering, P3 the interface writer; they
 share only that query and spec §5.5, where P2 owns the `annotation`/`TypeName` paragraphs and P3 the
-"read by tools" paragraph. P2 opens with a spike, as P3 already has research. Every phase gets a cold reviewer and QA: all three change language or published-format
-rules. Merge review is mandatory (parallel phases). Target state: [design.md](design.md); raw
-research: [research/interface-annotations.md](research/interface-annotations.md).
+"read by tools" paragraph. P2 opens with a spike, as P3 already has research. Every phase gets a
+cold reviewer and QA: all three change language or published-format rules. Merge review is mandatory
+(parallel phases). Target state: [design.md](design.md); raw research:
+[research/interface-annotations.md](research/interface-annotations.md).
 
 ## P1 · Annotations lead
 
-Build design.md §1 and the shared checker query. Structural commit first: `ofDeclarationOf` and
-`ofFieldOf`, with existing hand-walks (`json-forms.ts`, `layouts.ts`) moved onto them. Then: the
-parser refuses a trailing annotation with a diagnostic suggesting the leading form and stops merging
-`trailing` into the annotated item (`parser/grammar/layout`); the formatter's trailing branch
-(`formatter/layout/bodies.ts` `annotated`) is deleted; every trailing use in `src/`, `test/`,
+Build design.md §1 and the shared checker query. Structural commit first: `ofDeclarationOf`, with
+existing type → declaration hand-walks moved onto it (field lookups already through `ofField` stay).
+Then: the parser refuses a trailing annotation with a diagnostic suggesting the leading form and
+stops merging `trailing` into the annotated item (`parser/grammar/layout`); the formatter's trailing
+branch (`formatter/layout/bodies.ts` `annotated`) is deleted; every trailing use in `src/`, `test/`,
 `examples/` and `docs/spec/` is rewritten. §5.5 and the cheat sheet updated.
 
 Criteria: a field, variant field, constant and a statement with a trailing `@Waypoint` each report
 the new diagnostic at the annotation; the same annotations leading are accepted and mean the same;
 the formatter round-trips leading annotations on their own line and inline, in a one-line braced
 struct and in a variant's parentheses; `rg` finds no trailing annotation in the repo's `.ista`
-sources or spec examples; the two queries return what the hand-walks returned (existing JSON and
-layout tests stay green).
+sources or spec examples; the query returns what the hand-walks returned (existing JSON and layout
+tests stay green).
 
 ## P2 · Reading annotations in Istalang
 
@@ -43,16 +44,16 @@ First step, a spike recorded in `research/p2-spike.md`: how a constant that diff
 survives folding (`lowering/tables/folding`, dictionaries), re-roll alignment
 (`flow/field-loops/aligned.ts`), and the "other fields" pass of a shape-conditioned loop, where `K`
 is opaque at check time. Then build design.md §2: the prelude's two `annotation` overloads and
-`TypeName`, checker validation and a new `Computation` beside `typeValue`, decided in lowering,
-spec §5.5, §11.2, §19 and `docs/reuse/`.
+`TypeName`, checker validation and a new `Computation` beside `typeValue`, decided in lowering, spec
+§5.5, §11.2, §19 and `docs/reuse/`.
 
 Criteria (conformance tests under §5.5): in `for K in keyof User`, `annotation<Column, User, K>()`
 gives each field's value or `none`, and a re-rolled loop gives the same; the same through a
 shape-conditioned `S` instantiated at two structs; `annotation<Table, User>()` and
 `annotation<TypeName, User>()` give the declaration's; a user annotation naming `T` on `Box<T>`
-answers at two instances, folded and not;
-anonymous struct answers `none`; non-struct `A`, non-key `K`, non-struct `S` and a written
-`@TypeName` are errors; a trait witness reading it dispatches correctly through `any(T)`.
+answers at two instances, folded and not; anonymous struct answers `none`; non-struct `A`, non-key
+`K`, non-struct `S` and a written `@TypeName` are errors; a trait witness reading it dispatches
+correctly through `any(T)`.
 
 ## P3 · Annotations in the interface
 
@@ -62,9 +63,8 @@ member, one described-annotation seam for externs, constants and declarations (i
 `docs/arch/boundary.md`.
 
 Criteria (`program-interface.test.ts`): a field annotation, a generic one (`@References<User>`)
-included, appears under its declaration and JSON key; a `@JsonSkip` field's under `skipped` by its name,
-beside a `@JsonName{"a"}` field whose key is the skipped one's name; an annotation type whose own
-fields are annotated appears too (fixpoint); a
-variant field's; a struct declaration's naming `T`; an interface whose only annotations are on fields
-builds; a function in a field annotation that is no start is a build problem; schemas still validate
-(`program-interface-schemas.test.ts`).
+included, appears under its declaration and JSON key; a `@JsonSkip` field's under `skipped` by its
+name, beside a `@JsonName{"a"}` field whose key is the skipped one's name; an annotation type whose
+own fields are annotated appears too (fixpoint); a variant field's; a struct declaration's naming
+`T`; an interface whose only annotations are on fields builds; a function in a field annotation that
+is no start is a build problem; schemas still validate (`program-interface-schemas.test.ts`).
