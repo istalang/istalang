@@ -37,7 +37,7 @@ shared struct _Dependency:
   reads: Array<_Dependency> = []
   active: Bool = false
   # Evaluates, keeps an unequal result, and says whether it kept one.
-  refresh: inert fn() using ReactiveRunner -> Bool
+  refresh: Thunk<Bool>
 
 # A value only the driver sets, between views.
 struct Source<T: Inert> { _dep: _Dependency, _cell: Shared<T> }
@@ -59,6 +59,18 @@ enum _Tracking { Tracked(view: _View), Untracked }
 
 # Where states and computeds are read: a computed's evaluation, a drawing, a handler.
 shape ReactiveRunner { view: _Tracking }
+
+# What a computed evaluates, or a view stores to read later: a closure whose reads are recorded.
+type Thunk<T> = inert fn() using ReactiveRunner -> T
+
+# Its value now, its reads recorded in the caller's view. A call through a stored closure brings
+# no context in (§6.1); this one's is written, so a function reading a thunk through it infers its
+# own.
+fn eval<T>(self: Thunk<T>) using ReactiveRunner -> T: self()
+
+# Its value at `at`, as `eval()` gives a thunk's: a closure of one argument that reads.
+fn eval<A, T>(self: inert fn(A) using ReactiveRunner -> T, at: A) using ReactiveRunner -> T:
+  self(at)
 
 # `body` read in one view over `self`, starting now: a drawing's, every read in it sharing one tick.
 # A body here and below runs at once and nothing keeps it, so unlike a computed's it need not be
@@ -84,21 +96,21 @@ fn source<T: Inert>(self: Graph, value: T) -> Source<T>:
     _cell: new Shared<T>{value}
   }
 
-fn computed<T: Inert>(self: Graph, esc eval: inert fn() using ReactiveRunner -> T) -> Computed<T>:
+fn computed<T: Inert>(self: Graph, esc eval: Thunk<T>) -> Computed<T>:
   self._computed(eval, none)
 
 # A computed whose own read in its first evaluation gets `initial`, as a later one gets the value
 # before: a fold's seed.
 fn computed<T: Inert>(
   self: Graph
-  esc eval: inert fn() using ReactiveRunner -> T
+  esc eval: Thunk<T>
   initial: T
 ) -> Computed<T>:
   self._computed(eval, _Evaluated{value: initial})
 
 fn _computed<T: Inert>(
   self: Graph
-  esc eval: inert fn() using ReactiveRunner -> T
+  esc eval: Thunk<T>
   before: _Evaluated<T>?
 ) -> Computed<T>:
   const cell = new Shared<_Evaluated<T>?>{value: before}
@@ -192,7 +204,7 @@ enum EditTarget { Whole, At(field: String) }
 # instance's life, re-pointed by each remount.
 shared struct _Held:
   set: inert fn(EditTarget, json.Json) -> Bool
-  value: inert fn() using ReactiveRunner -> json.Json
+  value: Thunk<json.Json>
 
 # A mount's states, in its graph.
 shared struct ReactiveScope:
@@ -281,7 +293,7 @@ fn set<T: Inert & Encodable>(self: State<T>, value: T):
 struct Field<T: Inert>:
   key: String
   name: String
-  _value: inert fn() using ReactiveRunner -> T
+  _value: Thunk<T>
 
 # `field` is checked against the struct's keys.
 fn field<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
@@ -313,7 +325,7 @@ fn edit(self: ReactiveScope, key: String, target: EditTarget, value: json.Json) 
 
 # What reads states: evaluated when read and out of date, so only what an edit reaches.
 fn computed<T: Inert>(
-  esc eval: inert fn() using ReactiveRunner -> T
+  esc eval: Thunk<T>
 ) using ReactiveSetup as setup -> Computed<T>:
   setup.view->graph.computed(eval)
 

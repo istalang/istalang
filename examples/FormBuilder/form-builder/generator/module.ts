@@ -7,7 +7,7 @@ import { camel, declType, indent, istaString, pascal } from './istalang-text.ts'
 import { catalogAlias, catalogPath, collect, Unit } from './model.ts';
 import { ModelTypes } from './model-types.ts';
 import { ViewGen } from './view-gen.ts';
-import { GRAPH, RUNTIME } from './widgets.ts';
+import { REACTIVES, RUNTIME } from './widgets.ts';
 
 /**
  * The module generated from `doc`, read from the file `sourceName`. `library` is this library's
@@ -31,7 +31,7 @@ export function generate(doc: ValidatedForm, sourceName: string, library: string
     return used.length ? [`from '${module}' import ${used.join(', ')}`] : [];
   };
   const imports = [
-    ...imported(GRAPH.module, GRAPH.names),
+    ...imported(REACTIVES.module, REACTIVES.names),
     ...(uses.checks ? [`from '${library}/forms/checks' import * as checks`] : []),
     ...RUNTIME.flatMap(({ path, names }) => imported(`${library}/${path}`, names)),
     ...Object.entries(doc.imports ?? {}).map(

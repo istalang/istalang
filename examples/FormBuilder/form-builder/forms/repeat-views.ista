@@ -4,12 +4,12 @@
 #   nothing reads a row before its view binds it. The views are kept by row, in a memo the
 #   repeat's evaluation prunes to the rows it shows.
 
+from '/std/reactives' import eval, Thunk
 from './_drawing' import failing, hidden, shownErrors
 from './checks' import Check
 from './list' import List, ListRow, RowsFrom
 from './model' import FormNode, Shown
 from './place' import Drawn, Expr, Place, toFn, toValue, View, ViewNode
-from './thunk' import eval, Thunk
 from './tree' import FormEvent, Node, ParentUi, RepeatWidget, Row
 
 # When a repeat's computed default stops re-running: once a row is added or removed, or at any edit inside.

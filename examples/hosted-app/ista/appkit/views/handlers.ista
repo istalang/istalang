@@ -11,7 +11,7 @@
 from '/std/json' import * as json, Decodable, Encodable, Json
 from '/lib/contract/people' import Viewer
 from '/std/inbox' import Inbox
-from '/std/reactives' import ReactiveRunner
+from '/std/reactives' import eval
 from '/lib/uikit/uikit' import (
   Action, actions, button, ButtonVariant, Node, responds, runs
   Size, View, ViewWithoutProps, wireKey
@@ -38,8 +38,8 @@ ista async fn call<X: Encodable, R: Decodable>(
     case Err(why): Err(why)
 
 # Does what `action` does when pressed; a refused call is told to the person.
-ista async fn perform<E: Inert & Encodable>(action: Action<E>) using ReactiveRunner:
-  await here.act((action.act)())
+ista async fn perform<E: Inert & Encodable>(action: Action<E>):
+  await here.act(action.act.eval())
 
 # Shows `view` with `props` in a dialog over this view: what it responds, or none if the person
 # closed it, or another modal shows over this view already (one at a time).

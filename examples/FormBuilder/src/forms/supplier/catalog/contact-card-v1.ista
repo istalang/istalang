@@ -4,9 +4,9 @@
 from '/pkg/form-builder/forms/form' import User
 from '/pkg/form-builder/forms/model' import Field
 from '/pkg/form-builder/forms/place' import ViewNode
-from '/pkg/form-builder/forms/thunk' import eval, Thunk
 from '/pkg/form-builder/forms/tree' import FieldWidget, LayoutWidget, ValueKind
 from '/pkg/form-builder/forms/views' import FieldView, LayoutView
+from '/std/reactives' import eval, Thunk
 
 struct Params { name: String }
 

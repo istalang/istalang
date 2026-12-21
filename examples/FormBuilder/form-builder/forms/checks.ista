@@ -8,10 +8,9 @@
 
 from '/std/regex' import * as regex
 from '/std/json' import Encodable
-from '/std/reactives' import ReactiveRunner
+from '/std/reactives' import eval, ReactiveRunner, Thunk
 from '/std/strings' import replaceAll
 from './place' import Expr, toValue
-from './thunk' import eval, Thunk
 
 type Check<T> = inert fn(T?) using ReactiveRunner -> String?
 

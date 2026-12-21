@@ -6,10 +6,10 @@
 #   something, so a second writer leaves the first's binding alone.
 
 from '/std/json' import Encodable
+from '/std/reactives' import eval, Thunk
 from './checks' import Check
 from './model' import Derivation, Field, unanswered
 from './place' import Drawn, Expr, Place, toFn
-from './thunk' import eval, Thunk
 
 const hidden = Drawn{nodes: [], valid: true}
 

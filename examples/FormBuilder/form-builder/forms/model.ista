@@ -14,8 +14,7 @@
 #   makes its fields by their types (proposal 17), so no form declares how its model is made.
 
 from '/std/json' import * as json, Decodable, Encodable
-from '/std/reactives' import Computed, Graph, ReactiveRunner, Source
-from './thunk' import Thunk
+from '/std/reactives' import Computed, Graph, ReactiveRunner, Source, Thunk
 
 type Date = String # ISO date
 type DateTime = String # RFC 3339

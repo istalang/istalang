@@ -2,7 +2,7 @@
 # again, and a computed may read itself (docs/work/done/computed/design.md). Each test reads in no
 # view of its own (`untracked`), as a driver between views does: each read starts one.
 
-from '/std/reactives' import Computed, Graph, ReactiveRunner, untracked
+from '/std/reactives' import Computed, Graph, Thunk, untracked
 from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 @Suite{"reactives graph"}
@@ -31,11 +31,7 @@ fn graphSuite() -> Array<Test>: [
 ]
 
 # A computed of `graph` counting its evaluations in `runs`.
-fn counted<T: Inert>(
-  graph: Graph
-  runs: Shared<Int>
-  esc eval: inert fn() using ReactiveRunner -> T
-) -> Computed<T>:
+fn counted<T: Inert>(graph: Graph, runs: Shared<Int>, esc eval: Thunk<T>) -> Computed<T>:
   graph.computed(fn(): { runs->value += 1; eval() })
 
 fn onceAView():

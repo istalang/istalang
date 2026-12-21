@@ -1,8 +1,7 @@
 # A repeat's data: its rows, each a node made from the row's type.
 
-from '/std/reactives' import Computed, Graph, Source
+from '/std/reactives' import Computed, eval, Graph, Source, Thunk
 from './model' import FormNode
-from './thunk' import eval, Thunk
 
 # A repeat. R is the row's node: a Group, a single Field (a multiselect's choice), or a mounted form.
 #
@@ -144,7 +143,7 @@ fn bind<R: FormNode & Inert>(self: List<R>, esc each: inert fn(esc ListRow<R>) -
 
 # The user's edits, between views: from the rows shown, whatever they came from.
 fn add<R: FormNode & Inert>(self: List<R>):
-  const count = self.entered.read().count + 1
+  const count = self.entered.current().count + 1
   const row = clone(_row(self.graph, self.binding, `r${count}`, none))
   self.entered.set(
     Rows{rows: [...self.rows.read(), row], count, edited: true}
@@ -154,7 +153,7 @@ fn remove<R: FormNode & Inert>(self: List<R>, key: String):
   self.entered.set(
     Rows{
       rows: self.rows.read().filter(fn r: r.key != key)
-      count: self.entered.read().count
+      count: self.entered.current().count
       edited: true
     }
   )

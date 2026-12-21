@@ -11,9 +11,8 @@
 #   node is shown exactly when one of its writers is visible (`Shown`).
 
 from '/std/json' import Encodable
-from '/std/reactives' import Computed, Graph, ReactiveRunner, Source
+from '/std/reactives' import Computed, eval, Graph, ReactiveRunner, Source, Thunk
 from './model' import Shown
-from './thunk' import eval, Thunk
 from './tree' import FormEvent, Node
 
 # Where a view is built: its form's graph and submit flag, and whether its parent is visible.

@@ -65,8 +65,8 @@ export const ENUM_PROPS: Record<string, string> = {
 };
 
 // The runtime's modules, each with the names a generated module may import from it, in the order it
-// imports them: the std's graph first, then this library's modules, by their paths in it.
-export const GRAPH = { module: '/std/reactives', names: ['Graph'] };
+// imports them: the std's reactives first, then this library's modules, by their paths in it.
+export const REACTIVES = { module: '/std/reactives', names: ['eval', 'Graph', 'Thunk'] };
 export const RUNTIME = [
   {
     path: 'forms/model',
@@ -84,7 +84,6 @@ export const RUNTIME = [
   },
   { path: 'forms/list', names: ['List'] },
   { path: 'forms/place', names: ['ViewNode'] },
-  { path: 'forms/thunk', names: ['eval', 'Thunk'] },
   { path: 'forms/repeat-views', names: ['RepeatView', 'Recompute'] },
   { path: 'forms/variant-views', names: ['VariantView', 'CaseView'] },
   {
