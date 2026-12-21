@@ -11,6 +11,9 @@ Three phases in sequence, with a reviewer and qa on each:
 - **P3** moves hosted-app onto it. It needs P2's behaviour.
 - The editor change is a few lines through the existing `usingText`, so it is folded into P2
   rather than taking a worktree and examiners of its own.
+- **P4** measures inference's cost after P3 is released.
+- **P5** (compiler) and **P6** (examples) run in parallel in their own worktrees: disjoint files
+  except showcase's handler clause, which only P5 removes. Reviewer and qa on each.
 - A merge review closes the task, because no single phase review sees every phase.
 
 ## P1 · Two readings, one holder
@@ -88,3 +91,27 @@ Three phases in sequence, with a reviewer and qa on each:
   - every inference-caused slowdown over 10% on any measured target is either fixed or listed
     with its cause and a proposed fix for the human to decide;
   - no behaviour change: the quick tier passes.
+
+## P5 · Value-only local functions infer like lambdas
+- A named local function that is never called directly, only used as a value, takes its context
+  the way a lambda does: from the function type it is passed to (or stored as). A local function
+  that is also called directly keeps P2's inference from its body. Spec §6.1 states the rule.
+- Showcase's `submit` (and any other local handler) drops its `using`.
+- **Acceptance:**
+  - conformance cases: a local function passed to a parameter with a clause gets that clause; one
+    both passed and called directly infers from its body as before; one passed where its body
+    needs more than the expected clause gives the lambda's error;
+  - a grep for `using` under `examples/hosted-app` finds no local handler clause;
+  - all existing tests pass.
+
+## P6 · ReactiveScope, View alias, FormBuilder on /std/reactives
+- `/std/reactives`' `Scope` becomes `ReactiveScope` (hover shows it).
+- One kit alias for the view function type (`sendable fn(P) using ViewSetup -> Node<E>` and its
+  no-props form) replaces its 11 spellings.
+- FormBuilder's own graph (`form-builder/computed`) is deleted; FormBuilder uses `/std/reactives`.
+  A difference it needs (e.g. its transient read) is raised to the lead before building around it.
+- **Acceptance:**
+  - no `Scope` type remains in `/std/reactives` or hosted-app; hover tests name `ReactiveScope`;
+  - the view type is spelled once;
+  - `examples/FormBuilder/form-builder/computed` is gone, FormBuilder's tests and check pass;
+  - all existing tests pass.

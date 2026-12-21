@@ -10,3 +10,11 @@ phases:
   - id: p4
     title: Inference performance
     needs: [p3]
+  - id: p5
+    title: Value-only local functions infer like lambdas
+    needs: [p4]
+    worktree: own
+  - id: p6
+    title: ReactiveScope, View alias, FormBuilder on /std/reactives
+    needs: [p4]
+    worktree: own
