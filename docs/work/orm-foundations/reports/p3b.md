@@ -82,6 +82,8 @@ REOPEN (the memo debt), c4bb16e3d, verbatim:
 - The seam changed: `ConstantEvaluatorOf` is also given the checker's entries, and the evaluator is made with its checker, not lazily.
 - QA's test "runs nothing again after an edit" now checks the edit after the snapshot before it, as an editor does; it had relied on the process-wide memo.
 
+REOPEN 2 (verify failed `run-path.test.ts`, "reads codes through the one codes reader"): `constant-call-reaches.test.ts`, `constant-calls.test-kit.ts` and `manifest-calls.test.ts` now read codes through `codesIn`. Tests only.
+
 EXPERT (r13 ronuva): std reuse kept a std-anchored side call under its program-local key, so a later side program ran another's call. Fixed by `EntryIdentity.programLocal`.
 
 RISK:
