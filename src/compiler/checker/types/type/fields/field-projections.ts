@@ -13,15 +13,6 @@ export function withFieldType(field: FieldMember, type: Type): FieldMember {
   return field.type === type ? field : { ...field, type };
 }
 
-/** The same variant or shared anonymous struct, with all of its fields projected together. */
-export function mapRowFields<Row extends { readonly fields: readonly FieldMember[] }>(
-  row: Row,
-  map: (fields: readonly FieldMember[]) => readonly FieldMember[],
-): Row {
-  const fields = map(row.fields);
-  return fields === row.fields ? row : { ...row, fields };
-}
-
 /** The public constructor parts used by the algebra, each variant retaining its own row. */
 export function nominalPartsOf(
   reader: Pick<Checker, 'fieldsOf' | 'openSpreadOf' | 'variantsOf'>,

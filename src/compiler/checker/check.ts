@@ -28,7 +28,6 @@ import type { UnwrittenParameter } from '../syntax/expressions/closures/unwritte
 import type { Block, VariableDeclaration } from '../syntax/statements/index.ts';
 import type { Identifier } from '../syntax/tree/node.ts';
 import type { CheckedBody } from './surface/body/checked-body.ts';
-import type { CallerKeyQueries } from './surface/caller-keys.ts';
 import type { Binding } from './surface/calls/call-bindings.ts';
 import type { FunctionCall, Witness } from './surface/calls/resolved-call.ts';
 import type { StartInstance, StartName } from './surface/calls/start-names.ts';
@@ -44,6 +43,7 @@ import type { ConstantForm } from './surface/declared/constants/constant-form.ts
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
 import type { ContextParameter, DeclaredContext } from './surface/declared/parameters.ts';
 import type { LookupQueries } from './surface/denotation.ts';
+import type { DurableKeyQueries } from './surface/durable-keys.ts';
 import type { KeySource, LiteralKey } from './surface/fields/checked-keys.ts';
 import type { Fit } from './types/fitting/fit/index.ts';
 import type { TypedProducer } from './types/fitting/producer.ts';
@@ -251,8 +251,11 @@ export interface Checker {
    * codecs' forms.
    */
   readonly json: JsonFormQueries;
-  /** The keys of callers, which a callee's `__caller` takes (§6.1). */
-  readonly callers: CallerKeyQueries;
+  /**
+   * Durable keys (rules/durable-keys/): callers', which a callee's `__caller` takes (§6.1), and
+   * entries' and types' a Definition is numbered by.
+   */
+  readonly keys: DurableKeyQueries;
   /** Annotations, each checked once where its item stands (§5.5; rules/annotations/). */
   readonly annotations: AnnotationQueries;
   /**

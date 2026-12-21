@@ -3,8 +3,8 @@
  * of a variant with any, read as the parameters of a function of their own, each with its type and
  * default, so a field is held to a parameter's rules (§6.1): a default sees the fields before it, a
  * field without a written type takes its default's, a default reaching its own field is a cycle,
- * and a rest is last, an array, with no default. Its parameters are the fields in order, so a
- * layout's field `i` is its parameter `i`, and it gives the value its fields make. A literal
+ * and a rest is last, an array, with no default. Its parameters are the fields as declared, which
+ * the value lays out by name (§5.2 "Field order"), and it gives the value its fields make. A literal
  * leaving fields out calls its entry, which computes them before building the value, as a call
  * leaving a parameter out does.
  *

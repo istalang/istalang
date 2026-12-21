@@ -54,7 +54,16 @@ it('embeds the same run tables in a debug and a release build, as the run reads 
   expect(release).toEqual(debug);
   expect(debug.tables).toEqual(runTablesOf(definition));
   expect(definition.dictionaries).not.toEqual([]);
-  expect(Object.keys(debug.tables)).toEqual(['modules', 'types', 'functions', 'starts', 'purpose']);
+  expect(Object.keys(debug.tables)).toEqual([
+    'modules',
+    'types',
+    'functions',
+    'starts',
+    'purpose',
+    'functionKeys',
+    'typeKeys',
+    'dictionaryKeys',
+  ]);
 });
 
 it('keeps instructions of only the entries that start an execution', () => {

@@ -32,6 +32,7 @@ import type {
 } from '../../../../../foundation/language/values/constant-data.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { FunctionCall } from '../../../../checker/surface/calls/resolved-call.ts';
+import { declaredPositionOf } from '../../../../checker/surface/declared/checked-layout.ts';
 import type {
   ConstantForm,
   FunctionForm,
@@ -39,6 +40,7 @@ import type {
 import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { noJsonFormText } from '../../../../checker/surface/declared/json-formless.ts';
+import { variantNamedIn } from '../../../../checker/surface/fields/named-variants.ts';
 import { namedValues } from '../../../../checker/types/type/fields/field-order.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import type { ConstantDeclaration } from '../../../../syntax/declarations/index.ts';
@@ -194,30 +196,34 @@ class Walk {
       return this.#object(recordFields(derived), (field) => named.get(field.name), at);
     }
     const fields = variantFields(derived, form.name);
-    // A variant's fields stand in declaration order in both its form and its value.
+    // A variant's fields stand laid out by name in both its form and its value.
     const valueAt = (field: JsonField) => form.fields[fields.indexOf(field)];
-    return this.#object(fields, valueAt, at, form.name);
+    const { variant } =
+      variantNamedIn(this.#lowering.tables.declared, form.type, form.name) ??
+      unreachable(`A constant holds no variant '${form.name}'.`);
+    const positionOf = (field: JsonField) => declaredPositionOf(variant, field.name);
+    return this.#object(fields, valueAt, at, { tag: form.name, positionOf });
   }
 
-  /** An object of `fields`, each `valueAt` it, tagged by the variant `tag` names, if any. */
+  /**
+   * An object of `fields`, each `valueAt` it; a variant's tagged by its name, each step naming a
+   * field where its constructor takes it.
+   */
   #object(
     fields: readonly JsonField[],
     valueAt: (field: JsonField) => ConstantForm | undefined,
     at: ExportedPart,
-    tag?: string,
+    variant?: { readonly tag: string; readonly positionOf: (field: JsonField) => number },
   ): ExportedJson {
     const entries: [string, ExportedJson][] =
-      tag === undefined ? [] : [[variantTagKey, { kind: 'text', text: tag }]];
-    fields.forEach((field, position) => {
-      if (field.kind === 'skipped') {
-        return;
-      }
+      variant === undefined ? [] : [[variantTagKey, { kind: 'text', text: variant.tag }]];
+    for (const field of fields.filter((each) => each.kind !== 'skipped')) {
       const value =
         valueAt(field) ?? unreachable(`A computed value has its field '${field.name}'.`);
       const step: HoldingStep =
-        tag === undefined
+        variant === undefined
           ? { kind: 'field', name: field.name }
-          : { kind: 'variantField', name: field.name, position };
+          : { kind: 'variantField', name: field.name, position: variant.positionOf(field) };
       const part = child(at, field.key, step);
       entries.push([
         field.key,
@@ -225,7 +231,7 @@ class Walk {
           ? this.part(value, field.type, part)
           : this.#leaf({ form: value, type: field.type, codec: field.codec.write }, part, true),
       ]);
-    });
+    }
     return { kind: 'object', entries };
   }
 

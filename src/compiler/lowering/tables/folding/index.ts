@@ -40,7 +40,12 @@ import {
   type SignatureType,
   transientRegistersOf,
 } from '../../../../definition/tables/functions.ts';
-import { type Definition, rebindsFunctions, tables } from '../../../../definition/tables/index.ts';
+import {
+  keyTables,
+  rebindsFunctions,
+  tables,
+  type UnnumberedDefinition,
+} from '../../../../definition/tables/index.ts';
 import { instanceRunning } from '../../../../definition/tables/instance-reference.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -57,14 +62,21 @@ export interface EntryNumbering {
   readonly nameParts: ReadonlyMap<FunctionId, NameParts>;
 }
 
-const foldedTables = tables.omit({ functionKeys: true });
+const foldedTables = tables.omit(keyTables);
+
+/** A folded program, and the keys of its entries and of its dictionaries, by their numbers. */
+export interface FoldedProgram {
+  readonly definition: UnnumberedDefinition;
+  readonly keys: readonly string[];
+  readonly dictionaryKeys: readonly string[];
+}
 
 /** `unfolded`, numbered by `numbering`, folded by `classesOf`; the keys of the entries left. */
 export function folded(
   unfolded: Unfolded,
   numbering: EntryNumbering,
   classesOf: ClassesOf,
-): { readonly definition: Omit<Definition, 'functionKeys'>; readonly keys: readonly string[] } {
+): FoldedProgram {
   const { keys } = numbering;
   const unshared = unsharedOf(unfolded);
   const rebindable = rebindsFunctions(unfolded.purpose);
@@ -100,6 +112,8 @@ interface FoldPass {
   readonly named: Unfolded;
   readonly shared: ReadonlyMap<FoldClass, ClassEntry>;
   readonly dictionaries: Dictionary[];
+  /** Each dictionary's key: its member's. */
+  readonly dictionaryKeys: string[];
 }
 
 function foldedBy(
@@ -110,7 +124,7 @@ function foldedBy(
     numbering,
   }: { readonly carrying: readonly FoldClass[]; readonly numbering: EntryNumbering },
 ): FoldPass {
-  const instances = instancesOf(carrying, numbering.keys);
+  const instances = instancesOf(carrying);
   const sharedBy = new Map(
     classes.flatMap(([own, ...others]) => others.map((member) => [member, own])),
   );
@@ -130,6 +144,7 @@ function foldedBy(
     },
   });
   const dictionaries: Dictionary[] = [];
+  const dictionaryKeys: string[] = [];
   const shared = new Map<FoldClass, ClassEntry>();
   for (const members of classes) {
     const [own] = members;
@@ -144,17 +159,19 @@ function foldedBy(
           (column) => column[at] ?? unreachable('An item per member.'),
         );
         dictionaries[instance.dictionary] = { function: own, items: [...ownItems, ...memberItems] };
+        dictionaryKeys[instance.dictionary] =
+          numbering.keys[member] ?? unreachable('A key per entry.');
       }
     }
   }
-  return { named, shared, dictionaries };
+  return { named, shared, dictionaries, dictionaryKeys };
 }
 
 /** `pass`'s program, its entries left numbered in order, with `keys`, the keys of the entries left. */
 function numberedByKey(
-  { named, shared, dictionaries }: FoldPass,
+  { named, shared, dictionaries, dictionaryKeys }: FoldPass,
   keys: readonly string[],
-): { readonly definition: Omit<Definition, 'functionKeys'>; readonly keys: readonly string[] } {
+): FoldedProgram {
   const entries = new Map([...shared].map(([[own], { entry }]) => [own, entry]));
   const left = [...entries.keys()].sort((a, b) => a - b);
   const landing = new Map(left.map((index, at) => [index, at]));
@@ -167,7 +184,8 @@ function numberedByKey(
     },
     { function: (old) => landing.get(old) ?? unreachable(`Function ${String(old)} folded away.`) },
   );
-  return { definition, keys: left.map((index) => keys[index] ?? unreachable('A key per entry.')) };
+  const entryKeys = left.map((index) => keys[index] ?? unreachable('A key per entry.'));
+  return { definition, keys: entryKeys, dictionaryKeys };
 }
 
 /** The entries run with no closure: the starts', and what the purpose names. */

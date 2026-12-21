@@ -11,7 +11,6 @@ import type { SyntaxTree } from '../../../syntax/tree/index.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
 import type { LoweringChecker } from '../../declared-types.ts';
 import { nestedSpanOf } from '../../functions/bodies.ts';
-import { tableKey } from '../keys/names.ts';
 import type { EntryKeys } from './entry-keys.ts';
 import {
   type BodyOwner,
@@ -23,18 +22,19 @@ import {
 
 /** A conversion's name: both types' table keys. */
 export function conversionName(checker: LoweringChecker, entry: ConversionEntry): string {
-  return `${tableKey(checker, entry.from)} as ${tableKey(checker, entry.to)}`;
+  return `${checker.keys.type(entry.from)} as ${checker.keys.type(entry.to)}`;
 }
 
-/** The key of a nested function's entry: its owner's, then where its node stands. */
+/** The key of a nested function's entry: its owner's, then its own. */
 export function nestedKey(keys: EntryKeys, nested: NestedInstance): string {
-  return `${ownerKey(keys, nested.owner)}#${keys.node(nested.node.span, nested.owner)}`;
+  return `${ownerKey(keys, nested.owner)}#${keys.nested(nested.node, nested.owner)}`;
 }
 
+/** An owner's key: its body's, then each field loop pass it is lowered in, by loop and field. */
 function ownerKey(keys: EntryKeys, owner: BodyOwner): string {
   const own = bodyKey(keys, owner);
   const passes = (owner.passes ?? []).map(
-    ({ header, field }) => `[${keys.node(header.span, owner)}.${field}]`,
+    ({ header, field }) => `[${String(keys.fieldLoop(header, owner))}.${field}]`,
   );
   return `${own}${passes.join('')}`;
 }
@@ -43,7 +43,7 @@ function ownerKey(keys: EntryKeys, owner: BodyOwner): string {
 function bodyKey(keys: EntryKeys, owner: BodyOwner): string {
   switch (owner.kind) {
     case 'annotation':
-      return `annotation ${keys.node(owner.annotation.span, owner)}`;
+      return `annotation ${keys.annotation(owner.annotation, owner)}`;
     case 'constant':
     case 'contextConstant':
       return `${owner.kind} ${keys.declaration(owner.declaration)}`;
@@ -116,7 +116,7 @@ export function instanceNameParts(checker: LoweringChecker, instance: FunctionIn
   }
   const spelled = typeArguments.flatMap((type, at) => [
     at === 0 ? '<' : ', ',
-    tableKey(checker, type),
+    checker.keys.type(type),
   ]);
   return [name, ...spelled, '>'];
 }

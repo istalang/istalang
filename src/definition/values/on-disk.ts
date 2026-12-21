@@ -52,7 +52,7 @@ const tuple = z.strictObject({
   },
 });
 
-/** A struct value; `fields` follow the declaration order of its type. */
+/** A struct value; `fields` follow its type's layout, name order (§5.2 "Field order"). */
 const struct = z.strictObject({
   kind: z.literal('struct'),
   type: typeId,

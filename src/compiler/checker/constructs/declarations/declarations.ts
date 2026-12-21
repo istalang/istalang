@@ -43,8 +43,8 @@ import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkInferredWitnesses } from '../../resolution/conformance/witnesses/witness-contexts.ts';
 import { checkHostBoundary, crossesToHost } from '../../rules/boundary/host-boundary.ts';
-import { checkKeylessCalls } from '../../rules/callers/keyless-calls.ts';
 import { checkDisposeDeclaration, isDisposeFunction } from '../../rules/disposal/disposal.ts';
+import { checkKeylessCalls } from '../../rules/durable-keys/keyless-calls.ts';
 import { codeBodiesOf } from '../../rules/flow/function-code.ts';
 import {
   checkConstantKinds,
@@ -308,7 +308,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
       }
     }
     for (const variant of checker.declaredVariantsOf(node)) {
-      checker.annotations.checkFields(variant.fields);
+      checker.annotations.checkFields(variant.declared);
     }
     checkDeclaredKinds(checker, module, node);
   },

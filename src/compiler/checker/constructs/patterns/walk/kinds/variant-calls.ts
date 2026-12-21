@@ -48,6 +48,7 @@ import {
   isBinding,
 } from '../../../../resolution/choosing/binding/binding.ts';
 import { argumentsOf, type Binding } from '../../../../surface/calls/call-bindings.ts';
+import { declaredPositionOf } from '../../../../surface/declared/checked-layout.ts';
 import {
   argumentsReach,
   type BoundPatternArgument,
@@ -164,11 +165,11 @@ export function takeVariantCall(
   if (variant === undefined) {
     return byHead(() => anyShape);
   }
-  walk.context.patterns.recordFields(node, variant.fields);
+  walk.context.patterns.recordFields(node, variant.declared);
   walk.found.push(variant.test);
   const leavesOthers = node.arguments.some(({ kind }) => kind === 'OtherFieldsPattern');
   // Past an argument the parser refused, no field is missing: it may have meant to give it.
-  const slots = variant.fields.map((field) => slotOf(field, leavesOthers || refused.length > 0));
+  const slots = variant.declared.map((field) => slotOf(field, leavesOthers || refused.length > 0));
   if (node.arguments.length === 0) {
     warnEmpty(walk, node, slots);
   }
@@ -184,9 +185,11 @@ export function takeVariantCall(
       );
     return byHead(shaped);
   }
-  const parts = variant.fields.map((field, index) => {
-    const taken = fieldPart(part, { variant: variant.key, field, index });
-    const take = takeField(walk, { call, field, source: binding[index] }, taken);
+  // Bound by position as declared, taken in the order the variant lays its fields out.
+  const parts = variant.fields.map((field) => {
+    const taken = fieldPart(part, { variant, field });
+    const source = binding[declaredPositionOf(variant, field.name)];
+    const take = takeField(walk, { call, field, source }, taken);
     return { own: ownTypeOf(taken), take };
   });
   return byHead((rows) => constructed(variant.key, rows), parts);
@@ -227,20 +230,17 @@ function boundArgument(argument: BoundPatternArgument) {
   };
 }
 
-/** The part of a value of `part` holding `variant` its `index`-th field, `field`, holds. */
+/** The part of a value of `part` holding `variant` its field `field` holds, at its laid-out index. */
 function fieldPart(
   part: ValuePart,
-  {
-    variant,
-    field,
-    index,
-  }: { readonly variant: string; readonly field: FieldMember; readonly index: number },
+  { variant, field }: { readonly variant: VariantPart; readonly field: FieldMember },
 ): ValuePart {
+  const index = variant.fields.indexOf(field);
   return {
     type: field.type,
     path: [
       ...part.path,
-      { kind: 'variantField', variant, name: field.name, index, type: field.type },
+      { kind: 'variantField', variant: variant.key, name: field.name, index, type: field.type },
     ],
   };
 }
@@ -304,10 +304,10 @@ function takeReached(
   variant: VariantPart,
   part: ValuePart,
 ): void {
-  const reached = argumentsReach(variant.fields, call.given);
+  const reached = argumentsReach(variant.declared, call.given);
   for (const [index, argument] of call.given.entries()) {
     const fieldReached = reached[index];
-    const field = fieldReached === undefined ? undefined : variant.fields[fieldReached.index];
+    const field = fieldReached === undefined ? undefined : variant.declared[fieldReached.index];
     if (field !== undefined) {
       recordGiven(walk, argument, field);
     }
@@ -315,10 +315,7 @@ function takeReached(
     if (fieldReached === undefined || fieldReached.isItem || field === undefined) {
       walk.take(argument, { type: errorType, path: part.path });
     } else {
-      walk.take(
-        argument,
-        fieldPart(part, { variant: variant.key, field, index: fieldReached.index }),
-      );
+      walk.take(argument, fieldPart(part, { variant, field }));
     }
   }
 }
@@ -364,7 +361,7 @@ function failureReport(
       return checkerDiagnostics.callPatternMissing(
         node.span,
         written,
-        variant.fields[missing]?.name ?? '',
+        variant.declared[missing]?.name ?? '',
       );
     }
     case 'missing':
