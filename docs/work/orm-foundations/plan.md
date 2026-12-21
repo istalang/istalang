@@ -14,8 +14,8 @@ top-level constants (`design.md`; evidence `research/`). Field annotations in th
 P1 and P3a run now, in parallel: they share no files (checker key types; checker constant
 computation against a stubbed evaluator); the seam types they and P2 meet on are fixed in
 `design.md` §4, and new diagnostic codes are split up front: P1 takes 5962–5969, P3a 5970–5979,
-P3b 5980–5985. P2 waits for veto's field-annotations task (it moves the
-leaves program veto touches), then P3b joins P2 and P3a. P2 is structural and kept apart so its diff
+P3b 5980–5985. P2 runs alongside them (veto's field-annotations task,
+which touched the leaves program, is already on main), then P3b joins P2 and P3a. P2 is structural and kept apart so its diff
 is behaviour-preserving. P1 lands structural before behavioural too: its `without` → `difference`
 migration is its own commit first. Every phase gets a reviewer and qa but P2, whose qa is skipped
 (the interface and `--const` suites cover the move unchanged). A merge review closes the task.
