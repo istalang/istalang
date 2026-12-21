@@ -16,13 +16,12 @@
  * - **Refilled per step** by the world driving the run (host/durable-world.ts), at a segment's start
  *   or a live run's drive, so a segment run again spends exactly what its first run spent.
  * - Out of fuel, the step panics where its code stands (§12): a panicked segment commits nothing.
+ *   Its panic is an `OutOfFuel`, so a run's end says it ran out (`outOfFuel`) without reading the
+ *   message.
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import { Panic } from '../../natives/panic.ts';
-
-/** What a step over its budget panics with (§14). */
-export const overBudget = 'A step ran longer than its budget allows.';
+import { OutOfFuel } from './out-of-fuel.ts';
 
 /**
  * What an unbudgeted run counts down before taking another chunk: under 2^30, so `left` stays a
@@ -52,7 +51,7 @@ export class Fuel {
       this.left = chunk;
       return;
     }
-    throw new Panic(overBudget);
+    throw new OutOfFuel();
   };
 
   /**

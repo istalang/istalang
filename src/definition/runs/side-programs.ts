@@ -1,0 +1,20 @@
+/**
+ * A side program (docs/arch/architecture.md, Build-time execution): compiled code the build runs
+ * beside the program it builds, never into it, as the interface's leaves are written. Lowering
+ * makes one (compiler/lowering/synthesized/side-calls.ts), the runtime runs it (runtime/host/side-program.ts),
+ * and a composition root hands the one to the other, so the compiler reaches no runtime.
+ */
+
+import type { Definition } from '../tables/index.ts';
+import type { LiveEnd } from './live-ends.ts';
+
+/** A side program: its Definition, and the key of each start it runs, in order. */
+export interface SideProgram {
+  readonly definition: Definition;
+  readonly keys: readonly string[];
+}
+
+/** What runs side programs: each start of one, each ending on its own. */
+export interface SideProgramRunner {
+  readonly run: (program: SideProgram) => Promise<readonly LiveEnd[]>;
+}

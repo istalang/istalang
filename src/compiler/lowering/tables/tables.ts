@@ -398,8 +398,8 @@ export class DefinitionTables {
   }
 }
 
-/** The entry a host starts through: a function's start entry, or the build's constant leaves. */
-type StartedEntry = Extract<LoweredEntry, { readonly kind: 'start' | 'constantLeaves' }>;
+/** The entry a host starts through: a function's start entry, or a side program's call. */
+type StartedEntry = Extract<LoweredEntry, { readonly kind: 'start' | 'sideCall' }>;
 
 /**
  * A start listed: the entry a host starts it through, and its row of the Definition's starts. Rows
@@ -410,7 +410,7 @@ export interface ListedStart {
   readonly row: Start;
 }
 
-/** What a start listed as `started` starts: a function's declaration, or where the leaves stand. */
+/** What a start listed as `started` starts: a function's declaration, or where a side call stands. */
 export function declarationListed(started: StartedEntry) {
   return started.kind === 'start' ? startDeclarationOf(started.target) : started.anchor;
 }

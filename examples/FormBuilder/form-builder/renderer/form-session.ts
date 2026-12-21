@@ -18,6 +18,7 @@
  *   one set of mocks serves a demo's host and the app alike.
  */
 
+import { failureMessage } from 'istalang/failure-messages';
 import type { LiveEnded, LiveProgram, LiveStart } from 'istalang/live';
 import type { FormEvent, FormNode } from './tree.ts';
 
@@ -109,8 +110,8 @@ function ended(end: LiveEnded): FormState {
   if (end.kind === 'finished') {
     return { kind: 'submitted', value: end.outcome };
   }
-  return end.kind === 'panicked'
-    ? { kind: 'failed', message: end.message }
+  return end.kind === 'failed'
+    ? { kind: 'failed', message: failureMessage(end.failure) }
     : { kind: 'failed', message: 'The form stopped before it was submitted' };
 }
 

@@ -14,11 +14,15 @@
  * A build describing its interface (`ista build --interface`, proposal 26 §7) lowers through here
  * too (`describeProgram`): the constants it exports walked before the starts are listed, so each
  * function they hold is listed as a start whatever the build names; then the interface described
- * (synthesized/boundary/program-interface/); and the build's own program writing every exported
+ * (synthesized/boundary/program-interface/); and the build's side program writing every exported
  * value's leaves, lowered apart, so the module described holds none of it.
+ *
+ * A side program (`lowerSideProgram`, synthesized/side-calls.ts) is lowered here too, as every program is: the
+ * closed calls a build runs, each a start of its own, in a Definition beside the program's.
  */
 
 import { heldHostExterns } from '../../definition/analysis/host-externs.ts';
+import type { SideProgram } from '../../definition/runs/side-programs.ts';
 import type { FunctionId } from '../../definition/table-ids.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { languageModules } from '../../foundation/language/well-known/index.ts';
@@ -35,16 +39,9 @@ import {
   assembledInterface,
   type InterfaceOutcome,
 } from './synthesized/boundary/program-interface/assemble.ts';
+import { leavesIn } from './synthesized/boundary/program-interface/constant-export.ts';
+import { leavesRequest } from './synthesized/boundary/program-interface/constant-leaves.ts';
 import {
-  type ConstantLeaf,
-  leavesIn,
-} from './synthesized/boundary/program-interface/constant-export.ts';
-import {
-  constantLeavesKey,
-  listConstantLeaves,
-} from './synthesized/boundary/program-interface/constant-leaves.ts';
-import {
-  type DescribedInterface,
   describedInterface,
   exportedConstants,
   exportedJsonsOf,
@@ -62,6 +59,7 @@ import {
   startableOf,
   startables,
 } from './synthesized/boundary/starts/starts.ts';
+import { listSideCalls, type SideRequest } from './synthesized/side-calls.ts';
 import type { PendingOrder } from './tables/function-table.ts';
 import { rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
@@ -244,16 +242,14 @@ export interface DescribedProgram {
   readonly describedAt: (optimized: Definition) => DescribedModule;
 }
 
-/** A module's interface: the build's program writing its exported values' leaves, then the interface. */
+/** A module's interface: the build's side program writing its exported values' leaves, then the interface. */
 export interface DescribedModule {
-  /** The leaves' program, started by `key`; none without leaves. */
-  readonly leaves:
-    | { readonly definition: Definition; readonly key: string; readonly location: string }
-    | undefined;
-  /** The interface, given what only the build has: its packages and the leaves' run's text. */
+  /** The side program writing the leaves, and where it stands; none without leaves. */
+  readonly leaves: { readonly program: SideProgram; readonly location: string } | undefined;
+  /** The interface, given what only the build has: its packages and each leaf's JSON text. */
   readonly interfaceOf: (built: {
     readonly packages: ReadonlyMap<string, PackageIdentity>;
-    readonly written: string | undefined;
+    readonly written: readonly string[] | undefined;
   }) => InterfaceOutcome;
 }
 
@@ -286,8 +282,7 @@ export function describeProgram(
         anchor === undefined || leaves.length === 0
           ? undefined
           : {
-              definition: lowerConstantLeaves(checker, anchor, leaves, options),
-              key: constantLeavesKey,
+              program: lowerSideProgram(checker, leavesRequest(lowering, anchor, leaves), options),
               location: declarationLocation(lowering, anchor),
             },
       interfaceOf: (built) =>
@@ -303,17 +298,16 @@ export function describeProgram(
   };
 }
 
-/** The program giving `leaves` (constant-leaves.ts), standing at `anchor`. */
-function lowerConstantLeaves(
+/** The side program running `request`'s calls (synthesized/side-calls.ts). */
+function lowerSideProgram(
   checker: Checker,
-  anchor: NonNullable<DescribedInterface['anchor']>,
-  leaves: readonly ConstantLeaf[],
-  options: LoweringOptions,
-): Definition {
+  request: SideRequest,
+  options: LoweringOptions = {},
+): SideProgram {
   const tables = tablesOf(checker, false, options);
-  listConstantLeaves({ checker, tables }, anchor, leaves);
+  const keys = listSideCalls({ checker, tables }, request);
   lowerReached(checker, tables);
-  return tables.finish({ kind: 'program' });
+  return { definition: tables.finish({ kind: 'program' }), keys };
 }
 
 /** A `@Suite` function (§18), with the title its annotation gives. */

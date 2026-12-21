@@ -15,12 +15,13 @@
  *   the platform's random bytes unless the host gives one.
  */
 
+import type { LiveEnd } from '../definition/runs/live-ends.ts';
 import { type EmbeddedTables, embeddedTables } from '../definition/tables/run-tables.ts';
 import { type Clock, realTime } from '../runtime/clock.ts';
 import type { Budget, HostEntry } from '../runtime/host/binding.ts';
 import type { WorldProgram } from '../runtime/host/program.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
-import { type LiveEnd, startLive } from '../runtime/program.ts';
+import { startLive } from '../runtime/program.ts';
 import { seedBytes } from '../runtime/random-draws.ts';
 import type { CompiledProgram } from '../runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../stdlib/natives.ts';

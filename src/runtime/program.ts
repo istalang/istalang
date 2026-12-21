@@ -9,10 +9,11 @@
  * - A start runs the start entry its key names, `main`'s with none (host/entries/starts.ts), with
  *   the host's JSON arguments, and drives the run until the outcome settles: what is ready first,
  *   then what arrives from a host, then the clock to the next timer, while anything is left to wait
- *   for. The outcome is the JSON its start encoded; a panic ends the run with its message and
- *   trace.
+ *   for. It ends as a `LiveEnd` (definition/runs/live-ends.ts): its value with the JSON its start
+ *   encoded, or its typed failure.
  */
 
+import type { LiveEnd } from '../definition/runs/live-ends.ts';
 import type { KeyedTables } from '../definition/tables/run-tables.ts';
 import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
 import type { HostBinding, HostEntry } from './host/binding.ts';
@@ -27,12 +28,6 @@ import { memoryStore } from './store.ts';
  * the budget, its entry's.
  */
 type StartBinding = Omit<HostBinding, 'store' | 'reports' | 'budget'>;
-
-/** How a live start ended: its outcome as JSON, its panic, or waiting on nothing left to come. */
-export type LiveEnd =
-  | { readonly kind: 'finished'; readonly outcome: unknown; readonly text: string }
-  | { readonly kind: 'panicked'; readonly message: string; readonly trace: string }
-  | { readonly kind: 'unsettled' };
 
 interface LiveRun {
   readonly end: LiveEnd;
@@ -85,28 +80,30 @@ export async function startLive(
     () => (readBack === undefined ? program : { ...program, code: readBack() }),
   );
   const started = deployed(hosting, program);
-  const { state, logs: own } = await started.start(instance, {
+  const { end, logs: own } = await started.startRun(instance, {
     ...request,
     ...(key === undefined ? {} : { function: key }),
   });
   logs.push(...own);
-  switch (state.kind) {
+  switch (end.kind) {
     case 'finished':
       return {
         end: {
           kind: 'finished',
+          value: end.outcome,
           outcome:
-            state.encoded === undefined
-              ? plainOfJson(state.outcome, jsonTypeOf(tables.types))
-              : state.encoded,
-          text: started.outcomeText(state),
+            end.encoded === undefined
+              ? plainOfJson(end.outcome, jsonTypeOf(tables.types))
+              : end.encoded,
+          text: started.outcomeText(end),
         },
         logs,
       };
-    case 'panicked':
-    case 'terminated':
-      return { end: { kind: 'panicked', message: state.message, trace: state.trace }, logs };
-    default:
+    case 'failed':
+      return { end, logs };
+    case 'waiting':
       return { end: { kind: 'unsettled' }, logs };
+    default:
+      return end satisfies never;
   }
 }

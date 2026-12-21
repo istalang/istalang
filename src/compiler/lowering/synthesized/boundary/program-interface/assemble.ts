@@ -2,8 +2,8 @@
  * A program's interface assembled (definition/formats/interface.ts) from what lowering described of
  * it (description.ts) and what only the finished build has: the optimized Definition, whose
  * identity names the module, the packages the program mounts, and
- * the text the leaves' program's run wrote (constant-leaves.ts), read exactly, so an `Int` beyond a
- * double's range keeps every digit.
+ * the text of each leaf its side program's run wrote (constant-leaves.ts), read exactly, so an
+ * `Int` beyond a double's range keeps every digit.
  *
  * - An extern is listed when the optimized Definition holds it (`held`, which describing read off
  *   the same Definition), which is when some start reaches it: any start may call any of them, so
@@ -34,10 +34,10 @@ interface BuiltProgram {
   /** The optimized Definition, the module described. */
   readonly definition: Definition;
   readonly packages: ReadonlyMap<string, PackageIdentity>;
-  /** The leaves the leaves' program wrote, in order. */
+  /** The leaves the side program wrote, in order. */
   readonly leaves: readonly ConstantLeaf[];
-  /** The text of that program's outcome, the leaves' JSON as an array; none without leaves. */
-  readonly written: string | undefined;
+  /** Each leaf's JSON text, as that program's run wrote it, in order; none without leaves. */
+  readonly written: readonly string[] | undefined;
 }
 
 /** The interface `described` and `built` make. */
@@ -48,7 +48,7 @@ export function assembledInterface(
   if (described.problems.length > 0) {
     return { kind: 'problems', problems: described.problems };
   }
-  const values = written === undefined ? [] : (decodeJson(written) as readonly JsonValue[]);
+  const values = (written ?? []).map((text) => decodeJson(text) as JsonValue);
   const byLeaf = new Map(leaves.map((leaf, index) => [leaf, values[index]]));
   const fill = (json: ExportedJson) => filled(json, byLeaf);
   const filledValue = ({ type, schema, json }: DescribedValue) => ({
