@@ -88,8 +88,9 @@ struct TypeName { name: String }
   the flow builder turns into the computation at its own type parameters, so a function value of
   `annotation` gives what a call would, and its type parameters are named in its body (no 5144).
   No extern, so no native key.
-- **`none` is a constant too,** a union member constant like the answer's, so passes and
-  instances reading `none` fold with those reading an annotation.
+- **`none` is `noneOf`'s,** which writes a one-value member held in a union (`none`, a literal)
+  as the union's constant (`memberValue`), so passes and instances reading `none` fold with those
+  reading an annotation, as every `none` folds with a constant.
 - **`TypeName`** is the intrinsic's alone, never in `AnnotationQueries`: a two-parameter query for
   `TypeName` is answered from the declaration's name, stored nowhere: `annotation<TypeName, S>()` is
   `TypeName{"User"}`, the declaration's own name, no module, no type arguments (`Box<Int>` gives

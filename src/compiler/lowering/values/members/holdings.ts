@@ -21,6 +21,7 @@
 import type { PlaceStep } from '../../../../definition/instructions/places.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import type { Placement } from '../../../../definition/tables/placement.ts';
+import { variantValue } from '../../../../definition/values/builders.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import { memberHolding, sameNormalForm } from '../../../checker/types/identity/identity.ts';
 import type { AnyType, Type, UnionType } from '../../../checker/types/type/index.ts';
@@ -29,6 +30,7 @@ import { unfolded } from '../../../checker/types/type/recursive-types.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import { emitCall } from '../../calls/call-instructions.ts';
 import type { CodeContext } from '../../context.ts';
+import { emitConstant } from '../../tables/constants.ts';
 import type { HeldVariant } from '../../tables/type-table/index.ts';
 import { variantAt } from '../variant-values.ts';
 
@@ -186,17 +188,20 @@ interface MemberBuilt {
 
 /**
  * A value of `union` as its `member`'s variant: the value `held` put into it, or, for a member with
- * one value, a literal or `none`, the variant holding nothing.
+ * one value, a literal or `none`, the union's constant holding it, so code differing only in which
+ * one-value member, or which constant, it writes folds (tables/folding/operands.ts).
  */
 export function memberValue(
   context: CodeContext,
   { union, member, held }: MemberBuilt,
   span: AnchoredSpan,
 ): Register {
-  const variant = context.tables.types.unionVariant(union, member);
-  return held === undefined
-    ? variantAt(context, { type: union, variant, fields: [] }, span)
-    : placedIn(context, { value: held, placement: { kind: 'member', variant } }, union, span);
+  const { types } = context.tables;
+  const variant = types.unionVariant(union, member);
+  if (held === undefined) {
+    return emitConstant(context, variantValue(types.index(union), variant, []), union, span);
+  }
+  return placedIn(context, { value: held, placement: { kind: 'member', variant } }, union, span);
 }
 
 /** A value, taken, and where it goes in a union (definition/tables/placement.ts). */

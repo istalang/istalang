@@ -161,7 +161,8 @@ type Made =
  * parameter over literal types, one literal per instantiation (§8.1), named as a value, or a field
  * loop's key in its pass over the fields not known yet, the name of each field it visits (§11.2);
  * or the prelude's `annotation` called with its type arguments, the annotation `annotation` asked of
- * the struct `subject`'s field `key`, or of its declaration, decided per instantiation (§5.5).
+ * the struct `subject`'s field or of its declaration (`AnnotationTarget`), decided per
+ * instantiation (§5.5).
  */
 export type Computation =
   | { readonly kind: 'constant'; readonly form: ConstantForm }
@@ -173,8 +174,13 @@ export type Computation =
       readonly kind: 'annotation';
       readonly annotation: Type;
       readonly subject: Type;
-      readonly key?: Type | undefined;
+      readonly target: AnnotationTarget;
     };
+
+/** What of its struct an `annotation` call asks of: the field its key names, or the declaration. */
+type AnnotationTarget =
+  | { readonly kind: 'field'; readonly key: Type }
+  | { readonly kind: 'declaration' };
 
 /**
  * An operation, at the node it runs for.

@@ -26,20 +26,23 @@ import {
   substitutionFor,
 } from '../../checker/types/parts/substitution.ts';
 import type { NominalType, Type } from '../../checker/types/type/index.ts';
-import { noneType } from '../../checker/types/type/primitives.ts';
 import { unfolded } from '../../checker/types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
 import { constantValue } from '../tables/constants.ts';
+import { noneOf } from '../values/optionals.ts';
 import { concreteType } from './variables.ts';
 
 type AnnotationQuery = Extract<Computation, { readonly kind: 'annotation' }>;
 
-/** What answers a query: a form, and how the types it names are laid out. */
+/**
+ * What answers a query: a form, and how the types it names are laid out where its declaration's
+ * type parameters name them; as any constant's where it leaves that out.
+ */
 interface Answer {
   readonly form: ConstantForm;
-  readonly concrete: (type: Type) => Type;
+  readonly concrete?: (type: Type) => Type;
 }
 
 /** The value of `query` in a register of `type`, the call's `A?` as this instance has it. */
@@ -49,49 +52,62 @@ export function annotationValue(
   type: Type,
   span: AnchoredSpan,
 ): Register {
+  const annotation = concreteType(context, query.annotation);
+  const answer = answerOf(context, annotation, query);
+  if (answer === undefined) {
+    return noneOf(context, type, span);
+  }
   const holder = unfolded(type);
   if (holder.kind !== 'union') {
     return unreachable(`An optional is a union, never a ${holder.kind}.`);
   }
-  const annotation = concreteType(context, query.annotation);
-  const answer = answerOf(context, annotation, query);
-  // `none` is a member constant too, never `noneOf`'s, so the passes and instances reading it
-  // fold with those reading an annotation.
-  const form: ConstantForm = {
-    kind: 'member',
-    holder,
-    member: answer === undefined ? noneType : annotation,
-    value: answer?.form ?? { kind: 'primitive', value: null },
-  };
-  return context.constant(constantValue(context, form, answer?.concrete), type, span);
+  const form: ConstantForm = { kind: 'member', holder, member: annotation, value: answer.form };
+  return context.constant(constantValue(context, form, answer.concrete), type, span);
 }
 
 function answerOf(
   context: FunctionContext,
   annotation: Type,
-  query: AnnotationQuery,
+  { subject, target }: AnnotationQuery,
 ): Answer | undefined {
-  const subject = concreteType(context, query.subject);
-  const { checker, tables } = context;
-  if (query.key !== undefined) {
-    const key = concreteType(context, query.key);
-    const name = key.kind === 'literal' ? key.value : undefined;
-    const field = tables.declared.fieldsOf(subject)?.find((each) => each.name === name);
-    return (
-      field && matching(context, checker.annotations.ofField(field), annotation, noSubstitution)
-    );
+  const struct = concreteType(context, subject);
+  return target.kind === 'field'
+    ? fieldAnswer(context, annotation, struct, concreteType(context, target.key))
+    : declarationAnswer(context, annotation, struct);
+}
+
+/** The annotation `annotation` on the field of `struct` that `key`, a literal, names. */
+function fieldAnswer(
+  context: FunctionContext,
+  annotation: Type,
+  struct: Type,
+  key: Type,
+): Answer | undefined {
+  if (key.kind !== 'literal') {
+    return unreachable(`An instantiation makes a field's key a literal, never a ${key.kind}.`);
   }
-  if (subject.kind !== 'nominal') {
+  const field = context.tables.declared.fieldsOf(struct)?.find((each) => each.name === key.value);
+  const annotations = field === undefined ? [] : context.checker.annotations.ofField(field);
+  return matching(context, annotations, annotation, noSubstitution);
+}
+
+/** The annotation `annotation` on `struct`'s declaration, its `TypeName` its own name. */
+function declarationAnswer(
+  context: FunctionContext,
+  annotation: Type,
+  struct: Type,
+): Answer | undefined {
+  if (struct.kind !== 'nominal') {
     return undefined;
   }
-  const { declaration } = subject.entity;
+  const { checker } = context;
+  const { declaration } = struct.entity;
   if (isTypeName(checker, annotation)) {
     const name: ConstantForm = { kind: 'primitive', value: declaration.name.text };
-    // `annotation` is laid out already, and the form names no other type.
-    return { form: { kind: 'struct', type: annotation, fields: [name] }, concrete: (each) => each };
+    return { form: { kind: 'struct', type: annotation, fields: [name] } };
   }
-  const substitution = substitutionFor(declaration.typeParameters, subject.arguments);
-  return matching(context, checker.annotations.ofDeclarationOf(subject), annotation, substitution);
+  const substitution = substitutionFor(declaration.typeParameters, struct.arguments);
+  return matching(context, checker.annotations.ofDeclarationOf(struct), annotation, substitution);
 }
 
 /** The one of `annotations` whose type, given `substitution`, is `annotation`. */
