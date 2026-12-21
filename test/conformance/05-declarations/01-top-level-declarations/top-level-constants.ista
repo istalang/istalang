@@ -1,10 +1,11 @@
-# Checking accepts; checking reports; top-level constants hold only what compile time computes.
+# Checking accepts; checking reports; top-level constants hold only what compile time computes, a
+# call run while the program is built, which this compilation doesn't (5974).
 
 # a top-level constant computed by a call
 fn g(): 1
 
 const xInTop = g()
-#~^ 5026 `g()`
+#~^ 5974 `g()`
 
 # a top-level constant computed by arithmetic
 const xInTop2 = 1 + 2
@@ -29,11 +30,11 @@ const zero = 0
 
 fn topLevelConstantsUsedFunctionsEach() -> Int: origin.x + origin.y
 
-# refuse a call, whatever else reports it
+# a call left to the build, whatever else reports it
 fn one() -> Int: 1
 
 const xInRefuse = one()
-#~^ 5026 `one()`
+#~^ 5974 `one()`
 
 # refuse a tuple element, whatever else reports it
 const t = (1, 2)

@@ -29,6 +29,7 @@ import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Checker } from '../checker/check.ts';
+import type { FunctionInstance } from '../checker/surface/calls/witness-closing/index.ts';
 import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { PackageIdentity } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
@@ -298,16 +299,46 @@ export function describeProgram(
   };
 }
 
-/** The side program running `request`'s calls (synthesized/side-calls.ts). */
+/** The side program running `request`'s calls (synthesized/side-calls.ts), each a start of its own. */
 function lowerSideProgram(
   checker: Checker,
   request: SideRequest,
   options: LoweringOptions = {},
 ): SideProgram {
+  const { definition, listed } = lowerApart(checker, options, (apart) =>
+    listSideCalls(apart, request),
+  );
+  return { definition, keys: listed };
+}
+
+/**
+ * The Definition of everything `instance` reaches, apart from the program and listing no start:
+ * the code a constant's call runs at build time, lowered while the program is still checked
+ * (orm-foundations design §2).
+ */
+export function lowerInstance(
+  checker: Checker,
+  instance: FunctionInstance,
+  options: LoweringOptions = {},
+): Definition {
+  return lowerApart(checker, options, ({ tables }) => {
+    tables.index({ kind: 'instance', instance });
+  }).definition;
+}
+
+/**
+ * A program lowered apart from the one a build starts, what `list` asks for and what it reaches:
+ * a side program's calls (`lowerSideProgram`), or a constant's call (`lowerInstance`).
+ */
+function lowerApart<Listed>(
+  checker: Checker,
+  options: LoweringOptions,
+  list: (lowering: { readonly checker: Checker; readonly tables: DefinitionTables }) => Listed,
+): { readonly definition: Definition; readonly listed: Listed } {
   const tables = tablesOf(checker, false, options);
-  const keys = listSideCalls({ checker, tables }, request);
+  const listed = list({ checker, tables });
   lowerReached(checker, tables);
-  return { definition: tables.finish({ kind: 'program' }), keys };
+  return { definition: tables.finish({ kind: 'program' }), listed };
 }
 
 /** A `@Suite` function (§18), with the title its annotation gives. */

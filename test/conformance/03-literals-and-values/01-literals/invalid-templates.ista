@@ -1,6 +1,7 @@
 # A template's values need a toString that gives a string, and a value inside their braces (§3.1). A
-# tagged template is a call, so its values must fit the tag's parameters; a template with values
-# isn't computed at compile time (§5.1).
+# tagged template is a call, so its values must fit the tag's parameters; a template's values call
+# `toString`, which a constant runs while the program is built (§5.1), and this compilation runs
+# none (5974).
 struct Opaque:
   x: Int
 
@@ -14,7 +15,7 @@ fn tag(parts: Array<String>, value: Int) -> String:
   parts[0]
 
 const computed = `a ${1}`
-#~^ 5026 `` `a ${1}` ``
+#~^ 5974 `1`
 
 fn main():
   const opaque = Opaque{x: 1}

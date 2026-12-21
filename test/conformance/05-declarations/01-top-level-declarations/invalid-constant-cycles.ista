@@ -1,5 +1,6 @@
 # Top-level constants defined through themselves (§5.1) are reported at every constant of the cycle
-# (5027), whichever is checked first; a constant outside it is not.
+# (5027), whichever is checked first; a constant outside it is not. A constant whose call reaches
+# code reading it back, through the functions it calls, is one too.
 
 const a = b
 #~^ 5027 `a`
@@ -8,3 +9,8 @@ const b = c
 const c = a
 #~^ 5027 `c`
 const d = 1
+
+fn reads() -> Int: e + 1
+fn calls() -> Int: reads()
+const e: Int = calls()
+#~^ 5027 `e`

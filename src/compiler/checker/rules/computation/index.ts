@@ -18,13 +18,16 @@
  * with the constructor's type arguments and its earlier fields. One building a value that needs
  * itself again is reported where it is declared (5112, parameters.ts), whose defaults then are
  * none, so the walk never reaches a default it is computing.
+ *
+ * Any other call of a function is the walk's owner's to compute (calls.ts): a constant's runs at
+ * build time, an annotation's is refused.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { VariableOwner } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { MemberAccess } from '../../../syntax/expressions/access/index.ts';
-import type { TypeApplication } from '../../../syntax/expressions/calls/index.ts';
+import type { Call, TypeApplication } from '../../../syntax/expressions/calls/index.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { ArrayLiteral, MapLiteral, Spread } from '../../../syntax/expressions/collections.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
@@ -50,14 +53,20 @@ import {
   unitForm,
 } from '../../surface/declared/constants/literal-forms.ts';
 import { annotationCall } from './annotation-calls.ts';
+import { functionCall } from './calls.ts';
 import { fieldlessForm, structForm, variantCall } from './constructors.ts';
 import { computed, fittedBy, itemsOf, type Outcome, pairOf, refused, unknown } from './forms.ts';
 import { namedFunction } from './named-functions.ts';
-import type { ComputationScope } from './scope.ts';
+import type { ComputationScope, ConstantCalls } from './scope.ts';
 
-/** What compile time computes (§5.1), as a message lists it: what `Computation`'s walk takes. */
-export const computedValues =
-  'literals, lambdas, named functions, other constants, `annotation` calls, and tuples, structs, enum variants, arrays and maps built from them';
+/**
+ * What compile time computes (§5.1), as a message lists it: what `Computation`'s walk takes, calls
+ * of unmarked functions only where `calls` runs them.
+ */
+export function computedValues(calls: ConstantCalls): string {
+  const called = calls.kind === 'run' ? 'calls of unmarked functions, ' : '';
+  return `literals, lambdas, named functions, other constants, ${called}\`annotation\` calls, and tuples, structs, enum variants, arrays and maps built from them`;
+}
 
 /** What compile time makes of `initializer`. */
 export function computeConstant(initializer: Expression, scope: ComputationScope): Outcome {
@@ -74,7 +83,7 @@ class Computation {
   }
 
   /** How calls named here close: inside the instance whose defaults are computing, else none. */
-  get #closing(): Closing {
+  get closing(): Closing {
     const { owner } = this.scope;
     return closingIn(owner.kind === 'defaults' ? owner.instance : undefined);
   }
@@ -138,7 +147,7 @@ class Computation {
 
   /** A name's value as a fieldless constructor or a function (§6.4); undefined for neither. */
   #fieldlessOrFunction(node: Identifier | MemberAccess | TypeApplication): Outcome | undefined {
-    return fieldlessForm(this.scope, node) ?? namedFunction(this.scope, this.#closing, node);
+    return fieldlessForm(this.scope, node) ?? namedFunction(this.scope, this.closing, node);
   }
 
   /**
@@ -179,10 +188,16 @@ class Computation {
       : refused(node);
   }
 
-  /** A refused field default is reported at the construction that omitted it. */
+  /** A refused or failed field default is reported at the construction that omitted it. */
   defaultAt(site: Expression, call: FunctionCall, earlier: readonly ConstantForm[]): Outcome {
     const outcome = this.#default(call, earlier);
-    return outcome.kind === 'refused' ? { ...outcome, part: site } : outcome;
+    return outcome.kind === 'refused' || outcome.kind === 'failed'
+      ? { ...outcome, part: site }
+      : outcome;
+  }
+
+  functionCall(node: Call, call: FunctionCall): Outcome {
+    return functionCall(node, call, this);
   }
 
   /** The default `call` gives the field after `earlier` (syntax/declarations/field-defaults.ts). */
@@ -218,7 +233,7 @@ class Computation {
     const declaration = call.function;
     const parameters = checker.parametersOf(declaration);
     const module = checker.moduleOf(declaration);
-    const defaultsOwner = closedFunctionCall(call, this.#closing, checker);
+    const defaultsOwner = closedFunctionCall(call, this.closing, checker);
     const substitution = substitutionOf(defaultsOwner);
     // The fields earlier read as the instance computing reads its facts: laid out (design 8).
     const instance = checked.instantiated(substitution, checker);
@@ -235,6 +250,7 @@ class Computation {
       owner: { kind: 'defaults', instance: defaultsOwner },
       body: instance,
       module,
+      calls: this.scope.calls,
       valueNamed: (name) => {
         const entity = checker.bindings.entityOf(module, name);
         const field = entity?.kind === 'variable' ? fields.get(entity.owner) : undefined;

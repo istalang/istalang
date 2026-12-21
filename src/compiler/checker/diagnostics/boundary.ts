@@ -1,8 +1,24 @@
 /**
- * The checker's diagnostics of the host boundary and of tests, codes 5900–5999 (§17.2, §5.5, §17.4,
- * §18): a part of the checker's one catalog (index.ts), a block of codes per family below. A type
- * that can't cross as JSON is a constraint not met (generics.ts).
+ * The checker's diagnostics of the host boundary, of tests and of the build running a constant's
+ * call, codes 5900–5999 (§17.2, §5.5, §17.4, §18, §5.1): a part of the checker's one catalog
+ * (index.ts), a block of codes per family below. A type that can't cross as JSON is a constraint
+ * not met (generics.ts).
  */
+
+import type { RefusedCapability } from '../../../foundation/language/run-failure.ts';
+
+/** What a build-time run was refused, as a message says it. */
+const refusedUses: Record<RefusedCapability, string> = {
+  clock: 'read the clock',
+  random: 'use randomness',
+  log: 'write the log',
+  host: "call the host's externs",
+};
+
+/** `text`, then the trace of where the run stood, where it has one. */
+function traced(text: string, trace: string): string {
+  return trace === '' ? text : `${text}\n${trace}`;
+}
 
 export const boundaryTemplates = {
   // The host boundary, 5900–5949 (§17.2, §5.5, §17.4): externs a host implements, and annotations.
@@ -137,5 +153,50 @@ export const boundaryTemplates = {
     code: 5954,
     message: (name: string) =>
       `A mock replaces '${name}' once its defaults are filled, so its replacement takes every parameter: name '${name}' at a type taking them all, not one leaving its defaults out.`,
+  },
+
+  // A constant's call, 5970–5979 (§5.1, §13.2): the build runs it to compute the constant, so each
+  // is about that run, reported at the call.
+  constantCallPanicked: {
+    code: 5970,
+    message: (message: string, trace: string) =>
+      traced(`This call panicked while the build computed the constant: ${message}`, trace),
+  },
+  constantCallRefused: {
+    code: 5971,
+    message: (capability: RefusedCapability, trace: string) =>
+      traced(
+        `A constant's call can't ${refusedUses[capability]}: the build runs it, and every build must compute the same value.`,
+        trace,
+      ),
+  },
+  constantCallOutOfFuel: {
+    code: 5972,
+    message: (trace: string) =>
+      traced("This call ran longer than a constant's computing allows.", trace),
+  },
+  constantCallUnconvertible: {
+    code: 5973,
+    message: (what: string) => `A constant can't hold ${what}, which this call gave.`,
+  },
+  constantCallUnevaluated: {
+    code: 5974,
+    message: () =>
+      "A constant's call runs while the program is built, and this compilation runs none.",
+  },
+  dataModuleCall: {
+    code: 5975,
+    message: () =>
+      "This module's constants are read as data, without running code, so they can't call a function.",
+  },
+  constantCallOpen: {
+    code: 5977,
+    message: () =>
+      "This call's type arguments are known only per instantiation, so the build can't run it here.",
+  },
+  constantCallResult: {
+    code: 5976,
+    message: (type: string) =>
+      `A constant can't hold ${type}: a value made by a call at build time has no instance to live in.`,
   },
 } as const;
