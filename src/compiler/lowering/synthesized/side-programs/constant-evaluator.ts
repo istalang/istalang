@@ -10,16 +10,22 @@
  *   each instance keeps its own (tables/folding/).
  * - **Memoized by request**: a side program's run is derived from its Definition, the call and its
  *   arguments among it, so one whose bytes' hash ran before is never run again (the run tables'
- *   hash, a program's identity, leaves its code out, so it can't tell two calls apart); an editor
- *   checking the program again after an edit lowers the call afresh, for its new checker, and reads
- *   back the value it already has. Lowering is cheap next to compiling and running, and a checker's
- *   instances aren't the same objects after an edit, so the hash is the key.
+ *   hash, a program's identity, leaves its code out, so it can't tell two calls apart), but for the
+ *   line starts past the last offset its code cites in each module, which no trace reads, so an edit
+ *   after the code a call runs runs nothing again (`requestKey`). An editor checking the program
+ *   again after an edit lowers the call afresh, for its new checker, and reads back the value it
+ *   already has. Lowering is cheap next to compiling and running, and a checker's instances aren't
+ *   the same objects after an edit, so the bytes are the key.
+ * - **A reach holding a mistake runs nothing**: lowering meets code checking found a mistake in
+ *   where a function only the call's arguments hold has one (`LoweredMistake`), which is reported
+ *   where it is, so the call reports nothing more.
  */
 
 import { definitionBytes } from '../../../../definition/definition.ts';
 import { contentHash } from '../../../../definition/formats/binary-format.ts';
 import type { LiveEnd } from '../../../../definition/runs/live-ends.ts';
 import type { SideProgramRunner } from '../../../../definition/runs/side-programs.ts';
+import type { Definition } from '../../../../definition/tables/index.ts';
 import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type {
@@ -27,8 +33,9 @@ import type {
   ConstantEvaluatorOf,
 } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from '../../calls/closed-calls.ts';
+import { LoweredMistake } from '../../flow/operations.ts';
 import { resultForm } from './result-forms.ts';
-import { lowerSideProgram } from './side-lowering.ts';
+import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 
 /** The evaluator of every checker it is made for, running each call on `runner`. */
 export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluatorOf {
@@ -40,29 +47,34 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
         instance,
         binding: args.map((_, index) => ({ kind: 'argument', index })),
       };
-      const side = lowerSideProgram(
-        checker,
-        (apart) => {
-          const { written } = calledParameters(apart, callee);
-          return {
-            anchor: instance.declaration,
-            calls: [
-              {
-                callee,
-                arguments: args.map((form, at) => ({
-                  form,
-                  type: written[at]?.type ?? unreachable('A constant call binds every parameter.'),
-                })),
-                reads: 'value',
-              },
-            ],
-          };
-        },
-        { fold: false },
+      const lowered = loweredUnlessMistaken(() =>
+        lowerSideProgram(
+          checker,
+          (apart) => {
+            const { written } = calledParameters(apart, callee);
+            return {
+              anchor: instance.declaration,
+              calls: [
+                {
+                  callee,
+                  arguments: args.map((form, at) => ({
+                    form,
+                    type:
+                      written[at]?.type ?? unreachable('A constant call binds every parameter.'),
+                  })),
+                  reads: 'value',
+                },
+              ],
+            };
+          },
+          { fold: false },
+        ),
       );
-      const { program, lowering } = side;
-      const hash = contentHash(definitionBytes(program.definition));
-      const end = memo(ends, hash, () => runner.run(program)[0]);
+      if (lowered === undefined) {
+        return { reachesMistake: true };
+      }
+      const { program, lowering } = lowered;
+      const end = memo(ends, requestKey(program.definition), () => runner.run(program)[0]);
       return evaluation(end, (value) =>
         resultForm(
           lowering,
@@ -73,6 +85,36 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
       );
     },
   });
+}
+
+/** What `lower` lowers; undefined where it meets code checking found a mistake in. */
+function loweredUnlessMistaken(lower: () => LoweredSide): LoweredSide | undefined {
+  try {
+    return lower();
+  } catch (error) {
+    if (error instanceof LoweredMistake) {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+/**
+ * The key a run of `definition` is memoized by: its bytes, each module's line starts cut after the
+ * last offset its functions cite there, past which no trace reads them (the banner).
+ */
+function requestKey(definition: Definition): string {
+  const cited = new Map<number, number>();
+  for (const each of definition.functions) {
+    const spans = each.kind === 'code' ? [each.span, ...each.spans] : [each.span];
+    const last = Math.max(...spans.map(({ end }) => end));
+    cited.set(each.module, Math.max(cited.get(each.module) ?? 0, last));
+  }
+  const modules = definition.modules.map((module, index) => ({
+    ...module,
+    lineStarts: module.lineStarts.filter((start) => start <= (cited.get(index) ?? 0)),
+  }));
+  return contentHash(definitionBytes({ ...definition, modules }));
 }
 
 /** What a call's `end` gives: its value read back by `read`, or its failure. */

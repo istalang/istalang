@@ -1,0 +1,93 @@
+/**
+ * Constant calls (§5.1) end to end over the real side runner, for what no conformance marker can
+ * state: checking never throws whatever a call reaches, and an edit elsewhere runs nothing again.
+ */
+
+import { describe, expect, it } from 'vitest';
+import type { SideProgramRunner } from '../../../../../definition/runs/side-programs.ts';
+import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
+import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
+import { diagnose } from '../../../../compile.ts';
+
+const codesOf = (files: Record<string, string>, runner: SideProgramRunner = testSideRunner) =>
+  [...diagnose(stdProgramOf(files, undefined, Object.keys(files), runner)).values()].flatMap(
+    ({ diagnostics }) => diagnostics.map(({ code }) => code),
+  );
+
+const apply = 'fn apply(f: fn() -> Int) -> Int: f()';
+const bad = 'fn bad() -> Int: nope()';
+
+/** A function with a mistake reaches the call as a value, never written in the callee's code. */
+const mistypedValues: Record<string, Record<string, string>> = {
+  'an argument naming it': { main: `${apply}\n${bad}\nconst x = apply(bad)\n` },
+  'an argument from another module': {
+    main: `from './lib' import bad\n${apply}\nconst x = apply(bad)\n`,
+    lib: `${bad}\n`,
+  },
+  'a field of an argument constant': {
+    main: `struct R { run: fn() -> Int }\n${bad}\nfn call(r: R) -> Int: r.run()\nconst r = R{run: bad}\nconst x = call(r)\n`,
+  },
+  "an argument's `any` value": {
+    main: [
+      'struct S { a: Int }',
+      'fn toString(self: S) -> String: nope()',
+      'fn held() -> any(Stringable): S{a: 1}',
+      'fn show(v: any(Stringable)) -> String: String(v)',
+      'const a = held()',
+      'const x = show(a)',
+    ].join('\n'),
+  },
+};
+
+/** An annotation on code the call reaches, reading the constant the call computes. */
+const annotationsReadingBack: Record<string, string> = {
+  'on the callee': [
+    'struct Tag { v: Int }',
+    '@Tag{v: c}',
+    'fn made() -> Int: 1',
+    'const c = made()',
+  ].join('\n'),
+  'on a function the callee calls': [
+    'struct Tag { v: Int }',
+    '@Tag{v: c}',
+    'fn helper() -> Int: 1',
+    'fn made() -> Int: helper()',
+    'const c = made()',
+  ].join('\n'),
+};
+
+describe("a constant's call", () => {
+  it.each(Object.entries(mistypedValues))(
+    'reports only the mistake of a function it gets through %s',
+    (_, files) => {
+      // 4000: an undeclared name. The constant calling into it reports nothing more.
+      expect(codesOf(files)).toEqual([expect.any(Number)]);
+    },
+  );
+
+  // Lowering the callee writes its annotations' values, which read the constant computing: an
+  // annotation reading itself through a constant, reported at it (5961, rules/annotations/cycles.ts).
+  it.each(Object.entries(annotationsReadingBack))(
+    'reports the cycle where an annotation %s reads it',
+    (_, main) => {
+      expect(codesOf({ main }).filter((code) => code !== 5027)).toEqual([5961]);
+    },
+  );
+
+  it('runs nothing again after an edit leaving what it runs as it was', () => {
+    let runs = 0;
+    const counting: SideProgramRunner = {
+      run: (program) => {
+        runs += 1;
+        return testSideRunner.run(program);
+      },
+    };
+    const main = 'fn made() -> Int: 1\nconst c = made()\n';
+    const before = stdProgramOf({ main }, undefined, ['main'], counting);
+    diagnose(before);
+    expect(runs).toBe(1);
+    const appended = { main: `${main}fn unrelated() -> Int: 2\n` };
+    diagnose(stdProgramOf(appended, before, ['main'], counting));
+    expect(runs).toBe(1);
+  });
+});

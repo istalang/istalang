@@ -317,6 +317,9 @@ export class ConstantChecks {
       return refused(call, { kind: 'unevaluated' });
     }
     const evaluation = evaluator.evaluate(instance, args);
+    if ('reachesMistake' in evaluation) {
+      return unknown;
+    }
     return 'form' in evaluation ? computed(evaluation.form) : failed(call, evaluation.failure);
   }
 }

@@ -72,11 +72,22 @@ export const operationWriters: HandlersBy<'op', FlowWriter, Operation, [], void>
       ]),
       site.span,
     ),
-  unknown: ({ context }, { site }) =>
-    unreachable(
+  unknown: ({ context }, { site }) => {
+    throw new LoweredMistake(
       `A ${site.kind} at ${site.span.from} of module ${context.module}, which checking found a mistake in, is lowered.`,
-    ),
+    );
+  },
 };
+
+/**
+ * Lowering reached code checking found a mistake in. A build lowers only a program checked clean,
+ * so there it is a bug; a constant's call, lowered while the program is checked, may reach a
+ * function only its argument values hold (§5.1), whose mistake is reported where it is, so the
+ * call doesn't run (synthesized/side-programs/constant-evaluator.ts).
+ */
+export class LoweredMistake extends Error {
+  override readonly name = 'LoweredMistake';
+}
 
 function computed(
   writer: FlowWriter,

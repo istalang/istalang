@@ -20,10 +20,14 @@ export type ConstantFailure =
   | RunFailure
   | { readonly kind: 'unconvertible'; readonly what: string };
 
-/** What evaluating a constant's call gives: the result's form, or why there is none. */
+/**
+ * What evaluating a constant's call gives: the result's form, why there is none, or that what it
+ * reaches holds a mistake checking reports where it is, so it didn't run and reports nothing more.
+ */
 export type ConstantEvaluation =
   | { readonly form: ConstantForm }
-  | { readonly failure: ConstantFailure };
+  | { readonly failure: ConstantFailure }
+  | { readonly reachesMistake: true };
 
 /** Computes a constant's call of a function at build time. */
 export interface ConstantEvaluator {

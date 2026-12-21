@@ -100,6 +100,9 @@ export class ModuleChecks {
     this.#items = checker.entries.table({
       name: 'item checks',
       compute: (item, module) => checkDeclaration(checker, module, item),
+      // An item's check reached again while it runs, through a constant's call its annotation reads
+      // whose callee is the item (§5.1), adds nothing: the check running finishes it.
+      cyclic: { standIn: () => undefined },
     });
     this.#clashes = checker.entries.table({
       name: 'clashes',

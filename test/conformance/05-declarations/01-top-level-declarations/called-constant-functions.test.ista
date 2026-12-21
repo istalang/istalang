@@ -1,0 +1,50 @@
+# A function a constant's call gives runs as itself (§5.1), however the call came by it: a field
+# default's lambda, a variant or a static function as a value, a generic function at the instance it
+# was taken at, a lambda another constant holds, passed in and read back.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Stepped:
+  step: fn(Int) -> Int = fn(x: Int) -> Int: x + 1
+
+fn stepped() -> Stepped: Stepped{}
+
+const defaulted = stepped()
+
+enum Wrapped { Of(n: Int) }
+
+fn wrapping() -> fn(Int) -> Wrapped: Wrapped.Of
+
+const wrap = wrapping()
+
+struct Sized:
+  n: Int
+
+fn Sized.of(n: Int) -> Sized: Sized{n}
+
+fn sizing() -> fn(Int) -> Sized: Sized.of
+
+const sized = sizing()
+
+fn same<T>(x: T) -> T: x
+
+fn sameOf<T>() -> fn(T) -> T: same<T>
+
+const sameString = sameOf<String>()
+
+struct Runs:
+  run: fn(Int) -> Int
+
+fn holding(esc run: fn(Int) -> Int) -> Runs: Runs{run}
+
+const double = fn(n: Int) -> Int: n * 2
+const doubling = holding(double)
+const passedOn = same(doubling)
+
+@Suite{"functions constants' calls give"}
+fn suite() -> Array<Test>: [
+  test("a field default's lambda", fn(): assertEq(defaulted.step(1), 2))
+  test("a variant and a static function", fn(): assertEq((wrap(1), sized(2)), (Wrapped.Of(1), Sized{n: 2})))
+  test("a generic function at its instance", fn(): assertEq(sameString("z"), "z"))
+  test("another constant's lambda, twice passed", fn(): assertEq(passedOn.run(4), 8))
+]
