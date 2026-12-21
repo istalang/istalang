@@ -25,9 +25,11 @@ import {
 } from '../../types/parts/substitution.ts';
 import type { FieldMember, NominalType, Type } from '../../types/type/index.ts';
 import { wellKnownArguments } from '../../types/type/well-known.ts';
+import type { ResolvedCall } from '../calls/resolved-call.ts';
 import type { AnnotationQuery } from '../flow/flow-ir.ts';
 import type { CheckedAnnotation } from './checked-annotation.ts';
 import type { ConstantForm } from './constant-form.ts';
+import { isLanguageFunction } from './language-functions.ts';
 
 /** What a reader of answers gives: the checker's annotations, and its own reading of types. */
 export interface AnswerReaders {
@@ -115,4 +117,29 @@ function isTypeName(
     annotation.kind === 'nominal' &&
     wellKnownArguments(checker, wellKnown.typeName, annotation) !== undefined
   );
+}
+
+/**
+ * What `call` asks when it calls the prelude's `annotation`, of its type arguments `A`, `S` and
+ * `K`; undefined for a call of anything else.
+ */
+export function annotationQueryOf(
+  checker: Pick<Checker, 'languageFunctions'>,
+  call: ResolvedCall,
+): AnnotationQuery | undefined {
+  if (
+    call.kind !== 'function' ||
+    !isLanguageFunction(checker, wellKnown.annotation, call.function)
+  ) {
+    return undefined;
+  }
+  const [annotation, subject, key] = call.typeArguments;
+  return annotation === undefined || subject === undefined
+    ? unreachable('A call of `annotation` resolves with its type arguments.')
+    : {
+        kind: 'annotation',
+        annotation,
+        subject,
+        target: key === undefined ? { kind: 'declaration' } : { kind: 'field', key },
+      };
 }
