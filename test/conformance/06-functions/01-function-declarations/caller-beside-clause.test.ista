@@ -1,0 +1,77 @@
+#@ spec: §6.1
+# A function writing a `using` clause that reads `__caller` takes the clause's fields and the key
+# together, whatever binds the clause (a bare name, an `as` name), whatever the function is (a free
+# one, a method, a static, a trait's member, one through `any`), and whatever reads the key (the
+# body, a lambda or local function in it): one context holds both, so one holder serves them.
+
+import assert, assertEq, Suite, Test, test from '/std/testing'
+
+fn bare() using{g: Int} -> Caller?: if g > 0: __caller else: none
+fn bareReader() using{g: Int} -> Int: g
+
+fn viaAs() using{g: Int} as c -> Caller?: __caller
+fn viaAsGives() using{g: Int} as c -> Int: c.g
+struct Both { g: Int, key: Caller? }
+fn viaAsBoth() using{g: Int} as c -> Both: Both{g: c.g, key: __caller}
+
+struct P { n: Int }
+fn P.made() using{g: Int} -> Both: Both{g: g, key: __caller}
+fn method(self: P) using{g: Int} -> Both: Both{g: self.n + g, key: __caller}
+
+trait Keyed:
+  fn keyed(self: Self) using{g: Int} -> Int
+fn keyed(self: P) using{g: Int} -> Int: self.n + g
+
+fn inLambda() using{g: Int} -> Array<Caller?>:
+  const lambda = fn() -> Caller?: __caller
+  fn local() -> Caller?: __caller
+  [__caller, lambda(), local()]
+
+fn lambdaReadsClause() using{g: Int} -> Int:
+  const lambda = fn() -> Int: g + 1
+  lambda()
+
+fn onlyLambdaReads() using{g: Int} -> Caller?:
+  const lambda = fn() -> Caller?: __caller
+  lambda()
+
+fn twiceHere() using{g: Int} -> Bool: bare() == bare() and bare() != none
+
+fn fromA() -> Caller?: Using{g: 1} { bare() }
+fn fromB() -> Caller?: Using{g: 1} { bare() }
+
+fn throughValue() -> Caller?:
+  const f: fn() using{g: Int} -> Caller? = bare
+  Using{g: 1} { f() }
+
+fn throughAny(k: any(Keyed)) -> Int: Using{g: 3} { k.keyed() }
+
+fn passesOn() using{g: Int} -> Caller?: bare()
+
+fn asBothHolds() -> Bool: Using{g: 4} { viaAsBoth() }.holds(4)
+fn staticHolds() -> Bool: Using{g: 2} { P.made() }.holds(2)
+fn methodHolds() -> Bool: Using{g: 2} { P{n: 10}.method() }.holds(12)
+fn holds(self: Both, g: Int) -> Bool: self.g == g and self.key != none
+fn inLambdaOneKey() -> Bool:
+  const keys = Using{g: 1} { inLambda() }
+  keys[0] != none and keys[0] == keys[1] and keys[0] == keys[2]
+
+@Suite{"caller beside a clause"}
+fn tests() -> Array<Test>: [
+  test("a clause with a bare name reads the key and the field", fn(): assert(Using{g: 1} { bare() } != none))
+  test("a body beside the clause still reads its field", fn(): assertEq(Using{g: 5} { bareReader() }, 5))
+  test("a clause with an as name reads the key", fn(): assert(Using{g: 1} { viaAs() } != none))
+  test("a clause with an as name reads its fields through the name", fn(): assertEq(Using{g: 4} { viaAsGives() }, 4))
+  test("an as name and the key sit in one context", fn(): assert(asBothHolds()))
+  test("a static takes the clause and the key", fn(): assert(staticHolds()))
+  test("a method takes the clause and the key", fn(): assert(methodHolds()))
+  test("a trait's member takes the clause", fn(): assertEq(Using{g: 2} { P{n: 1}.keyed() }, 3))
+  test("a call through any passes the clause", fn(): assertEq(throughAny(P{n: 1}), 4))
+  test("a lambda and a local function read the key of their function", fn(): assert(inLambdaOneKey()))
+  test("a lambda reading a clause field takes it from its function", fn(): assertEq(Using{g: 1} { lambdaReadsClause() }, 2))
+  test("only a lambda reading the key still gives the function one", fn(): assert(Using{g: 1} { onlyLambdaReads() } != none))
+  test("two calls in one function pass its one key", fn(): assert(Using{g: 1} { twiceHere() }))
+  test("two functions are two callers", fn(): assert(fromA() != fromB()))
+  test("a call through a value passes no key", fn(): assertEq(throughValue(), none))
+  test("a clause function calling another passes its own key", fn(): assert(Using{g: 1} { passesOn() } != none))
+]

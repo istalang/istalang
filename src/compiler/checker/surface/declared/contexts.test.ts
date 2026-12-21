@@ -50,7 +50,7 @@ it('declares a context of the head alone: written, inferred, or none for an exte
     item.kind === 'FunctionDeclaration' ? [checker.declaredContextOf(item)] : [],
   );
   expect(declared.map((each) => each?.kind)).toEqual(['written', 'inferred', undefined]);
-  const written = declared[0];
+  const [written] = declared;
   expect(
     written?.kind === 'written' && contextFieldsOf(written.type)?.map(({ name }) => name),
   ).toEqual(['g']);
