@@ -43,6 +43,8 @@ A function's context has two readings, and every consumer is assigned to one of 
   - `{kind: 'written', type}` for a written clause;
   - `{kind: 'inferred'}` for none, which means not yet known and is never read as "takes none";
   - absent only for a function that can take no context, such as an extern.
+  - It is one shared function in the context module. `resolve/index.ts`' private
+    `declaredContextOf` moves there; it is not a second function of that name.
 - **Solved** (`contextParameterOf`): the struct type, after solving. For a written clause it is
   the written one, plus `__caller` where the body reads it. For an inferred one it is the
   solution. It is a memo table with a structural `equal` and a cyclic stand-in, so a cycle reaching
@@ -85,6 +87,8 @@ Consumers:
 ### Solving
 - `closedSets` runs over the recorded edges, and one entry closes one strongly connected
   component.
+- An edge inside its own component reads the member's items that `closedSets` passes in, never
+  the solved table, so plain mutual recursion never reaches the cyclic stand-in.
 - A function's items are its own open-frame needs. An edge carries the callee's solved needs,
   substituted by the call's type arguments, minus what that call's nearer frames provide.
 - Then:
@@ -101,7 +105,8 @@ Consumers:
   call's providers at check time, as today. Where a field would have to come from the caller's own
   open frame, the call is an error asking the caller to write a clause: an open need can't be
   inferred.
-- **`__caller`** is one inferred field. Every call provides it itself, so it never propagates. The
+- **`__caller`** is one inferred field. Until P2, P1 keeps the parser's "reads `__caller`" flag
+  as a bounded interim, a flag and not a new checker-side scan. P2 deletes it. Every call provides it itself, so it never propagates. The
   checker reads it off the solved context. `readsCaller`, the syntactic `bindsCaller` uses and the
   parser's text scan are deleted.
 - **Incremental:** the header is a function's identity, and its context is a checked fact, not a
