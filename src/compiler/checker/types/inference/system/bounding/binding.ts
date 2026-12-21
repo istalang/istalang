@@ -10,20 +10,19 @@
  */
 
 import { unionOf } from '../../../algebra/index.ts';
-import { unionStoodFor } from '../../../conditions/reading/open-bounds.ts';
+import { literalSetOf, unionStoodFor } from '../../../conditions/reading/open-bounds.ts';
 import type { Fitting } from '../../../fitting/fit/index.ts';
 import { type Joining, joinOf } from '../../../fitting/join.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
 import { type Substitution, substitute } from '../../../parts/substitution.ts';
 import { openKeysIn } from '../../../parts/type-parts.ts';
-import { keySetOf } from '../../../traits/fields/struct-keys.ts';
 import { fillsPack, isPack } from '../../../type/functions/function-types.ts';
 import type { OpenKey, Type } from '../../../type/index.ts';
 import { openKeyType } from '../../../type/index.ts';
 import { baseOf } from '../../../type/literals.ts';
 import { isPrimitive } from '../../../type/primitives.ts';
 import { isReceiverMatch, type Matching } from '../../matching.ts';
-import { fillingOf, loweredTypes, sameMember } from '../../settling/fillings.ts';
+import { fillingOf, loweredTypes, type Ranging, sameMember } from '../../settling/fillings.ts';
 import type { Bound, BoundUse, LowerBound } from '../../variable-bounds.ts';
 import type { CallVariables } from '../../variables.ts';
 import type { BoundStore } from './bounds/index.ts';
@@ -162,19 +161,27 @@ export class VariableBinding {
   /** The type `lower` bounds of `variable` join to (../../settling/fillings.ts). */
   join(variable: OpenKey, lower: readonly LowerBound[], upper: readonly Bound[]): Type | undefined {
     const { joining } = this.#target;
-    if (this.#parameterRead(variable, keySetOf) !== undefined) {
-      // A key set takes the keys it is given as they are, together (§8.1).
-      return unionOf(
-        lower.map(({ type, joined }) => joined ?? type),
-        joining.typeRules,
-      );
+    const ranging = this.#rangingOf(variable);
+    const types = loweredTypes(variable, { lower, upper }, joining, ranging);
+    switch (ranging) {
+      case 'oneMember':
+        return sameMember(types.map(({ type }) => type));
+      case 'someLiterals':
+        return unionOf(
+          types.map(({ type }) => type),
+          joining.typeRules,
+        );
+      default:
+        return joinOf(types, joining);
     }
-    const member = this.#memberUnionOf(variable);
-    const types = loweredTypes(variable, { lower, upper }, joining, member);
-    if (member !== undefined) {
-      return sameMember(types.map(({ type }) => type));
+  }
+
+  /** What the type parameter `variable` stands for ranges over (../../settling/fillings.ts). */
+  #rangingOf(variable: OpenKey): Ranging {
+    if (this.#memberUnionOf(variable) !== undefined) {
+      return 'oneMember';
     }
-    return joinOf(types, joining);
+    return this.#parameterRead(variable, literalSetOf) === undefined ? 'anyType' : 'someLiterals';
   }
 
   /** A bound of `type` from the match being made, as its source and its construct give it. */

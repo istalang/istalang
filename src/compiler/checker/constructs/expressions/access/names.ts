@@ -19,11 +19,14 @@ import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import { checkCallMark } from '../../../resolution/applying/call-marks.ts';
-import { openTypeBoundOf, unionStoodFor } from '../../../types/conditions/reading/open-bounds.ts';
+import {
+  isLiteralEach,
+  openTypeBoundOf,
+  unionStoodFor,
+} from '../../../types/conditions/reading/open-bounds.ts';
 import type { Admits } from '../../../types/fitting/expected.ts';
 import { expectedNominal } from '../../../types/fitting/expected.ts';
 import { typeText } from '../../../types/text/type-text.ts';
-import { isKey } from '../../../types/traits/fields/struct-keys.ts';
 import { kindType } from '../../../types/type/functions/code-marks.ts';
 import { isNominalEntity, membersOf, parameterType, type Type } from '../../../types/type/index.ts';
 import { isLiteralLike } from '../../../types/type/literals.ts';
@@ -177,7 +180,7 @@ function readVariable(
 
 /**
  * The type of the value a member parameter is where a body names it (§8.1): itself, as the pass
- * being checked reads it, when each of its members is a literal or a key, of one value; undefined for any
+ * being checked reads it, when each of its members is one literal each instantiation; undefined for any
  * other entity, or a member parameter one of whose members holds more values, such as `String`.
  */
 function memberParameterValue(context: BodyContext, entity: Entity): Type | undefined {
@@ -191,8 +194,7 @@ function memberParameterValue(context: BodyContext, entity: Entity): Type | unde
   }
   const { fitting } = context.checker;
   const union = type.kind === 'literal' ? type : unionStoodFor(type, fitting);
-  // A key set's keys are String literals each instantiation, as `keyof(S)`'s are (§5.2).
-  const isOneValue = (member: Type) => isLiteralLike(member) || isKey(member, fitting);
+  const isOneValue = (member: Type) => isLiteralEach(member, fitting);
   return union !== undefined && membersOf(union).every(isOneValue) ? type : undefined;
 }
 

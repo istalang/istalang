@@ -30,9 +30,13 @@ type NoId<R: { [_]: Encodable }> = Omit<R, "id">   # "id" need not be named by R
   and `keyof(R) - "x"` are a `difference` whose `of` is a key set; `isKey`, `mappedFields` and the
   key helpers (`struct-keys.ts`) accept it, and `KeysType` loses `without` (its readers and
   `withoutKeys` move to the difference). Written and printed forms are then one.
-- **Inference:** a within-condition parameter given several arguments settles to their union
-  through the existing settling of several bounds (`inference/settling/`), no key-set branch in the
-  call path: `pick(user, "id", "name")` gives `K = "id" | "name"`.
+- **Inference (D16):** a type parameter within a union of literals takes the literals it is given,
+  joined into their union (TypeScript's): `pick(user, "id", "name")` gives `K = "id" | "name"`,
+  and `tag("draft")` for `T: Status` gives `T = "draft"`. A key set is any such parameter whose
+  literals are keys, however its bound is spelled (`keyof(Row)`, an alias, literals written out).
+  Rejected: telling key sets apart by their bound's spelling (`keyof` kept on the reduced union):
+  a concrete `keyof(Row)` reduces to plain literals, so it lost the feature exactly where the ORM
+  uses it, and `K: "id" | "name"` written by hand never had it.
 - Prelude declares `type Pick<S: {}, K: keyof(S)> = { [F in K]: S[F] }` and
   `type Omit<S: {}, K: String> = { [F in keyof(S) - K]: S[F] }`, TypeScript's names and rules.
   **(D6)** `Omit` takes any names, as TypeScript's does: `K: keyof(S)` was rejected, since a
@@ -169,3 +173,5 @@ interface ConstantEvaluator {
   injects the evaluator, a manifest call is an error · D14 results: named functions and `any`
   members allowed, lambdas created by the call refused at conversion · D15 struct comprehensions
   in constants stay §21.
+- D16 (human, after P1 review): literal-union bounds take the given literals (option A); §8.1
+  rule 3 changes, strings and ints alike.

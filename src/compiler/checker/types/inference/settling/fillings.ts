@@ -84,26 +84,29 @@ function boundWithinMembers(union: Type, given: Type, fitting: Fitting): boolean
 }
 
 /**
+ * What a type parameter ranges over (§8.1), which decides what its lower bounds keep and how they
+ * join: one member of a union (`S in U`), some literals of one (`K: keyof(S)`, `T: Status`), the
+ * literals given kept and joined into their union, or any type.
+ */
+export type Ranging = 'oneMember' | 'someLiterals' | 'anyType';
+
+/**
  * The types `lower` bounds give `variable`, as the banner says: a type argument a fresh one
- * widened, any other as it is `joined`; a placeholder a fresh literal as its base unless an upper
- * bound holds a literal of that base, each read on its own, so `Int - 0` beside `Int` keeps `1`
- * though their union is `Int`.
+ * widened, but for one ranging over some literals, any other as it is `joined`; a placeholder a
+ * fresh literal as its base unless an upper bound holds a literal of that base, each read on its
+ * own, so `Int - 0` beside `Int` keeps `1` though their union is `Int`.
  */
 export function loweredTypes(
   variable: OpenKey,
   { lower, upper }: { readonly lower: readonly LowerBound[]; readonly upper: readonly Bound[] },
   joining: Joining,
-  memberUnion: Type | undefined,
+  ranging: Ranging,
 ): readonly TypedProducer[] {
   const isParameter = standingParameter(variable) !== undefined;
   return lower.map(({ type, fresh, joined, numeric }) => {
     const given = numericEvidence({ type, numeric }, joining.fitting);
     if (isParameter) {
-      let asArgument = joined ?? type;
-      if (joined === undefined && (fresh || memberUnion === undefined)) {
-        asArgument = widened(type, fresh ? 'joined' : 'inferred', joining.typeRules);
-      }
-      return { type: asArgument, numeric: given };
+      return { type: argumentGiven({ type, fresh, joined }, ranging, joining), numeric: given };
     }
     const kept =
       !fresh ||
@@ -113,6 +116,19 @@ export function loweredTypes(
       );
     return { type: kept ? type : baseOf(type), numeric: given };
   });
+}
+
+/** What a lower bound gives a type argument (`loweredTypes`): as `joined`, else widened unless kept. */
+function argumentGiven(
+  { type, fresh, joined }: Pick<LowerBound, 'type' | 'fresh' | 'joined'>,
+  ranging: Ranging,
+  joining: Joining,
+): Type {
+  const widens = ranging === 'anyType' || (fresh && ranging === 'oneMember');
+  if (joined !== undefined || !widens) {
+    return joined ?? type;
+  }
+  return widened(type, fresh ? 'joined' : 'inferred', joining.typeRules);
 }
 
 /** The one member a member parameter's lower bounds, of `types`, all are; undefined when they differ. */

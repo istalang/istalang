@@ -34,7 +34,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { differenceOf, unionOf } from '../../algebra/index.ts';
-import { openTypeBoundOf, unionStoodFor } from '../../conditions/reading/open-bounds.ts';
+import { literalSetOf, unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import { opaqueKeysOf } from '../../type/computed/computed-types.ts';
 import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
@@ -118,30 +118,14 @@ function keysStoodFor(key: Type, rules: BoundRules): Type | undefined {
 }
 
 /**
- * The keys a key set ranges over some of (§8.1): an open type bounded `within` keys, as
- * `K: keyof(S)` is, never one member of them; undefined for any other type.
+ * The keys a key set ranges over some of (§8.1): a type within a union of literals
+ * (`literalSetOf`), each a key, as `K: keyof(S)` is; undefined for any other type.
  */
-export function keySetOf(key: Type, rules: BoundRules): Type | undefined {
-  if (unionStoodFor(key, rules) !== undefined) {
-    return undefined;
-  }
-  const bound = openTypeBoundOf(key, rules);
-  return bound !== undefined &&
-    isStructKeys(bound) &&
-    membersOf(bound).every((member) => isKey(member, rules))
+function keySetOf(key: Type, rules: BoundRules): Type | undefined {
+  const bound = literalSetOf(key, rules);
+  return bound !== undefined && membersOf(bound).every((member) => isKey(member, rules))
     ? bound
     : undefined;
-}
-
-/**
- * Whether `keys` are a struct's, `keyof(S)` as written or opaque, not a union of String literals
- * alone: `T: "draft" | "sent"` stands for a type within that union, never some of a struct's keys.
- */
-function isStructKeys(keys: Type): boolean {
-  return (
-    keys.alias?.kind === 'keyof' ||
-    membersOf(keys).some((member) => opaqueKeysOf(member) !== undefined)
-  );
 }
 
 /**
