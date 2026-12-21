@@ -23,9 +23,6 @@
 #   state the new mount draws.
 # - Every value here is inert (proposal 14), so the graph may hold cycles: a computed's closures,
 #   its value and what it reads may all reach the computed again.
-#
-# FormBuilder keeps a copy of the graph of its own (form-builder/computed), reading through a
-# transient instead.
 
 from '/std/json' import * as json, Decodable, Encodable
 
@@ -64,15 +61,17 @@ enum _Tracking { Tracked(view: _View), Untracked }
 shape ReactiveRunner { view: _Tracking }
 
 # `body` read in one view over `self`, starting now: a drawing's, every read in it sharing one tick.
-fn tracked<T>(self: Graph, body: inert fn() using ReactiveRunner -> T) -> T:
+# A body here and below runs at once and nothing keeps it, so unlike a computed's it need not be
+# inert.
+fn tracked<T>(self: Graph, body: fn() using ReactiveRunner -> T) -> T:
   Using{view: _Tracking.Tracked(self._view())} { body() }
 
 # `body` read in no view: each read it makes starts one of its own, so it holds no graph.
-fn untracked<T>(body: inert fn() using ReactiveRunner -> T) -> T:
+fn untracked<T>(body: fn() using ReactiveRunner -> T) -> T:
   Using{view: _Tracking.Untracked} { body() }
 
 # `untracked` for a handler, which awaits across drawings and remounts.
-ista async fn untrackedTask(body: inert ista async fn() using ReactiveRunner -> Unit):
+ista async fn untrackedTask(body: ista async fn() using ReactiveRunner -> Unit):
   await Using{view: _Tracking.Untracked} { await body() }
 
 # An outermost view over `self`, starting now.
@@ -86,7 +85,23 @@ fn source<T: Inert>(self: Graph, value: T) -> Source<T>:
   }
 
 fn computed<T: Inert>(self: Graph, esc eval: inert fn() using ReactiveRunner -> T) -> Computed<T>:
-  const cell = new Shared<_Evaluated<T>?>{value: none}
+  self._computed(eval, none)
+
+# A computed whose own read in its first evaluation gets `initial`, as a later one gets the value
+# before: a fold's seed.
+fn computed<T: Inert>(
+  self: Graph
+  esc eval: inert fn() using ReactiveRunner -> T
+  initial: T
+) -> Computed<T>:
+  self._computed(eval, _Evaluated{value: initial})
+
+fn _computed<T: Inert>(
+  self: Graph
+  esc eval: inert fn() using ReactiveRunner -> T
+  before: _Evaluated<T>?
+) -> Computed<T>:
+  const cell = new Shared<_Evaluated<T>?>{value: before}
   fn refresh() using ReactiveRunner -> Bool:
     const next = _Evaluated{value: eval()}
     if cell->value == next: return false
