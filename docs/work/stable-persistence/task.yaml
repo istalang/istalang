@@ -1,0 +1,9 @@
+phases:
+  - id: p1
+    title: Durable keys
+  - id: p2
+    title: Keyed parks
+    worktree: own
+  - id: p3
+    title: Legend and translation
+    needs: [p1, p2]
