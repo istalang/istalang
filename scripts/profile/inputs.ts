@@ -4,10 +4,12 @@
  * - The form builder with a synthetic `main` entry, since the prototype declares none.
  * - A test module repeated to scale, each copy's declarations renamed so the copies don't clash.
  * - The programs a whole check or compile is measured on: the form builder, the std test modules,
- *   every std module, a scaled test module, and each corpus program.
+ *   every std module, a scaled test module, each corpus program, and each hosted-app package.
+ * - The edits an editor's re-check is measured on: each a module's text as opened, and a change to
+ *   one function's body, toggled.
  */
 
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { ModuleId } from '../../src/compiler/program/module-ids.ts';
 import { projectModuleId } from '../../src/compiler/program/module-ids.ts';
@@ -22,6 +24,7 @@ import { programRunning } from '../../test/main-runs.test-kit.ts';
 
 export const repoRoot = resolve(import.meta.dirname, '../..');
 export const formBuilderDir = resolve(repoRoot, 'examples/FormBuilder');
+export const hostedAppDir = resolve(repoRoot, 'examples/hosted-app');
 const stdDir = resolve(repoRoot, 'src/stdlib');
 const decimalTestsPath = resolve(stdDir, 'decimal/decimal.test.ista');
 
@@ -83,6 +86,76 @@ export function formBuilderProgram(): { readonly program: Program; readonly main
   });
   return { program, mainId };
 }
+
+/** hosted-app's packages, by folder under it: the kit, then each app. */
+export function hostedAppPackages(): readonly string[] {
+  const apps = readdirSync(resolve(hostedAppDir, 'ista'), { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => `ista/${entry.name}`);
+  return ['uikit', ...apps];
+}
+
+/** The hosted-app package in folder `name`, loaded as `ista check` run in it loads it. */
+export function hostedAppProgram(name: string): Program {
+  const folder = resolve(hostedAppDir, name);
+  return loadProject(folder, findProjectSources(folder)).program;
+}
+
+/**
+ * An edit an editor's re-check is timed on: the module at `file` in hosted-app package `pkg`,
+ * opened as `open` makes its text, and `from` in it changed to `to` and back.
+ */
+export interface Edit {
+  readonly pkg: string;
+  readonly file: string;
+  readonly open: (text: string) => string;
+  readonly from: string;
+  readonly to: string;
+}
+
+/** `teamView`'s head, its clause written or not (a baseline before §6.1's inference writes it). */
+const teamViewHead = /fn teamView\(p: TeamProps\)[^\n]*:\n/u;
+
+/** `team.ista`'s text with a call to `_note` first in `teamView`, and `_note` as `body` declares it. */
+const withNote = (body: string) => (text: string) =>
+  `${text.replace(teamViewHead, (head) => `${head}  const _n = _note()\n`)}\nfn _note():${body}\n`;
+
+/**
+ * Edits inside one body of hosted-app's leave app. Inferring `using` clauses (§6.1) shows in what
+ * an edit re-checks: a body whose clause is inferred is checked twice (`caller`), and an edit
+ * changing a callee's inferred clause re-solves its callers' (`clause` against `body`, the same
+ * callee's edit that keeps its clause).
+ */
+export const leaveEdits = {
+  caller: {
+    pkg: 'ista/leave',
+    file: 'balances/team.ista',
+    open: (text) => text,
+    from: 'Searching',
+    to: 'Looking',
+  },
+  plain: {
+    pkg: 'ista/leave',
+    file: 'balances/days-left.ista',
+    open: (text) => text,
+    from: 'days.left * 100',
+    to: 'days.left * 101',
+  },
+  body: {
+    pkg: 'ista/leave',
+    file: 'balances/team.ista',
+    open: withNote(' 0'),
+    from: 'fn _note(): 0',
+    to: 'fn _note(): 1',
+  },
+  clause: {
+    pkg: 'ista/leave',
+    file: 'balances/team.ista',
+    open: withNote(' 0'),
+    from: 'fn _note(): 0',
+    to: 'fn _note():\n  const _kept = state(0)\n  0',
+  },
+} satisfies Record<string, Edit>;
 
 /** Every std test module, as `ista test` loads them. */
 export function stdTestsProgram(): Program {
