@@ -1,5 +1,5 @@
 ---
-description: plan for stable persistence — process and three phases (durable keys, keyed parks, legend and translation) with acceptance criteria; read before forking or examining a stable-persistence phase
+description: plan for stable persistence — process and three phases (durable keys, source identity and keyed parks, legend and translation) with acceptance criteria; read before forking or examining a stable-persistence phase
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -15,45 +15,51 @@ Final state: `design.md`. Raw research: `research/`. Internal only: no spec chan
 ## Process
 
 **Three phases: P1 and P2 in parallel, then P3. Reviewer and QA on each; a merge review.**
-*Why:* keys and parks touch disjoint code (key spelling and table order vs. waits, `park` and the
-snapshot frame), and translation needs both; persistence is sensitive, so every phase is examined.
+*Why:* keys and source identity touch disjoint code (key spelling and table order vs. normalized
+code, waits, `park` and the snapshot frame; P2 alone owns the normalized-code module), and
+translation needs both; persistence is sensitive, so every phase is examined.
 
 - P1 works in the task's worktree, P2 in its own. Each bumps the Definition or IR version it
   changes; the second to merge rebases its bump.
-- Shared decision for `docs/arch/architecture.md` before any phase: "persisted indexes have keys,
-  and a program's legend gives them meaning; snapshots stay positional".
+- Shared decisions for `docs/arch/architecture.md` before any phase: "persisted indexes have keys,
+  and a program's legend gives them meaning; snapshots stay positional"; "one module spells durable
+  function keys, for entries and callers, with ties a parameter"; "source identity (fingerprints,
+  positions) is spelled from normalized code, never the compiler's tree".
 - Verify per phase: what its diff can affect, plus the snapshot and restore suites.
 
 ## P1 · Durable keys
 
-Scope: design §1 and §2. One entry-key spelling shared with caller keys; types and dictionaries
-numbered by key digest; `typeKeys` and `dictionaryKeys` beside `functionKeys` in the Definition and
-run tables; variant fields in name order; capture names in function entries; function fingerprints.
+Scope: design §1. One key-spelling module for entries and callers (§6.1's rule; ties a parameter:
+callers none, entries ordinal); types and dictionaries numbered by key digest; `typeKeys` and
+`dictionaryKeys` beside `functionKeys` in the Definition and run tables; variant fields in name
+order.
 
 Acceptance:
 - Inserting code (a function, a comment, an overload, a lambda of another type) above a function,
-  overload or lambda leaves its key unchanged (property test over generated edits).
+  overload or lambda leaves its entry key unchanged (property test over generated edits).
+- Every caller key is unchanged (`test/golden/caller-keys.test.ts` passes untouched).
 - Every persisted function, type and dictionary index equals the rank of its key's digest; the
   validator refuses otherwise.
-- Reformatting a module, or building it with optimization on and off, leaves every fingerprint
-  unchanged; editing a body, a mentioned type or a callee's signature changes it.
 - `entry-keys.ts` spells no offset and no overload position; one module spells durable keys for
   both entries and callers.
 
-## P2 · Keyed parks
+## P2 · Source identity and keyed parks
 
-Scope: design §3. `park` `site` and `keeps`; roles on the flow IR's shared-site temporaries; the
-validator; snapshot format 12 writes kept registers only, transients by keep.
+Scope: design §2 and §3. Normalized code lifted out of `caller-keys.ts` into one shared module;
+function fingerprints; positions; `park` `site` and `keeps`; roles on the flow IR's shared-site
+temporaries; the validator; snapshot format 12 writes kept registers only, transients by keep.
 
 Acceptance:
+- Reformatting a module, adding comments, or building it with optimization on and off, leaves
+  every fingerprint, site and keep key unchanged; editing a body, a type it reaches (through
+  fields too) or a callee's signature changes the fingerprint.
 - The validator passes on every optimized corpus, std and example entry.
-- Every `park` in a debug build and its release build of the same source has the same site and
-  keep keys.
 - Snapshots carry no dead register; every existing snapshot and restore test passes.
 
 ## P3 · Legend and translation
 
-Needs P1 and P2. Scope: design §4 and §5. The `istalang-legend` format; the store keeps a legend
+Needs P1 and P2. Scope: design §4 and §5. Capture names in function entries; the
+`istalang-legend` format; the store keeps a legend
 per program hash at every deploy, both kinds; `translated` at restore with refusals and the
 key-rewrite seam; `docs/arch/runtime.md` and `definition.md` updated.
 

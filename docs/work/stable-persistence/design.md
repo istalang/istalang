@@ -24,15 +24,23 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
 
 ## 1. One durable key per persisted thing
 
-- **Functions.** One key spelling, shared by entry keys and the checker's caller keys (one home):
-  - a declaration: its module, its name and, for an overloaded name only, its written parameter
-    types (never its place among the overloads);
-  - a nested function or lambda: its parent's key, then its name where it has one, else its type
-    where no sibling shares it, else its normalized code, else its ordinal among the siblings still
-    tied (entry keys must be total);
+- **Functions.** One spelling module serves entry keys and the checker's caller keys. Its rule is
+  §6.1's callers' keys, which already exists and is stated in the spec:
+  - a declaration: its module's canonical name and its own name, kept apart (`Approval.render` of
+    `/pkg/main` and `render` of `/pkg/main.Approval` stay two keys), and its parameters' types,
+    spelled by the structural walk table keys use. Never its place among the overloads.
+  - a nested function or lambda: its parent's key, then its type where no sibling shares it, else
+    its normalized code (source text without comments and layout, §6.1).
+  - **Ties are a parameter.** Where siblings still tie, callers get no key (§6.1, warned, as
+    today) and entries, which must be total, take their ordinal among the tied siblings. A tie is
+    the only place the two uses differ.
   - a field-loop pass: its owner's key, its ordinal among the owner's field loops and the field's
     name (never a block id or an offset).
-  - The offset spelling (`id@offset`) and the overload position go.
+  - The offset spelling (`id@offset`) and the overload position go. `entry-keys.ts` keyed overloads
+    by position because "a signature can hold types only an instantiation reduces"; P1 confirms
+    that two overloads never spell one key from their declared parameter types (they would be
+    ambiguous to call), or reports the case.
+  - Caller digests stay as they are; entry digests change (no persisted state relies on them yet).
 - **Instances.** A folded or unfolded generic instance is named by its member key: its entry key
   and its type arguments' table keys. A shared (folded) entry's own key is never persisted.
 - **Types.** The table key, computed today and dropped, is kept. The type entry's `name` label
@@ -43,29 +51,38 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
   `dictionaryKeys`) sit in the Definition and in the run tables. A digest collision refuses the
   build, per kind.
 - **Variant fields in name order,** like struct fields: one layout rule for both.
-- **Capture names.** A function entry keeps its captures' names, in capture order.
 
-## 2. Function fingerprints
+## 2. Source identity: fingerprints and sites
 
-A function's **fingerprint** hashes, independent of the compiler:
+Both are spelled from **normalized code**, the source text without comments and layout that caller
+keys already spell (`#codeOf`, lifted into a shared module). The compiler's syntax tree is never
+part of either: its node kinds and child order may change between toolchains (caller-keys.ts
+rejects it for that reason).
 
-- its declaration's canonical syntax tree, positions excluded (nested functions included);
-- the definitions of the types it mentions;
-- the signatures of the functions it calls.
-
-Equal fingerprints mean an unchanged function, so a frame of it can move to another program. A
-toolchain upgrade changes no fingerprint unless the function is std's and std changed. The syntax-tree
-walk (`nodePath`, below) is the same one keyed parks use: one walk.
+- A function's **fingerprint** hashes:
+  - its declaration's normalized code (nested functions included);
+  - the definitions of the types it mentions, **transitively** through field and variant types;
+  - the signatures of the functions it calls statically. A call through a closure or a trait's
+    dictionary covers only the static signature it calls through (the function type, the trait
+    method); the callee is code of its own, judged by its own fingerprint where it is paused, and
+    simply runs as the newer program's where it is called later.
+- Equal fingerprints mean an unchanged function, so a frame of it can move to another program. A
+  toolchain upgrade changes no fingerprint unless std's source changed.
+- A **position** within a function is an offset in the function's normalized code. Equal
+  fingerprints mean equal normalized code, so positions agree exactly where frames may move, and
+  differ only where the fingerprint already refuses. A **site** is its `await`'s or `select`'s
+  position, plus the field name inside a field-loop pass; a **local** is its declaration's
+  position.
 
 ## 3. Keyed parks
 
 - `park` gains two operands:
-  - `site`: the path of its `await` or `select` node in its declaration's syntax tree, positions
-    excluded, plus the field name inside a field-loop pass;
+  - `site`: as §2 spells it;
   - `keeps: [{register, key}]`: every register live after it, each with its meaning:
-    - a variable: its declaring name's path;
-    - a temporary: its site's path and its role (`cursor`, `step`; `key`, `value`, `field`), never
-      allocation order; the flow IR gains the role where one site makes several temporaries;
+    - a variable: its local's position (§2);
+    - a temporary: its expression's position and its role (`cursor`, `step`; `key`,
+      `value`, `field`), never allocation order; the flow IR gains the role where one site makes
+      several temporaries;
     - a wait's internals: the site and `#wait`, `#case<i>`, `#future<i>`;
     - a run-time field loop's counter, count and struct.
 - `keeps`' registers are schema registers, so every optimizer pass renames them as it renames any
@@ -82,10 +99,15 @@ A program's **legend** says what each of its persisted indexes means. It derives
 tables (memoized by their hash) and is written in its own small format, `istalang-legend`, through
 `formats/format.ts`:
 
-- functions: key, fingerprint, capture names, and per park its label, site and keep keys;
+- functions: key, fingerprint, capture names (lowering keeps them in function entries, in capture
+  order), and per park its label, site and keep keys;
 - dictionaries: member keys;
 - types: key, kind, and fields and variants by name, each field's type by key;
 - the program's release version, when proposal 10 gives it one.
+
+Types are spelled by table key, the identity the tables number by. The interface format
+(`formats/interface.ts`, proposal 26) is not reused: it describes JSON crossing to a host, written
+only with `--interface`, and holds no positions; the legend describes layout, for every deploy.
 
 The store keeps a legend per program hash, written at every deploy, of a Definition and of a built
 module alike (today a built module's deploy writes nothing). Snapshots are unchanged in what they

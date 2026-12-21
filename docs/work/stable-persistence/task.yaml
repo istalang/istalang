@@ -2,7 +2,7 @@ phases:
   - id: p1
     title: Durable keys
   - id: p2
-    title: Keyed parks
+    title: Source identity and keyed parks
     worktree: own
   - id: p3
     title: Legend and translation
