@@ -611,7 +611,7 @@ A seam is an interface owned by its consumer. Each app's composition root picks 
 
 The build runs compiled code in one way only: a **side program** (`definition/runs/side-programs.ts`), closed calls whose
 arguments are values compile time computed, each lowered as a start of its own into a Definition beside the program,
-never into it (`compiler/lowering/synthesized/side-calls.ts`, `lowerSideProgram`). The `SideProgramRunner` seam sits in
+never into it (`compiler/lowering/side-programs/side-calls.ts`, `lowerSideProgram`). The `SideProgramRunner` seam sits in
 `definition/` because the compiler can't import the runtime; its one implementation, `runtime/host/side-program.ts`, starts
 each call in process as a host starts a program (`startLive`) and gives each its own `LiveEnd`
 (`definition/runs/live-ends.ts`): the value its function returned, or a typed `RunFailure`

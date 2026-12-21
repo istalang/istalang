@@ -11,8 +11,9 @@
  * (tables/std/std-lowering.ts), kept per process unless a caller passes the kept entries to read.
  * Which entry is lowered next is the caller's to choose too (`LoweringOptions.order`).
  *
- * A build describing its interface lowers through here too (described-program.ts), as a side
- * program does (side-programs/side-lowering.ts): each over the tables (`tablesOf`) and the worklist
+ * A build describing its interface lowers through here too
+ * (synthesized/boundary/program-interface/described-program.ts), as a side program does
+ * (side-programs/side-lowering.ts): each over the tables (`tablesOf`) and the worklist
  * (`lowerReached`) every lowering shares.
  */
 

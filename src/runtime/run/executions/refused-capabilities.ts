@@ -11,9 +11,9 @@
  *   where it stands, as any panic does, its trace showing where.
  */
 
-import { failureMessage } from '../../foundation/language/failure-messages.ts';
-import type { RefusedCapability } from '../../foundation/language/run-failure.ts';
-import { Panic } from '../natives/panic.ts';
+import { failureMessage } from '../../../foundation/language/failure-messages.ts';
+import type { RefusedCapability } from '../../../foundation/language/run-failure.ts';
+import { Panic } from '../../natives/panic.ts';
 
 export class CapabilityRefused extends Panic {
   readonly capability: RefusedCapability;

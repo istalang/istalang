@@ -41,11 +41,15 @@ import type {
 } from '../natives/index.ts';
 import { Refusal } from '../refusal.ts';
 import { capabilitiesOf } from './capabilities.ts';
+import {
+  CapabilityRefused,
+  type Refusing,
+  requireAllowed,
+} from './executions/refused-capabilities.ts';
 import type { HolderTestMode } from './holders/lifetimes/index.ts';
 import type { Instance } from './instances/instances.ts';
 import type { World } from './instances/world.ts';
 import type { Reference } from './objects/reference.ts';
-import { CapabilityRefused, type Refusing, requireAllowed } from './refused-capabilities.ts';
 import type { Run } from './run.ts';
 
 /** What a run is made with beside its program: its natives, clock, seed, instance, world and logs. */
@@ -62,7 +66,7 @@ export interface RunSeams {
   readonly version: string;
   /** The fuel units each step may spend (§14, *Budgets*); unlimited without. */
   readonly fuel?: number | undefined;
-  /** The capabilities it refuses (refused-capabilities.ts); none without. */
+  /** The capabilities it refuses (executions/refused-capabilities.ts); none without. */
   readonly refusing?: Refusing | undefined;
   /** What a test asks of its holders (`HolderTestMode`); nothing, outside a test. */
   readonly holderTestMode?: HolderTestMode | undefined;

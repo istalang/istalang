@@ -29,6 +29,7 @@ import {
 import { convertingEntry } from './functions/fits/index.ts';
 import { wrappingEntry } from './functions/fits/wrapping.ts';
 import { accessorLowering, instanceLowering, nestedLowering } from './functions/index.ts';
+import { sideCallEntry } from './side-programs/side-calls.ts';
 import { derivedCodecEntry } from './synthesized/boundary/codecs.ts';
 import {
   constantNativeEntry,
@@ -36,7 +37,6 @@ import {
   hostNativeEntry,
 } from './synthesized/boundary/host-externs.ts';
 import { startableOf, startEntry } from './synthesized/boundary/starts/starts.ts';
-import { sideCallEntry } from './synthesized/side-calls.ts';
 import { anyConversionEntry, anyFieldEntry, dispatchEntry } from './synthesized/trait-objects.ts';
 import {
   type EntryIdentity,

@@ -6,27 +6,20 @@
  * (side-programs/side-lowering.ts), so the module described holds none of it.
  */
 
-import { heldHostExterns } from '../../definition/analysis/host-externs.ts';
-import type { SideProgram } from '../../definition/runs/side-programs.ts';
-import type { Definition } from '../../definition/tables/index.ts';
-import type { Checker } from '../checker/check.ts';
-import type { PackageIdentity } from '../program/program.ts';
-import { type LoweringOptions, lowerProgram, type ProgramRoots } from './lower.ts';
-import { lowerSideProgram } from './side-programs/side-lowering.ts';
-import {
-  assembledInterface,
-  type InterfaceOutcome,
-} from './synthesized/boundary/program-interface/assemble.ts';
-import { leavesIn } from './synthesized/boundary/program-interface/constant-export.ts';
-import { leavesRequest } from './synthesized/boundary/program-interface/constant-leaves.ts';
-import {
-  describedInterface,
-  exportedConstants,
-  exportedJsonsOf,
-} from './synthesized/boundary/program-interface/description.ts';
-import { declarationLocation } from './synthesized/boundary/program-interface/locations.ts';
-import type { StartClash, UnnamedStart } from './synthesized/boundary/starts/start-names.ts';
-import { startableOf } from './synthesized/boundary/starts/starts.ts';
+import { heldHostExterns } from '../../../../../definition/analysis/host-externs.ts';
+import type { SideProgram } from '../../../../../definition/runs/side-programs.ts';
+import type { Definition } from '../../../../../definition/tables/index.ts';
+import type { Checker } from '../../../../checker/check.ts';
+import type { PackageIdentity } from '../../../../program/program.ts';
+import { type LoweringOptions, lowerProgram, type ProgramRoots } from '../../../lower.ts';
+import { lowerSideProgram } from '../../../side-programs/side-lowering.ts';
+import type { StartClash, UnnamedStart } from '../starts/start-names.ts';
+import { startableOf } from '../starts/starts.ts';
+import { assembledInterface, type InterfaceOutcome } from './assemble.ts';
+import { leavesIn } from './constant-export.ts';
+import { leavesRequest } from './constant-leaves.ts';
+import { describedInterface, exportedConstants, exportedJsonsOf } from './description.ts';
+import { declarationLocation } from './locations.ts';
 
 /** What a program's interface asks of it: its roots, and the constants exported by name. */
 export interface DescribedRoots extends ProgramRoots {

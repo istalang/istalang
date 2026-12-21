@@ -30,7 +30,7 @@ import type {
 } from '../../syntax/declarations/index.ts';
 import type { Dispatch } from '../calls/closed-calls.ts';
 import type { LoweringChecker } from '../declared-types.ts';
-import type { SideAnchor, SideCall } from '../synthesized/side-calls.ts';
+import type { SideAnchor, SideCall } from '../side-programs/side-calls.ts';
 import type { EntryKeys } from './instances/entry-keys.ts';
 import type { ConversionEntry, NestedInstance } from './instances/index.ts';
 import type { NameParts } from './instances/instance-keys.ts';

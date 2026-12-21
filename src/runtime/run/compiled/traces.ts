@@ -42,7 +42,7 @@ import { positionIn } from '../../../foundation/text/line-map.ts';
 import { locationText } from '../../../foundation/text/locations.ts';
 import { exhaustsStack, panicOf, wholeStack } from '../../natives/panic.ts';
 import { OutOfFuel } from '../executions/out-of-fuel.ts';
-import { CapabilityRefused } from '../refused-capabilities.ts';
+import { CapabilityRefused } from '../executions/refused-capabilities.ts';
 
 /** A stack frame's location: where it is, then its line and column. */
 const frameLocation = /(?<where>[^\s(@]+):(?<line>\d+):\d+\)?\s*$/u;

@@ -29,12 +29,12 @@ import { checkerDiagnostics } from './checker/diagnostics/index.ts';
 import { dataOf } from './checker/surface/declared/constants/constant-data.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
+import { lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
 import {
   type DescribedModule,
   type DescribedRoots,
   describeProgram,
-} from './lowering/described-program.ts';
-import { lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
+} from './lowering/synthesized/boundary/program-interface/described-program.ts';
 import type {
   StartClash,
   UnnamedStart,
