@@ -87,8 +87,10 @@ A top-level constant may call an unmarked function, generic ones included:
   function a call lowers (those its arguments' values hold too: a named function, a field's, an
   `any` value's witnesses), and checks each body it lowers within the constant's computation; so
   as it reads each body, before writing any of it, it asks the checker whether all it checked holds
-  no error (`CheckedClean`, the seam's third argument, `LoweringOptions.checkedClean`), and stops at
-  one that doesn't (`LoweredMistake`). The call runs nothing then, and the mistake is reported
+  no error, nor the body's module's text or names (`CheckedClean`, the seam's third argument,
+  `LoweringOptions.checkedClean`), and stops at one that doesn't (`LoweredMistake`); a constant
+  read with no value stops it too. One rule answers it, `checkedClean` (call-reaches.ts), which the
+  checker's own reach walk, keeping cycles (5027) and whole-item checks, asks as well. The call runs nothing then, and the mistake is reported
   where it is; lowering itself still assumes code checked clean, as a build's does. An
   annotation on code the call lowers that reads the constant back is an annotation cycle (5961).
 - **Failures are diagnostics at the call**, one per `ConstantFailure` variant (§4): a panic

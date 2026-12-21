@@ -107,20 +107,25 @@ function runsClean(
       }
     }
   }
+  return checkedClean(checker, [...modules]);
+}
+
+/**
+ * Whether everything checked so far for the entry computing holds no error, nor the text or names
+ * of any of `modules` (the banner): the one rule of whether code a constant's call reaches may run,
+ * which its reach walk and lowering, for each body it reads (`CheckedClean`), both ask.
+ */
+export function checkedClean(checker: CheckerContext, modules: readonly ModuleId[]): boolean {
+  const written = modules.flatMap((module) => [
+    ...checker.inputs.treeOf(module).diagnostics,
+    ...checker.bindings.diagnosticsOf(module),
+  ]);
   return !(
-    [...modules].some((module) => writtenWithError(checker, module)) ||
+    written.some(isError) ||
     checker.entries
       .notesReached()
       .some((note) => note.kind === 'diagnostic' && isError(note.diagnostic))
   );
-}
-
-/** Whether `module`'s text or names hold an error (the banner). */
-function writtenWithError(checker: CheckerContext, module: ModuleId): boolean {
-  return [
-    ...checker.inputs.treeOf(module).diagnostics,
-    ...checker.bindings.diagnosticsOf(module),
-  ].some(isError);
 }
 
 /** The top-level item of `module` holding `declaration`, or `declaration` itself. */

@@ -20,6 +20,21 @@ const bad = 'fn bad() -> Int: nope()';
 /** A function with a mistake reaches the call as a value, never written in the callee's code. */
 const mistypedValues: Record<string, Record<string, string>> = {
   'an argument naming it': { main: `${apply}\n${bad}\nconst x = apply(bad)\n` },
+  "an argument from another module whose text doesn't parse": {
+    main: `from './lib' import bad\n${apply}\nconst x = apply(bad)\n`,
+    lib: 'fn bad() -> Int: 1 +\n',
+  },
+  'an argument from another module whose names hold an error': {
+    main: `from './lib' import bad\n${apply}\nconst x = apply(bad)\n`,
+    lib: [
+      'enum E { A(n: Int) }',
+      'const n = 1',
+      'fn bad() -> Int:',
+      '  match E.A(2):',
+      '    case A(n): n',
+      '',
+    ].join('\n'),
+  },
   'an argument from another module': {
     main: `from './lib' import bad\n${apply}\nconst x = apply(bad)\n`,
     lib: `${bad}\n`,

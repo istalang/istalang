@@ -23,6 +23,7 @@ import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { CheckedConstant, Checker } from '../checker/check.ts';
+import type { CheckedClean } from '../checker/surface/declared/constants/constant-evaluator.ts';
 import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
@@ -42,7 +43,7 @@ import {
   startables,
 } from './synthesized/boundary/starts/starts.ts';
 import type { PendingOrder } from './tables/function-table.ts';
-import { rootInstance } from './tables/instances/index.ts';
+import { ownerModule, rootInstance } from './tables/instances/index.ts';
 import { type StdLowering, stdLoweringOf } from './tables/std/std-lowering.ts';
 import { DefinitionTables, declarationListed, type ListedStart } from './tables/tables.ts';
 
@@ -60,7 +61,7 @@ export interface LoweringOptions {
    * before it is written: a side program lowered while its program is checked stops at a mistake
    * (`cleanBodiesOnly`), as a build, lowering only a program checked clean, never meets one.
    */
-  readonly checkedClean?: (() => boolean) | undefined;
+  readonly checkedClean?: CheckedClean | undefined;
 }
 
 /**
@@ -81,7 +82,7 @@ export function tablesOf(
     ...(order === undefined ? {} : { order }),
     ...(checkedClean === undefined
       ? {}
-      : { declared: cleanBodiesOnly(declaredTypesOf(checker), checkedClean) }),
+      : { declared: cleanBodiesOnly(checker, declaredTypesOf(checker), checkedClean) }),
   });
 }
 
@@ -100,7 +101,11 @@ export class LoweredMistake extends Error {
  * constant only with its value, else stopping lowering there (`LoweredMistake`), before any of the
  * body reading it is written: a constant with none failed, its own call's failure reported.
  */
-function cleanBodiesOnly(declared: DeclaredTypes, checkedClean: () => boolean): DeclaredTypes {
+function cleanBodiesOnly(
+  checker: Checker,
+  declared: DeclaredTypes,
+  checkedClean: CheckedClean,
+): DeclaredTypes {
   const valued = (constant: CheckedConstant | undefined) => {
     if (constant !== undefined && constant.form === undefined) {
       throw new LoweredMistake('A constant lowered code reads has no value.');
@@ -111,7 +116,7 @@ function cleanBodiesOnly(declared: DeclaredTypes, checkedClean: () => boolean): 
     ...declared,
     bodyOf: (owner) => {
       const body = declared.bodyOf(owner);
-      if (!checkedClean()) {
+      if (!checkedClean(ownerModule(checker, owner))) {
         throw new LoweredMistake('A body lowered holds a mistake checking reported.');
       }
       return body;

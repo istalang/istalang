@@ -24,7 +24,6 @@
  *   initializers keep their checking.
  */
 
-import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
@@ -60,7 +59,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type ReadBody } from '../body-passes.ts';
-import { callReaches } from './call-reaches.ts';
+import { callReaches, checkedClean } from './call-reaches.ts';
 
 /** What ProgramChecker gives the unit: how to find a constant's module, and to check a value. */
 interface ConstantSeams {
@@ -317,10 +316,8 @@ export class ConstantChecks {
     if (evaluator === undefined) {
       return refused(call, { kind: 'unevaluated' });
     }
-    const evaluation = evaluator.evaluate(instance, args, () =>
-      this.#seams.checker.entries
-        .notesReached()
-        .every((note) => note.kind !== 'diagnostic' || !isError(note.diagnostic)),
+    const evaluation = evaluator.evaluate(instance, args, (module) =>
+      checkedClean(this.#seams.checker, [module]),
     );
     if ('reachesMistake' in evaluation) {
       return unknown;
