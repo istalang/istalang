@@ -175,5 +175,10 @@ function annotationComputation(
   const [annotation, subject, key] = call.typeArguments;
   return annotation === undefined || subject === undefined
     ? unreachable('A call of `annotation` resolves with its type arguments.')
-    : { kind: 'annotation', annotation, subject, key };
+    : {
+        kind: 'annotation',
+        annotation,
+        subject,
+        target: key === undefined ? { kind: 'declaration' } : { kind: 'field', key },
+      };
 }
