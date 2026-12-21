@@ -31,11 +31,7 @@ struct Form<M: { [_]: FormNode }>:
 # Errors by node key.
 type Problems = Map<String, Array<String>>
 
-fn Form.open<M: { [_]: FormNode }>(
-  graph: Graph
-  model: Group<M>
-  view: ViewNode
-) -> Form<M>:
+fn Form.open<M: { [_]: FormNode }>(graph: Graph, model: Group<M>, view: ViewNode) -> Form<M>:
   const submitted = graph.source(false)
   const at = Place:
     graph
@@ -76,7 +72,7 @@ extern live fn show(tree: Node, value: json.Json)
 # valid submit, whose whole value it gives its host to submit: what the backend validates, local
 # values included, which the data leaves out.
 live async fn serve<M: { [_]: FormNode }>(self: Form<M>) -> Group<M>.Seen:
-  while true: {
+  while true:
     match untracked { self._submittedValue() }:
       case None: ()
       case value: return value
@@ -85,12 +81,13 @@ live async fn serve<M: { [_]: FormNode }>(self: Form<M>) -> Group<M>.Seen:
     }
     show(tree, value)
     self.apply(await nextEvent())
-  }
   panic("unreachable")
 
 # Its whole value once it was submitted valid; none before.
 fn _submittedValue<M: { [_]: FormNode }>(self: Form<M>) -> Group<M>.Seen?:
-  if self.submitted.read() and self.result() is Ok(...): self.model.seen() else: none
+  if self.submitted.read() and self.result() is Ok(...):
+    self.model.seen()
+  else: none
 
 # What the backend does: validates a whole value, as submitted, in one view.
 fn validate<M: { [_]: FormNode }>(

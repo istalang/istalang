@@ -3,8 +3,8 @@
 # read, never written while a view is read (docs/work/done/computed/design.md).
 
 from '/std/json' import Encodable
-from '/std/testing' import assertEq, Suite, Test, test
 from '/std/reactives' import Graph, untracked
+from '/std/testing' import assertEq, Suite, Test, test
 from './form' import Form
 from './list' import List
 from './model' import Dynamic, Field, Group, Hidden, Local, Variant
@@ -84,7 +84,8 @@ fn fieldOf(nodes: Array<Node>, key: String) -> (String?, Array<String>, Bool)?:
       case _: ()
   none
 
-ista async fn defaultUntilEdited(): untracked {
+ista async fn defaultUntilEdited():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -101,9 +102,10 @@ ista async fn defaultUntilEdited(): untracked {
     form.enter("size", "\"M\"")
     form.enter("count", "1")
     assertEq(m.size.seen(), "M")
-}
+  }
 
-ista async fn computedValue(): untracked {
+ista async fn computedValue():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -117,9 +119,10 @@ ista async fn computedValue(): untracked {
     assertEq(fieldOf(form.shown(), "score"), ("6", [], true))
     form.enter("score", "1")
     assertEq(m.score.seen(), 6)
-}
+  }
 
-ista async fn twoWriters(): untracked {
+ista async fn twoWriters():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -143,12 +146,14 @@ ista async fn twoWriters(): untracked {
     assertEq(m.extra.seen(), "kept")
     form.enter("count", "3")
     assertEq(m.extra.seen(), none)
-}
+  }
 
 # A repeat of `m.rows` whose rows show their `qty` as `qty` says, keyed qty@<row>.
-fn rowsOf(m: Model, computed: Bool, esc qty: inert fn(Row, String) -> FieldView<Int>) -> RepeatView<
-  Row
->:
+fn rowsOf(
+  m: Model
+  computed: Bool
+  esc qty: inert fn(Row, String) -> FieldView<Int>
+) -> RepeatView<Row>:
   RepeatView{
     key: "rows"
     list: m.rows
@@ -173,7 +178,8 @@ fn qtys(m: Model) -> Array<Int?>: [for r in m.rows.seen(): r.qty]
 fn plainQty(row: Row, key: String) -> FieldView<Int>:
   input(`qty@${key}`, row.fields.qty, ValueKind.Integer)
 
-ista async fn defaultRows(): untracked {
+ista async fn defaultRows():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -189,9 +195,10 @@ ista async fn defaultRows(): untracked {
     form.apply(FormEvent.RemoveRow(key: "rows", row: "k0"))
     form.enter("count", "5")
     assertEq(ids(m), ["k1", "k2"])
-}
+  }
 
-ista async fn computedRows(): untracked {
+ista async fn computedRows():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -203,9 +210,10 @@ ista async fn computedRows(): untracked {
     form.apply(FormEvent.AddRow("rows"))
     form.enter("count", "1")
     assertEq(ids(m), ["k0"])
-}
+  }
 
-ista async fn defaultCase(): untracked {
+ista async fn defaultCase():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -234,9 +242,10 @@ ista async fn defaultCase(): untracked {
     form.enter("count", "1")
     form.enter("count", "2")
     assertEq(m.pick.seen().tag, "a")
-}
+  }
 
-ista async fn searchOptions(): untracked {
+ista async fn searchOptions():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const names = ["ann", "bob", "anna"]
@@ -257,9 +266,10 @@ ista async fn searchOptions(): untracked {
     assertEq(fieldOf(form.shown(), "size")?.1, ["\"ann\"", "\"bob\"", "\"anna\""])
     form.apply(FormEvent.Search(key: "size", text: "nn"))
     assertEq(fieldOf(form.shown(), "size")?.1, ["\"ann\"", "\"anna\""])
-}
+  }
 
-ista async fn rowsBoundAsMade(): untracked {
+ista async fn rowsBoundAsMade():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -275,9 +285,10 @@ ista async fn rowsBoundAsMade(): untracked {
     ])
     form.enter("count", "2")
     assertEq(qtys(m), [99, 99]) # read before any view of the repeat
-}
+  }
 
-ista async fn rowDataOverDefault(): untracked {
+ista async fn rowDataOverDefault():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -293,9 +304,10 @@ ista async fn rowDataOverDefault(): untracked {
     ])
     form.enter("count", "2")
     assertEq(qtys(m), [0, 1]) # given by the row's data, as a loaded value is
-}
+  }
 
-ista async fn rowReadsItself(): untracked {
+ista async fn rowReadsItself():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -312,9 +324,10 @@ ista async fn rowReadsItself(): untracked {
     form.enter("count", "2")
     _ = form.shown()
     assertEq(qtys(m), [0, 10])
-}
+  }
 
-ista async fn secondWriter(): untracked {
+ista async fn secondWriter():
+  untracked {
     const graph = new Graph{}
     const m = model(graph)
     const form = open(m, graph, [
@@ -326,7 +339,7 @@ ista async fn secondWriter(): untracked {
     ])
     _ = form.shown()
     assertEq(m.size.seen(), "S")
-}
+  }
 
 struct AllKinds:
   field: Field<String>
@@ -336,7 +349,8 @@ struct AllKinds:
   variant: Variant<{ a: Field<String>, b: Field<Int> }>
   dynamic: Dynamic
 
-fn madeFromData(): untracked {
+fn madeFromData():
+  untracked {
     const graph = new Graph{}
     const m = Group.make<AllKinds>(
       graph
@@ -345,7 +359,10 @@ fn madeFromData(): untracked {
         local: 42
         hidden: struct{nested: "secret"}
         list: ["x", "y"]
-        variant: struct{tag: "b", value: struct{a: "ignored", b: 7}}
+        variant: struct{
+          tag: "b"
+          value: struct{a: "ignored", b: 7}
+        }
         dynamic: "{\"ok\":true}"
       }
     )
@@ -363,4 +380,4 @@ fn madeFromData(): untracked {
     assertEq(s.variant.value.b, 7)
     assertEq(s.dynamic, "{\"ok\":true}")
     assertEq(m.fields.variant.cases.a.seen(), "ignored")
-}
+  }

@@ -7,8 +7,8 @@
 #   ista run --host supplier-demo.host.mjs supplier-demo.ista
 
 from '/std/json' import * as json
-from '/std/strings' import replaceAll
 from '/std/reactives' import Graph, untracked
+from '/std/strings' import replaceAll
 from '../../../form-builder/forms/form' import User
 from '../../../form-builder/forms/model' import Group
 from './crm' import * as crm
@@ -39,12 +39,16 @@ live async fn main() -> String:
   json.stringify([
     value
     validated(params, user, value)
-    validated(params, user, json.stringify(untracked { Group.make<SupplierModel>(new Graph{}, none).seen() }))
+    validated(
+      params
+      user
+      json.stringify(untracked { Group.make<SupplierModel>(new Graph{}, none).seen() })
+    )
     validated(params, user, value.replaceAll(`"capital":null`, `"capital":5000.0`))
   ])
 
 # What the backend gives for `value`, received as JSON.
-live fn validated(esc params: SupplierParams, user: User, value: String) -> String:
+live fn validated(params: SupplierParams, user: User, value: String) -> String:
   match json.parse<Group<SupplierModel>.Seen>(value):
     case Ok(received):
       json.stringify(validateSupplier(params, user, received))

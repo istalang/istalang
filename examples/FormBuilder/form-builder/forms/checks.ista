@@ -7,11 +7,11 @@
 # optional field, holding while `on` does; someItems() is a repeat's `required`: a row at least.
 
 from '/std/regex' import * as regex
-from '/std/strings' import replaceAll
 from '/std/json' import Encodable
 from '/std/reactives' import ReactiveRunner
-from './thunk' import eval, Thunk
+from '/std/strings' import replaceAll
 from './place' import Expr, toValue
+from './thunk' import eval, Thunk
 
 type Check<T> = inert fn(T?) using ReactiveRunner -> String?
 
@@ -21,7 +21,8 @@ fn required<T>(esc on: Expr<Bool>) -> Check<T>:
   fn v: if on.toValue() and v == none: "Required" else: none
 
 fn someItems<T>(esc on: Expr<Bool>) -> Check<Array<T>>:
-  fn v: if on.toValue() and (v?.length() ?? 0) == 0: "Required" else: none
+  fn v: if on.toValue() and (v?.length() ?? 0) == 0: "Required"
+  else: none
 
 fn minLength(esc n: Expr<Int>) -> Check<String>:
   fn v: {
@@ -41,19 +42,18 @@ fn pattern(esc p: Expr<String>) -> Check<String>:
   fn v: {
     match v:
       case None: none
-      case s: {
+      case s:
         match regex.Regex.parse(p.toValue()):
           case Ok(re):
             if re.test(s): none else: "Invalid format"
           case Err(...): "Invalid format"
-      }
   }
 
 fn format(f: Format) -> Check<String>:
   fn v: {
     match v:
       case None: none
-      case s: {
+      case s:
         const pat = match f:
           case Email: "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
           case Uri: "^[a-zA-Z][a-zA-Z0-9+.-]*://"
@@ -61,7 +61,6 @@ fn format(f: Format) -> Check<String>:
             "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
         if regex.Regex{pattern: pat}.test(s): none
         else: "Invalid format"
-      }
   }
 
 fn min<T: Comparable & Inert & Encodable>(esc n: Expr<T>) -> Check<T>:
@@ -83,10 +82,9 @@ fn max<T: Comparable & Inert & Encodable>(esc n: Expr<T>) -> Check<T>:
 fn multipleOf(esc n: Expr<Float>) -> Check<Float>:
   fn v: {
     match (v, n.toValue()):
-      case (Float as val, step) if step != 0.0: {
+      case (Float as val, step) if step != 0.0:
         const q = val / step
         if Float(Int(q)) == q: none else: "Invalid step"
-      }
       case _: none
   }
 
@@ -97,14 +95,16 @@ fn minItems<T>(esc n: Expr<Int>) -> Check<Array<T>>:
   fn v: {
     match v:
       case None: none
-      case items: _atLeast(items.length(), n.toValue(), "Minimum items")
+      case items:
+        _atLeast(items.length(), n.toValue(), "Minimum items")
   }
 
 fn maxItems<T>(esc n: Expr<Int>) -> Check<Array<T>>:
   fn v: {
     match v:
       case None: none
-      case items: _atMost(items.length(), n.toValue(), "Maximum items")
+      case items:
+        _atMost(items.length(), n.toValue(), "Maximum items")
   }
 
 # The message for a size below its minimum, `bound`; none at or above it.
@@ -131,12 +131,11 @@ fn t(
 ) -> String:
   match table.get(original)?.get(lang):
     case None: rendered
-    case tr: {
+    case tr:
       let out = tr
       for i in 0..args.length():
         out = out.replaceAll(`$${i}`, args[i])
       out
-    }
 
 # Formats an optional or concrete value for message templates (${…}), where Seen values are T?.
 fn text<T: Stringable>(v: T?) -> String:

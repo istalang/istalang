@@ -3,8 +3,8 @@
 # check repeats it and no valid tree hides an unanswered field.
 
 from '/std/json' import Encodable
-from '/std/testing' import assertEq, Suite, Test, test
 from '/std/reactives' import Graph, untracked
+from '/std/testing' import assertEq, Suite, Test, test
 from './checks' import * as checks
 from './form' import Form, Problems
 from './model' import Field, Group
@@ -67,24 +67,27 @@ fn validated(form: Form<Model>, value: Seen) -> Result<String, Problems>:
       Ok(`${data.name} ${data.note ?? "-"} ${data.days}`)
     case Err(problems): Err(problems)
 
-ista async fn requiredByName(): untracked {
+ista async fn requiredByName():
+  untracked {
     const form = open(new Graph{}, plain)
     assertEq(
       validated(form, struct{name: none, note: none, days: 3})
       refused(["name": ["Required"]])
     )
-}
+  }
 
-ista async fn optionalPasses(): untracked {
+ista async fn optionalPasses():
+  untracked {
     const form = open(new Graph{}, plain)
     assertEq(
       validated(form, struct{name: "a", note: none, days: 3})
       Ok("a - 3")
     )
     assertEq(form.model.fields.note.read(), Ok(none))
-}
+  }
 
-ista async fn noneDefault(): untracked {
+ista async fn noneDefault():
+  untracked {
     const form = open(new Graph{}, fn m: [
       input("name", m.name, ValueKind.Text)
       input("note", m.note, ValueKind.Text)
@@ -97,9 +100,10 @@ ista async fn noneDefault(): untracked {
       validated(form, struct{name: "a", note: none, days: none})
       refused(["days": ["Required"]])
     )
-}
+  }
 
-ista async fn nullClears(): untracked {
+ista async fn nullClears():
+  untracked {
     const form = open(new Graph{}, plain)
     _ = form.view.drawn.read()
     for (key, json) in [("name", "\"a\""), ("note", "\"b\""), ("days", "2")]:
@@ -112,9 +116,10 @@ ista async fn nullClears(): untracked {
     )
     form.apply(FormEvent.Submit)
     assertEq(form.result(), Err(["name": ["Required"], "days": ["Required"]]))
-}
+  }
 
-ista async fn conditional(): untracked {
+ista async fn conditional():
+  untracked {
     const on = new Shared<Bool>{value: true}
     const form = open(new Graph{}, fn m: [
       input("name", m.name, ValueKind.Text)
@@ -141,14 +146,18 @@ ista async fn conditional(): untracked {
       validated(again, struct{name: "a", note: none, days: 1})
       Ok("a - 1")
     )
-}
+  }
 
-ista async fn emptyText(): untracked {
+ista async fn emptyText():
+  untracked {
     const form = open(new Graph{}, plain)
     assertEq(
       validated(form, struct{name: "", note: "", days: 1})
       refused(["name": ["Required"]])
     )
     assertEq(form.model.fields.note.read(), Ok(none))
-    assertEq(form.model.seen(), struct{name: none, note: none, days: 1})
-}
+    assertEq(
+      form.model.seen()
+      struct{name: none, note: none, days: 1}
+    )
+  }

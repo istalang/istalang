@@ -2,9 +2,8 @@
 # `ReactiveRunner`): a default, a computed value, a `when`, a rule.
 #
 # A stored thunk, or a closure of one argument that reads, is read through `eval()`, whose clause is
-# written, so a function reading one takes
-# its context from that call (§6.1) and writes none of its own; a call through the value itself
-# brings nothing in.
+# written, so a function reading one takes its context from that call (§6.1) and writes none of its
+# own; a call through the value itself brings nothing in.
 
 from '/std/reactives' import ReactiveRunner
 

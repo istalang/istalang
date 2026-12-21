@@ -1,8 +1,8 @@
 # A repeat's data: its rows, each a node made from the row's type.
 
 from '/std/reactives' import Computed, Graph, Source
-from './thunk' import eval, Thunk
 from './model' import FormNode
+from './thunk' import eval, Thunk
 
 # A repeat. R is the row's node: a Group, a single Field (a multiselect's choice), or a mounted form.
 #
@@ -100,14 +100,13 @@ fn List.make<R: FormNode & Inert>(graph: Graph, data: Array<R.Seen>?) -> List<R>
     rows: graph.computed(fn(): {
       match derivation->value:
         case Always(eval, key): fromData(eval(), key, "c", false)
-        case RowsFrom.Default(eval, key, follow): {
+        case RowsFrom.Default(eval, key, follow):
           const user = entered.read()
           if user.edited: user.rows
           elif not follow and made->value is Array<_Made<R, R.Seen>> as seeded: [
             for m in clone(seeded): m.row
           ]
           else: fromData(eval(), key, "d", key != none)
-        }
     })
   }
 

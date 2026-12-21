@@ -70,10 +70,9 @@ fn Field.make<T: Inert>(graph: Graph, data: T?) -> Field<T>:
       fn(): {
         const given: T? = match derivation->value:
           case Entered: entry.read().value
-          case Derivation.Default(eval): {
+          case Derivation.Default(eval):
             const now = entry.read()
             if now.edited: now.value else: eval()
-          }
           case Always(eval): eval()
         _answer(given)
       }
@@ -92,7 +91,8 @@ fn _answer<T>(v: T?) -> T?:
     case _: v
 
 # What a node's read refuses when something in it is unanswered.
-fn unanswered() -> Error: Error{message: "unanswered", code: "unanswered"}
+fn unanswered() -> Error:
+  Error{message: "unanswered", code: "unanswered"}
 
 # Unanswered is an error unless T itself is optional: a `Field<String?>` reads none as its value.
 fn read<T: Inert>(self: Field<T>) -> Result<T>:

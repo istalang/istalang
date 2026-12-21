@@ -12,8 +12,8 @@
 
 from '/std/json' import Encodable
 from '/std/reactives' import Computed, Graph, ReactiveRunner, Source
-from './thunk' import eval, Thunk
 from './model' import Shown
+from './thunk' import eval, Thunk
 from './tree' import FormEvent, Node
 
 # Where a view is built: its form's graph and submit flag, and whether its parent is visible.
@@ -38,8 +38,7 @@ fn within(self: Place, esc when: Thunk<Bool>?, hide: Shown?) -> Place:
 struct Drawn { nodes: Array<Node>, valid: Bool }
 
 # What a node of a form's view does: build at its place.
-trait Builds:
-  fn build(esc self: Self, at: Place) -> View
+trait Builds { fn build(esc self: Self, at: Place) -> View }
 
 # A node of a form's view as the form declares it, whatever its kind.
 type ViewNode = any(Builds & Inert)

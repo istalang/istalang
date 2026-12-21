@@ -7,10 +7,10 @@
 
 from '/std/json' import * as json, Decodable, Encodable
 from '/std/reactives' import ReactiveRunner, Source
-from './thunk' import eval, Thunk
 from './checks' import Check
 from './model' import Dynamic, Field, FormSnapshot, Shown
 from './place' import Drawn, Expr, Place, toValue, View, ViewNode
+from './thunk' import eval, Thunk
 from './tree' import FieldWidget, FormEvent, LayoutWidget, Node, Option, ParentUi, ValueKind
 from './_drawing' import (
   bindDerivation, derivation, failing, fieldErrors, hidden, orNone
@@ -63,7 +63,7 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
     let errors = fieldErrors(self.field, self.checks, current)
     const resolves: Thunk<Bool>? = match self.options:
       case None: none
-      case Items(items): {
+      case Items(items):
         options = [
           for it in items: Option{
             value: json.stringify(it.value)
@@ -71,8 +71,7 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
           }
         ]
         none
-      }
-      case Options.Rows(from, resolve): {
+      case Options.Rows(from, resolve):
         options = [
           for ch in from.eval(): Option{
             value: json.stringify(ch.value)
@@ -80,8 +79,7 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
           }
         ]
         resolve
-      }
-      case Search(from, resolve): {
+      case Search(from, resolve):
         options = [
           for ch in from.eval(typed?.read() ?? ""): Option{
             value: json.stringify(ch.value)
@@ -89,7 +87,6 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
           }
         ]
         resolve
-      }
     if current != none and orNone(resolves) == false:
       errors.push("Invalid choice")
     const encoded: String? = match current:
@@ -115,15 +112,13 @@ fn build<T: Inert & Encodable & Decodable>(esc self: FieldView<T>, at: Place) ->
 
   fn route(event: FormEvent) -> Bool:
     match event:
-      case Set(key, value) if key == self.key: {
+      case Set(key, value) if key == self.key:
         if here.visible.read() and self.value == none:
           _ = self.field?.setJson(value)
         true
-      }
-      case Search(key, text) if key == self.key: {
+      case Search(key, text) if key == self.key:
         if here.visible.read(): _ = typed?.set(text)
         true
-      }
       case _: false
 
   View{drawn: here.graph.computed(draw), route}
@@ -145,11 +140,10 @@ fn build(self: LayoutView, at: Place) -> View:
     if not here.visible.read(): return hidden
     let nodes: Array<Node> = []
     let valid = true
-    for child in children: {
+    for child in children:
       const drawn = child.drawn.read()
       for node in drawn.nodes: nodes.push(node)
       valid = valid and drawn.valid
-    }
     const errors = failing(self.checks, ())
     Drawn{
       nodes: [
@@ -197,7 +191,7 @@ fn build(self: DynamicView, at: Place) -> View:
     if not here.visible.read(): return hidden
     match self.schema.eval():
       case None: hidden
-      case form: {
+      case form:
         const errors = unansweredErrors(self.value.read())
         Drawn{
           nodes: [
@@ -211,14 +205,12 @@ fn build(self: DynamicView, at: Place) -> View:
           ]
           valid: errors.length() == 0
         }
-      }
 
   fn route(event: FormEvent) -> Bool:
     match event:
-      case Set(key, value) if key == self.key: {
+      case Set(key, value) if key == self.key:
         if here.visible.read(): self.value.value.set(value)
         true
-      }
       case _: false
 
   View{drawn: here.graph.computed(draw), route}
