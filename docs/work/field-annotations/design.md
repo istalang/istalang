@@ -66,10 +66,10 @@ struct TypeName { name: String }
 ```
 
 - **`A`** is a struct type, the annotation asked for. **`S`** is a struct type (declared or
-  anonymous) or a type parameter with a shape condition; enums are left out, no condition saying
-  "a struct or an enum", so an enum has no `TypeName`. **`K`** is a key of `S`, typically a field
-  loop's `for K in keyof S`. Anything else is an unmet condition of the call (5134, 5131): the
-  bounds do the checking, no diagnostic of its own.
+  anonymous) or a type parameter with a shape condition; in the two-parameter form also an enum
+  (built in P4), so `annotation<Table, Status>()` and `annotation<TypeName, Status>()` answer an
+  enum's declaration. **`K`** is a key of `S`, typically a field loop's `for K in keyof S`.
+  Anything else is an error of the call; where the bounds can say it (5134, 5131), they do.
 - **The result** is the annotation of type `A` on the field `K` of `S` (three parameters) or on the
   declaration of `S` (two), or `none` where it has none. A match is type identity after the
   declaration's own type arguments are substituted: `@Tag<T>` on `Box<T>` answers
@@ -95,6 +95,8 @@ struct TypeName { name: String }
   `TypeName` is answered from the declaration's name, stored nowhere: `annotation<TypeName, S>()` is
   `TypeName{"User"}`, the declaration's own name, no module, no type arguments (`Box<Int>` gives
   `"Box"`). Writing `@TypeName` is a compile error. Anonymous struct types have none.
+- **A compile-time value** (built in P4): a call of `annotation` with concrete type arguments is
+  admitted where §5.1 asks for one, so `const t = annotation<Table, User>()` is a constant.
 - **Run-time dispatch** (`any(T)`) goes through a trait requirement whose witness, declared beside
   each type, calls `annotation` at its own type (spec §8.2 coherence). Conformance for every struct
   meeting a shape at once stays future work (§21).
@@ -132,7 +134,8 @@ reads a declaration's and its fields' annotations.
   declarations: no third copy of the walk-describe-fill path. The leaves program's anchor is widened
   so an interface whose only annotations are on fields still fills its leaves.
 - `JsonField` keeps its `FieldMember`, so the schema writer reaches a field's annotations.
-- Enum variants themselves stay unannotatable. Interface format version stays 1 (no released
+- An enum declaration takes annotations as a struct's does (built in P4), so its `declaration`
+  is filled. Enum variants themselves stay unannotatable. Interface format version stays 1 (no released
   instances).
 
 ## Spec and docs touched

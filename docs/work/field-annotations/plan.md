@@ -19,7 +19,7 @@ P3 in parallel, each in its own worktree: P2 is checker and lowering, P3 the int
 share only that query and spec §5.5, where P2 owns the `annotation`/`TypeName` paragraphs and P3 the
 "read by tools" paragraph. P2 opens with a spike, as P3 already has research. Every phase gets a
 cold reviewer and QA: all three change language or published-format rules. Merge review is mandatory
-(parallel phases). Target state: [design.md](design.md); raw research:
+(parallel phases). P4, added after the merge review, is sequential after P2 (same code). Target state: [design.md](design.md); raw research:
 [research/interface-annotations.md](research/interface-annotations.md).
 
 ## P1 · Annotations lead
@@ -69,3 +69,16 @@ name, apart from `fields` (a `@JsonName` equal to a skipped field's name is alre
 own fields are annotated appears too (fixpoint); a variant field's; a struct declaration's naming
 `T`; an interface whose only annotations are on fields builds; a function in a field annotation that
 is no start is a build problem; schemas still validate (`program-interface-schemas.test.ts`).
+## P4 · Enum declarations and constant reads
+
+Added after the merge review, on the human's decision: an enum declaration takes annotations as a
+struct's does, read through `ofDeclarationOf`, the interface's `declaration` and the two-parameter
+`annotation` (`TypeName` included); and `annotation` with concrete type arguments is a compile-time
+value (§5.1). design.md §2, §3; spec §5.1, §5.5, §17.3. Follows P2's reopen, as it changes the same
+checker and lowering code.
+
+Criteria: `@Table("status") enum Status {…}` is accepted and appears under the enum's
+`declaration` in the interface; `annotation<Table, Status>()` and `annotation<TypeName, Status>()`
+give its value and `TypeName{"Status"}`; the three-parameter form on an enum stays an error;
+`const t = annotation<Table, User>()` and the same for an absent annotation (`none`) compile and
+read their values; a `const` whose type arguments are not concrete stays an error.
