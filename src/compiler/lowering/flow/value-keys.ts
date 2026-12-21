@@ -62,15 +62,19 @@ export function declareRegister(
   {
     name,
     at,
-    unwritten,
+    declaredBy,
+    captured = false,
   }: {
     readonly name: Identifier;
     readonly at: VariableAt;
-    /** What declares a name the entry's code doesn't write: a capture, or a parameter the parser added. */
-    readonly unwritten?: 'capture' | 'parameter';
+    /** What declares it, which says whether text wrote the name: a parameter the parser added doesn't. */
+    readonly declaredBy?: NodeOf<string>;
+    /** Whether it is a capture, declared outside the entry. */
+    readonly captured?: boolean;
   },
   register: Register,
 ): void {
+  const unwritten = unwrittenBy(declaredBy, captured);
   const before = context.variables.declare(name, at, register);
   const further = before === 0 ? [] : [String(before)];
   const meaning =
@@ -78,4 +82,15 @@ export function declareRegister(
       ? { at: name, ...(further.length === 0 ? {} : { role: further.join('') }) }
       : { role: [`${unwritten}.${name.text}`, ...further].join('.') };
   context.code.keys.name(register, () => context.keyOf(meaning));
+}
+
+/** What declares a name no text wrote: a capture, or a parameter the parser added; else none. */
+function unwrittenBy(
+  declaredBy: NodeOf<string> | undefined,
+  captured: boolean,
+): 'capture' | 'parameter' | undefined {
+  if (captured) {
+    return 'capture';
+  }
+  return declaredBy?.kind === 'UnwrittenParameter' ? 'parameter' : undefined;
 }
