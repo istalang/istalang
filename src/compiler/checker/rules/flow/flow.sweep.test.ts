@@ -5,10 +5,11 @@
  * and each call the body makes, written or implicit, is a call of the flow, or a function it names
  * as a value; and a program checking accepts runs no code of unknown value, tests nothing it can't
  * tell, and computes no value of no type. Its every body is swept: functions', defaults', and
- * constants' initializers. Three calls checking records are never made: the `op_index` of an element
- * an assignment writes with `op_setIndex` alone, the `op_index` of an `Array`'s or a `Map`'s element
- * a place reaches, a place of its own (build/places.ts), and an array pattern's item or rest no test
- * or binding reads, as a wildcard's.
+ * constants' initializers. Four calls checking records are never made: the prelude's `annotation`,
+ * whose answer the flow computes (§5.5), the `op_index` of an element an assignment writes with
+ * `op_setIndex` alone, the `op_index` of an `Array`'s or a `Map`'s element a place reaches, a place
+ * of its own (build/places.ts), and an array pattern's item or rest no test or binding reads, as a
+ * wildcard's.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -33,6 +34,7 @@ import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { checkedChildrenOf, isSugar } from '../../surface/body/sugars.ts';
 import type { MadeCall } from '../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
+import { annotationQueryOf } from '../../surface/declared/annotations/annotation-answers.ts';
 import type { FlowFunction, FlowValue, Operation, Place } from '../../surface/flow/flow-ir.ts';
 import type { CheckedPattern } from '../../surface/patterns/checked-pattern.ts';
 import type { PartStep } from '../../surface/patterns/checked-steps.ts';
@@ -57,6 +59,8 @@ interface Held {
   readonly written: Set<unknown>;
   /** The elements places reach as places of their own. */
   readonly slots: Set<unknown>;
+  /** The `annotation` calls whose answers it computes. */
+  readonly answered: Set<unknown>;
   /** Where code checking found a mistake in runs, which a program it accepts has none of. */
   readonly unknown: SyntaxNode[];
   /** Values of no type, which a program checking accepts has none of. */
@@ -95,6 +99,9 @@ function holdOperation(operation: Operation, held: Held): void {
   }
   if (operation.op === 'unknown') {
     held.unknown.push(operation.site as SyntaxNode);
+  }
+  if (operation.op === 'compute' && operation.computation.kind === 'annotation') {
+    held.answered.add(operation.site);
   }
   if (operation.op === 'call') {
     held.calls.add(operation.call);
@@ -230,14 +237,16 @@ function missedBy(
   context: {
     readonly local: Local;
     readonly textOf: (node: SyntaxNode) => string;
+    readonly checker: Checker;
     readonly clean: boolean;
   },
 ): readonly string[] {
-  const { local, textOf } = context;
+  const { local, textOf, checker } = context;
   const held: Held = {
     nodes: new Set(),
     calls: new Set(),
     slots: new Set(),
+    answered: new Set(),
     written: new Set(),
     unknown: [],
     untyped: [],
@@ -258,8 +267,15 @@ function missedBy(
     });
   }
   const neverMadeIn = roots.map((root) => neverMade(body, root, local, held));
+  // By its function, not by the call `resolved` holds: a field loop records one per pass.
+  const isAnswered = ({ site, call }: MadeCall) =>
+    held.answered.has(site) && annotationQueryOf(checker, call) !== undefined;
   for (const made of body.madeCalls()) {
-    if (!(held.calls.has(made.call) || neverMadeIn.some((isNeverMade) => isNeverMade(made)))) {
+    const accounted =
+      held.calls.has(made.call) ||
+      isAnswered(made) ||
+      neverMadeIn.some((isNeverMade) => isNeverMade(made));
+    if (!accounted) {
       missing.push(
         `no call of ${made.call.function.name.text} at ${textOf(made.site as SyntaxNode)}`,
       );
@@ -330,7 +346,7 @@ describe("a body's flow", () => {
     const clean = !diagnoseModule(program, module).diagnostics.some(isError);
     const missing = rootsOf(checker, tree).flatMap(({ body, roots }) => {
       const flows = roots.map((root) => body.flowOf(root, checker));
-      return missedBy(flows, { body, roots }, { local, textOf, clean });
+      return missedBy(flows, { body, roots }, { local, textOf, checker, clean });
     });
     expect(missing).toEqual([]);
   });
