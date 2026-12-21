@@ -216,10 +216,7 @@ class Walk {
   ): ExportedJson {
     const entries: [string, ExportedJson][] =
       variant === undefined ? [] : [[variantTagKey, { kind: 'text', text: variant.tag }]];
-    fields.forEach((field) => {
-      if (field.kind === 'skipped') {
-        return;
-      }
+    for (const field of fields.filter((each) => each.kind !== 'skipped')) {
       const value =
         valueAt(field) ?? unreachable(`A computed value has its field '${field.name}'.`);
       const step: HoldingStep =
@@ -233,7 +230,7 @@ class Walk {
           ? this.part(value, field.type, part)
           : this.#leaf({ form: value, type: field.type, codec: field.codec.write }, part, true),
       ]);
-    });
+    }
     return { kind: 'object', entries };
   }
 
