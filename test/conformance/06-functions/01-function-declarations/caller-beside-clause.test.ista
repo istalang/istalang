@@ -4,7 +4,7 @@
 # one, a method, a static, a trait's member, one through `any`), and whatever reads the key (the
 # body, a lambda or local function in it): one context holds both, so one holder serves them.
 
-import assert, assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 fn bare() using{g: Int} -> Caller?: if g > 0: __caller else: none
 fn bareReader() using{g: Int} -> Int: g
