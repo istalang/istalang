@@ -26,9 +26,9 @@ import {
   parameterOfArgument,
 } from '../../../../surface/calls/call-bindings.ts';
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
+import { isLanguageFunction } from '../../../../surface/declared/language-functions.ts';
 import { variantOfName } from '../../../../surface/fields/named-variants.ts';
-import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
-import type { Type } from '../../../../types/type/index.ts';
+import type { Argument, Computation, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { callsAsyncValue, contextFill, resolvedCall, valueAt } from '../implicit-calls.ts';
 import { enterPlace } from '../places.ts';
@@ -64,12 +64,9 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
   if (call === undefined) {
     return unresolved(builder, node, into);
   }
-  const query = annotationQueryOf(builder, call);
-  if (query !== undefined) {
-    const [annotation, subject, key] = query;
-    return annotation === undefined || subject === undefined
-      ? unreachable('A call of `annotation` resolves with its type arguments.')
-      : builder.compute(into, node, { kind: 'annotation', annotation, subject, key });
+  const annotation = annotationComputation(builder, call);
+  if (annotation !== undefined) {
+    return builder.compute(into, node, annotation);
   }
   resolvedCall(builder, call, { site: node, passed: prepared(builder, node, call), into });
   return into;
@@ -164,11 +161,19 @@ function parametersOf(
   };
 }
 
-/** The type arguments of `call` where it calls the prelude's `annotation`: `A`, `S` and `K`. */
-function annotationQueryOf(builder: FlowBuilder, call: ResolvedCall): readonly Type[] | undefined {
-  const { role, name } = wellKnown.annotation;
-  return call.kind === 'function' &&
-    builder.inputs.checker.languageFunctions(role, name).includes(call.function)
-    ? call.typeArguments
-    : undefined;
+/** What a call of the prelude's `annotation` computes, of its type arguments `A`, `S` and `K`. */
+function annotationComputation(
+  builder: FlowBuilder,
+  call: ResolvedCall,
+): Extract<Computation, { readonly kind: 'annotation' }> | undefined {
+  if (
+    call.kind !== 'function' ||
+    !isLanguageFunction(builder.inputs.checker, wellKnown.annotation, call.function)
+  ) {
+    return undefined;
+  }
+  const [annotation, subject, key] = call.typeArguments;
+  return annotation === undefined || subject === undefined
+    ? unreachable('A call of `annotation` resolves with its type arguments.')
+    : { kind: 'annotation', annotation, subject, key };
 }

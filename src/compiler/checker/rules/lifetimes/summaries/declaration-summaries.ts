@@ -17,8 +17,8 @@
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import { isCloneFunction } from '../../../surface/declared/clone-function.ts';
 import { isHostExtern } from '../../../surface/declared/host-externs.ts';
+import { isCloneFunction } from '../../../surface/declared/language-functions.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import { isHandleType } from '../../../types/properties/handles.ts';
 import { argumentTaking } from '../../../types/type/functions/argument-taking.ts';

@@ -11,7 +11,7 @@ tags: [research, annotations, lowering, folding]
 # P2 spike: annotation reads
 
 Questions the plan asked, answered by running code (scratch programs, then
-`src/compiler/lowering/values/annotation-values.test.ts`).
+`src/compiler/lowering/flow/annotation-values.test.ts`).
 
 - **Bounds check the call.** `A: { [_]: _ }`, `S: { [_]: _ }`, `K in keyof(S)` give 5134 for a
   non-struct `A` or `S` and 5131 for a non-key `K` with no new diagnostic. Cost: a `{ [_]: _ }`
@@ -23,7 +23,7 @@ Questions the plan asked, answered by running code (scratch programs, then
   (tables/folding/operands.ts), so annotation values need nothing new. But a `none` written by
   `noneOf` is not a constant: passes reading `none` and passes reading an annotation were not alike,
   so `columns<A>` and `columns<B>` stayed two entries. Writing `none` as a union member constant
-  (`memberConstant` with `None`) folds them: one shared entry, each pass its own value.
+  (a `member` constant form with `None`, through `constantValue`) folds them: one shared entry, each pass its own value.
 - **Opaque pass.** The shape's "other fields" pass is only checked opaque; lowering writes each
   instance's concrete passes, so `K` is a literal there and the lookup is by name, as for a known
   struct. Covered by a `S: { x: Int, [_]: _ }` loop over two structs.
