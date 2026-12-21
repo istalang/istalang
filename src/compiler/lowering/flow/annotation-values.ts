@@ -26,12 +26,12 @@ import {
   substitutionFor,
 } from '../../checker/types/parts/substitution.ts';
 import type { NominalType, Type } from '../../checker/types/type/index.ts';
-import { noneType } from '../../checker/types/type/primitives.ts';
 import { unfolded } from '../../checker/types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../checker/types/type/well-known.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { FunctionContext } from '../context.ts';
 import { constantValue } from '../tables/constants.ts';
+import { noneOf } from '../values/optionals.ts';
 import { concreteType } from './variables.ts';
 
 type AnnotationQuery = Extract<Computation, { readonly kind: 'annotation' }>;
@@ -49,21 +49,17 @@ export function annotationValue(
   type: Type,
   span: AnchoredSpan,
 ): Register {
+  const annotation = concreteType(context, query.annotation);
+  const answer = answerOf(context, annotation, query);
+  if (answer === undefined) {
+    return noneOf(context, type, span);
+  }
   const holder = unfolded(type);
   if (holder.kind !== 'union') {
     return unreachable(`An optional is a union, never a ${holder.kind}.`);
   }
-  const annotation = concreteType(context, query.annotation);
-  const answer = answerOf(context, annotation, query);
-  // `none` is a member constant too, never `noneOf`'s, so the passes and instances reading it
-  // fold with those reading an annotation.
-  const form: ConstantForm = {
-    kind: 'member',
-    holder,
-    member: answer === undefined ? noneType : annotation,
-    value: answer?.form ?? { kind: 'primitive', value: null },
-  };
-  return context.constant(constantValue(context, form, answer?.concrete), type, span);
+  const form: ConstantForm = { kind: 'member', holder, member: annotation, value: answer.form };
+  return context.constant(constantValue(context, form, answer.concrete), type, span);
 }
 
 function answerOf(

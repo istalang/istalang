@@ -22,8 +22,9 @@ Questions the plan asked, answered by running code (scratch programs, then
 - **Folding and re-rolling.** Constants differ by pass and instance through `constant` slot items
   (tables/folding/operands.ts), so annotation values need nothing new. But a `none` written by
   `noneOf` is not a constant: passes reading `none` and passes reading an annotation were not alike,
-  so `columns<A>` and `columns<B>` stayed two entries. Writing `none` as a union member constant
-  (a `member` constant form with `None`, through `constantValue`) folds them: one shared entry, each pass its own value.
+  so `columns<A>` and `columns<B>` stayed two entries. Writing every one-value member held in a
+  union (`none`, a literal) as the union's constant, in `memberValue` (values/members/holdings.ts),
+  folds them: one shared entry, each pass its own value.
 - **Opaque pass.** The shape's "other fields" pass is only checked opaque; lowering writes each
   instance's concrete passes, so `K` is a literal there and the lookup is by name, as for a known
   struct. Covered by a `S: { x: Int, [_]: _ }` loop over two structs.
