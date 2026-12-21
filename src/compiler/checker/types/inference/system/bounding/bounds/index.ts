@@ -29,7 +29,7 @@
  *   nothing and refuses nothing, its condition judged once settled.
  * - A variable may refuse a bound it can't stand under (`admit`): a placeholder's expression can't
  *   be a value of every type (i2-scope.md §3), as a lambda of one parameter can't be a function of
- *   two.
+ *   two. Bounded above by a union, it is bounded by the member it is built as (built-member.ts).
  * - A type a variable's values convert into, where its upper bound would be refused, is kept apart
  *   (`convertsInto`): it is checked against nothing and refuses nothing (../../../variable-bounds.ts).
  * - Matching probes: every change is undone past a mark when a probe fails (`rollback`), so a probe
@@ -60,6 +60,7 @@ import {
 } from '../../../variable-bounds.ts';
 import { holdsItself, isItself, relatingOf, weakerOf } from './bound-pairs.ts';
 import type { BoundRules } from './bound-rules.ts';
+import { builtMemberUse } from './built-member.ts';
 
 /** How deep relating bounds that mention parameters goes before it leaves them to settling. */
 const maximumDepth = 16;
@@ -268,8 +269,9 @@ export class BoundStore {
   }
 
   /** Checks a bound in its direction, then propagates it in the order of its variable links. */
-  add(parameter: OpenKey, use: BoundUse): boolean {
+  add(parameter: OpenKey, given: BoundUse): boolean {
     this.#owning();
+    const use = builtMemberUse(this.#admitting.get(parameter), given);
     const { role, bound } = use;
     if (isItself(parameter, bound.type)) {
       return true;

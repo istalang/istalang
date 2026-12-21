@@ -34,6 +34,7 @@ import {
   builtFrom,
   collectionTarget,
   expectedFunction,
+  memberTaken,
   takingUnfolded,
 } from '../../types/fitting/expected.ts';
 import { isSimpleMark } from '../../types/type/functions/code-marks.ts';
@@ -117,39 +118,17 @@ export function memberBuilt(
     expected === undefined ? undefined : (admits ?? formAdmits(context, node, expected));
   return expected === undefined || taking === undefined
     ? expected
-    : memberAdmitted(context, node, expected, taking);
-}
-
-/**
- * The member of `expected`, a union, a value of `node` is built as (§4.2), as `admits`, what it can
- * be a value of, takes: the one member it takes, at any depth, so a lambda against an optional
- * function is the function, and a bare variant the enum having it; of several, an empty `[]` takes
- * the arrays. `expected` itself where none or several are taken, which fitting then judges.
- */
-function memberAdmitted(
-  context: BodyContext,
-  node: Expression,
-  expected: Type,
-  admits: Admits,
-): Type {
-  const union = unfolded(expected);
-  if (union.kind !== 'union') {
-    return expected;
-  }
-  const taking = union.members.filter((member) => admits(member, () => false));
-  const preferred =
-    taking.length > 1 && node.kind === 'ArrayLiteral'
-      ? taking.filter((member) => collectionTarget(context.checker, member)?.kind === 'array')
-      : taking;
-  const [only] = preferred;
-  return preferred.length === 1 && only !== undefined
-    ? memberAdmitted(context, node, only, admits)
-    : expected;
+    : memberTaken(expected, taking, (members) =>
+        // Of several, an empty `[]` takes the arrays.
+        node.kind === 'ArrayLiteral'
+          ? members.filter((member) => collectionTarget(context.checker, member)?.kind === 'array')
+          : members,
+      );
 }
 
 /**
  * What a literal of items can be built as by its form, as a member of an expected union is chosen
- * for it (§4.2, `memberAdmitted`): an array literal an array, a map literal a map, a tuple a tuple of
+ * for it (§4.2, `memberTaken`): an array literal an array, a map literal a map, a tuple a tuple of
  * as many elements or a difference over one; undefined for any other expression, and for a union an `any` type is a member
  * of, which may take the literal's own type whole.
  */
