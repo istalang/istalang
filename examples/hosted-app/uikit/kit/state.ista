@@ -22,10 +22,15 @@ import wireKey from './wire-key'
 # What a query asks its process: the key of the function to run, and its argument.
 struct Ask { run: String, arg: json.Json }
 
-# One state, as the current mount drives it: set (at a field's path, or whole), and read; one handle
-# per key for the instance's life, re-pointed by each remount.
+# Where an edit lands in a state: the whole of it, or one field of a struct state.
+enum EditTarget:
+  Whole
+  At(field: String)
+
+# One state, as the current mount drives it: set (at a target), and read; one handle per key for the
+# instance's life, re-pointed by each remount.
 shared struct _Held:
-  set: inert fn(String, json.Json) -> Bool
+  set: inert fn(EditTarget, json.Json) -> Bool
   value: inert fn() using Reading -> json.Json
 
 shared struct Scope:
@@ -72,8 +77,8 @@ fn state<T: Inert & Encodable & Decodable>(esc initial: T) using Setup as setup 
         case Ok(value): value
         case Err(...): initial
   const source = here->graph.source(start)
-  fn set(path: String, value: json.Json) -> Bool:
-    match json.decode<T>(_at(json.encode(source.current()), path, value)):
+  fn set(target: EditTarget, value: json.Json) -> Bool:
+    match json.decode<T>(_at(json.encode(source.current()), target, value)):
       case Ok(next): { source.set(next); true }
       case Err(...): false
 
@@ -87,18 +92,18 @@ fn state<T: Inert & Encodable & Decodable>(esc initial: T) using Setup as setup 
   here->states[key] = held
   State{key, _source: source, _held: held}
 
-# `whole` with `value` at `path` (dotted field names), or `value` itself at the empty path.
-fn _at(whole: json.Json, path: String, value: json.Json) -> json.Json:
-  if path == "": return value
-  const dot = path.indexOf(".")
-  const (head, rest) = if dot < 0: (path, "")
-  else: (path[0..dot], path[dot + 1..path.length()])
-  match whole:
-    case Map<String, json.Json> as fields:
-      let next = clone(fields)
-      next[head] = _at(fields.get(head) ?? none, rest, value)
-      next
-    case _: whole
+# `whole` with `value` at `target`: `value` itself for the whole, else `whole` with that field
+# replaced.
+fn _at(whole: json.Json, target: EditTarget, value: json.Json) -> json.Json:
+  match target:
+    case Whole: value
+    case At(field):
+      match whole:
+        case Map<String, json.Json> as fields:
+          let next = clone(fields)
+          next[field] = value
+          next
+        case _: whole
 
 # `s()` reads it, inside a computed or a handler, in the current mount: a handler waiting across a
 # remount reads what the new mount draws. It goes through the state's handle, as JSON, a decode per
@@ -116,13 +121,13 @@ fn _read<T: Inert>(self: State<T>) using Reading -> T:
 # Sets the state, as a handler does (kit/action.ista `runs`), in the current mount: what read it is
 # drawn again.
 fn set<T: Inert & Encodable>(self: State<T>, value: T):
-  _ = (self._held->set)("", json.encode(value))
+  _ = (self._held->set)(EditTarget.Whole, json.encode(value))
 
 # One field of a struct state, as an input edits it: the state's key, the field's name, and how to
 # read the field from the state, decoded from the state's JSON as an edit is written into it.
 struct Field<T: Inert>:
   key: String
-  path: String
+  name: String
   _value: inert fn() using Reading -> T
 
 # `field` is checked against the struct's keys.
@@ -132,7 +137,7 @@ fn field<S: { [_]: Inert & Decodable } & Inert & Encodable, K in keyof(S)>(
 ) -> Field<S[K]>:
   const name: String = field
   fn value() using Reading -> S[K]: _field<S[K]>(json.encode(self._read()), name)
-  Field{key: self.key, path: name, _value: value}
+  Field{key: self.key, name, _value: value}
 
 fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
   const value = match whole:
@@ -144,10 +149,10 @@ fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
     case Err(e): panic(e.message)
 
 # Sets a state, or a field of it; false when the value doesn't fit the state's type.
-fn edit(self: Scope, key: String, path: String, value: json.Json) -> Bool:
+fn edit(self: Scope, key: String, target: EditTarget, value: json.Json) -> Bool:
   match self->states.get(key):
     case None: false
-    case held: (held->set)(path, value)
+    case held: (held->set)(target, value)
 
 # ---- computeds
 

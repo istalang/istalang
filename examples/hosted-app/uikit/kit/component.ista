@@ -12,7 +12,7 @@
 import * as json, Encodable, Json from '/std/json'
 import Act, Action from './action'
 import Computed, Reading from './computed'
-import Editable, Field, Reactive, State, valueOf from './state'
+import Editable, EditTarget, Field, Reactive, State, valueOf from './state'
 
 # Why an event at a path no node takes does nothing.
 const untakenReason = "Nothing there takes it"
@@ -20,7 +20,7 @@ const untakenReason = "Nothing there takes it"
 # What a person's input at a path comes to: an edit of a state's field, a press's act, or why
 # nothing takes it.
 enum Handled<E>:
-  Edit(key: String, field: String)
+  Edit(key: String, target: EditTarget)
   Press(act: Act<E>)
   Refused(why: String)
 
@@ -111,8 +111,8 @@ fn handle<T: Inert, E>(
 ) using Reading -> Handled<E>:
   if path.length() > 0: return nothingThere()
   match clone(self):
-    case State<T> as whole: Handled.Edit(whole.key, "")
-    case Field<T> as field: Handled.Edit(field.key, field.path)
+    case State<T> as whole: Handled.Edit(whole.key, EditTarget.Whole)
+    case Field<T> as field: Handled.Edit(field.key, EditTarget.At(field.name))
 
 # An optional input value or action (`Editable<T>?`, `Action<E>?`): none draws as nothing and takes
 # nothing.
