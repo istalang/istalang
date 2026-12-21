@@ -194,30 +194,38 @@ class Walk {
       return this.#object(recordFields(derived), (field) => named.get(field.name), at);
     }
     const fields = variantFields(derived, form.name);
-    // A variant's fields stand in declaration order in both its form and its value.
+    // A variant's fields stand laid out by name in both its form and its value.
     const valueAt = (field: JsonField) => form.fields[fields.indexOf(field)];
-    return this.#object(fields, valueAt, at, form.name);
+    const declared = this.#lowering.tables.declared
+      .variantsOf(form.type)
+      ?.find(({ name }) => name === form.name)?.declared;
+    const positionOf = (field: JsonField) =>
+      declared?.findIndex(({ name }) => name === field.name) ?? -1;
+    return this.#object(fields, valueAt, at, { tag: form.name, positionOf });
   }
 
-  /** An object of `fields`, each `valueAt` it, tagged by the variant `tag` names, if any. */
+  /**
+   * An object of `fields`, each `valueAt` it; a variant's tagged by its name, each step naming a
+   * field where its constructor takes it.
+   */
   #object(
     fields: readonly JsonField[],
     valueAt: (field: JsonField) => ConstantForm | undefined,
     at: ExportedPart,
-    tag?: string,
+    variant?: { readonly tag: string; readonly positionOf: (field: JsonField) => number },
   ): ExportedJson {
     const entries: [string, ExportedJson][] =
-      tag === undefined ? [] : [[variantTagKey, { kind: 'text', text: tag }]];
-    fields.forEach((field, position) => {
+      variant === undefined ? [] : [[variantTagKey, { kind: 'text', text: variant.tag }]];
+    fields.forEach((field) => {
       if (field.kind === 'skipped') {
         return;
       }
       const value =
         valueAt(field) ?? unreachable(`A computed value has its field '${field.name}'.`);
       const step: HoldingStep =
-        tag === undefined
+        variant === undefined
           ? { kind: 'field', name: field.name }
-          : { kind: 'variantField', name: field.name, position };
+          : { kind: 'variantField', name: field.name, position: variant.positionOf(field) };
       const part = child(at, field.key, step);
       entries.push([
         field.key,

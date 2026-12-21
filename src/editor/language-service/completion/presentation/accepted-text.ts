@@ -121,7 +121,7 @@ export function variantGivenAsValue(
   variant: VariantMember,
   enumType: Type,
 ): readonly Type[] {
-  const parameters = variant.fields.map(({ type, declared }) => ({
+  const parameters = variant.declared.map(({ type, declared }) => ({
     type,
     passing: plainValue,
     hasDefault: declared !== undefined && hasDefault(declared.node),

@@ -1,0 +1,30 @@
+# A variant's fields are laid out by name, as a struct's are (§5.2 "Field order"), while its
+# constructor and a positional pattern take them as declared, and a default sees the fields
+# declared before it: here every field is declared against name order.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+enum Shape:
+  Rect(width: Int, height: Int)
+  Span(to: Int, from: Int = to - 1)
+
+const square = Shape.Rect(4, 5)
+
+fn sides(shape: Shape) -> Array<Int>:
+  match shape:
+    case Rect(w, h): [w, h]
+    case Span(to, from): [to, from]
+
+fn named(shape: Shape) -> Array<Int>:
+  match shape:
+    case Rect(height: h, width: w): [w, h]
+    case Span(from: f, to: t): [t, f]
+
+@Suite{"variant field order"}
+fn suite() -> Array<Test>: [
+  test("a constructor and a positional pattern take fields as declared", fn(): assertEq(sides(Shape.Rect(2, 3)), [2, 3]))
+  test("a named pattern takes fields by name", fn(): assertEq(named(Shape.Rect(2, 3)), [2, 3]))
+  test("a default sees the fields declared before it", fn(): assertEq(sides(Shape.Span(9)), [9, 8]))
+  test("a constant's variant reads as built", fn(): assertEq([sides(square), named(square)], [[4, 5], [4, 5]]))
+  test("variants equal by their fields however given", fn(): assertEq(Shape.Rect(height: 3, width: 2) == Shape.Rect(2, 3), true))
+]

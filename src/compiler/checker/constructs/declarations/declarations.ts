@@ -308,7 +308,7 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
       }
     }
     for (const variant of checker.declaredVariantsOf(node)) {
-      checker.annotations.checkFields(variant.fields);
+      checker.annotations.checkFields(variant.declared);
     }
     checkDeclaredKinds(checker, module, node);
   },

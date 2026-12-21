@@ -47,8 +47,10 @@ export function placesOf(
     }
     case 'variant': {
       const variant = tables.declared.variantsOf(form.type)?.find(({ name }) => name === form.name);
-      return form.fields.map((part, position) => {
-        const field = variant?.fields[position] ?? unreachable('A variant value has its fields.');
+      return form.fields.map((part, index) => {
+        const field = variant?.fields[index] ?? unreachable('A variant value has its fields.');
+        // A step names a variant's field by name and where its constructor takes it.
+        const position = variant?.declared.indexOf(field) ?? -1;
         const step = { kind: 'variantField', name: field.name, position } as const;
         return { form: part, type: field.type, step };
       });

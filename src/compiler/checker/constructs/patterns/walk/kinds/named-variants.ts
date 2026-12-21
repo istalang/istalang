@@ -56,6 +56,7 @@ function variantOf(context: BodyContext, part: ValuePart, name: string): Variant
     test: { kind: 'variant', path: part.path, variant: found.index },
     key: name,
     fields: found.variant.fields,
+    declared: found.variant.declared,
   };
 }
 
@@ -68,5 +69,8 @@ function enumOf(type: Type, declaration: NominalDeclaration): Type {
 export interface VariantPart {
   readonly test: PatternTest;
   readonly key: string;
+  /** Its fields as laid out, which its value's field indexes count (`VariantMember`). */
   readonly fields: readonly FieldMember[];
+  /** Its fields as declared, which a call pattern's arguments bind by position. */
+  readonly declared: readonly FieldMember[];
 }

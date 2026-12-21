@@ -1,8 +1,8 @@
 /**
  * A constant's form as plain data (foundation/language/values/constant-data.ts), what tooling reads
- * of a module's constant. Struct fields come laid out, and variant fields in declaration order, so
- * each is named here, once, from the type the form was built as; a union's member is the value it
- * holds. Decimals and functions have no plain spelling and read as opaque.
+ * of a module's constant. Struct and variant fields come laid out, so each is named here, once,
+ * from the type the form was built as, a variant's listed as declared, the order a step's position
+ * counts (`DataStep`); a union's member is the value it holds. Decimals and functions have no plain spelling and read as opaque.
  */
 
 import type { ConstantData } from '../../../../../foundation/language/values/constant-data.ts';
@@ -25,11 +25,12 @@ export function dataOf(form: ConstantForm, checker: FieldNames): ConstantData {
       };
     case 'variant': {
       const variant = checker.variantsOf(form.type)?.find(({ name }) => name === form.name);
-      return {
-        kind: 'variant',
-        name: form.name,
-        fields: dataByName(namedValues(variant?.fields ?? [], form.fields), checker),
-      };
+      const named = namedValues(variant?.fields ?? [], form.fields);
+      const declared = (variant?.declared ?? []).flatMap(({ name }) => {
+        const value = named.get(name);
+        return value === undefined ? [] : [[name, value] as const];
+      });
+      return { kind: 'variant', name: form.name, fields: dataByName(new Map(declared), checker) };
     }
     case 'tuple':
     case 'array':
