@@ -33,10 +33,8 @@ import {
   type DescribedModule,
   type DescribedRoots,
   describeProgram,
-  lowerStarts,
-  lowerTests,
-  type Suite,
-} from './lowering/lower.ts';
+} from './lowering/described-program.ts';
+import { lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
 import type {
   StartClash,
   UnnamedStart,
