@@ -52,10 +52,13 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
   and its type arguments' table keys. A shared (folded) entry's own key is never persisted.
 - **Types.** The table key, computed today and dropped, is kept.
 - **Variants.** By name. A union's or `any`'s variant name is already its member's table key.
-- **One ordering rule.** Functions, types and dictionaries are each numbered by the 64-bit digest of
-  their key (`spellingDigest`), and their digest arrays (`functionKeys`, `typeKeys`,
-  `dictionaryKeys`) sit in the Definition and in the run tables. A digest collision refuses the
-  build, per kind.
+- **One ordering rule.** Functions, types and dictionaries are each numbered by their key's
+  spelling, so alike entries stand together, which a built module compresses by (numbered by the
+  keys' digests, a large form's module was 11 KB larger in brotli). Their digest arrays
+  (`functionKeys`, `typeKeys`, `dictionaryKeys`, `keyNumberOf`) sit in the Definition, never in the
+  run tables. A digest collision refuses the build, per kind.
+- **Instances sharing an entry with no dictionary** are listed on it, by key and captures' types
+  (`sharing`): a function value of one says which entry it runs, not which instance it is.
 - **Variant fields in name order,** like struct fields: one layout rule for both.
 
 ## 2. Source identity: fingerprints and sites
@@ -88,6 +91,10 @@ home of layout rules, tied to the tree's shape).
     dictionary covers only the static signature it calls through (the function type, the trait
     method); the callee is code of its own, judged by its own fingerprint where it is paused, and
     simply runs as the newer program's where it is called later.
+- **What its frames keep** is part of it: at each park, the site, and each keep's key and register
+  type by key, of the instance's own registers before folding. A fact the list above misses then
+  refuses the frame, where it would have read a value as another type. Not in the legend, compared at
+  restore: a shared entry's registers state one member's types, so it had none of its own to compare.
 - Identity is never spelled a second way: keys come from §1's module, code from normalized code.
 - Code lowering builds with no body (a conversion's wrapper, a host extern's) has no text: its
   fingerprint is of its lowered code, every reference by key.
@@ -127,41 +134,55 @@ home of layout rules, tied to the tree's shape).
 ## 4. The legend
 
 A program's **legend** says what each of its persisted indexes means. It derives from the run
-tables (memoized by their hash) and is written in its own small format, `istalang-legend`, through
-`formats/format.ts`:
+tables and the **program's keys** (what they don't say, read off the Definition), and is written in
+its own small format, `istalang-legend`, through `formats/format.ts`:
 
-- functions: key, an ista instance's fingerprint (any other is mapped by its key alone), capture names (lowering keeps them in function entries, in capture
-  order), and per park its label, site and keeps, each a key and its register's type key;
-- dictionaries: member keys;
-- types: key, kind, and fields and variants by name, each field's type by key;
-- the program's release version, when proposal 10 gives it one.
+- functions: key, an ista instance's fingerprint (any other is mapped by its key alone), captures by
+  name and type, the instances sharing it, and per park its label, site and keep keys;
+- dictionaries: member keys, fingerprints, captures' types;
+- types: key, kind, whether it may reach a disposable, and fields and variants by name, each field's
+  type, with the function computing the fields a declaration gives defaults;
+- context constants: name and type.
+
+A program's **identity** hashes its run tables and its keys, so one identity has one legend. **A built
+module embeds the keys only where its program makes instances** (a context's start, or an extern
+taking an ista function): a browser's live module carries none, nor any frame's instructions.
 
 Types are spelled by table key, the identity the tables number by. The interface format
 (`formats/interface.ts`, proposal 26) is not reused: it describes JSON crossing to a host, written
 only with `--interface`, and holds no positions; the legend describes layout, for every deploy.
 
 The store keeps a legend per program hash, written at every deploy, of a Definition and of a built
-module alike (today a built module's deploy writes nothing). Snapshots are unchanged in what they
+module alike (a program making no instances has none). Snapshots are unchanged in what they
 name: their program's hash.
 
 ## 5. Translation at restore
 
-- **One path.** Every restore is `translated(snapshot, from: legendOf(its program), to:
-  legendOf(running))`. Equal legends make an identity plan, so the running program's own
-  snapshots take the same path and every restore test exercises it. `translated` builds one plan
-  per pair of legends (memoized) and walks the snapshot once:
-  - functions, dictionaries and types by key, through `definition/references.ts` `renumbered`;
+- **One path.** Every snapshot read from the store is `translated` from its program into the one
+  running it. Its own gives it back as it is. Another's builds one plan per pair of legends
+  (memoized) and walks the snapshot once:
+  - functions, dictionaries and types by key; a function value of an entry several
+    instances share with no dictionary, only where every one of them is there and they still run alike;
   - a frame: its function by key with an equal fingerprint (a shared entry's frame by its
     member's key: the shared entry's own key moves as members join), its park by site, its registers by keep
-    key, refused where a keep's type key differs (a check on the frame's layout itself, whatever
-    the fingerprint's list of facts may miss);
-  - a closure's captures by name;
+    key;
+  - a closure's captures, and context constants, by name, each of the same type;
   - variants by name;
   - a struct or variant whose key matches but whose shape differs: a field in both recurses, a
     removed field is released (§16), an added field takes its declared default by running the
     struct's fields entry with that field omitted (user code: its failure refuses the load), else
     `none` where its type admits it.
+  - a shared struct's cell says whose it is (`shared`), since its struct's type, an anonymous one,
+    changes with its fields; the row is the shared struct's.
+  - a std type's added field has no default to run, only `none`: an entry the std alone decides is
+    lowered alike for every program, so none is lowered for the few that persist.
+  - a type that comes to reach a disposable is refused: a cell persisted with its holders uncounted
+    could never dispose of it.
   - Objects keep their ids, so sharing, cells and handles keep their identity.
+- **Which program is running:** its own while the store can run it; else the one the host activates
+  or starts, or, for `retry`, `terminate` and `inspect`, which name none, the one deployed last.
+- **Defaults and releases run in a run of the instance's own that reaches no other,** before anything
+  resumes; the instance then commits at once, so they happen once.
 - **Refusal.** Anything without a counterpart (a key, a changed fingerprint, a site, a keep key, a
   field without a default, a removed variant) refuses the instance's load (a failing default too), with one diagnostic
   naming each unmapped item by its key. Nothing is half-translated.
