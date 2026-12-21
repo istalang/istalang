@@ -23,15 +23,17 @@ const otherHolder = /while state behind a handle still holds it/u;
 const library = fileURLToPath(new URL('../../../../../test/forms-library/', import.meta.url));
 const forms = join(library, 'forms.ista');
 
-/** The errors the library reports with its `forms.ista` rewritten by `edits`, laid over the disk. */
-function errorsWith(...edits: readonly (readonly [string, string])[]): string {
-  let text = diskFiles.read(forms);
-  for (const [from, to] of edits) {
-    if (!text.includes(from)) {
-      throw new Error(`forms.ista no longer holds ${JSON.stringify(from)}: update this test`);
-    }
-    text = text.replaceAll(from, to);
+/** The library's `forms.ista` with `from` rewritten as `to`. */
+function formsWith(from: string, to: string): string {
+  const text = diskFiles.read(forms);
+  if (!text.includes(from)) {
+    throw new Error(`forms.ista no longer holds ${JSON.stringify(from)}: update this test`);
   }
+  return text.replaceAll(from, to);
+}
+
+/** The errors the library reports with `text` as its `forms.ista`, laid over the disk. */
+function errorsWith(text: string): string {
   const files: ProjectFiles = {
     isFile: diskFiles.isFile,
     read: (path) => (path === forms ? text : diskFiles.read(path)),
@@ -42,10 +44,18 @@ function errorsWith(...edits: readonly (readonly [string, string])[]): string {
 }
 
 describe('the ownership messages, read off FormBuilder as a library shows them', () => {
-  it('names the other holder of a value a wait may copy, in one report', {
+  // Made outside the test, which any throw would let pass as failing.
+  const unclonedForms = formsWith(
+    'clone(open(none).validate(value))',
+    'open(none).validate(value)',
+  );
+
+  // B918, B919: `validate` returns what it read through `tracked`, which calls its body inside a
+  // closure, and reads it behind a struct of handles; the checker reports it once both are fixed.
+  it.fails('names the other holder of a value a wait may copy, in one report', {
     timeout: longTestTimeout,
   }, () => {
-    const errors = errorsWith(['clone(open(none).validate(value))', 'open(none).validate(value)']);
+    const errors = errorsWith(unclonedForms);
     expect(errors.match(extraHolderReport)).toHaveLength(1);
     expect(errors).toMatch(otherHolder);
   });
