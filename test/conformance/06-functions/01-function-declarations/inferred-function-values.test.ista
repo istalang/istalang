@@ -1,0 +1,25 @@
+#@ spec: §6.1
+# A function writing no `using` clause named as a value carries the context it inferred in its type,
+# so it fits a function type giving that context, a wider one, or leaves out an optional field it
+# reads, and is called where it is called (§6.1, §6.4).
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn reads() using{g: Int} -> Int: g
+fn label() using{name: String?} -> String: name ?? "none"
+
+fn needs() -> Int: reads() + 1
+fn labelled() -> String: label()
+
+fn withG(body: fn() using{g: Int} -> Int) -> Int: Using{g: 2} { body() }
+fn withGH(body: fn() using{g: Int, h: Int} -> Int) -> Int: Using{g: 3, h: 4} { body() }
+fn plain(body: fn() -> String) -> String: body()
+fn returned() -> fn() using{g: Int} -> Int: needs
+
+@Suite{"inferred function values"}
+fn tests() -> Array<Test>: [
+  test("fits the function type giving its context", fn(): assertEq(withG(needs), 3))
+  test("fits a function type giving more", fn(): assertEq(withGH(needs), 4))
+  test("leaves out the optional field it reads", fn(): assertEq(plain(labelled), "none"))
+  test("is called with the context where the value is called", fn(): assertEq(Using{g: 9} { returned()() }, 10))
+]

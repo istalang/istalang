@@ -13,6 +13,16 @@ function help(...lines: readonly string[]) {
 }
 
 describe('signature help', () => {
+  it('shows the context a callee writing no clause infers, solved (§6.1)', () => {
+    expect(
+      help(
+        'fn reads() using{view: Int} -> Int: view',
+        'fn shown(n: Int) -> Int: reads() + n',
+        'fn f() using{view: Int} -> Int: shown(‸1)',
+      ),
+    ).toEqual({ label: 'fn shown(n: Int) using{ view: Int } -> Int', parameter: 'n: Int' });
+  });
+
   it('marks the parameter the argument under the cursor gives', () => {
     expect(help('fn add(a: Int, b: Int) -> Int: a + b', 'fn f() -> Int: add(1, ‸2)')).toEqual({
       label: 'fn add(a: Int, b: Int) -> Int',

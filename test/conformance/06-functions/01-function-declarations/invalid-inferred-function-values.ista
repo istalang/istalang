@@ -1,0 +1,12 @@
+# A function writing no `using` clause named as a value carries its inferred context in its type
+# (§6.1, §6.4), so it fits no function type that gives less (5001), as one writing the clause.
+
+fn reads() using{g: Int} -> Int: g
+fn needs() -> Int: reads()
+fn plain(body: fn() -> Int) -> Int: body()
+fn giving(body: fn() using{h: Int} -> Int) -> Int: Using{h: 1} { body() }
+
+fn lacksContext() -> Int: Using{g: 1} { plain(needs) }
+#~^ 5001 `needs`
+fn lacksField() -> Int: giving(needs)
+#~^ 5001 `needs`
