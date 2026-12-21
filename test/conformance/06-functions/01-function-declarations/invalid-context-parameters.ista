@@ -108,12 +108,12 @@ fn needsMore() using{g: Int, x: Int} -> Int: g + x
 
 fn fitsNoLess() -> Int:
   const f: fn() using{g: Int} -> Int = needsMore
-  #~^ 5882 `needsMore`
+  #~^ 5560 `needsMore`
   1
 
 fn fitsNoOtherType() -> Int:
   const f: fn() using{g: String} -> Int = reads
-  #~^ 5001 `reads`
+  #~^ 5560 `reads`
   1
 
 # A field is named once, in a declaration's clause and in a function type's.

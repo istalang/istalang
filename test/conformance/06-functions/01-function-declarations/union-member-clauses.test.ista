@@ -1,0 +1,38 @@
+#@ spec: §6.4
+# A lambda passed where a union holding a function member is expected is built as that member
+# (§4.2), taking its `using` clause as it takes its mark (§6.4), and a call infers its type
+# arguments from it: against `T | Thunk<T>`, the lambda is a `Thunk<Int>`, never `T`'s own value.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+type Thunk<T> = inert fn() using{g: Int} -> T
+type Expr<T> = T | Thunk<T>
+
+fn reads() using{g: Int} -> Int: g
+
+fn valueOf<T>(e: Expr<T>) using{g: Int} -> T:
+  match e:
+    case Thunk<T> as f: f()
+    case T as v: v
+
+fn max<T>(n: Expr<T>) -> T: Using{g: 1} { valueOf(n) }
+
+fn lazy() -> Int: max(fn(): reads() + 1)
+fn needsNothing() -> Int: max(fn(): 7)
+fn eager() -> Int: max(5)
+
+type Stepper<T> = inert fn(Int) using{g: Int} -> T
+fn stepped<T>(s: T | Stepper<T>) -> T:
+  match s:
+    case Stepper<T> as f: Using{g: 10} { f(1) }
+    case T as v: v
+
+fn withParameter() -> Int: stepped(fn(x: Int): reads() + x)
+
+@Suite{"lambdas built as a union's function member"}
+fn tests() -> Array<Test>: [
+  test("a lambda takes the member's clause, inferring T from it", fn(): assertEq(lazy(), 2))
+  test("one reading nothing is the member too", fn(): assertEq(needsNothing(), 7))
+  test("a plain value is T's own", fn(): assertEq(eager(), 5))
+  test("one writing its parameters is the member too", fn(): assertEq(withParameter(), 11))
+]

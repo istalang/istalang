@@ -21,7 +21,11 @@ import type { ContextTaker } from '../../../syntax/expressions/closures/unwritte
 import type { BindFieldPattern } from '../../../syntax/patterns/structs.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import type { ContextReading } from '../../contexts/body/context-records.ts';
+import {
+  type ContextReading,
+  type ContextRecorder,
+  readingOf,
+} from '../../contexts/body/context-records.ts';
 import type { ProvidedContext } from '../../contexts/body/function-frames.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { ContextParameter } from '../../surface/declared/parameters.ts';
@@ -47,17 +51,24 @@ export function providedBy(
   );
 }
 
-/** What `declaration`, a body's own function in `module`, provides as `reading` reads it. */
+/**
+ * What `declaration`, in `module`, provides the calls in its body: its context as solved, or, in a
+ * provisional pass, which `provisional` records, as declared, an inferred one open, needing what it
+ * is asked for: recorded as the pass's own function's, or apart for a local function inferring its
+ * own (contexts/body/context-records.ts).
+ */
 export function ownProvided(
   checker: Pick<CheckerContext, 'contextParameterOf' | 'declaredContextOf'>,
   module: ModuleId,
   declaration: FunctionDeclaration,
-  reading: ContextReading,
+  provisional: ContextRecorder | undefined,
 ): ProvidedContext | undefined {
-  if (reading === 'solved' || checker.declaredContextOf(declaration)?.kind !== 'inferred') {
-    return providedBy(module, ownContextParameter(checker, module, declaration, reading));
+  if (provisional === undefined || checker.declaredContextOf(declaration)?.kind !== 'inferred') {
+    const parameter = ownContextParameter(checker, module, declaration, readingOf(provisional));
+    return providedBy(module, parameter);
   }
-  return { kind: 'open', holder: contextEntity(module, declaration) };
+  const records = declaration.isLocal ? provisional.local(declaration) : provisional;
+  return { kind: 'open', holder: contextEntity(module, declaration), records };
 }
 
 /** The `__context` `declaration`'s own body binds, as `reading` reads it (the banner). */
@@ -132,9 +143,9 @@ export function noteCallerRead(
 }
 
 /**
- * The `__context` of a lambda or a local function `taker`, in `module`, where its clause writes
- * one; none where none does, which leaves a lambda's to the type it is expected as, and a local
- * function's calls to what encloses it.
+ * The `__context` of a lambda `taker`, in `module`, where its clause writes one; none where none
+ * does, which leaves it to the type the lambda is expected as. A local function's is its own, as a
+ * declared function's (`ownContextParameter`).
  */
 export function clauseParameterOf(
   checker: CheckerContext,

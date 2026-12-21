@@ -127,10 +127,29 @@ function bodyInFunction(
   part: SyntaxNode | undefined,
   inner: SyntaxNode | undefined,
 ): CheckedBody | undefined {
-  if (part?.kind === 'Block' || (part?.kind === 'Parameter' && inner === part.pattern)) {
+  if (inOwnBody(part, inner)) {
     return checker.bodyOf(declaration);
   }
   return isDefaultOf(part, inner) ? checker.defaultsOf(declaration) : undefined;
+}
+
+/**
+ * The function whose own body holds the innermost of `path`, a node and the nodes holding it up to
+ * its item: a function's, a trait's default method's, through every lambda and local function
+ * between; none for a node its defaults, a constant or a field's default hold.
+ */
+export function functionBodyOn(path: readonly SyntaxNode[]): FunctionDeclaration | undefined {
+  const [item, part, inner, innermost] = path.toReversed();
+  const [declaration, block, pattern] =
+    item?.kind === 'TraitDeclaration' ? [part, inner, innermost] : [item, part, inner];
+  return declaration?.kind === 'FunctionDeclaration' && inOwnBody(block, pattern)
+    ? declaration
+    : undefined;
+}
+
+/** Whether `part` of a function, holding `inner`, is its body: its block or a parameter pattern. */
+function inOwnBody(part: SyntaxNode | undefined, inner: SyntaxNode | undefined): boolean {
+  return part?.kind === 'Block' || (part?.kind === 'Parameter' && inner === part.pattern);
 }
 
 function fieldDefaultsOf(

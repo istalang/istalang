@@ -1,0 +1,62 @@
+#@ spec: §6.1
+# Where a local function writing no `using` clause stands as a value or as a call decides whose
+# context its needs are (§6.1): named only as a value, its own; named in a call too, its function's.
+# It holds wherever the name is used: passed on, kept in a constant, called by itself, written in a
+# lambda, with parameters, or reading a field `none` can stand for.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+fn reads() using{g: Int} -> Int: g
+fn maybe() using{o: Int?} -> Int: if o is None: -1 else: 7
+
+fn withG(body: fn() using{g: Int} -> Int) -> Int: Using{g: 2} { body() }
+fn withStep(body: fn(Int) using{g: Int} -> Int) -> Int: Using{g: 5} { body(1) }
+fn bare(body: fn() -> Int) -> Int: body()
+
+# Passed and called directly: a call through its name is its function's, so `both` reads `g` from
+# its caller for each read, the one `withG` makes included.
+fn both() -> Int:
+  fn handler() -> Int: reads()
+  handler() + withG(handler)
+
+# Kept in a constant first, it is still only a value.
+fn kept() -> Int:
+  fn handler() -> Int: reads()
+  const held = handler
+  withG(held)
+
+# A call in its own body names it too little to make it its function's part.
+fn selfCalling() -> Int:
+  fn countdown(n: Int) -> Int: if n == 0: reads() else: countdown(n - 1)
+  withStep(countdown)
+
+# Inside a lambda, it infers its own as well.
+fn inLambda() -> Int: bare {
+  fn handler() -> Int: reads() + 1
+  withG(handler)
+}
+
+# Providing inside it leaves it nothing to need.
+fn provided() -> Int:
+  fn handler() -> Int: Using{g: 9} { reads() }
+  bare(handler)
+
+# An optional field it reads, a type giving none leaves out: it reads `none`.
+fn optional() -> Int:
+  fn handler() -> Int: maybe()
+  bare(handler)
+
+fn withParameter() -> Int:
+  fn handler(x: Int) -> Int: reads() + x
+  withStep(handler)
+
+@Suite{"local function uses"}
+fn tests() -> Array<Test>: [
+  test("passed and called directly, it is its function's part", fn(): assertEq(Using{g: 1} { both() }, 2))
+  test("kept in a constant it is still a value", fn(): assertEq(kept(), 2))
+  test("recursing by name alone infers its own", fn(): assertEq(selfCalling(), 5))
+  test("in a lambda it infers its own", fn(): assertEq(Using{g: 1} { inLambda() }, 3))
+  test("a block inside it provides what it reads", fn(): assertEq(provided(), 9))
+  test("an optional field is read as none", fn(): assertEq(optional(), -1))
+  test("with a parameter it fits a type with one", fn(): assertEq(withParameter(), 6))
+]
