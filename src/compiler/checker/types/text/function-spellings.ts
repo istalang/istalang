@@ -17,11 +17,12 @@ export function spelledAsFn({ mark, send }: FunctionType): boolean {
 }
 
 /**
- * A function type's `using` clause as written (§6.1), ` using{g: Graph}` or ` using S`, `text`
- * spelling its context; nothing where it writes none.
+ * The `using` clause of a function taking `context` as written (§6.1), ` using{g: Graph}` or
+ * ` using S`, `text` spelling it: a function type's, or a declared function's, solved or written,
+ * which is how an editor shows an inferred one; nothing where it writes none.
  */
-export function usingText(type: FunctionType, text: (type: Type) => string): string {
-  const written = writtenContextOf(type);
+export function usingText(context: Type | undefined, text: (type: Type) => string): string {
+  const written = writtenContextOf(context);
   if (written === undefined) {
     return '';
   }
@@ -36,7 +37,7 @@ export function usingText(type: FunctionType, text: (type: Type) => string): str
  * The context a function type's text writes (§6.1): its own, but `__caller`, a hidden entry no
  * clause writes; undefined where that leaves none.
  */
-function writtenContextOf({ context }: FunctionType): Type | undefined {
+function writtenContextOf(context: Type | undefined): Type | undefined {
   if (context?.kind !== 'anonymous') {
     return context;
   }
@@ -49,7 +50,7 @@ function writtenContextOf({ context }: FunctionType): Type | undefined {
  * default, the context's being none.
  */
 export function writtenFnSlots(type: FunctionType): readonly Type[] {
-  const context = writtenContextOf(type);
+  const context = writtenContextOf(type.context);
   if (context !== undefined) {
     return [type.mark, type.send, context];
   }

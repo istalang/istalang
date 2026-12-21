@@ -11,14 +11,18 @@
  * its calls are no edges.
  */
 
-import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
-import { closedSets } from '../../../../foundation/structures/graphs/closed-sets.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
-import { substitute } from '../../types/parts/substitution.ts';
-import type { ContextEdge, ContextNeed, ContextRecords } from '../body/context-records.ts';
+import { callerParameter } from '../../../../../../foundation/language/well-known/index.ts';
+import { closedSets } from '../../../../../../foundation/structures/graphs/closed-sets.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
+import type {
+  ContextEdge,
+  ContextNeed,
+  ContextRecords,
+} from '../../../../contexts/body/context-records.ts';
+import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
+import { sameNormalFormSpelled } from '../../../../types/parts/spellings.ts';
+import { substitute } from '../../../../types/parts/substitution.ts';
 
 /** What closing needs reads of each function. */
 interface NeedSources {

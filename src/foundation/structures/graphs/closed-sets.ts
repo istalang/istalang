@@ -20,7 +20,7 @@
  */
 
 import { distinctItems, type Equality, sameEntries, sameItems } from '../equality.ts';
-import type { Cyclic } from '../memo/entries/entry.ts';
+import type { TableOptions } from '../memo/entries/entry.ts';
 import type { Entries, EntryTable } from '../memo/entries/index.ts';
 import { nodesReachedFrom } from './reachable.ts';
 import { stronglyConnected } from './strongly-connected.ts';
@@ -46,7 +46,7 @@ export interface ClosedSetOptions<Node extends object, Edge, Item> {
    * How a node's edges answer where computing them reaches them again (memo/entries/): where
    * `edgesOf` reads what may read a node's set back, a cycle through the table's own entries.
    */
-  readonly cyclicEdges?: Cyclic<Node, readonly Edge[], void>;
+  readonly cyclicEdges?: TableOptions<Node, readonly Edge[], void>['cyclic'];
 }
 
 /** Each node's set (the banner), read off its component's entry among `entries`'. */

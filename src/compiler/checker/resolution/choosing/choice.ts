@@ -31,8 +31,8 @@ import { isMethod } from '../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { SignatureParameter } from '../../check.ts';
+import type { ContextReading } from '../../contexts/body/context-records.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { ContextReading } from '../../surface/body/context-records.ts';
 import { withinBudget } from '../../types/algebra/emptiness/measures.ts';
 import type { Fitting } from '../../types/fitting/fit/index.ts';
 import { sameNormalForm, sameTraitBound } from '../../types/identity/identity.ts';
@@ -51,6 +51,7 @@ import type { ArgumentGoals } from '../conformance/witnesses/root-goals.ts';
 import { type Given, type Taken, takenBy } from './binding/applicability.ts';
 import { bindArguments, bindValue } from './binding/binding.ts';
 import type { CallArgument, Inapplicability, SignatureSlot } from './binding/call-arguments.ts';
+import { type SignatureContext, signatureContext } from './binding/signature-contexts.ts';
 import type { Candidate } from './candidates.ts';
 import { foundMeetBounds } from './found-bounds.ts';
 import { mostSpecific, type Ranked } from './ranking/specificity.ts';
@@ -59,7 +60,6 @@ import {
   reshapesArguments,
   unsettledMisfit,
 } from './ranking/tie-breaking.ts';
-import { type SignatureContext, signatureContext } from './signature-contexts.ts';
 
 /**
  * What a candidate takes and gives, with a requirement's trait mapped

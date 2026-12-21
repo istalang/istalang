@@ -36,6 +36,8 @@
       // The program's checker and the program-wide passes it runs.
       "src/compiler/checker/wiring/program/program-checker.ts",
       "src/compiler/checker/wiring/program/program-type-rules.ts",
+      // How the program's checker checks a body of each kind, each by a body checker of its own.
+      "src/compiler/checker/wiring/program/body-checks.ts",
       // A body's checker: dispatches every construct and pass.
       "src/compiler/checker/wiring/body/body-checker/index.ts",
       "src/compiler/checker/wiring/body/body-checker/diagnose.ts",
@@ -539,6 +541,12 @@
       "src/compiler/checker/types/type/functions/words-taken.ts"
     ],
     "max-entries-for": [
+      // A folder per kind of declaration, beside the dispatcher, the module's checks and the two
+      // passes every kind of body is checked in (body-passes.ts), read by functions and constants.
+      "src/compiler/checker/constructs/declarations=11",
+      // A function's checks: its signature, parameters, result and context, its overloads and
+      // their clashes, its aliases, each a unit of its own.
+      "src/compiler/checker/constructs/declarations/functions=11",
       // FormBuilder's renderer is one feature its consumers take whole: a view per node kind beside
       // the session and the styles they share.
       "examples/FormBuilder/form-builder/renderer=18",

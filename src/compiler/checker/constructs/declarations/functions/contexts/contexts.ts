@@ -6,8 +6,9 @@
  * while any body is checked.
  *
  * - **Declared** (`declaredOf`, kept by `FunctionContexts.declaredContextOf`): its head alone: a
- *   written clause's struct, or `inferred` for a function with a body writing none, which never
- *   reads as "takes none"; none for one without a body, an extern or a requirement writing none.
+ *   written clause's struct, or `inferred` for a function with a body of its own writing none,
+ *   which never reads as "takes none"; none for one without, an extern, a requirement or a local
+ *   function writing none.
  * - **Solved** (`FunctionContexts.contextParameterOf`): the struct it takes. A written clause's,
  *   with `__caller: Caller?` beside it where the body reads `__caller`, the prelude's `Caller`
  *   given here rather than written, since a module may name another `Caller`. An inferred one's, the
@@ -21,32 +22,28 @@
  * calls, has no answer: reported, it is the error type.
  */
 
-import { callerParameter, wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import type { EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { contextEntity } from '../../../binder/entities/implicit-parameters.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import { isMain } from '../../../syntax/declarations/function-roles.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { ContextTaker } from '../../../syntax/expressions/closures/unwritten-parameters.ts';
-import type { ContextParameter } from '../../check.ts';
-import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
-import { optionalOf } from '../../types/algebra/index.ts';
-import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
-import { typeText } from '../../types/text/type-text.ts';
-import { anonymousStructType } from '../../types/type/fields/anonymous-structs.ts';
-import { plainValue } from '../../types/type/functions/passing.ts';
-import type { FieldMember, Type } from '../../types/type/index.ts';
-import { errorType, noneType } from '../../types/type/primitives.ts';
-import { clauseContext } from '../../types/written/context-clauses.ts';
-import type { ContextNeed, ContextRecords } from '../body/context-records.ts';
+import { callerParameter } from '../../../../../../foundation/language/well-known/index.ts';
+import type { EntryTable } from '../../../../../../foundation/structures/memo/entries/index.ts';
+import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
+import { contextEntity } from '../../../../../binder/entities/implicit-parameters.ts';
+import type { ModuleId } from '../../../../../program/module-ids.ts';
+import { isMain } from '../../../../../syntax/declarations/function-roles.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import type { ContextTaker } from '../../../../../syntax/expressions/closures/unwritten-parameters.ts';
+import type { ContextNeed, ContextRecords } from '../../../../contexts/body/context-records.ts';
+import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
+import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
+import type { ContextParameter } from '../../../../surface/declared/parameters.ts';
+import { callerType, type DeclaredContext } from '../../../../surface/declared/parameters.ts';
+import { sameNormalFormSpelled } from '../../../../types/parts/spellings.ts';
+import { typeText } from '../../../../types/text/type-text.ts';
+import { aliasedAs } from '../../../../types/type/alias-uses.ts';
+import { anonymousStructType } from '../../../../types/type/fields/anonymous-structs.ts';
+import { plainValue } from '../../../../types/type/functions/passing.ts';
+import type { FieldMember, Type } from '../../../../types/type/index.ts';
+import { errorType, noneType } from '../../../../types/type/primitives.ts';
+import { clauseContext } from '../../../../types/written/context-clauses.ts';
 import { contextNeeds } from './context-needs.ts';
-
-/** A function's context as its head declares it (the banner). */
-export type DeclaredContext =
-  | { readonly kind: 'written'; readonly type: Type }
-  | { readonly kind: 'inferred' };
 
 /** What solving reads of bodies: the records of a function's provisional pass, if it has a body. */
 export type ContextRecordsOf = (declaration: FunctionDeclaration) => ContextRecords | undefined;
@@ -74,7 +71,8 @@ export class FunctionContexts {
       name: 'context parameters',
       compute: (declaration) =>
         solvedOf(checker, declaration, this.#declared.get(declaration), {
-          own: recordsOf(declaration)?.needs ?? [],
+          // A local function's body is checked in its enclosing one, reading `__caller` there.
+          own: declaration.isLocal ? [] : (recordsOf(declaration)?.needs ?? []),
           closed: () => needed(declaration),
         }),
       equal: sameSolved,
@@ -101,22 +99,6 @@ export class FunctionContexts {
   }
 }
 
-/**
- * The `__context` of a lambda or a local function `taker`, in `module`, where its clause writes
- * one; none where none does, which leaves a lambda's to the type it is expected as, and a local
- * function's calls to what encloses it.
- */
-export function contextOf(
-  checker: CheckerContext,
-  module: ModuleId,
-  taker: ContextTaker,
-): ContextParameter | undefined {
-  const { using } = taker;
-  return using === undefined
-    ? undefined
-    : parameterOf(contextEntity(module, taker).owner, writtenContext(checker, module, taker));
-}
-
 /** `declaration`'s declared context, in `module`, of its head alone (the banner). */
 function declaredOf(
   checker: CheckerContext,
@@ -126,9 +108,9 @@ function declaredOf(
   if (declaration.using !== undefined) {
     return { kind: 'written', type: writtenContext(checker, module, declaration) };
   }
-  return declaration.isExtern || checker.inputs.bodyOf(module, declaration) === undefined
-    ? undefined
-    : { kind: 'inferred' };
+  // A local function's body is its enclosing one's, whose context its calls read (`contextOf`).
+  const ownBody = !declaration.isLocal && checker.inputs.bodyOf(module, declaration) !== undefined;
+  return declaration.isExtern || !ownBody ? undefined : { kind: 'inferred' };
 }
 
 /** The struct `taker`'s written clause names, in `module`. */
@@ -179,7 +161,9 @@ function solvedOf(
     return parameterOf(holder, errorType);
   }
   const caller = { name: callerParameter, type: callerType(checker) };
-  return parameterOf(holder, anonymousStructType(holder, [...written.fields, caller]));
+  // A clause written as a shape stays spelled by it: `__caller` is a hidden entry no text writes.
+  const withCaller = anonymousStructType(holder, [...written.fields, caller]);
+  return parameterOf(holder, aliasedAs(withCaller, written.alias));
 }
 
 /**
@@ -280,9 +264,4 @@ function sameSolved(
   return first === undefined || second === undefined
     ? first === second
     : first.node === second.node && sameNormalFormSpelled(first.type, second.type);
-}
-
-/** `Caller?`, the prelude's `Caller`, the type a read of `__caller` takes (§6.1). */
-export function callerType(checker: Pick<CheckerContext, 'wellKnownType' | 'typeRules'>): Type {
-  return optionalOf(checker.wellKnownType(wellKnown.caller) ?? errorType, checker.typeRules);
 }

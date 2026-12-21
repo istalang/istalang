@@ -41,8 +41,8 @@ import type {
   VariantMember,
 } from './surface/declared/checked-layout.ts';
 import type { ConstantForm } from './surface/declared/constant-form.ts';
-import type { DeclaredContext } from './surface/declared/contexts.ts';
 import type { JsonFormQueries } from './surface/declared/json-form.ts';
+import type { ContextParameter, DeclaredContext } from './surface/declared/parameters.ts';
 import type { LookupQueries } from './surface/denotation.ts';
 import type { KeySource, LiteralKey } from './surface/fields/checked-keys.ts';
 import type { Fit } from './types/fitting/fit/index.ts';
@@ -126,14 +126,16 @@ export interface Checker {
   /** Its written parameters, in order; its context is apart (`contextParameterOf`). */
   readonly parametersOf: (declaration: FunctionDeclaration) => readonly SignatureParameter[];
   /**
-   * Its context as its head declares it (§6.1, surface/declared/contexts.ts), safe while any body
-   * is checked; none for an extern.
+   * Its context as its head declares it (§6.1,
+   * constructs/declarations/functions/contexts/contexts.ts), safe while any body is checked; none
+   * for an extern.
    */
   readonly declaredContextOf: (declaration: FunctionDeclaration) => DeclaredContext | undefined;
   /**
-   * Its hidden `__context` (§6.1), its solved context (surface/declared/contexts.ts):
-   * never a position, a function value's parameter or an overload's difference, nor shown in a
-   * key, a start's signature or the editor; none for a function taking none.
+   * Its hidden `__context` (§6.1), its solved context
+   * (constructs/declarations/functions/contexts/contexts.ts): never a position, a function value's
+   * parameter or an overload's difference, nor shown in a key, a start's signature or the editor;
+   * none for a function taking none.
    */
   readonly contextParameterOf: (declaration: FunctionDeclaration) => ContextParameter | undefined;
   /** What calling the function yields: `Future<T>` for an async one. */
@@ -393,9 +395,6 @@ export interface SignatureParameter<Node extends Parameter | UnwrittenParameter 
 
 /** A parameter of a function nested in a body, a block's among them (§6.4, §6.5). */
 export type NestedParameter = SignatureParameter<Parameter | UnwrittenParameter>;
-
-/** A function's or a lambda's `__context`, held by the parameter binding makes for it. */
-export type ContextParameter = SignatureParameter<UnwrittenParameter>;
 
 /**
  * The parameters a function value takes of those its binding binds: `positional`, as a body naming

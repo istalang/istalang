@@ -13,10 +13,10 @@ import type { EntryTable } from '../../../../../foundation/structures/memo/entri
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { ContextConstantDeclaration } from '../../../../syntax/declarations/index.ts';
 import type { ContextConstantQueries } from '../../../check.ts';
+import type { ContextReading } from '../../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
-import type { ContextReading } from '../../../surface/body/context-records.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';

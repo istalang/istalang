@@ -21,7 +21,7 @@
  * A call the language makes on its own (an ordering's `op_compare`, a `for`'s `iterate`, …) is filled
  * as a written call is (`fillCalleeContext`): its callee's clause is the same promise to its body.
  *
- * A function's provisional pass reads contexts as declared (surface/body/context-records.ts): a
+ * A function's provisional pass reads contexts as declared (contexts/body/context-records.ts): a
  * field nothing nearer provides is one its own open frame needs, recorded, never reported; a call
  * to a function whose context is still inferred is an edge, recorded with the names its nearer
  * frames provide, filled by nothing and capturing nothing, since only the final pass, reading it
@@ -35,15 +35,15 @@ import { calleeNameOf } from '../../../syntax/expressions/calls/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
-import { nearestFrame, type ProvidedContext } from '../../contexts/body/function-frames.ts';
-import type { ContextNaming } from '../../diagnostics/closures.ts';
-import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import {
   type ContextEdge,
   type ContextRecorder,
   type NeedOrigin,
   readingOf,
-} from '../../surface/body/context-records.ts';
+} from '../../contexts/body/context-records.ts';
+import { nearestFrame, type ProvidedContext } from '../../contexts/body/function-frames.ts';
+import type { ContextNaming } from '../../diagnostics/closures.ts';
+import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Binding, contextSpreadOf } from '../../surface/calls/call-bindings.ts';
 import { isCalling } from '../../surface/calls/call-sites.ts';
 import { contextFieldsOf, unfilledFields } from '../../types/fitting/fit/conversions/contexts.ts';
@@ -52,8 +52,8 @@ import { substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
+import { type ReadContext, readContext } from '../choosing/binding/signature-contexts.ts';
 import type { Application } from '../choosing/choice.ts';
-import { type ReadContext, readContext } from '../choosing/signature-contexts.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 
 /** A chosen function's call: where it is, what it chose, and how its binding numbers arguments. */
@@ -81,7 +81,7 @@ export function fillCalleeContext(context: BodyContext, call: CalleeCall): void 
 
 /**
  * The context the function `call` chose takes, as its instantiation and the body's pass read it
- * (choosing/signature-contexts.ts); none for none.
+ * (choosing/binding/signature-contexts.ts); none for none.
  */
 export function calleeContextOf(
   context: BodyContext,

@@ -18,6 +18,7 @@ import {
   type Substitution,
   substitute,
 } from '../../../compiler/checker/types/parts/substitution.ts';
+import { usingText } from '../../../compiler/checker/types/text/function-spellings.ts';
 import type { Writing } from '../../../compiler/checker/types/text/naming.ts';
 import {
   functionTypeParts,
@@ -120,7 +121,10 @@ export function signatureOf(
   const result = typed(checker.resultOf(declaration));
   // An async head says its call gives a future, so it spells what its body gives (§6.4).
   const given = awaits(qualifiers) ? outcomeOf(checker, result) : result;
-  return joined(`${head}(`, parameters, `) -> ${typeTextAt('type', given, written)}`);
+  // Its context as solved: an inferred one shows only here (§6.1).
+  const context = checker.contextParameterOf(declaration)?.type;
+  const using = usingText(context, (each) => typeTextAt('type', typed(each), written));
+  return joined(`${head}(`, parameters, `)${using} -> ${typeTextAt('type', given, written)}`);
 }
 
 /**

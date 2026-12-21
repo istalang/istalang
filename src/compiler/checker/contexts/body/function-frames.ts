@@ -120,7 +120,7 @@ export interface Enclosing {
  * its type, which a block's position may still be inferring; each field it holds but `__caller`, a
  * hidden entry, which never provides (resolution/applying/context-provisions.ts). A function whose
  * context is inferred, in its provisional pass, has it `open`: any field nothing nearer provides is
- * one it needs (surface/body/context-records.ts).
+ * one it needs (contexts/body/context-records.ts).
  */
 export type ProvidedContext =
   | { readonly kind: 'known'; readonly holder: VariableEntity; readonly type: Type }

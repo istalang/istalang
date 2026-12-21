@@ -5,7 +5,7 @@
  * context names from the nearest function around it providing that name
  * (applying/context-provisions.ts).
  *
- * A body's own function reads its context as its pass does (surface/body/context-records.ts): its
+ * A body's own function reads its context as its pass does (contexts/body/context-records.ts): its
  * solved one; or, in its provisional pass, its written clause, else an open frame, whose fields are
  * what its body needs. A provisional pass's `__context` is its written clause's, and none for one
  * inferred, so a body no inferred context mattered to is checked the same in either pass
@@ -17,16 +17,18 @@ import { contextEntity } from '../../../binder/entities/implicit-parameters.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { ModuleId } from '../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+import type { ContextTaker } from '../../../syntax/expressions/closures/unwritten-parameters.ts';
 import type { BindFieldPattern } from '../../../syntax/patterns/structs.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { ContextParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
+import type { ContextReading } from '../../contexts/body/context-records.ts';
 import type { ProvidedContext } from '../../contexts/body/function-frames.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
-import type { ContextReading } from '../../surface/body/context-records.ts';
-import { callerType } from '../../surface/declared/contexts.ts';
+import type { ContextParameter } from '../../surface/declared/parameters.ts';
+import { callerType } from '../../surface/declared/parameters.ts';
 import { contextFieldsOf } from '../../types/fitting/fit/conversions/contexts.ts';
 import { plainValue } from '../../types/type/functions/passing.ts';
+import { clauseContext } from '../../types/written/context-clauses.ts';
 import { declareTargetsOf } from '../patterns/targets.ts';
 
 /** What a function in `module` taking the context parameter `hidden` provides, if any. */
@@ -79,9 +81,9 @@ export function ownContextParameter(
 
 /**
  * Declares `declaration`'s own `__context`, `parameter`, in its body: its holder, and the names its
- * pattern binds of the fields `parameter` holds. A name it doesn't hold is `__caller` where the body
- * doesn't read it, or in a provisional pass, which reads it as a need (surface/body/context-records.ts):
- * it is declared alone, of the type a read takes.
+ * pattern binds of the fields `parameter` holds. A name it doesn't hold is `__caller` where the
+ * body doesn't read it, or in a provisional pass, which reads it as a need
+ * (contexts/body/context-records.ts): it is declared alone, of the type a read takes.
  */
 export function declareOwnContext(
   context: BodyContext,
@@ -130,4 +132,27 @@ export function noteCallerRead(
     const origin = { span: name.span, callee: `'${callerParameter}'` };
     provisional.need({ name: callerParameter, type: callerType(context.checker), origin });
   }
+}
+
+/**
+ * The `__context` of a lambda or a local function `taker`, in `module`, where its clause writes
+ * one; none where none does, which leaves a lambda's to the type it is expected as, and a local
+ * function's calls to what encloses it.
+ */
+export function writtenContextOf(
+  checker: CheckerContext,
+  module: ModuleId,
+  taker: ContextTaker,
+): ContextParameter | undefined {
+  const { using } = taker;
+  return using === undefined
+    ? undefined
+    : {
+        node: contextEntity(module, taker).owner,
+        type: clauseContext({ checker, module }, using, (shape) =>
+          checker.resolveType(module, shape),
+        ),
+        passing: plainValue,
+        rest: undefined,
+      };
 }

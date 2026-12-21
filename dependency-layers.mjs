@@ -245,6 +245,8 @@ export const checkerSurface = [
   'types/marks/marks.ts',
   'types/parts/substitution.ts',
   'types/parts/type-parts.ts',
+  // How a function's head spells its context, which an editor's signature writes (§6.1).
+  'types/text/function-spellings.ts',
   'types/text/naming.ts',
   'types/text/type-text.ts',
   'types/type/alias-uses.ts',

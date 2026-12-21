@@ -26,8 +26,8 @@ import { memo } from '../../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { writtenTypeParametersOf } from '../../../../syntax/declarations/binders.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import type { ContextReading } from '../../../contexts/body/context-records.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
-import type { ContextReading } from '../../../surface/body/context-records.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { Fitting } from '../../../types/fitting/fit/index.ts';
 import { Inference } from '../../../types/inference/infer.ts';
@@ -37,7 +37,6 @@ import type { Substitution } from '../../../types/parts/substitution.ts';
 import { fillsPack } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
-import { readContext } from '../signature-contexts.ts';
 import {
   type ArgumentSlot,
   argumentSlotsOf,
@@ -56,6 +55,7 @@ import {
   type Takes,
 } from './call-arguments.ts';
 import { packInapplicability, packItems } from './packs.ts';
+import { readContext } from './signature-contexts.ts';
 
 /**
  * A call's arguments as choosing takes them: as passed, with any type arguments, bound by `binder`.
@@ -67,8 +67,9 @@ export interface Given {
   readonly written: readonly Type[] | undefined;
   readonly binder: Binder;
   /**
-   * How the body making the call reads contexts (choosing/signature-contexts.ts), which decides
-   * whether a struct spread fills one; as declared unless given, alike for a call spreading none.
+   * How the body making the call reads contexts (choosing/binding/signature-contexts.ts), which
+   * decides whether a struct spread fills one; as declared unless given, alike for a call spreading
+   * none.
    */
   readonly contextReading?: ContextReading | undefined;
   /** The call's own site, which its variables stand at (types/inference/variables.ts). */

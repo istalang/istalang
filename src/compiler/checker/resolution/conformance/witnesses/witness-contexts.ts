@@ -15,14 +15,15 @@ import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { callsMadeWith } from '../../../surface/calls/call-walks.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
+import { contextUnfilled } from '../../../types/fitting/fit/conversions/contexts.ts';
+import { substitute } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import { type MetRequirement, metRequirements } from '../../../types/traits/met-requirements.ts';
-import type { FieldMember } from '../../../types/type/index.ts';
+import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
-import { signatureOf } from '../../choosing/choice.ts';
+import { type Signature, signatureOf } from '../../choosing/choice.ts';
 import { shortfallText, shortfallWording } from '../shortfalls/wording.ts';
-import { unfilledByRequirement } from './declared-witness.ts';
 
 /** Reports each call `bodies`, all of `module`, make choosing an inferred witness that misfits. */
 export function checkInferredWitnesses(
@@ -82,4 +83,16 @@ function misfitReport(
   const needs = shortfallText(shortfall, shortfallWording(checker, type), type);
   const trait = traitNameOf(met.traitBound.trait);
   return checkerDiagnostics.notConforming(site.span, typeText(type), trait, needs);
+}
+
+/** The fields `own`, the context of `call`, a witness, holds that `required`'s doesn't fill. */
+export function unfilledByRequirement(
+  checker: CheckerContext,
+  required: Pick<Signature, 'context'>,
+  call: ResolvedCall,
+  own: Type | undefined,
+): readonly FieldMember[] {
+  const needed = own && substitute(own, callSubstitution(call), checker.typeRules);
+  const fits = (found: Type, wanted: Type) => checker.fitOf(found, wanted) !== undefined;
+  return contextUnfilled(needed, required.context?.written, fits) ?? [];
 }

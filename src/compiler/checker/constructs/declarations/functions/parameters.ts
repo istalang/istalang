@@ -38,18 +38,18 @@ import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { SignatureParameter } from '../../../check.ts';
+import type { ContextReading, ContextRecords } from '../../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
-import type { ContextReading, ContextRecords } from '../../../surface/body/context-records.ts';
 import { childrenRunning } from '../../../surface/body/sugars.ts';
-import { type ContextRecordsOf, FunctionContexts } from '../../../surface/declared/contexts.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type ReadBody } from '../body-passes.ts';
+import { type ContextRecordsOf, FunctionContexts } from './contexts/contexts.ts';
 import {
   type DefaultValues,
   declaredParameters,

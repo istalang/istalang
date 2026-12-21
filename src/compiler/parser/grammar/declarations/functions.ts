@@ -2,8 +2,8 @@
  * Function declarations (§5.2, §6.1, §6.2, §8.2): top-level and local functions, getters
  * (`fn get full(self: Person)`), static functions declared on a type (`fn Duration.zero()`), trait
  * requirements, and extern functions. An unmarked async one with no type parameters is generic over
- * its mark, and one whose body reads `__caller` takes a context holding it, both of which the
- * parser adds (implicit-marks.ts, implicit-contexts.ts).
+ * its mark, which the parser adds (implicit-marks.ts); whether it is local, which decides whether
+ * it may hold `__caller` (§6.1), it records, as only the parser knows where it stands.
  *
  * `get` makes a getter only before a name, since `fn get(`, `fn get<` and `fn get.` name a function
  * `get`, and nothing else may follow a function's name. A trait requires a field instead, which a

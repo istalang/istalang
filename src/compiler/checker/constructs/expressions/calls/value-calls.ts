@@ -52,7 +52,7 @@ import type {
   Inapplicability,
   Takes,
 } from '../../../resolution/choosing/binding/call-arguments.ts';
-import { knownContext } from '../../../resolution/choosing/signature-contexts.ts';
+import type { SignatureContext } from '../../../resolution/choosing/binding/signature-contexts.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
@@ -340,4 +340,9 @@ function valueSlotsOf({ parameters, pack }: FunctionType) {
   const packed =
     pack === undefined ? [] : [{ type: pack, passing: plainValue, ...unnamed, rest: packRestSlot }];
   return [...fixed, ...packed];
+}
+
+/** A context known whole, `type`, one a function value's type takes: either reading is it. */
+function knownContext(type: Type | undefined): SignatureContext | undefined {
+  return type && { written: type, solved: () => type };
 }

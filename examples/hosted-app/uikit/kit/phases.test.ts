@@ -56,7 +56,7 @@ const cases = {
     codes: [5554],
   },
   'a state made where no setup provides one': {
-    body: `fn v() -> Node<Never>:
+    body: `fn v() using{} -> Node<Never>:
   const s = state(1)
   text("x")`,
     codes: [5553],

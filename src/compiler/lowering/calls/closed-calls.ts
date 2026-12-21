@@ -13,7 +13,7 @@
  */
 
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
-import type { ContextParameter, SignatureParameter } from '../../checker/check.ts';
+import type { SignatureParameter } from '../../checker/check.ts';
 import type { CheckedBody } from '../../checker/surface/body/checked-body.ts';
 import type { Binding } from '../../checker/surface/calls/call-bindings.ts';
 import type {
@@ -31,6 +31,7 @@ import {
   instanceOf,
   substitutionOf,
 } from '../../checker/surface/calls/witness-closing/index.ts';
+import type { ContextParameter } from '../../checker/surface/declared/parameters.ts';
 import type { Substitution } from '../../checker/types/parts/substitution.ts';
 import { traitAsAny } from '../../checker/types/parts/substitution.ts';
 import { typeText } from '../../checker/types/text/type-text.ts';

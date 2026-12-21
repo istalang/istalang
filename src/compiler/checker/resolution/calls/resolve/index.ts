@@ -29,9 +29,9 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
+import { readingOf } from '../../../contexts/body/context-records.ts';
 import { bodySite } from '../../../contexts/use-site.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { readingOf } from '../../../surface/body/context-records.ts';
 import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
 import { isCalling } from '../../../surface/calls/call-sites.ts';
 import { callCandidate } from '../../../surface/calls/resolved-call.ts';
@@ -54,14 +54,14 @@ import { passedViews, withSolvedTypes } from '../../applying/argument-fit.ts';
 import { judgedCall, noteChosenMark } from '../../applying/call-marks.ts';
 import { captureProviders, fillCalleeContext } from '../../applying/context-provisions.ts';
 import type { CallArgument } from '../../choosing/binding/call-arguments.ts';
-import type { Candidate } from '../../choosing/candidates.ts';
-import type { Application } from '../../choosing/choice.ts';
-import { numericLeaves } from '../../choosing/ranking/numeric-preferences.ts';
 import {
   type ReadContext,
   readContext,
   signatureContext,
-} from '../../choosing/signature-contexts.ts';
+} from '../../choosing/binding/signature-contexts.ts';
+import type { Candidate } from '../../choosing/candidates.ts';
+import type { Application } from '../../choosing/choice.ts';
+import { numericLeaves } from '../../choosing/ranking/numeric-preferences.ts';
 import type { ChosenInstantiation } from '../../chosen-instantiation.ts';
 import { settlingAt } from '../../conformance/conformance.ts';
 import { changeReceiver } from '../places.ts';
@@ -277,7 +277,7 @@ export function abandonUnmade(context: BodyContext, types: readonly (Type | unde
 
 /**
  * The context whose fields a candidate's `declaration` may read of the frames around its call, its
- * own parameters open, as the body's pass reads it (choosing/signature-contexts.ts).
+ * own parameters open, as the body's pass reads it (choosing/binding/signature-contexts.ts).
  */
 function providedNeedOf(context: BodyContext, { declaration }: Candidate): ReadContext {
   const taken = signatureContext(context.checker, declaration, noSubstitution);

@@ -35,7 +35,6 @@ import type { Persistence } from '../../../../../foundation/language/well-known/
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { substitutionOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
 import { lambdaRunBy } from '../../../../checker/surface/declared/constant-form.ts';
-import { contextFieldsOf } from '../../../../checker/types/fitting/fit/conversions/contexts.ts';
 import { noSubstitution, substitute } from '../../../../checker/types/parts/substitution.ts';
 import { kindType, persistenceOf } from '../../../../checker/types/type/functions/code-marks.ts';
 import { awaitedOf, outcomeOf } from '../../../../checker/types/type/functions/futures.ts';
@@ -138,10 +137,8 @@ export function startableOf(lowering: Lowering, target: StartTarget): Startable 
  * `target` started as its declaration writes its signature, its type parameters substituted: the
  * written types are those its key spells (lowering/tables/keys/extern-keys.ts).
  */
-function functionStartable(
-  { checker, tables }: Lowering,
-  target: InstanceEntry,
-): Startable | undefined {
+function functionStartable(lowering: Lowering, target: InstanceEntry): Startable | undefined {
+  const { checker, tables } = lowering;
   const { declaration, typeArguments } = target.instance;
   const substitution = substitutionOf(target.instance);
   const instantiated = (type: Type) => substitute(type, substitution, checker.typeRules);
@@ -156,7 +153,7 @@ function functionStartable(
   const context = tables.declared.contextParameterOf(declaration, substitution)?.type;
   const declared = {
     ...declaredStartShapeOf(declaration, (each) => bodyOf(tree, each)),
-    usesContext: hostLacks(checker, context),
+    usesContext: hostLacks(lowering, context),
   };
   if (!isStartable(shapeOf(declared, parameters, code))) {
     return undefined;
@@ -171,11 +168,12 @@ function functionStartable(
 }
 
 /** A lambda a constant holds, started as the function type its place gives it. */
-function lambdaStartable({ checker }: Lowering, held: HeldLambda): Startable | undefined {
+function lambdaStartable(lowering: Lowering, held: HeldLambda): Startable | undefined {
+  const { checker } = lowering;
   // A constant's lambda captures nothing, so it is sendable whatever function type holds it (§6.4).
   const signature = held.type;
   const code = codeOf(checker, signature.mark, signature.result);
-  const declared = { hasBody: true, usesContext: hostLacks(checker, signature.context) };
+  const declared = { hasBody: true, usesContext: hostLacks(lowering, signature.context) };
   if (!isStartable(shapeOf(declared, signature.parameters, code))) {
     return undefined;
   }
@@ -206,8 +204,12 @@ function shapeOf(
 }
 
 /** Whether `context`, a start's, holds a field no host gives, `none` not standing for it (§6.1). */
-function hostLacks(checker: LoweringChecker, context: Type | undefined): boolean {
-  const fields = contextFieldsOf(context);
+function hostLacks({ checker, tables }: Lowering, context: Type | undefined): boolean {
+  if (context === undefined) {
+    return false;
+  }
+  // A context an instantiation decides names fields no host knows.
+  const fields = tables.declared.fieldsOf(context);
   return (
     fields === undefined ||
     fields.some(

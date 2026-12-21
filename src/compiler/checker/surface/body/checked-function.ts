@@ -7,8 +7,9 @@ import type { VariableEntity } from '../../../binder/entities/variables.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { ContextParameter, NestedParameter } from '../../check.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
+import type { ContextParameter } from '../declared/parameters.ts';
 
 /**
  * A lambda or local function as checked (§6.4): its type, what its body gives, its parameters as

@@ -27,7 +27,7 @@ import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
 import { encloses } from '../../../syntax/tree/span-order.ts';
 import { fieldChildrenOf } from '../../../syntax/tree/traversal.ts';
-import type { ContextParameter, NestedParameter } from '../../check.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import {
   type BlockFrame,
@@ -35,6 +35,7 @@ import {
   nearestFrame,
 } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
+import type { ContextParameter } from '../../surface/declared/parameters.ts';
 import type { Admits } from '../../types/fitting/expected.ts';
 import { expectedFunction } from '../../types/fitting/expected.ts';
 import { lambdaContext, type ParameterSlots } from './nested-functions.ts';

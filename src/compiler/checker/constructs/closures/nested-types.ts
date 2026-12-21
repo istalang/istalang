@@ -14,10 +14,11 @@
 
 import { awaits, type FunctionQualifiers } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier } from '../../../syntax/tree/node.ts';
-import type { ContextParameter, NestedParameter } from '../../check.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
+import type { ContextParameter } from '../../surface/declared/parameters.ts';
 import { isMarkVariable, oneKindHeldBy } from '../../types/marks/marks.ts';
 import { capturedSend } from '../../types/traits/derived/sendability.ts';
 import { isConcreteMark, isSimpleMark, simpleMark } from '../../types/type/functions/code-marks.ts';

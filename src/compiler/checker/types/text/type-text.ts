@@ -248,7 +248,7 @@ function functionPartsIn(printing: Printing, type: FunctionType): FunctionTextPa
   return {
     head: `${modifiersText(modifiersOf(type))}${awaited === undefined ? '' : 'async '}fn(`,
     parameters,
-    tail: `)${usingText(type, (each) => textIn(printing, each))} -> ${textIn(printing, awaited ?? type.result)}`,
+    tail: `)${usingText(type.context, (each) => textIn(printing, each))} -> ${textIn(printing, awaited ?? type.result)}`,
   };
 }
 

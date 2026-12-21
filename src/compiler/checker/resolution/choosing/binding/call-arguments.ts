@@ -12,8 +12,8 @@ import type { ExactMatch, Inference } from '../../../types/inference/infer.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
-import type { SignatureContext } from '../signature-contexts.ts';
 import type { ArgumentSlot, BindingFailure } from './binding.ts';
+import type { SignatureContext } from './signature-contexts.ts';
 
 /**
  * A parameter as choosing sees it: its type and passing, its name unless a method's `self`, which

@@ -31,7 +31,6 @@ import type {
   FieldSource,
 } from '../../surface/body/checked-body.ts';
 import type { AssignedPart, RecordedFit, ValueSite } from '../../surface/body/checked-fit.ts';
-import type { ContextRecorder } from '../../surface/body/context-records.ts';
 import type { CoreExpression, Sugar } from '../../surface/body/sugars.ts';
 import type { FieldRead, FieldReading } from '../../surface/fields/checked-field.ts';
 import type { KeySource } from '../../surface/fields/checked-keys.ts';
@@ -43,6 +42,7 @@ import type { FieldMember, FunctionType, Type } from '../../types/type/index.ts'
 import type { CheckedModule } from '../context.ts';
 import type { Narrowing } from '../narrowing.ts';
 import type { FieldPassType } from '../passes/passes.ts';
+import type { ContextRecorder } from './context-records.ts';
 import type { Enclosing, Functions, Returns } from './function-frames.ts';
 import type { Locals } from './locals.ts';
 import type { Scopes } from './scopes.ts';
@@ -61,7 +61,7 @@ import type {
 export interface BodyContext extends CheckedModule {
   /**
    * What a function's provisional pass records of the contexts it reads as declared (§6.1,
-   * surface/body/context-records.ts); none in a pass reading them solved.
+   * contexts/body/context-records.ts); none in a pass reading them solved.
    */
   readonly provisional: ContextRecorder | undefined;
   /**

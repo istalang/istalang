@@ -7,16 +7,16 @@
  */
 
 import { expect, it } from 'vitest';
-import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { contextEntity } from '../../../binder/entities/implicit-parameters.ts';
-import { programModule } from '../../../program/modules.ts';
-import { idOf } from '../../../program/program.test-kit.ts';
-import type { Program } from '../../../program/program.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { nodesUnder } from '../../../syntax/tree/traversal.ts';
-import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../check.ts';
-import { contextFieldsOf } from '../../types/fitting/fit/conversions/contexts.ts';
+import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
+import { contextEntity } from '../../../../../binder/entities/implicit-parameters.ts';
+import { programModule } from '../../../../../program/modules.ts';
+import { idOf } from '../../../../../program/program.test-kit.ts';
+import type { Program } from '../../../../../program/program.ts';
+import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
+import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
+import type { Checker } from '../../../../check.ts';
+import { checkProgram } from '../../../../check.ts';
+import { contextFieldsOf } from '../../../../types/fitting/fit/conversions/contexts.ts';
 
 /** The names of the context `f`, `main`'s first item, takes in `program`, checked after `previous`. */
 function contextNames(program: Program, previous: Program | undefined): readonly string[] {

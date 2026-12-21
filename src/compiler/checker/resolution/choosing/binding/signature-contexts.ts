@@ -6,17 +6,17 @@
  * (choosing/binding/applicability.ts, calls/resolve/index.ts, applying/context-provisions.ts).
  */
 
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import type { CheckerContext } from '../../contexts/context.ts';
-import type { ContextReading } from '../../surface/body/context-records.ts';
-import { type Substitution, substitute } from '../../types/parts/substitution.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { ContextReading } from '../../../contexts/body/context-records.ts';
+import type { CheckerContext } from '../../../contexts/context.ts';
+import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
+import type { Type } from '../../../types/type/index.ts';
 
 /** A signature's context, both readings, each mapped as the signature's requirement maps it. */
 export interface SignatureContext {
   /** Its written clause; none where it is inferred. */
   readonly written: Type | undefined;
-  /** Its solved context (surface/declared/contexts.ts); none for none. */
+  /** Its solved context (constructs/declarations/functions/contexts/contexts.ts); none for none. */
   readonly solved: () => Type | undefined;
 }
 
@@ -32,11 +32,6 @@ export function readContext(
     return undefined;
   }
   return reading === 'solved' ? taken.solved() : (taken.written ?? 'inferred');
-}
-
-/** A context known whole, `type`, one a function value's type takes: either reading is it. */
-export function knownContext(type: Type | undefined): SignatureContext | undefined {
-  return type && { written: type, solved: () => type };
 }
 
 /** The context `declaration` takes, mapped by `substitution`; none for one taking none. */

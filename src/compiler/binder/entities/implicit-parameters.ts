@@ -7,7 +7,7 @@
  * the checker's to decide (a written clause, what its body needs, or the type a lambda is expected
  * as), so every function has its holder and frames see one shape whatever decides it. It binds a
  * written clause's `as` name to the whole, and else each field its braces name, bare; and
- * `__caller` in every function that may hold it (`holdsCaller`), whether or not its body reads it,
+ * `__caller` in every function that may hold it (`mayHoldCaller`), whether or not its body reads it,
  * since a read is what makes the checker give it one (§6.1). A shape's or a type parameter's fields
  * are not known to binding, so such a clause binds them only through `as`, and provides them to its
  * calls all the same. Its nodes are empty, past its clause or its written parameters: an empty node
@@ -89,7 +89,7 @@ export function contextEntity(module: ModuleId, taker: ContextTaker): ContextEnt
       span,
       text: using?.alias?.text ?? contextParameter,
     };
-    const bound = [...boundFieldsOf(using), ...(holdsCaller(taker) ? [callerParameter] : [])];
+    const bound = [...boundFieldsOf(using), ...(mayHoldCaller(taker) ? [callerParameter] : [])];
     const pattern = bound.length === 0 ? undefined : fieldsPattern(span, bound);
     return {
       kind: 'variable',
@@ -120,7 +120,7 @@ export type ContextEntity = VariableEntity & { readonly owner: UnwrittenParamete
  * a trait's function. A local function or a lambda naming it reads its named function's, captured;
  * an extern's code is the host's.
  */
-function holdsCaller(taker: ContextTaker): boolean {
+function mayHoldCaller(taker: ContextTaker): boolean {
   return taker.kind === 'FunctionDeclaration' && !taker.isExtern && !taker.isLocal;
 }
 

@@ -13,11 +13,17 @@
  *   it keeps itself (§5.5), so its every argument is borrowed.
  *
  * A function's hidden parameter is its `__context` (§6.1, proposal 24), its context apart
- * (contexts.ts), bound after its written ones.
+ * (../../constructs/declarations/functions/contexts/contexts.ts), bound after its written ones.
  */
 
-import type { NestedParameter } from '../../check.ts';
+import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import type { UnwrittenParameter } from '../../../syntax/expressions/closures/unwritten-parameters.ts';
+import type { NestedParameter, SignatureParameter } from '../../check.ts';
+import type { CheckerContext } from '../../contexts/context.ts';
+import { optionalOf } from '../../types/algebra/index.ts';
 import type { Passing } from '../../types/type/functions/passing.ts';
+import type { Type } from '../../types/type/index.ts';
+import { errorType } from '../../types/type/primitives.ts';
 
 /** Whether a call passing `passing` hands its argument over (the banner). */
 export function handsOver(passing: Passing): boolean {
@@ -39,3 +45,16 @@ export function codeParameters<Written, Context>(
 ): readonly (Written | Context)[] {
   return context === undefined ? parameters : [...parameters, context];
 }
+
+/** A function's context as its head declares it (the banner). */
+export type DeclaredContext =
+  | { readonly kind: 'written'; readonly type: Type }
+  | { readonly kind: 'inferred' };
+
+/** `Caller?`, the prelude's `Caller`, the type a read of `__caller` takes (§6.1). */
+export function callerType(checker: Pick<CheckerContext, 'wellKnownType' | 'typeRules'>): Type {
+  return optionalOf(checker.wellKnownType(wellKnown.caller) ?? errorType, checker.typeRules);
+}
+
+/** A function's or a lambda's `__context`, held by the parameter binding makes for it. */
+export type ContextParameter = SignatureParameter<UnwrittenParameter>;

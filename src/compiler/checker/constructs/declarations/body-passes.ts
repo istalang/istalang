@@ -4,9 +4,10 @@
  * defaults.
  *
  * - **Provisional:** it reads contexts as declared, recording what inferred ones leave open
- *   (surface/body/context-records.ts), which solving reads (surface/declared/contexts.ts). What a
- *   check decides of types alone, an inferred result or a constant's type, is read off it, so no
- *   type waits on a solution, which may read the bodies that type is read in.
+ *   (contexts/body/context-records.ts), which solving reads
+ *   (constructs/declarations/functions/contexts/contexts.ts). What a check decides of types alone,
+ *   an inferred result or a constant's type, is read off it, so no type waits on a solution, which
+ *   may read the bodies that type is read in.
  * - **Final:** it reads every context solved, and is the body everything else reads, its reports
  *   the body's: the provisional pass's are set aside. It is the provisional body itself, its
  *   reports made again, where no inferred context mattered to it (`readsNoInferred`), a check of
@@ -15,9 +16,9 @@
 
 import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
 import type { Entries, EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
+import type { ContextReading, ContextRecords } from '../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import type { ContextReading, ContextRecords } from '../../surface/body/context-records.ts';
 import { contextFieldsOf } from '../../types/fitting/fit/conversions/contexts.ts';
 
 /** A body as one pass checked it, and what a provisional pass recorded of contexts. */

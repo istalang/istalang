@@ -25,15 +25,19 @@ Evidence: `research/checker-contexts.md`. Language: spec §6.1, Context paramete
   call always provides it itself, with its caller's key, so it never reaches the caller's own
   context. This keeps §6.1's rule that a function's own `__caller` provides nothing.
 - Errors:
-  - A body needing one name as two types is a compile error at the function. It names both calls,
-    for example "'f' needs 'view' as 'StateSetup' (state, line 4) and 'StateReader' (s, line 9)".
+  - A body needing one name as two types is a compile error at the function (5558). It names both
+    calls by their callees: "'f' writes no 'using' clause, and its calls need 'view' as
+    'StateSetup' ('state') and as 'StateReader' ('s')".
   - A provider of the wrong type is 5554 at the call, as today. The provider is a `Using` or a
     lambda's clause nearer than the function, or the function's own written clause.
-  - `main`, a start or an extern whose inferred context isn't empty is 5552. It is reported at the
-    first call that brings in the field.
-- A function whose type is needed while its own context is still being inferred has no answer. For
-  example, it is passed as a value inside its own cycle. That is a compile error asking for a
-  written clause, as recursion asks for a written result today.
+  - An extern takes none. `main` and a test suite, which the host calls, take `__caller` and the
+    optional fields their bodies need, which the host gives as `none`; a field `none` can't stand
+    for is 5552 at the first call that brings it in.
+- A host starts no function whose context, written or inferred, holds a field `none` can't stand
+  for (§17.3).
+- A function named as a value carries its inferred context in its type; a call through the value
+  takes it where the value is called (§6.4), never through the function naming it, so such a call
+  brings nothing into that function's context.
 
 ## Shape in the compiler
 
@@ -72,7 +76,8 @@ Consumers:
 - Lowering passes nothing for an empty context.
 
 ### Two passes over a body
-A function's body is checked in two passes, both in `FunctionChecks`:
+Every body is checked in two passes (`constructs/declarations/body-passes.ts` `BodyPasses`): a
+function's, a constant's initializer, a context constant's, a function's defaults.
 - **Provisional:** today's check on declared readings.
   - A function writing no clause has an open frame: a field a call needs that no nearer frame
     provides is recorded as a need (name, type, call), and nothing is reported for it. A read of
@@ -80,18 +85,24 @@ A function's body is checked in two passes, both in `FunctionChecks`:
   - A call to a callee whose declared context is `inferred` records an edge: the callee, the
     call's substitution, and the names and types its nearer frames provide. It binds as taking a
     context, captures nothing and records no provisions for it.
+  - A function named as a value is typed with its written context, an inferred one as none, and
+    recorded: no type waits on a solution.
   - An inferred witness counts as fitting its requirement: conformance never reads a solved
     context, so a recursive impl never reaches its own body.
-  - Its reports are set aside (`entries.tentatively`), and an inferred result is read from it.
+  - Its reports are set aside (`entries.tentatively`). Every type read off a body (an inferred
+    result, a constant's type) is read from it, unless it typed a named function's value other than
+    solved: then from the final pass (`BodyPasses.typed`).
   - Nothing it decides lands in a memo entry the final pass reads: whatever a provisional reading
     changes is keyed by the pass, or not cached.
 - **Final:** today's check with every context solved, read as if written. 5553, 5554, provisions,
-  captures, the flow and lowering work as for written clauses. It judges each inferred witness its
-  calls choose against the requirement (5101 at the call).
+  captures, the flow and lowering work as for written clauses. A module check judges each
+  inferred witness a function's calls choose against the requirement (5101 at the call,
+  `inferred-witnesses.ts`).
 - **Reuse:** the final pass is the provisional body, its reports re-emitted, when no inferred
   context mattered to it. That holds when it recorded no need, every edge's callee solved to
-  nothing but `__caller`, and no edge spread a struct into its callee. This is a check on recorded
-  facts. Bodies outside context-using code are checked once.
+  nothing but `__caller`, no edge spread a struct into its callee, and every named function's
+  value was typed as solved. This is a check on recorded facts. Bodies outside context-using code
+  are checked once.
 
 ### Solving
 - `closedSets` runs over the provisional records, and one entry closes one strongly connected
@@ -102,15 +113,17 @@ A function's body is checked in two passes, both in `FunctionChecks`:
   the call's type arguments, minus what that call's nearer frames provide and minus `__caller`.
 - The solved table then reports:
   - the conflict (same name, two types), at the function, naming both calls;
-  - 5552 for `main` or a start with a non-empty solution, at the first call bringing in the field,
-    its context then the error type.
-- A cycle of reads through a provisional body, such as a function value inside its own cycle,
-  reaches the solved table's stand-in and reports "write a clause". `closedSets` takes a generic
-  cyclic option for its edges table, so such a cycle never re-enters an entry without a stand-in.
+  - 5552 for `main` or a suite needing a field `none` can't stand for, at the first call bringing
+    it in, its context then the error type.
+- No provisional pass reads a solved context, so solving never reaches itself in a plain program.
+  Only a type read off a final pass (an inferred result naming a function needing a context as a
+  value) can lead back into it: the solved table's stand-in then reports 5559, "write a clause",
+  and `closedSets` takes a generic cyclic option for its edges table, so such a cycle never
+  re-enters an entry without a stand-in.
 
 ### Edge cases
 - **Lambdas and local functions** with no clause and no expected context take no context of their
-  own. They read their enclosing function's frames lexically, so their needs flow up to the named
+  own; a local function's declared context is its clause or none, never `inferred`. They read their enclosing function's frames lexically, so their needs flow up to the named
   function. A lambda stored and called later still needs the enclosing provider.
 - **A callee with an open clause** (`using C`, a type parameter) has its `C` solved from the
   call's providers at check time, as today. Where a field would have to come from the caller's own

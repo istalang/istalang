@@ -29,13 +29,11 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { searchSite } from '../../../contexts/use-site.ts';
 import type { ResolvedCall } from '../../../surface/calls/resolved-call.ts';
-import { callSubstitution } from '../../../surface/calls/witness-closing/index.ts';
 import type { RequiredField } from '../../../surface/fields/checked-field.ts';
 import { equivalent } from '../../../types/algebra/questions.ts';
-import { contextUnfilled } from '../../../types/fitting/fit/conversions/contexts.ts';
 import { memberHolding } from '../../../types/identity/identity.ts';
 import { isMarkVariable } from '../../../types/marks/marks.ts';
-import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
+import type { Substitution } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';
 import { traitBoundSubstitution } from '../../../types/traits/trait-bounds/index.ts';
 import { getterResultFor, requiredFunctionsOf } from '../../../types/traits/trait-record.ts';
@@ -59,6 +57,7 @@ import {
 import { fieldGetterCandidates, witnessCandidates } from '../../choosing/static-candidates.ts';
 import { type ArgumentGoals, rootGoalsAt } from './root-goals.ts';
 import { selfDefaultOf } from './self-defaults.ts';
+import { unfilledByRequirement } from './witness-contexts.ts';
 import type { WitnessOutcome } from './witness-outcomes.ts';
 
 /**
@@ -332,18 +331,6 @@ function unprovidedContextOf(
   return declared?.kind === 'inferred'
     ? []
     : unfilledByRequirement(checker, required, call, declared?.type);
-}
-
-/** The fields `own`, the context of `call`, a witness, holds that `required`'s doesn't fill. */
-export function unfilledByRequirement(
-  checker: CheckerContext,
-  required: Pick<Signature, 'context'>,
-  call: ResolvedCall,
-  own: Type | undefined,
-): readonly FieldMember[] {
-  const needed = own && substitute(own, callSubstitution(call), checker.typeRules);
-  const fits = (found: Type, wanted: Type) => checker.fitOf(found, wanted) !== undefined;
-  return contextUnfilled(needed, required.context?.written, fits) ?? [];
 }
 
 /**

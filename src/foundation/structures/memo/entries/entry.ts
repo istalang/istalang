@@ -9,7 +9,7 @@ import { unreachable } from '../../unreachable.ts';
 import type { TupleSet } from './tuple-set.ts';
 
 /** How a table's entries answer in a cycle. */
-export interface Cyclic<Key, Value, Context> {
+interface Cyclic<Key, Value, Context> {
   /**
    * What an entry answers while it computes, and for good once it is found in a cycle: made once
    * per entry, when first needed, in the entry that needs it, from its key and the context the key

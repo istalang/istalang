@@ -30,13 +30,13 @@ import { awaits } from '../../../syntax/tokens/words/qualifiers.ts';
 import type { Identifier, Invalid } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { TypeNode } from '../../../syntax/types/index.ts';
-import type { ContextParameter, NestedParameter } from '../../check.ts';
+import type { NestedParameter } from '../../check.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import type { BlockFrame } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { checkNamedMark } from '../../rules/kinds/signature-kinds.ts';
 import type { NestedFunction } from '../../surface/body/checked-function.ts';
-import { contextOf } from '../../surface/declared/contexts.ts';
+import type { ContextParameter } from '../../surface/declared/parameters.ts';
 import { codeParameters } from '../../surface/declared/parameters.ts';
 import { markOfFunction } from '../../types/marks/function-marks.ts';
 import { isOneKind } from '../../types/marks/marks.ts';
@@ -57,7 +57,7 @@ import {
 import { declareParameter } from '../patterns/targets.ts';
 import { FunctionScope } from './function-scope.ts';
 import { nestedTypeOf, recordedNested } from './nested-types.ts';
-import { providedBy } from './provided-contexts.ts';
+import { providedBy, writtenContextOf } from './provided-contexts.ts';
 import { ReturnScope } from './returns.ts';
 
 /** A local `fn`: its name, a `const` holding the function, from here on (§6.4). */
@@ -71,7 +71,7 @@ export function checkLocalFunction(context: BodyContext, node: FunctionDeclarati
     checkNested(context, node, {
       name: node.name,
       parameters: nestedParameters(context, node.parameters, undefined),
-      context: contextOf(context.checker, context.module, node),
+      context: writtenContextOf(context.checker, context.module, node),
       declaredResult: declaredBodyResult(context.checker, node, (written) =>
         context.resolveType(written),
       ),
@@ -276,7 +276,7 @@ export function lambdaContext(
   lambda: Lambda,
   slots: ParameterSlots | undefined,
 ): ContextParameter | undefined {
-  const written = contextOf(context.checker, context.module, lambda);
+  const written = writtenContextOf(context.checker, context.module, lambda);
   const taking = slots?.context;
   if (written !== undefined || taking === undefined) {
     return written;
