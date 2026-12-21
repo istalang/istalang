@@ -137,6 +137,6 @@ export const closureTemplates = {
   contextInferredInCycle: {
     code: 5559,
     message: (name: string) =>
-      `'${name}' writes no 'using' clause, and its context is needed while it is inferred, as where it is used as a value by a function it calls: write its clause (§6.1).`,
+      `'${name}' writes no 'using' clause, and its context is needed while it is inferred, as where a value of it is typed by what its own body reads: write its clause (§6.1).`,
   },
 } as const;

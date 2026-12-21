@@ -2,9 +2,10 @@
 # two types (5558); a field past a written clause, which is the whole context (5553); a call through
 # a function value, which its function's calls don't reach, so its context is provided where it is
 # called (5553); a context a type parameter is, which only an instantiation names, so no need of it
-# reaches a caller (5557); a witness needing more
-# than its requirement gives (5101); and a spread into a function needing none (5121). `main`'s is
-# in invalid-inferred-context-on-main.ista.
+# reaches a caller (5557); a witness needing more than its requirement gives, whichever body makes
+# the call (5101); a spread into a function needing none (5121); and one typed as a value by what
+# its own body reads, its context needed while it is inferred (5559, beside the cycle's own 5027).
+# `main`'s is in invalid-inferred-context-on-main.ista.
 
 fn reads() using{g: Int} -> Int: g
 fn readsText() using{g: String} -> Int: g.length()
@@ -32,7 +33,14 @@ fn drawn(self: ReadsMore) -> Int: self.x + readsH()
 fn draw<T: Drawn>(t: T) -> Int: Using{g: 1, h: 2} { t.drawn() }
 fn witnessReadsMore() -> Int: draw(ReadsMore{x: 1})
 #~^ 5101 `draw(ReadsMore{x: 1})`
+struct DrawnByDefault { n: Int = draw(ReadsMore{x: 1}) }
+#~^ 5101 `draw(ReadsMore{x: 1})`
 
 fn plain() -> Int: 1
 fn spreadIntoNone() -> Int: plain(...struct{g: 1})
 #~^ 5121 `struct{g: 1}`
+
+const held = valuedInCycle
+#~^ 5027 `held`
+fn valuedInCycle() -> Int: reads() + held()
+#~^ 5559 `valuedInCycle`

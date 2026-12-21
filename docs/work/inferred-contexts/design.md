@@ -97,7 +97,7 @@ function's, a constant's initializer, a context constant's, a function's default
 - **Final:** today's check with every context solved, read as if written. 5553, 5554, provisions,
   captures, the flow and lowering work as for written clauses. A module check judges each
   inferred witness a function's calls choose against the requirement (5101 at the call,
-  `inferred-witnesses.ts`).
+  `witness-contexts.ts`), one rule over a body's made calls, run for every body kind.
 - **Reuse:** the final pass is the provisional body, its reports re-emitted, when no inferred
   context mattered to it. That holds when it recorded no need, every edge's callee solved to
   nothing but `__caller`, no edge spread a struct into its callee, and every named function's
@@ -125,10 +125,10 @@ function's, a constant's initializer, a context constant's, a function's default
 - **Lambdas and local functions** with no clause and no expected context take no context of their
   own; a local function's declared context is its clause or none, never `inferred`. They read their enclosing function's frames lexically, so their needs flow up to the named
   function. A lambda stored and called later still needs the enclosing provider.
-- **A callee with an open clause** (`using C`, a type parameter) has its `C` solved from the
-  call's providers at check time, as today. Where a field would have to come from the caller's own
-  open frame, the call is an error asking the caller to write a clause: an open need can't be
-  inferred.
+- **A callee with an open clause** (`using C`, a type parameter) is read at its instantiation. A
+  call naming `C` a struct needs its fields as any other call does, so the caller's open frame
+  infers them (`openedNamed` in inferred-contexts.test.ista). A call leaving `C` a type parameter
+  has no fields to need: it is filled only by a spread (5557), as for a written caller.
 - **`__caller`** is one inferred field: a read is a need. Every call provides it itself, so it
   never propagates. The binder binds it in every named function's context pattern; the context
   parameter declares only the targets its type holds. `readsCaller`, `holdsCaller` and the

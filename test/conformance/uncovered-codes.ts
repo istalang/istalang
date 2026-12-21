@@ -26,10 +26,6 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   // 05-declarations
   [5752, 'not covered yet (p3b)'],
   // 06-functions
-  [
-    5559,
-    'a context read while solving it, a cycle of reads only an inferred result naming a function needing a context as a value reaches: a stand-in',
-  ],
   // 07-variables-and-references
   // 08-generics-and-traits
   // 09-marks

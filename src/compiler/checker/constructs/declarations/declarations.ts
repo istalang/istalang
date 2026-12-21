@@ -54,6 +54,7 @@ import {
 import { checkSignatureKind } from '../../rules/kinds/signature-kinds.ts';
 import { checkKeeps } from '../../rules/lifetimes/type-facts/externs.ts';
 import { checkSuite } from '../../rules/testing/index.ts';
+import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import {
   constantPlace,
   declarationPlace,
@@ -121,8 +122,7 @@ function checkFunction(
   checker.defaultsOf(node);
   checker.resultOf(node);
   checker.bodyOf(node);
-  checkKeylessCalls(checker, module, codeBodiesOf(checker, node));
-  checkInferredWitnesses(checker, module, codeBodiesOf(checker, node));
+  checkMadeCalls(checker, module, codeBodiesOf(checker, node));
   checkStatedTypeParameters(checker, module, node);
   hintTraitsForAny(checker, module, node);
   checkMemberName(checker, module, node);
@@ -152,7 +152,7 @@ function checkFieldDefaults(
   if (fieldsFunction !== undefined) {
     const module = checker.moduleOf(fieldsFunction);
     checker.parametersOf(fieldsFunction);
-    checkKeylessCalls(checker, module, [checker.defaultsOf(fieldsFunction)]);
+    checkMadeCalls(checker, module, [checker.defaultsOf(fieldsFunction)]);
     checkDataKinds(checker, module, fieldsFunction);
   }
 }
@@ -318,11 +318,24 @@ const declarationHandlers: Handlers<CheckerContext, Declaration, [ModuleId], voi
   VariableDeclaration: (checker, node, module) => {
     checker.annotations.of(module, node, constantPlace(node));
     checker.constantOf(node);
-    checkKeylessCalls(checker, module, [checker.constantBodyOf(node)]);
+    checkMadeCalls(checker, module, [checker.constantBodyOf(node)]);
     checkConstantKinds(checker, module, node);
   },
 };
 // biome-ignore-end lint/style/useNamingConvention: the keys are the tree's node kinds.
+
+/**
+ * Every rule over the calls `bodies`, the bodies of one declaration in `module`, make: each body
+ * kind's checks call it alone, so a new rule reaches every kind at once.
+ */
+function checkMadeCalls(
+  checker: CheckerContext,
+  module: ModuleId,
+  bodies: readonly (CheckedBody | undefined)[],
+): void {
+  checkKeylessCalls(checker, module, bodies);
+  checkInferredWitnesses(checker, module, bodies);
+}
 
 /** A getter requirement's two spellings are one requirement, so a trait writes each name once. */
 function refuseGettersRequiredTwice(
