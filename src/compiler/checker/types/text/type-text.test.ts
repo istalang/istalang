@@ -44,6 +44,12 @@ describe('typeText', () => {
     expect(spelled(written)).toBe(written);
   });
 
+  it('spells a clause written as a shape with a space after `using`', () => {
+    expect(spelled('fn() using Ctx -> Int', ['shape Ctx { g: Int }'])).toBe(
+      'fn() using Ctx -> Int',
+    );
+  });
+
   it('prints a restricted key through its reduced type, including inside an optional', () => {
     const struct = ['struct Box { tag: Int, value: Int }'];
     expect(spelled('(keyof(Box) | None) & String', struct)).toBe('"tag" | "value"');
