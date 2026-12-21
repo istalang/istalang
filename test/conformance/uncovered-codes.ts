@@ -18,10 +18,6 @@ const lockState =
 const linkGraph =
   'checks the link graph of packages on disk (src/packages/graph/, cli/commands/packages/)';
 
-/** A constant's call run at build time, by an evaluator conformance gives none of yet. */
-const constantRun =
-  "a constant's call run by an evaluator, which conformance gives none yet (orm-foundations P3b; constant-calls.test.ts)";
-
 export const uncoveredCodes: readonly (readonly [code: number, reason: string])[] = [
   // 02-lexical-structure
   // 03-literals-and-values
@@ -29,10 +25,10 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   // 04-types
   // 05-declarations
   [5752, 'not covered yet (p3b)'],
-  [5970, constantRun],
-  [5971, constantRun],
-  [5972, constantRun],
-  [5973, constantRun],
+  [
+    5974,
+    "a program with no side runner, which no batch is: each runs its constants' calls (constant-calls.test.ts)",
+  ],
   [5975, 'a module an app reads as data, which no batch can make (constant-calls.test.ts)'],
   [
     5977,
