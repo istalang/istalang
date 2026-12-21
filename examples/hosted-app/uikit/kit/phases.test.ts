@@ -14,9 +14,13 @@ import { overlaidFiles } from '../../../../src/project/project-files.ts';
 
 const uikit = join(import.meta.dirname, '..');
 
-const header = `import computed, Setup, state from './state'
+const header = `import computed, query, Setup, state from './state'
+import Viewer from '/lib/contract/people'
 import Node from './component'
 import text from '../content/text/text'
+import button from '../actions/button/button'
+import card from '../layout/card/card'
+import runs from './action'
 `;
 
 /** Each case's module: a view written as an app writes one, and the codes checking it reports. */
@@ -48,6 +52,30 @@ const cases = {
   const s = state(1)
   text("x")`,
     codes: [5553],
+  },
+  'a query made inside a computed': {
+    body: `ista async fn answer(viewer: Viewer, n: Int) -> Int: n
+
+fn v() using Setup -> Node<Never>:
+  computed { const q = query(answer, 1); text("x") }`,
+    codes: [5554],
+  },
+  'a state read in a children block of its setup': {
+    body: `fn v() using Setup -> Node<Never>:
+  const s = state(1)
+  card("c") {[ text(\`\${s()}\`) ]}`,
+    codes: [5554],
+  },
+  'a state made inside a handler': {
+    body: `fn v() using Setup -> Node<Never>:
+  button("b", runs { const s = state(1) })`,
+    codes: [5554],
+  },
+  'states read and set in a handler': {
+    body: `fn v() using Setup -> Node<Never>:
+  const s = state(1)
+  button("b", runs { s.set(s() + 1) })`,
+    codes: [],
   },
   'states made in setup and read in a computed': {
     body: `fn v() using Setup -> Node<Never>:
