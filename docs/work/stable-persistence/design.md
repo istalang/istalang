@@ -131,7 +131,7 @@ tables (memoized by their hash) and is written in its own small format, `istalan
 `formats/format.ts`:
 
 - functions: key, an ista instance's fingerprint (any other is mapped by its key alone), capture names (lowering keeps them in function entries, in capture
-  order), and per park its label, site and keep keys;
+  order), and per park its label, site and keeps, each a key and its register's type key;
 - dictionaries: member keys;
 - types: key, kind, and fields and variants by name, each field's type by key;
 - the program's release version, when proposal 10 gives it one.
@@ -153,7 +153,8 @@ name: their program's hash.
   - functions, dictionaries and types by key, through `definition/references.ts` `renumbered`;
   - a frame: its function by key with an equal fingerprint (a shared entry's frame by its
     member's key: the shared entry's own key moves as members join), its park by site, its registers by keep
-    key;
+    key, refused where a keep's type key differs (a check on the frame's layout itself, whatever
+    the fingerprint's list of facts may miss);
   - a closure's captures by name;
   - variants by name;
   - a struct or variant whose key matches but whose shape differs: a field in both recurses, a

@@ -93,7 +93,7 @@ store keeps a legend per program hash at every deploy, both kinds; every restore
 `translated`, with refusals and the key-rewrite seam; a built (browser) module's size: P1's keys grew it 62% (release-size budget
 raised to 578,000 raw / 87,000 brotli); P4 carries only what a built module's deploy needs (its
 legend, or keys a deploy derives it from) and brings the budget back down, the program hash still
-covering what was left out; `docs/arch/runtime.md` and `definition.md`
+covering what was left out; keeps compared by type key too; P3's leftover banner comments in `fingerprinted-code.ts` (over-long lines, the requirement-caller clause); `docs/arch/runtime.md` and `definition.md`
 updated.
 
 Acceptance:
