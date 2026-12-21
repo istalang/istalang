@@ -116,18 +116,21 @@ export class DefinitionTables {
       kept,
       fold,
       order = firstPending,
+      declared = declaredTypesOf(checker),
     }: {
       readonly rebindable: boolean;
       readonly identities: EntryIdentities;
       readonly kept: KeptEntries;
       readonly fold: boolean;
       readonly order?: PendingOrder;
+      /** What lowering reads of the checker, `declaredTypesOf`'s unless a lowering narrows it. */
+      readonly declared?: DeclaredTypes;
     },
   ) {
     this.#checker = checker;
     this.#lowering = { checker, tables: this };
     this.#classesOf = fold ? foldClasses : classesApart;
-    this.declared = declaredTypesOf(checker);
+    this.declared = declared;
     this.rebindable = rebindable;
     this.#identities = identities;
     this.#keys = entryKeysOf(checker);

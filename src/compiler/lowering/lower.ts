@@ -27,6 +27,7 @@ import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
 import type { Lowering } from './context.ts';
+import { type DeclaredTypes, declaredTypesOf } from './declared-types.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import {
   type StartClash,
@@ -54,6 +55,12 @@ export interface LoweringOptions {
   readonly std?: StdLowering;
   readonly order?: PendingOrder;
   readonly fold?: boolean;
+  /**
+   * Where given, whether everything checked so far holds no error, asked as each body is read
+   * before it is written: a side program lowered while its program is checked stops at a mistake
+   * (`cleanBodiesOnly`), as a build, lowering only a program checked clean, never meets one.
+   */
+  readonly checkedClean?: (() => boolean) | undefined;
 }
 
 /**
@@ -63,7 +70,7 @@ export interface LoweringOptions {
 export function tablesOf(
   checker: Checker,
   rebindable: boolean,
-  { std = stdLoweringOf(checker.program), order, fold = true }: LoweringOptions,
+  { std = stdLoweringOf(checker.program), order, fold = true, checkedClean }: LoweringOptions,
 ): DefinitionTables {
   const kept = std.of({ rebindable });
   return new DefinitionTables(checker, {
@@ -72,7 +79,37 @@ export function tablesOf(
     kept,
     fold,
     ...(order === undefined ? {} : { order }),
+    ...(checkedClean === undefined
+      ? {}
+      : { declared: cleanBodiesOnly(declaredTypesOf(checker), checkedClean) }),
   });
+}
+
+/**
+ * Lowering stopped at a body checking found a mistake in (`LoweringOptions.checkedClean`): a
+ * constant's call, lowered while the program is checked, may reach a function only its arguments'
+ * values hold (§5.1), whose mistake is reported where it is, so the call doesn't run
+ * (synthesized/side-programs/constant-evaluator.ts).
+ */
+export class LoweredMistake extends Error {
+  override readonly name = 'LoweredMistake';
+}
+
+/**
+ * `declared`, giving a body only once `checkedClean` says everything checked holds no error, else
+ * stopping lowering there (`LoweredMistake`), before any of the body is written.
+ */
+function cleanBodiesOnly(declared: DeclaredTypes, checkedClean: () => boolean): DeclaredTypes {
+  return {
+    ...declared,
+    bodyOf: (owner) => {
+      const body = declared.bodyOf(owner);
+      if (!checkedClean()) {
+        throw new LoweredMistake('A body lowered holds a mistake checking reported.');
+      }
+      return body;
+    },
+  };
 }
 
 /**

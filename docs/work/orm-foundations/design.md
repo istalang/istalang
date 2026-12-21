@@ -86,9 +86,10 @@ A top-level constant may call an unmarked function, generic ones included:
 - **A reach holding a mistake runs nothing:** lowering, not the checker's reach walk, knows every
   function a call lowers (those its arguments' values hold too: a named function, a field's, an
   `any` value's witnesses), and checks each body it lowers within the constant's computation; so
-  once it lowered the call, the evaluator asks the checker whether all it checked holds no error
-  (`CheckedClean`, the seam's third argument), and lowering stops at a mistake it can't write
-  (`LoweredMistake`). The call runs nothing then, and the mistake is reported where it is. An
+  as it reads each body, before writing any of it, it asks the checker whether all it checked holds
+  no error (`CheckedClean`, the seam's third argument, `LoweringOptions.checkedClean`), and stops at
+  one that doesn't (`LoweredMistake`). The call runs nothing then, and the mistake is reported
+  where it is; lowering itself still assumes code checked clean, as a build's does. An
   annotation on code the call lowers that reads the constant back is an annotation cycle (5961).
 - **Failures are diagnostics at the call**, one per `ConstantFailure` variant (§4): a panic
   (`todo()` included) with its message and trace; a refused capability ("a constant's call can't

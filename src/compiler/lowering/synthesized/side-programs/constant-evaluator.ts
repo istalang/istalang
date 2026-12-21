@@ -17,11 +17,11 @@
  *   already has. Lowering is cheap next to compiling and running, and a checker's instances aren't
  *   the same objects after an edit, so the bytes are the key.
  * - **A reach holding a mistake runs nothing**: only lowering knows every function the call reaches,
- *   those its arguments' values hold among them, and it checks each body it lowers, so once it
- *   lowered the call the evaluator asks the checker whether everything checked for the constant
- *   holds no error (`CheckedClean`), and runs nothing where it does; lowering stops at a mistake it
- *   can't write at all (`LoweredMistake`). The mistake is reported where it is, and the call
- *   reports nothing more.
+ *   those its arguments' values hold among them, and it checks each body it lowers; so as it reads
+ *   each body, before writing any of it, it asks the checker whether everything checked for the
+ *   constant holds no error (`CheckedClean`, `LoweringOptions.checkedClean`), and stops at one that
+ *   doesn't (`LoweredMistake`), so the call runs nothing. The mistake is reported where it is, and
+ *   the call reports nothing more.
  */
 
 import { definitionBytes } from '../../../../definition/definition.ts';
@@ -36,7 +36,7 @@ import type {
   ConstantEvaluatorOf,
 } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from '../../calls/closed-calls.ts';
-import { LoweredMistake } from '../../flow/operations.ts';
+import { LoweredMistake } from '../../lower.ts';
 import { resultForm } from './result-forms.ts';
 import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 
@@ -70,10 +70,10 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
               ],
             };
           },
-          { fold: false },
+          { fold: false, checkedClean },
         ),
       );
-      if (lowered === undefined || !checkedClean()) {
+      if (lowered === undefined) {
         return { reachesMistake: true };
       }
       const { program, lowering } = lowered;

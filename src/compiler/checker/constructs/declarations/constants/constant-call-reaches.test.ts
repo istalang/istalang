@@ -33,6 +33,12 @@ const mistypedValues: Record<string, Record<string, string>> = {
   'a mistyped constant in its body': {
     main: `${apply}\nfn bad() -> Int:\n  const s: String = 1\n  s.length()\nconst x = apply(bad)\n`,
   },
+  'a tuple pattern over no tuple': {
+    main: `${apply}\nfn bad() -> Int:\n  const (a, b) = 1\n  a\nconst x = apply(bad)\n`,
+  },
+  'a spread of no array': {
+    main: `${apply}\nfn bad() -> Int:\n  const a = [...1]\n  a[0]\nconst x = apply(bad)\n`,
+  },
   "an argument's `any` value": {
     main: [
       'struct S { a: Int }',
