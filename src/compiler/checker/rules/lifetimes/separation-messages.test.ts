@@ -17,7 +17,7 @@ import { loadProject } from '../../../../project/project.ts';
 import { diskFiles, type ProjectFiles } from '../../../../project/project-files.ts';
 import { diagnose } from '../../../compile.ts';
 
-const extraHolderReport = /error 5230/gu;
+const uncloned = 'open(none).validate(value)';
 const otherHolder = /while state behind a handle still holds it/u;
 
 const library = fileURLToPath(new URL('../../../../../test/forms-library/', import.meta.url));
@@ -45,18 +45,20 @@ function errorsWith(text: string): string {
 
 describe('the ownership messages, read off FormBuilder as a library shows them', () => {
   // Made outside the test, which any throw would let pass as failing.
-  const unclonedForms = formsWith(
-    'clone(open(none).validate(value))',
-    'open(none).validate(value)',
-  );
+  const unclonedForms = formsWith(`clone(${uncloned})`, uncloned);
+  const line = unclonedForms.slice(0, unclonedForms.indexOf(uncloned)).split('\n').length;
+  // The report at the uncloned call alone: fixing B918 and B919 brings others elsewhere in the
+  // library (research/5230-through-closures), which must not keep this failing.
+  const reportThere = new RegExp(`forms\\.ista:${line}:\\d+: error 5230`, 'gu');
 
   // B918, B919: `validate` returns what it read through `tracked`, which calls its body inside a
-  // closure, and reads it behind a struct of handles; the checker reports it once both are fixed.
+  // closure, and reads it behind a struct of handles; the checker reports it there once both are
+  // fixed, and this test goes red.
   it.fails('names the other holder of a value a wait may copy, in one report', {
     timeout: longTestTimeout,
   }, () => {
     const errors = errorsWith(unclonedForms);
-    expect(errors.match(extraHolderReport)).toHaveLength(1);
+    expect(errors.match(reportThere)).toHaveLength(1);
     expect(errors).toMatch(otherHolder);
   });
 });
