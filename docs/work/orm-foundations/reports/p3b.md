@@ -22,7 +22,7 @@ SHIPPED:
   - The CLI loads the runner lazily (`cli/compile-entry.ts` `loadedSideRunner`).
   - The LSP's projects evaluate too, and show a constant's failure.
   - Tests use `runtime/host/side-program.test-kit.ts`.
-- Memo: keyed by the side Definition's bytes, with each module's line starts cut after the last offset its code cites. So an edit elsewhere, or after the code a call runs, runs nothing again. Covered by an LSP test and a checker test.
+- Memo: keyed by the side Definition's bytes, with each module's line starts cut after the last offset its code cites. So an edit elsewhere, or after the code a call runs, runs nothing again. Covered by an LSP test and a checker test. The runs are a table of the checker's entries (reopen), so they live as long as the last two snapshots that asked for them.
 - Robustness: lowering a constant's call meets code before checking has finished. It stops, and the call runs nothing, at:
   - a body or module with any error (`checkedClean`, the one rule the reach walk shares);
   - a constant read with no value;
@@ -47,7 +47,7 @@ PLAN IMPACT: none for later phases (P3b is the last). For the merge:
 DEFERRED: none.
 
 DEBT FILED (docs/work/orm-foundations/debts.md):
-- [ ] The evaluator's memo never lets go of an end; it grows with each edit in `ista lsp` (korazo).
+- [x] The evaluator's memo never let go of an end (korazo): paid in the reopen. Runs are kept as every checking result is, by the checker's entries, taken over by the next snapshot or let go of with their own. LSP test: 12 edits, at most 3 of 14 runs held (all 14 before).
 - [ ] Pre-existing at 61a247b37, before P3b: annotation.test.ts (2 cases), completion-scenarios-an-st AN-05, and signatures.test.ts std heads. They fail the same on that commit. For the lead.
 - [ ] Build-time `Error.trace` is built on the open question's default, option (a). It awaits the human.
 - [x] The `lowerInstance` debt was paid in P2. The §5.1 trace wording is written.
@@ -76,9 +76,14 @@ REVIEW (r14 korazo), verbatim:
   - "changes required ... The gate covers bodies and constants, not the types lowering lays out"
 - Final: "VERDICT: approve with debt ... The remaining crash is fixed where I hoped: an error type reaching the type table stops lowering, with no third walk, and the property test guards the class. ... 288 generated programs, all broken on purpose ... None throws and each reports at least one error. ... Not run: the full suite, and the rest of the editor tier since 965c0a33d. Run both before merge. One note, not blocking: `LoweredMistake` now also replaces `unreachable` for an error type in an ordinary build."
 
+REOPEN (the memo debt), c4bb16e3d, verbatim:
+- korazo: "VERDICT: approve. ... The memo debt I filed is paid, and in the right place: runs are a table of the checker's entries, so they use the existing snapshot lifetime instead of a second cache with its own eviction. ... One accepted cost: a result dropped for a snapshot (say, while the code is mid-edit and broken) runs again when the code comes back."
+- gilaze: "p3b recheck: pass (c4bb16e3d). Runs now live with checker snapshots and unrelated edits still rerun nothing; typecheck, lint and targeted tests (...; 1040) clean."
+- The seam changed: `ConstantEvaluatorOf` is also given the checker's entries, and the evaluator is made with its checker, not lazily.
+- QA's test "runs nothing again after an edit" now checks the edit after the snapshot before it, as an editor does; it had relied on the process-wide memo.
+
 EXPERT (r13 ronuva): std reuse kept a std-anchored side call under its program-local key, so a later side program ran another's call. Fixed by `EntryIdentity.programLocal`.
 
 RISK:
 - The full suite and the slow/editor tiers last ran at 965c0a33d (quick tier: only the pre-existing failures). Run verify before merge.
-- The editor's evaluator memo grows without bound (debt).
 - Two items are open with the human: the build-time trace, and whether fuel should be a manifest setting rather than a per-command option.

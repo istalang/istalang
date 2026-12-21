@@ -15,6 +15,7 @@ import {
 } from 'vscode-languageserver/node';
 import { brokenText } from '../../../test/broken.ts';
 import { conformanceFiles } from '../../../test/conformance/harness/tree.ts';
+import { collectWhile } from '../../../test/garbage.ts';
 import { longTestTimeout } from '../../../test/timeouts.ts';
 import type { SideProgram, SideProgramRunner } from '../../definition/runs/side-programs.ts';
 import { tempProject } from '../../project/project.test-kit.ts';
@@ -117,6 +118,48 @@ describe('the diagnostics an open document gets', () => {
     await client.change(mainUri, main);
     expect(await republished).toEqual([expect.objectContaining({ code: 5970 })]);
     expect(ran).toHaveLength(runs);
+  });
+
+  // Full collections cost as much as the worker's heap holds: the long limit.
+  it("keep of its constants' runs only what the last snapshots asked for, however many edits", {
+    timeout: longTestTimeout,
+  }, async () => {
+    const edits = 12;
+    let collected = 0;
+    const registry = new FinalizationRegistry(() => {
+      collected += 1;
+    });
+    let runs = 0;
+    const watching: SideProgramRunner = {
+      run: (program) => {
+        const ends = testSideRunner.run(program);
+        runs += ends.length;
+        for (const end of ends) {
+          registry.register(end, undefined);
+        }
+        return ends;
+      },
+    };
+    const text = (n: number) =>
+      `fn kept() -> Int: 0\nfn made() -> Int: ${n}\nconst a = kept()\nconst x = made()\n`;
+    const root = tempProject({ 'main.ista': text(0) });
+    const uri = fileUriOf(join(root, 'main.ista'));
+    const client = await connectedClient(root, {}, watching);
+    const opened = client.nextDiagnostics(uri);
+    await client.open(uri, text(0));
+    expect(await opened).toEqual([]);
+    for (let n = 1; n <= edits; n += 1) {
+      const published = client.nextDiagnostics(uri);
+      // biome-ignore lint/performance/noAwaitInLoops: each edit is checked before the next.
+      await client.change(uri, text(n));
+      expect(await published).toEqual([]);
+    }
+    // `kept` ran once, taken over by every snapshot; `made` once per text.
+    expect(runs).toBe(edits + 2);
+    // The last snapshot and the one it took over from hold two texts' runs of `made`, and `kept`'s.
+    const held = 3;
+    await collectWhile(() => collected < runs - held, 20);
+    expect(runs - collected).toBeLessThanOrEqual(held);
   });
 
   it('give a hint on correct code the hint severity, never a warning (proposal 22, Rule 4)', async () => {

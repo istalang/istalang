@@ -9,13 +9,18 @@
  * - **Not folded**: what the call gives is read back by the entries the side program numbered, so
  *   each instance keeps its own (tables/folding/).
  * - **Memoized by request**: a side program's run is derived from its Definition, the call and its
- *   arguments among it, so one whose bytes' hash ran before is never run again (the run tables'
- *   hash, a program's identity, leaves its code out, so it can't tell two calls apart), but for the
- *   line starts past the last offset its code cites in each module, which no trace reads, so an edit
- *   after the code a call runs runs nothing again (`requestKey`). An editor checking the program
- *   again after an edit lowers the call afresh, for its new checker, and reads back the value it
- *   already has. Lowering is cheap next to compiling and running, and a checker's instances aren't
- *   the same objects after an edit, so the bytes are the key.
+ *   arguments among it, so it is keyed by its bytes' hash (the run tables' hash, a program's
+ *   identity, leaves its code out, so it can't tell two calls apart), but for the line starts past
+ *   the last offset its code cites in each module, which no trace reads, so an edit after the code a
+ *   call runs runs nothing again (`requestKey`). An editor checking the program again after an edit
+ *   lowers the call afresh, for its new checker, and reads back the value it already has. Lowering
+ *   is cheap next to compiling and running, and a checker's instances aren't the same objects after
+ *   an edit, so the bytes are the key.
+ * - **Kept as checking's results are**: the runs are a table of the checker's entries, so the
+ *   constant asking for one reads it, the next snapshot takes it over where a constant of its asks
+ *   for it again, and one nothing asks for goes with its snapshot. A memo of the evaluator's own,
+ *   keyed by the same hash, was rejected: it outlives every snapshot, so an editor's grows by a run
+ *   with each edit to what a call runs.
  * - **A reach holding a mistake runs nothing**: only lowering knows every function the call reaches,
  *   those its arguments' values hold among them, and it checks each body it lowers; so as it reads
  *   each body, before writing any of it, it asks the checker whether everything checked for the
@@ -27,12 +32,12 @@
 import { definitionBytes } from '../../../../definition/definition.ts';
 import { contentHash } from '../../../../definition/formats/binary-format.ts';
 import type { LiveEnd } from '../../../../definition/runs/live-ends.ts';
-import type { SideProgramRunner } from '../../../../definition/runs/side-programs.ts';
+import type { SideProgram, SideProgramRunner } from '../../../../definition/runs/side-programs.ts';
 import type { Definition } from '../../../../definition/tables/index.ts';
-import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type {
   ConstantEvaluation,
+  ConstantEvaluator,
   ConstantEvaluatorOf,
 } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from '../../calls/closed-calls.ts';
@@ -42,9 +47,13 @@ import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 
 /** The evaluator of every checker it is made for, running each call on `runner`. */
 export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluatorOf {
-  const ends = new Map<string, LiveEnd | undefined>();
-  return (checker) => ({
-    evaluate: (instance, args, checkedClean) => {
+  return (checker, entries) => {
+    const runs = entries.table({
+      name: 'constant runs',
+      compute: (_request: string, program: SideProgram): LiveEnd | undefined =>
+        runner.run(program)[0],
+    });
+    const evaluate: ConstantEvaluator['evaluate'] = (instance, args, checkedClean) => {
       const callee: ClosedCall = {
         kind: 'function',
         instance,
@@ -77,7 +86,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
         return { reachesMistake: true };
       }
       const { program, lowering } = lowered;
-      const end = memo(ends, requestKey(program.definition), () => runner.run(program)[0]);
+      const end = runs.get(requestKey(program.definition), program);
       return evaluation(end, (value) =>
         resultForm(
           lowering,
@@ -86,8 +95,9 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
           resultOfCall(lowering, callee),
         ),
       );
-    },
-  });
+    };
+    return { evaluate };
+  };
 }
 
 /** What `lower` lowers; undefined where it meets code checking found a mistake in. */

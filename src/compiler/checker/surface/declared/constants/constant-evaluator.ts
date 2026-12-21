@@ -11,8 +11,10 @@
  */
 
 import type { RunFailure } from '../../../../../foundation/language/run-failure.ts';
+import type { Entries } from '../../../../../foundation/structures/memo/entries/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { Checker } from '../../../check.ts';
+import type { CheckerNote } from '../../../contexts/context.ts';
 import type { FunctionInstance } from '../../calls/witness-closing/index.ts';
 import type { ConstantForm } from './constant-form.ts';
 
@@ -51,5 +53,13 @@ export interface ConstantEvaluator {
   ) => ConstantEvaluation;
 }
 
-/** How an app makes the evaluator of a program's checker, given that checker. */
-export type ConstantEvaluatorOf = (checker: Checker) => ConstantEvaluator;
+/**
+ * How an app makes the evaluator of a program's checker, as that checker is made, given it and its
+ * revision's entries: what an evaluator keeps from one snapshot to the next is a table of them, so
+ * it lives as every result of checking does, taken over by the next snapshot or let go of
+ * (incremental-checking.md §1), never in a memo of the evaluator's own.
+ */
+export type ConstantEvaluatorOf = (
+  checker: Checker,
+  entries: Pick<Entries<CheckerNote>, 'table'>,
+) => ConstantEvaluator;

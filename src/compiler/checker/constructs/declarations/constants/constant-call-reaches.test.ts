@@ -10,7 +10,7 @@ import { brokenText } from '../../../../../../test/broken.ts';
 import type { SideProgramRunner } from '../../../../../definition/runs/side-programs.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
-import { diagnose } from '../../../../compile.ts';
+import { checkerOf, diagnose } from '../../../../compile.ts';
 
 const codesOf = (files: Record<string, string>, runner: SideProgramRunner = testSideRunner) =>
   [...diagnose(stdProgramOf(files, undefined, Object.keys(files), runner)).values()].flatMap(
@@ -145,7 +145,10 @@ describe("a constant's call", () => {
     diagnose(before);
     expect(runs).toBe(1);
     const appended = { main: `${main}fn unrelated() -> Int: 2\n` };
-    diagnose(stdProgramOf(appended, before, ['main'], counting));
+    const after = stdProgramOf(appended, before, ['main'], counting);
+    // As an editor checks an edit: after the snapshot before it, whose runs it takes over.
+    checkerOf(after, { previous: before });
+    diagnose(after);
     expect(runs).toBe(1);
   });
 
