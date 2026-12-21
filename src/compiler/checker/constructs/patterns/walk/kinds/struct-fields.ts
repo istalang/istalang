@@ -22,6 +22,7 @@ import type { CheckerContext } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import { declaredFieldAtKey } from '../../../../surface/fields/checked-field.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
+import { withoutKeys } from '../../../../types/traits/fields/struct-keys.ts';
 import { type FieldMember, keyParameter, type Type } from '../../../../types/type/index.ts';
 import { literalType } from '../../../../types/type/literals.ts';
 import { errorType } from '../../../../types/type/primitives.ts';
@@ -41,7 +42,7 @@ function isStructNotKnown(context: BodyContext, type: Type): boolean {
   const { checker } = context;
   return (
     checker.fieldNamesOf(type) === undefined &&
-    knownKeys(checker.typeRules.keysOf(type, [])) !== undefined
+    knownKeys(checker.typeRules.keysOf(type)) !== undefined
   );
 }
 
@@ -102,7 +103,8 @@ function restType(
   const rules = checker.typeRules;
   const fields = (checker.fieldsOf(of) ?? []).filter((field) => !named.includes(field.name));
   const without = [...named, ...fields.map((field) => field.name)];
-  const keys = knownKeys(rules.keysOf(of, without));
+  const all = knownKeys(rules.keysOf(of));
+  const keys = all && withoutKeys(rules, all, without);
   if (keys === undefined) {
     return errorType;
   }

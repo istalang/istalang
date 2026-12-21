@@ -54,12 +54,12 @@ fn useNamed() -> Int: named(1)
 
 struct Wrap<T> { v: T }
 
-type Pick<T> = match T:
+type Choose<T> = match T:
   case Wrap<infer U>: Holds<U>
   case _: Int
 
 fn picks<T>(x: T) -> Int:
-  const p: Array<Pick<T>> = []
+  const p: Array<Choose<T>> = []
   0
 
 fn wrapped<U>(x: U) -> Int: picks(Wrap{v: x})

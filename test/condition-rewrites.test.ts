@@ -136,8 +136,8 @@ function programText(written: string): string {
 function caseProgramText(pattern: string): string {
   return [
     ...declarations,
-    `type Pick<T> = match T:\n  case ${pattern}: 1\n  case _: 0`,
-    ...subjects.map((subject, index) => `fn case${index}(x: Pick<${subject}>) -> 1: x`),
+    `type Choose<T> = match T:\n  case ${pattern}: 1\n  case _: 0`,
+    ...subjects.map((subject, index) => `fn case${index}(x: Choose<${subject}>) -> 1: x`),
   ].join('\n');
 }
 

@@ -20,6 +20,7 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import { memberUnionOf } from '../../../types/conditions/reading/guarantees.ts';
 import { type Substitution, substitute } from '../../../types/parts/substitution.ts';
 import { isKeyWithin } from '../../../types/traits/fields/struct-keys.ts';
+import { opaqueKeysOf } from '../../../types/type/computed/computed-types.ts';
 import { membersOf, type Type, typeParameterOf } from '../../../types/type/index.ts';
 import { keyName, literalType } from '../../../types/type/literals.ts';
 import { isPrimitive } from '../../../types/type/primitives.ts';
@@ -143,6 +144,8 @@ function takesReceiverAndKey(parameters: readonly SignatureSlot[]): boolean {
 function isStringKeys(keys: Type): boolean {
   return membersOf(keys).every(
     (member) =>
-      keyName(member) !== undefined || member.kind === 'keys' || isPrimitive(member, 'Never'),
+      keyName(member) !== undefined ||
+      opaqueKeysOf(member) !== undefined ||
+      isPrimitive(member, 'Never'),
   );
 }

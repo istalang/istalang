@@ -9,7 +9,8 @@
 
 import { isOpaque } from '../../type/computed/computed-types.ts';
 import type { Condition } from '../../type/conditions/conditions.ts';
-import type { Type } from '../../type/index.ts';
+import { membersOf, type Type } from '../../type/index.ts';
+import { isLiteralLike } from '../../type/literals.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
 import { narrowsOpen } from '../../type/value-guarantees.ts';
 import { memberUnionOf, typeBoundOf, upperBoundOf } from './guarantees.ts';
@@ -38,6 +39,30 @@ export function openTypeBoundOf(type: Type, rules: BoundRules): Type | undefined
 /** The type an open `type` is below (`upperBoundOf`): its relations', else an `any` of its traits. */
 export function openUpperBoundOf(type: Type, rules: BoundRules): Type | undefined {
   return openBound(type, rules, upperBoundOf);
+}
+
+/**
+ * The literals an open `type` within a union of them ranges over some of (§8.1): its bound, each
+ * member a literal, a struct's opaque keys or such a type itself, as `K: keyof(S)` and
+ * `T: "draft" | "sent"` are; undefined for any other type, a member parameter, one of them, among
+ * them. Inference gives it the literals a call gives it, together (rule 3).
+ */
+export function literalSetOf(type: Type, rules: BoundRules): Type | undefined {
+  if (unionStoodFor(type, rules) !== undefined) {
+    return undefined;
+  }
+  const bound = openTypeBoundOf(type, rules);
+  return bound !== undefined && membersOf(bound).every((member) => isLiteralEach(member, rules))
+    ? bound
+    : undefined;
+}
+
+/**
+ * Whether every value of `type` is one literal each instantiation (§4.3): a literal, a struct's
+ * opaque keys, or a type ranging over some literals (`literalSetOf`).
+ */
+export function isLiteralEach(type: Type, rules: BoundRules): boolean {
+  return isLiteralLike(type) || literalSetOf(type, rules) !== undefined;
 }
 
 /** What `read` makes of what an open `type` is known by; undefined for any other type. */

@@ -9,9 +9,10 @@
  *   Its keys are its fields' names as String literals, in the name order every struct's fields are
  *   in (§5.2).
  * - A struct type not known yet, a type parameter with a struct constraint or a type computed from
- *   one, has the literals its constraints name beside one opaque type for every other key (a
- *   `KeysType`), so a written key fits `keyof(S)` as a union member does, and the keys a field
- *   loop's other pass, a rest or a mapped entry leaves are the same type with more names left out.
+ *   one, has the literals its constraints name beside its opaque keys less those literals
+ *   (`keyof(S) - "id"`, a difference of a `KeysType`), so a written key fits `keyof(S)` as a union
+ *   member does, and the keys a field loop's other pass, a rest or a mapped entry leaves are the
+ *   same difference with more names left out, as a written one is.
  * - A key is one literal, a union of them, a member type parameter of keys (one key per
  *   instantiation), or the opaque other keys. Several keys name the union of their fields' types;
  *   a key not known yet names an opaque field, meeting what every field it may name meets.
@@ -31,12 +32,18 @@ import { writtenMemberOf } from '../../../../syntax/types/conditions.ts';
 import type { BodyContext } from '../../../contexts/body/body-context.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
-import { unionOf } from '../../algebra/index.ts';
-import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
+import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
+import { differenceOf, unionOf } from '../../algebra/index.ts';
+import { literalSetOf, unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
+import { opaqueKeysOf } from '../../type/computed/computed-types.ts';
 import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
 import { keyName, literalType } from '../../type/literals.ts';
-import { errorType, isPrimitive } from '../../type/primitives.ts';
+import { isPrimitive, neverType } from '../../type/primitives.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
+
+/** What reading a key's bounds reads of the program's rules. */
+type BoundRules = Pick<TypeRules, 'openBoundOf'>;
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or an
@@ -75,62 +82,86 @@ export function partitionKeys(checker: CheckerContext, keys: Type) {
     }
   }
   const others = withoutKeys(
-    checker,
+    checker.typeRules,
     unionOf(opaque, checker.typeRules),
     named.map(({ name }) => name),
   );
   return { named, remaining: membersOf(others).filter((key) => !isPrimitive(key, 'Never')) };
 }
 
-/** Keep the supplied order of named keys before the row's remaining domain. */
-export function rowKeys(
-  checker: CheckerContext,
-  names: readonly string[],
-  without: readonly string[],
-  remainder?: Type,
-): Type {
-  const keys: Type[] = names.filter((name) => !without.includes(name)).map(literalType);
-  if (remainder !== undefined) {
-    keys.push(remainder);
-  }
-  return unionOf(keys, checker.typeRules);
-}
-
 /**
  * `keys` without those `names` names: a literal left out, and every opaque other keys' leaving the
  * names out too. A member parameter can't leave one out, so it stays.
  */
-export function withoutKeys(checker: CheckerContext, keys: Type, names: readonly string[]): Type {
+export function withoutKeys(rules: AlgebraRules, keys: Type, names: readonly string[]): Type {
   if (names.length === 0) {
     return keys;
   }
-  const left = membersOf(keys).flatMap((member): Type[] => {
+  const left = unionOf(names.map(literalType), rules);
+  const kept = membersOf(keys).map((member) => {
     const name = keyName(member);
     if (name !== undefined) {
-      return names.includes(name) ? [] : [member];
+      return names.includes(name) ? neverType : member;
     }
-    // Reducing an opaque `keys` member, as a computed type reduces (computed-reduction.ts).
-    return member.kind === 'keys'
-      ? [checker.typeRules.keysOf(member.of, [...member.without, ...names]) ?? errorType]
-      : [member];
+    // Opaque keys leave the names out as a difference (§4.2); a member parameter can't.
+    return opaqueKeysOf(member) === undefined ? member : differenceOf(member, left, rules);
   });
-  return unionOf(left, checker.typeRules);
+  return unionOf(kept, rules);
 }
 
 /**
- * The keys `key` may be, each one key: a union's members, a member parameter's union's, at any
- * depth (§8.1); anything else, itself.
+ * The keys `key` ranges over, not being one it names: a member parameter's union, one of them per
+ * instantiation, or a key set's, some of them (`keySetOf`); undefined for any other.
+ */
+function keysStoodFor(key: Type, rules: BoundRules): Type | undefined {
+  return unionStoodFor(key, rules) ?? keySetOf(key, rules);
+}
+
+/**
+ * The keys a key set ranges over some of (§8.1): a type within a union of literals
+ * (`literalSetOf`), each a key, as `K: keyof(S)` is; undefined for any other type.
+ */
+function keySetOf(key: Type, rules: BoundRules): Type | undefined {
+  const bound = literalSetOf(key, rules);
+  return bound !== undefined && membersOf(bound).every((member) => isKey(member, rules))
+    ? bound
+    : undefined;
+}
+
+/**
+ * Whether `key` is a key (§5.2): a String literal, `Never`, a struct's opaque keys, one ranging
+ * over keys (`keysStoodFor`), or a key less others (`"id" - K`).
+ */
+export function isKey(key: Type, rules: BoundRules): boolean {
+  switch (key.kind) {
+    case 'literal':
+      return typeof key.value === 'string';
+    case 'keys':
+      return true;
+    case 'difference':
+      return membersOf(key.of).every((member) => isKey(member, rules));
+    case 'primitive':
+      return key.name === 'Never';
+    default:
+      return keysStoodFor(key, rules) !== undefined;
+  }
+}
+
+/**
+ * The keys `key` may be, each one key: a union's members, the union a member parameter or a key
+ * set ranges over's, at any depth (§8.1); anything else, itself.
  */
 export function keyMembers(checker: CheckerContext, key: Type): readonly Type[] {
   return membersOf(key).flatMap((member) => {
-    const union = unionStoodFor(member, checker.fitting);
+    const union = keysStoodFor(member, checker.typeRules);
     return union === undefined ? [member] : keyMembers(checker, union);
   });
 }
 
 /**
  * Whether every key `key` may be is one of `keys`: a literal among them, other keys leaving out at
- * least what one of them does, a member parameter whose every member is, and `Never`, none.
+ * least what one of them does, one ranging over keys within them, a key less others whose left is,
+ * and `Never`, none.
  */
 export function isKeyWithin(checker: CheckerContext, key: Type, keys: Type): boolean {
   const among = membersOf(keys);
@@ -138,19 +169,24 @@ export function isKeyWithin(checker: CheckerContext, key: Type, keys: Type): boo
     if (member.kind === 'error' || isPrimitive(member, 'Never')) {
       return true;
     }
-    if (member.kind === 'keys') {
-      return among.some(
-        (each) =>
-          each.kind === 'keys' &&
-          typeKeys.typeKey(each.of) === typeKeys.typeKey(member.of) &&
-          each.without.every((name) => member.without.includes(name)),
-      );
+    const opaque = opaqueKeysOf(member);
+    if (opaque !== undefined) {
+      const left = new Set(opaque.minus.map((each) => typeKeys.typeKey(each)));
+      return among.some((each) => {
+        const other = opaqueKeysOf(each);
+        return (
+          other !== undefined &&
+          typeKeys.typeKey(other.keys.of) === typeKeys.typeKey(opaque.keys.of) &&
+          other.minus.every((name) => left.has(typeKeys.typeKey(name)))
+        );
+      });
     }
-    const union = unionStoodFor(member, checker.fitting);
-    return (
-      among.some((each) => typeKeys.typeKey(each) === typeKeys.typeKey(member)) ||
-      (union !== undefined && isKeyWithin(checker, union, keys))
-    );
+    if (among.some((each) => typeKeys.typeKey(each) === typeKeys.typeKey(member))) {
+      return true;
+    }
+    const union =
+      member.kind === 'difference' ? member.of : keysStoodFor(member, checker.typeRules);
+    return union !== undefined && isKeyWithin(checker, union, keys);
   });
 }
 

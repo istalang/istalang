@@ -23,7 +23,7 @@ import {
   type KeysUse,
   type OperatorUse,
 } from '../../type/alias-uses.ts';
-import { ownAssociatedType } from '../../type/computed/computed-types.ts';
+import { opaqueKeysOf, ownAssociatedType } from '../../type/computed/computed-types.ts';
 import type { Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import type { TypeRules } from '../../type/type-rules.ts';
@@ -76,6 +76,10 @@ export function literalKey(
   const expanding = new Set<string>();
   const read = (type: Type): LiteralKey | undefined => {
     const { alias } = type;
+    const opaque = alias === undefined ? opaqueKeysOf(type) : undefined;
+    if (opaque !== undefined) {
+      return field(opaque.keys);
+    }
     switch (alias?.kind) {
       case 'keyof':
         return field(alias);
@@ -85,9 +89,6 @@ export function literalKey(
         // A context's struct, which names no keys.
         return undefined;
       default:
-        if (type.kind === 'keys' && alias === undefined) {
-          return field(type);
-        }
     }
     const next =
       alias === undefined ? unionStoodFor(type, checker.typeRules) : expandedAlias(checker, alias);

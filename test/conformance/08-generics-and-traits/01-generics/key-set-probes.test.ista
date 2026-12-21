@@ -1,0 +1,46 @@
+#@ spec: §5.2
+#@ spec: §8.1
+#@ spec: §19.1
+# Key sets (§8.1) as an ORM uses them: a mapped type over a key set a call infers, a query over a
+# table by several keys, Pick and Omit by explicit unions, and a parameter within a union of
+# literals taking the literals it is given, written ones kept, strings and ints alike.
+
+from '/std/json' import Encodable, stringify
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Row { id: Int, name: String, email: String }
+struct Table<R> { rows: Array<R> }
+
+fn project<R: { [_]: Encodable }, K: keyof(R)>(r: R, ...keys: Array<K>) -> { [F in K]: R[F] }:
+  struct{for F in keyof({ [G in K]: R[G] }): [F]: r[F]}
+
+fn query<R: { [_]: Encodable }, K: keyof(R)>(t: Table<R>, ...keys: Array<K>) -> Array<R[K]>:
+  [for r in t.rows: r[keys[0]]]
+
+fn strip<R: { id: Int, [_]: Encodable }>(r: R) -> Omit<R, "id">:
+  struct{for F in keyof(Omit<R, "id">): [F]: r[F]}
+
+type Status = "draft" | "live"
+fn tag<T: Status>(s: T) -> T: s
+type Level = 1 | 2 | 3
+fn level<T: Level>(n: T) -> T: n
+
+fn names() -> Pick<Row, "name" | "email">: struct{name: "a", email: "e"}
+fn noEmail() -> Omit<Row, "email" | "id">: struct{name: "a"}
+fn nothingDropped() -> Omit<Row, "nope">: struct{id: 1, name: "a", email: "e"}
+fn row() -> Row: Row{id: 1, name: "a", email: "e"}
+
+@Suite{"key set probes"}
+fn suite() -> Array<Test>: [
+  test("a mapped type over a key set", fn(): assertEq(stringify(project(row(), "name", "id")), `{"id":1,"name":"a"}`))
+  test("keys in any order are one set", fn(): assertEq(stringify(project(row(), "id", "name")), `{"id":1,"name":"a"}`))
+  test("a repeated key is one key", fn(): assertEq(stringify(project(row(), "id", "id")), `{"id":1}`))
+  test("one key", fn(): assertEq(stringify(project(row(), "email")), `{"email":"e"}`))
+  test("a query reads the union of the fields", fn(): assertEq(stringify(query(Table{rows: [row()]}, "id", "name").length()), `1`))
+  test("strip drops the id by name, over a shape naming it", fn(): assertEq(stringify(strip(row())), `{"email":"e","name":"a"}`))
+  test("Pick by an explicit union", fn(): assertEq(stringify(names()), `{"email":"e","name":"a"}`))
+  test("Omit by several names", fn(): assertEq(stringify(noEmail()), `{"name":"a"}`))
+  test("Omit by a name no field has leaves every field", fn(): assertEq(stringify(nothingDropped()), `{"email":"e","id":1,"name":"a"}`))
+  test("a parameter within string literals keeps the literal", fn(): assertEq(tag("draft"), "draft"))
+  test("a parameter within int literals keeps the literal", fn(): assertEq(level(2), 2))
+]

@@ -19,11 +19,11 @@ import {
 import type { Condition, Shape } from '../../type/conditions/conditions.ts';
 import { anonymousStructType } from '../../type/fields/anonymous-structs.ts';
 import { type FieldMember, keyParameter, type Type } from '../../type/index.ts';
-import { keyName } from '../../type/literals.ts';
+import { keyName, literalType } from '../../type/literals.ts';
 import { errorType, isPrimitive } from '../../type/primitives.ts';
 import { typeChildren } from '../../type/type-children.ts';
 import { keyedFieldType } from '../../type/type-rules.ts';
-import { isKeyWithin, partitionKeys, rowKeys, withoutKeys } from './struct-keys.ts';
+import { isKeyWithin, partitionKeys } from './struct-keys.ts';
 
 /** Outer arguments and the selected key are substituted together, before resolving any index. */
 function fieldValue(
@@ -94,13 +94,8 @@ function readsAtKey(type: Type, parameter: MappedParts['parameter']): readonly T
 export function mappedFields(checker: CheckerContext, of: MappedType) {
   const domain = partitionKeys(checker, of.keys);
   return {
-    keys: (without: readonly string[]) =>
-      rowKeys(
-        checker,
-        of.named.map((field) => field.name),
-        without,
-        withoutKeys(checker, of.keys, without),
-      ),
+    keys: () =>
+      unionOf([...of.named.map((field) => literalType(field.name)), of.keys], checker.typeRules),
     at: (key: Type) => {
       const name = keyName(key);
       const explicit =

@@ -19,7 +19,7 @@ import { literalType } from '../../type/literals.ts';
 import { errorType, neverType } from '../../type/primitives.ts';
 import { knownShapeOf } from '../conditions/known.ts';
 import { conditionSpelling } from '../trait-bounds/spelling.ts';
-import { isKeyWithin } from './struct-keys.ts';
+import { isKeyWithin, withoutKeys } from './struct-keys.ts';
 
 const world = universe();
 const { checker, rules, types } = world;
@@ -43,7 +43,7 @@ describe('an open mapped record', () => {
     });
     const checked = checkedApart(p);
     const [m] = parameterTypesOf(checked, p, 'probe') as [Type];
-    const keys = checked.typeRules.keysOf(m, []) ?? errorType;
+    const keys = checked.typeRules.keysOf(m) ?? errorType;
     expect(
       membersOf(keys).map((key) => {
         const field = checked.typeRules.fieldType(m, key);
@@ -87,7 +87,7 @@ describe('a concrete record row', () => {
             .map((field) => literalType(field.name)),
           rules,
         );
-        const keys = rules.keysOf(record, without) ?? errorType;
+        const keys = withoutKeys(rules, rules.keysOf(record) ?? errorType, without);
         expect(
           sameNormalForm(keys, expected),
           `keyof(${typeText(record)}) without ${without.join(',')}`,
@@ -98,7 +98,7 @@ describe('a concrete record row', () => {
 
   it('has no key at all once every field is excluded', () => {
     const pixel = types.find((each) => typeText(each) === 'Pixel') as Type;
-    expect(rules.keysOf(pixel, ['x', 'y'])).toEqual(neverType);
+    expect(withoutKeys(rules, rules.keysOf(pixel) ?? errorType, ['x', 'y'])).toEqual(neverType);
   });
 });
 
@@ -107,7 +107,9 @@ describe('an open record row', () => {
   const open = checkedApart(program);
   const [s] = parameterTypesOf(open, program, 'shaped') as [Type];
   const withouts = [[], ['x'], ['y'], ['x', 'y'], ['z', 'x'], ['x', 'y', 'z']];
-  const domains = withouts.map((without) => open.typeRules.keysOf(s, without) ?? errorType);
+  const domains = withouts.map((without) =>
+    withoutKeys(open.typeRules, open.typeRules.keysOf(s) ?? errorType, without),
+  );
 
   it('keeps its constraint names before the keys beyond them, minus the exclusions', () => {
     expect(domains.map(typeText)).toEqual([
@@ -132,6 +134,27 @@ describe('an open record row', () => {
     ].map((row) => row.map(Boolean));
     expect(domains.map((low) => domains.map((high) => isKeyWithin(open, low, high)))).toEqual(
       within,
+    );
+  });
+});
+
+describe('keys less some names', () => {
+  const withouts = [['x'], ['y'], ['x', 'y'], ['z', 'x']];
+  const written = withouts.map(
+    (names) => `keyof(S) - (${names.map((name) => JSON.stringify(name)).join(' | ')})`,
+  );
+  const program = stdProgramOf({
+    'main.ista': `fn shaped<S: { x: Int }>(s: S, ${written.map((each, at) => `k${at}: ${each}`).join(', ')}): ()`,
+  });
+  const open = checkedApart(program);
+  const [s, ...keys] = parameterTypesOf(open, program, 'shaped') as [Type, ...Type[]];
+
+  it('are one type whether written as a difference or left out of a row', () => {
+    const { typeRules } = open;
+    const all = typeRules.keysOf(s) ?? errorType;
+    const made = withouts.map((names) => withoutKeys(typeRules, all, names));
+    expect(keys.map((each) => open.typeKeys.typeKey(each))).toEqual(
+      made.map((each) => open.typeKeys.typeKey(each)),
     );
   });
 });

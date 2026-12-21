@@ -113,7 +113,6 @@
       "src/compiler/checker/types/type/alias-uses.ts",
       "src/compiler/checker/types/type/computed/computed-types.ts",
       "src/compiler/checker/types/type/functions/function-types.ts",
-      "src/compiler/checker/types/type/literals.ts",
       "src/compiler/checker/types/type/functions/futures.ts",
       // Relating recursive types as they unfold: lowering's conversions of parts derive with it too.
       "src/compiler/checker/types/written/names/named-types.ts",
@@ -673,8 +672,9 @@
       // One interned Kleene vocabulary: values and combinators change together.
       "src/compiler/checker/types/type/answers.ts=20",
       // The computed-type vocabulary: each variant, the parts a mapped type is built from, and the
-      // questions every phase asks of one (opaque, decided by, an associated type's own).
-      "src/compiler/checker/types/type/computed/computed-types.ts=14",
+      // questions every phase asks of one (opaque, decided by, an associated type's own, the opaque
+      // keys a type is).
+      "src/compiler/checker/types/type/computed/computed-types.ts=15",
       // The system's readings of open types, one function per question, where a value goes among
       // them (see the contract entry), whether one met the error type among them.
       "src/compiler/checker/types/inference/system-reading.ts=13",

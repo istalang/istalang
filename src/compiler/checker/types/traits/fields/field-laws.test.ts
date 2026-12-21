@@ -17,7 +17,7 @@ import { membersOf, type Type } from '../../type/index.ts';
 import { literalType } from '../../type/literals.ts';
 import { errorType, intType, stringType } from '../../type/primitives.ts';
 import { tupleType } from '../../type/tuples.ts';
-import { isKeyWithin } from './struct-keys.ts';
+import { isKeyWithin, withoutKeys } from './struct-keys.ts';
 
 const { rules, types } = universe();
 const type = fc.constantFrom(...types);
@@ -36,7 +36,8 @@ describe("a value's fields through its parts", () => {
     });
     const checker = checkedApart(program);
     const [left, right, both] = parameterTypesOf(checker, program, 'both') as [Type, Type, Type];
-    const remaining = (owner: Type) => checker.typeRules.keysOf(owner, ['x', 'y']) ?? errorType;
+    const remaining = (owner: Type) =>
+      withoutKeys(checker.typeRules, checker.typeRules.keysOf(owner) ?? errorType, ['x', 'y']);
     const domain = remaining(both);
     expect(membersOf(domain).map(keyOf)).toEqual(
       [left, right].map((owner) => keyOf(remaining(owner))),
@@ -66,7 +67,7 @@ describe("a value's fields through its parts", () => {
         fc.pre(left.kind === 'difference');
         const shown = typeText(left);
         expect(keyOf(fieldOf(left, field)), shown).toBe(keyOf(fieldOf(a, field)));
-        expect(keyOf(rules.keysOf(left, [])), shown).toBe(keyOf(rules.keysOf(a, [])));
+        expect(keyOf(rules.keysOf(left)), shown).toBe(keyOf(rules.keysOf(a)));
         expect(itemsOf(left), shown).toEqual(itemsOf(a));
       }),
       { numRuns: 300 },
@@ -83,7 +84,7 @@ describe("a value's fields through its parts", () => {
   it('name a key exactly where the field it names has a type', () => {
     fc.assert(
       fc.property(type, name, (of, field) => {
-        const keys = rules.keysOf(of, []);
+        const keys = rules.keysOf(of);
         const isKey = keys !== undefined && rules.isKeyOf(literalType(field), of);
         expect(isKey, typeText(of)).toBe(fieldOf(of, field) !== undefined);
       }),

@@ -37,7 +37,7 @@ export function reducedComputed(
         : (rules.fieldType(of, map(type.key)) ?? errorType);
     }
     case 'keys':
-      return rules.keysOf(map(type.of), type.without) ?? errorType;
+      return rules.keysOf(map(type.of)) ?? errorType;
     case 'mapped':
       return rules.mappedType(mappedParts(type, map));
     case 'match':

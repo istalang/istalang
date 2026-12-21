@@ -152,7 +152,7 @@ function fillsContext(context: BodyContext, type: Type): boolean {
   if (type.kind === 'nominal') {
     return isStructType(type) && spreadOf(context.checker, type) !== undefined;
   }
-  return type.kind === 'anonymous' || context.checker.typeRules.keysOf(type, []) !== undefined;
+  return type.kind === 'anonymous' || context.checker.typeRules.keysOf(type) !== undefined;
 }
 
 /**
