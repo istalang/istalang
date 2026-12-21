@@ -1,0 +1,10 @@
+phases:
+  - id: p1
+    title: Field annotations in the interface
+    worktree: own
+  - id: p2
+    title: Key-set parameters (Pick, Omit)
+    worktree: own
+  - id: p3
+    title: Calls in top-level constants
+    worktree: own
