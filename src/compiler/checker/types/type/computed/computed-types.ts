@@ -53,16 +53,30 @@ export interface FieldOfType extends WrittenThrough {
 }
 
 /**
- * The keys of `of`, a struct type not known yet, that its struct constraints don't name, less those
- * `without` names, in name order (§5.2, §8.1): opaque until `of` is known. `keyof(S)` is this
- * beside the literals its constraints name, so a written key fits it as a union member does; the
- * keys of a field loop's other fields, a rest's and a mapped entry's are this with more names left
- * out.
+ * The keys of `of`, a struct type not known yet, every one of them (§5.2, §8.1): opaque until `of`
+ * is known. Keys with some names left out are the difference `keyof(S) - "x"` (§4.2), one type
+ * whether written or made by a rest, a field loop or a mapped entry (`opaqueKeysOf` reads both):
+ * `keyof(S)` is the literals its constraints name beside this less those literals, so a written
+ * key fits it as a union member does.
  */
 export interface KeysType extends WrittenThrough {
   readonly kind: 'keys';
   readonly of: Type;
-  readonly without: readonly string[];
+}
+
+/**
+ * The opaque keys `type` is, with the keys it leaves out: `keyof(S)` itself, or a difference of it
+ * and String literals or key sets (§4.2, `keyof(S) - K`); undefined for any other type.
+ */
+export function opaqueKeysOf(
+  type: Type,
+): { readonly keys: KeysType; readonly minus: readonly Type[] } | undefined {
+  if (type.kind === 'keys') {
+    return { keys: type, minus: [] };
+  }
+  return type.kind === 'difference' && type.of.kind === 'keys'
+    ? { keys: type.of, minus: membersOf(type.minus) }
+    : undefined;
 }
 
 /**
@@ -111,7 +125,10 @@ export interface MappedConstruction extends MappedParts {
 
 /** The struct types `keys` are the keys of, each `keyof(S)` among them. */
 export function keySourcesOf(keys: Type): readonly Type[] {
-  return membersOf(keys).flatMap((key) => (key.kind === 'keys' ? [key.of] : []));
+  return membersOf(keys).flatMap((key) => {
+    const opaque = opaqueKeysOf(key);
+    return opaque === undefined ? [] : [opaque.keys.of];
+  });
 }
 
 /** A type computed from others, opaque until they are known (§8.1): reduced by TypeRules. */

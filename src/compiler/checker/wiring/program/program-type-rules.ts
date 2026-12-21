@@ -58,12 +58,12 @@ import { mappedTypeOf } from '../../types/traits/fields/mapped-fields.ts';
 import { isKeyWithin, keyMembers } from '../../types/traits/fields/struct-keys.ts';
 import { requirementType } from '../../types/traits/trait-bounds/index.ts';
 import { traitsImply } from '../../types/traits/trait-implication.ts';
+import { opaqueKeysOf } from '../../types/type/computed/computed-types.ts';
 import type { Condition } from '../../types/type/conditions/conditions.ts';
 import { nominalPartsOf, structuralProjection } from '../../types/type/fields/field-projections.ts';
 import { functionType } from '../../types/type/functions/function-types.ts';
 import { futuresOf } from '../../types/type/functions/futures.ts';
 import type { TraitBound, Type, VariedDeclaration } from '../../types/type/index.ts';
-import { literalType } from '../../types/type/literals.ts';
 import { errorType, stringType } from '../../types/type/primitives.ts';
 import { unfolded } from '../../types/type/recursive-types.ts';
 import { isTrait, type Trait } from '../../types/type/traits/trait.ts';
@@ -190,8 +190,7 @@ function computedReductions(
       unsolved([of]) ? { kind: 'associated', of, name } : associatedType(of, name),
     fieldType: (of, key) =>
       unsolved([of, key]) ? { kind: 'field', of, key } : fieldTypeOf(checker, unfolded(of), key),
-    keysOf: (of, without) =>
-      unsolved([of]) ? { kind: 'keys', of, without } : keysOf(checker, unfolded(of), without),
+    keysOf: (of) => (unsolved([of]) ? { kind: 'keys', of } : keysOf(checker, unfolded(of))),
   };
 }
 
@@ -212,7 +211,7 @@ function unsolved(inputs: readonly Type[]): boolean {
 
 /** Whether `key` is one of the keys `of` is known to have (`knownKeys`). */
 function isKeyOf(checker: CheckerContext, key: Type, of: Type): boolean {
-  const keys = knownKeys(checker.typeRules.keysOf(of, []));
+  const keys = knownKeys(checker.typeRules.keysOf(of));
   return keys !== undefined && isKeyWithin(checker, key, keys);
 }
 
@@ -246,11 +245,12 @@ function algebraSeams(
  */
 function knownCasesOf(checker: CheckerContext, type: Type): readonly Condition[] {
   const rules = checker.typeRules;
+  const opaque = opaqueKeysOf(type);
+  if (opaque !== undefined) {
+    const names = unionOf(opaque.minus, rules);
+    return [conditionOf([{ within: differenceOf(stringType, names, rules) }], rules)];
+  }
   switch (type.kind) {
-    case 'keys': {
-      const names = unionOf(type.without.map(literalType), rules);
-      return [conditionOf([{ within: differenceOf(stringType, names, rules) }], rules)];
-    }
     case 'field':
       return keyMembers(checker, type.key).map((key) => knownOf(checker, { ...type, key }));
     case 'match':

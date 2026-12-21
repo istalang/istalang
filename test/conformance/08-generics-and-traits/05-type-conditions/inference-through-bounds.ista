@@ -44,7 +44,7 @@ fn g2():
   const a = first([1, 2])
   const b: Int = a
 
-# settles on the bound where the literal’s base is refused
+# a bound of literals takes the literal given (§8.1 rule 3): a box of it, within a box of the bound
 fn g3():
   const b = tag("draft")
   const c: Box<Status> = b
@@ -52,9 +52,8 @@ fn g3():
 fn g4():
   const b = tag("draft")
   const c: Box<"draft"> = b
-  #~^ 5001 `b`
 
-# hints a member parameter where one literal settles on the union bound
+# a literal given takes no hint: it is kept
 fn g5():
   tag("draft")
 
@@ -75,7 +74,7 @@ fn g9():
 fn g10():
   upcast("draft")
 
-# settles on the bound for two literals
+# joins two literals into their union, within the bound
 fn g11():
   const p = pick("draft", "sent")
   const q: Status = p

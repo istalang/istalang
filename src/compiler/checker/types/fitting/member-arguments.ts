@@ -30,6 +30,7 @@ import { hasMember } from '../identity/identity.ts';
 import { holdsOnlyKinds } from '../marks/marks.ts';
 import { unaliased } from '../parts/spellings.ts';
 import { typeText } from '../text/type-text.ts';
+import { opaqueKeysOf } from '../type/computed/computed-types.ts';
 import { isSimpleMark } from '../type/functions/code-marks.ts';
 import type { Type, TypeParameterType, VariableType } from '../type/index.ts';
 import { membersOf, standingTypeParameterOf } from '../type/index.ts';
@@ -111,7 +112,8 @@ function unionText(union: Type): string {
   const spelled = typeText(union);
   const members = unaliased(union);
   // Keys of a struct not known yet are opaque (§5.2): no list says which they are.
-  const listed = members.kind === 'keys' ? "keys this call doesn't know yet" : typeText(members);
+  const listed =
+    opaqueKeysOf(members) === undefined ? typeText(members) : "keys this call doesn't know yet";
   return spelled === listed ? spelled : `${spelled}, ${listed}`;
 }
 
