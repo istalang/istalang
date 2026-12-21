@@ -27,7 +27,7 @@ Evidence: `research/checker-contexts.md`. Language: spec §6.1, Context paramete
 - Errors:
   - A body needing one name as two types is a compile error at the function (5558). It names both
     calls by their callees: "'f' writes no 'using' clause, and its calls need 'view' as
-    'StateSetup' ('state') and as 'StateReader' ('s')".
+    'ReactiveSetup' ('state') and as 'ReactiveRunner' ('s')".
   - A provider of the wrong type is 5554 at the call, as today. The provider is a `Using` or a
     lambda's clause nearer than the function, or the function's own written clause.
   - An extern takes none. `main` and a test suite, which the host calls, take `__caller` and the
@@ -148,11 +148,14 @@ function's, a constant's initializer, a context constant's, a function's default
 ## Editor
 - Hover and signature help print a function's solved context through `usingText`
   (`types/text/function-spellings.ts`), as
-  `fn f(…) using{view: StateSetup} -> R`, or `using StateSetup` when a shape spells it. That is how
+  `fn f(…) using{view: ReactiveSetup} -> R`, or `using ReactiveSetup` when a shape spells it. That is how
   an author sees an inferred signature.
 
 ## hosted-app
-- `Setup` becomes `StateSetup` and `Reading` becomes `StateReader`.
+- `Setup` becomes `ReactiveSetup` and `Reading` becomes `ReactiveRunner`.
+- The reactive graph (`Graph`, `Source`, `Computed`, `ReactiveRunner`, `tracked`, `untracked`) is the
+  std module `/std/reactives` (`src/stdlib/reactives/`), no longer a kit file. The kit's `state.ista`
+  keeps `ReactiveSetup`, `Scope` and `State`, built on it.
 - User code writes no clauses. View functions, setup helpers and named handlers drop their `using`.
 - The kit keeps written clauses only where a clause is the contract:
   - `state`, `query`, `computed` and `field`;

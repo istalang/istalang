@@ -60,9 +60,13 @@ Three phases in sequence, with a reviewer and qa on each:
   - all existing tests pass.
 
 ## P3 · hosted-app on inferred contexts
-- First commit, structural: `Setup` becomes `StateSetup` and `Reading` becomes `StateReader`.
+- First commit, structural: `Setup` becomes `ReactiveSetup` and `Reading` becomes `ReactiveRunner`;
+  the kit's `computed.ista` (`Graph`, `Source`, `Computed`, `ReactiveRunner`, `tracked`/`untracked`)
+  moves to the std module `src/stdlib/reactives/` (`/std/reactives`), its kit importers updated.
+  `state.ista` and `ReactiveSetup` stay in the kit (they hold app types: `Scope`, `Viewer`).
 - Second commit: every `using` that design.md § hosted-app doesn't list is removed.
 - **Acceptance:**
   - `hosted-app:test`, `hosted-app:check` and the slow TS tests pass;
   - `phases.test.ts` asserts its errors with the new names;
+  - `/std/reactives` exists and nothing under `examples/hosted-app` defines `Graph`/`Computed`;
   - a grep for `using` under `examples/hosted-app` finds only the clauses design.md lists.
