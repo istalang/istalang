@@ -33,8 +33,11 @@ type NoId<R: { [_]: Encodable }> = Omit<R, "id">   # "id" need not be named by R
 - **Inference:** a within-condition parameter given several arguments settles to their union
   through the existing settling of several bounds (`inference/settling/`), no key-set branch in the
   call path: `pick(user, "id", "name")` gives `K = "id" | "name"`.
-- Prelude declares `type Pick<S, K: keyof(S)> = { [F in K]: S[F] }` and
-  `type Omit<S, K: keyof(S)> = { [F in keyof(S) - K]: S[F] }`, TypeScript's names. **(D6)**
+- Prelude declares `type Pick<S: {}, K: keyof(S)> = { [F in K]: S[F] }` and
+  `type Omit<S: {}, K: String> = { [F in keyof(S) - K]: S[F] }`, TypeScript's names and rules.
+  **(D6)** `Omit` takes any names, as TypeScript's does: `K: keyof(S)` was rejected, since a
+  generic `Omit<R, "id">` over a shape not naming `id` would then be an error, "id" not being known
+  among an opaque `R`'s keys.
 - Projection stays a struct comprehension; no new conversion. Field annotations and `JsonName` are
   not carried into a mapped type (still §21). **(D7)**
 - `select`/`drop` are keywords; the ORM names its functions otherwise.
