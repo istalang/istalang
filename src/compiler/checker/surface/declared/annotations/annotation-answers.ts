@@ -1,7 +1,8 @@
 /**
- * Which annotation answers a call of the prelude's `annotation` (§5.5), once its type arguments are
- * concrete: decided here alone, for lowering, which writes the answer per instance and field loop
- * pass, and for a top-level constant computing one (§5.1).
+ * The value a call of the prelude's `annotation` has (§5.5), once its type arguments are concrete:
+ * decided here alone, as a constant form of the call's `A?`, for lowering, which writes it per
+ * instance and field loop pass, and for a top-level constant computing one (§5.1), so compile time
+ * and run time never disagree on it.
  *
  * - **A match is identity** of the annotation's type, its declaration's type parameters given the
  *   subject's type arguments, with the type asked for: `@Tag<T>` on `Box<T>` answers
@@ -10,8 +11,8 @@
  *   every query on one has no answer.
  * - **`TypeName`** is no annotation any declaration carries: asked of a declared struct's or
  *   enum's declaration, it is that type's name, as written, its module and type arguments left out.
- * - Each reader makes a type concrete its own way (`concreteIn`): lowering lays it out, the checker
- *   substitutes it as written.
+ * - Each reader makes a type concrete its own way (`concreteQuery`'s `concrete`, `concreteIn`):
+ *   lowering lays it out, the checker substitutes it as written; the rest is one path.
  */
 
 import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
@@ -24,9 +25,13 @@ import {
   substitutionFor,
 } from '../../../types/parts/substitution.ts';
 import type { FieldMember, NominalType, Type } from '../../../types/type/index.ts';
+import { noneType } from '../../../types/type/primitives.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../../types/type/well-known.ts';
 import type { ResolvedCall } from '../../calls/resolved-call.ts';
 import type { ConstantForm } from '../constants/constant-form.ts';
+import { withTypesMapped } from '../constants/form-types.ts';
+import { unitForm } from '../constants/literal-forms.ts';
 import { isLanguageFunction } from '../language-functions.ts';
 import type { CheckedAnnotation } from './checked-annotation.ts';
 
@@ -43,16 +48,57 @@ export interface AnswerReaders {
  * The annotation answering a query: its form as declared, and the substitution making the types it
  * names concrete, its declaration's type arguments.
  */
-export interface AnnotationAnswer {
+interface Answer {
   readonly form: ConstantForm;
   readonly substitution: Substitution;
 }
 
-/** The annotation answering `query`, its types concrete already; undefined for `none`. */
-export function annotationAnswer(
+/** `query` with the types it asks of made concrete by `concrete`. */
+export function concreteQuery(
+  query: AnnotationQuery,
+  concrete: (type: Type) => Type,
+): AnnotationQuery {
+  const { target } = query;
+  return {
+    ...query,
+    annotation: concrete(query.annotation),
+    subject: concrete(query.subject),
+    target: target.kind === 'field' ? { kind: 'field', key: concrete(target.key) } : target,
+  };
+}
+
+/** The types `query` asks of: the annotation's, the subject's and a field's key. */
+export function askedTypes({ annotation, subject, target }: AnnotationQuery): readonly Type[] {
+  return [annotation, subject, ...(target.kind === 'field' ? [target.key] : [])];
+}
+
+/**
+ * The value a call asking `query` has, of its type `optional` (the call's `A?`), both concrete
+ * already: the annotation answering it, its types made concrete by `readers`, or `none`.
+ */
+export function annotationForm(
+  readers: AnswerReaders,
+  query: AnnotationQuery,
+  optional: Type,
+): ConstantForm {
+  const holder = unfolded(optional);
+  if (holder.kind !== 'union') {
+    return unreachable(`A call of \`annotation\` is an optional, never a ${holder.kind}.`);
+  }
+  const answer = answerOf(readers, query);
+  if (answer === undefined) {
+    return { kind: 'member', holder, member: noneType, value: unitForm };
+  }
+  const value = withTypesMapped(answer.form, (type) =>
+    readers.concreteIn(answer.substitution, type),
+  );
+  return { kind: 'member', holder, member: query.annotation, value };
+}
+
+function answerOf(
   readers: AnswerReaders,
   { annotation, subject, target }: AnnotationQuery,
-): AnnotationAnswer | undefined {
+): Answer | undefined {
   return target.kind === 'field'
     ? fieldAnswer(readers, annotation, subject, target.key)
     : declarationAnswer(readers, annotation, subject);
@@ -64,7 +110,7 @@ function fieldAnswer(
   annotation: Type,
   struct: Type,
   key: Type,
-): AnnotationAnswer | undefined {
+): Answer | undefined {
   if (key.kind !== 'literal') {
     return unreachable(`An instantiation makes a field's key a literal, never a ${key.kind}.`);
   }
@@ -78,7 +124,7 @@ function declarationAnswer(
   readers: AnswerReaders,
   annotation: Type,
   subject: Type,
-): AnnotationAnswer | undefined {
+): Answer | undefined {
   if (subject.kind !== 'nominal') {
     return undefined;
   }
@@ -101,7 +147,7 @@ function matching(
   annotations: readonly CheckedAnnotation[],
   annotation: Type,
   substitution: Substitution,
-): AnnotationAnswer | undefined {
+): Answer | undefined {
   const found = annotations.find((each) =>
     sameNormalForm(readers.concreteIn(substitution, each.type), annotation),
   );
