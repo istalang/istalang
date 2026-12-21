@@ -3,11 +3,11 @@
  * reads, a resolved call's and a value call's alike, once its binding says how:
  *
  * - **Of a struct a spread gives** (`Binding`'s context source): each field the field of its name,
- *   within its type, `none` where it lacks one its type admits (`unfilledFields`). A context a type
+ *   fitting its type, `none` where it lacks one its type admits (`unfilledFields`). A context a type
  *   parameter is takes a value of it, or of a struct spreading its fields (`Using<S>`).
  * - **Of what the functions around it provide:** each field from the nearest function providing its
  *   name, as any name resolves, nearest wins (contexts/body/function-frames.ts `nearestFrame`). The
- *   nearest provider of a name shadows every outer one: its value must be within the field's type,
+ *   nearest provider of a name shadows every outer one: its value must fit the field's type,
  *   and is reported where it isn't, never looked for further out; a field nothing provides is
  *   `none` where its type admits it, and reported where it doesn't. `__caller` is the call's own
  *   to give (§6.1), so it is never looked for, and a context an instantiation decides, a type
@@ -30,7 +30,6 @@ import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { nearestFrame, type ProvidedContext } from '../../contexts/body/function-frames.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Binding, contextSpreadOf } from '../../surface/calls/call-bindings.ts';
-import { isBelow } from '../../types/algebra/questions.ts';
 import { contextFieldsOf, unfilledFields } from '../../types/fitting/fit/conversions/contexts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { substitute } from '../../types/parts/substitution.ts';
@@ -255,7 +254,11 @@ function fieldOf(
     : undefined;
 }
 
-/** Whether a value of `found` is within `wanted`, as a context's field takes it. */
+/**
+ * Whether a value of `found` fits `wanted`, as a context's field takes it: by the fit any value
+ * takes, conversions included, as a function value's and a witness's context fit, since lowering
+ * converts the provided value by that fit.
+ */
 function fitsWithin(context: BodyContext, found: Type, wanted: Type): boolean {
-  return isBelow(found, wanted, context.checker.typeRules).kind !== 'no';
+  return context.checker.fitOf(found, wanted) !== undefined;
 }

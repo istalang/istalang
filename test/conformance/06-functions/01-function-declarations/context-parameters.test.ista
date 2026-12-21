@@ -223,6 +223,16 @@ trait Valued { fn valued(self: Self) using{v: fn() -> Int} -> Int }
 fn valued(self: Frame) using{v: fn() using{h: Int?} -> Int} -> Int: self.w + v()
 fn valuedThrough<T: Valued>(t: T) -> Int: Using{v: fn(): 3} { t.valued() }
 
+# A provision fits its field as any value fits a type, conversions included, as a spread's and a
+# witness's do: a function of no context where one of some is read, a value where a one-element
+# tuple of it is.
+fn readsValued() using{v: fn() using{h: Int?} -> Int} -> Int: v()
+fn providedByConversion() -> Int:
+  const v: fn() -> Int = fn(): 3
+  Using{v: v} { readsValued() }
+fn readsTupled() using{t: (Int,)} -> Int: t.0
+fn providedTupled() -> Int: Using{t: 4} { readsTupled() }
+
 @Suite{"context parameters"}
 fn tests() -> Array<Test>: [
   test("a block provides its fields to the calls in it", fn(): assertEq(Using{g: 2} { passesOn() }, 21))
@@ -286,4 +296,6 @@ fn tests() -> Array<Test>: [
   test("a call through 'any' passes a named context", fn(): assertEq(shapedThroughAny(), 8))
   test("a call through 'any' on a '&' receiver passes its context", fn(): assertEq(bumpedThroughAny(), 5))
   test("a witness's context field fits its requirement's by conversion", fn(): assertEq(valuedThrough(Frame{w: 2}), 5))
+  test("a provided function fits its field by conversion", fn(): assertEq(providedByConversion(), 3))
+  test("a provided value fits a one-element tuple field", fn(): assertEq(providedTupled(), 4))
 ]
