@@ -9,12 +9,12 @@
 
 import type { Register } from '../../../definition/operands.ts';
 import { unreachable } from '../../../foundation/structures/unreachable.ts';
+import type { AnnotationQuery } from '../../checker/surface/declared/annotations/annotation-answers.ts';
 import {
   type AnswerReaders,
   annotationAnswer,
-} from '../../checker/surface/declared/annotation-answers.ts';
-import type { ConstantForm } from '../../checker/surface/declared/constant-form.ts';
-import type { AnnotationQuery } from '../../checker/surface/flow/flow-ir.ts';
+} from '../../checker/surface/declared/annotations/annotation-answers.ts';
+import type { ConstantForm } from '../../checker/surface/declared/constants/constant-form.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import { unfolded } from '../../checker/types/type/recursive-types.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';

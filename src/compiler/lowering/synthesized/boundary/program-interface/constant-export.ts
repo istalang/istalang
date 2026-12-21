@@ -35,7 +35,7 @@ import type { FunctionCall } from '../../../../checker/surface/calls/resolved-ca
 import type {
   ConstantForm,
   FunctionForm,
-} from '../../../../checker/surface/declared/constant-form.ts';
+} from '../../../../checker/surface/declared/constants/constant-form.ts';
 import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
 import { variantTagKey } from '../../../../checker/surface/declared/json-form.ts';
 import { noJsonFormText } from '../../../../checker/surface/declared/json-formless.ts';

@@ -24,7 +24,7 @@ import {
   parameterOfArgument,
 } from '../../../../surface/calls/call-bindings.ts';
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
-import { annotationQueryOf } from '../../../../surface/declared/annotation-answers.ts';
+import { annotationQueryOf } from '../../../../surface/declared/annotations/annotation-answers.ts';
 import { variantOfName } from '../../../../surface/fields/named-variants.ts';
 import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';

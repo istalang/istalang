@@ -4,9 +4,9 @@
  * lowering lays out by and a constant reading an annotation substitutes by.
  */
 
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Type } from '../../types/type/index.ts';
-import { unfolded } from '../../types/type/recursive-types.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { Type } from '../../../types/type/index.ts';
+import { unfolded } from '../../../types/type/recursive-types.ts';
 import { type ConstantCode, type ConstantForm, formsIn } from './constant-form.ts';
 
 /**

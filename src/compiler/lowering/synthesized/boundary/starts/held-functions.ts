@@ -24,7 +24,7 @@ import {
   type ConstantForm,
   type FunctionForm,
   lambdaRunBy,
-} from '../../../../checker/surface/declared/constant-form.ts';
+} from '../../../../checker/surface/declared/constants/constant-form.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import { programModule } from '../../../../program/modules.ts';
 import type { ProgramModule } from '../../../../program/program.ts';

@@ -5,18 +5,18 @@
  * check.ts, which the checker's own modules import.
  */
 
-import { decimalKey, sameDecimal } from '../../../../foundation/language/values/decimal.ts';
-import { type MapOf, ValueSemantics } from '../../../../foundation/language/values/index.ts';
-import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
-import type { Annotation } from '../../../syntax/items.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
-import type { NumericValue } from '../../types/fitting/fit/numeric/index.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
-import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
-import { laidOut, namedValues } from '../../types/type/fields/field-order.ts';
+import { decimalKey, sameDecimal } from '../../../../../foundation/language/values/decimal.ts';
+import { type MapOf, ValueSemantics } from '../../../../../foundation/language/values/index.ts';
+import { sameEntries, sameItems } from '../../../../../foundation/structures/equality.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
+import type { Annotation } from '../../../../syntax/items.ts';
+import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
+import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
+import { laidOut, namedValues } from '../../../types/type/fields/field-order.ts';
 import type {
   AnyType,
   FieldMember,
@@ -25,10 +25,10 @@ import type {
   StructValueType,
   Type,
   UnionType,
-} from '../../types/type/index.ts';
-import { type FunctionCall, sameWitness } from '../calls/resolved-call.ts';
-import type { FunctionInstance } from '../calls/witness-closing/index.ts';
-import type { TargetStep } from '../patterns/checked-steps.ts';
+} from '../../../types/type/index.ts';
+import { type FunctionCall, sameWitness } from '../../calls/resolved-call.ts';
+import type { FunctionInstance } from '../../calls/witness-closing/index.ts';
+import type { TargetStep } from '../../patterns/checked-steps.ts';
 
 /** The checked body supplying a constant closure's code and specialization. */
 export type ConstantClosureOwner =

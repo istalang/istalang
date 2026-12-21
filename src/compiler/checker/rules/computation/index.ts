@@ -44,8 +44,15 @@ import {
   instanceOf,
   substitutionOf,
 } from '../../surface/calls/witness-closing/index.ts';
-import { type ConstantForm, formSemantics } from '../../surface/declared/constant-form.ts';
-import { literalForm, literalTypeForm, unitForm } from '../../surface/declared/literal-forms.ts';
+import {
+  type ConstantForm,
+  formSemantics,
+} from '../../surface/declared/constants/constant-form.ts';
+import {
+  literalForm,
+  literalTypeForm,
+  unitForm,
+} from '../../surface/declared/constants/literal-forms.ts';
 import { annotationCall } from './annotation-calls.ts';
 import { fieldlessForm, structForm, variantCall } from './constructors.ts';
 import {

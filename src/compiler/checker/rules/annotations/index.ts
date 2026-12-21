@@ -53,8 +53,8 @@ import {
   type Known,
   known,
   statementPlace,
-} from '../../surface/declared/checked-annotation.ts';
-import { type ConstantForm, sameForm } from '../../surface/declared/constant-form.ts';
+} from '../../surface/declared/annotations/checked-annotation.ts';
+import { type ConstantForm, sameForm } from '../../surface/declared/constants/constant-form.ts';
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember, NominalType } from '../../types/type/index.ts';

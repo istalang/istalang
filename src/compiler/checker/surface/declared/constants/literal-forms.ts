@@ -1,10 +1,10 @@
 /** Literals as compile-time values (§4.2): a literal's form and type, numbers by their type, and the unit value. */
 
-import type { Literal } from '../../../syntax/expressions/literals/literals.ts';
-import { defaultFloat } from '../../../syntax/expressions/literals/numbers.ts';
-import type { NumericValue } from '../../types/fitting/fit/numeric/index.ts';
-import type { NominalType, Type } from '../../types/type/index.ts';
-import { floatType } from '../../types/type/primitives.ts';
+import type { Literal } from '../../../../syntax/expressions/literals/literals.ts';
+import { defaultFloat } from '../../../../syntax/expressions/literals/numbers.ts';
+import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
+import type { NominalType, Type } from '../../../types/type/index.ts';
+import { floatType } from '../../../types/type/primitives.ts';
 import type { ConstantForm } from './constant-form.ts';
 
 /** What a duration literal is (§3.1): a `time.Duration`, whose one field is its milliseconds. */

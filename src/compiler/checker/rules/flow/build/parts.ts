@@ -18,7 +18,7 @@ import type { TupleElement } from '../../../../syntax/expressions/literals/tuple
 import type { Pattern } from '../../../../syntax/patterns/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import type { NestedParameter } from '../../../check.ts';
-import type { ConstantForm } from '../../../surface/declared/constant-form.ts';
+import type { ConstantForm } from '../../../surface/declared/constants/constant-form.ts';
 import { type VariantFieldAt, variantFieldsOf } from '../../../surface/fields/named-variants.ts';
 import type { BlockId, BranchTest, ValueId } from '../../../surface/flow/flow-ir.ts';
 import type {

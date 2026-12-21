@@ -9,11 +9,14 @@
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
-import { annotationAnswer, annotationQueryOf } from '../../surface/declared/annotation-answers.ts';
-import type { ConstantForm } from '../../surface/declared/constant-form.ts';
-import { withTypesMapped } from '../../surface/declared/form-types.ts';
-import { unitForm } from '../../surface/declared/literal-forms.ts';
-import type { AnnotationQuery } from '../../surface/flow/flow-ir.ts';
+import type { AnnotationQuery } from '../../surface/declared/annotations/annotation-answers.ts';
+import {
+  annotationAnswer,
+  annotationQueryOf,
+} from '../../surface/declared/annotations/annotation-answers.ts';
+import type { ConstantForm } from '../../surface/declared/constants/constant-form.ts';
+import { withTypesMapped } from '../../surface/declared/constants/form-types.ts';
+import { unitForm } from '../../surface/declared/constants/literal-forms.ts';
 import { substitute } from '../../types/parts/substitution.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import type { Type } from '../../types/type/index.ts';

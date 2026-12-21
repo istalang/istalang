@@ -14,22 +14,21 @@
  *   substitutes it as written.
  */
 
-import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { Checker } from '../../check.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { Checker } from '../../../check.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
 import {
   noSubstitution,
   type Substitution,
   substitutionFor,
-} from '../../types/parts/substitution.ts';
-import type { FieldMember, NominalType, Type } from '../../types/type/index.ts';
-import { wellKnownArguments } from '../../types/type/well-known.ts';
-import type { ResolvedCall } from '../calls/resolved-call.ts';
-import type { AnnotationQuery } from '../flow/flow-ir.ts';
+} from '../../../types/parts/substitution.ts';
+import type { FieldMember, NominalType, Type } from '../../../types/type/index.ts';
+import { wellKnownArguments } from '../../../types/type/well-known.ts';
+import type { ResolvedCall } from '../../calls/resolved-call.ts';
+import type { ConstantForm } from '../constants/constant-form.ts';
+import { isLanguageFunction } from '../language-functions.ts';
 import type { CheckedAnnotation } from './checked-annotation.ts';
-import type { ConstantForm } from './constant-form.ts';
-import { isLanguageFunction } from './language-functions.ts';
 
 /** What a reader of answers gives: the checker's annotations, and its own reading of types. */
 export interface AnswerReaders {
@@ -143,3 +142,16 @@ export function annotationQueryOf(
         target: key === undefined ? { kind: 'declaration' } : { kind: 'field', key },
       };
 }
+
+/** A call of the prelude's `annotation`: the annotation `annotation` asked of `subject`'s `target`. */
+export interface AnnotationQuery {
+  readonly kind: 'annotation';
+  readonly annotation: Type;
+  readonly subject: Type;
+  readonly target: AnnotationTarget;
+}
+
+/** What of its struct an `annotation` call asks of: the field its key names, or the declaration. */
+type AnnotationTarget =
+  | { readonly kind: 'field'; readonly key: Type }
+  | { readonly kind: 'declaration' };

@@ -44,7 +44,8 @@ import type { Type } from '../../types/type/index.ts';
 import type { WrittenFit } from '../body/checked-fit.ts';
 import type { ImplicitRole } from '../calls/call-sites.ts';
 import type { ResolvedCall } from '../calls/resolved-call.ts';
-import type { ConstantForm } from '../declared/constant-form.ts';
+import type { AnnotationQuery } from '../declared/annotations/annotation-answers.ts';
+import type { ConstantForm } from '../declared/constants/constant-form.ts';
 import type { RequiredField } from '../fields/checked-field.ts';
 import type { PartStep } from '../patterns/checked-steps.ts';
 import type { TypeTest } from '../patterns/checked-tests.ts';
@@ -171,19 +172,6 @@ export type Computation =
   | { readonly kind: 'order'; readonly relation: Relation }
   | { readonly kind: 'typeValue' }
   | AnnotationQuery;
-
-/** A call of the prelude's `annotation`: the annotation `annotation` asked of `subject`'s `target`. */
-export interface AnnotationQuery {
-  readonly kind: 'annotation';
-  readonly annotation: Type;
-  readonly subject: Type;
-  readonly target: AnnotationTarget;
-}
-
-/** What of its struct an `annotation` call asks of: the field its key names, or the declaration. */
-type AnnotationTarget =
-  | { readonly kind: 'field'; readonly key: Type }
-  | { readonly kind: 'declaration' };
 
 /**
  * An operation, at the node it runs for.

@@ -20,7 +20,7 @@
  */
 
 import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
-import type { ConstantClosureOwner } from '../../../checker/surface/declared/constant-form.ts';
+import type { ConstantClosureOwner } from '../../../checker/surface/declared/constants/constant-form.ts';
 import { isMarkParameter, type MarkLookup } from '../../../checker/types/marks/marks.ts';
 import type { FunctionType, Type } from '../../../checker/types/type/index.ts';
 import { typeParametersOf } from '../../../syntax/declarations/binders.ts';

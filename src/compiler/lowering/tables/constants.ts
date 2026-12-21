@@ -24,9 +24,12 @@ import {
 import type { Value } from '../../../definition/values/values.ts';
 import { decimalPayload } from '../../../foundation/language/values/decimal.ts';
 import { instanceOf } from '../../checker/surface/calls/witness-closing/index.ts';
-import type { CheckedAnnotation } from '../../checker/surface/declared/checked-annotation.ts';
-import type { ConstantCode, ConstantForm } from '../../checker/surface/declared/constant-form.ts';
-import { withTypesMapped } from '../../checker/surface/declared/form-types.ts';
+import type { CheckedAnnotation } from '../../checker/surface/declared/annotations/checked-annotation.ts';
+import type {
+  ConstantCode,
+  ConstantForm,
+} from '../../checker/surface/declared/constants/constant-form.ts';
+import { withTypesMapped } from '../../checker/surface/declared/constants/form-types.ts';
 import type { Type } from '../../checker/types/type/index.ts';
 import type { AnchoredSpan } from '../../syntax/tree/positions.ts';
 import type { Lowering } from '../context.ts';

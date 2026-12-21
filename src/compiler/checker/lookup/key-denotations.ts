@@ -27,7 +27,7 @@ import type { LiteralType } from '../../syntax/types/index.ts';
 import type { CheckerContext } from '../contexts/context.ts';
 import { bodyHolding } from '../contexts/passes/holding-body.ts';
 import type { ResolvedCall } from '../surface/calls/resolved-call.ts';
-import { functionPlace } from '../surface/declared/checked-annotation.ts';
+import { functionPlace } from '../surface/declared/annotations/checked-annotation.ts';
 import type { Denotation } from '../surface/denotation.ts';
 import { distinctFields } from '../surface/fields/checked-keys.ts';
 import { variantOfName } from '../surface/fields/named-variants.ts';
