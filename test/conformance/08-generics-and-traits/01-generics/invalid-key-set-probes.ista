@@ -1,0 +1,17 @@
+#@ spec: §8.1
+#@ spec: §19.1
+# Pick takes keys of its struct, and a parameter within literals takes only those (5134).
+
+struct Row { id: Int, name: String, email: String }
+type Bad = Pick<Row, "id" | "nope">
+#~^ 5134 `Pick<Row, "id" | "nope">`
+
+type Status = "draft" | "live"
+fn tag<T: Status>(s: T) -> T: s
+fn wrongTag() -> Int:
+  tag("gone")
+  #~^ 5134 `tag("gone")`
+  1
+
+fn extendsAParameter<P: { [_]: Int }, R: extends P>(r: R) -> Int: 0
+#~^ 5830 `P`
