@@ -1,7 +1,6 @@
 /**
  * A node's normalized code: the source text it and everything under it cover (its extent), with
- * comments and layout taken out but where the code begins each line, and how deep a block that
- * line stands in. What identifies code
+ * comments and layout taken out, a space kept only where it parts two words. What identifies code
  * across builds is spelled from it (docs/arch/architecture.md, "Persisted indexes have durable
  * keys"): a nested function's key when its type doesn't tell it apart (§6.1), and later a
  * function's fingerprint and the positions inside it.
@@ -12,13 +11,9 @@
  *   front may.
  * - **Text is kept verbatim**: a string literal, a template's text and a regex literal are values,
  *   not layout, so two pieces of code apart only in their whitespace stay apart.
- * - **Lines and blocks count**, as they do to the parser: a line is a line break and its depth,
- *   the levels of indentation open (`levelOf`), never its width, so moving a statement out of a
- *   block, or onto the line before, reads as other code. Reflowing an expression across lines
- *   does too: a fingerprint refuses, never mistakes, changed code.
- * - Within a line, a space is kept between two identifiers' characters (the scanner's
- *   `isIdentifierPart`), which a reformat never joins; any other is layout.
- * - A comment is taken out whole, and a line holding nothing else with it.
+ * - A space is kept between two identifiers' characters (the scanner's `isIdentifierPart`), which a
+ *   reformat never joins; any other is layout.
+ * - A comment is taken out whole, so the code on both sides of it meets: `a/*x*\/b` reads `ab`.
  * - An inner node's span in the normalized text (`spanOf`) runs from the first character kept at
  *   or after its extent's start to the last one kept before its end, so two nodes starting
  *   together (`f(x)`, `f(x).y`) stay apart.
@@ -56,12 +51,9 @@ const codes = new SequenceMemo<SyntaxTree | SyntaxNode, NormalizedCode>();
 
 const layout = /\s/u;
 
-/** Where layout kept stands, past the code before it and short of the code it leads to. */
-const beforeCode = 0.5;
-
 /**
  * The normalized text of `extent`, and how many of its characters stand before each offset of
- * the source in it: a space or a line kept stands just before the code after it.
+ * the source in it: a space kept counts as standing where the word after it starts.
  */
 function normalized(
   tree: SyntaxTree,
@@ -70,81 +62,25 @@ function normalized(
 ): { readonly text: string; readonly keptBefore: (offset: number) => number } {
   const source = tree.source.text;
   const verbatim = verbatimCover(tree, node, extent);
-  const writing = new NormalizedWriting(
-    extent.start - (source.lastIndexOf('\n', extent.start - 1) + 1),
-  );
+  const origins: number[] = [];
+  let text = '';
+  let pendingSpace = false;
   for (const at of offsetsOutsideComments(tree, extent)) {
     const character = source[at] ?? '';
-    if (verbatim(at) || !layout.test(character)) {
-      writing.code(character, at);
+    if (layout.test(character) && !verbatim(at)) {
+      // A run of layout is one space at most, kept only between two identifiers' characters.
+      pendingSpace ||= isIdentifierPart(text.at(-1));
     } else {
-      writing.layout(character);
+      if (pendingSpace && isIdentifierPart(character)) {
+        text += ' ';
+        origins.push(at);
+      }
+      pendingSpace = false;
+      text += character;
+      origins.push(at);
     }
   }
-  const { text, origins } = writing;
   return { text, keptBefore: (offset) => firstAtOrAfter(origins, offset) };
-}
-
-/** Normalized text as it is written, character by character, with where each came from. */
-class NormalizedWriting {
-  text = '';
-  readonly origins: number[] = [];
-  /** The indentation levels open, the first the column the code starts at (`levelOf`). */
-  readonly #levels: number[];
-  /** How far the line being read is indented, until its first character; none past it. */
-  #column: number | undefined;
-  #pendingSpace = false;
-
-  constructor(startColumn: number) {
-    this.#levels = [startColumn];
-  }
-
-  /** A character of code, kept, after the line or space layout before it leaves. */
-  code(character: string, at: number): void {
-    // Layout kept stands just before the code it leads to, so no node starting there holds it.
-    if (this.#column !== undefined) {
-      this.#keep(`\n${'\t'.repeat(levelOf(this.#levels, this.#column) - 1)}`, at - beforeCode);
-    } else if (this.#pendingSpace && isIdentifierPart(character)) {
-      this.#keep(' ', at - beforeCode);
-    }
-    this.#column = undefined;
-    this.#pendingSpace = false;
-    this.#keep(character, at);
-  }
-
-  /** A character of layout: a line break, a line's indentation, or one within a line. */
-  layout(character: string): void {
-    if (character === '\n') {
-      this.#column = 0;
-    } else if (this.#column === undefined) {
-      // A run of layout within a line is one space at most, kept only between two identifiers.
-      this.#pendingSpace ||= isIdentifierPart(this.text.at(-1));
-    } else {
-      this.#column += character === '\r' ? 0 : 1;
-    }
-  }
-
-  #keep(kept: string, at: number): void {
-    this.text += kept;
-    for (const _ of kept) {
-      this.origins.push(at);
-    }
-  }
-}
-
-/**
- * The block depth of a line indented `column` deep, the indentation `levels` open before it
- * updated: a deeper line opens a level, a shallower one closes those deeper than it, as the
- * scanner reads layout, so the width of an indent counts for nothing.
- */
-function levelOf(levels: number[], column: number): number {
-  while ((levels.at(-1) ?? -1) > column) {
-    levels.pop();
-  }
-  if ((levels.at(-1) ?? -1) < column) {
-    levels.push(column);
-  }
-  return levels.length;
 }
 
 /**
