@@ -3,5 +3,8 @@ phases:
     title: Key-set parameters (Pick, Omit)
     worktree: own
   - id: p2
-    title: Calls in top-level constants
+    title: Side programs
     worktree: own
+  - id: p3
+    title: Calls in top-level constants
+    needs: [p2]

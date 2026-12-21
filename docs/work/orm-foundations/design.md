@@ -41,21 +41,42 @@ type NoId<R: { [_]: Encodable }> = Omit<R, "id">   # "id" need not be named by R
 A top-level constant may call an unmarked function, generic ones included:
 `const users = tableOf<User>("users", indexes: [["email"]])`, `const rules = rules<Leave>()`.
 
-- **Computed at build time, through the normal pipeline** (IR first, no interpreter): after
-  checking, lowering lowers each called instance into a side program (the interface leaves program
-  is the precedent), runs it with the in-process backend, and turns its `Value` back into a
-  `ConstantForm`; the constant is then an ordinary compile-time value — lowered as today, no
-  run-time initialization, snapshots unaffected. **(D1)**
-- **The evaluator is a seam** (`ConstantEvaluator`) passed into `compile` at composition roots
-  (cli, tests, hosted-app build); the compiler layer never imports runtime. Without one (LSP,
-  `package.ista` reading) a constant's call is typed but not evaluated: hover shows its text,
-  a manifest's call is an error. **(D4)**
-- **Purity is enforced at evaluation:** the run binds only deterministic natives; a host extern,
-  the clock, random, `runtime.id`/`version`, `log` and zone data refuse, and the refusal, a panic
-  or an exhausted fuel budget is a build error at the call naming what it reached. **(D2)**
+- **Computed at build time, through a side program** (§ Side programs below): after checking,
+  the called instances are run once, and each result `Value` is turned back into a `ConstantForm`;
+  the constant is then an ordinary compile-time value — lowered as today, no run-time
+  initialization, snapshots unaffected. **(D1)**
+- Without an evaluator (LSP, `package.ista` reading) a constant's call is typed but not evaluated:
+  hover shows its text, a manifest's call is an error. **(D4)**
+- **Purity is enforced at evaluation:** the side program's natives policy binds deterministic
+  natives only; a host extern, the clock, random, `runtime.id`/`version`, `log` and zone data
+  refuse. A refusal, a panic (`todo()` included) or running out of fuel is a build error at the
+  call, with the message and trace; constants reading a failed one report nothing more. **(D2)**
+- **Non-termination is the existing fuel budget** (§14 *Budgets*, `run/executions/fuel.ts`): the
+  same deterministic, backend-independent counter a host already sets per step at run time. A side
+  program runs under a `Budget` its caller gives; the build's default is a constant of the
+  evaluator, overridable by a build option. No second mechanism. **(D9)**
 - The checker still refuses a call whose result can't be a compile-time value: a handle (shared
   struct), a future, a live or ista value, a non-capture-free closure.
 - Cycles: a constant whose call reaches itself is 5027, as today.
 - **Annotations stay call-free** in this task (the checker reads several mid-check). **(D3)**
 - Struct comprehensions in compile-time constants (§21) come along when they fall out of the same
   evaluator; otherwise they stay future work.
+
+## 3. Side programs: running compiled code at build time
+
+One generic unit runs code at build time; constant evaluation is its first new user, the interface's
+leaves program (`--interface`/`--const` export) its existing one, moved onto it, and later
+compile-time features (macros) its next. No second way to run code at build time.
+
+- **Request** (compiler layer, `compiler/side-programs/`): a set of closed function instances to
+  run, each with its arguments as compile-time values. Lowering builds one side Definition holding
+  them and what they reach, beside the program, never into it.
+- **Runner seam** (`SideProgramRunner`, an interface the compiler owns): runs a side Definition's
+  entries and returns, per entry, its `Value` or its failure (panic message and trace, refusal,
+  fuel). Implemented once over the in-process backend (`runtime/`), injected at composition roots
+  (cli, test kits, hosted-app build); the compiler never imports runtime.
+- **Policy** given per request: the natives allowed (a determinism flag on each native in the
+  natives table, its one home) and the `Budget`. Constant evaluation asks for deterministic natives;
+  the leaves program keeps the std's natives as today.
+- **Results back:** a `Value` → `ConstantForm` conversion, the inverse of lowering's
+  `constantValue`, one home, refusing what a constant can't hold.
