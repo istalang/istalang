@@ -89,7 +89,10 @@ Acceptance:
 
 Scope: design §4 and §5. Capture names in function entries; the `istalang-legend` format; the
 store keeps a legend per program hash at every deploy, both kinds; every restore through
-`translated`, with refusals and the key-rewrite seam; `docs/arch/runtime.md` and `definition.md`
+`translated`, with refusals and the key-rewrite seam; a built (browser) module's size: P1's keys grew it 62% (release-size budget
+raised to 578,000 raw / 87,000 brotli); P4 carries only what a built module's deploy needs (its
+legend, or keys a deploy derives it from) and brings the budget back down, the program hash still
+covering what was left out; `docs/arch/runtime.md` and `definition.md`
 updated.
 
 Acceptance:
