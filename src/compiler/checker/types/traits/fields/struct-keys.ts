@@ -34,16 +34,12 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { differenceOf, unionOf } from '../../algebra/index.ts';
-import { literalSetOf, unionStoodFor } from '../../conditions/reading/open-bounds.ts';
+import { keysStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import { opaqueKeysOf } from '../../type/computed/computed-types.ts';
 import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
 import { keyName, literalType } from '../../type/literals.ts';
 import { isPrimitive, neverType } from '../../type/primitives.ts';
-import type { TypeRules } from '../../type/type-rules.ts';
-
-/** What reading a key's bounds reads of the program's rules. */
-type BoundRules = Pick<TypeRules, 'openBoundOf'>;
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or an
@@ -107,44 +103,6 @@ export function withoutKeys(rules: AlgebraRules, keys: Type, names: readonly str
     return opaqueKeysOf(member) === undefined ? member : differenceOf(member, left, rules);
   });
   return unionOf(kept, rules);
-}
-
-/**
- * The keys `key` ranges over, not being one it names: a member parameter's union, one of them per
- * instantiation, or a key set's, some of them (`keySetOf`); undefined for any other.
- */
-function keysStoodFor(key: Type, rules: BoundRules): Type | undefined {
-  return unionStoodFor(key, rules) ?? keySetOf(key, rules);
-}
-
-/**
- * The keys a key set ranges over some of (§8.1): a type within a union of literals
- * (`literalSetOf`), each a key, as `K: keyof(S)` is; undefined for any other type.
- */
-function keySetOf(key: Type, rules: BoundRules): Type | undefined {
-  const bound = literalSetOf(key, rules);
-  return bound !== undefined && membersOf(bound).every((member) => isKey(member, rules))
-    ? bound
-    : undefined;
-}
-
-/**
- * Whether `key` is a key (§5.2): a String literal, `Never`, a struct's opaque keys, one ranging
- * over keys (`keysStoodFor`), or a key less others (`"id" - K`).
- */
-export function isKey(key: Type, rules: BoundRules): boolean {
-  switch (key.kind) {
-    case 'literal':
-      return typeof key.value === 'string';
-    case 'keys':
-      return true;
-    case 'difference':
-      return membersOf(key.of).every((member) => isKey(member, rules));
-    case 'primitive':
-      return key.name === 'Never';
-    default:
-      return keysStoodFor(key, rules) !== undefined;
-  }
 }
 
 /**
