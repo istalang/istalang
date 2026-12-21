@@ -13,15 +13,15 @@
  *   JSON can't hold refuses the start, once the run finished.
  * - A host's misuse of a resolver panics the run, even in the step its root returned in
  *   (runtime/natives/run-capabilities.ts `HostFilling`).
- * - A start ends once (`StartEnd`), its failure typed; a host reads it as an instance's state
- *   (`Advanced`), and a live start in process (runtime/program.ts) as itself.
+ * - A start ends once, as a `LiveEnd` (definition/runs/live-ends.ts), its failure typed; a host
+ *   reads it as an instance's state (`Advanced`), and a live start (runtime/program.ts) as itself.
  */
 
 import { encodeJson } from '../../../definition/formats/codec.ts';
+import type { LiveEnd } from '../../../definition/runs/live-ends.ts';
 import type { RunTables } from '../../../definition/tables/run-tables.ts';
 import type { Value } from '../../../definition/values/values.ts';
 import { failureMessage } from '../../../foundation/language/failure-messages.ts';
-import type { RunFailure } from '../../../foundation/language/run-failure.ts';
 import type {
   Advanced,
   Finished,
@@ -50,15 +50,9 @@ interface StartRequest extends StartOptions, HostEntry {
   readonly arguments?: readonly unknown[];
 }
 
-/** How a start ended: its outcome, its failure, or waiting on what no host will bring. */
-type StartEnd =
-  | Finished
-  | { readonly kind: 'failed'; readonly failure: RunFailure }
-  | { readonly kind: 'waiting' };
-
 /** A start's end, with the records it logged. */
 interface StartRun {
-  readonly end: StartEnd;
+  readonly end: LiveEnd;
   readonly logs: readonly LogRecord[];
 }
 
@@ -114,7 +108,7 @@ async function started(
     run.lifetimes.letGo(...values);
     const outcome = await settled(world, given);
     if (outcome === undefined) {
-      return { end: { kind: 'waiting' }, logs };
+      return { end: { kind: 'unsettled' }, logs };
     }
     // A host's misuse in the step its root returned in panics it all the same.
     run.arrivals.raiseMisuse();
@@ -125,7 +119,10 @@ async function started(
     // The instances it reached go on as far as they can without waiting, as a host runs any other.
     world.drain();
     const encoded = jsonOut(tables, written);
-    return { end: { kind: 'finished', outcome: kept, encoded }, logs };
+    return {
+      end: { kind: 'finished', value: kept, outcome: encoded, text: encodeJson(encoded) },
+      logs,
+    };
   } catch (error) {
     return { end: { kind: 'failed', failure: run.traces.failureOf(error) }, logs };
   } finally {
@@ -134,13 +131,13 @@ async function started(
 }
 
 /** A start's end as a host reads an instance's state: its failure a panic, by its message. */
-function stateOf(end: StartEnd): InstanceState {
+function stateOf(end: LiveEnd): InstanceState {
   switch (end.kind) {
     case 'finished':
-      return end;
+      return { kind: 'finished', outcome: end.value, encoded: end.outcome };
     case 'failed':
       return { kind: 'panicked', message: failureMessage(end.failure), trace: end.failure.trace };
-    case 'waiting':
+    case 'unsettled':
       return { kind: 'waiting', until: undefined, watching: [] };
     default:
       return end satisfies never;

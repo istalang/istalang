@@ -15,7 +15,6 @@
 
 import type { LiveEnd } from '../definition/runs/live-ends.ts';
 import type { KeyedTables } from '../definition/tables/run-tables.ts';
-import { jsonTypeOf, plainOfJson } from '../definition/values/json-values.ts';
 import type { HostBinding, HostEntry } from './host/binding.ts';
 import { Hosting } from './host/entries/hosting.ts';
 import { deployed } from './host/entries/programs.ts';
@@ -85,25 +84,5 @@ export async function startLive(
     ...(key === undefined ? {} : { function: key }),
   });
   logs.push(...own);
-  switch (end.kind) {
-    case 'finished':
-      return {
-        end: {
-          kind: 'finished',
-          value: end.outcome,
-          outcome:
-            end.encoded === undefined
-              ? plainOfJson(end.outcome, jsonTypeOf(tables.types))
-              : end.encoded,
-          text: started.outcomeText(end),
-        },
-        logs,
-      };
-    case 'failed':
-      return { end, logs };
-    case 'waiting':
-      return { end: { kind: 'unsettled' }, logs };
-    default:
-      return end satisfies never;
-  }
+  return { end, logs };
 }

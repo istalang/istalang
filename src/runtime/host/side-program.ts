@@ -13,7 +13,7 @@ import { keyedTablesOf } from '../../definition/tables/run-tables.ts';
 import { realTime } from '../clock.ts';
 import type { Natives } from '../natives/index.ts';
 import { startLive } from '../program.ts';
-import { seedBytes } from '../random-draws.ts';
+import { freshSeed } from '../random-draws.ts';
 import { compiledInProcess } from '../run/compiled/in-process.ts';
 
 /** The runner starting each side program's starts on `natives`. */
@@ -26,7 +26,7 @@ export function sideProgramRunner(natives: Natives): SideProgramRunner {
         const binding = {
           natives,
           clock: realTime,
-          seed: crypto.getRandomValues(new Uint8Array(seedBytes)),
+          seed: freshSeed(),
         };
         return (await startLive(keyed, binding, { key }, live)).end;
       });

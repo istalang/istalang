@@ -22,7 +22,7 @@ import type { Budget, HostEntry } from '../runtime/host/binding.ts';
 import type { WorldProgram } from '../runtime/host/program.ts';
 import type { LogRecord } from '../runtime/instance-state.ts';
 import { startLive } from '../runtime/program.ts';
-import { seedBytes } from '../runtime/random-draws.ts';
+import { freshSeed } from '../runtime/random-draws.ts';
 import type { CompiledProgram } from '../runtime/run/compiled/instantiation.ts';
 import { stdNatives } from '../stdlib/natives.ts';
 
@@ -69,7 +69,7 @@ export function program(embedded: EmbeddedTables, code: CompiledProgram): LivePr
         {
           natives: stdNatives,
           clock: start.clock ?? realTime,
-          seed: start.seed ?? crypto.getRandomValues(new Uint8Array(seedBytes)),
+          seed: start.seed ?? freshSeed(),
         },
         {
           ...(start.function === undefined ? {} : { key: start.function }),
