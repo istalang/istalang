@@ -2,7 +2,7 @@
 # again, and a computed may read itself (docs/work/done/computed/design.md). Each test reads in no
 # view of its own (`untracked`), as a driver between views does: each read starts one.
 
-from '/std/reactives' import Computed, Graph, Thunk, untracked
+from '/std/reactives' import Computed, eval, Graph, ReactiveRunner, Source, Thunk, untracked
 from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 @Suite{"reactives graph"}
@@ -13,6 +13,8 @@ fn graphSuite() -> Array<Test>: [
   test("a deep diamond chain is walked once per view", deepDiamonds)
   test("a computed may give none", givesNone)
   test("reads behind a flipped condition stay untouched", flippedCondition)
+  test("a computed depends on what a thunk it evaluates reads", readsThroughThunks)
+  test("a computed depends on nothing an untracked body reads", ignoresUntracked)
   test("a computed reading itself gets its previous value", readsItself)
   test("a cycle through another reads the previous value, then catches up", readsThroughAnother)
   test("reading itself in its first evaluation gets the initial value given", readsItsInitial)
@@ -135,6 +137,37 @@ fn flippedCondition():
     assertEq(field.read(), 0)
     assertEq(runs->value, 1)
   }
+
+# A thunk read through `eval()` is recorded in the view of its caller, the computed's evaluation,
+# not of whoever made the closure.
+fn readsThroughThunks():
+  untracked {
+    const graph = new Graph{}
+    const base = graph.source(1)
+    const plain: Thunk<Int> = fn(): base.read()
+    const scaled: inert fn(Int) using ReactiveRunner -> Int = fn by: base.read() * by
+    const sum = graph.computed(fn(): plain.eval() + scaled.eval(10))
+    assertEq(sum.read(), 11)
+    base.set(2)
+    assertEq(sum.read(), 22)
+  }
+
+fn ignoresUntracked():
+  untracked {
+    const graph = new Graph{}
+    const followed = graph.source(1)
+    const peeked = graph.source(10)
+    const runs = new Shared<Int>{value: 0}
+    const sum = counted(graph, runs, fn(): followed.read() + _peek(peeked))
+    assertEq(sum.read(), 11)
+    peeked.set(20)
+    assertEq(sum.read(), 11)
+    assertEq(runs->value, 1)
+    followed.set(2)
+    assertEq(sum.read(), 22)
+  }
+
+fn _peek(source: Source<Int>) -> Int: untracked { source.read() }
 
 # Sums every value `base` was set to, reading its own previous sum. Its own read is no change to
 # catch up on, since its value already holds the one it read, so a view with no change to `base`
