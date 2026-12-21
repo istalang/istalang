@@ -93,14 +93,15 @@ Three phases in sequence, with a reviewer and qa on each:
   - no behaviour change: the quick tier passes.
 
 ## P5 · Value-only local functions infer like lambdas
-- A named local function that is never called directly, only used as a value, takes its context
-  the way a lambda does: from the function type it is passed to (or stored as). A local function
-  that is also called directly keeps P2's inference from its body. Spec §6.1 states the rule.
+- A named local function never called directly (outside its own body) infers its own context, as a
+  module function does, instead of passing its needs up to its encloser. Where it is passed, the
+  Fitting rule applies (the expected clause gives every field it needs). It captures no encloser
+  provider. One also called directly keeps P2's inference. Spec §6.1 states the rule.
 - Showcase's `submit` (and any other local handler) drops its `using`.
 - **Acceptance:**
-  - conformance cases: a local function passed to a parameter with a clause gets that clause; one
-    both passed and called directly infers from its body as before; one passed where its body
-    needs more than the expected clause gives the lambda's error;
+  - conformance cases: a value-only local function infers its own clause and fits where passed;
+    one both passed and called directly infers into its encloser as before; one passed where its
+    body needs a field the expected clause lacks errors at the pass site, naming it and the field;
   - a grep for `using` under `examples/hosted-app` finds no local handler clause;
   - all existing tests pass.
 
