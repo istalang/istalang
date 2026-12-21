@@ -47,10 +47,22 @@ export function entryRows(
 
 /** Whether `next` starts on the line `entry` ends on: written after it, `,` between. */
 function sharesLine(printer: Printer, entry: SyntaxNode, next: SyntaxNode): boolean {
-  return lineOf(printer, entry, 'end') === lineOf(printer, next, 'start');
+  return startsOnLineOf(printer, next, entry, 'end');
 }
 
-/** The line `node` itself starts or ends on, its comments left out. */
-export function lineOf(printer: Printer, node: SyntaxNode, end: 'start' | 'end'): number {
-  return lineMapOf(printer.tree.source).positionAt(extentIn(printer.tree, node)[end]).line;
+/**
+ * Whether `node` was written starting on the line `other` starts or ends on (`end`), comments
+ * left out; never where the printed text keeps no written lines (`Printer.keepsWrittenLines`).
+ */
+export function startsOnLineOf(
+  printer: Printer,
+  node: SyntaxNode,
+  other: SyntaxNode,
+  end: 'start' | 'end',
+): boolean {
+  const lineAt = (offset: number) => lineMapOf(printer.tree.source).positionAt(offset).line;
+  return (
+    printer.keepsWrittenLines &&
+    lineAt(extentIn(printer.tree, other)[end]) === lineAt(extentIn(printer.tree, node).start)
+  );
 }

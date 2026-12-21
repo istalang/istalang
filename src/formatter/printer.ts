@@ -34,6 +34,13 @@ export interface Printer {
   readonly tree: SyntaxTree;
   /** The width the lines printed keep within (layout/widths.ts). */
   readonly width: number;
+  /**
+   * Whether the text printed keeps the lines the source wrote: a blank line between items,
+   * entries sharing a line, an item's `- key: value`, a template spanning lines copied. The
+   * canonical text does; normalized code (normalized-code.ts), which layout must not change,
+   * keeps none, printing each the one way it would without them.
+   */
+  readonly keepsWrittenLines: boolean;
   readonly facts: FormattingFacts;
   /** `node` printed by its kind's printer, with the comments placed before and after it. */
   readonly print: (node: SyntaxNode) => builders.Doc;

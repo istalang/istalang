@@ -58,8 +58,12 @@ import type { FormattingFacts, Printer, Printers } from './printer.ts';
 import { statementPrinters } from './statements.ts';
 import { typePrinters } from './types.ts';
 
-const errorNode = (): never =>
-  unreachable('The formatter refuses trees with syntax diagnostics, so none holds an error node.');
+/**
+ * An error node as written. The formatter refuses trees with syntax diagnostics, so only normalized
+ * code prints one: a broken module's keys are still spelled from it, though it never compiles.
+ */
+const errorNode = (printer: Printer, node: SyntaxNode): builders.Doc =>
+  textOf(printer.tree.source, spanIn(printer.tree, node.span));
 
 const printers: Printers<SyntaxNode> = {
   ...declarationPrinters,
@@ -82,10 +86,23 @@ const printers: Printers<SyntaxNode> = {
 
 const noComments: CommentsOf = { leading: [], trailing: [], dangling: [] };
 
+/** How a `TreePrinter` lays its text out: canonical text within a width, or normalized code. */
+interface TreeLayout {
+  readonly width: number;
+  readonly facts: FormattingFacts;
+  readonly keepsWrittenLines: boolean;
+  /** `node`'s doc, its comments around it, as the text printed holds it. */
+  readonly marked: (node: SyntaxNode, doc: builders.Doc) => builders.Doc;
+}
+
+const unmarked = (_node: SyntaxNode, doc: builders.Doc): builders.Doc => doc;
+
 class TreePrinter implements Printer {
   readonly tree: SyntaxTree;
   readonly width: number;
   readonly facts: FormattingFacts;
+  readonly keepsWrittenLines: boolean;
+  readonly #marked: TreeLayout['marked'];
   readonly #placement: ReadonlyMap<SyntaxNode, CommentsOf>;
   /** Every placed comment in text order, which `commentsIn` bisects: comments never overlap. */
   readonly #ordered: readonly PlacedComment[];
@@ -96,12 +113,13 @@ class TreePrinter implements Printer {
   constructor(
     tree: SyntaxTree,
     placement: ReadonlyMap<SyntaxNode, CommentsOf>,
-    width: number,
-    facts: FormattingFacts,
+    layout: TreeLayout,
   ) {
     this.tree = tree;
-    this.width = width;
-    this.facts = facts;
+    this.width = layout.width;
+    this.facts = layout.facts;
+    this.keepsWrittenLines = layout.keepsWrittenLines;
+    this.#marked = layout.marked;
     this.#placement = placement;
     this.#ordered = [...placement.values()]
       .flatMap(({ leading, trailing, dangling }) => [...leading, ...trailing, ...dangling])
@@ -119,7 +137,7 @@ class TreePrinter implements Printer {
   }
 
   withComments(node: SyntaxNode, doc: builders.Doc): builders.Doc {
-    return [this.leadingOf(node), doc, this.trailingOf(node, doc)];
+    return this.#marked(node, [this.leadingOf(node), doc, this.trailingOf(node, doc)]);
   }
 
   leadingOf(node: SyntaxNode): builders.Doc {
@@ -229,7 +247,12 @@ function formattedWithin(
   const placement = placeComments(tree, (comment) =>
     copied.some((span) => encloses(span, comment.span)),
   );
-  const printer = new TreePrinter(tree, placement, width, facts);
+  const printer = new TreePrinter(tree, placement, {
+    width,
+    facts,
+    keepsWrittenLines: true,
+    marked: unmarked,
+  });
   const doc = printer.print(tree.root);
   const [missed] = printer.unprinted();
   if (missed !== undefined) {
@@ -242,6 +265,22 @@ function formattedWithin(
     tabWidth,
   });
   return withoutPlaceholders(printed.formatted, placeholder);
+}
+
+/**
+ * `tree`'s printer for its normalized code (normalized-code.ts): no comments, no line kept as
+ * written, any tree, broken or not, each node's doc passed through `marked`.
+ */
+export function codePrinter(
+  tree: SyntaxTree,
+  marked: (node: SyntaxNode, doc: builders.Doc) => builders.Doc,
+): Printer {
+  return new TreePrinter(tree, new Map(), {
+    width: Number.POSITIVE_INFINITY,
+    facts: uncheckedFacts,
+    keepsWrittenLines: false,
+    marked,
+  });
 }
 
 /**
