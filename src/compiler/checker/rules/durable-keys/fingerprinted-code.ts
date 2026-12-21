@@ -6,16 +6,17 @@
  *
  * - **Its own normalized code** (formatter/normalized-code.ts), the functions it nests included.
  * - **What each place is:** the types its nodes have, and the function each call or naming
- *   resolves to, a wait's own among them, by its key, its signature's normalized code and its
- *   result. Each stands with its place. Rejected: the set of types and functions mentioned, which
+ *   resolves to, a wait's own among them, by its key, its signature's normalized code, its result
+ *   and its context, which its body decides (§6.1). Each stands with its place. Rejected: the set of types and functions mentioned, which
  *   two inferred results swapping their types leave equal, a frame's registers then misread.
  * - **What surrounds a nested function,** where its code reads it: each capture's type, and whether
  *   it is a cell or a copy, which the function holding it decides.
  * - **The types reached from these** and from its instance's type arguments, at any depth: each its
  *   key, a declared one's normalized code, and its parts' keys in order, so a field typed by an
- *   alias is what the alias is now. A type argument counts though generic code never names it: a
+ *   alias is what the alias is now, and the `dispose` taking it, declared apart from it, since what
+ *   may reach a disposable is held to its block's end (§16). A type argument counts though generic code never names it: a
  *   field loop runs over its fields.
- * - **Never a callee's body.** A requirement called through a constraint or an `any` value is the
+ * - **Never a callee's body** but for the context it needs. A requirement called through a constraint or an `any` value is the
  *   trait's function: which one meets it is judged by its own fingerprint.
  *
  * Identity is never spelled here a second way: keys are index.ts's, code the formatter's.
@@ -40,7 +41,7 @@ import type { DurableKeyQueries, WrittenCode } from '../../surface/durable-keys.
 import { declaredKeyOf } from '../../surface/qualified-names.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import { type HeldReader, heldPartsOf, heldView } from '../../types/properties/value-walk.ts';
-import type { Type } from '../../types/type/index.ts';
+import type { NominalType, Type } from '../../types/type/index.ts';
 import { typeChildren } from '../../types/type/type-children.ts';
 
 /** What reading a function's fingerprinted parts reads of a checked program. */
@@ -50,7 +51,10 @@ export type FingerprintingChecker = HeldReader &
     | 'inputs'
     | 'moduleOf'
     | 'parametersOf'
+    | 'contextParameterOf'
     | 'resultOf'
+    | 'disposalOf'
+    | 'reachesDisposable'
     | 'languageFunctions'
     | 'wellKnownType'
     | 'typeRules'
@@ -83,6 +87,11 @@ export class FingerprintedCode {
       roots.push(type);
       return this.#keys.type(type);
     };
+    const contextOf = (declaration: FunctionDeclaration) => {
+      const context = this.#checker.contextParameterOf(declaration);
+      return context === undefined ? null : keyOf(context.type);
+    };
+    const own = node.kind === 'FunctionDeclaration' && !node.isLocal ? contextOf(node) : null;
     const resolved = bodies.flatMap((body) => [
       JSON.stringify(ownShapeOf(body, node, keyOf)),
       ...atPlaces(body.madeTypes(), placeOf, ({ type }) => keyOf(body.concrete(type))),
@@ -90,12 +99,13 @@ export class FingerprintedCode {
         [made.call, ...waitCallsMade(this.#checker, made)].map((call) => [
           this.#calleePart(call),
           keyOf(this.#checker.resultOf(call.function)),
+          contextOf(call.function),
         ]),
       ),
     ]);
     return [
       normalizedCode(tree, node).text,
-      JSON.stringify(typeArguments.map(keyOf)),
+      JSON.stringify([typeArguments.map(keyOf), own]),
       ...resolved,
       ...this.#typeParts(roots),
     ];
@@ -132,7 +142,15 @@ export class FingerprintedCode {
       this.#keys.type(type),
       type.kind === 'nominal' ? this.#codeOf(type.entity.declaration) : '',
       this.#directParts(identity, type).map((part) => this.#keys.type(part)),
+      this.#checker.reachesDisposable(type),
+      type.kind === 'nominal' ? this.#disposalPart(type) : '',
     ]);
+  }
+
+  /** What disposes a value of `type`: the `dispose` taking it, declared apart from it (§16). */
+  #disposalPart(type: NominalType): string {
+    const disposal = this.#checker.disposalOf(type);
+    return disposal.kind === 'none' ? '' : `${disposal.kind} ${this.#calleePart(disposal.call)}`;
   }
 
   /** The function `call` runs: its key and its signature's code. */

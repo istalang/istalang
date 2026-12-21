@@ -1,7 +1,8 @@
 /**
  * The instance reference (docs/arch/definition.md, "Generics"): what every table, runtime state and
- * snapshot holds for an instance; and an ista instance's fingerprint, by which another build resumes it. A module of its own, beneath both the type table, whose entries
- * name instances, and the dictionaries, whose items name types, so neither imports the other.
+ * snapshot holds for an instance; and an ista instance's fingerprint, by which another build resumes
+ * it. A module of its own, beneath both the type table, whose entries name instances, and the
+ * dictionaries, whose items name types, so neither imports the other.
  *
  * - **One field per meaning:** an entry no instances share, or a dictionary, which already names the
  *   entry it is of; a reference can't name an entry and a dictionary of another.

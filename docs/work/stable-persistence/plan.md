@@ -81,7 +81,8 @@ code lowering built with no body, from its lowered code.
 Acceptance:
 - Reformatting, comments, and optimization on and off leave every fingerprint unchanged.
 - Editing a body, a type it reaches (through fields and variants too), or a static callee's
-  signature changes the fingerprint; editing a callee's body does not.
+  signature changes the fingerprint; editing a callee's body does not,
+  unless it changes the context the callee needs.
 - While a key and its fingerprint hold across an edit, every park keeps the same keys, of the same
   types.
 

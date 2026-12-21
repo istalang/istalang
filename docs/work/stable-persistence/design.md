@@ -78,11 +78,13 @@ home of layout rules, tied to the tree's shape).
   - each place's type, by its position, never the set of types mentioned: two inferred results
     swapping their types leave that set, and the text, alone;
   - the types so reached and its type arguments, **transitively** through field and variant types,
-    each as its durable key (§1), its declaration's normalized code and its parts' keys in order;
+    each as its durable key (§1), its declaration's normalized code, its parts' keys in order, and
+    whether it may reach a disposable and the `dispose` taking it, declared apart from it;
   - for a nested function, each capture's type and whether it is a cell, which its outer function
     decides;
-  - each function it calls statically, at its place, as its durable key (§1) and the normalized
-    code of its signature (the declaration without its body). A call through a closure or a trait's
+  - each function it calls statically, at its place, as its durable key (§1), the normalized
+    code of its signature (the declaration without its body) and the context it needs, which its
+    body decides (§6.1). A call through a closure or a trait's
     dictionary covers only the static signature it calls through (the function type, the trait
     method); the callee is code of its own, judged by its own fingerprint where it is paused, and
     simply runs as the newer program's where it is called later.

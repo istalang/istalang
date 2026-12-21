@@ -13,7 +13,7 @@ import { validationIssues } from '../../../../definition/validation/index.ts';
 import { formatTextWithin } from '../../../../formatter/format.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { optimize } from '../../../optimizer/index.ts';
-import { persistedFingerprints } from '../instances/entry-keys.test-kit.ts';
+import { keptByInstance, persistedFingerprints } from '../instances/entry-keys.test-kit.ts';
 
 const source = `
 from '/std/runtime' import * as runtime
@@ -106,12 +106,40 @@ function replacing(from: string, to: string): string {
   return source.replace(from, () => to);
 }
 
-/** Two ways each of what surrounds `job` and `counted`'s lambda, both mentioning the same things. */
-const surroundings = [false, true].flatMap((results) =>
-  [false, true].flatMap((aliases) => [false, true].map((copied) => ({ results, aliases, copied }))),
+/** What surrounds `job` and the others with none of their text: each fact decided there, on or off. */
+interface Surroundings {
+  /** Inferred results and constants swap their types. */
+  readonly results: boolean;
+  /** The aliases typing a struct's fields swap. */
+  readonly aliases: boolean;
+  /** The variable a lambda captures is copied, not in a cell. */
+  readonly copied: boolean;
+  /** A `dispose` takes a shared struct. */
+  readonly disposed: boolean;
+  /** A function called needs its caller's context. */
+  readonly contextual: boolean;
+}
+
+const either = [false, true];
+const surroundings: readonly Surroundings[] = either.flatMap((results) =>
+  either.flatMap((aliases) =>
+    either.flatMap((copied) =>
+      either.flatMap((disposed) =>
+        either.map((contextual) => ({ results, aliases, copied, disposed, contextual })),
+      ),
+    ),
+  ),
 );
 
-function surrounded({ results, aliases, copied }: (typeof surroundings)[number]): string {
+const plainSurroundings: Surroundings = {
+  results: false,
+  aliases: false,
+  copied: false,
+  disposed: false,
+  contextual: false,
+};
+
+function surrounded({ results, aliases, copied, disposed, contextual }: Surroundings): string {
   const [first, second] = results ? ['"s"', '1'] : ['1', '"s"'];
   const [one, two] = aliases ? ['String', 'Int'] : ['Int', 'String'];
   const built = aliases ? 'Pair{a: "p", b: 2}' : 'Pair{a: 2, b: "p"}';
@@ -125,12 +153,24 @@ fn second(): ${second}
 const third = ${first}
 const fourth = ${second}
 fn counts() -> Int: 1
+fn asked() -> Bool: ${contextual ? '__caller != none' : 'true'}
+shared struct Lease { id: Int }
+${disposed ? 'fn dispose(self: Lease): ()' : ''}
 ista async fn job(pair: Pair) -> Int:
   const x = first()
   const y = second()
   const a = pair.a
   await runtime.commit()
   \`\${x} \${y} \${a}\`.length()
+ista async fn asking() -> Bool:
+  const asked1 = asked()
+  await runtime.commit()
+  asked1 == asked()
+ista async fn leased() -> Int:
+  const lease = new Lease{id: 1}
+  const n = lease->id
+  await runtime.commit()
+  n
 ista async fn holding(pair: Pair) -> Pair:
   await runtime.commit()
   pair
@@ -148,33 +188,24 @@ ista async fn counted() -> Int:
 live async fn main() -> Int:
   await runtime.run(runtime.id()) counted()
   await runtime.run(runtime.id()) read()
+  await runtime.run(runtime.id()) asking()
+  await runtime.run(runtime.id()) leased()
   const pair = ${built}
   await runtime.run(runtime.id()) holding(pair)
   await runtime.run(runtime.id()) job(pair)
 `;
 }
 
-/** What each ista entry's parks keep, by the entry's key: each keep, and its type spelled by keys. */
-function keptTypes({ functions, functionKeys, typeKeys }: Definition) {
-  const byKey = (_: string, part: unknown) =>
-    typeof part === 'object' && part !== null && 'type' in part && typeof part.type === 'number'
-      ? { ...part, type: String(typeKeys[part.type]) }
-      : part;
-  return new Map(
-    functions.flatMap((entry, at) => {
-      const key = functionKeys[at];
-      if (entry.kind !== 'code' || entry.mode !== 'ista' || key === undefined) {
-        return [];
-      }
-      const kept = entry.instructions.flatMap((each) =>
-        each.kind === 'park'
-          ? each.keeps.map(({ register, key: keep }) =>
-              [each.site, keep, JSON.stringify(entry.registers[register], byKey)].join(' '),
-            )
-          : [],
-      );
-      return [[key, kept.toSorted()] as const];
-    }),
+/** The instances of `one` whose fingerprints hold in `other` while their parks keep otherwise. */
+function wronglyHeld(one: Definition, other: Definition): readonly string[] {
+  const names = namesOf(one);
+  const now = persistedFingerprints(other);
+  const kept = keptByInstance(one);
+  const keptNow = keptByInstance(other);
+  return [...persistedFingerprints(one)].flatMap(([key, fingerprint]) =>
+    now.get(key) === fingerprint && `${keptNow.get(key)}` !== `${kept.get(key)}`
+      ? [names.get(key) ?? '']
+      : [],
   );
 }
 
@@ -250,7 +281,7 @@ describe('an ista instance’s fingerprint', () => {
 
   it('moves with a type it only holds, whose fields swap their types', () => {
     const [one, other] = [false, true].map((aliases) => {
-      const definition = compiled(surrounded({ results: false, aliases, copied: false }));
+      const definition = compiled(surrounded({ ...plainSurroundings, aliases }));
       const names = namesOf(definition);
       return [...persistedFingerprints(definition)].find(([key]) => names.get(key) === 'holding');
     });
@@ -319,39 +350,42 @@ live async fn main() -> Int:
   await runtime.run(runtime.id()) passed(new Lease{id: 2})
   1
 `;
-    const plainly = compiled(leasing(''));
     const disposing = compiled(leasing('fn dispose(self: Lease): ()'));
+    expect(wronglyHeld(compiled(leasing('')), disposing)).toEqual([]);
+  });
+
+  it('moves with the context a function it calls comes to need', () => {
+    const calling = (body: string) =>
+      compiled(`
+from '/std/runtime' import * as runtime
+fn asked() -> Bool: ${body}
+ista async fn job() -> Bool:
+  const before = asked()
+  await runtime.commit()
+  before == asked()
+live async fn main() -> Bool:
+  await runtime.run(runtime.id()) job()
+`);
+    const plainly = calling('true');
+    const reading = calling('__caller != none');
+    expect(wronglyHeld(plainly, reading)).toEqual([]);
     const names = namesOf(plainly);
-    const now = persistedFingerprints(disposing);
-    const kept = keptTypes(plainly);
-    const keptNow = keptTypes(disposing);
-    const wronglyHeld = [...persistedFingerprints(plainly)].flatMap(([key, fingerprint]) =>
-      now.get(key) === fingerprint && `${keptNow.get(key)}` !== `${kept.get(key)}`
-        ? [names.get(key)]
-        : [],
-    );
-    expect(wronglyHeld, 'fingerprint held though the parks keep otherwise').toEqual([]);
+    const now = persistedFingerprints(reading);
+    const job = [...persistedFingerprints(plainly)].filter(([key]) => names.get(key) === 'job');
+    expect(job).toHaveLength(1);
+    expect(job.filter(([key, fingerprint]) => now.get(key) === fingerprint)).toEqual([]);
   });
 
   it('while it holds, tells that a frame keeps what it kept, of the types it had', {
     timeout: longTestTimeout,
   }, () => {
-    const versions = surroundings.map((each) => {
-      const definition = compiled(surrounded(each));
-      return { fingerprints: persistedFingerprints(definition), kept: keptTypes(definition) };
-    });
-    const pairs = versions.flatMap((one) =>
-      versions.flatMap((other) =>
-        [...one.fingerprints].map(([key, fingerprint]) => ({
-          before: one.kept.get(key),
-          after: other.kept.get(key),
-          holds: other.fingerprints.get(key) === fingerprint,
-        })),
-      ),
-    );
-    for (const { before: was, after: is } of pairs.filter(({ holds }) => holds)) {
-      expect(is).toEqual(was);
+    const versions = surroundings.map((each) => compiled(surrounded(each)));
+    for (const one of versions) {
+      for (const other of versions) {
+        expect(wronglyHeld(one, other)).toEqual([]);
+      }
     }
-    expect(pairs.some(({ before: was, after: is }) => `${was}` !== `${is}`)).toBe(true);
+    const kept = versions.map((each) => JSON.stringify([...keptByInstance(each).values()]));
+    expect(new Set(kept).size).toBeGreaterThan(1);
   });
 });
