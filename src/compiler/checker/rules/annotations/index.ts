@@ -35,13 +35,12 @@ import {
   type GenericDeclaration,
   isGenericDeclaration,
 } from '../../../syntax/declarations/binders.ts';
-import type { DeclaringField } from '../../../syntax/declarations/fields.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
-import { type Declaration, nameDeclaredBy } from '../../../syntax/declarations/index.ts';
+import { nameDeclaredBy } from '../../../syntax/declarations/index.ts';
 import type { Expression } from '../../../syntax/expressions/index.ts';
 import type { Annotatable, Annotation } from '../../../syntax/items.ts';
 import type { Statement } from '../../../syntax/statements/index.ts';
-import type { Invalid, NodeOf } from '../../../syntax/tree/node.ts';
+import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { AnnotationChecks, CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
@@ -58,7 +57,7 @@ import { type ConstantForm, sameForm } from '../../surface/declared/constants/co
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember, NominalType } from '../../types/type/index.ts';
-import { declaredFieldOf, type FieldOwner } from '../../types/written/keys/declared-fields.ts';
+import { fieldPlaceOf } from './field-places.ts';
 import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
 import { annotationTypeHead } from './named.ts';
@@ -298,7 +297,7 @@ export class Annotations implements AnnotationChecks {
     place: AnnotationPlace,
   ): readonly CheckedAnnotation[] {
     const found: CheckedAnnotation[] = [];
-    const placed = place.kind === 'field' ? this.#fieldPlace(module, item) : place;
+    const placed = place.kind === 'field' ? fieldPlaceOf(this.#seams.checker, module, item) : place;
     if (placed === undefined) {
       return found;
     }
@@ -315,23 +314,6 @@ export class Annotations implements AnnotationChecks {
       }
     }
     return found;
-  }
-
-  /**
-   * Where the field `node` of `module` stands: in a struct, a variant or a trait, with the type it
-   * is declared with there; undefined in an anonymous struct, whose field takes no annotation, as
-   * resolving its type reported (§5.5). Its owner is found among the module's items, which checking
-   * reads, not by walking its tree, and its type is read here, in the entry of its annotations, so
-   * the entry depends on both.
-   */
-  #fieldPlace(module: ModuleId, node: NodeOf<string>): Placed | undefined {
-    const { checker } = this.#seams;
-    const owner = checker.inputs.itemsOf(module).find((item) => declaresField(item, node));
-    if (owner === undefined) {
-      return undefined;
-    }
-    const field = declaredFieldOf(checker, module, owner, node as DeclaringField);
-    return field && { kind: 'field', field };
   }
 
   /**
@@ -389,29 +371,6 @@ export class Annotations implements AnnotationChecks {
       }
     }
     return undefined;
-  }
-}
-
-/**
- * Whether `item` declares the field `node`: a struct's own, one of its variants', or a trait's;
- * an anonymous struct's fields are no item's.
- */
-function declaresField(
-  item: Declaration | Invalid,
-  node: NodeOf<string>,
-): item is Extract<FieldOwner, Declaration> {
-  switch (item.kind) {
-    case 'StructDeclaration':
-    case 'SharedStructDeclaration':
-      return item.fields.some((field) => field === node);
-    case 'EnumDeclaration':
-      return item.variants.some(
-        (variant) => variant.kind === 'Variant' && variant.fields.some((field) => field === node),
-      );
-    case 'TraitDeclaration':
-      return item.members.some((member) => member === node);
-    default:
-      return false;
   }
 }
 
