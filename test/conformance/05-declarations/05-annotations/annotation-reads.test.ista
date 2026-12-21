@@ -12,46 +12,66 @@ struct Tag<T> { note: String }
 
 @Table{"users"}
 struct User:
-    @PrimaryKey
-    id: Int
+  @PrimaryKey
+  id: Int
 
-    @Column{"email_address"}
-    email: String
+  @Column{"email_address"}
+  email: String
 
-    displayName: String
+  displayName: String
 
 struct Order:
-    @Column{"order_note"}
-    note: String
+  @Column{"order_note"}
+  note: String
 
-    @Column{"order_total"}
-    total: Int
+  @Column{"order_total"}
+  total: Int
 
 @Tag<T>{"box"}
 struct Box<T> { value: T }
 
 fn columns<S: { [_]: _ }>() -> Array<String>:
-    let out: Array<String> = []
-    for K in keyof S:
-        out.push(annotation<Column, S, K>()?.name ?? K)
-    out
+  let out: Array<String> = []
+  for K in keyof(S):
+    out.push(annotation<Column, S, K>()?.name ?? K)
+  out
 
-fn keys<S: { [_]: _ }>() -> Array<String>:
-    [for K in keyof S: if annotation<PrimaryKey, S, K>() != none: K else: "-"]
+fn keys<S: { [_]: _ }>() -> Array<String>: [
+  for K in keyof(S): if annotation<PrimaryKey, S, K>() != none: K
+  else: "-"
+]
 
-fn withTotal<S: { total: Int, [_]: _ }>() -> Array<String>:
-    [for K in keyof S: annotation<Column, S, K>()?.name ?? K]
+fn withTotal<S: { total: Int, [_]: _ }>() -> Array<String>: [
+  for K in keyof(S): annotation<Column, S, K>()?.name ?? K
+]
 
 fn tableOf<S: { [_]: _ }>() -> String:
-    annotation<Table, S>()?.name ?? annotation<TypeName, S>()?.name ?? "?"
+  annotation<Table, S>()?.name ?? annotation<TypeName, S>()?.name ?? "?"
 
 trait Model { fn table(self: Self) -> String }
 fn table(self: User) -> String: tableOf<User>()
 fn table(self: Order) -> String: tableOf<Order>()
 
+fn noteOf<S: { [_]: _ }, T>() -> String:
+  annotation<Tag<T>, S>()?.note ?? "-"
+
+struct Wide:
+  @Column{"c0"}
+  a0: Int
+  a1: Int
+
+  @Column{"c2"}
+  a2: Int
+  a3: Int
+  a4: Int
+  a5: Int
+
+  @Column{"c6"}
+  a6: Int
+
 fn columnOfEmail() -> String:
-    const read: fn() -> Column? = annotation<Column, User, "email">
-    read()?.name ?? "-"
+  const read: fn() -> Column? = annotation<Column, User, "email">
+  read()?.name ?? "-"
 
 @Suite{"annotation reads"}
 fn suite() -> Array<Test>: [
@@ -59,10 +79,7 @@ fn suite() -> Array<Test>: [
     "a field loop reads each field's annotation, none where it has none"
     fn(): assertEq(columns<User>(), ["displayName", "email_address", "id"])
   )
-  test(
-    "a bare annotation reads as present or none"
-    fn(): assertEq(keys<User>(), ["-", "-", "id"])
-  )
+  test("a bare annotation reads as present or none", fn(): assertEq(keys<User>(), ["-", "-", "id"]))
   test(
     "each instantiation reads its own struct's annotations"
     fn(): assertEq(columns<Order>(), ["order_note", "order_total"])
@@ -78,9 +95,31 @@ fn suite() -> Array<Test>: [
   test(
     "a declaration's annotation naming its type parameter answers at each instance"
     fn(): assertEq(
-      [annotation<Tag<Int>, Box<Int>>()?.note ?? "-", annotation<Tag<String>, Box<Int>>()?.note ?? "-"],
+      [
+        annotation<Tag<Int>, Box<Int>>()?.note ?? "-"
+        annotation<Tag<String>, Box<Int>>()?.note ?? "-"
+      ]
       ["box", "-"]
     )
+  )
+  test(
+    "instances of one function differing only in the annotation each read their own"
+    fn(): assertEq(
+      [
+        noteOf<Box<Int>, Int>()
+        noteOf<Box<String>, String>()
+        noteOf<Box<String>, Int>()
+        noteOf<Order, Int>()
+      ]
+      ["box", "box", "-", "-"]
+    )
+  )
+  test(
+    "a shape's loop reads structs of different field counts alike"
+    fn(): assertEq([withTotal<Order>(), columns<Wide>()], [
+      ["order_note", "order_total"]
+      ["c0", "a1", "c2", "a3", "a4", "a5", "c6"]
+    ])
   )
   test(
     "TypeName leaves out type arguments"
@@ -88,12 +127,17 @@ fn suite() -> Array<Test>: [
   )
   test(
     "an anonymous struct carries no annotation"
-    fn(): assertEq(annotation<TypeName, struct { x: Int }>(), none)
+    fn(): assertEq(annotation<TypeName, { x: Int }>(), none)
   )
   test(
     "an any value reads its own type's annotations through a witness"
     fn(): assertEq(
-      [for m in [User{id: 1, email: "", displayName: ""} as any(Model), Order{note: "", total: 1}]: m.table()],
+      [
+        for m in [
+          User{id: 1, email: "", displayName: ""} as any(Model)
+          Order{note: "", total: 1}
+        ]: m.table()
+      ]
       ["users", "Order"]
     )
   )
