@@ -30,7 +30,7 @@ interface SideArgument {
 }
 
 /** What a side call's caller reads of it: the JSON its result's codec writes, or its value. */
-export type SideReading = 'json' | 'value';
+type SideReading = 'json' | 'value';
 
 /** A closed call a side program runs. */
 export interface SideCall {
