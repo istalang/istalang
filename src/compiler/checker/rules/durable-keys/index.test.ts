@@ -68,6 +68,21 @@ fn Box.make() -> Box: Box{n: 0}
     );
   });
 
+  it('takes its ordinal among the overloads tied on what they take, which a caller has no key for', () => {
+    const { checker, tree } = checkedMain(
+      'fn tied<A>() -> Int: 1\nfn tied<A, B>() -> Int: 2\nfn alone(n: Int) -> Int: n\n',
+      'FunctionDeclaration',
+    );
+    const [first, second, alone] = declaredFunctions(tree.root).map((each) =>
+      checker.keys.declaration(each),
+    );
+    expect([first, second, alone]).toEqual([
+      '["/pkg/main","tied"]()/0',
+      '["/pkg/main","tied"]()/1',
+      '["/pkg/main","alone"](Int)',
+    ]);
+  });
+
   it('is refused outside its own overload set', () => {
     const { checker, tree } = checkedMain(statics, 'FunctionDeclaration');
     const [declaration] = declaredFunctions(tree.root);

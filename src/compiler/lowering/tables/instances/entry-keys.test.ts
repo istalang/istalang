@@ -1,13 +1,13 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import type { Definition } from '../../../../definition/tables/index.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { type Checker, checkProgram } from '../../../checker/check.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import { declaredFunctions } from '../../../syntax/declarations/functions.ts';
+import { persistedKeys } from './entry-keys.test-kit.ts';
 import { entryKeysOf } from './entry-keys.ts';
 
 const overloadedStatics = `
@@ -89,16 +89,6 @@ function editedProgram(
       return [...above, own].join('');
     })
     .join('\n\n');
-}
-
-/**
- * The keys a program persists instances by: each entry's own, but a shared one's, whose instances
- * are their dictionaries' members, keyed by theirs (design §1).
- */
-function persistedKeys(definition: Definition): ReadonlySet<bigint> {
-  const shared = new Set(definition.dictionaries.map((dictionary) => dictionary.function));
-  const own = definition.functionKeys.filter((_, at) => !shared.has(at));
-  return new Set([...own, ...definition.dictionaryKeys]);
 }
 
 describe('entry keys across edits above', () => {

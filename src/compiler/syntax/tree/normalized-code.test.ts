@@ -54,6 +54,20 @@ describe('normalizedCode', () => {
     expect(codeOf('fn f() -> Regex: /a  b/\n')).toBe('fn f()->Regex:/a  b/');
   });
 
+  // Equal normalized code is what a fingerprint and a position stand on (design §2): code meaning
+  // another thing must not read as the same. Line breaks and indentation are structure here.
+  it('keeps apart code whose blocks nest differently', () => {
+    const inside = 'fn f(c: Bool) -> Int:\n  var x = 0\n  if c:\n    x = 1\n    x = x + 2\n  x\n';
+    const after = 'fn f(c: Bool) -> Int:\n  var x = 0\n  if c:\n    x = 1\n  x = x + 2\n  x\n';
+    expect(codeOf(inside)).not.toBe(codeOf(after));
+  });
+
+  it('keeps apart a statement beginning on a line of its own and the same joined to the one before', () => {
+    const apart = 'fn f(a: Int, b: Int) -> Int:\n  a\n  -b\n';
+    const joined = 'fn f(a: Int, b: Int) -> Int:\n  a-b\n';
+    expect(codeOf(apart)).not.toBe(codeOf(joined));
+  });
+
   it('keeps nodes starting together apart', () => {
     const { tree, node } = onlyFunction('fn f(x: Int) -> Int:\n  g(x).y\n');
     const code = normalizedCode(tree, node);
