@@ -57,6 +57,7 @@ import { type ConstantForm, sameForm } from '../../surface/declared/constants/co
 import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
 import { namedValues } from '../../types/type/fields/field-order.ts';
 import type { FieldMember, NominalType } from '../../types/type/index.ts';
+import { reportAnnotationCycle } from './cycles.ts';
 import { fieldPlaceOf } from './field-places.ts';
 import { isHint, placeholdersOf } from './hints/table.ts';
 import { unknownPlaceholder } from './hints/templates.ts';
@@ -92,6 +93,11 @@ export class Annotations implements AnnotationChecks {
     this.#checked = seams.checker.entries.table({
       name: 'annotations',
       compute: (item, { module, place }) => this.#check(module, item, place),
+      // An `annotation` call in an annotation's value may read the annotations being checked.
+      cyclic: {
+        standIn: (): readonly CheckedAnnotation[] => [],
+        reportMember: (item, { module }) => reportAnnotationCycle(seams.checker, module, item),
+      },
       equal: sameItems(
         (first, second) =>
           first.node === second.node &&

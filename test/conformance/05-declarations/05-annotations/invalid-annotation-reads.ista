@@ -32,3 +32,31 @@ struct Open<T> { value: T }
 
 @NameOf{annotation<TypeName, Column>()}
 struct Closed<T> { value: T }
+
+struct Table { name: String }
+struct Mirror { of: Table? }
+
+# An annotation reading, through `annotation`, the annotations it stands among needs its own value
+# first: a cycle, its own declaration's or through another's.
+@Mirror{annotation<Table, Loop>()}
+#~^ 5961 `@Mirror{annotation<Table, Loop>()}`
+@Table{"x"}
+struct Loop { a: Int }
+
+@Mirror{annotation<Table, Choice>()}
+#~^ 5961 `@Mirror{annotation<Table, Choice>()}`
+enum Choice { A }
+
+@Mirror{annotation<Table, Second>()}
+#~^ 5961 `@Mirror{annotation<Table, Second>()}`
+struct First { a: Int }
+
+@Mirror{annotation<Table, First>()}
+#~^ 5961 `@Mirror{annotation<Table, First>()}`
+struct Second { a: Int }
+
+@Mirror{annotation<Table, Other>()}
+struct Reads { a: Int }
+
+@Table{"y"}
+struct Other { a: Int }
