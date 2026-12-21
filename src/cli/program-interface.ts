@@ -4,8 +4,8 @@
  * JSON each exported value's leaves are written as, by their own codecs, in one run of its side
  * program (definition/runs/side-programs.ts), so no part's JSON is spelled twice.
  *
- * The side program runs in process, on the std's natives and no host's: every leaf is a value
- * compile time computed, so writing it calls no extern.
+ * The side program runs in process on the build's runner (side-runner.ts), as a constant's call
+ * does: every leaf is a value compile time computed, so writing it calls no extern.
  */
 
 import type { DescribedBuild } from '../compiler/compile.ts';
@@ -13,19 +13,15 @@ import type { LiveEnd } from '../definition/runs/live-ends.ts';
 import type { SideProgramRunner } from '../definition/runs/side-programs.ts';
 import { failureMessage } from '../foundation/language/failure-messages.ts';
 
-/** The interface `described`, its leaves written by a run of their side program. */
-export async function programInterface(
+/** The interface `described`, its leaves written by a run of their side program on `runner`. */
+export function programInterface(
   described: DescribedBuild,
-): Promise<ReturnType<DescribedBuild['interfaceOf']>> {
+  runner: SideProgramRunner,
+): ReturnType<DescribedBuild['interfaceOf']> {
   const { leaves } = described;
   if (leaves === undefined) {
     return described.interfaceOf(undefined);
   }
-  const [{ sideProgramRunner }, { stdNatives }] = await Promise.all([
-    import('../runtime/host/side-program.ts'),
-    import('../stdlib/natives.ts'),
-  ]);
-  const runner: SideProgramRunner = sideProgramRunner(stdNatives);
   const ends = runner.run(leaves.program);
   // Every leaf is a codec's call, so its end carries its JSON.
   const texts = ends.flatMap((end) =>

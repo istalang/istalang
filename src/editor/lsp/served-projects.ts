@@ -24,6 +24,7 @@ import { rootCopy } from '../../foundation/language/names/package-paths.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { fileModuleOf } from '../../project/file-loader.ts';
 import { manifestRootOf } from '../../project/package-root.ts';
+import type { ProjectOptions } from '../../project/project.ts';
 import { Workspace } from '../language-service/workspace.ts';
 import { projectDocuments, type ServedProject } from './locations.ts';
 import { editorView, projectProgramLoader } from './project-loader.ts';
@@ -36,12 +37,18 @@ export interface ServedProjects {
   readonly all: () => readonly ServedProject[];
 }
 
-/** The projects of a server whose workspace folder's package is at `root`. */
-export function servedProjects(root: string): ServedProjects {
+/**
+ * The projects of a server whose workspace folder's package is at `root`, their constants' calls
+ * run on `sideRunner`, so the editor shows what a build reports of them.
+ */
+export function servedProjects(
+  root: string,
+  sideRunner?: ProjectOptions['sideRunner'],
+): ServedProjects {
   const byRoot = new Map<string, ServedProject>();
   const projectAt = (packageRoot: string) =>
     memo(byRoot, packageRoot, () => {
-      const workspace = new Workspace(projectProgramLoader(packageRoot));
+      const workspace = new Workspace(projectProgramLoader(packageRoot, sideRunner));
       return { workspace, documents: projectDocuments(packageRoot, () => workspace.openTexts) };
     });
   /**

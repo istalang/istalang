@@ -17,22 +17,24 @@ import {
   exitCodes,
 } from '../command.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
+import { loadedSideRunner } from '../side-runner.ts';
 
 export const defineCheckCommand: CommandDefinition = (cli, { environment, exitWith }) => {
   cli
     .command('check')
     .description('report problems in modules and everything they import')
     .argument('[files...]', 'modules to check (default: every .ista file in the project)')
-    .action((files: string[]) => {
-      exitWith(check(files, environment));
+    .action(async (files: string[]) => {
+      exitWith(await check(files, environment));
     });
 };
 
-function check(files: readonly string[], environment: CliEnvironment): ExitCode {
+async function check(files: readonly string[], environment: CliEnvironment): Promise<ExitCode> {
   const { cwd } = environment;
   const { program, unloadable } = loadProject(
     cwd,
     files.length > 0 ? files : findProjectSources(cwd),
+    { sideRunner: await loadedSideRunner() },
   );
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);

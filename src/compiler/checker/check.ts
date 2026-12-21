@@ -323,6 +323,9 @@ export function checkProgram(
   { previous, tentative, observe, evaluatorOf }: CheckProgramOptions = {},
 ): Checker {
   const checker = memo(checkers, program, () => {
+    if (program.sideRunner !== undefined && evaluatorOf === undefined) {
+      unreachable("A program with a side runner is checked through compile.ts's `checkerOf`.");
+    }
     const before = previous === undefined ? undefined : checkers.get(previous);
     return new ProgramChecker(program, { previous: before, tentative, observe, evaluatorOf });
   });

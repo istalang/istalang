@@ -13,6 +13,7 @@ import type { ProgramInterface } from '../definition/formats/interface.ts';
 import { keyedTablesOf } from '../definition/tables/run-tables.ts';
 import { compareOrdered } from '../foundation/language/values/order.ts';
 import { realTime } from '../runtime/clock.ts';
+import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { startLive } from '../runtime/program.ts';
 import { Refusal } from '../runtime/refusal.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
@@ -125,7 +126,7 @@ const declaredSample = {
 
 describe('the schemas of declared codecs', () => {
   it('admit what each declared codec writes, and refuse a part of another type', async () => {
-    const { written, echo } = await echoing(declared);
+    const { written, echo } = echoing(declared);
     const start = written.starts.find(({ key }) => key.startsWith('/pkg/main.echoDeclared('));
     const valid = validator(start?.result.schema ?? {}, written.types.write);
     const out = await echo(start?.key ?? '', declaredSample);
@@ -140,8 +141,8 @@ describe('the schemas of declared codecs', () => {
 });
 
 describe('the two directions of a schema', () => {
-  it('read admits what a reader does without or reads besides, which write refuses', async () => {
-    const { written } = await echoing(boundary);
+  it('read admits what a reader does without or reads besides, which write refuses', () => {
+    const { written } = echoing(boundary);
     const start = written.starts.find(({ key }) => key.startsWith('/pkg/main.echoPerson('));
     const [parameter] = start?.parameters ?? [];
     const asRead = validator(parameter?.schema ?? {}, written.types.read);
@@ -169,10 +170,10 @@ describe('the two directions of a schema', () => {
 });
 
 /** The interface of the program `main`, built for every function named `echo…`, and a way to start one. */
-async function echoing(main: string): Promise<{
+function echoing(main: string): {
   readonly written: ProgramInterface;
   readonly echo: (key: string, value: unknown) => Promise<unknown>;
-}> {
+} {
   const program = stdProgramOf({ main });
   const names = [...main.matchAll(/^fn (?<name>echo\w+)/gmu)].map(
     ({ groups }) => groups?.name ?? '',
@@ -184,7 +185,7 @@ async function echoing(main: string): Promise<{
   if (compilation.kind !== 'compiled' || compilation.described === undefined) {
     throw new Error(`main doesn't compile: ${compilation.kind}`);
   }
-  const outcome = await programInterface(compilation.described);
+  const outcome = programInterface(compilation.described, testSideRunner);
   if (outcome.kind !== 'written') {
     throw new Error(JSON.stringify(outcome.problems));
   }
@@ -258,8 +259,8 @@ fn echoUse(cfg: Cfg) -> Float:
 `;
 
 describe('the directions of an extern', () => {
-  it("writes its parameters' schemas, reads its result's and a constant's", async () => {
-    const { written } = await echoing(`from '/std/json' import JsonBigInt\n${externs}`);
+  it("writes its parameters' schemas, reads its result's and a constant's", () => {
+    const { written } = echoing(`from '/std/json' import JsonBigInt\n${externs}`);
     const extern = (key: string) => written.externs.find((each) => each.key === `/pkg/main.${key}`);
     const compute = extern('compute(/pkg/main.Cfg, Float)');
     const [cfg, ratio] = compute?.parameters ?? [];
@@ -302,7 +303,7 @@ describe('what a start reads', () => {
     ['an integer for a string', { ...person, name: 1 }],
     ['an unknown variant', { ...person, shape: { _type: 'Cube' } }],
   ])("is what the parameter's read schema admits, the decoder's too: %s", async (_case, value) => {
-    const { written, echo } = await echoing(boundary);
+    const { written, echo } = echoing(boundary);
     const start = written.starts.find(({ key }) => key.startsWith('/pkg/main.echoPerson('));
     const [parameter] = start?.parameters ?? [];
     const admits = validator(parameter?.schema ?? {}, written.types.read)(value);
@@ -313,7 +314,7 @@ describe('what a start reads', () => {
   });
 
   it('refuses a Float that is null, as the decoder does, though a writer writes NaN as null', async () => {
-    const { written, echo } = await echoing('fn echoFloat(x: Float) -> Float: x');
+    const { written, echo } = echoing('fn echoFloat(x: Float) -> Float: x');
     const [start] = written.starts;
     const asRead = validator(start?.parameters[0]?.schema ?? {}, written.types.read);
     const asWritten = validator(start?.result.schema ?? {}, written.types.write);

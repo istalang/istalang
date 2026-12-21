@@ -21,7 +21,8 @@ export const layers = {
   'compiler/syntax': ['foundation/text', 'foundation/diagnostics'],
   'compiler/scanner': syntaxDependencies,
   'compiler/parser': [...syntaxDependencies, 'compiler/scanner'],
-  'compiler/program': [...syntaxDependencies, 'compiler/parser'],
+  // A program names the runner of what its build runs (definition/runs/side-programs.ts).
+  'compiler/program': [...syntaxDependencies, 'compiler/parser', 'definition'],
   'compiler/binder': [
     'foundation/text',
     'foundation/diagnostics',
@@ -77,6 +78,8 @@ export const layers = {
     'compiler/compile',
     'stdlib',
     'packages',
+    // A project names the runner of what its build runs (definition/runs/side-programs.ts).
+    'definition',
   ],
   'editor/language-service': [
     'foundation/text',

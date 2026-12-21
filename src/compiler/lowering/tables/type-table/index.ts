@@ -252,6 +252,14 @@ export class TypeTable {
     return entry.members.map((member) => member.type);
   }
 
+  /**
+   * The types `type`'s variants hold once lowering finished, in variant order, read by no entry: a
+   * side program's value read back (synthesized/side-programs/result-forms.ts).
+   */
+  finishedAnyMembers(type: AnyType): readonly Type[] {
+    return this.#anyEntry(type).entry.members.map((member) => member.type);
+  }
+
   /** How many variants the `any` type of entry `index` has so far, read by no entry. */
   variantCount(index: TypeId): number {
     const entry = this.#entries[index];

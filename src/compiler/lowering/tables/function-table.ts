@@ -18,6 +18,7 @@
  * - What each entry's lowering asks of the tables is recorded as its own (requests.ts).
  */
 
+import { keyNumberOf } from '../../../definition/keys/key-numbers.ts';
 import type { FunctionId, TypeId } from '../../../definition/table-ids.ts';
 import { compareOrdered } from '../../../foundation/language/values/order.ts';
 import { memo } from '../../../foundation/structures/memo/index.ts';
@@ -128,6 +129,19 @@ export class FunctionTable {
     });
     this.#seams.requests.record('function', index);
     return index;
+  }
+
+  /**
+   * Each entry lowered here by its key's number, which a finished Definition's `functionKeys` names
+   * it by (definition/keys/key-numbers.ts); none taken over from the std, which lowering didn't write.
+   */
+  loweredByNumber(): ReadonlyMap<bigint, LoweredEntry> {
+    return new Map(
+      [...this.#indexes].flatMap(([key, index]) => {
+        const entry = this.#lowered.get(index);
+        return entry === undefined ? [] : [[keyNumberOf(key), entry] as const];
+      }),
+    );
   }
 
   /** The index of the entry keyed `key`; undefined while nothing asked for it. */

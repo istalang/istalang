@@ -19,8 +19,8 @@
  */
 
 import { stdProgramOf } from '../../../src/compiler/binder/bind.test-kit.ts';
-import { checkProgram } from '../../../src/compiler/checker/check.ts';
 import {
+  checkerOf,
   compileProgram,
   compileTests,
   diagnose,
@@ -41,6 +41,7 @@ import { nodesUnder } from '../../../src/compiler/syntax/tree/traversal.ts';
 import type { Definition } from '../../../src/definition/tables/index.ts';
 import { renderDiagnostics } from '../../../src/foundation/diagnostics/render.ts';
 import { memo } from '../../../src/foundation/structures/memo/index.ts';
+import { testSideRunner } from '../../../src/runtime/host/side-program.test-kit.ts';
 import type { Start } from '../../../src/runtime/program.ts';
 import type { TestReport } from '../../../src/runtime/testing/run-tests.ts';
 import { reportsOfDefinition } from '../../../src/runtime/testing/testing.test-kit.ts';
@@ -92,7 +93,7 @@ export function batchOf(files: Files, roots: readonly string[] = Object.keys(fil
       memo(programs, prepare, () => new Map()),
       keys.join('\n'),
       () => {
-        const program = stdProgramOf(files, undefined, keys);
+        const program = stdProgramOf(files, undefined, keys, testSideRunner);
         for (const key of keys) {
           prepare?.(program, idOf(key));
         }
@@ -303,7 +304,7 @@ async function reportsByCase(
 
 /** The module declaring each suite of `program`, in the order its Definition lists them. */
 function suiteModules(program: Program): readonly ModuleId[] {
-  return suitesOf(program, checkProgram(program)).map(({ declaration }) => {
+  return suitesOf(program, checkerOf(program)).map(({ declaration }) => {
     const found = [...program.modules].find(([, { tree }]) =>
       tree.root.items.includes(declaration),
     );

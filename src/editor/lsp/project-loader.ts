@@ -29,7 +29,7 @@ import { fileOfModule, type ProjectPlace } from '../../project/file-loader.ts';
 import { lockFileName, manifestFileName } from '../../project/package-root.ts';
 import { packageLayoutOf } from '../../project/packages/layout-reading.ts';
 import { noPackages, type PackageLayout } from '../../project/packages/package-layout.ts';
-import { loadProject } from '../../project/project.ts';
+import { loadProject, type ProjectOptions } from '../../project/project.ts';
 import {
   DiskReadings,
   diskFiles,
@@ -129,8 +129,11 @@ function openFilesOf(open: OpenTexts, place: ProjectPlace): ReadonlyMap<string, 
   );
 }
 
-/** The loader of the project at `root`. */
-export function projectProgramLoader(root: string): ProgramLoader {
+/** The loader of the project at `root`, its constants' calls run on `sideRunner` where given. */
+export function projectProgramLoader(
+  root: string,
+  sideRunner?: ProjectOptions['sideRunner'],
+): ProgramLoader {
   return (open, previous) => {
     const { files, packages, openFiles } = editorView(root, open);
     const roots = [...findProjectSources(root), ...openFiles];
@@ -139,6 +142,7 @@ export function projectProgramLoader(root: string): ProgramLoader {
       packages,
       previous,
       buffers: unsavedBuffers(open),
+      sideRunner,
     }).program;
   };
 }

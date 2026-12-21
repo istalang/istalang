@@ -19,6 +19,7 @@ import {
 } from '../compiler/compile.ts';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
+import type { SideProgramRunner } from '../definition/runs/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';
@@ -53,6 +54,7 @@ interface Stopped {
 export function compiledEntry(
   environment: CliEnvironment,
   entry: string | undefined,
+  sideRunner: SideProgramRunner,
   build: BuildRequest = {},
 ):
   | {
@@ -63,7 +65,7 @@ export function compiledEntry(
       readonly path: string;
     }
   | Stopped {
-  const loaded = loadedEntry(environment, entry, build.release === true);
+  const loaded = loadedEntry(environment, entry, { release: build.release === true, sideRunner });
   if ('exit' in loaded) {
     return loaded;
   }
@@ -74,13 +76,13 @@ export function compiledEntry(
 }
 
 /**
- * The program rooted at the module `entry` names, its diagnostics reported, as a release build
- * counts them when `release` says; or why it has none.
+ * The program rooted at the module `entry` names, its constants' calls run on `sideRunner`, its
+ * diagnostics reported, as a release build counts them when `release` says; or why it has none.
  */
 function loadedEntry(
   environment: CliEnvironment,
   entry: string | undefined,
-  release: boolean,
+  { release, sideRunner }: { readonly release: boolean; readonly sideRunner: SideProgramRunner },
 ): { readonly program: Program; readonly root: ModuleId; readonly path: string } | Stopped {
   const located = entryFileOf(environment, entry);
   if ('exit' in located) {
@@ -88,6 +90,7 @@ function loadedEntry(
   }
   const { program, named, unloadable } = loadProject(environment.cwd, [located.path], {
     root: located.root,
+    sideRunner,
   });
   const [root] = named;
   if (root === undefined) {

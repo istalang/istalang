@@ -311,6 +311,11 @@ export class DefinitionTables {
     return this.#functions.numbered(this.#keyOf(entry));
   }
 
+  /** Each entry lowered here by its key's number, as the finished Definition names it. */
+  loweredByNumber(): ReadonlyMap<bigint, LoweredEntry> {
+    return this.#functions.loweredByNumber();
+  }
+
   /** What tells `entry` apart from every other: its kind, then its identity within it. */
   #keyOf(entry: LoweredEntry): string {
     const { identity } = identityOf(this.#identities, entry);
@@ -336,7 +341,7 @@ export class DefinitionTables {
     started: StartedEntry,
     start: {
       readonly key: string;
-      /** None only for a side call no codec writes (synthesized/side-calls.ts). */
+      /** None only for a side call no codec writes (synthesized/side-programs/side-calls.ts). */
       readonly encoder: ClosedCall | undefined;
       readonly entry: FunctionId;
       readonly runs: Start['runs'];

@@ -27,6 +27,7 @@
 
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { InvalidArgumentError } from 'commander';
 import { builtModule, releaseModule } from '../../codegen/build/built-module.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
 import type { Definition } from '../../definition/tables/index.ts';
@@ -38,6 +39,7 @@ import {
 } from '../command.ts';
 import { compiledEntry } from '../compile-entry.ts';
 import { programInterface } from '../program-interface.ts';
+import { loadedSideRunner } from '../side-runner.ts';
 
 interface BuildOptions {
   readonly out: string;
@@ -45,6 +47,16 @@ interface BuildOptions {
   readonly release?: true;
   readonly interface?: string;
   readonly const: readonly string[];
+  readonly constantFuel?: number;
+}
+
+/** `--constant-fuel`'s units, a whole number; refused otherwise. */
+function fuelUnits(text: string): number {
+  const units = Number(text);
+  if (!Number.isSafeInteger(units) || units < 0) {
+    throw new InvalidArgumentError('a whole number of fuel units');
+  }
+  return units;
 }
 
 /** A repeatable option's names so far, with `name`. */
@@ -70,6 +82,11 @@ export const defineBuildCommand: CommandDefinition = (cli, { environment, exitWi
       collected,
       [],
     )
+    .option(
+      '--constant-fuel <units>',
+      "the fuel each constant's call may spend as it is computed (default: 50000000)",
+      fuelUnits,
+    )
     .action(async (entry: string | undefined, options: BuildOptions) => {
       exitWith(await build(entry, options, environment));
     });
@@ -88,7 +105,8 @@ async function build(
     return exitCodes.problems;
   }
   const describe = options.interface === undefined ? undefined : { constants: options.const };
-  const compiled = compiledEntry(environment, entry, {
+  const sideRunner = await loadedSideRunner(options.constantFuel);
+  const compiled = compiledEntry(environment, entry, sideRunner, {
     starts,
     describe,
     release: options.release === true,
@@ -100,7 +118,7 @@ async function build(
   if (described === undefined || options.interface === undefined) {
     return written(definition, options, environment);
   }
-  const outcome = await programInterface(described);
+  const outcome = programInterface(described, sideRunner);
   if (outcome.kind === 'problems') {
     for (const { location, message } of outcome.problems) {
       environment.writeError(`ista: ${location}: ${message}.\n`);

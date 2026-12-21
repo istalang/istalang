@@ -15,6 +15,7 @@ import { decodeJson } from '../definition/formats/codec.ts';
 import { keyedTablesOf } from '../definition/tables/run-tables.ts';
 import { tempProject as project } from '../project/project.test-kit.ts';
 import { realTime } from '../runtime/clock.ts';
+import { testSideRunner } from '../runtime/host/side-program.test-kit.ts';
 import { startLive } from '../runtime/program.ts';
 import { compiledInProcess } from '../runtime/run/compiled/in-process.ts';
 import { stdNatives } from '../stdlib/natives.ts';
@@ -313,7 +314,7 @@ describe("an exported constant's walk", () => {
         if (compilation.kind !== 'compiled' || compilation.described === undefined) {
           throw new Error(`main doesn't compile: ${compilation.kind}`);
         }
-        const outcome = await programInterface(compilation.described);
+        const outcome = programInterface(compilation.described, testSideRunner);
         const { definition } = compilation;
         const { end } = await startLive(
           keyedTablesOf({ definition }),

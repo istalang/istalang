@@ -42,6 +42,7 @@ import { compiledEntry } from '../compile-entry.ts';
 import { directoryStore } from '../directory-store.ts';
 import { loadHostModule } from '../host-module.ts';
 import { logLine } from '../log-lines.ts';
+import { loadedSideRunner } from '../side-runner.ts';
 
 interface RunOptions {
   readonly store?: string;
@@ -134,7 +135,7 @@ async function start(
   options: RunOptions,
 ): Promise<ExitCode> {
   const { runtime, environment } = session;
-  const compiled = compiledEntry(environment, entry);
+  const compiled = compiledEntry(environment, entry, await loadedSideRunner());
   if ('exit' in compiled) {
     return compiled.exit;
   }
