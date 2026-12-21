@@ -344,14 +344,14 @@ export class ProgramChecker implements CheckerContext {
 
   readonly parametersOf: CheckerContext['parametersOf'] = (declaration) =>
     this.#parameters.parametersOf(declaration);
+  readonly declaredContextOf: CheckerContext['declaredContextOf'] = (declaration) =>
+    this.#parameters.contexts.declaredContextOf(declaration);
   readonly contextParameterOf: CheckerContext['contextParameterOf'] = (declaration) =>
-    this.#parameters.contextParameterOf(declaration);
+    this.#parameters.contexts.contextParameterOf(declaration);
 
   readonly typingDefaults = (): boolean => this.#parameters.typingDefaults();
-
   readonly typingDefaultOf: CheckerContext['typingDefaultOf'] = (parameter) =>
     this.#parameters.typingDefaultOf(parameter);
-
   readonly defaultedTypeOf: CheckerContext['defaultedTypeOf'] = (declaration, parameter) =>
     this.#parameters.defaultedTypeOf(declaration, parameter);
 

@@ -13,7 +13,7 @@
  *   it keeps itself (§5.5), so its every argument is borrowed.
  *
  * A function's hidden parameter is its `__context` (§6.1, proposal 24), its context apart
- * (constructs/declarations/functions/contexts.ts), bound after its written ones.
+ * (contexts.ts), bound after its written ones.
  */
 
 import type { NestedParameter } from '../../check.ts';

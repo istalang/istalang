@@ -34,7 +34,6 @@ import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { ResolvedSite } from '../../../surface/calls/call-sites.ts';
 import { isCalling } from '../../../surface/calls/call-sites.ts';
 import { callCandidate } from '../../../surface/calls/resolved-call.ts';
-import { declaredContextOf } from '../../../surface/declared/contexts.ts';
 import { constructorField } from '../../../surface/fields/named-variants.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { reachesError } from '../../../types/inference/system-reading.ts';
@@ -275,7 +274,7 @@ export function abandonUnmade(context: BodyContext, types: readonly (Type | unde
  * inferred.
  */
 function providedNeedOf(context: BodyContext, { declaration }: Candidate): Type | undefined {
-  const declared = declaredContextOf(context.checker, declaration);
+  const declared = context.checker.declaredContextOf(declaration);
   return declared?.kind === 'written' ? declared.type : undefined;
 }
 

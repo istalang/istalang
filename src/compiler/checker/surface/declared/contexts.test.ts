@@ -37,3 +37,21 @@ it('re-checks a clause beside which an edited body starts or stops reading __cal
     previous = program;
   }
 });
+
+it('declares a context of the head alone: written, inferred, or none for an extern', () => {
+  const main = [
+    'fn written() using{g: Int} -> Caller?: __caller',
+    'fn inferred() -> Caller?: __caller',
+    'extern fn host() -> Int',
+  ].join('\n');
+  const program = stdProgramOf({ main });
+  const checker = checkProgram(program);
+  const declared = programModule(program, idOf('main')).tree.root.items.flatMap((item) =>
+    item.kind === 'FunctionDeclaration' ? [checker.declaredContextOf(item)] : [],
+  );
+  expect(declared.map((each) => each?.kind)).toEqual(['written', 'inferred', undefined]);
+  const written = declared[0];
+  expect(
+    written?.kind === 'written' && contextFieldsOf(written.type)?.map(({ name }) => name),
+  ).toEqual(['g']);
+});

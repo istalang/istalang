@@ -26,7 +26,6 @@
 import { sameItems } from '../../../../../foundation/structures/equality.ts';
 import type { EntryTable } from '../../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
-import { contextEntity } from '../../../../binder/entities/implicit-parameters.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import {
   defaultValuesOf,
@@ -38,16 +37,15 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
-import type { ContextParameter, SignatureParameter } from '../../../check.ts';
+import type { SignatureParameter } from '../../../check.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import type { FlowRoot } from '../../../rules/flow/build/index.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { childrenRunning } from '../../../surface/body/sugars.ts';
-import { contextOf } from '../../../surface/declared/contexts.ts';
+import { FunctionContexts } from '../../../surface/declared/contexts.ts';
 import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
 import type { RestSlot } from '../../../types/type/functions/function-types.ts';
-import { plainValue } from '../../../types/type/functions/passing.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import {
@@ -99,39 +97,6 @@ export function defaultsBody(checking: DefaultsChecking): DefaultsBody {
   };
 }
 
-/**
- * Each function's solved `__context` (§6.1, contexts.ts), reported once. An answer alike to the one
- * before, by its node and its type as spelled, cuts an edit off. A cycle reaching it, which no clause
- * a function writes makes today, reads its holder as the error type.
- */
-function contextParameters(
-  checker: CheckerContext,
-): EntryTable<CheckerNote, FunctionDeclaration, ContextParameter | undefined> {
-  return checker.entries.table({
-    name: 'context parameters',
-    compute: (declaration) => contextOf(checker, checker.moduleOf(declaration), declaration),
-    equal: sameContext,
-    cyclic: {
-      standIn: (declaration) => ({
-        node: contextEntity(checker.moduleOf(declaration), declaration).owner,
-        type: errorType,
-        passing: plainValue,
-        rest: undefined,
-      }),
-    },
-  });
-}
-
-/** Whether two solved contexts are the same holder, typed alike, or both none. */
-function sameContext(
-  first: ContextParameter | undefined,
-  second: ContextParameter | undefined,
-): boolean {
-  return first === undefined || second === undefined
-    ? first === second
-    : first.node === second.node && sameNormalFormSpelled(first.type, second.type);
-}
-
 interface ParameterUnit {
   readonly checker: CheckerContext;
   /** What `check` gives of a fresh body checking `declaration`'s defaults. */
@@ -158,10 +123,11 @@ function sameRest(first: RestSlot | undefined, second: RestSlot | undefined): bo
 }
 
 export class Parameters {
+  /** Each function's context, declared and solved, held apart from its written parameters. */
+  readonly contexts: FunctionContexts;
   readonly #unit: ParameterUnit;
   /** Each function's parameters; a function's whose defaults reach them stand as written. */
   readonly #types: EntryTable<CheckerNote, FunctionDeclaration, readonly SignatureParameter[]>;
-  readonly #contexts: EntryTable<CheckerNote, FunctionDeclaration, ContextParameter | undefined>;
   /** The type each parameter writing none takes from its default, in its function (the banner). */
   readonly #defaulted: EntryTable<CheckerNote, Parameter, Type, FunctionDeclaration>;
   /** Each function's defaults, checked against its parameters' types; none in a cycle. */
@@ -171,6 +137,7 @@ export class Parameters {
 
   constructor(unit: ParameterUnit) {
     this.#unit = unit;
+    this.contexts = new FunctionContexts(unit.checker);
     const { checker } = unit;
     // A cycle running through a parameter its default types is that parameter's, which
     // `#defaulted` reports naming it, before or after this member: one cycle, one report.
@@ -184,7 +151,6 @@ export class Parameters {
         );
       }
     };
-    this.#contexts = contextParameters(checker);
     this.#types = checker.entries.table({
       name: 'parameters',
       compute: (declaration) =>
@@ -232,10 +198,6 @@ export class Parameters {
 
   parametersOf(declaration: FunctionDeclaration): readonly SignatureParameter[] {
     return this.#types.get(declaration);
-  }
-
-  contextParameterOf(declaration: FunctionDeclaration): ContextParameter | undefined {
-    return this.#contexts.get(declaration);
   }
 
   /** The type `parameter`, writing none, takes from its default (the banner). */

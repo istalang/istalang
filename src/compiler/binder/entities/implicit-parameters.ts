@@ -88,8 +88,7 @@ export function contextEntity(module: ModuleId, taker: ContextTaker): ContextEnt
       span,
       text: using?.alias?.text ?? contextParameter,
     };
-    const caller = taker.kind === 'FunctionDeclaration' && taker.readsCaller;
-    const bound = [...boundFieldsOf(using), ...(caller ? [callerParameter] : [])];
+    const bound = [...boundFieldsOf(using), ...(holdsCaller(taker) ? [callerParameter] : [])];
     const pattern = bound.length === 0 ? undefined : fieldsPattern(span, bound);
     return {
       kind: 'variable',
@@ -114,6 +113,14 @@ function headEndOf(taker: ContextTaker): AnchoredSpan {
 
 /** The variable holding a function's `__context`, declared by the parameter no text writes. */
 export type ContextEntity = VariableEntity & { readonly owner: UnwrittenParameter };
+
+/**
+ * Whether `taker`'s context holds `__caller`: a named function's whose body reads it, as the parser
+ * found (§6.1).
+ */
+export function holdsCaller(taker: ContextTaker): boolean {
+  return taker.kind === 'FunctionDeclaration' && taker.readsCaller;
+}
 
 /** The fields `using` binds bare: those its braces name, where it binds no `as` name. */
 function boundFieldsOf(using: UsingClause | undefined): readonly string[] {
