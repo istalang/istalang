@@ -105,8 +105,11 @@ export type LoweredEntry =
    */
   | {
       readonly kind: 'constantLeaves';
-      /** Where it stands, for its traces: an exported constant, or a host extern annotated. */
-      readonly anchor: ConstantDeclaration | HostExternDeclaration;
+      /**
+       * Where it stands, for its traces: an exported constant, or a start's declaration, one of
+       * which every interface with values has.
+       */
+      readonly anchor: ConstantDeclaration | FunctionDeclaration;
       readonly leaves: readonly ConstantLeaf[];
     }
   | { readonly kind: 'contextConstant'; readonly declaration: ContextConstantDeclaration }

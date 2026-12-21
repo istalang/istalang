@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-19
+last_updated: 2026-12-21
 tags: [boundary, json, externs, host, runtime, lowering]
 ---
 
@@ -254,6 +254,16 @@ carries its root type and its schema as written, the shape a start's result has;
 are those its schema's named types give, never listed per part, but where an `any` type holds a
 value, whose static type says nothing of it: a constant lists those parts' own types and schemas by
 JSON pointer (`held`), the checker deciding once what a part holds (`ConstantForm`'s `any` form).
+
+Annotations take one path wherever they stand (`described-annotations.ts`): walked as a constant
+is, described as written, and, but for a constant's, whose functions the build lists as starts, each
+function they name checked against the starts listed. A struct's or an enum's annotations, and its
+fields', are written by declaration (`declaration-annotations.ts`) for every named type the schemas
+wrote, to a fixpoint, since describing an annotation writes its type's schema; each field is read off
+its JSON form's member (`JsonField` is a `FieldMember`), keyed as its schema keys it, a skipped one
+by its name apart. Only held externs are described, so an extern no start reaches puts no type in `types`; every
+value the interface holds is then reached from an exported constant or a listed start, where the
+leaves' program stands.
 
 ## Packages
 

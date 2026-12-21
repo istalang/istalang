@@ -64,7 +64,8 @@ const anything: JsonSchema = {};
 export class JsonSchemas {
   readonly #checker: LoweringChecker;
   readonly #direction: JsonDirection;
-  readonly #types = new Map<string, JsonSchema>();
+  /** Each named type written, by key: the type, whose declaration's annotations a host reads too, and its schema. */
+  readonly #types = new Map<string, { readonly type: Type; readonly schema: JsonSchema }>();
 
   constructor(checker: LoweringChecker, direction: JsonDirection) {
     this.#checker = checker;
@@ -73,7 +74,17 @@ export class JsonSchemas {
 
   /** Every named type a schema given so far refers to, by key. */
   get types(): Readonly<Record<string, JsonSchema>> {
-    return Object.fromEntries(this.#types);
+    return Object.fromEntries([...this.#types].map(([key, { schema }]) => [key, schema]));
+  }
+
+  /**
+   * Every named type a schema refers to, read live: one a later schema names while this is iterated
+   * is reached too, as a `Map` iterates what is set while it does.
+   */
+  *named(): Iterable<Type> {
+    for (const { type } of this.#types.values()) {
+      yield type;
+    }
   }
 
   /**
@@ -134,8 +145,8 @@ export class JsonSchemas {
     const name = keyTypeText(key);
     if (!this.#types.has(name)) {
       // Listed before it is written, so a type holding itself refers to itself.
-      this.#types.set(name, anything);
-      this.#types.set(name, this.#formSchema(form));
+      this.#types.set(name, { type, schema: anything });
+      this.#types.set(name, { type, schema: this.#formSchema(form) });
     }
     return { $ref: `#/$defs/${pointerToken(name)}` };
   }
