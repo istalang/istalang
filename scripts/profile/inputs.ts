@@ -120,7 +120,9 @@ const teamViewHead = /fn teamView\(p: TeamProps\)[^\n]*:\n/u;
 /** `team.ista`'s text with a call to `_note` first in `teamView`, and `_note` as `body` declares it. */
 const withNote = (body: string) => (text: string) => {
   if (!teamViewHead.test(text)) {
-    throw new Error("teamView's head moved: the note edit would no longer measure caller re-solving");
+    throw new Error(
+      "teamView's head moved: the note edit would no longer measure caller re-solving",
+    );
   }
   return `${text.replace(teamViewHead, (head) => `${head}  const _n = _note()\n`)}\nfn _note():${body}\n`;
 };
