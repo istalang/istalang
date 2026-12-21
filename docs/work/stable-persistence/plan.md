@@ -33,8 +33,9 @@ most likely to overturn the design. Persistence is sensitive, so every phase is 
 
 ## P1 · Durable keys
 
-Scope: design §1. Lift `#codeOf` into `src/compiler/syntax/tree/normalized-code.ts`
-(`normalizedCode(tree, node): NormalizedCode`: `text`, `spanOf(inner)`). The one checker-owned
+Scope: design §1. Lift `#codeOf` into `normalizedCode(tree, node): NormalizedCode` (`text`,
+`spanOf(inner)`), unchanged in behaviour: keys tolerate its flat text, since a tie falls to the
+ordinal (P2 replaces its body). The one checker-owned
 key-spelling module (§6.1's rule, ties a parameter: callers none, entries ordinal), merging
 `CallerKeys.#typeKey` and `tableKey` into one type walk; lowering reads it through a widened
 `CallerKeyQueries`. Types and dictionaries numbered by key digest; `typeKeys` and
@@ -54,11 +55,16 @@ Acceptance:
 
 ## P2 · Keyed parks
 
-Scope: design §3 and §2's positions. Positions as spans in normalized code; `park` `site` and
+Scope: design §3 and §2's normalized code and positions. `normalizedCode` becomes the
+formatter's canonical output at unbounded width, comments dropped, the printer mapping `spanOf`;
+QA's formatter property test (P1 commit 97432e3c2, `src/formatter/normalized-code.test.ts`) moves
+here. Positions as spans in normalized code; `park` `site` and
 `keeps`, the keeps being reads of the park; roles on the flow IR's shared-site temporaries; the
 validator; snapshot format 12 writes kept registers only, transients by keep.
 
 Acceptance:
+- Reformatting at any width (the formatter property test) leaves normalized code unchanged;
+  moving a statement out of a block, or any token change, changes it.
 - Per park, live-after minus `dst` equals `keeps` exactly; the validator passes on every
   optimized corpus, std and example entry.
 - Reformatting a module, adding comments, or building it with optimization on and off leaves

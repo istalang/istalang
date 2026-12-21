@@ -61,12 +61,15 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
 
 ## 2. Source identity: fingerprints and sites
 
-Both are spelled from **normalized code**, the source text without comments and layout that caller
-keys already spell (`#codeOf`, lifted into `src/compiler/syntax/tree/normalized-code.ts` as
-`normalizedCode(tree, node): NormalizedCode`, its `text` and `spanOf(inner)`, an inner node's span
-in that text). The compiler's syntax tree is never
-part of either: its node kinds and child order may change between toolchains (caller-keys.ts
-rejects it for that reason).
+Both are spelled from **normalized code**: the formatter's canonical output at unbounded width,
+comments dropped (`normalizedCode(tree, node): NormalizedCode`, its `text` and `spanOf(inner)`,
+an inner node's span in that text, which the printer maps). The formatter is already the one
+home of "what is layout", so reformatting, comments and every layout the formatter rewrites
+(line breaks as `,`, a body on its header's line, clarifying parentheses, brace or indented
+structs) spell one text, while structure (a statement moved out of an `if`) stays apart.
+Rejected: flat source text with whitespace collapsed (it makes different code alike, so a
+fingerprint would miss a real change), and a second canonical rendering from the tree (a second
+home of layout rules, tied to the tree's shape).
 
 - A function's **fingerprint** (a `fingerprint` field on each function entry) hashes:
   - its declaration's normalized code (nested functions included);
@@ -79,7 +82,8 @@ rejects it for that reason).
     simply runs as the newer program's where it is called later.
 - Identity is never spelled a second way: keys come from §1's module, code from normalized code.
 - Equal fingerprints mean an unchanged function, so a frame of it can move to another program. A
-  toolchain upgrade changes no fingerprint unless std's source changed.
+  toolchain upgrade changes a fingerprint only where std's source or the formatter's canonical
+  output changed; either refuses a restore, never misleads one.
 - A **position** within a function is a span (start and end) in the function's normalized code,
   so nested expressions starting together (`f(x)`, `f(x).y`) stay apart. Equal
   fingerprints mean equal normalized code, so positions agree exactly where frames may move, and
