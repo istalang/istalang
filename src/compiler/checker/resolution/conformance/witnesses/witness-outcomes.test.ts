@@ -10,7 +10,7 @@ import fc from 'fast-check';
 import { describe, expect, it, vi } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Shortfall } from '../../../types/type/conditions/shortfalls.ts';
 import { formNodeLibrary } from '../conformance.test-kit.ts';

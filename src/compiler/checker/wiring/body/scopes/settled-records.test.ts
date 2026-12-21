@@ -14,7 +14,7 @@ import { functionsOf } from '../../../../syntax/declarations/field-defaults.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import { codesOf } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import { inF } from './open-locals.test-kit.ts';
 
 /** Programs whose open locals reach the body's other tables: a lambda, a loop, targets, a literal. */

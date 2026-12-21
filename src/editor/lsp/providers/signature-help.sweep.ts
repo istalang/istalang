@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { type SignatureHelp, SignatureHelpRequest } from 'vscode-languageserver/node';
-import { checkProgram } from '../../../compiler/checker/check.ts';
+import { checkProgram } from '../../../compiler/checker/program-checking.ts';
 import { parameterOfArgument } from '../../../compiler/checker/surface/calls/call-bindings.ts';
 import { writtenFunctionOf } from '../../../compiler/checker/surface/calls/resolved-call.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';

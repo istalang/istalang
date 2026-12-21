@@ -12,7 +12,7 @@ import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { compileProgram } from '../compile.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import type { Program } from '../program/program.ts';
-import { checkProgram } from './check.ts';
+import { checkProgram } from './program-checking.ts';
 
 /**
  * A program whose bodies, checked once, every later revision takes over: one of each kind of body

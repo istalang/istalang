@@ -27,7 +27,7 @@
  */
 
 import { conventionOf } from '../../../compiler/binder/entities/index.ts';
-import { checkProgram } from '../../../compiler/checker/check.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
@@ -246,7 +246,7 @@ const calledByName = new WeakMap<Program, ReadonlySet<string>>();
  */
 function namesCalledByName(program: Program): ReadonlySet<string> {
   return memo(calledByName, program, () => {
-    const { lookup } = checkProgram(program);
+    const { lookup } = checkerOf(program);
     return new Set([
       entryFunction,
       ...Object.values(codecFunctions),

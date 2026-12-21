@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { targetNames } from '../syntax/patterns/readings.ts';
-import { checkProgram } from './check.ts';
+import { checkProgram } from './program-checking.ts';
 
 /** The checker of `text` as module `main` beside the std modules, and its items by name. */
 function checkedItems(text: string) {

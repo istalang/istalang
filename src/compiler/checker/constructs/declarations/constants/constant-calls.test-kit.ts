@@ -10,7 +10,8 @@ import { diagnosedAt } from '../../../../compile.test-kit.ts';
 import { constantReadingOf } from '../../../../compile.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { Program } from '../../../../program/program.ts';
-import { type Checker, checkProgram } from '../../../check.ts';
+import type { Checker } from '../../../check.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import type { FunctionInstance } from '../../../surface/calls/witness-closing/index.ts';
 import type {
   ConstantEvaluation,

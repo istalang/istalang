@@ -18,8 +18,8 @@ import { diagnose } from '../compile.ts';
 import { cleanModuleExamples } from '../parser/clean-examples.test-kit.ts';
 import { idOf } from '../program/program.test-kit.ts';
 import { diagnosedMain } from './check.test-kit.ts';
-import { checkProgram } from './check.ts';
 import { checkerDiagnostics as reports } from './diagnostics/index.ts';
+import { checkProgram } from './program-checking.ts';
 
 describe('checking accepts', () => {
   it('reports a duration literal where the program lacks the time module', () => {

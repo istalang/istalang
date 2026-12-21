@@ -11,7 +11,7 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { runPrograms } from '../../../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
-import { checkProgram } from '../../../../../compiler/checker/check.ts';
+import { checkProgram } from '../../../../../compiler/checker/program-checking.ts';
 import { extentIn, nodesUnder } from '../../../../../compiler/syntax/tree/traversal.ts';
 import { type Diagnostic, isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { Span } from '../../../../../foundation/text/span.ts';

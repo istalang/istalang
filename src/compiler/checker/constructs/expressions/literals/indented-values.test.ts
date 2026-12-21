@@ -16,7 +16,7 @@ import { idOf } from '../../../../program/program.test-kit.ts';
 import type { Identifier } from '../../../../syntax/tree/node.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import { reported } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import type { Type } from '../../../types/type/index.ts';
 

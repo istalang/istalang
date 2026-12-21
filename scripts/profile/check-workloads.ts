@@ -16,7 +16,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { type HeapProfiler, Session } from 'node:inspector/promises';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { checkProgram } from '../../src/compiler/checker/check.ts';
+import { checkProgram } from '../../src/compiler/checker/program-checking.ts';
 import { diagnose } from '../../src/compiler/compile.ts';
 import { fileOfUrl, round, withCpuProfile } from './cpu-profile.ts';
 import {

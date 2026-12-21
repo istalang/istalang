@@ -17,7 +17,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ista, type Run } from '../src/cli/cli.test-kit.ts';
-import { checkProgram } from '../src/compiler/checker/check.ts';
+import { checkProgram } from '../src/compiler/checker/program-checking.ts';
 import { problemsFormattingKeeps } from '../src/compiler/compile.test-kit.ts';
 import { diagnose } from '../src/compiler/compile.ts';
 import { parseText } from '../src/compiler/parser/parse.test-kit.ts';

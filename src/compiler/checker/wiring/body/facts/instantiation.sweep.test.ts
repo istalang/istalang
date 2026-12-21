@@ -14,7 +14,7 @@ import type { Expression } from '../../../../syntax/expressions/index.ts';
 import type { Pattern } from '../../../../syntax/patterns/index.ts';
 import { bodyOf, type SyntaxNode } from '../../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
-import { checkProgram } from '../../../check.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import { substitutionFor } from '../../../types/parts/substitution.ts';
 import { openKeysIn } from '../../../types/parts/type-parts.ts';

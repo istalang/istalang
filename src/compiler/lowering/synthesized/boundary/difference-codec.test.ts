@@ -7,7 +7,7 @@
 
 import { expect, it } from 'vitest';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
-import { checkProgram } from '../../../checker/check.ts';
+import { checkProgram } from '../../../checker/program-checking.ts';
 import { diagnose, mainOf } from '../../../compile.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { Program } from '../../../program/program.ts';

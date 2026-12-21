@@ -214,6 +214,14 @@ export default {
       to: { path: '^src/runtime/run/compiled/in-process\\.ts$' },
     },
     {
+      // A program's checker is made where its constants' evaluator is given (compile.ts
+      // `checkerOf`), so no app checks a program another way than another app does.
+      name: 'program-checker-made-outside-compile',
+      severity: 'error',
+      from: { path: '^src/', pathNot: '^src/compiler/(compile\\.ts$|checker/)' },
+      to: { path: '^src/compiler/checker/program-checking\\.ts$' },
+    },
+    {
       name: 'checker-internals-imported',
       severity: 'error',
       from: { path: '^src/', pathNot: '^src/compiler/checker/' },

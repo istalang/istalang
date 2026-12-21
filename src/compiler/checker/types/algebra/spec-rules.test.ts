@@ -17,7 +17,7 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { declaredTypesOf } from '../../../lowering/declared-types.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
-import { checkProgram } from '../../check.ts';
+import { checkProgram } from '../../program-checking.ts';
 import { instantiationBy } from '../../wiring/body/facts/instantiation.ts';
 import { typeKeys } from '../identity/type-keys/index.ts';
 import type { Substitution } from '../parts/substitution.ts';

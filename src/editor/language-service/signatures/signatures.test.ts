@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { checkProgram } from '../../../compiler/checker/check.ts';
+import { checkProgram } from '../../../compiler/checker/program-checking.ts';
 import type { FunctionDeclaration } from '../../../compiler/syntax/declarations/functions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { formatTree } from '../../../formatter/format.ts';

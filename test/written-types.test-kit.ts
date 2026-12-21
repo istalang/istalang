@@ -6,7 +6,8 @@
 
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
 import { codesOf } from '../src/compiler/checker/check.test-kit.ts';
-import { type Checker, checkProgram } from '../src/compiler/checker/check.ts';
+import type { Checker } from '../src/compiler/checker/check.ts';
+import { checkProgram } from '../src/compiler/checker/program-checking.ts';
 import { sameNormalForm } from '../src/compiler/checker/types/identity/identity.ts';
 import { typeKeys } from '../src/compiler/checker/types/identity/type-keys/index.ts';
 import { typeText } from '../src/compiler/checker/types/text/type-text.ts';

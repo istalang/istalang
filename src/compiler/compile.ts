@@ -25,8 +25,9 @@ import type { SourceText } from '../foundation/text/source-text.ts';
 import type { Span } from '../foundation/text/span.ts';
 import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
-import { type Checker, checkProgram } from './checker/check.ts';
+import type { Checker } from './checker/check.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
+import { type CheckProgramOptions, checkProgram } from './checker/program-checking.ts';
 import { dataOf } from './checker/surface/declared/constants/constant-data.ts';
 import type { ConstantEvaluatorOf } from './checker/surface/declared/constants/constant-evaluator.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
@@ -59,14 +60,17 @@ import { spanIn } from './syntax/tree/positions.ts';
 const evaluators = new WeakMap<SideProgramRunner, ConstantEvaluatorOf>();
 
 /**
- * The checker of `program`, `previous` the snapshot an edit made it of: a constant's call run by
- * the program's side runner (§5.1, `Program.sideRunner`), so every app checks a program through
- * here, whoever asks first.
+ * The checker of `program`, made as `options` say the first time it is asked for: a constant's
+ * call run by the program's side runner (§5.1, `Program.sideRunner`). The one way an app asks for
+ * one (.dependency-cruiser.mjs), so every app checks a program alike, whoever asks first.
  */
-export function checkerOf(program: Program, previous?: Program): Checker {
+export function checkerOf(
+  program: Program,
+  options: Omit<CheckProgramOptions, 'evaluatorOf'> = {},
+): Checker {
   const runner = program.sideRunner;
   return checkProgram(program, {
-    previous,
+    ...options,
     ...(runner === undefined
       ? {}
       : { evaluatorOf: memo(evaluators, runner, () => constantEvaluatorOf(runner)) }),
@@ -169,7 +173,7 @@ export function formattingOf(program: Program, id: ModuleId) {
   return {
     anyGroupings: anyGroupingsIn(written),
     conditions: canonicalConditionsIn(written),
-    replacements: aliasReplacementsOf(program, id),
+    replacements: aliasReplacementsOf(checkerOf(program), id),
     module: id,
   };
 }

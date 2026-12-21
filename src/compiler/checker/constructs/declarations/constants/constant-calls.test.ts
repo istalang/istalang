@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { reportedMessages } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import type { ConstantEvaluation } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { checkedWithEvaluator, intData, intForm } from './constant-calls.test-kit.ts';
 

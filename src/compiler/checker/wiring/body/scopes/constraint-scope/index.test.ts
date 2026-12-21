@@ -18,8 +18,8 @@ import type { Expression } from '../../../../../syntax/expressions/index.ts';
 import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
 import { diagnosedMain } from '../../../../check.test-kit.ts';
-import { checkProgram } from '../../../../check.ts';
 import { expressionHandlers } from '../../../../constructs/expressions/expressions.ts';
+import { checkProgram } from '../../../../program-checking.ts';
 import { mentionsAnyVariable } from '../../../../types/inference/variables.ts';
 
 const declarations = [

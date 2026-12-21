@@ -13,8 +13,6 @@ import type {
   LanguageModule,
   WellKnownDeclaration,
 } from '../../foundation/language/well-known/index.ts';
-import { memo } from '../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Bindings } from '../binder/bindings.ts';
 import type { Entity } from '../binder/entities/index.ts';
@@ -62,7 +60,6 @@ import type {
 } from './types/type/index.ts';
 import type { GetterRequirement } from './types/type/traits/trait-record.ts';
 import type { TypeRules } from './types/type/type-rules.ts';
-import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
 
 /**
  * Who disposes a value of an extern type when its last holder releases it (§16): nobody, the
@@ -296,43 +293,6 @@ export interface Checker {
   readonly reachesDisposable: (type: Type) => boolean;
   /** What tools ask by position: what names denote, the body holding a node (lookup/). */
   readonly lookup: LookupQueries;
-}
-
-const checkers = new WeakMap<Program, ProgramChecker>();
-
-/** What the checker of a program is made with, the first time it is asked for. */
-interface CheckProgramOptions {
-  /**
-   * An earlier snapshot, whose checker's entries this one takes over, if that checker was made,
-   * wherever what they read answers alike (incremental-checking.md §1).
-   */
-  readonly previous?: Program | undefined;
-  readonly tentative?: CheckerOptions['tentative'];
-  readonly observe?: CheckerOptions['observe'];
-  /**
-   * How the app computes constants' calls (constant-evaluator.ts): what the checker's answers
-   * depend on, so asking again with another one is a broken invariant, never a checker answering
-   * as the one first made does.
-   */
-  readonly evaluatorOf?: CheckerOptions['evaluatorOf'];
-}
-
-/** The checker of `program`, made once: every checker of one program answers alike. */
-export function checkProgram(
-  program: Program,
-  { previous, tentative, observe, evaluatorOf }: CheckProgramOptions = {},
-): Checker {
-  const checker = memo(checkers, program, () => {
-    if (program.sideRunner !== undefined && evaluatorOf === undefined) {
-      unreachable("A program with a side runner is checked through compile.ts's `checkerOf`.");
-    }
-    const before = previous === undefined ? undefined : checkers.get(previous);
-    return new ProgramChecker(program, { previous: before, tentative, observe, evaluatorOf });
-  });
-  if (evaluatorOf !== undefined && checker.evaluatorOf !== evaluatorOf) {
-    unreachable("A program's checker was made with another constant evaluator than this one.");
-  }
-  return checker;
 }
 
 /**

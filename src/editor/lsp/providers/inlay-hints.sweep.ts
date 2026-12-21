@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { InlayHintRequest } from 'vscode-languageserver/node';
-import { checkProgram } from '../../../compiler/checker/check.ts';
+import { checkProgram } from '../../../compiler/checker/program-checking.ts';
 import { mentionsError } from '../../../compiler/checker/types/parts/type-parts.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';

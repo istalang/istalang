@@ -10,7 +10,7 @@ import { batchOf } from '../../../../../../test/conformance/harness/batch.ts';
 import { programRunning } from '../../../../../../test/main-runs.test-kit.ts';
 import { longTestTimeout } from '../../../../../../test/timeouts.ts';
 import { parameterTypesOf } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import { computedTypesIn, errorIn } from '../../../types/parts/type-parts.ts';
 import type { Type } from '../../../types/type/index.ts';
 

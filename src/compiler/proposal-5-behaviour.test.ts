@@ -8,7 +8,7 @@
 import { describe, expect, it } from 'vitest';
 import { formatText } from '../formatter/format.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
-import { checkProgram } from './checker/check.ts';
+import { checkProgram } from './checker/program-checking.ts';
 import { sameNormalForm } from './checker/types/identity/identity.ts';
 import type { Type } from './checker/types/type/index.ts';
 import { dumpClean, lines } from './parser/parse.test-kit.ts';

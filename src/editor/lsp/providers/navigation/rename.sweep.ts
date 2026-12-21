@@ -16,7 +16,7 @@ import {
   type WorkspaceEdit,
 } from 'vscode-languageserver/node';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
-import { checkProgram } from '../../../../compiler/checker/check.ts';
+import { checkProgram } from '../../../../compiler/checker/program-checking.ts';
 import { diagnoseModule } from '../../../../compiler/compile.ts';
 import type { ModuleId } from '../../../../compiler/program/module-ids.ts';
 import { isStdModule, programModule } from '../../../../compiler/program/modules.ts';

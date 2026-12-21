@@ -46,7 +46,7 @@ export type ProgramLoader = (open: OpenTexts, previous: Program | undefined) => 
  */
 type ProgramChecking = (program: Program, previous: Program | undefined) => Checker;
 
-const checkAfter: ProgramChecking = (program, previous) => checkerOf(program, previous);
+const checkAfter: ProgramChecking = (program, previous) => checkerOf(program, { previous });
 
 export class Workspace {
   readonly #load: ProgramLoader;

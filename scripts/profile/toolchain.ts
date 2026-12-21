@@ -8,7 +8,7 @@
 import { mkdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import process from 'node:process';
-import { checkProgram } from '../../src/compiler/checker/check.ts';
+import { checkProgram } from '../../src/compiler/checker/program-checking.ts';
 import { typeKeys } from '../../src/compiler/checker/types/identity/type-keys/index.ts';
 import { ProgramChecker } from '../../src/compiler/checker/wiring/program/program-checker.ts';
 import { compileTests, diagnose } from '../../src/compiler/compile.ts';

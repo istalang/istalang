@@ -15,8 +15,8 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import type { Call } from '../../../../syntax/expressions/calls/index.ts';
 import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import { codesOf } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
 import { checkedMain } from '../../../lookup/lookup.test-kit.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import { typeText } from '../../text/type-text.ts';
 
 const declarations = [

@@ -19,7 +19,7 @@ import { isError, isProblem } from '../foundation/diagnostics/diagnostic.ts';
 import { memo } from '../foundation/structures/memo/index.ts';
 import { stdProgramOf } from './binder/bind.test-kit.ts';
 import { bindProgram } from './binder/bind.ts';
-import { checkProgram } from './checker/check.ts';
+import { checkProgram } from './checker/program-checking.ts';
 import { isCycle } from './checker/rules/lifetimes/lifetimes.test-kit.ts';
 import { typeKeys } from './checker/types/identity/type-keys/index.ts';
 import { diagnose, type ModuleDiagnostics, mainOf } from './compile.ts';

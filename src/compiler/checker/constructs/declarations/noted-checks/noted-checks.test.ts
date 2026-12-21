@@ -9,8 +9,8 @@ import formSchema from '../../../../../../test/conformance/08-generics-and-trait
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { checkedApart } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../check.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import { answered } from '../../../revisions.test-kit.ts';
 
 const main = idOf('main.ista');

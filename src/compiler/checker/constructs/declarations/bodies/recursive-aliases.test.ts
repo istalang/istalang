@@ -15,7 +15,7 @@ import { lines } from '../../../../parser/parse.test-kit.ts';
 import { programModule } from '../../../../program/modules.ts';
 import { type Files, idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkProgram } from '../../../check.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import { sameNormalForm } from '../../../types/identity/identity.ts';
 import { typeKeys } from '../../../types/identity/type-keys/index.ts';
 import { substitute, substitutionFor } from '../../../types/parts/substitution.ts';

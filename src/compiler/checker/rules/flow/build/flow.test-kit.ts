@@ -7,7 +7,8 @@ import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { inFunction } from '../../../check.test-kit.ts';
-import { type Checker, checkProgram } from '../../../check.ts';
+import type { Checker } from '../../../check.ts';
+import { checkProgram } from '../../../program-checking.ts';
 import type { FlowFunction } from '../../../surface/flow/flow-ir.ts';
 
 /** The flow of `subject`, the function `body` is written in, after `declarations`. */

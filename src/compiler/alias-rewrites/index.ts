@@ -1,6 +1,6 @@
 /** Only ordinary, uniquely resolved member calls are respelled. The original checked call supplies the target and its label positions. */
 import { memo } from '../../foundation/structures/memo/index.ts';
-import { checkProgram } from '../checker/check.ts';
+import type { Checker } from '../checker/check.ts';
 import { parameterOfWrittenArgument } from '../checker/surface/calls/call-bindings.ts';
 import {
   aliasTargetOf,
@@ -34,30 +34,30 @@ type Rewrite =
  * `call` where its written name spells its function through an alias, as the checker's hint (5146)
  * reads its resolved calls (`aliasTargetOf`): the first pass's target.
  */
-function occurrenceOf(program: Program, module: ModuleId, call: Call): AliasOccurrence | undefined {
+function occurrenceOf(checker: Checker, module: ModuleId, call: Call): AliasOccurrence | undefined {
   const name = calleeNameOf(call);
   if (name === undefined) {
     return undefined;
   }
-  const calls = checkProgram(program).lookup.bodyHolding(module, call)?.callsAt(call) ?? [];
+  const calls = checker.lookup.bodyHolding(module, call)?.callsAt(call) ?? [];
   const [target] = calls.flatMap((each) => aliasTargetOf(each, name) ?? []);
   return target && { call, name, target };
 }
 
 /** The alias call whose name starts at `offset` in `module`'s text, where a hint stands. */
 export function aliasOccurrenceAt(
-  program: Program,
+  checker: Checker,
   module: ModuleId,
   offset: number,
 ): AliasOccurrence | undefined {
-  const { tree } = programModule(program, module);
+  const { tree } = programModule(checker.program, module);
   const call = nodesAt(tree, offset)
     .toReversed()
     .find((node) => {
       const name = node.kind === 'Call' ? calleeNameOf(node) : undefined;
       return name !== undefined && spanIn(tree, name.span).start === offset;
     });
-  return call?.kind === 'Call' ? occurrenceOf(program, module, call) : undefined;
+  return call?.kind === 'Call' ? occurrenceOf(checker, module, call) : undefined;
 }
 
 const unsupported: Rewrite = {
@@ -79,7 +79,8 @@ const hidden: Rewrite = {
 };
 
 /** No trial edit or overload selection. A competing candidate, callable field or getter keeps the written name. */
-export function aliasRewriteOf(program: Program, module: ModuleId, use: AliasOccurrence): Rewrite {
+export function aliasRewriteOf(checker: Checker, module: ModuleId, use: AliasOccurrence): Rewrite {
+  const { program } = checker;
   const { call, target } = use;
   const { tree } = programModule(program, module);
   if (tree.diagnostics.length > 0) {
@@ -88,7 +89,6 @@ export function aliasRewriteOf(program: Program, module: ModuleId, use: AliasOcc
   if (isOptionallyChained(call) || ancestorsOf(tree, call).some(isOverFields)) {
     return unsupported;
   }
-  const checker = checkProgram(program);
   const body = checker.lookup.bodyHolding(module, call);
   const [original] = body?.callsAt(call) ?? [];
   if (!body || original?.kind !== 'function' || !original.alias || original.function !== target) {
@@ -162,19 +162,19 @@ const spellings = new WeakMap<Program, ReadonlySet<string>>();
 
 /** Every respelling `module` takes, reading only the calls whose name may spell an alias. */
 export function aliasReplacementsOf(
-  program: Program,
+  checker: Checker,
   module: ModuleId,
 ): ReadonlyMap<Identifier, string> {
-  const { tree } = programModule(program, module);
-  const names = aliasSpellingsOf(program);
+  const { tree } = programModule(checker.program, module);
+  const names = aliasSpellingsOf(checker.program);
   return new Map(
     nodesUnder(tree, tree.root).flatMap((node) => {
       const name = node.kind === 'Call' ? calleeNameOf(node) : undefined;
       const use =
         node.kind === 'Call' && name !== undefined && names.has(name.text)
-          ? occurrenceOf(program, module, node)
+          ? occurrenceOf(checker, module, node)
           : undefined;
-      const fix = use && aliasRewriteOf(program, module, use);
+      const fix = use && aliasRewriteOf(checker, module, use);
       return fix?.kind === 'rewrite' ? [...fix.replacements] : [];
     }),
   );

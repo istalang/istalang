@@ -11,7 +11,7 @@
  */
 
 import { expect } from 'vitest';
-import { checkProgram } from '../../../src/compiler/checker/check.ts';
+import { checkProgram } from '../../../src/compiler/checker/program-checking.ts';
 import { suitesOf } from '../../../src/compiler/compile.ts';
 import { lowerStarts, lowerTests } from '../../../src/compiler/lowering/lower.ts';
 import { optimize } from '../../../src/compiler/optimizer/index.ts';

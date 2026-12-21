@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { conformanceDirectory } from '../../../../test/conformance/harness/tree.ts';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
-import { checkProgram } from '../../../compiler/checker/check.ts';
+import { checkProgram } from '../../../compiler/checker/program-checking.ts';
 import { entityInBody } from '../../../compiler/checker/surface/body/chosen-names.ts';
 import type { Program } from '../../../compiler/program/program.ts';
 import { isWrittenName } from '../../../compiler/syntax/tree/node.ts';

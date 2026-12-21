@@ -9,7 +9,7 @@
 
 import { binderDiagnostics } from '../../../compiler/binder/diagnostics.ts';
 import type { Entity } from '../../../compiler/binder/entities/index.ts';
-import { checkProgram } from '../../../compiler/checker/check.ts';
+import { checkerOf } from '../../../compiler/compile.ts';
 import type { ModuleId } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import type { Program } from '../../../compiler/program/program.ts';
@@ -31,7 +31,7 @@ export function ambiguousRenameRefusal(
   { declared, at }: DeclaredAt,
 ): string | undefined {
   const text = spelledName(at.name);
-  const { bindings } = checkProgram(program);
+  const { bindings } = checkerOf(program);
   const brings = (entity: Entity) =>
     'entity' in declared
       ? entity === declared.entity
@@ -49,7 +49,7 @@ export function ambiguousRenameRefusal(
 /** Every ambiguous use the binder reports in `program`. */
 function usesOf(program: Program): readonly AmbiguousUse[] {
   return memo(ambiguousUses, program, () => {
-    const { bindings } = checkProgram(program);
+    const { bindings } = checkerOf(program);
     return [...program.modules.keys()].flatMap((module) =>
       bindings
         .diagnosticsOf(module)

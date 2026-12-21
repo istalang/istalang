@@ -13,7 +13,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../src/compiler/binder/bind.test-kit.ts';
-import { checkProgram } from '../src/compiler/checker/check.ts';
+import { checkProgram } from '../src/compiler/checker/program-checking.ts';
 import { differenceOf, meetOf, unionOf } from '../src/compiler/checker/types/algebra/index.ts';
 import { isBelow } from '../src/compiler/checker/types/algebra/questions.ts';
 import type { Type } from '../src/compiler/checker/types/type/index.ts';
