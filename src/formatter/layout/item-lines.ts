@@ -81,7 +81,7 @@ function blankAfter(node: SyntaxNode): builders.Doc {
 }
 
 /** Whether `item` is a field with annotations, which a list never holds on one line. */
-export function isAnnotatedField(item: SyntaxNode): boolean {
+function isAnnotatedField(item: SyntaxNode): boolean {
   return item.kind === 'DeclaredField' && (item.annotations?.length ?? 0) > 0;
 }
 

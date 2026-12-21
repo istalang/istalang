@@ -38,16 +38,19 @@ export type SkippedValue =
   | { readonly kind: 'initializer' }
   | { readonly kind: 'witness'; readonly call: ResolvedCall };
 
-/** Each field crosses through its codec or is skipped. Its missing-key decision is already checked. */
-export type JsonField = { readonly name: string; readonly type: Type; readonly key: string } & (
-  | {
-      readonly kind: 'key';
-      readonly missing: { readonly kind: 'initializer' | 'none' | 'required' };
-      /** A field's own codec in place of its type's: `@JsonBigInt`'s, an `Int` as its digits. */
-      readonly codec: FieldCodec | undefined;
-    }
-  | { readonly kind: 'skipped'; readonly missing: SkippedValue }
-);
+/**
+ * A field as it crosses: its member, so what reads its annotations (`ofField`) reads them off it, and
+ * its key; it crosses through its codec or is skipped. Its missing-key decision is already checked.
+ */
+export type JsonField = FieldMember & { readonly key: string } & (
+    | {
+        readonly kind: 'key';
+        readonly missing: { readonly kind: 'initializer' | 'none' | 'required' };
+        /** A field's own codec in place of its type's: `@JsonBigInt`'s, an `Int` as its digits. */
+        readonly codec: FieldCodec | undefined;
+      }
+    | { readonly kind: 'skipped'; readonly missing: SkippedValue }
+  );
 
 /** A field's own codec (§17.4), by what it writes, with its calls each way. */
 type FieldCodec = { readonly kind: 'bigInt' } & Readonly<Record<JsonDirection, FunctionCall>>;

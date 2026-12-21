@@ -65,7 +65,7 @@ member, one described-annotation seam for externs, constants and declarations (i
 
 Criteria (`program-interface.test.ts`): a field annotation, a generic one (`@References<User>`)
 included, appears under its declaration and JSON key; a `@JsonSkip` field's under `skipped` by its
-name, beside a `@JsonName{"a"}` field whose key is the skipped one's name; an annotation type whose
+name, apart from `fields` (a `@JsonName` equal to a skipped field's name is already 5907); an annotation type whose
 own fields are annotated appears too (fixpoint); a variant field's; a struct declaration's naming
 `T`; an interface whose only annotations are on fields builds; a function in a field annotation that
 is no start is a build problem; schemas still validate (`program-interface-schemas.test.ts`).
