@@ -4,7 +4,7 @@
 #
 # - The setup runs with the scope as its `Setup` (state.ista), so every state, computed and query it
 #   makes is the mount's.
-# - A drawing, and an input's routing, is one view of the mount's graph (computed.ista `tracking`):
+# - A drawing, and an input's routing, is one view of the mount's graph (computed.ista `tracked`):
 #   each computed it reaches is brought up to date once in it, and only those whose reads changed
 #   evaluate again.
 
@@ -40,14 +40,14 @@ fn _mounted<P, E: Inert>(
 
 # The tree as it shows now.
 fn drawing<E: Inert>(self: Mounted<E>) -> json.Json:
-  Using{view: self.scope->graph.tracking()} { self._root.toJson() }
+  self.scope->graph.tracked { self._root.toJson() }
 
 # What a person did at `path` (`/children/1/value`), as the tree stands: the input there takes
 # `value`, the button there gives what it does. An error when nothing takes it there or the value
 # doesn't fit the input.
-fn input<E: Inert>(self: Mounted<E>, path: String, esc value: json.Json) -> Result<Act<E>?, String>:
+fn input<E: Inert>(self: Mounted<E>, path: String, value: json.Json) -> Result<Act<E>?, String>:
   const segments = [for segment in path.split("/") if segment != "": segment]
-  const handled = Using{view: self.scope->graph.tracking()} { self._root.handle(segments, value) }
+  const handled = self.scope->graph.tracked { self._root.handle(segments, value) }
   match handled:
     case Edit(key, field):
       if self.scope.edit(key, field, value): Ok(none)

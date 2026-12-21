@@ -16,7 +16,7 @@
 import * as mailbox, Listing, Message from '/lib/contract/mailbox'
 import * as json, Encodable, Json from '/std/json'
 import PersonId from '/lib/contract/people'
-import Act, Covering, Size, toast, Tone, Tracking from '/lib/uikit/uikit'
+import Act, Covering, Size, toast, Tone from '/lib/uikit/uikit'
 import Inbox from '/std/inbox'
 import Children from './parent'
 import Up from './wire'
@@ -90,15 +90,14 @@ ista fn answered(key: String, esc result: Result<Json, String>):
       if result is Err(why): refused(why)
     case answer: answer.send(result)
 
-# Does what a press does: respond, have the parent run a function, or run a handler, whose reads are
-# recorded in no view: it awaits across drawings and remounts.
+# Does what a press does: respond, have the parent run a function, or run a handler.
 ista async fn act<E: Inert & Encodable>(act: Act<E>):
   if _here->done: return
   match act:
     case Respond(value): respond(json.encode(value))
     case Call(run, arg):
       if await callUp(run, arg) is Err(why): refused(why)
-    case Run(handler): await Using{view: Tracking.Untracked} { await handler() }
+    case Run(handler): await handler()
 
 # Answers the code awaiting the view; a modal is done then.
 ista fn respond(value: Json):

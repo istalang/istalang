@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { diagnoseModule } from '../../../../src/compiler/compile.ts';
 import { moduleIdIn } from '../../../../src/project/file-loader.test-kit.ts';
 import { loadProject } from '../../../../src/project/project.ts';
-import { diskFiles, type ProjectFiles } from '../../../../src/project/project-files.ts';
+import { overlaidFiles } from '../../../../src/project/project-files.ts';
 
 const uikit = join(import.meta.dirname, '..');
 
@@ -63,14 +63,7 @@ const texts = new Map(
   Object.entries(cases).map(([name, { body }]) => [fileOf(name), `${header}\n${body}\n`]),
 );
 
-/** The disk, with each case's module laid over it. */
-const files: ProjectFiles = {
-  isFile: (path) => texts.has(path) || diskFiles.isFile(path),
-  read: (path) => texts.get(path) ?? diskFiles.read(path),
-  resolvedPath: (path) => (texts.has(path) ? path : diskFiles.resolvedPath(path)),
-};
-
-const { program } = loadProject(uikit, [...texts.keys()], { files });
+const { program } = loadProject(uikit, [...texts.keys()], { files: overlaidFiles(texts) });
 
 describe('making and reading states and computeds, checked', () => {
   for (const [name, { codes }] of Object.entries(cases)) {

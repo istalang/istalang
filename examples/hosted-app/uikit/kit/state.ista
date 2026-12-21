@@ -16,7 +16,7 @@
 
 import * as json, Decodable, Encodable from '/std/json'
 import Viewer from '/lib/contract/people'
-import Computed, Graph, Reading, Source, Tracking from './computed'
+import Computed, Graph, Reading, Source, untracked from './computed'
 import wireKey from './wire-key'
 
 # What a query asks its process: the key of the function to run, and its argument.
@@ -68,7 +68,7 @@ fn state<T: Inert & Encodable & Decodable>(esc initial: T) using Setup as setup 
   const start = match kept:
     case None: initial
     case held:
-      match json.decode<T>(Using{view: Tracking.Untracked} { held->value() }):
+      match json.decode<T>(untracked { held->value() }):
         case Ok(value): value
         case Err(...): initial
   const source = here->graph.source(start)
@@ -211,7 +211,7 @@ fn query<X: Inert & Encodable & Decodable, R: Inert & Encodable & Decodable>(
 
 # The queries the drawing reads that nobody asked since the last `reask`, by key, marked asked now.
 fn toAsk(self: Scope) -> Map<String, Ask>:
-  Using{view: self->graph.tracking()} { self._unasked() }
+  self->graph.tracked { self._unasked() }
 
 fn _unasked(self: Scope) using Reading -> Map<String, Ask>:
   let out: Map<String, Ask> = [:]

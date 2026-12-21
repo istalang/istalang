@@ -13,7 +13,6 @@ import card from '../layout/card/card'
 import when from '../layout/when/when'
 import responds, runs from './action'
 import Node from './component'
-import Tracking from './computed'
 import nodeAt, responded, textNode from './drawing-nodes.test'
 import mount, Mounted from './mount'
 import computed, query, Setup, state from './state'
@@ -148,6 +147,6 @@ ista async fn handlesAcrossRemount():
   match first.input("/children/1/press", none):
     case Ok(Run(handler)):
       const second = first.remount(doubling, 1)
-      await Using{view: Tracking.Untracked} { await handler() }
+      await handler()
       assertEq(nodeAt(second.drawing(), ["children", "0"]), textNode("2"))
     case _: panic("The button gives its handler.")

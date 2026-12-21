@@ -12,7 +12,7 @@
 import * as json, Encodable, Json from '/std/json'
 import Viewer from '/lib/contract/people'
 import Handled, nothingThere from './component'
-import Reading from './computed'
+import Reading, untrackedTask from './computed'
 import Reactive, valueOf from './state'
 import wireKey from './wire-key'
 
@@ -21,7 +21,7 @@ import wireKey from './wire-key'
 enum Act<E>:
   Respond(value: E)
   Call(run: String, arg: Json)
-  Run(handler: inert ista async fn() using Reading -> Unit)
+  Run(handler: inert ista async fn() -> Unit)
 
 struct Action<E> { act: inert fn() using Reading -> Act<E> }
 
@@ -38,11 +38,11 @@ fn calls<X: Inert & Encodable, R>(
   Action{act: fn(): Act.Call(key, json.encode(valueOf(arg)))}
 
 # Runs `handler` when pressed, as a task of the view's instance: it may read and set states and
-# await. Its reads are recorded in no view (the instance runs it `Tracking.Untracked`): it awaits
-# across drawings and remounts. What it responds it says by a call (`respond`), so the action itself
-# responds nothing.
+# await. Its reads are recorded in no view (`untrackedTask`): it awaits across drawings and
+# remounts. What it responds it says by a call (`respond`), so the action itself responds nothing.
 fn runs(esc handler: inert ista async fn() using Reading -> Unit) -> Action<Never>:
-  Action{act: fn(): Act.Run(handler)}
+  ista async fn run(): await untrackedTask(handler)
+  Action{act: fn(): Act.Run(run)}
 
 fn drawn<E>(self: Action<E>) using Reading -> Json: json.encode(true)
 
