@@ -48,7 +48,11 @@ import type { NodeOf } from '../../../syntax/tree/node.ts';
 import { childrenOf, nestsFunction, nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { originOf } from '../../contexts/synthesized.ts';
-import type { DurableKeyQueries, KeyedDeclaration } from '../../surface/durable-keys.ts';
+import type {
+  DurableKeyQueries,
+  KeyedDeclaration,
+  WrittenCode,
+} from '../../surface/durable-keys.ts';
 import {
   declaredKeyOf,
   declaredNameOf,
@@ -58,6 +62,7 @@ import { typeKeys } from '../../types/identity/type-keys/index.ts';
 import type { IdentitySpelling } from '../../types/identity/type-keys/structure.ts';
 import type { Type } from '../../types/type/index.ts';
 import { bodyHolding } from './checked-bodies.ts';
+import { FingerprintedCode, type FingerprintingChecker } from './fingerprinted-code.ts';
 import {
   type AnnotationHolder,
   fieldPlaceAmong,
@@ -83,7 +88,8 @@ export type KeyingChecker = Pick<
   | 'overloadsOf'
   | 'annotations'
   | 'contextConstants'
->;
+> &
+  FingerprintingChecker;
 
 /** What a nested function is keyed from: a caller, or the annotation holding it. */
 type Parent = Keyed | Annotation;
@@ -103,6 +109,7 @@ export class DurableKeys implements DurableKeyQueries {
 
   readonly written = writtenFor;
   readonly #open: IdentitySpelling;
+  readonly #fingerprinted: FingerprintedCode;
 
   constructor(checker: KeyingChecker) {
     this.#checker = checker;
@@ -110,6 +117,15 @@ export class DurableKeys implements DurableKeyQueries {
       unreachable(`A ${type.kind} type has no table key.`),
     );
     this.#open = qualifiedIdentities(checker, () => '?');
+    this.#fingerprinted = new FingerprintedCode(checker, {
+      declaration: (declaration) => this.declaration(declaration),
+      written: writtenFor,
+      type: (type) => this.#callerType(type),
+    });
+  }
+
+  fingerprinted(code: WrittenCode): readonly string[] {
+    return this.#fingerprinted.partsOf(code);
   }
 
   callerAt(module: ModuleId, site: NodeOf<string>): string | undefined {

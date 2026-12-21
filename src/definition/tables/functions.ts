@@ -22,6 +22,8 @@
  *   written per backend; so binding needs nothing more of it. The instances of a generic extern
  *   share one entry as code instances do, a type they differ in read from the dictionary their call
  *   passes (`signatureType`), so its native is bound once per instance it runs as.
+ * - **An ista instance has a fingerprint** (instance-reference.ts): the entry's, or, for an entry
+ *   instances share, each one's dictionary's (dictionaries.ts).
  */
 
 import { z } from 'zod';
@@ -32,6 +34,7 @@ import { type Label, offset, type Register } from '../operands.ts';
 import { type FunctionId, functionId, moduleId, type TypeId } from '../table-ids.ts';
 import { value } from '../values/on-disk.ts';
 import { orSlot, type SlotRead } from './dictionaries.ts';
+import { fingerprint } from './instance-reference.ts';
 import { typeReference } from './types.ts';
 
 /** [start, end) offsets into the function's module: the shape of text/Span. */
@@ -72,6 +75,8 @@ export const codeFunction = z.strictObject({
   kind: z.literal('code'),
   ...common,
   mode: codeMode,
+  /** An ista entry's fingerprint (the banner); absent on one instances share. */
+  fingerprint: fingerprint.optional(),
   /**
    * Whether a call may leave each parameter out, absent until the prologue computes it: one with a
    * default, or a rest parameter, whose default is empty. A `&` parameter's register is typed as a

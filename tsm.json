@@ -97,8 +97,6 @@
       "src/compiler/checker/surface/declared/constants/constant-form.ts",
       "src/compiler/checker/surface/denotation.ts",
       "src/compiler/checker/surface/declared/host-externs.ts",
-      // The calls a wait is written through at its case's types, which lowering makes and reach counts.
-      "src/compiler/checker/surface/calls/wait-calls.ts",
       // Models later phases read, split from the surface files above by subject.
       "src/compiler/checker/surface/patterns/checked-tests.ts",
       "src/compiler/checker/surface/declared/constants/literal-forms.ts",
@@ -253,9 +251,6 @@
       // What a flow's operations let go of, one rule for lowering and the checker's rules: lowering
       // reads where a named read ends, the rules also what a release and a frame's end let go of.
       "src/compiler/checker/surface/flow/releases.ts",
-      // What lowering hands folding, kept whole: a code entry's narrowing stays beside the schema it
-      // narrows, though only the entry builders in lowering/functions/ name it.
-      "src/compiler/lowering/tables/folding/unfolded.ts",
       // Design decision 9 (docs/work/done/ir-first/design.md): derived codecs are one module's, so
       // how a derived codec instance is recognized, and which way it goes, stays beside the codec
       // calls rather than in own-entries.ts, its one asker.

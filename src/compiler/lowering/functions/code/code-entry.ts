@@ -28,6 +28,11 @@ interface CodeEntryShape {
    * every program. Code written from a body names every register it keeps.
    */
   readonly built?: true;
+  /**
+   * The fingerprint of an ista entry written from a body (checker/rules/durable-keys/); a built
+   * one's is taken of its finished code (tables/keys/lowered-fingerprints.ts).
+   */
+  readonly fingerprint?: bigint;
 }
 
 /**
@@ -39,7 +44,7 @@ export function codeEntry(
   shape: CodeEntryShape,
   tables: Pick<DefinitionTables, 'treeAt'>,
 ): UnfoldedCode {
-  const { header, mode, parameters, captures, span, built } = shape;
+  const { header, mode, parameters, captures, span, built, fingerprint } = shape;
   const { registers, keys, instructions, spans, items } = code.finish(
     tables.treeAt(header.module),
     span,
@@ -54,6 +59,7 @@ export function codeEntry(
     instructions,
     spans,
     ...(items === undefined ? {} : { items }),
+    ...(fingerprint === undefined ? {} : { fingerprint }),
   };
   const numbered = (register: number) => (built ? () => `#r${String(register)}` : undefined);
   return withKeys(

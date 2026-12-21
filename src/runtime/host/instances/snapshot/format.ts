@@ -25,8 +25,9 @@
 import { z } from 'zod';
 import { contentHashText } from '../../../../definition/formats/binary-format.ts';
 import { defineFormat } from '../../../../definition/formats/format.ts';
-import { count, label } from '../../../../definition/operands.ts';
+import { count, type Label, label, type Register } from '../../../../definition/operands.ts';
 import { bindingId, functionId, objectId, typeId } from '../../../../definition/table-ids.ts';
+import { type CodeFunction, parkAt } from '../../../../definition/tables/functions.ts';
 import { instanceReference } from '../../../../definition/tables/instance-reference.ts';
 import { externPayload, integer, value } from '../../../../definition/values/on-disk.ts';
 
@@ -121,6 +122,17 @@ const replay = z.discriminatedUnion('kind', [
 ]);
 
 export type Replay = z.output<typeof replay>;
+
+/**
+ * The registers a frame standing at `at` of `entry` keeps, its `park`'s `keeps` in their order,
+ * which a snapshot writes and reads back; undefined where no `park` stands there.
+ */
+export function keepsAt(
+  entry: Pick<CodeFunction, 'instructions'>,
+  at: Label,
+): readonly Register[] | undefined {
+  return parkAt(entry, at)?.keeps.map((keep) => keep.register);
+}
 
 const status = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('active') }),

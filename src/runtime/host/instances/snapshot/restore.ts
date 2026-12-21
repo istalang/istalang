@@ -14,7 +14,6 @@
  *   holds, which the snapshot wrote once for both (write.ts).
  */
 
-import { keepsAt } from '../../../../definition/analysis/kept.ts';
 import { transientKeysOf } from '../../../../definition/tables/functions.ts';
 import { instanceRunning } from '../../../../definition/tables/instance-reference.ts';
 import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
@@ -35,7 +34,7 @@ import { TransientScope } from '../../../run/objects/transient-scope.ts';
 import { WeakReference } from '../../../run/objects/weak-reference.ts';
 import type { Run } from '../../../run/run.ts';
 import { rootInvocation } from '../answering.ts';
-import type { PersistedObject, PersistedRegister, Snapshot } from './format.ts';
+import { keepsAt, type PersistedObject, type PersistedRegister, type Snapshot } from './format.ts';
 import { heldBy, heldByRun } from './holdings.ts';
 
 /**

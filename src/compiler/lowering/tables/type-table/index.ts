@@ -258,6 +258,11 @@ export class TypeTable {
     return entry?.kind === 'any' ? entry.members.length : unreachable(`${index} is no any type.`);
   }
 
+  /** Whether entry `index` is an `any` type's, whose variants the program closes. */
+  isAny(index: TypeId): boolean {
+    return this.#entries[index]?.kind === 'any';
+  }
+
   #anyEntry(type: AnyType): { readonly index: TypeId; readonly entry: AnyEntry } {
     const index = this.anyIndex(type);
     const entry = this.#entries[index];

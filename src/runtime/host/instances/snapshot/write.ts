@@ -14,7 +14,6 @@
  */
 
 import { bytesToHex } from '@noble/hashes/utils.js';
-import { keepsAt } from '../../../../definition/analysis/kept.ts';
 import type { Register } from '../../../../definition/operands.ts';
 import { frameOf } from '../../../../definition/tables/run-tables.ts';
 import { handleTo } from '../../../../definition/values/builders.ts';
@@ -38,7 +37,13 @@ import { Resource } from '../../../run/objects/resource.ts';
 import { RunObject } from '../../../run/objects/run-object.ts';
 import { WeakReference } from '../../../run/objects/weak-reference.ts';
 import type { Run } from '../../../run/run.ts';
-import type { PersistedObject, PersistedRegister, PersistedStatus, Snapshot } from './format.ts';
+import {
+  keepsAt,
+  type PersistedObject,
+  type PersistedRegister,
+  type PersistedStatus,
+  type Snapshot,
+} from './format.ts';
 
 /**
  * What an instance can't persist (§14): a value nesting too deep, or a snapshot larger than its
@@ -228,7 +233,7 @@ function writtenWith(
   };
 }
 
-/** The registers a frame of `run` parked keeps (definition/analysis/kept.ts `keepsAt`). */
+/** The registers a frame of `run` parked keeps (format.ts `keepsAt`). */
 function keptIn(run: Run): (frame: Frame) => readonly Register[] {
   return (frame) => {
     const entry = frameOf(run.tables, frame.function);

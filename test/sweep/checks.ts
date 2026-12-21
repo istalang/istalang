@@ -7,6 +7,7 @@ import { acceptedLowers } from './checks/accepted-lowers.ts';
 import { copyEveryWrite } from './checks/copy-every-write.ts';
 import { crashEveryAwait } from './checks/crash-every-await.ts';
 import { exactCatches } from './checks/exact-catches.ts';
+import { fingerprints } from './checks/fingerprints.ts';
 import { folding } from './checks/folding.ts';
 import { formatting } from './checks/formatting.ts';
 import { golden } from './checks/golden.ts';
@@ -35,6 +36,7 @@ type CheckKind =
   | 'folding'
   | 'optimizing'
   | 'parkKeys'
+  | 'fingerprints'
   | 'acceptedLowers';
 
 export const checks = {
@@ -52,5 +54,6 @@ export const checks = {
   folding,
   optimizing,
   parkKeys,
+  fingerprints,
   acceptedLowers,
 } satisfies Record<CheckKind, Check>;
