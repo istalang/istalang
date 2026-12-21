@@ -52,7 +52,7 @@ export function reference(
       cover: head.at(part.type),
     });
   }
-  const constant = context.checker.constantNamed(context.module, name);
+  const constant = context.checker.constantTypeNamed(context.module, name);
   if (constant === undefined) {
     if (entity !== undefined) {
       walk.report(checkerDiagnostics.notPatternName(node.span, name.text));

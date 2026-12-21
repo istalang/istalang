@@ -25,6 +25,7 @@ import { languageModules } from '../../foundation/language/well-known/index.ts';
 import { testingFunctions } from '../../foundation/language/well-known/testing.ts';
 import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Checker } from '../checker/check.ts';
+import type { FunctionInstance } from '../checker/surface/calls/witness-closing/index.ts';
 import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { PackageIdentity } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
@@ -35,16 +36,12 @@ import {
   assembledInterface,
   type InterfaceOutcome,
 } from './synthesized/boundary/program-interface/assemble.ts';
-import {
-  type ConstantLeaf,
-  leavesIn,
-} from './synthesized/boundary/program-interface/constant-export.ts';
+import { leavesIn } from './synthesized/boundary/program-interface/constant-export.ts';
 import {
   constantLeavesKey,
   listConstantLeaves,
 } from './synthesized/boundary/program-interface/constant-leaves.ts';
 import {
-  type DescribedInterface,
   describedInterface,
   exportedConstants,
   exportedJsonsOf,
@@ -286,7 +283,9 @@ export function describeProgram(
         anchor === undefined || leaves.length === 0
           ? undefined
           : {
-              definition: lowerConstantLeaves(checker, anchor, leaves, options),
+              definition: lowerApart(checker, options, (apart) =>
+                listConstantLeaves(apart, anchor, leaves),
+              ),
               key: constantLeavesKey,
               location: declarationLocation(lowering, anchor),
             },
@@ -303,15 +302,32 @@ export function describeProgram(
   };
 }
 
-/** The program giving `leaves` (constant-leaves.ts), standing at `anchor`. */
-function lowerConstantLeaves(
+/**
+ * The Definition of everything `instance` reaches, apart from the program and listing no start:
+ * the code a constant's call runs at build time, lowered while the program is still checked
+ * (orm-foundations design §2).
+ */
+export function lowerInstance(
   checker: Checker,
-  anchor: NonNullable<DescribedInterface['anchor']>,
-  leaves: readonly ConstantLeaf[],
+  instance: FunctionInstance,
+  options: LoweringOptions = {},
+): Definition {
+  return lowerApart(checker, options, ({ tables }) => {
+    tables.index({ kind: 'instance', instance });
+  });
+}
+
+/**
+ * A program lowered apart from the one a build starts, what `list` asks for and what it reaches:
+ * a build's constant leaves (constant-leaves.ts), or a constant's call (`lowerInstance`).
+ */
+function lowerApart(
+  checker: Checker,
   options: LoweringOptions,
+  list: (lowering: { readonly checker: Checker; readonly tables: DefinitionTables }) => void,
 ): Definition {
   const tables = tablesOf(checker, false, options);
-  listConstantLeaves({ checker, tables }, anchor, leaves);
+  list({ checker, tables });
   lowerReached(checker, tables);
   return tables.finish({ kind: 'program' });
 }

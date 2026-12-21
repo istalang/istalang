@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-17
-last_updated: 2026-12-19
+last_updated: 2026-12-21
 tags: [reuse, runtime, snapshot, persistence, lifetimes, host]
 ---
 
@@ -21,6 +21,7 @@ How the run works: docs/arch/runtime.md.
 - carry a Definition with its bytes and hash: encode the toolchain's own once → `encodeDefinition`; admit an in-memory artifact by its binary envelope before caching or storing it → `requireDefinitionEnvelope`; bytes from a store or file, decoded and validated → `readDefinition`; validate in memory → `requireValid`; types `EncodedDefinition`, `KeyedDefinition` (`src/definition/definition.ts`)
 - what a run reads of a Definition: its run tables → `runTablesOf`, with its hash → `keyedTablesOf`; embed them in a built module and read them back → `embeddedText`, `embeddedTables`; an async entry's frame → `frameOf`; types `RunTables`, `RunFrame`, `KeyedTables` (`src/definition/tables/run-tables.ts`); a type entry as a run reads it, no label → `RunType` (`src/definition/tables/types.ts`), what helpers reading types at run time take
 - what only traces, `waitingAt()` and messages read, kept with the compiled code → `ProgramDebug`, `lineFrameOf`, `sourcesOf` (`src/codegen/program-debug.ts`); a function's name for a message, where the build keeps one → `Traces.nameOf` (`src/runtime/run/compiled/traces.ts`)
+- say how a run failed, a panic, a refused capability or running out of fuel, to any layer → `RunFailure` (`src/foundation/language/run-failure.ts`); never a panic message matched
 - bytes as base64 and back, in Node and a browser → `base64Of`, `bytesOfBase64` (`src/foundation/text/base64.ts`)
 - write or read a program's interface (`ista build --interface`) → `interfaceFormat`, `ProgramInterface` (`src/definition/formats/interface.ts`)
 - read or write an instance's snapshot → `snapshotFormat`, `Snapshot` (`src/runtime/host/instances/snapshot/format.ts`); write one from a run → `snapshotOf`, `Unpersistable` (`host/instances/snapshot/write.ts`); read one back into a fresh run → `restore` (`host/instances/snapshot/restore.ts`); build an invocation into an instance, root, a caller's or answering no one → `rootInvocation`, `invocationOf`, `unheardInvocation` (`host/instances/answering.ts`); a host's call, made or read back → `hostInvocation`, `readBackCalls` (`host/instances/host-answers.ts`)
