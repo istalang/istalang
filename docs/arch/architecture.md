@@ -611,14 +611,28 @@ A seam is an interface owned by its consumer. Each app's composition root picks 
 
 The build runs compiled code in one way only: a **side program** (`definition/runs/side-programs.ts`), closed calls whose
 arguments are values compile time computed, each lowered as a start of its own into a Definition beside the program,
-never into it (`compiler/lowering/synthesized/side-programs/side-calls.ts`, `lowerSideProgram`). The `SideProgramRunner` seam sits in
-`definition/` because the compiler can't import the runtime; its one implementation, `runtime/host/side-program.ts`, starts
-each call in process as a host starts a program (`startLive`) and gives each its own `LiveEnd`
-(`definition/runs/live-ends.ts`): the value its function returned, or a typed `RunFailure`
-(`foundation/language/run-failure.ts`, beneath every layer, as the language's outcomes: panics §12, fuel and refusals
-§14), never told apart by a message's text (`failure-messages.ts` words each). A composition root hands the runner to
-what asks for one (`cli/program-interface.ts`: the interface's leaves). Only the runtime compiles a Definition in
-process (`run/compiled/in-process.ts`, held by `.dependency-cruiser.mjs`).
+never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram`). Its users: a top-level constant's call
+(§5.1), and the interface's leaves (`--interface`/`--const`).
+
+- **The runner seam** (`SideProgramRunner`) sits in `definition/` because the compiler can't import the runtime; its one
+  implementation, `runtime/host/side-program.ts`, starts each call in process as a host starts a program, on the one start
+  body (`host/entries/programs.ts`), **now**: a side call is simple code (a marked callee is refused), so it returns at
+  once, and the checker runs it while it checks, which is synchronous. Each ends as its own `LiveEnd`
+  (`definition/runs/live-ends.ts`): the value its function returned, its JSON only where a codec writes it (a start lists
+  no encoder only for such a call), or a typed `RunFailure` (`foundation/language/run-failure.ts`, beneath every layer, as
+  the language's outcomes: panics §12, fuel and refusals §14), never told apart by a message's text.
+- **One policy**: every side run refuses the clock, random values, the log and a host's externs where they are reached
+  (`runtime/run/executions/refused-capabilities.ts`), and spends a fuel budget (§14), so what a build computes depends on
+  its program and environment alone and a call that never ends fails.
+- **Constants have no run-time initialization; calls run while checking.** The checker owns the `ConstantEvaluator`
+  seam; lowering implements it (`side-programs/constant-evaluator.ts`: the call lowered, run, and its value read back as a
+  form, `result-forms.ts`), memoized by the side Definition's bytes. A `Program` names its runner (`Program.sideRunner`, an
+  app seam like its loaders), and `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator, so every
+  app checks through it; a program with no runner reports a constant's call as needing one.
+- **Composition roots**: the CLI loads the runner (`cli/side-runner.ts`) only once a command compiles (`build`, `run`,
+  `check`, `test`, `lsp`), and `--constant-fuel` raises its fuel; the language server's projects run their constants as a
+  build does; tests use `runtime/host/side-program.test-kit.ts`. Only the runtime compiles a Definition in process
+  (`run/compiled/in-process.ts`, held by `.dependency-cruiser.mjs`).
 
 ## Registries
 

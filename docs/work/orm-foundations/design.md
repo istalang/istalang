@@ -59,11 +59,16 @@ A top-level constant may call an unmarked function, generic ones included:
   bodies reading it (`flow-builder` `constant(site, type, form)`), other constants embedding it,
   map-key dedup (`formSemantics`), `dataOf`, hover, `--const`. No pending form exists.
 - **The evaluator is a seam owned by the checker**, typed in §4 (`ConstantEvaluator`: closed
-  instance and arguments' forms → `{ form } | { failure: ConstantFailure }`), implemented in lowering + the side-program runner, wired at
-  composition roots: cli (`build`, `run`, `check`), `ista lsp` (so the editor shows a constant's
-  panics and refusals), test kits, hosted-app's build. `package.ista` reading has none: a call in a
-  manifest is an error. A compilation without an evaluator reports a call in a constant as needing
-  one, never a partial value. **(D4, revised)**
+  instance and arguments' forms → `{ form } | { failure: ConstantFailure }`), implemented in lowering
+  (`synthesized/side-programs/constant-evaluator.ts`) over the side-program runner. A `Program` names
+  its runner (`Program.sideRunner`, an app seam like its loaders), and `compile.ts` `checkerOf` gives
+  each program's checker the evaluator of its runner, so whoever checks first checks alike (a program
+  with a runner checked otherwise is a broken invariant). Composition roots give the runner: cli
+  (`build`, `run`, `check`, `test`, through `cli/side-runner.ts`, loaded only when a command
+  compiles), `ista lsp` (so the editor shows a constant's panics and refusals), test kits; hosted-app
+  builds through `ista build`. `package.ista` reading has none: a call in a manifest is an error. A
+  program without a runner reports a call in a constant as needing one, never a partial value.
+  **(D4, revised)**
 - **Called code must be checked first, at the grain of its reach:** evaluation needs the callee's
   closed instance lowered, so the checker first checks the bodies that instance reaches (functions,
   and the constants those bodies read), never whole modules: `const rules = rules<Leave>()` with
@@ -71,9 +76,10 @@ A top-level constant may call an unmarked function, generic ones included:
   5027. Lowering a closed instance while checking is still in progress is the design's riskiest
   assumption; P3a proves it first.
 - **Memoized by request:** an evaluation's result is derived from its side request (closed
-  instance plus argument forms), so the evaluator memoizes by the lowered side Definition's hash
-  and the arguments' forms; an `ista lsp` re-check reuses every result whose request did not
-  change, never re-compiling it.
+  instance plus argument forms), so the evaluator memoizes each run's end by the lowered side
+  Definition's bytes' hash (the run tables' hash, a program's identity, leaves code out, so it can't
+  tell two calls apart); an `ista lsp` re-check reuses every result whose request did not change,
+  never re-compiling it.
 - **Failures are diagnostics at the call**, one per `ConstantFailure` variant (§4): a panic
   (`todo()` included) with its message and trace; a refused capability ("a constant's call can't
   read the clock"); running out of fuel; a result no form can hold. A constant reading a failed one
@@ -105,18 +111,30 @@ One generic unit runs compiled code at build time; the interface's leaves progra
 (`--interface`/`--const` export) is its first user, moved onto it, constant evaluation its second,
 later compile-time features (macros) its next. No second way to run code at build time.
 
-- **Ownership** (as built in P2; the compiler can't import the runtime, so the seam sits in
-  `definition/`, which both import):
+- **Synchronous** (P3b): the checker asks while it checks, which is synchronous, and a side call
+  is simple code (a marked callee is refused, 5606), so it returns at once. The host's start body
+  (`host/entries/programs.ts` `starting`, a generator yielding its root call's outcome to settle) is
+  driven by the host asynchronously and by a side run now (`startRunNow`, `runtime/program.ts`
+  `startLiveNow`); `SideProgramRunner.run` returns its ends, no promise.
+- **Ownership** (as built in P2, moved in P3b; the compiler can't import the runtime, so the seam
+  sits in `definition/`, which both import):
   - `definition/runs/side-programs.ts`: `SideProgram` (a side Definition and its start keys, one per
     call) and `SideProgramRunner` (runs each start on its own, giving each its `LiveEnd`, §4,
     unchanged: no second failure shape). `definition/runs/live-ends.ts`: `LiveEnd`.
-  - `compiler/lowering/synthesized/side-calls.ts`: the request (`SideRequest` of `SideCall`s: a
-    closed call, its arguments as forms with their types), each call lowered as a start of its own
-    (`listSideCalls`). `lowering/lower.ts`: `lowerSideProgram`, over `lowerApart`, the one place a
-    program is lowered apart from the one a build starts (`lowerInstance` too).
+  - `compiler/lowering/synthesized/side-programs/`: the request (`side-calls.ts`: `SideRequest` of
+    `SideCall`s, a closed call and its arguments as forms with their types, each lowered as a start
+    of its own, `listSideCalls`), its lowering (`side-lowering.ts` `lowerSideProgram`, over
+    `lower.ts`'s `tablesOf` and `lowerReached`, handing the lowering back), the constant evaluator
+    and reading a value back (`constant-evaluator.ts`, `result-forms.ts`). The interface's described
+    program sits beside the interface (`synthesized/boundary/program-interface/described-program.ts`).
+  - A side call whose result no codec writes (a function, a struct holding one) is listed with no
+    encoder: a Definition's start `encode` is optional for it alone (format v26, run tables v8), and
+    its `LiveEnd` carries no JSON.
   - Its one implementation: `runtime/host/side-program.ts` (`sideProgramRunner(natives)`), over
-    `startLive` and the in-process backend; P3b adds the refusing binding (§2) and a `Budget`. No
-    second start path: the host's start itself ends as a `LiveEnd`.
+    `startLiveNow` and the in-process backend, with the refusing binding (§2:
+    `HostBinding.refusing`, checked where each capability is reached,
+    `runtime/run/executions/refused-capabilities.ts`) and a fuel `Budget` (default 50,000,000,
+    `--constant-fuel`). No second start path: the host's start itself ends as a `LiveEnd`.
 - **One policy for every side program:** the leaves program only runs codecs over compile-time
   values and calls no extern, so it runs under the same refusing binding. No per-request policy.
 - **Enforced by lint:** only the runtime (its host, the side-program runner, the test runner)
@@ -141,7 +159,7 @@ type RunFailure =
 // `finished` keeps `outcome`/`text` for the JSON readers (live/program.ts, goldens) and adds the
 // run's `value`; fuel and refusal are no longer panic messages.
 type LiveEnd =
-  | { kind: 'finished'; value: Value; outcome: unknown; text: string }
+  | { kind: 'finished'; value: Value; encoded: { outcome: unknown; text: string } | undefined }
   | { kind: 'failed'; failure: RunFailure }
   | { kind: 'unsettled' };
 
@@ -165,10 +183,16 @@ interface ConstantEvaluator {
   move to this shape in P2; no reader matches message text. What each variant says is
   `failureMessage` (`foundation/language/failure-messages.ts`, beside `run-failure.ts`, which stays
   P3a's contract file); a host shown only text imports it as `istalang/failure-messages`.
-- `ClosedInstance` is the checker's existing closed function instance; the implementer names the
-  exact type, the contract is "closed instance in, form or failure out".
+- `ClosedInstance` is the checker's `FunctionInstance`, its arguments one form per parameter.
+- A named function's form (`ConstantCode` `named`) holds its `instance` and `binding`, all its
+  readers use, so a function value a run gave maps back to one: its closure's entry, found by its
+  key's number in the side Definition (`DefinitionTables.loweredByNumber`), is that instance's own.
 
 ## Decisions (human, 2026-12-21)
+- P3b, on default while open with the human: a build-time `Error` default `trace` and a template's
+  `toString` in a constant are allowed; the trace is where the build ran the call.
+- P3b, tech-lead: side runs are synchronous (one start body, two drivers); a start lists no encoder
+  only for a side call no codec writes (`LiveEnd.finished.encoded` optional).
 - D1 build-time evaluation · D2 purity enforced at evaluation · D3 annotations call-free ·
   D5 `K: keyof(R)` (within) · D6 prelude `Pick`/`Omit` · D7 annotations not carried through
   Pick/Omit · D9 one default fuel per evaluation, a build option raises it · D10 refuse only clock,
