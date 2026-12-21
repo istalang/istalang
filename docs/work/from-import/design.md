@@ -15,8 +15,11 @@ tags: [syntax, imports, completion]
 - The old order `import … from 'p'` / `export … from 'p'` is no longer grammar; the parser recognizes it only to report one diagnostic: write it as `from 'p' import …` (resp. `export`).
 
 ## Everything that writes or reads imports
-One shape across: spec (`docs/spec/`, cheat sheet), scanner/parser, syntax tree, formatter, every `.ista` file, every `.ista` text embedded in TS tests, quick fixes and code actions that insert imports, VS Code grammar, docs/reuse and examples.
+One shape across: spec (`docs/spec/`, cheat sheet, §2.2's list of where `from` is a keyword), parser, formatter, every `.ista` file, every `.ista` text embedded in TS tests, quick fixes that insert imports, VS Code grammar, docs/reuse and examples.
+- **One printer.** `formatter/imports.ts` is the only home of how an import/re-export is spelled; quick fixes (`quick-fixes/import-edits.ts`) build imports through it, no hand-built import text.
+- **No old-order machinery.** Lookahead and recovery that existed only because the path came last (parser's `exportedName` lookahead for `from` + string; completion's `awaitsFrom`, `endsNames`, `namePrefixes`, `word('from')`, `startsName` import/export cases, placeholder's `lineOpensWith(cursor, 'import')`) is deleted, not adapted.
 
 ## Completion
-- Inside `from '|`: module paths (std, package, relative), as today for import paths if present.
-- After `from 'p' import |` or inside its parenthesized list (and `export`): exactly the public exports of `p`, plus `*`; names already listed excluded. Unresolvable path → no items.
+The existing import completion (`completion/places/imports/`) is kept and adapted to the new order, not rewritten beside it.
+- Inside `from '|`: module paths, as `module-paths.ts` offers today.
+- After `from 'p' import |` or inside its parenthesized list: `p`'s public exports less those the file already imports from `p` (today's rule, unchanged), plus `* as`. After `from 'p' export |`: same exports plus `*`. Unresolvable path → no items.

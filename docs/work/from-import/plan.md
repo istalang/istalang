@@ -2,21 +2,15 @@
 
 Python-order imports so completion knows the module before the names (spec: design.md).
 
-**Process:** two sequential phases (P2 needs P1's grammar), each forked with reviewer + qa; merge review at the end. Structural (P1) kept apart from behavioural (P2).
+**Process:** one phase, forked, reviewer + qa; its review sees the whole merged diff, so the merge review is skipped. The plan review showed the completion depends on the grammar too closely to split, and P2 would have been one new candidate. Inside the phase the commits go structural first: (1) parser reads both orders into one node, printer writes only the new order, quick fixes print through the formatter; (2) `ista fmt` rewrites the corpus, a throwaway, uncommitted script rewrites TS-embedded `.ista`; (3) old order dropped (one migration diagnostic), old-order machinery deleted, completion adapted, `*` / `* as` added.
 
-## P1 · from … import syntax
-Swap imports and re-exports to `from 'p' import|export …` everywhere (design.md § Syntax, § Everything that writes or reads imports): spec, scanner/parser, formatter, codemod over all `.ista` and TS-embedded `.ista`, import-writing quick fixes, VS Code grammar, docs. Old order removed; one migration diagnostic.
+## P1 · from … import
+Everything in design.md.
 
 Acceptance:
-- `rg "^\s*(import|export) .* from '" -g '*.ista'` and the same over TS test strings: zero hits.
+- Compiling the whole corpus (every `.ista`, TS-embedded `.ista` included) raises zero migration diagnostics; fmt-corpus sweep green; `rg "\) from '|(import|export) [^'\"]* from '"` over TS test strings: zero hits.
 - Parsing `import a from 'p'` / `export a from 'p'` gives exactly the migration diagnostic.
 - Formatter round-trips every form in design.md § Syntax; `T.from` and a field named `from` still parse.
-- Full verify green (behaviour unchanged).
-
-## P2 · Import completion
-design.md § Completion.
-
-Acceptance:
-- Completion at `from '/std/json' import |` lists exactly `json`'s public exports plus `*`; inside `( … )` the same minus names already listed; same for `export`.
-- Completion inside `from '|` lists module paths.
-- Unresolvable path → empty list, no error.
+- Completion at `from '/std/json' import |` lists `json`'s public exports less those already imported from it, plus `* as`; at `export |`, plus `*`; inside `from '|`, module paths; unresolvable path → empty.
+- No import text built outside `formatter/imports.ts`; the old-order code named in design.md is gone.
+- Full verify green.
