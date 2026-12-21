@@ -20,7 +20,7 @@
  * - **Spans by marks.** Each node's doc is printed between marks, private-use characters the source
  *   doesn't hold, which are dropped from the text and leave where each node stands in it
  *   (`spanOf`), so two nodes starting together (`f(x)`, `f(x).y`) stay apart. A node no printer
- *   prints through `Printer.print` has no span, a gap in the formatter this finds.
+ *   prints through `Printer.print` has no span: one no text wrote, or a gap in the formatter.
  */
 
 import { printer as docPrinter } from 'prettier/doc';
@@ -37,8 +37,11 @@ import type { Printer } from './printer.ts';
 /** A node's normalized code, and where each node under it stands in it (the banner). */
 export interface NormalizedCode {
   readonly text: string;
-  /** `inner`'s span in `text`; `inner` stands under the node the code is of. */
-  readonly spanOf: (inner: NodeOf<string>) => Span;
+  /**
+   * `inner`'s span in `text`, `inner` standing under the node the code is of; undefined for a node
+   * no printer printed by itself, which no text wrote (a name the parser added).
+   */
+  readonly spanOf: (inner: NodeOf<string>) => Span | undefined;
 }
 
 /** `node`'s normalized code in `tree` (the banner), computed once per node. */
@@ -52,9 +55,7 @@ export function normalizedCode(tree: SyntaxTree, node: SyntaxNode): NormalizedCo
     const { text, spans } = unmarked(printed, marks);
     return {
       text,
-      spanOf: (inner) =>
-        spans.get(marks.idOf(inner)) ??
-        unreachable(`No printer printed a ${inner.kind} through \`Printer.print\`.`),
+      spanOf: (inner) => spans.get(marks.idOf(inner)),
     };
   });
 }

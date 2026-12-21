@@ -31,6 +31,8 @@ const codesOf = (text: string) => {
   return tree.root.items.map((item) => normalizedCode(tree, item).text);
 };
 
+const numeric = /^\d/u;
+
 const wide = [
   'fn total(first: Int, second: Int, third: Int) -> Int:',
   '  const parts = [first, second, third, first + second, second + third, first + third]',
@@ -53,6 +55,20 @@ describe('normalizedCode', () => {
         expect(formatted).toBeTypeOf('string');
         expect(codesOf(formatted ?? '')).toEqual(plain);
       }),
+    );
+  });
+
+  it('changes with any one token changed', () => {
+    const plain = codesOf(wide).join('\n');
+    const words = [...wide.matchAll(/\b[a-z]\w*\b|\d+/gu)];
+    expect(words.length).toBeGreaterThan(50);
+    fc.assert(
+      fc.property(fc.constantFrom(...words), ({ 0: word, index }) => {
+        const swapped = numeric.test(word) ? '7' : `${word}z`;
+        const edited = wide.slice(0, index) + swapped + wide.slice(index + word.length);
+        expect(codesOf(edited).join('\n')).not.toBe(plain);
+      }),
+      { numRuns: words.length },
     );
   });
 
@@ -99,8 +115,8 @@ describe('normalizedCode', () => {
     const spelled = nodesUnder(tree, node)
       .filter((each) => each.kind === 'Call' || each.kind === 'MemberAccess')
       .map((each) => {
-        const { start, end } = code.spanOf(each);
-        return code.text.slice(start, end);
+        const span = code.spanOf(each);
+        return span && code.text.slice(span.start, span.end);
       });
     expect(spelled.toSorted()).toEqual(['g(x)', 'g(x).y']);
   });

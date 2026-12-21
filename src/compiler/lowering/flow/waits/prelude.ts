@@ -67,6 +67,7 @@ export function openWait(
   const call = wellKnownTypeOf(context, wellKnown.call, []);
   const handle = code.borrow(tables.types.reference(call));
   code.emit({ kind: 'currentCall', span, dst: handle });
+  code.keys.name(handle, () => context.keyOf(partOf(site, 'call')));
   const kind = kindType(context.checker.typeRules, mode);
   const wait = callPrelude(
     context,
@@ -140,7 +141,7 @@ export function parked(
  * case decided it, the wait then given up.
  */
 export function decidedAt(context: CodeContext, open: OpenWait, span: AnchoredSpan): Register {
-  return callPrelude(
+  const decided = callPrelude(
     context,
     {
       ...waitCall('decided', { mode: open.kind }),
@@ -148,6 +149,8 @@ export function decidedAt(context: CodeContext, open: OpenWait, span: AnchoredSp
     },
     span,
   );
+  context.code.keys.name(decided, () => context.keyOf(partOf(open.site, 'decided')));
+  return decided;
 }
 
 /**
@@ -161,7 +164,7 @@ export function caseValue(
   span: AnchoredSpan,
 ): Register {
   const decided = open.cases[position] ?? unreachable(`A wait has no case ${position}.`);
-  return callPrelude(
+  const value = callPrelude(
     context,
     {
       ...waitCall('caseTaken', { value: decided.type, mode: open.kind }),
@@ -169,6 +172,9 @@ export function caseValue(
     },
     span,
   );
+  const part = `value${String(position)}`;
+  context.code.keys.name(value, () => context.keyOf(partOf(open.site, part)));
+  return value;
 }
 
 /** What `open` holds once decided: its wait and its cases' shared values, to be let go of. */
@@ -192,7 +198,8 @@ export function awaitFuture(
   if (parts === undefined || valueType === undefined) {
     return unreachable(`Synthesized code awaits a ${type.kind} type.`);
   }
-  const site = { role: 'await' };
+  // Synthesized code has no syntax, so its waits are told apart by their order in it.
+  const site = { role: `await${String(code.parks)}` };
   code.keys.name(future, () => context.keyOf(partOf(site, 'future')));
   const open = openWait(context, { mode, site }, span);
   const done = caseResolver(context, open, { type: valueType, position: 0 }, span);

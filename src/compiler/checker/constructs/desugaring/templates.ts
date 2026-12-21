@@ -84,13 +84,9 @@ function joined(context: BodyContext, node: TemplateLiteral): Call {
  * any chain `value` is.
  */
 function writtenAsText(context: BodyContext, node: TemplateLiteral, value: Expression): Call {
-  const origin = { sugar: node, role: 'interpolate' };
+  const origin = { sugar: node, role: 'interpolate', standsFor: value };
   const { span } = value;
-  const target = synthesized({ ...origin, standsFor: value }, {
-    kind: 'Parenthesized',
-    span,
-    expression: value,
-  } as const);
+  const target = synthesized(origin, { kind: 'Parenthesized', span, expression: value } as const);
   const name = { kind: 'Identifier', span, text: templateFunctions.toString } as const;
   const access = {
     kind: 'MemberAccess',

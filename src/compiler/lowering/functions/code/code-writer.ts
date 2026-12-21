@@ -83,7 +83,8 @@ export class CodeWriter {
   readonly #epilogue: Label;
   readonly #stopEpilogue: Label;
   #returns: boolean;
-  #parks: boolean;
+  /** How many `park`s it wrote so far, which tells synthesized code's sites apart (keep-keys.ts). */
+  parks = 0;
 
   /** A writer of an entry giving values of `result`, `types` saying its types' lifetime classes. */
   constructor(result: TypeReference, types: Pick<TypeTable, 'lifetimeOf'>) {
@@ -92,7 +93,6 @@ export class CodeWriter {
     this.#epilogue = this.newLabel();
     this.#stopEpilogue = this.newLabel();
     this.#returns = false;
-    this.#parks = false;
   }
 
   /** A fresh register owning values of `type`. */
@@ -398,7 +398,7 @@ export class CodeWriter {
    * epilogue.
    */
   park({ site, waypoint }: { site: string; waypoint: string | undefined }, span: AnchoredSpan) {
-    this.#parks = true;
+    this.parks += 1;
     const dst = this.allocate(intType);
     const stop = this.#stopEpilogue.id;
     const named = waypoint === undefined ? {} : { waypoint };
@@ -432,7 +432,7 @@ export class CodeWriter {
         releasing: this.#owningOf(owning()),
       });
     }
-    if (this.#parks) {
+    if (this.parks > 0) {
       this.place(this.#stopEpilogue);
       this.letGo(this.#result === undefined ? owning() : [...owning(), this.#result], span);
       this.emit({ kind: 'stopped', span });

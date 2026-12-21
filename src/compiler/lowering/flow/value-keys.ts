@@ -54,22 +54,32 @@ export function nameExtras(
 
 /**
  * Makes `register` the variable `name` declares, at `at`, named for a frame keeping it
- * (functions/code/keep-keys.ts): by its declaration, or a capture, declared outside the entry, by
- * its name; one declaration's further registers, at other types or passes, by their order too.
+ * (functions/code/keep-keys.ts): by its declaration, or one its code doesn't write (a capture,
+ * declared outside the entry, or a parameter the parser added, as `__caller`), by its name; one declaration's further registers, at other types or passes, by their order too.
  */
 export function declareRegister(
   context: Pick<FunctionContext, 'code' | 'variables' | 'keyOf'>,
   {
     name,
     at,
-    captured = false,
-  }: { readonly name: Identifier; readonly at: VariableAt; readonly captured?: boolean },
+    unwritten,
+  }: {
+    readonly name: Identifier;
+    readonly at: VariableAt;
+    /** What declares a name the entry's code doesn't write: a capture, or a parameter the parser added. */
+    readonly unwritten?: 'capture' | 'parameter';
+  },
   register: Register,
 ): void {
   const before = context.variables.declare(name, at, register);
-  const further = before === 0 ? undefined : String(before);
-  const meaning = captured
-    ? { role: [`capture.${name.text}`, ...(further === undefined ? [] : [further])].join('.') }
-    : { at: name, ...(further === undefined ? {} : { role: further }) };
+  const further = before === 0 ? [] : [String(before)];
+  const meaning =
+    unwritten === undefined
+      ? {
+          at: name,
+          unwritten: name.text,
+          ...(further.length === 0 ? {} : { role: further.join('') }),
+        }
+      : { role: [`${unwritten}.${name.text}`, ...further].join('.') };
   context.code.keys.name(register, () => context.keyOf(meaning));
 }

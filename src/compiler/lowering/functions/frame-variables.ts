@@ -118,7 +118,7 @@ export function declareFrame(
     const register = code.borrow(tables.types.reference(stored));
     declareRegister(
       context,
-      { name: entity.name, at: { type: captured }, captured: true },
+      { name: entity.name, at: { type: captured }, unwritten: 'capture' },
       register,
     );
   }
@@ -250,9 +250,11 @@ function declareVariable(
   const { name } = parameter.node;
   if (name !== undefined) {
     context.code.pin(register);
+    const at = { type: concreteType(context, parameter.type) };
+    const unwritten = parameter.node.kind === 'UnwrittenParameter' ? 'parameter' : undefined;
     declareRegister(
       context,
-      { name, at: { type: concreteType(context, parameter.type) } },
+      { name, at, ...(unwritten === undefined ? {} : { unwritten }) },
       register,
     );
   }
