@@ -82,11 +82,11 @@ const spellings: readonly Spelling[] = [
     declarations: [
       'struct Wrap<S> { s: S }',
       'struct Out<S> { s: S }',
-      'type Pick<D> = match D:',
+      'type Choose<D> = match D:',
       '  case Wrap<infer S>: Out<S>',
     ],
-    first: 'Pick<Wrap<{ x: Int }>>',
-    second: 'Pick<Wrap<{ x: Int }>>',
+    first: 'Choose<Wrap<{ x: Int }>>',
+    second: 'Choose<Wrap<{ x: Int }>>',
   },
   { name: 'nested', declarations: ['type A = Int'], first: 'Array<A>', second: 'Array<Int>' },
 ];

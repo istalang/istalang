@@ -9,12 +9,14 @@
  * and the error type are noted where they meet one.
  */
 
+import { unionOf } from '../../../algebra/index.ts';
 import { unionStoodFor } from '../../../conditions/reading/open-bounds.ts';
 import type { Fitting } from '../../../fitting/fit/index.ts';
 import { type Joining, joinOf } from '../../../fitting/join.ts';
 import { sameNormalForm } from '../../../identity/identity.ts';
 import { type Substitution, substitute } from '../../../parts/substitution.ts';
 import { openKeysIn } from '../../../parts/type-parts.ts';
+import { keySetOf } from '../../../traits/fields/struct-keys.ts';
 import { fillsPack, isPack } from '../../../type/functions/function-types.ts';
 import type { OpenKey, Type } from '../../../type/index.ts';
 import { openKeyType } from '../../../type/index.ts';
@@ -160,6 +162,13 @@ export class VariableBinding {
   /** The type `lower` bounds of `variable` join to (../../settling/fillings.ts). */
   join(variable: OpenKey, lower: readonly LowerBound[], upper: readonly Bound[]): Type | undefined {
     const { joining } = this.#target;
+    if (this.#parameterRead(variable, keySetOf) !== undefined) {
+      // A key set takes the keys it is given as they are, together (§8.1).
+      return unionOf(
+        lower.map(({ type, joined }) => joined ?? type),
+        joining.typeRules,
+      );
+    }
     const member = this.#memberUnionOf(variable);
     const types = loweredTypes(variable, { lower, upper }, joining, member);
     if (member !== undefined) {
@@ -224,9 +233,17 @@ export class VariableBinding {
 
   /** The union a member parameter's variable stands for one member of, as the variable carries it. */
   #memberUnionOf(variable: OpenKey): Type | undefined {
+    return this.#parameterRead(variable, unionStoodFor);
+  }
+
+  /** What `read` makes of the type parameter `variable` stands for, as the variable carries it. */
+  #parameterRead(
+    variable: OpenKey,
+    read: (type: Type, rules: Fitting) => Type | undefined,
+  ): Type | undefined {
     const call = this.#target.callOf(variable);
     const parameter = call?.parameterOf(variable);
     const type = parameter === undefined ? undefined : call?.typeOf(parameter);
-    return type === undefined ? undefined : unionStoodFor(type, this.#target.fitting);
+    return type === undefined ? undefined : read(type, this.#target.fitting);
   }
 }

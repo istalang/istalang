@@ -832,6 +832,12 @@ type Optional<T> = T?
 # Default, as an Array and a Map are: what a skipped JSON field reads back as (§17.4).
 fn Optional.default<T>() -> T?: none
 
+# A struct type's fields some keys name, and those they don't (§5.2), TypeScript's names and rules:
+# `Pick` takes a key set of `S` (§8.1), `Omit` any names, so a generic `Omit<R, "id">` needs no `id`
+# in `R`'s shape. Defaults and annotations stay `S`'s.
+type Pick<S: {}, K: keyof(S)> = { [F in K]: S[F] }
+type Omit<S: {}, K: String> = { [F in keyof(S) - K]: S[F] }
+
 @MustUse{}
 enum Result<T, E = Error> { Ok(value: T), Err(error: E) }
 

@@ -13,7 +13,7 @@ tags: [language, spec]
 Features deliberately left out of v0.1:
 
 - **Associated types with type parameters,** and associated types for types declared elsewhere, such as primitives (§5.2).
-- **Filtering, renaming or making fields optional per field** in a mapped struct type, and carrying field annotations into one (§5.2).
+- **Filtering by field type, renaming or making fields optional per field** in a mapped struct type, and carrying field annotations into one (§5.2); filtering by name is a key set's (`Pick`, `Omit`, §8.1).
 - **Field loops over enums or tuples** (§11.2).
 - **Closed shapes,** met only by a struct with exactly the named fields, and conformance for every struct meeting a shape at once, such as `derive FormNode for { [_]: FormNode }` (§8.6).
 - **`where`,** a condition on a subject that is no binder being declared, such as an associated type: `where K.Key: Comparable` (§8.5).
@@ -21,7 +21,7 @@ Features deliberately left out of v0.1:
 - **`some(C)`,** an anonymous type parameter, as Rust's `impl Trait`: `fn area(p: some({ x: Int, y: Int }))`, and with it `_` in parameter and `let` types (§8.5).
 - **Projection by copy,** a wider struct value to a narrower struct type, written out (§8.5).
 - **Writes through getters and `any` types,** setter requirements, as Swift's `{ get set }` (§8.2).
-- **Key filters,** a condition on a mapped type's or a field loop's key skipping the keys it refuses, as TypeScript's `as` clause does (§5.2, §11.2).
+- **Key filters,** a condition on a mapped type's or a field loop's key skipping the keys it refuses, as TypeScript's `as` clause does (§5.2, §11.2); keys named by a key set or a difference need none (§8.1).
 - **Conditions on packs** (§8.1).
 - **A trait or shape as a value pattern,** `x is Stringable` for `x is any(Stringable)` (§11.3).
 - **Associated types of unions and `any` types,** such as `(A | B).Meta` as the union of its members' where every use of it stays sound; today neither has associated types, so neither meets a trait requiring one as a type argument (§5.2, §8.2).

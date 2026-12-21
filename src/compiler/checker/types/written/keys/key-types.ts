@@ -162,7 +162,7 @@ function mappedKeysWritten(
   }
   const at: AnchoredSpan = writtenMemberOf(entry.parameter)?.span ?? entry.parameter.span;
   const names = membersOf(keys).flatMap((key) => keyName(key) ?? []);
-  if (!membersOf(keys).every((key) => isKey(checker, key))) {
+  if (!membersOf(keys).every((key) => isKey(key, checker.typeRules))) {
     reportWritten(written, checkerDiagnostics.mappedKeysNotNames(at, typeText(keys)));
     return errorType;
   }

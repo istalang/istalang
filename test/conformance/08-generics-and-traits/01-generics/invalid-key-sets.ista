@@ -1,0 +1,34 @@
+#@ spec: §5.2
+# A key set (§8.1) takes only keys of its struct (5134). A member parameter stays one key: a mapped
+# entry over one is refused (5135), several keys don't infer it (5100) and a union written for it is
+# refused (5891). A difference takes no `keyof` (5140), and nothing says one type parameter's keys
+# lie within another's (5001).
+
+from '/std/json' import Encodable
+
+struct Row { id: Int, name: String, email: String }
+struct Table<R> { rows: Array<R> }
+
+fn keysOf<R: { [_]: Encodable }, K: keyof(R)>(t: Table<R>, ...keys: Array<K>) -> Array<R[K]>: []
+fn oneKey<R: { [_]: Encodable }, K in keyof(R)>(t: Table<R>, ...keys: Array<K>) -> Array<R[K]>: []
+
+fn notAKey(t: Table<Row>) -> Int:
+  keysOf(t, "id", "nope").length()
+  #~^ 5134 `keysOf(t, "id", "nope")`
+
+fn severalForOne(t: Table<Row>) -> Int:
+  oneKey(t, "id", "name").length()
+  #~^ 5100 `oneKey(t, "id", "name")`
+
+fn unionForOne(t: Table<Row>) -> Int:
+  oneKey<Row, "id" | "name">(t, "id").length()
+  #~^ 5891 `oneKey<Row, "id" | "name">(t, "id")`
+
+fn mappedOverOne<R: { [_]: Encodable }, K in keyof(R)>(r: R, key: K) -> { [F in K]: R[F] }: struct{}
+#~^ 5135 `K`
+
+type KeysOfKeys<R: { [_]: Encodable }, P: { [_]: Encodable }> = { [F in keyof(R) - keyof(P)]: R[F] }
+#~^ 5140 `keyof(P)`
+
+fn projected<R: { [_]: Encodable }, P: { [_]: Encodable }>(r: R) -> P: struct{for K in keyof(P): [K]: r[K]}
+#~^ 5001 `K`

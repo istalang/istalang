@@ -34,12 +34,16 @@ import type { CheckerContext } from '../../../contexts/context.ts';
 import type { KeySource } from '../../../surface/fields/checked-keys.ts';
 import type { AlgebraRules } from '../../algebra/algebra-rules.ts';
 import { differenceOf, unionOf } from '../../algebra/index.ts';
-import { unionStoodFor } from '../../conditions/reading/open-bounds.ts';
+import { openTypeBoundOf, unionStoodFor } from '../../conditions/reading/open-bounds.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import { opaqueKeysOf } from '../../type/computed/computed-types.ts';
 import { membersOf, type StructValueType, type Type } from '../../type/index.ts';
 import { keyName, literalType } from '../../type/literals.ts';
 import { isPrimitive, neverType } from '../../type/primitives.ts';
+import type { TypeRules } from '../../type/type-rules.ts';
+
+/** What reading a key's bounds reads of the program's rules. */
+type BoundRules = Pick<TypeRules, 'openBoundOf'>;
 
 /**
  * Whether `type` is a struct type (§8.1): a struct declaration's, not shared or extern, or an
@@ -106,35 +110,74 @@ export function withoutKeys(rules: AlgebraRules, keys: Type, names: readonly str
 }
 
 /**
- * Whether `key` may stand among a mapped entry's keys (§5.2): a String literal, `Never`, a struct's
- * opaque keys, or a type standing for one member (a member parameter, a member-bounded associated
- * type), one of its union's.
+ * The keys `key` ranges over, not being one it names: a member parameter's union, one of them per
+ * instantiation, or a key set's, some of them (`keySetOf`); undefined for any other.
  */
-export function isKey(checker: Pick<CheckerContext, 'typeRules'>, key: Type): boolean {
+function keysStoodFor(key: Type, rules: BoundRules): Type | undefined {
+  return unionStoodFor(key, rules) ?? keySetOf(key, rules);
+}
+
+/**
+ * The keys a key set ranges over some of (§8.1): an open type bounded `within` keys, as
+ * `K: keyof(S)` is, never one member of them; undefined for any other type.
+ */
+export function keySetOf(key: Type, rules: BoundRules): Type | undefined {
+  if (unionStoodFor(key, rules) !== undefined) {
+    return undefined;
+  }
+  const bound = openTypeBoundOf(key, rules);
+  return bound !== undefined &&
+    isStructKeys(bound) &&
+    membersOf(bound).every((member) => isKey(member, rules))
+    ? bound
+    : undefined;
+}
+
+/**
+ * Whether `keys` are a struct's, `keyof(S)` as written or opaque, not a union of String literals
+ * alone: `T: "draft" | "sent"` stands for a type within that union, never some of a struct's keys.
+ */
+function isStructKeys(keys: Type): boolean {
+  return (
+    keys.alias?.kind === 'keyof' ||
+    membersOf(keys).some((member) => opaqueKeysOf(member) !== undefined)
+  );
+}
+
+/**
+ * Whether `key` is a key (§5.2): a String literal, `Never`, a struct's opaque keys, one ranging
+ * over keys (`keysStoodFor`), or a key less others (`"id" - K`).
+ */
+export function isKey(key: Type, rules: BoundRules): boolean {
   switch (key.kind) {
     case 'literal':
       return typeof key.value === 'string';
+    case 'keys':
+      return true;
+    case 'difference':
+      return membersOf(key.of).every((member) => isKey(member, rules));
     case 'primitive':
       return key.name === 'Never';
     default:
-      return opaqueKeysOf(key) !== undefined || unionStoodFor(key, checker.typeRules) !== undefined;
+      return keysStoodFor(key, rules) !== undefined;
   }
 }
 
 /**
- * The keys `key` may be, each one key: a union's members, a member parameter's union's, at any
- * depth (§8.1); anything else, itself.
+ * The keys `key` may be, each one key: a union's members, the union a member parameter or a key
+ * set ranges over's, at any depth (§8.1); anything else, itself.
  */
 export function keyMembers(checker: CheckerContext, key: Type): readonly Type[] {
   return membersOf(key).flatMap((member) => {
-    const union = unionStoodFor(member, checker.fitting);
+    const union = keysStoodFor(member, checker.typeRules);
     return union === undefined ? [member] : keyMembers(checker, union);
   });
 }
 
 /**
  * Whether every key `key` may be is one of `keys`: a literal among them, other keys leaving out at
- * least what one of them does, a member parameter whose every member is, and `Never`, none.
+ * least what one of them does, one ranging over keys within them, a key less others whose left is,
+ * and `Never`, none.
  */
 export function isKeyWithin(checker: CheckerContext, key: Type, keys: Type): boolean {
   const among = membersOf(keys);
@@ -157,7 +200,8 @@ export function isKeyWithin(checker: CheckerContext, key: Type, keys: Type): boo
     if (among.some((each) => typeKeys.typeKey(each) === typeKeys.typeKey(member))) {
       return true;
     }
-    const union = unionStoodFor(member, checker.fitting);
+    const union =
+      member.kind === 'difference' ? member.of : keysStoodFor(member, checker.typeRules);
     return union !== undefined && isKeyWithin(checker, union, keys);
   });
 }

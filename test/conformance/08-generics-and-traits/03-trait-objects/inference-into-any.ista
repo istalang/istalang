@@ -37,9 +37,9 @@ fn tag(self: Scope) -> Int: 0
 
 # binds a member parameter through the instantiation its value may meet
 type Key = "a"
-struct Pick<K in Key> { f: fn(K) -> String }
-fn next<K in Key>(self: Pick<K>) -> K: self.next()
-fn picked2() -> any(Source<"a">): Pick{ f: fn(x): x }
+struct Choose<K in Key> { f: fn(K) -> String }
+fn next<K in Key>(self: Choose<K>) -> K: self.next()
+fn picked2() -> any(Source<"a">): Choose{ f: fn(x): x }
 
 # tries each member of an expected union alone, whichever is written first
 fn pick<S>(v: any(View<S>) | any(ViewB<S>), s: S) -> Int: 0
