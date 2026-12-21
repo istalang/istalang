@@ -219,7 +219,7 @@ export default {
       name: 'program-checker-made-outside-compile',
       severity: 'error',
       from: { path: '^src/', pathNot: '^src/compiler/(compile\\.ts$|checker/)' },
-      to: { path: '^src/compiler/checker/program-checking\\.ts$' },
+      to: { path: '^src/compiler/checker/wiring/program/program-checking\\.ts$' },
     },
     {
       name: 'checker-internals-imported',

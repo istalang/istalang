@@ -4,13 +4,14 @@
  * what the call gives, so the runner ends each on its own. The interface's leaves are the first
  * such calls, a codec writing each leaf (program-interface/constant-leaves.ts).
  *
- * - A call whose result a codec writes is listed with it, so its end carries its JSON, as the
- *   leaves' do; one whose result none writes (a function, a struct holding one: a constant's call,
- *   §5.1) is listed with no encoder, the one start a Definition lists without one, read in process
- *   by its value (definition/tables/index.ts `start`).
+ * - A call says what its caller reads of it (`SideReading`): its JSON, which its result's codec
+ *   writes as its start's encoder, as the leaves' do; or its value, read in process, as a
+ *   constant's call's is (§5.1), whose start lists no encoder, the one start a Definition lists
+ *   without one (definition/tables/index.ts `start`), so no codec runs, whatever its result.
  */
 
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { ConstantForm } from '../../../checker/surface/declared/constants/constant-form.ts';
 import type { Type } from '../../../checker/types/type/index.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
@@ -28,10 +29,14 @@ interface SideArgument {
   readonly type: Type;
 }
 
+/** What a side call's caller reads of it: the JSON its result's codec writes, or its value. */
+export type SideReading = 'json' | 'value';
+
 /** A closed call a side program runs. */
 export interface SideCall {
   readonly callee: ClosedCall;
   readonly arguments: readonly SideArgument[];
+  readonly reads: SideReading;
 }
 
 /** The declaration a side program's calls stand at, for their traces. */
@@ -71,7 +76,11 @@ export function listSideCalls(
   return calls.map((call, index) => {
     const key = `side call ${index}`;
     const entry = { kind: 'sideCall', anchor, call, key } as const;
-    const encoder = outcomeCodecCall(checker, resultOfCall(lowering, call.callee));
+    const encoder =
+      call.reads === 'value'
+        ? undefined
+        : (outcomeCodecCall(checker, resultOfCall(lowering, call.callee)) ??
+          unreachable('A side call read as JSON gives what no codec writes.'));
     tables.startIndex(entry, { key, encoder, entry: tables.index(entry), runs: 'run' });
     return key;
   });

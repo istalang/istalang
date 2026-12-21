@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { TypeAliasDeclaration } from '../../../../syntax/declarations/type-declarations.ts';
-import { checkProgram } from '../../../program-checking.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { typeKeys } from '../../identity/type-keys/index.ts';
 import { typeText } from '../../text/type-text.ts';
 

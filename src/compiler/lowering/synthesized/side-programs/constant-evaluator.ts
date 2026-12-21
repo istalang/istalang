@@ -53,6 +53,7 @@ export function constantEvaluatorOf(runner: SideProgramRunner): ConstantEvaluato
                   form,
                   type: written[at]?.type ?? unreachable('A constant call binds every parameter.'),
                 })),
+                reads: 'value',
               },
             ],
           };

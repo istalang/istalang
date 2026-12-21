@@ -15,8 +15,8 @@ import type { Program } from '../../../../../program/program.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../../../check.ts';
-import { checkProgram } from '../../../../program-checking.ts';
 import { contextFieldsOf } from '../../../../types/fitting/fit/conversions/contexts.ts';
+import { checkProgram } from '../../../../wiring/program/program-checking.ts';
 
 /** The names of the context `f`, `main`'s first item, takes in `program`, checked after `previous`. */
 function contextNames(program: Program, previous: Program | undefined): readonly string[] {

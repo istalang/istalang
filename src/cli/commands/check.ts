@@ -16,25 +16,30 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { loadedSideRunner } from '../compile-entry.ts';
+import { type ConstantFuelOption, loadedSideRunner, withConstantFuel } from '../compile-entry.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
 
 export const defineCheckCommand: CommandDefinition = (cli, { environment, exitWith }) => {
-  cli
-    .command('check')
-    .description('report problems in modules and everything they import')
-    .argument('[files...]', 'modules to check (default: every .ista file in the project)')
-    .action(async (files: string[]) => {
-      exitWith(await check(files, environment));
-    });
+  withConstantFuel(
+    cli
+      .command('check')
+      .description('report problems in modules and everything they import')
+      .argument('[files...]', 'modules to check (default: every .ista file in the project)'),
+  ).action(async (files: string[], options: ConstantFuelOption) => {
+    exitWith(await check(files, options, environment));
+  });
 };
 
-async function check(files: readonly string[], environment: CliEnvironment): Promise<ExitCode> {
+async function check(
+  files: readonly string[],
+  { constantFuel }: ConstantFuelOption,
+  environment: CliEnvironment,
+): Promise<ExitCode> {
   const { cwd } = environment;
   const { program, unloadable } = loadProject(
     cwd,
     files.length > 0 ? files : findProjectSources(cwd),
-    { sideRunner: await loadedSideRunner() },
+    { sideRunner: await loadedSideRunner(constantFuel) },
   );
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);

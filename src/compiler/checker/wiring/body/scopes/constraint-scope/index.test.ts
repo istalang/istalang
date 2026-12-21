@@ -19,8 +19,8 @@ import type { SyntaxNode } from '../../../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../../../syntax/tree/traversal.ts';
 import { diagnosedMain } from '../../../../check.test-kit.ts';
 import { expressionHandlers } from '../../../../constructs/expressions/expressions.ts';
-import { checkProgram } from '../../../../program-checking.ts';
 import { mentionsAnyVariable } from '../../../../types/inference/variables.ts';
+import { checkProgram } from '../../../program/program-checking.ts';
 
 const declarations = [
   'fn id<T>(x: T) -> T: x',

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../../test/timeouts.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import type { Checker } from '../../../checker/check.ts';
-import { checkProgram } from '../../../checker/program-checking.ts';
+import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
 import { compiledEncoded } from '../../../compile.test-kit.ts';
 import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';

@@ -13,7 +13,7 @@
  * - Its natives are given by the composition root: the runtime can't import the std's.
  */
 
-import type { SideProgramRunner } from '../../definition/runs/side-programs.ts';
+import { defaultSideFuel, type SideProgramRunner } from '../../definition/runs/side-programs.ts';
 import { keyedTablesOf } from '../../definition/tables/run-tables.ts';
 import { realTime } from '../clock.ts';
 import type { Natives } from '../natives/index.ts';
@@ -21,9 +21,6 @@ import { startLiveNow } from '../program.ts';
 import { freshSeed } from '../random-draws.ts';
 import { compiledInProcess } from '../run/compiled/in-process.ts';
 import type { Refusing } from '../run/executions/refused-capabilities.ts';
-
-/** What a side program's start may spend unless a build says more: about a second of work. */
-export const defaultSideFuel = 50_000_000;
 
 /** What every side run refuses (the banner). */
 const refusing: Refusing = new Set(['clock', 'random', 'log', 'host']);

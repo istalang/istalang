@@ -78,12 +78,17 @@ export class StdReuse {
   /** The index of `entry`, keyed `key`: taken over where it is kept, else lowered here. */
   index(key: string, entry: LoweredEntry): FunctionId {
     const kept = this.#kept.function(key);
-    return kept === undefined ? this.#seams.functions.index(key, entry) : this.#adopted(key, kept);
+    return kept === undefined
+      ? this.#seams.functions.index(key, entry)
+      : this.#adopted(key, kept, entry);
   }
 
-  /** The index of the entry `key` names, taken over from `kept` in place of being lowered. */
-  #adopted(key: string, kept: LoweredFunction): FunctionId {
-    return this.#seams.functions.adopt(key, kept.family, () =>
+  /**
+   * The index of the entry `key` names, taken over from `kept` in place of being lowered; `entry`
+   * where lowering asked for it, not a kept entry's reference to it.
+   */
+  #adopted(key: string, kept: LoweredFunction, entry?: LoweredEntry): FunctionId {
+    return this.#seams.functions.adopt(key, { family: kept.family, entry }, () =>
       this.#kept.adoptedFunction(kept, this.#keyNumbering),
     );
   }

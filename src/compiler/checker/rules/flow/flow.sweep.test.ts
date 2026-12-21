@@ -29,7 +29,6 @@ import { tailExpressionOf } from '../../../syntax/statements/readings.ts';
 import { bodyOf, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/index.ts';
 import { spanIn } from '../../../syntax/tree/positions.ts';
 import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../program-checking.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { checkedChildrenOf, isSugar } from '../../surface/body/sugars.ts';
 import type { MadeCall } from '../../surface/calls/call-walks.ts';
@@ -37,6 +36,7 @@ import type { ResolvedCall } from '../../surface/calls/resolved-call.ts';
 import type { FlowFunction, FlowValue, Operation, Place } from '../../surface/flow/flow-ir.ts';
 import type { CheckedPattern } from '../../surface/patterns/checked-pattern.ts';
 import type { PartStep } from '../../surface/patterns/checked-steps.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 
 const programs = [
   ...runPrograms.map(({ name, text }) => ({ name, text })),

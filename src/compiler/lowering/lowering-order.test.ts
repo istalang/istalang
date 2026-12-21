@@ -18,7 +18,7 @@ import { encodeDefinition } from '../../definition/definition.ts';
 import { withReferencedConstants } from '../../definition/referenced-constants.ts';
 import { isError } from '../../foundation/diagnostics/diagnostic.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { checkProgram } from '../checker/program-checking.ts';
+import { checkProgram } from '../checker/wiring/program/program-checking.ts';
 import { diagnose, mainOf } from '../compile.ts';
 import { optimize } from '../optimizer/index.ts';
 import { idOf } from '../program/program.test-kit.ts';

@@ -24,7 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { longTestTimeout } from '../../../../test/timeouts.ts';
 import { isLookedUp, resolvedNames } from '../../../compiler/binder/bind.test-kit.ts';
 import { checkerDiagnostics } from '../../../compiler/checker/diagnostics/index.ts';
-import { checkProgram } from '../../../compiler/checker/program-checking.ts';
+import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
 import { programModule } from '../../../compiler/program/modules.ts';
 import { importedNames } from '../../../compiler/syntax/declarations/module-directives.ts';
 import { callOfCallee } from '../../../compiler/syntax/expressions/calls/readings.ts';

@@ -38,26 +38,32 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { compiledEntry, loadedSideRunner } from '../compile-entry.ts';
+import {
+  type ConstantFuelOption,
+  compiledEntry,
+  loadedSideRunner,
+  withConstantFuel,
+} from '../compile-entry.ts';
 import { directoryStore } from '../directory-store.ts';
 import { loadHostModule } from '../host-module.ts';
 import { logLine } from '../log-lines.ts';
 
-interface RunOptions {
+interface RunOptions extends ConstantFuelOption {
   readonly store?: string;
   readonly host?: string;
 }
 
 export const defineRunCommand: CommandDefinition = (cli, { environment, exitWith }) => {
-  cli
-    .command('run')
-    .description("run a program's live async fn main() and print its outcome")
-    .argument('[entry]', "a program of the package (default: main), or a file's path")
-    .option('--store <dir>', 'keep the Definition and every commit in this directory')
-    .option('--host <module>', "load the externs the program's host implements from a module")
-    .action(async (entry: string | undefined, options: RunOptions) => {
-      exitWith(await run(entry, options, environment));
-    });
+  withConstantFuel(
+    cli
+      .command('run')
+      .description("run a program's live async fn main() and print its outcome")
+      .argument('[entry]', "a program of the package (default: main), or a file's path")
+      .option('--store <dir>', 'keep the Definition and every commit in this directory')
+      .option('--host <module>', "load the externs the program's host implements from a module"),
+  ).action(async (entry: string | undefined, options: RunOptions) => {
+    exitWith(await run(entry, options, environment));
+  });
 };
 
 async function run(
@@ -134,7 +140,7 @@ async function start(
   options: RunOptions,
 ): Promise<ExitCode> {
   const { runtime, environment } = session;
-  const compiled = compiledEntry(environment, entry, await loadedSideRunner());
+  const compiled = compiledEntry(environment, entry, await loadedSideRunner(options.constantFuel));
   if ('exit' in compiled) {
     return compiled.exit;
   }

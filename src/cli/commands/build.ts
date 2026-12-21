@@ -27,7 +27,6 @@
 
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { InvalidArgumentError } from 'commander';
 import { builtModule, releaseModule } from '../../codegen/build/built-module.ts';
 import { interfaceFormat } from '../../definition/formats/interface.ts';
 import type { Definition } from '../../definition/tables/index.ts';
@@ -37,58 +36,49 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { compiledEntry, loadedSideRunner } from '../compile-entry.ts';
+import {
+  type ConstantFuelOption,
+  compiledEntry,
+  loadedSideRunner,
+  withConstantFuel,
+} from '../compile-entry.ts';
 import { programInterface } from '../program-interface.ts';
 
-interface BuildOptions {
+interface BuildOptions extends ConstantFuelOption {
   readonly out: string;
   readonly start: readonly string[];
   readonly release?: true;
   readonly interface?: string;
   readonly const: readonly string[];
-  readonly constantFuel?: number;
-}
-
-/** `--constant-fuel`'s units, a whole number; refused otherwise. */
-function fuelUnits(text: string): number {
-  const units = Number(text);
-  if (!Number.isSafeInteger(units) || units < 0) {
-    throw new InvalidArgumentError('a whole number of fuel units');
-  }
-  return units;
 }
 
 /** A repeatable option's names so far, with `name`. */
 const collected = (name: string, names: readonly string[]): readonly string[] => [...names, name];
 
 export const defineBuildCommand: CommandDefinition = (cli, { environment, exitWith }) => {
-  cli
-    .command('build')
-    .description("compile a program's live and simple code to a JavaScript module")
-    .argument('[entry]', "a program of the package (default: main), or a file's path")
-    .requiredOption('--out <file>', 'the JavaScript module to write')
-    .option(
-      '--start <function>',
-      'keep only this start, by key or name; repeatable (default: every start)',
-      collected,
-      [],
-    )
-    .option('--release', 'leave out names and source locations, and minify')
-    .option('--interface <file>', "also write the program's interface as JSON")
-    .option(
-      '--const <name>',
-      "export this top-level constant's value in the interface; repeatable",
-      collected,
-      [],
-    )
-    .option(
-      '--constant-fuel <units>',
-      "the fuel each constant's call may spend as it is computed (default: 50000000)",
-      fuelUnits,
-    )
-    .action(async (entry: string | undefined, options: BuildOptions) => {
-      exitWith(await build(entry, options, environment));
-    });
+  withConstantFuel(
+    cli
+      .command('build')
+      .description("compile a program's live and simple code to a JavaScript module")
+      .argument('[entry]', "a program of the package (default: main), or a file's path")
+      .requiredOption('--out <file>', 'the JavaScript module to write')
+      .option(
+        '--start <function>',
+        'keep only this start, by key or name; repeatable (default: every start)',
+        collected,
+        [],
+      )
+      .option('--release', 'leave out names and source locations, and minify')
+      .option('--interface <file>', "also write the program's interface as JSON")
+      .option(
+        '--const <name>',
+        "export this top-level constant's value in the interface; repeatable",
+        collected,
+        [],
+      ),
+  ).action(async (entry: string | undefined, options: BuildOptions) => {
+    exitWith(await build(entry, options, environment));
+  });
 };
 
 async function build(

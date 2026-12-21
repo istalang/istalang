@@ -26,7 +26,6 @@ import { type Files, idOf, moduleAt, ownModules } from '../program/program.test-
 import type { Program } from '../program/program.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { checkedApart, diagnosticsOf } from './check.test-kit.ts';
-import { checkProgram } from './program-checking.ts';
 import {
   answered,
   answeredBothWays,
@@ -36,6 +35,7 @@ import {
   revisionsOf,
 } from './revisions.test-kit.ts';
 import type { CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
+import { checkProgram } from './wiring/program/program-checking.ts';
 
 /** The checker of the program `edited` builds after a revision's, made from `previous`. */
 type Route = (

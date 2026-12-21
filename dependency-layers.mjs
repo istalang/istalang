@@ -189,7 +189,7 @@ export const checkerSurface = [
   // The entry.
   'check.ts',
   // Where a program's checker is made, which compile.ts alone asks (.dependency-cruiser.mjs).
-  'program-checking.ts',
+  'wiring/program/program-checking.ts',
   // The catalog and its parts, through whose factories and argument types a tool reads what a
   // diagnostic was made from.
   'diagnostics/[^/]+.ts',

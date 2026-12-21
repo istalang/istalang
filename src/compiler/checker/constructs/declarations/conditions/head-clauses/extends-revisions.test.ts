@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../../program/program.test-kit.ts';
 import type { Program } from '../../../../../program/program.ts';
-import { checkProgram } from '../../../../program-checking.ts';
+import { checkProgram } from '../../../../wiring/program/program-checking.ts';
 
 const base = [
   'trait Shown { fn shown(self: Self) -> String }',

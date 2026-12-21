@@ -626,11 +626,13 @@ never into it (`compiler/lowering/synthesized/side-programs/`, `lowerSideProgram
   its program and environment alone and a call that never ends fails.
 - **Constants have no run-time initialization; calls run while checking.** The checker owns the `ConstantEvaluator`
   seam; lowering implements it (`side-programs/constant-evaluator.ts`: the call lowered, run, and its value read back as a
-  form, `result-forms.ts`), memoized by the side Definition's bytes. A `Program` names its runner (`Program.sideRunner`, an
-  app seam like its loaders), and `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator, so every
-  app checks through it; a program with no runner reports a constant's call as needing one.
+  form, `result-forms.ts`), memoized by the side Definition's bytes; a constant's call is read as a value, so no codec of
+  its result runs. A `Program` names its runner (`Program.sideRunner`, an app seam like its loaders), and
+  `compiler/compile.ts` `checkerOf` gives every program's checker its evaluator: the one place a checker is made
+  (`checker/wiring/program/program-checking.ts`, held to compile.ts by `.dependency-cruiser.mjs`), so every app checks alike; a program
+  with no runner reports a constant's call as needing one.
 - **Composition roots**: the CLI loads the runner (`cli/compile-entry.ts` `loadedSideRunner`) only once a command compiles (`build`, `run`,
-  `check`, `test`, `lsp`), and `--constant-fuel` raises its fuel; the language server's projects run their constants as a
+  `check`, `test`, `lsp`), each taking `--constant-fuel` alike; the language server's projects run their constants as a
   build does; tests use `runtime/host/side-program.test-kit.ts`. Only the runtime compiles a Definition in process
   (`run/compiled/in-process.ts`, held by `.dependency-cruiser.mjs`).
 

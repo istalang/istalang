@@ -19,7 +19,7 @@
 
 import { testProgramOf } from '../../src/cli/commands/test.ts';
 import type { Checker } from '../../src/compiler/checker/check.ts';
-import { checkProgram } from '../../src/compiler/checker/program-checking.ts';
+import { checkProgram } from '../../src/compiler/checker/wiring/program/program-checking.ts';
 import { compileTests, mainOf } from '../../src/compiler/compile.ts';
 import type { Program } from '../../src/compiler/program/program.ts';
 import type { FunctionDeclaration } from '../../src/compiler/syntax/declarations/functions.ts';

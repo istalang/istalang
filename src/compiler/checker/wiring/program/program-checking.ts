@@ -5,11 +5,11 @@
  * dependency-cruiser keeps this module to compile.ts and tests.
  */
 
-import { memo } from '../../foundation/structures/memo/index.ts';
-import { unreachable } from '../../foundation/structures/unreachable.ts';
-import type { Program } from '../program/program.ts';
-import type { Checker } from './check.ts';
-import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
+import { memo } from '../../../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../../../foundation/structures/unreachable.ts';
+import type { Program } from '../../../program/program.ts';
+import type { Checker } from '../../check.ts';
+import { type CheckerOptions, ProgramChecker } from './program-checker.ts';
 
 const checkers = new WeakMap<Program, ProgramChecker>();
 

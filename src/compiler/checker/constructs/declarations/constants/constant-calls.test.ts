@@ -12,8 +12,8 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { reportedMessages } from '../../../check.test-kit.ts';
-import { checkProgram } from '../../../program-checking.ts';
 import type { ConstantEvaluation } from '../../../surface/declared/constants/constant-evaluator.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { checkedWithEvaluator, intData, intForm } from './constant-calls.test-kit.ts';
 
 /** What asking a checker for another evaluator than its own throws. */

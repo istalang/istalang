@@ -5,7 +5,7 @@
 
 import { stdProgramOf } from '../../compiler/binder/bind.test-kit.ts';
 import { checkerDiagnostics } from '../../compiler/checker/diagnostics/index.ts';
-import { checkProgram } from '../../compiler/checker/program-checking.ts';
+import { checkProgram } from '../../compiler/checker/wiring/program/program-checking.ts';
 import { editedProgramOf } from '../../compiler/compile.test-kit.ts';
 import { parseText } from '../../compiler/parser/parse.test-kit.ts';
 import type { ModuleId } from '../../compiler/program/module-ids.ts';

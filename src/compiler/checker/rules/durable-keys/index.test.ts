@@ -13,7 +13,7 @@ import type { Annotation } from '../../../syntax/items.ts';
 import type { SyntaxNode } from '../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../program-checking.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { DurableKeys } from './index.ts';
 
 const ordinal = /\/\d+$/u;

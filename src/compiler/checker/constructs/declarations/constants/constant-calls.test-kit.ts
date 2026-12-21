@@ -11,7 +11,6 @@ import { constantReadingOf } from '../../../../compile.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { Program } from '../../../../program/program.ts';
 import type { Checker } from '../../../check.ts';
-import { checkProgram } from '../../../program-checking.ts';
 import type { FunctionInstance } from '../../../surface/calls/witness-closing/index.ts';
 import type {
   ConstantEvaluation,
@@ -19,6 +18,7 @@ import type {
 } from '../../../surface/declared/constants/constant-evaluator.ts';
 import type { ConstantForm } from '../../../surface/declared/constants/constant-form.ts';
 import { typeText } from '../../../types/text/type-text.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 /** A call an evaluator was asked for: its function's name, type arguments and argument forms. */
 interface AskedCall {

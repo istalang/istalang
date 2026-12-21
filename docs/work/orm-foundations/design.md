@@ -62,9 +62,11 @@ A top-level constant may call an unmarked function, generic ones included:
   instance and arguments' forms → `{ form } | { failure: ConstantFailure }`), implemented in lowering
   (`synthesized/side-programs/constant-evaluator.ts`) over the side-program runner. A `Program` names
   its runner (`Program.sideRunner`, an app seam like its loaders), and `compile.ts` `checkerOf` gives
-  each program's checker the evaluator of its runner, so whoever checks first checks alike (a program
-  with a runner checked otherwise is a broken invariant). Composition roots give the runner: cli
-  (`build`, `run`, `check`, `test`, through `cli/side-runner.ts`, loaded only when a command
+  each program's checker the evaluator of its runner: the one place a program's checker is made
+  (`checker/wiring/program/program-checking.ts`, which dependency-cruiser keeps to compile.ts and tests), so every
+  app checks a program alike, whoever asks first. Composition roots give the runner: cli
+  (`build`, `run`, `check`, `test`, `lsp`, through `cli/compile-entry.ts` `loadedSideRunner`, each
+  taking `--constant-fuel`, loaded only when a command
   compiles), `ista lsp` (so the editor shows a constant's panics and refusals), test kits; hosted-app
   builds through `ista build`. `package.ista` reading has none: a call in a manifest is an error. A
   program without a runner reports a call in a constant as needing one, never a partial value.
@@ -92,8 +94,12 @@ A top-level constant may call an unmarked function, generic ones included:
   run's log records today. Host externs have no host at build time and refuse. Determinism
   holds across consecutive builds in one environment: zone data and `runtime.version` are allowed.
 - **Non-termination is §14 fuel** **(D9)**: the side program runs under a `Budget` (host/binding.ts),
-  the counter hosts already set per step at run time. One default per evaluation, a build option
-  raises it.
+  the counter hosts already set per step at run time. One default per evaluation
+  (`defaultSideFuel`, definition/runs/side-programs.ts), which every compiling command's
+  `--constant-fuel` raises alike, so a program `build` accepts `run`, `check`, `test` and the
+  editor accept with the same option.
+- **A constant's call is read as a value**: its side call says so (`SideCall.reads`), so its start
+  lists no encoder and no codec of its result runs; the leaves' calls read JSON.
 - **What a result may hold** (Value → form, one home, the inverse of lowering's `constantValue`)
   **(D14)**: what a constant may hold today; functions named as values (top-level functions, statics,
   generic instances), mapped back by their start keys; `any` and union members mapped back through

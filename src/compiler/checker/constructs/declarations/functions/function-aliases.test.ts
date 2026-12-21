@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import { definitionOf } from '../../../../../../test/main-runs.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
-import { checkProgram } from '../../../program-checking.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 it('rejects an overloaded target even when exactly one signature matches', () => {
   const main = `fn pick(n: String) -> String: n

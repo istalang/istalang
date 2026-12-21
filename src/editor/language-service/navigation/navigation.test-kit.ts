@@ -5,8 +5,8 @@
  */
 
 import { stdProgramOf } from '../../../compiler/binder/bind.test-kit.ts';
-import { checkProgram } from '../../../compiler/checker/program-checking.ts';
 import { entityInBody } from '../../../compiler/checker/surface/body/chosen-names.ts';
+import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
 
 import { type ModuleId, projectPathOf, stdNameOf } from '../../../compiler/program/module-ids.ts';
 import { programModule } from '../../../compiler/program/modules.ts';

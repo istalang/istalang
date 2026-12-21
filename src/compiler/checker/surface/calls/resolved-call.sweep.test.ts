@@ -17,7 +17,7 @@ import type { Call } from '../../../syntax/expressions/calls/index.ts';
 import { bodyOf } from '../../../syntax/tree/index.ts';
 import { nodesUnder } from '../../../syntax/tree/traversal.ts';
 import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../program-checking.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 import type { JoinedBody } from '../denotation.ts';
 import { variantOfName } from '../fields/named-variants.ts';
 

@@ -28,11 +28,11 @@ import {
   type ExitCode,
   exitCodes,
 } from '../command.ts';
-import { loadedSideRunner } from '../compile-entry.ts';
+import { type ConstantFuelOption, loadedSideRunner, withConstantFuel } from '../compile-entry.ts';
 import { logLine } from '../log-lines.ts';
 import { reportDiagnostics, reportUnloadable } from '../report.ts';
 
-interface TestOptions {
+interface TestOptions extends ConstantFuelOption {
   readonly filter?: string;
   readonly timeout: string;
 }
@@ -51,15 +51,16 @@ const marks: Record<TestReport['outcome']['kind'], string> = {
 };
 
 export const defineTestCommand: CommandDefinition = (cli, { environment, exitWith }) => {
-  cli
-    .command('test')
-    .description("run the tests of the program's test modules")
-    .argument('[paths...]', 'test modules, or directories to find them in (default: the project)')
-    .option('--filter <text>', 'run only the tests whose full title contains this')
-    .option('--timeout <ms>', 'how long one test may run', defaultTimeout)
-    .action(async (paths: string[], options: TestOptions) => {
-      exitWith(await testModules(paths, options, environment));
-    });
+  withConstantFuel(
+    cli
+      .command('test')
+      .description("run the tests of the program's test modules")
+      .argument('[paths...]', 'test modules, or directories to find them in (default: the project)')
+      .option('--filter <text>', 'run only the tests whose full title contains this')
+      .option('--timeout <ms>', 'how long one test may run', defaultTimeout),
+  ).action(async (paths: string[], options: TestOptions) => {
+    exitWith(await testModules(paths, options, environment));
+  });
 };
 
 /** Runs the tests of the test modules `paths` name, as `ista test` does; its exit code. */
@@ -75,7 +76,8 @@ async function testModules(
     );
     return exitCodes.couldNotRun;
   }
-  const { program, unloadable } = testProgramOf(environment.cwd, paths, await loadedSideRunner());
+  const sideRunner = await loadedSideRunner(options.constantFuel);
+  const { program, unloadable } = testProgramOf(environment.cwd, paths, sideRunner);
   if (unloadable.length > 0) {
     reportUnloadable(unloadable, environment.writeError);
     return exitCodes.couldNotRun;

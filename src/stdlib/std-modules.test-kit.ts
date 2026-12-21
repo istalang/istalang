@@ -2,7 +2,7 @@
 
 import { stdProgramOf } from '../compiler/binder/bind.test-kit.ts';
 import type { Checker } from '../compiler/checker/check.ts';
-import { checkProgram } from '../compiler/checker/program-checking.ts';
+import { checkProgram } from '../compiler/checker/wiring/program/program-checking.ts';
 import type { ModuleId } from '../compiler/program/module-ids.ts';
 import type { ProgramModule } from '../compiler/program/program.ts';
 import { languageModules } from '../foundation/language/well-known/index.ts';

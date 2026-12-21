@@ -8,8 +8,8 @@ import type { FunctionDeclaration } from '../../../../syntax/declarations/functi
 import { bodyOf } from '../../../../syntax/tree/index.ts';
 import { inFunction } from '../../../check.test-kit.ts';
 import type { Checker } from '../../../check.ts';
-import { checkProgram } from '../../../program-checking.ts';
 import type { FlowFunction } from '../../../surface/flow/flow-ir.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 /** The flow of `subject`, the function `body` is written in, after `declarations`. */
 export function subjectFlow(body: string, declarations: readonly string[] = []): FlowFunction {

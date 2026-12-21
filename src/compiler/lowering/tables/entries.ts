@@ -99,7 +99,7 @@ export type LoweredEntry =
     }
   | { readonly kind: 'start'; readonly target: StartTarget }
   /**
-   * A call a side program runs, as a start of its own keyed `key` (synthesized/side-calls.ts),
+   * A call a side program runs, as a start of its own keyed `key` (synthesized/side-programs/side-calls.ts),
    * lowered only in its side program, never in the module the build builds.
    */
   | {

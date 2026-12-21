@@ -9,7 +9,7 @@ import { expect, it } from 'vitest';
 import { stdEnvironment } from '../../stdlib/stdlib-loader.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { idOf, programOf } from '../program/program.test-kit.ts';
-import { checkProgram } from './program-checking.ts';
+import { checkProgram } from './wiring/program/program-checking.ts';
 
 const decimal = "from '/std/decimal' import Decimal\n";
 

@@ -17,7 +17,7 @@ import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../program-checking.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 import type { Type } from '../type/index.ts';
 import { unfoldRecursive } from '../type/recursive-types.ts';
 import { wellKnownArguments } from '../type/well-known.ts';

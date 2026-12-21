@@ -8,9 +8,9 @@
 
 import { describe, expect, it } from 'vitest';
 import { InlayHintRequest } from 'vscode-languageserver/node';
-import { checkProgram } from '../../../compiler/checker/program-checking.ts';
 import { mentionsError } from '../../../compiler/checker/types/parts/type-parts.ts';
 import { typeText } from '../../../compiler/checker/types/text/type-text.ts';
+import { checkProgram } from '../../../compiler/checker/wiring/program/program-checking.ts';
 import { spanIn } from '../../../compiler/syntax/tree/positions.ts';
 import { nodesUnder } from '../../../compiler/syntax/tree/traversal.ts';
 import { untypedNamesDeclaredBy } from '../../language-service/inlay-hints.ts';

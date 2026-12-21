@@ -15,6 +15,7 @@
  */
 
 import { dirname, relative, resolve } from 'node:path';
+import { type Command, InvalidArgumentError } from 'commander';
 import {
   type BuildRequest,
   compileProgram,
@@ -24,7 +25,7 @@ import {
 } from '../compiler/compile.ts';
 import { type ModuleId, moduleIdOf } from '../compiler/program/module-ids.ts';
 import type { Program } from '../compiler/program/program.ts';
-import type { SideProgramRunner } from '../definition/runs/side-programs.ts';
+import { defaultSideFuel, type SideProgramRunner } from '../definition/runs/side-programs.ts';
 import type { Definition } from '../definition/tables/index.ts';
 import { packageRoot } from '../foundation/language/names/path-segments.ts';
 import { isProgramName } from '../packages/manifest.ts';
@@ -184,4 +185,27 @@ export async function loadedSideRunner(fuel?: number): Promise<SideProgramRunner
     import('../stdlib/natives.ts'),
   ]);
   return sideProgramRunner(stdNatives, fuel === undefined ? {} : { fuel });
+}
+
+/** What every command compiling a program takes of its constants' calls (§17.3). */
+export interface ConstantFuelOption {
+  readonly constantFuel?: number;
+}
+
+/** `command` taking `--constant-fuel`, the fuel each constant's call may spend as it is computed. */
+export function withConstantFuel(command: Command): Command {
+  return command.option(
+    '--constant-fuel <units>',
+    `the fuel each top-level constant's call may spend (default: ${defaultSideFuel})`,
+    fuelUnits,
+  );
+}
+
+/** `--constant-fuel`'s units, a whole number; refused otherwise. */
+function fuelUnits(text: string): number {
+  const units = Number(text);
+  if (!Number.isSafeInteger(units) || units < 0) {
+    throw new InvalidArgumentError('a whole number of fuel units');
+  }
+  return units;
 }

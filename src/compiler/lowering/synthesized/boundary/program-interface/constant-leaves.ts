@@ -25,6 +25,7 @@ export function leavesRequest(
           ? codecCall(checker, undefined, leaf.type, 'write')
           : closeCall(leaf.codec, undefined, checker),
       arguments: [{ form: leaf.form, type: leaf.type }],
+      reads: 'json',
     })),
   };
 }

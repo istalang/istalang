@@ -12,7 +12,7 @@ import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../program-checking.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { callsMadeWith, functionCallsWithin } from './call-walks.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 

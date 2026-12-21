@@ -30,10 +30,10 @@ import type { Checker } from './check.ts';
 import { checkerDiagnostics } from './diagnostics/index.ts';
 import type { DecidedWording } from './diagnostics/patterns.ts';
 import { itemHolding } from './lookup/holders.ts';
-import { checkProgram } from './program-checking.ts';
 import type { Type } from './types/type/index.ts';
 import { namedPathOf } from './types/written/names/named-paths.ts';
 import { type CheckerOptions, ProgramChecker } from './wiring/program/program-checker.ts';
+import { checkProgram } from './wiring/program/program-checking.ts';
 
 /** Everything reported for `text` as module `main.ista`, beside the std modules and `others`. */
 export function reported(text: string, others: Readonly<Record<string, string>> = {}) {

@@ -11,7 +11,7 @@ import type { FunctionDeclaration } from '../../../syntax/declarations/functions
 import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
 import { bodyOf } from '../../../syntax/tree/index.ts';
 import { diagnosedMain } from '../../check.test-kit.ts';
-import { checkProgram } from '../../program-checking.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 import { typeText } from './type-text.ts';
 
 /** The text of the type `written` resolves to, as a parameter's, after `declarations`. */

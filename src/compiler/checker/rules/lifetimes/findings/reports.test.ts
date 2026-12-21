@@ -8,8 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
-import { checkProgram } from '../../../program-checking.ts';
 import { intType } from '../../../types/type/primitives.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 import { diagnosticOf } from './reports.ts';
 
 /** The message of a separation `run`'s first two parameters, declared as `parameters`, rely on. */

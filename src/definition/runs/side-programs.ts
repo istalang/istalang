@@ -9,6 +9,9 @@
 import type { Definition } from '../tables/index.ts';
 import type { LiveEnd } from './live-ends.ts';
 
+/** What a side program's start may spend unless an app says more (§14, §17.3): about a second. */
+export const defaultSideFuel = 50_000_000;
+
 /** A side program: its Definition, and the key of each start it runs, in order. */
 export interface SideProgram {
   readonly definition: Definition;

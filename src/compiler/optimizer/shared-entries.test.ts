@@ -14,7 +14,7 @@ import { codeFunction } from '../../definition/tables/functions.ts';
 import type { Definition } from '../../definition/tables/index.ts';
 import { type RunType, runType } from '../../definition/tables/types.ts';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
-import { checkProgram } from '../checker/program-checking.ts';
+import { checkProgram } from '../checker/wiring/program/program-checking.ts';
 import { diagnose, mainOf } from '../compile.ts';
 import { lowerStarts } from '../lowering/lower.ts';
 import { idOf } from '../program/program.test-kit.ts';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkProgram } from '../../compiler/checker/program-checking.ts';
+import { checkProgram } from '../../compiler/checker/wiring/program/program-checking.ts';
 import { diagnoseModule } from '../../compiler/compile.ts';
 import { type Files, idOf, programOf } from '../../compiler/program/program.test-kit.ts';
 import type { Program } from '../../compiler/program/program.ts';

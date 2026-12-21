@@ -7,7 +7,7 @@ import { expect, it } from 'vitest';
 import { stdProgramOf } from '../binder/bind.test-kit.ts';
 import { diagnosedAt, editedProgramOf } from '../compile.test-kit.ts';
 import { type Files, idOf } from '../program/program.test-kit.ts';
-import { checkProgram } from './program-checking.ts';
+import { checkProgram } from './wiring/program/program-checking.ts';
 
 const original: Files = {
   main: "from '/pkg/api' import X\nfrom '/pkg/other' import Foo as Other\nfn use(x: X) -> Int: x.twice()\nfn own(x: X) -> Int: 1\n",

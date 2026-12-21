@@ -10,8 +10,8 @@ import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { checkedApart } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { checkProgram } from '../../../program-checking.ts';
 import { answered } from '../../../revisions.test-kit.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 const main = idOf('main.ista');
 

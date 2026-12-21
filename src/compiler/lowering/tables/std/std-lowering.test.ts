@@ -17,7 +17,7 @@ import { memo } from '../../../../foundation/structures/memo/index.ts';
 import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { bindProgram } from '../../../binder/bind.ts';
 import type { Checker } from '../../../checker/check.ts';
-import { checkProgram } from '../../../checker/program-checking.ts';
+import { checkProgram } from '../../../checker/wiring/program/program-checking.ts';
 import { diagnose, mainOf, suitesOf } from '../../../compile.ts';
 import { blockUnder } from '../../../parser/parse.test-kit.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
@@ -233,7 +233,7 @@ function sideCallHash(
   const callee = { kind: 'function', instance, binding: [] } as const;
   const { program } = lowerSideProgram(
     checker,
-    () => ({ anchor: declaration, calls: [{ callee, arguments: [] }] }),
+    () => ({ anchor: declaration, calls: [{ callee, arguments: [], reads: 'value' }] }),
     { std },
   );
   return contentHash(definitionBytes(program.definition));

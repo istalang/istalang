@@ -111,11 +111,17 @@ export class FunctionTable {
    */
   adopt(
     key: string,
-    family: FamilyMember | undefined,
+    {
+      family,
+      entry,
+    }: { readonly family: FamilyMember | undefined; readonly entry?: LoweredEntry | undefined },
     adopted: () => UnfoldedFunction,
   ): FunctionId {
     return this.#numbered(key, (index) => {
       this.#numberFamily(index, family);
+      if (entry !== undefined) {
+        this.#lowered.set(index, entry);
+      }
       this.#pending.push({ index, adopted });
     });
   }
@@ -132,8 +138,9 @@ export class FunctionTable {
   }
 
   /**
-   * Each entry lowered here by its key's number, which a finished Definition's `functionKeys` names
-   * it by (definition/keys/key-numbers.ts); none taken over from the std, which lowering didn't write.
+   * Each entry lowered here, or taken over where lowering asked for it, by its key's number, which
+   * a finished Definition's `functionKeys` names it by (definition/keys/key-numbers.ts); none a kept
+   * entry only refers to, which no lowering here asked for.
    */
   loweredByNumber(): ReadonlyMap<bigint, LoweredEntry> {
     return new Map(

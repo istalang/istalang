@@ -13,7 +13,7 @@ import { compileProgram } from '../../../../compile.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { diagnosedMain } from '../../../check.test-kit.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { checkProgram } from '../../../program-checking.ts';
+import { checkProgram } from '../../../wiring/program/program-checking.ts';
 
 /** A call from `f<from>` to `f<to>`, passing `x` itself or `[x]`, an array built from it. */
 interface Call {

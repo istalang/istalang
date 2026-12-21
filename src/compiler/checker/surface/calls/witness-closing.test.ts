@@ -13,7 +13,7 @@ import { programModule } from '../../../program/modules.ts';
 import { idOf } from '../../../program/program.test-kit.ts';
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
 import type { Checker } from '../../check.ts';
-import { checkProgram } from '../../program-checking.ts';
+import { checkProgram } from '../../wiring/program/program-checking.ts';
 import type { TraitBoundRequirement } from './call-requirements.ts';
 import type { ResolvedCall } from './resolved-call.ts';
 import { closedInside } from './witness-closing/index.ts';

@@ -8,19 +8,25 @@
  *   `outerLayoutOf`): a struct's fields and an enum's variant by the checker's declared fields, a
  *   union's or an `any` type's variant by the members the side program's tables gave it
  *   (type-table/index.ts).
- * - **A function value** is the named function its closure runs, found by the key its entry is
- *   numbered by in the side program (`loweredByNumber`), which the program's lowering numbers
- *   alike. A lambda the call made has its code in the side program alone, which the checker can't
- *   read its captures from, so it can't be a form; nor can a function the std's lowering wrote
- *   (tables/std/std-lowering.ts), nor a handle, nor a value of a type a host or the std implements
+ * - **A function value** is the code its closure runs, found by the key its entry is numbered by
+ *   in the side program (`loweredByNumber`): a named function's own entry, a lambda a constant's
+ *   value wrote (one its arguments passed in), and a function value converted to a wider function
+ *   type, its wrapping entry capturing the value it converts, each as tables/constants.ts writes
+ *   it. A lambda the call made has its code in the side program alone, which the checker can't read
+ *   its captures from, so it can't be a form; nor can a function only a kept std entry refers to
+ *   (tables/std/std-reuse.ts), nor a handle, nor a value of a type a host or the std implements
  *   (but a `Decimal`): each is refused, saying what it was.
  */
 
 import type { Value } from '../../../../definition/values/values.ts';
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import type { FunctionInstance } from '../../../checker/surface/calls/witness-closing/index.ts';
 import type { ConstantEvaluation } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import {
+  type ConstantClosureOwner,
+  type ConstantCode,
   type ConstantForm,
+  type FunctionForm,
   formSemantics,
 } from '../../../checker/surface/declared/constants/constant-form.ts';
 import type { NominalType, Type, UnionType } from '../../../checker/types/type/index.ts';
@@ -29,6 +35,7 @@ import { outerLayoutOf } from '../../../checker/types/type/recursive-types.ts';
 import { wellKnownArguments } from '../../../checker/types/type/well-known.ts';
 import type { Lowering } from '../../context.ts';
 import type { LoweredEntry } from '../../tables/entries.ts';
+import type { BodyOwner } from '../../tables/instances/index.ts';
 
 /** Why a result has no form: what it holds that none can be. */
 class Unconvertible {
@@ -175,24 +182,52 @@ function memberForm(reading: Reading, value: Value, type: UnionType): ConstantFo
   return { kind: 'member', holder: type, member, value: held };
 }
 
-/** The named function a closure runs (the banner). */
-function functionForm(reading: Reading, value: Value): ConstantForm {
+/** The function value a closure is: as tables/constants.ts writes each `ConstantCode` (the banner). */
+function functionForm(reading: Reading, value: Value): FunctionForm {
   const closure = composite(value, 'closure');
   const number = reading.functionKeys[closure.function];
   const entry = number === undefined ? undefined : reading.entries.get(number);
-  if (entry?.kind === 'instance' && closure.captures.length === 0) {
-    const { instance } = entry;
-    // An instance's own entry takes every parameter as passed, in order (tables.ts `callIndex`).
-    const { parameters } = reading.lowering.tables.declared.writtenSignatureOf(
-      instance.declaration,
-    );
-    const binding = parameters.map((_, index) => ({ kind: 'argument', index }) as const);
-    return { kind: 'function', code: { kind: 'named', instance, binding } };
-  }
-  if (entry?.kind === 'nested') {
-    throw new Unconvertible('a lambda the call made');
+  const [captured, ...more] = closure.captures;
+  switch (entry?.kind) {
+    case 'instance':
+      if (captured === undefined) {
+        return { kind: 'function', code: namedCode(reading, entry.instance) };
+      }
+      break;
+    case 'nested': {
+      const { owner, node } = entry.nested;
+      if (captured === undefined && node.kind === 'Lambda' && isConstantOwner(owner)) {
+        return { kind: 'function', code: { kind: 'lambda', lambda: node, owner } };
+      }
+      throw new Unconvertible('a lambda the call made');
+    }
+    case 'wrapping':
+      if (captured !== undefined && more.length === 0) {
+        const { from, to } = entry;
+        return {
+          kind: 'function',
+          code: { kind: 'converted', from, to, value: functionForm(reading, captured) },
+        };
+      }
+      break;
+    case undefined:
+      throw new Unconvertible("a function only the std's code refers to");
+    default:
+      break;
   }
   throw new Unconvertible('a function value the call made');
+}
+
+/** A named function's code: its instance's own entry takes every parameter as passed, in order. */
+function namedCode(reading: Reading, instance: FunctionInstance): ConstantCode {
+  const { parameters } = reading.lowering.tables.declared.writtenSignatureOf(instance.declaration);
+  const binding = parameters.map((_, index) => ({ kind: 'argument', index }) as const);
+  return { kind: 'named', instance, binding };
+}
+
+/** Whether a lambda's body belongs to a value compile time computes, as a constant's does. */
+function isConstantOwner(owner: BodyOwner): owner is ConstantClosureOwner {
+  return owner.kind === 'constant' || owner.kind === 'annotation' || owner.kind === 'defaults';
 }
 
 type Composite = Exclude<Value, null | boolean | string | bigint | number>;

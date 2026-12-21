@@ -27,11 +27,14 @@ import { aliasReplacementsOf } from './alias-rewrites/index.ts';
 import { bindProgram } from './binder/bind.ts';
 import type { Checker } from './checker/check.ts';
 import { checkerDiagnostics } from './checker/diagnostics/index.ts';
-import { type CheckProgramOptions, checkProgram } from './checker/program-checking.ts';
 import { dataOf } from './checker/surface/declared/constants/constant-data.ts';
 import type { ConstantEvaluatorOf } from './checker/surface/declared/constants/constant-evaluator.ts';
 import { anyGroupingsIn } from './checker/types/written/spellings/any-grouping.ts';
 import { canonicalConditionsIn } from './checker/types/written/spellings/canonical-conditions.ts';
+import {
+  type CheckProgramOptions,
+  checkProgram,
+} from './checker/wiring/program/program-checking.ts';
 import { lowerStarts, lowerTests, type Suite } from './lowering/lower.ts';
 import {
   type DescribedModule,
