@@ -34,6 +34,10 @@ export const uncoveredCodes: readonly (readonly [code: number, reason: string])[
   [5972, constantRun],
   [5973, constantRun],
   [5975, 'a module an app reads as data, which no batch can make (constant-calls.test.ts)'],
+  [
+    5977,
+    "a constant's call left open by its instantiation, which no written constant was found to make",
+  ],
   // 06-functions
   // 07-variables-and-references
   // 08-generics-and-traits

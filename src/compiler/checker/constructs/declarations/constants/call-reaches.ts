@@ -21,17 +21,21 @@
 import { isError } from '../../../../../foundation/diagnostics/diagnostic.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';
 import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
+import type { Declaration } from '../../../../syntax/declarations/index.ts';
 import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
 import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
-import { fieldChildrenOf } from '../../../../syntax/tree/traversal.ts';
+import type { Identifier } from '../../../../syntax/tree/node.ts';
+import { nodesUnder } from '../../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import { functionCallsWithin } from '../../../surface/calls/call-walks.ts';
 import { allWitnessCalls, type ResolvedCall } from '../../../surface/calls/resolved-call.ts';
 import type { FunctionInstance } from '../../../surface/calls/witness-closing/index.ts';
 import type { ConstantForm } from '../../../surface/declared/constants/constant-form.ts';
 
-/** What walking a reach reads of the constants: a constant's value, and its initializer's checking. */
+/** What walking a reach reads of the constants: the one a name denotes, and a constant's value. */
 interface ConstantReads {
+  /** The top-level constant `name`, in `module`, denotes; undefined for anything else. */
+  readonly constantDenoted: (module: ModuleId, name: Identifier) => VariableDeclaration | undefined;
   readonly valueOf: (declaration: VariableDeclaration) => ConstantForm | undefined;
   readonly moduleOfItem: (declaration: VariableDeclaration) => ModuleId | undefined;
 }
@@ -57,7 +61,8 @@ export function callReaches(
 
 /**
  * Whether everything `root` reaches is checked with no error, every constant it reads computed:
- * each function once, then the constants it names, each once, before the functions they reach.
+ * each function's item checked whole once, then the constants its code names, each once, before
+ * the functions they reach.
  */
 function runsClean(
   checker: CheckerContext,
@@ -72,27 +77,29 @@ function runsClean(
       functions.add(each.function);
     }
   };
-  const readNamed = (named: readonly VariableDeclaration[]) => {
-    for (const constant of named.filter((each) => !read.has(each))) {
-      read.add(constant);
-      pending.push(constant);
+  const readNamed = (module: ModuleId, code: SyntaxNode) => {
+    for (const constant of constantsNamedIn(checker, constants, module, code)) {
+      if (!read.has(constant)) {
+        read.add(constant);
+        pending.push(constant);
+      }
     }
   };
   for (const declaration of functions) {
-    reachThrough(checker.reachedCalls(declaration).map(({ call }) => call));
     const module = checker.moduleOf(declaration);
-    readNamed(
-      codeOf(checker, module, declaration).flatMap((code) =>
-        constantsNamedIn(checker, module, code),
-      ),
-    );
+    const item = itemOf(checker, module, declaration);
+    if (item !== undefined) {
+      checker.checkItem(module, item);
+    }
+    reachThrough(checker.reachedCalls(declaration).map(({ call }) => call));
+    readNamed(module, declaration);
     for (let constant = pending.pop(); constant !== undefined; constant = pending.pop()) {
       constants.valueOf(constant);
       const declaredIn = constants.moduleOfItem(constant);
       const body = checker.constantBodyOf(constant);
       if (declaredIn !== undefined && body !== undefined) {
         reachThrough(body.madeCalls().map(({ call }) => call));
-        readNamed(constantsNamedIn(checker, declaredIn, constant.initializer));
+        readNamed(declaredIn, constant.initializer);
       }
     }
   }
@@ -101,43 +108,34 @@ function runsClean(
     .some((note) => note.kind === 'diagnostic' && isError(note.diagnostic));
 }
 
-/** The code `declaration` writes: its body, and its parameters, whose defaults run in it. */
-function codeOf(
+/** The top-level item of `module` holding `declaration`, or `declaration` itself. */
+function itemOf(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
-): readonly SyntaxNode[] {
-  const body = checker.blockOf(module, declaration);
-  return [...declaration.parameters, ...(body === undefined ? [] : [body])];
+): Declaration | undefined {
+  const outermost = checker.inputs.holdersOf(module, declaration).at(-1);
+  return checker.inputs
+    .itemsOf(module)
+    .find((item): item is Declaration => item.kind !== 'Invalid' && item === outermost);
 }
 
 /**
- * The top-level constants `code`, of `module`, names, at any depth: a local function's body
- * included, which its tree keeps apart.
+ * The top-level constants `code`, of `module`, names, at any depth: a function's body included,
+ * read as checking reads it (`blockOf`).
  */
 function constantsNamedIn(
   checker: CheckerContext,
+  constants: ConstantReads,
   module: ModuleId,
   code: SyntaxNode,
 ): readonly VariableDeclaration[] {
-  const named: VariableDeclaration[] = [];
-  const pending: SyntaxNode[] = [code];
-  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
-    if (node.kind === 'Identifier') {
-      const entity = checker.bindings.entityOf(module, node);
-      if (
-        entity?.kind === 'variable' &&
-        entity.owner.kind === 'VariableDeclaration' &&
-        checker.bindings.itemModuleOf(entity.owner) !== undefined
-      ) {
-        named.push(entity.owner);
-      }
-    }
-    pending.push(...fieldChildrenOf(node));
-    const body = node.kind === 'FunctionDeclaration' ? checker.blockOf(module, node) : undefined;
-    if (body !== undefined) {
-      pending.push(body);
-    }
-  }
-  return named;
+  const bodies = {
+    get: (declaration: FunctionDeclaration) => checker.blockOf(module, declaration),
+  };
+  return nodesUnder({ bodies }, code).flatMap((node) => {
+    const constant =
+      node.kind === 'Identifier' ? constants.constantDenoted(module, node) : undefined;
+    return constant === undefined ? [] : [constant];
+  });
 }

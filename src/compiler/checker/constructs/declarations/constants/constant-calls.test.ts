@@ -12,6 +12,7 @@ import { describe, expect, it } from 'vitest';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { idOf } from '../../../../program/program.test-kit.ts';
 import { reportedMessages } from '../../../check.test-kit.ts';
+import { checkProgram } from '../../../check.ts';
 import type { ConstantEvaluation } from '../../../surface/declared/constants/constant-evaluator.ts';
 import { checkedWithEvaluator, intData, intForm } from './constant-calls.test-kit.ts';
 
@@ -86,12 +87,16 @@ describe('a call not run', () => {
     expect(asked).toEqual([]);
   });
 
-  it('reaching an error reports only the error', () => {
+  it.each([
+    ['in a body', ['fn f() -> Int: "no"'], 5001],
+    ['in a callee', ['fn g() -> Int: "no"', 'fn f() -> Int: g()'], 5001],
+    ["of the item's whole check", ['@BlocksRelease', 'fn f() -> Int: 1'], 5958],
+  ])('reaching an error %s reports only the error', (_, callee, code) => {
     const { codes, asked } = checkedWithEvaluator(
-      ['fn f() -> Int: "no"', 'const x = f()', 'const y = x'].join('\n'),
+      [...callee, 'const x = f()', 'const y = x'].join('\n'),
       answering({ form: intForm(1) }),
     );
-    expect(codes).toEqual([5001]);
+    expect(codes).toEqual([code]);
     expect(asked).toEqual([]);
   });
 
@@ -128,6 +133,16 @@ describe('a call not run', () => {
     const { codes, asked } = checkedWithEvaluator('', answering({ form: intForm(1) }), data);
     expect(codes).toEqual([5975]);
     expect(asked).toEqual([]);
+  });
+
+  it("asks a program's checker for another evaluator than it was made with, as a broken invariant", () => {
+    const program = stdProgramOf({ 'main.ista': 'fn one() -> Int: 1\nconst x = one()' });
+    const evaluatorOf = () => ({ evaluate: answering({ form: intForm(1) }) });
+    checkProgram(program, { evaluatorOf });
+    expect(() => checkProgram(program, { evaluatorOf })).not.toThrow();
+    expect(() =>
+      checkProgram(program, { evaluatorOf: () => ({ evaluate: answering({ form: intForm(2) }) }) }),
+    ).toThrow(/another constant evaluator/u);
   });
 
   it('without an evaluator is reported as needing one (5974)', () => {

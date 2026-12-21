@@ -7,7 +7,7 @@
  * result of live or ista data where they check it; computing reports nothing more. Its arguments are
  * computed as a constructor's are (`boundForms`), and the call is closed where it is written, as
  * lowering would close it; one whose type arguments stay open needs an instantiation compile time
- * doesn't make, so it is refused.
+ * doesn't make, so it is refused. Each refusal before a run says why (`CallRefusal`).
  */
 
 import type { Call } from '../../../syntax/expressions/calls/index.ts';
@@ -20,7 +20,7 @@ import { isSimpleMark } from '../../types/type/functions/code-marks.ts';
 import { awaitedOf } from '../../types/type/functions/futures.ts';
 import type { Type } from '../../types/type/index.ts';
 import { boundForms, type FieldComputation } from './constructors.ts';
-import { failed, type Outcome, refused, unknown } from './forms.ts';
+import { type Outcome, refused, unknown } from './forms.ts';
 import type { ComputationScope } from './scope.ts';
 
 /** What computing a call reads of the walk: a constructor's, and how calls close where it runs. */
@@ -36,7 +36,7 @@ export function functionCall(node: Call, call: FunctionCall, walk: CallComputati
     return refused(node);
   }
   if (calls.kind === 'data') {
-    return failed(node, { kind: 'dataModule' });
+    return refused(node, { kind: 'dataModule' });
   }
   const type = body.typeOf(node);
   if (type === undefined) {
@@ -50,7 +50,7 @@ export function functionCall(node: Call, call: FunctionCall, walk: CallComputati
     return unknown;
   }
   if (holdsInstanceValue(scope, result)) {
-    return failed(node, { kind: 'instanceResult', type: result });
+    return refused(node, { kind: 'instanceResult', type: result });
   }
   const bound = boundForms(node, call, walk);
   if (bound.kind !== 'bound') {
@@ -58,7 +58,7 @@ export function functionCall(node: Call, call: FunctionCall, walk: CallComputati
   }
   const instance = closedFunctionCall(call, walk.closing, checker);
   if (instance.typeArguments.some((argument) => openKeysIn(argument).length > 0)) {
-    return refused(node);
+    return refused(node, { kind: 'openInstance' });
   }
   return calls.run(node, instance, bound.forms);
 }

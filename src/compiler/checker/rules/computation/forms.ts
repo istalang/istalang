@@ -38,24 +38,25 @@ import { unfolded } from '../../types/type/recursive-types.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 
 /**
- * Why a call of a function computes no form (calls.ts): its run failed or gave what no form holds
- * (the evaluator's `ConstantFailure`), or the call is not run: no evaluator was given, its module
- * is read as data, or its result is a value only an instance holds.
+ * Why a call of a function a constant may make is refused before it runs (calls.ts): no evaluator
+ * was given, its module is read as data, its result is a value only an instance holds, or its type
+ * arguments are known only per instantiation.
  */
-export type CallFailure =
-  | ConstantFailure
+export type CallRefusal =
   | { readonly kind: 'unevaluated' }
   | { readonly kind: 'dataModule' }
-  | { readonly kind: 'instanceResult'; readonly type: Type };
+  | { readonly kind: 'instanceResult'; readonly type: Type }
+  | { readonly kind: 'openInstance' };
 
 /**
- * How computing a part of an initializer went: computed, refused (it isn't a value compile time
- * computes), failed (a call it makes computes none, `CallFailure`), or already in error.
+ * How computing a part of an initializer went: computed; refused, as no value compile time
+ * computes, or as a call refused before it runs (`why`); failed, a call it ran computing none (the
+ * evaluator's `ConstantFailure`); or already in error.
  */
 export type Outcome =
   | { readonly kind: 'computed'; readonly form: ConstantForm }
-  | { readonly kind: 'refused'; readonly part: NodeOf<string> }
-  | { readonly kind: 'failed'; readonly part: NodeOf<string>; readonly failure: CallFailure }
+  | { readonly kind: 'refused'; readonly part: NodeOf<string>; readonly why?: CallRefusal }
+  | { readonly kind: 'failed'; readonly part: NodeOf<string>; readonly failure: ConstantFailure }
   | { readonly kind: 'unknown' };
 
 export const unknown: Outcome = { kind: 'unknown' };
@@ -64,12 +65,11 @@ export function computed(form: ConstantForm): Outcome {
   return { kind: 'computed', form };
 }
 
-export function refused(part: NodeOf<string>): Extract<Outcome, { readonly kind: 'refused' }> {
-  return { kind: 'refused', part };
-}
-
-export function failed(part: NodeOf<string>, failure: CallFailure): Outcome {
-  return { kind: 'failed', part, failure };
+export function refused(
+  part: NodeOf<string>,
+  why?: CallRefusal,
+): Extract<Outcome, { readonly kind: 'refused' }> {
+  return why === undefined ? { kind: 'refused', part } : { kind: 'refused', part, why };
 }
 
 /** What converting a form reads of the checker. */

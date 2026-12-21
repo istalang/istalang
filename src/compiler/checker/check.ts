@@ -14,6 +14,7 @@ import type {
   WellKnownDeclaration,
 } from '../../foundation/language/well-known/index.ts';
 import { memo } from '../../foundation/structures/memo/index.ts';
+import { unreachable } from '../../foundation/structures/unreachable.ts';
 import type { Span } from '../../foundation/text/span.ts';
 import type { Bindings } from '../binder/bindings.ts';
 import type { Entity } from '../binder/entities/index.ts';
@@ -309,8 +310,9 @@ interface CheckProgramOptions {
   readonly tentative?: CheckerOptions['tentative'];
   readonly observe?: CheckerOptions['observe'];
   /**
-   * How the app computes constants' calls (constant-evaluator.ts). The first checker of a program
-   * keeps the one it was made with, so the app hands it in where it first checks the program.
+   * How the app computes constants' calls (constant-evaluator.ts): what the checker's answers
+   * depend on, so asking again with another one is a broken invariant, never a checker answering
+   * as the one first made does.
    */
   readonly evaluatorOf?: CheckerOptions['evaluatorOf'];
 }
@@ -320,10 +322,14 @@ export function checkProgram(
   program: Program,
   { previous, tentative, observe, evaluatorOf }: CheckProgramOptions = {},
 ): Checker {
-  return memo(checkers, program, () => {
+  const checker = memo(checkers, program, () => {
     const before = previous === undefined ? undefined : checkers.get(previous);
     return new ProgramChecker(program, { previous: before, tentative, observe, evaluatorOf });
   });
+  if (evaluatorOf !== undefined && checker.evaluatorOf !== evaluatorOf) {
+    unreachable("A program's checker was made with another constant evaluator than this one.");
+  }
+  return checker;
 }
 
 /**

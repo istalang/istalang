@@ -194,6 +194,8 @@ export class ProgramChecker implements CheckerContext {
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
   readonly constantEvaluator: ConstantEvaluator | undefined;
+  /** What `constantEvaluator` was made by, which `checkProgram` holds every later ask to. */
+  readonly evaluatorOf: ConstantEvaluatorOf | undefined;
 
   constructor(program: Program, options: CheckerOptions = {}) {
     this.program = program;
@@ -249,6 +251,7 @@ export class ProgramChecker implements CheckerContext {
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
+    this.evaluatorOf = options.evaluatorOf;
     this.constantEvaluator = options.evaluatorOf?.(this);
   }
 

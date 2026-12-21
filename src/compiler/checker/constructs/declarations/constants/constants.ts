@@ -37,16 +37,17 @@ import type { ContextReading } from '../../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
 import {
-  type CallFailure,
+  type CallRefusal,
   computed,
-  failed,
   type Outcome,
+  refused,
   unknown,
 } from '../../../rules/computation/forms.ts';
 import { computeConstant, computedValues } from '../../../rules/computation/index.ts';
 import type { ConstantCalls } from '../../../rules/computation/scope.ts';
 import type { CheckedBody } from '../../../surface/body/checked-body.ts';
 import type { FunctionInstance } from '../../../surface/calls/witness-closing/index.ts';
+import type { ConstantFailure } from '../../../surface/declared/constants/constant-evaluator.ts';
 import {
   type ConstantForm,
   formAt,
@@ -168,6 +169,7 @@ export class ConstantChecks {
       compute: (name, module) => seams.checkValue(module, name).result,
     });
     this.#runsClean = callReaches(checker, {
+      constantDenoted: (module, name) => this.#binding(module, name)?.declaration,
       valueOf: (declaration) => this.constantOf(declaration)?.form,
       moduleOfItem: seams.moduleOfItem,
     });
@@ -280,11 +282,16 @@ export class ConstantChecks {
       calls,
     });
     if (outcome.kind === 'refused') {
-      const { span } = outcome.part;
-      checker.report(module, checkerDiagnostics.notConstant(span, computedValues(calls)));
+      const { part, why } = outcome;
+      checker.report(
+        module,
+        why === undefined
+          ? checkerDiagnostics.notConstant(part.span, computedValues(calls))
+          : refusalDiagnostic(part.span, why),
+      );
     }
     if (outcome.kind === 'failed') {
-      checker.report(module, callFailureDiagnostic(outcome.part.span, outcome.failure));
+      checker.report(module, failureDiagnostic(outcome.part.span, outcome.failure));
     }
     return outcome.kind === 'computed' ? outcome.form : undefined;
   }
@@ -307,7 +314,7 @@ export class ConstantChecks {
     }
     const evaluator = this.#seams.checker.constantEvaluator;
     if (evaluator === undefined) {
-      return failed(call, { kind: 'unevaluated' });
+      return refused(call, { kind: 'unevaluated' });
     }
     const evaluation = evaluator.evaluate(instance, args);
     return 'form' in evaluation ? computed(evaluation.form) : failed(call, evaluation.failure);
@@ -317,8 +324,8 @@ export class ConstantChecks {
 /** What a constant that has no value checks to: the error type, already reported. */
 const uncomputed: CheckedConstant = { type: errorType, form: undefined };
 
-/** The diagnostic a call's `failure` is reported by, at `span`. */
-function callFailureDiagnostic(span: NodeOf<string>['span'], failure: CallFailure) {
+/** The diagnostic a call's run `failure` is reported by, at `span`. */
+function failureDiagnostic(span: NodeOf<string>['span'], failure: ConstantFailure) {
   switch (failure.kind) {
     case 'panicked':
       return checkerDiagnostics.constantCallPanicked(span, failure.message, failure.trace);
@@ -328,15 +335,31 @@ function callFailureDiagnostic(span: NodeOf<string>['span'], failure: CallFailur
       return checkerDiagnostics.constantCallOutOfFuel(span, failure.trace);
     case 'unconvertible':
       return checkerDiagnostics.constantCallUnconvertible(span, failure.what);
-    case 'unevaluated':
-      return checkerDiagnostics.constantCallUnevaluated(span);
-    case 'dataModule':
-      return checkerDiagnostics.dataModuleCall(span);
-    case 'instanceResult':
-      return checkerDiagnostics.constantCallResult(span, typeText(failure.type));
     default: {
       const unhandled: never = failure;
       return unhandled;
     }
   }
+}
+
+/** The diagnostic a call refused before it runs is reported by, at `span`. */
+function refusalDiagnostic(span: NodeOf<string>['span'], why: CallRefusal) {
+  switch (why.kind) {
+    case 'unevaluated':
+      return checkerDiagnostics.constantCallUnevaluated(span);
+    case 'dataModule':
+      return checkerDiagnostics.dataModuleCall(span);
+    case 'instanceResult':
+      return checkerDiagnostics.constantCallResult(span, typeText(why.type));
+    case 'openInstance':
+      return checkerDiagnostics.constantCallOpen(span);
+    default: {
+      const unhandled: never = why;
+      return unhandled;
+    }
+  }
+}
+
+function failed(part: NodeOf<string>, failure: ConstantFailure): Outcome {
+  return { kind: 'failed', part, failure };
 }

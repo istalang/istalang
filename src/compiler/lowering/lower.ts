@@ -36,9 +36,7 @@ import {
   assembledInterface,
   type InterfaceOutcome,
 } from './synthesized/boundary/program-interface/assemble.ts';
-import {
-  leavesIn,
-} from './synthesized/boundary/program-interface/constant-export.ts';
+import { leavesIn } from './synthesized/boundary/program-interface/constant-export.ts';
 import {
   constantLeavesKey,
   listConstantLeaves,

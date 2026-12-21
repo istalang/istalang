@@ -28,7 +28,7 @@ describe('lowering a constant call while checking', () => {
     expect(keys.flat().some((key) => key.includes('rulesOf'))).toBe(true);
   });
 
-  it("lowers what the callee reaches: its callees, constants and their lambdas", () => {
+  it('lowers what the callee reaches: its callees, constants and their lambdas', () => {
     const { codes, keys } = loweredWhileChecking(
       [
         'const offset = 2',
@@ -42,8 +42,8 @@ describe('lowering a constant call while checking', () => {
       ].join('\n'),
     );
     expect(codes).toEqual([]);
-    expect(['table', 'shifted'].every((name) => keys.flat().some((key) => key.includes(name)))).toBe(
-      true,
-    );
+    expect(
+      ['table', 'shifted'].every((name) => keys.flat().some((key) => key.includes(name))),
+    ).toBe(true);
   });
 });

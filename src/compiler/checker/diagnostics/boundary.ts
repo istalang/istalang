@@ -189,6 +189,11 @@ export const boundaryTemplates = {
     message: () =>
       "This module's constants are read as data, without running code, so they can't call a function.",
   },
+  constantCallOpen: {
+    code: 5977,
+    message: () =>
+      "This call's type arguments are known only per instantiation, so the build can't run it here.",
+  },
   constantCallResult: {
     code: 5976,
     message: (type: string) =>
