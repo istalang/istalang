@@ -50,6 +50,7 @@ import type {
   Known,
 } from '../surface/declared/annotations/checked-annotation.ts';
 import type { VariantMember } from '../surface/declared/checked-layout.ts';
+import type { ConstantEvaluator } from '../surface/declared/constants/constant-evaluator.ts';
 import type { JsonCodecs } from '../surface/declared/json-form.ts';
 import type { Fit, Fitting } from '../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../types/fitting/producer.ts';
@@ -142,6 +143,12 @@ export interface ProgramInputs {
   readonly modules: () => readonly ModuleId[];
   /** The std module the language refers to as `role`; undefined when the program lacks it. */
   readonly role: (role: LanguageModule) => ModuleId | undefined;
+  /**
+   * Whether an app reads `module`'s constants as data, checking them itself (program/
+   * constant-checks.ts), as a package's manifest is: read without running code, so its constants
+   * call no function (§13.2).
+   */
+  readonly isDataModule: (module: ModuleId) => boolean;
   /** `module`'s tree, which tools walk up from a node; checking reads `itemsOf`. */
   readonly treeOf: (module: ModuleId) => SyntaxTree;
   /** The body of `declaration`, a function of `module`, read apart from the rest of its tree. */
@@ -201,6 +208,17 @@ export interface CheckerContext extends Omit<Checker, 'program'> {
    * parameters it uses opaquely.
    */
   readonly reachedCalls: (declaration: FunctionDeclaration) => readonly ReachedCall[];
+  /**
+   * What computes a top-level constant's calls at build time, as the app making the checker gave
+   * it (surface/declared/constants/constant-evaluator.ts); none where it gave none.
+   */
+  readonly constantEvaluator: ConstantEvaluator | undefined;
+  /**
+   * The type of the top-level constant `name` denotes in `module`, what a body reading it checks
+   * against, never its value: so checking a body runs no constant's call; undefined when it denotes
+   * anything else.
+   */
+  readonly constantTypeNamed: (module: ModuleId, name: Identifier) => Type | undefined;
   /**
    * Checks the top-level item `item` of `module` whole, once: what its module's check reads of
    * it, and what a lookup reads before it reads what checking decided inside the item.

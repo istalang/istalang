@@ -1,7 +1,8 @@
 /**
  * A constant constructor follows the field sources or parameter binding already chosen by checking.
  * Variant calls compute supplied arguments in written order. Both kinds of constructor compute
- * omitted defaults in field order, in the scope of the declaration (§5.2, §5.3).
+ * omitted defaults in field order, in the scope of the declaration (§5.2, §5.3). A call of any
+ * other function binds its arguments alike (`boundForms`), its callee's parameters for fields.
  */
 
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
@@ -24,7 +25,13 @@ import type { Type } from '../../types/type/index.ts';
 import { computed, itemsOf, type Outcome, refused, unknown } from './forms.ts';
 import type { ComputationScope } from './scope.ts';
 
-interface FieldComputation {
+/** The forms a call binds its callee's parameters to (`boundForms`), or why there are none. */
+type Bound =
+  | { readonly kind: 'bound'; readonly forms: readonly ConstantForm[] }
+  | Exclude<Outcome, { readonly kind: 'computed' }>;
+
+/** What computing a constructor or a call reads of the walk (index.ts). */
+export interface FieldComputation {
   readonly scope: ComputationScope;
   readonly of: (node: Expression) => Outcome;
   readonly spread: (node: Spread) => Outcome;
@@ -33,6 +40,8 @@ interface FieldComputation {
     call: FunctionCall,
     earlier: readonly ConstantForm[],
   ) => Outcome;
+  /** What a call of a function that constructs nothing computes to (calls.ts). */
+  readonly functionCall: (node: Call, call: FunctionCall) => Outcome;
 }
 
 /** A fieldless variant's tag, also when named with type arguments or called with parentheses. */
@@ -50,7 +59,10 @@ export function fieldlessForm(
     : unknown;
 }
 
-/** A variant's call builds a value. Calling an ordinary function requires the runtime. */
+/**
+ * A variant's call builds a value; any other function's call is the owner's to compute
+ * (calls.ts), given the forms it binds the callee's parameters to.
+ */
 export function variantCall(node: Call, walk: FieldComputation): Outcome {
   const { scope } = walk;
   const call = scope.body.resolved.get(node);
@@ -59,14 +71,41 @@ export function variantCall(node: Call, walk: FieldComputation): Outcome {
   }
   const constructed = constructedVariant(call.function);
   if (constructed === undefined) {
-    return refused(node);
+    return walk.functionCall(node, call);
   }
   const type = scope.body.typeOf(node);
   if (type?.kind !== 'nominal') {
     return unknown;
   }
+  const bound = boundForms(node, call, walk);
+  if (bound.kind !== 'bound') {
+    return bound;
+  }
+  const name = constructed.variant.name.text;
+  return computed({
+    kind: 'variant',
+    type,
+    name,
+    fields: laidOutVariant(scope, type, name, bound.forms),
+  });
+}
+
+/**
+ * The forms `call`, written at `node`, binds its callee's parameters to, in order (§6.1): its
+ * arguments computed as passed, a method's receiver first, then as written; a rest's items
+ * gathered; an omitted one's default computed in the callee's scope; or why there are none. A
+ * receiver an optional chain steps to, and a context only a running caller gives, are refused.
+ */
+export function boundForms(node: Call, call: FunctionCall, walk: FieldComputation): Bound {
+  const { receiver } = call;
+  if (receiver !== undefined && walk.scope.body.chainOf(node) !== undefined) {
+    return refused(node);
+  }
   const passed: ConstantForm[] = [];
-  for (const argument of writtenArgumentsOf(node)) {
+  for (const argument of [
+    ...(receiver === undefined ? [] : [receiver]),
+    ...writtenArgumentsOf(node),
+  ]) {
     const part =
       argument.kind === 'Spread' ? walk.spread(argument) : walk.of(argumentValue(argument));
     if (part.kind !== 'computed') {
@@ -75,12 +114,12 @@ export function variantCall(node: Call, walk: FieldComputation): Outcome {
     passed.push(part.form);
   }
   const argumentAt = (index: number) =>
-    passed[index] ?? unreachable('A bound constructor argument was computed.');
-  const fields: ConstantForm[] = [];
+    passed[index] ?? unreachable('A bound argument was computed.');
+  const bound: ConstantForm[] = [];
   for (const source of call.binding) {
     switch (source.kind) {
       case 'argument':
-        fields.push(argumentAt(source.index));
+        bound.push(argumentAt(source.index));
         break;
       case 'rest': {
         const elements = source.items
@@ -88,32 +127,26 @@ export function variantCall(node: Call, walk: FieldComputation): Outcome {
           .flatMap(({ index, isSpread }) =>
             isSpread ? itemsOf(argumentAt(index)) : [argumentAt(index)],
           );
-        fields.push({ kind: 'array', elements });
+        bound.push({ kind: 'array', elements });
         break;
       }
       case 'default': {
-        const part = walk.defaultAt(node, call, fields);
+        const part = walk.defaultAt(node, call, bound);
         if (part.kind !== 'computed') {
           return part;
         }
-        fields.push(part.form);
+        bound.push(part.form);
         break;
       }
       case 'context':
-        return unreachable('A constructor takes no context.');
+        return refused(node);
       default: {
         const unhandled: never = source;
         return unhandled;
       }
     }
   }
-  const name = constructed.variant.name.text;
-  return computed({
-    kind: 'variant',
-    type,
-    name,
-    fields: laidOutVariant(scope, type, name, fields),
-  });
+  return { kind: 'bound', forms: bound };
 }
 
 /** A variant's `fields`, computed as declared, as the defaults read them, laid out as its value is. */

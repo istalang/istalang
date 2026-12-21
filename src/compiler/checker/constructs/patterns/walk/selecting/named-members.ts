@@ -53,11 +53,11 @@ function constantMembers(
   union: UnionType,
 ): MemberCoverage | 'refused' | undefined {
   const { checker, module } = walk.context;
-  const constant = checker.constantNamed(module, name.identifier);
+  const constant = checker.constantTypeNamed(module, name.identifier);
   if (constant === undefined) {
     return { members: [], undecided: [] };
   }
-  const input = checker.producerOf(module, name.identifier, constant.type);
+  const input = checker.producerOf(module, name.identifier, constant);
   const match = comparisonOf(checker, { type: union }, input);
   if (match !== undefined && 'problem' in match) {
     walk.report(
@@ -66,10 +66,7 @@ function constantMembers(
     return 'refused';
   }
   // An open union can admit the constant once its parameters are instantiated.
-  if (
-    match === undefined &&
-    mustHold(areDisjoint(union, constant.type, checker.typeRules), 'fails')
-  ) {
+  if (match === undefined && mustHold(areDisjoint(union, constant, checker.typeRules), 'fails')) {
     return { members: [], undecided: [] };
   }
   const member = match?.side === 'right' ? match.fit.into?.member : undefined;

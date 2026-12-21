@@ -49,8 +49,13 @@ export interface SyntaxTree extends SegmentBases {
   readonly diagnostics: readonly Diagnostic[];
 }
 
-/** What a walk reads of a tree beyond its nodes: the body of each function. */
-export type TreeBodies = Pick<SyntaxTree, 'bodies'>;
+/**
+ * What a walk reads of a tree beyond its nodes: the body of each function, from the tree or from a
+ * reader recording what it reads (the checker's `blockOf`).
+ */
+export interface TreeBodies {
+  readonly bodies: Pick<SyntaxTree['bodies'], 'get'>;
+}
 
 /** What placing a node in the text reads of its tree: the bodies under it and the segments. */
 export type TreePlaces = Pick<SyntaxTree, 'bodies' | 'bases'>;
