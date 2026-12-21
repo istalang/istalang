@@ -4,60 +4,65 @@ A function that writes no `using` clause takes the context its body needs, as `_
 today (`design.md`). Evidence: `research/checker-contexts.md`.
 
 ## Process
-Four phases, with a reviewer and qa on each and a merge review at the end:
-- **P1** is structural: a holder for every function and one `__caller` rule. It comes first,
-  because P2 builds on it, and keeping behaviour separate from structure keeps both diffs
-  readable.
+Three phases in sequence, with a reviewer and qa on each:
+- **P1** is structural, so P2 is built on the reading split and the one holder, never on
+  improvised guards.
 - **P2** is the inference itself, the task's risk.
-- **P3** (editor) and **P4** (hosted-app) both depend only on P2 and share no files, so they run
-  in parallel.
-- The merge review is required, because no single phase review sees P3 and P4 together.
+- **P3** moves hosted-app onto it. It needs P2's behaviour.
+- The editor change is a few lines through the existing `usingText`, so it is folded into P2
+  rather than taking a worktree and examiners of its own.
+- A merge review closes the task, because no single phase review sees all three phases.
 
-## P1 · One context holder, one caller rule
-- Every named function gets a binder `__context` holder, as lambdas have. Frames and provisions
-  bind it.
-- The checker decides whether a function takes `__caller`. The parser's `readsCaller` scan and the
-  syntactic `bindsCaller` uses are removed.
-- 5552 is reported by the checker.
+## P1 · Two readings, one holder
+- The context gets its declared and solved readings (design.md § One context, two readings). In
+  P1, solved equals written, plus `__caller` as today.
+- Every consumer listed there reads its assigned reading.
+- `contextEntity(function | lambda)` holds every `__context`. A written clause's names bind
+  through it. The parser's synthetic `__context` Parameter and `frames.ts`' node special case are
+  deleted.
+- `reuse.ts` no longer reads context presence from the header.
+- The table gets `equal` and a stand-in.
 - Behaviour is unchanged.
 - **Acceptance:**
   - every existing conformance, unit and golden test passes unchanged;
-  - `readsCaller` and `bindsCaller` are gone;
-  - a sweep test (`reuse.sweep`) shows that an edit adding or removing a `__caller` read beside a
-    written clause re-checks correctly.
+  - no `__context` syntax Parameter is left;
+  - a `reuse.sweep` case: an edit adding or removing a `__caller` read beside a written clause
+    re-checks correctly.
 
 ## P2 · Inferred clauses
-- Implements design.md § Rule and § Shape in the compiler: open own frames, deferred provisions
-  for calls to inferred callees, `closedSets` solving, conflicts, 5552 on boundaries, and the
-  "write a clause" error for a cyclic type need.
-- `__caller` becomes one inferred field.
-- `'context parameters'` gets `equal` and a stand-in.
-- Spec §6.1 is updated.
-- **Acceptance:** new conformance cases in `06-functions/01-function-declarations/` cover:
-  - direct inference;
-  - inference through two calls;
+- Implements design.md: the open frames, the deferred provisions and edges, the `closedSets`
+  solve, conflicts, 5552 at the first call, open-clause callees, and the cyclic "write a clause"
+  error.
+- `__caller` becomes an inferred field, and `readsCaller` and `bindsCaller` are deleted.
+- Hover and signature help show the solved context through `usingText`.
+- Spec §6.1 and `architecture.md`'s checker contract are updated.
+- **Acceptance:** conformance cases in `06-functions/01-function-declarations/` cover:
+  - direct inference, and inference through two calls;
   - mutual recursion;
   - an exported function;
-  - a `Using` that cuts a need;
-  - a lambda clause that cuts a need;
-  - a conflict, with both calls named;
+  - a `Using` that cuts a need, and a lambda clause that cuts a need;
+  - a stored lambda still needing the enclosing provider;
+  - a generic callee whose need is substituted;
+  - a conflict naming both calls;
   - 5552 on `main`;
   - a value needed inside its own cycle;
+  - an open-clause callee needing the caller's own frame;
   - a written clause winning;
-  - a `__caller` that stays local.
+  - `__caller` staying local;
+  - an impl method's inferred context against its requirement (a fit, and a 5101);
+  - a spread into a function inferring an empty context, behaving as today.
 
-  All existing tests pass.
+  Also:
+  - an incremental test: an edit to a callee's body only re-checks its callers' contexts, and an
+    edit leaving the solution unchanged cuts off;
+  - language-service hover tests: on a function inferring a context, and on one with a written
+    shape clause;
+  - all existing tests pass.
 
-## P3 · Editor shows contexts
-- Hover and signature help print a function's context, inferred or written.
-- **Acceptance:** language-service tests show hover on a function that writes no clause but calls
-  a context function, and on one with a written shape clause.
-
-## P4 · hosted-app on inferred contexts
-- `Setup` becomes `StateSetup` and `Reading` becomes `StateReader`.
-- User code drops its `using` clauses. Kit contracts keep theirs.
+## P3 · hosted-app on inferred contexts
+- First commit, structural: `Setup` becomes `StateSetup` and `Reading` becomes `StateReader`.
+- Second commit: every `using` that design.md § hosted-app doesn't list is removed.
 - **Acceptance:**
   - `hosted-app:test`, `hosted-app:check` and the slow TS tests pass;
-  - `phases.test.ts` asserts the same errors with the new names;
-  - no `using` is left in `ista/**` app code, and none in kit-internal helpers whose clause
-    inference gives.
+  - `phases.test.ts` asserts its errors with the new names;
+  - a grep for `using` under `examples/hosted-app` finds only the clauses design.md lists.

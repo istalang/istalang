@@ -1,14 +1,9 @@
 phases:
   - id: p1
-    title: One context holder, one caller rule
+    title: Two readings, one holder
   - id: p2
     title: Inferred clauses
     needs: [p1]
   - id: p3
-    title: Editor shows contexts
-    needs: [p2]
-    worktree: own
-  - id: p4
     title: hosted-app on inferred contexts
     needs: [p2]
-    worktree: own
