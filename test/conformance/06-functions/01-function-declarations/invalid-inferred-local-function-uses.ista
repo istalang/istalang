@@ -1,0 +1,37 @@
+# A local function named only as a value infers a context of its own (§6.1): where it needs one
+# field as two types it is reported at it (5558), a value of it is typed as what it needs so it fits
+# no type giving none or another type for a field (5560), and a call through a value of it is no
+# direct call, so it takes what is provided around it (5553). One called directly is its
+# function's part, so a clause pinning that function's context whole reports its call (5553).
+
+fn reads() using{g: Int} -> Int: g
+fn readsText() using{g: String} -> Int: g.length()
+
+fn bare(body: fn() -> Int) -> Int: body()
+fn withText(body: fn() using{g: String} -> Int) -> Int: Using{g: "a"} { body() }
+
+fn conflicting() -> Int:
+  fn handler() -> Int: reads() + readsText()
+  #~^ 5558 `handler`
+  bare(handler)
+
+fn givenNone() -> Int:
+  fn handler() -> Int: reads()
+  bare(handler)
+  #~^ 5560 `handler`
+
+fn givenAnotherType() -> Int:
+  fn handler() -> Int: reads()
+  withText(handler)
+  #~^ 5560 `handler`
+
+fn throughValue() -> Int:
+  fn handler() -> Int: reads()
+  const held = handler
+  held()
+  #~^ 5553 `held()`
+
+fn pinned() using{} -> Int:
+  fn handler() -> Int: reads()
+  #~^ 5553 `reads()`
+  handler()

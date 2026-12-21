@@ -18,7 +18,7 @@ import type { AnchoredSpan } from '../../../../../syntax/tree/positions.ts';
 import type {
   ContextEdge,
   ContextNeed,
-  ContextRecords,
+  FrameRecords,
 } from '../../../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
 import { sameNormalFormSpelled } from '../../../../types/parts/spellings.ts';
@@ -26,7 +26,7 @@ import { substitute } from '../../../../types/parts/substitution.ts';
 
 /** What closing needs reads of each function. */
 interface NeedSources {
-  readonly recordsOf: (declaration: FunctionDeclaration) => ContextRecords | undefined;
+  readonly recordsOf: (declaration: FunctionDeclaration) => FrameRecords | undefined;
   /** Whether `declaration`'s context is inferred, so its calls carry needs to it. */
   readonly inferred: (declaration: FunctionDeclaration) => boolean;
 }

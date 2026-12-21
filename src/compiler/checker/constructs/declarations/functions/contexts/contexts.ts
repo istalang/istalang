@@ -7,8 +7,9 @@
  *
  * - **Declared** (`declaredOf`, kept by `FunctionContexts.declaredContextOf`): its head alone: a
  *   written clause's struct, or `inferred` for a function with a body of its own writing none,
- *   which never reads as "takes none"; none for one without, an extern, a requirement or a local
- *   function writing none.
+ *   which never reads as "takes none", a local function named only as a value among them
+ *   (value-only-functions.ts); none for one without, an extern, a requirement
+ *   or a local function writing none that is called directly.
  * - **Solved** (`FunctionContexts.contextParameterOf`): the struct it takes. A written clause's,
  *   with `__caller: Caller?` beside it where the body reads `__caller`, the prelude's `Caller`
  *   given here rather than written, since a module may name another `Caller`. An inferred one's, the
@@ -30,7 +31,7 @@ import { contextEntity } from '../../../../../binder/entities/implicit-parameter
 import type { ModuleId } from '../../../../../program/module-ids.ts';
 import { isMain } from '../../../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
-import type { ContextNeed, ContextRecords } from '../../../../contexts/body/context-records.ts';
+import type { ContextNeed, FrameRecords } from '../../../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { ContextParameter } from '../../../../surface/declared/parameters.ts';
@@ -47,9 +48,13 @@ import { anonymousStructType } from '../../../../types/type/fields/anonymous-str
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType, noneType } from '../../../../types/type/primitives.ts';
 import { contextNeeds } from './context-needs.ts';
+import { infersOwnContext } from './value-only-functions.ts';
 
-/** What solving reads of bodies: the records of a function's provisional pass, if it has a body. */
-type ContextRecordsOf = (declaration: FunctionDeclaration) => ContextRecords | undefined;
+/**
+ * What solving reads of bodies: what a function's frame recorded in the provisional pass checking
+ * it, if one does.
+ */
+type ContextRecordsOf = (declaration: FunctionDeclaration) => FrameRecords | undefined;
 
 /** Each function's two readings of its context, each kept per declaration (the banner). */
 export class FunctionContexts {
@@ -111,8 +116,11 @@ function declaredOf(
   if (declaration.using !== undefined) {
     return { kind: 'written', type: writtenClauseContext(checker, module, declaration.using) };
   }
-  // A local function's body is its enclosing one's, whose context its calls read (`contextOf`).
-  const ownBody = !declaration.isLocal && checker.inputs.bodyOf(module, declaration) !== undefined;
+  if (declaration.isLocal) {
+    // One called directly is its enclosing function's part, whose context its calls read.
+    return infersOwnContext(checker, module, declaration) ? { kind: 'inferred' } : undefined;
+  }
+  const ownBody = checker.inputs.bodyOf(module, declaration) !== undefined;
   return declaration.isExtern || !ownBody ? undefined : { kind: 'inferred' };
 }
 

@@ -13,6 +13,7 @@ import type { CheckedFunction, NestedFunction } from '../../surface/body/checked
 import type { PropagationExit } from '../../surface/body/propagation.ts';
 import type { Type } from '../../types/type/index.ts';
 import type { BodyContext } from './body-context.ts';
+import type { FrameRecorder } from './context-records.ts';
 
 /** The functions a body is checked in, innermost current (constructs/closures/functions.ts). */
 export interface Functions {
@@ -120,11 +121,12 @@ export interface Enclosing {
  * its type, which a block's position may still be inferring; each field it holds but `__caller`, a
  * hidden entry, which never provides (resolution/applying/context-provisions.ts). A function whose
  * context is inferred, in its provisional pass, has it `open`: any field nothing nearer provides is
- * one it needs (contexts/body/context-records.ts).
+ * one it needs, recorded in `records`, with the calls in it to functions whose contexts are
+ * inferred too (contexts/body/context-records.ts).
  */
 export type ProvidedContext =
   | { readonly kind: 'known'; readonly holder: VariableEntity; readonly type: Type }
-  | { readonly kind: 'open'; readonly holder: VariableEntity };
+  | { readonly kind: 'open'; readonly holder: VariableEntity; readonly records: FrameRecorder };
 
 /** What a block's position made of it: its `it`, where it takes one, and how many it takes. */
 export interface BlockFrame {

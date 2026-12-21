@@ -16,7 +16,12 @@
 
 import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
 import type { Entries, EntryTable } from '../../../../foundation/structures/memo/entries/index.ts';
-import type { ContextReading, ContextRecords } from '../../contexts/body/context-records.ts';
+import {
+  type ContextReading,
+  type ContextRecords,
+  type FrameRecords,
+  noRecords,
+} from '../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../contexts/context.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import { contextFieldsOf } from '../../types/fitting/fit/conversions/contexts.ts';
@@ -40,7 +45,7 @@ export interface Provisional {
 /** A provisional pass on a cycle of reads, such as a function used as a value by one it calls. */
 const unread: Provisional = {
   body: undefined,
-  records: { needs: [], edges: [], values: [] },
+  records: noRecords,
   reports: [],
 };
 
@@ -124,24 +129,36 @@ function provisionalPass(entries: Entries<CheckerNote>, check: () => ReadBody): 
     },
     () => false,
   );
-  return { body, records: records ?? unread.records, reports };
+  return { body, records: records ?? noRecords, reports };
 }
 
 /**
  * Whether no inferred context mattered to a provisional pass that recorded `records`, so the final
- * pass would check its body alike: it needed nothing of its own frame; each function it called
- * whose context was inferred took none but `__caller`, which the call gives itself, with no struct
- * spread as its context; and it typed each function it named as a value as solved
- * (`typesValuesAsSolved`).
+ * pass would check its body alike: no open frame in it, its own function's or a local function's
+ * inferring its own, needed anything (`framesNothing`); and it typed each function it named as a
+ * value as solved (`typesValuesAsSolved`).
  */
 function readsNoInferred(
   checker: Pick<CheckerContext, 'declaredContextOf' | 'contextParameterOf'>,
   records: ContextRecords,
 ): boolean {
-  const { needs, edges } = records;
+  return (
+    [records, ...records.locals.values()].every((frame) => framesNothing(checker, frame)) &&
+    typesValuesAsSolved(checker, records)
+  );
+}
+
+/**
+ * Whether an open frame that recorded `frame` came to take nothing a call doesn't give itself: it
+ * needed nothing of its own; and each function it called whose context was inferred took none but
+ * `__caller`, which the call gives itself, with no struct spread as its context.
+ */
+function framesNothing(
+  checker: Pick<CheckerContext, 'contextParameterOf'>,
+  { needs, edges }: FrameRecords,
+): boolean {
   return (
     needs.length === 0 &&
-    typesValuesAsSolved(checker, records) &&
     edges.every(({ callee, spreads }) => {
       const fields = contextFieldsOf(checker.contextParameterOf(callee)?.type);
       return !spreads && fields?.every(({ name }) => name === callerParameter) === true;

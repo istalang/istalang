@@ -26,6 +26,7 @@ import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { argumentListText } from '../../applying/argument-fit.ts';
 import { explainedCaptures } from '../../applying/captured-sends.ts';
+import { explainedFunctionValue } from '../../applying/function-value-misfits.ts';
 import type { BindingFailure } from '../../choosing/binding/binding.ts';
 import type { Inapplicability, Misfit } from '../../choosing/binding/call-arguments.ts';
 import type { CallRequest, WrittenArgument } from './index.ts';
@@ -262,14 +263,14 @@ function explainMisfits(
  */
 function explainMisfit(context: BodyContext, argument: WrittenArgument, expected: Type): void {
   const { type, node } = argument;
-  if (explainedCaptures(context, node, expected)) {
-    return;
-  }
   if (type !== undefined && !isPlaceholder(type)) {
+    if (explainedFunctionValue(context, node, type, expected)) {
+      return;
+    }
     const { checker, module } = context;
     const producer = checker.producerOf(module, node, type);
     context.report(misfitOf(checker.fitting, node.span, producer, expected));
-  } else {
+  } else if (!explainedCaptures(context, node, expected)) {
     // Checked on its own, as nothing the scope holds tells it what to be.
     context.expectSettled(node, expected);
   }

@@ -65,7 +65,7 @@ import { LabelTargets } from '../../../constructs/statements/loops.ts';
 import { checkBlock, statementHandlers } from '../../../constructs/statements/statements.ts';
 import { VariableScope } from '../../../constructs/statements/variables.ts';
 import type { BodyContext, CheckedPasses } from '../../../contexts/body/body-context.ts';
-import { ContextRecorder } from '../../../contexts/body/context-records.ts';
+import { type ContextRecorder, contextRecorder } from '../../../contexts/body/context-records.ts';
 import type { Enclosing, Returns } from '../../../contexts/body/function-frames.ts';
 import type { CheckerContext } from '../../../contexts/context.ts';
 import type { FieldPassType, PassTable } from '../../../contexts/passes/passes.ts';
@@ -144,7 +144,7 @@ export class BodyChecker implements BodyContext {
   constructor(checker: CheckerContext, module: ModuleId, kind: BodyKind, turns: LoopTurns) {
     this.checker = checker;
     this.module = module;
-    this.provisional = kind.reading === 'declared' ? new ContextRecorder() : undefined;
+    this.provisional = kind.reading === 'declared' ? contextRecorder() : undefined;
     ({ recordField: this.recordField, recordKey: this.recordKey } = writtenFieldNames(
       this,
       this.#records,
@@ -171,7 +171,7 @@ export class BodyChecker implements BodyContext {
     );
     const provides =
       kind.kind === 'function'
-        ? ownProvided(checker, module, kind.declaration, kind.reading)
+        ? ownProvided(checker, module, kind.declaration, this.provisional)
         : undefined;
     const root = rootScope({ ...ownScopeOf(this.checker, kind), provides }, returns);
     this.functions = new FunctionScopes(root, this.#passes);

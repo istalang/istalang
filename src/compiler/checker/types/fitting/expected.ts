@@ -72,6 +72,29 @@ export function takingUnfolded(accepts: Admits): Admits {
 }
 
 /**
+ * The member of `expected`, a union, a value `admits` says it can be is built as (§4.2): the one
+ * member `admits` takes, a part being found taking nothing, at any depth, so a lambda against an
+ * optional function is the function, and one against `T | Thunk<T>` the `Thunk<T>`; `prefer` picks
+ * among several. `expected` itself where none or several are taken, which fitting then judges.
+ */
+export function memberTaken(
+  expected: Type,
+  admits: Admits,
+  prefer: (taking: readonly Type[]) => readonly Type[] = (taking) => taking,
+): Type {
+  const union = unfolded(expected);
+  if (union.kind !== 'union') {
+    return expected;
+  }
+  const taking = union.members.filter((member) => admits(member, () => false));
+  const preferred = taking.length > 1 ? prefer(taking) : taking;
+  const [only] = preferred;
+  return preferred.length === 1 && only !== undefined
+    ? memberTaken(only, admits, prefer)
+    : expected;
+}
+
+/**
  * The type a value built where `expected` is expected takes its type from (§4.2): past `None`, and
  * a recursive type as what it unfolds to (§4.6).
  */
