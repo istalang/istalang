@@ -4,6 +4,7 @@
  * function's name and its type arguments' text, so a test asserts what checking asked of it.
  */
 
+import { codesIn } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import type { ConstantData } from '../../../../../foundation/language/values/constant-data.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { diagnosedAt } from '../../../../compile.test-kit.ts';
@@ -52,7 +53,7 @@ export function checkedWithEvaluator(main: string, answer: Answer, program?: Pro
   checkProgram(checked, { evaluatorOf });
   const { diagnostics } = diagnosedAt(checked, 'main.ista');
   return {
-    codes: diagnostics.map(({ code }) => code),
+    codes: codesIn(diagnostics),
     messages: diagnostics.map(({ message }) => message),
     asked,
     /** The value of `main`'s constant `name`, as tools read it; undefined where it has none. */

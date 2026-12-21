@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from 'vitest';
 import { diagnoseModule } from '../../compiler/compile.ts';
+import { codesIn } from '../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { rootManifest } from '../package-root.ts';
 import { tempProject } from '../project.test-kit.ts';
 import { readManifest } from './manifests.ts';
@@ -32,7 +33,7 @@ describe("a manifest's constant", () => {
     if (read.kind === 'none') {
       throw new Error('the manifest is on disk');
     }
-    const codes = diagnoseModule(read.program, rootManifest).diagnostics.map(({ code }) => code);
+    const codes = codesIn(diagnoseModule(read.program, rootManifest).diagnostics);
     expect(codes).toContain(5975);
   });
 

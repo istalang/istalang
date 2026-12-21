@@ -8,14 +8,16 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { brokenText } from '../../../../../../test/broken.ts';
 import type { SideProgramRunner } from '../../../../../definition/runs/side-programs.ts';
+import { codesIn } from '../../../../../foundation/diagnostics/diagnostic.test-kit.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
 import { checkerOf, diagnose } from '../../../../compile.ts';
 
-const codesOf = (files: Record<string, string>, runner: SideProgramRunner = testSideRunner) =>
-  [...diagnose(stdProgramOf(files, undefined, Object.keys(files), runner)).values()].flatMap(
-    ({ diagnostics }) => diagnostics.map(({ code }) => code),
-  );
+/** The codes every module of `files` reports, its constants' calls run. */
+function codesAcross(files: Record<string, string>): readonly number[] {
+  const program = stdProgramOf(files, undefined, Object.keys(files), testSideRunner);
+  return codesIn([...diagnose(program).values()].flatMap(({ diagnostics }) => diagnostics));
+}
 
 const apply = 'fn apply(f: fn() -> Int) -> Int: f()';
 const bad = 'fn bad() -> Int: nope()';
@@ -106,14 +108,14 @@ describe("a constant's call", () => {
     'reports only the mistake of a function it gets through %s',
     (_, files) => {
       // 4000: an undeclared name. The constant calling into it reports nothing more.
-      expect(codesOf(files)).toEqual([expect.any(Number)]);
+      expect(codesAcross(files)).toEqual([expect.any(Number)]);
     },
   );
 
   it.each(Object.entries(mistypedTypes))(
     'reports only the mistake of %s, declared in another module',
     (_, files) => {
-      expect(codesOf(files)).toEqual([4000]);
+      expect(codesAcross(files)).toEqual([4000]);
     },
   );
 
@@ -122,14 +124,14 @@ describe("a constant's call", () => {
   it.each(Object.entries(annotationsReadingBack))(
     'reports the cycle where an annotation %s reads it',
     (_, main) => {
-      expect(codesOf({ main }).filter((code) => code !== 5027)).toEqual([5961]);
+      expect(codesAcross({ main }).filter((code) => code !== 5027)).toEqual([5961]);
     },
   );
 
   it('reports only the failure of a constant a function it gets reads', () => {
     const main = `${apply}\nfn boom() -> Int: panic("x")\nconst g = boom()\nfn read() -> Int: g\nconst x = apply(read)\n`;
     // 5970: the panic, at `boom()`.
-    expect(codesOf({ main })).toEqual([5970]);
+    expect(codesAcross({ main })).toEqual([5970]);
   });
 
   it('runs nothing again after an edit leaving what it runs as it was', () => {
@@ -162,7 +164,7 @@ describe("a constant's call", () => {
       "from './lib' import apply, Q, sized\nfn one() -> Int: 1\nconst x = apply(one)\nconst y = sized(none)\n";
     fc.assert(
       fc.property(brokenText([...texts, caller]), brokenText([lib]), (main, broken) => {
-        expect(() => codesOf({ main, lib: broken })).not.toThrow();
+        expect(() => codesAcross({ main, lib: broken })).not.toThrow();
       }),
       { numRuns: 60 },
     );
