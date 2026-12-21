@@ -47,6 +47,8 @@ export const layers = {
     'compiler/binder',
     'compiler/checker',
     'definition',
+    // A park's keys are positions in normalized code, the formatter's canonical text of a node.
+    'formatter',
   ],
   'compiler/optimizer': ['definition'],
   'compiler/alias-rewrites': [

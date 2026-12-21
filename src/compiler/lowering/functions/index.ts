@@ -63,6 +63,7 @@ import {
 import type { DefinitionTables } from '../tables/tables.ts';
 import { codeEntry } from './code/code-entry.ts';
 import { CodeWriter } from './code/code-writer.ts';
+import { type KeptMeaning, keepKey } from './code/keep-keys.ts';
 import { fittedValue } from './fits/index.ts';
 import {
   declareFrame,
@@ -286,7 +287,7 @@ class FunctionLowering implements EntryContext {
     }
     const value = build(this, values);
     this.code.return(value, this.frame.function.span);
-    return this.#entry(listed);
+    return this.#entry(listed, true);
   }
 
   /**
@@ -332,6 +333,17 @@ class FunctionLowering implements EntryContext {
     return fittedValue(this, { register: value, type }, fit, site);
   }
 
+  keyOf(meaning: KeptMeaning): string {
+    const { frame, tables } = this;
+    const scope = {
+      tree: tables.treeAt(frame.header.module),
+      root: frame.function,
+      passes: this.#reading.owner.passes ?? [],
+      written: this.checker.keys.written,
+    };
+    return keepKey(scope, meaning);
+  }
+
   nestedIndex(node: Lambda | FunctionDeclaration): FunctionId {
     return this.tables.index({ kind: 'nested', nested: { owner: this.owner, node } });
   }
@@ -347,7 +359,7 @@ class FunctionLowering implements EntryContext {
   }
 
   /** The finished entry, taking `parameters`. */
-  #entry(parameters: readonly EntryParameter[]): UnfoldedCode {
+  #entry(parameters: readonly EntryParameter[], built?: true): UnfoldedCode {
     const { header, mode, captures } = this.frame;
     return codeEntry(
       this.code,
@@ -357,6 +369,7 @@ class FunctionLowering implements EntryContext {
         parameters,
         captures: captures.length,
         span: this.frame.function.span,
+        ...(built === undefined ? {} : { built }),
       },
       this.tables,
     );

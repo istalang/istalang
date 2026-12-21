@@ -37,6 +37,7 @@ import type { LoweringChecker } from '../declared-types.ts';
 import { awaitFuture } from '../flow/waits/prelude.ts';
 import { codeEntry } from '../functions/code/code-entry.ts';
 import { CodeWriter } from '../functions/code/code-writer.ts';
+import { roleKey } from '../functions/code/keep-keys.ts';
 import { emitConstant } from '../tables/constants.ts';
 import type { DefinitionTables, EntryHeader } from '../tables/tables.ts';
 import { equal } from '../values/operators.ts';
@@ -73,10 +74,17 @@ export class SynthesizedCode implements CodeContext {
     this.span = span;
     this.mode = signature.mode;
     this.code = new CodeWriter(signature.result, context.tables.types);
-    this.parameters = signature.parameters.map((type, index) =>
-      signature.owned?.has(index) === true ? this.code.allocate(type) : this.code.borrow(type),
-    );
-    this.captures = (signature.captures ?? []).map((type) => this.code.borrow(type));
+    this.parameters = signature.parameters.map((type, index) => {
+      const register =
+        signature.owned?.has(index) === true ? this.code.allocate(type) : this.code.borrow(type);
+      this.code.keys.name(register, () => this.keyOf({ role: `given${String(index)}` }));
+      return register;
+    });
+    this.captures = (signature.captures ?? []).map((type, index) => {
+      const register = this.code.borrow(type);
+      this.code.keys.name(register, () => this.keyOf({ role: `capture${String(index)}` }));
+      return register;
+    });
   }
 
   /** The reference of `type`, as registers state it. */
@@ -87,6 +95,9 @@ export class SynthesizedCode implements CodeContext {
   waitingMode(): Persistence {
     return this.mode === 'simple' ? unreachable('Synthesized simple code waits.') : this.mode;
   }
+
+  /** A role alone: synthesized code has no syntax of its own (keep-keys.ts). */
+  readonly keyOf = roleKey;
 
   constant(value: Value, type: Type, span: AnchoredSpan = this.span): Register {
     return emitConstant(this, value, type, span);
@@ -216,6 +227,7 @@ export class SynthesizedCode implements CodeContext {
         parameters: this.parameters.map(() => ({ hasDefault: false })),
         captures: this.captures.length,
         span: this.span,
+        built: true,
       },
       this.tables,
     );

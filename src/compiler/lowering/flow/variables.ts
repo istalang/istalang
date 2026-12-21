@@ -54,10 +54,13 @@ export class VariableRegisters {
     this.#typeKey = typeKey;
   }
 
-  declare(declaring: Identifier, at: VariableAt, register: Register): void {
+  /** Makes `register` `declaring`'s at `at`; how many registers `declaring` had before. */
+  declare(declaring: Identifier, at: VariableAt, register: Register): number {
     const byKey = this.#registers.get(declaring) ?? new Map<string, Register>();
+    const before = byKey.size;
     this.#registers.set(declaring, byKey.set(this.#keyOf(at), register));
     this.#variables.add(register);
+    return before;
   }
 
   /** Whether a variable lives in `register`. */
@@ -105,11 +108,33 @@ export function variableRegister(context: FunctionContext, variable: ScopedVaria
     return known;
   }
   const { value, type } = variable;
-  const { checker, tables, code, variables } = context;
+  const { checker, tables, code } = context;
   const stored = value.inCell ? checker.cellOf(type) : type;
   const register = code.allocate(tables.types.reference(stored));
-  variables.declare(value.entity.name, variable, register);
+  declareRegister(context, { name: value.entity.name, at: variable }, register);
   return register;
+}
+
+/**
+ * Makes `register` the variable `name` declares, at `at`, named for a frame keeping it
+ * (functions/code/keep-keys.ts): by its declaration, or a capture, declared outside the entry, by
+ * its name; one declaration's further registers, at other types or passes, by their order too.
+ */
+export function declareRegister(
+  context: Pick<FunctionContext, 'code' | 'variables' | 'keyOf'>,
+  {
+    name,
+    at,
+    captured = false,
+  }: { readonly name: Identifier; readonly at: VariableAt; readonly captured?: boolean },
+  register: Register,
+): void {
+  const before = context.variables.declare(name, at, register);
+  const further = before === 0 ? undefined : String(before);
+  const meaning = captured
+    ? { role: [`capture.${name.text}`, ...(further === undefined ? [] : [further])].join('.') }
+    : { at: name, ...(further === undefined ? {} : { role: further }) };
+  context.code.keys.name(register, () => context.keyOf(meaning));
 }
 
 /** The register the variable `value` of `type` lives in, in `scope`, if it was used already. */

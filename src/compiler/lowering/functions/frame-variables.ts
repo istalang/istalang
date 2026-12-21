@@ -29,11 +29,12 @@ import type { Type } from '../../checker/types/type/index.ts';
 import type { Identifier } from '../../syntax/tree/node.ts';
 import { packElements } from '../calls/packs.ts';
 import type { FunctionContext } from '../context.ts';
-import { concreteType, variableType, writeCell } from '../flow/variables.ts';
+import { concreteType, declareRegister, variableType, writeCell } from '../flow/variables.ts';
 import { writeFlow } from '../flow/writer.ts';
 import { entryOrdered, parameterTypeOf } from '../tables/entry-parameters.ts';
 import type { BodyOwner } from '../tables/instances/index.ts';
 import { tupleOf } from '../values/struct-values.ts';
+import type { KeptMeaning } from './code/keep-keys.ts';
 import type { WrittenInstruction } from './code/written-code.ts';
 import type { Frame } from './frames.ts';
 
@@ -94,12 +95,19 @@ export function declareFrame(
   const inOrder = entryOrdered(numbered.slice(0, written), numbered[written]);
   const listed = inOrder.flatMap(({ parameter, elements: types, position }) => {
     if (types !== undefined) {
-      const packed = types.map((type) => code.borrow(tables.types.reference(type)));
+      const packed = types.map((type, element) => {
+        const register = code.borrow(tables.types.reference(type));
+        code.keys.name(register, () =>
+          context.keyOf(givenAt(parameter, position, `.${String(element)}`)),
+        );
+        return register;
+      });
       packs.push({ position, elements: packed });
       return packed.map((element) => ({ register: element, hasDefault: false }));
     }
     const arriving = parameterType(context, parameter);
     const register = ownsParameter(parameter) ? code.allocate(arriving) : code.borrow(arriving);
+    code.keys.name(register, () => context.keyOf(givenAt(parameter, position)));
     arguments_[position] = register;
     return [{ register, hasDefault: mayBeLeftOut(parameter) }];
   });
@@ -107,7 +115,11 @@ export function declareFrame(
     const captured = variableType(context, entity.name, type) ?? unreachable('A capture is typed.');
     const stored = context.body.inCell(entity.name) ? context.checker.cellOf(captured) : captured;
     const register = code.borrow(tables.types.reference(stored));
-    context.variables.declare(entity.name, { type: captured }, register);
+    declareRegister(
+      context,
+      { name: entity.name, at: { type: captured }, captured: true },
+      register,
+    );
   }
   const entered = enterParameters(context, slots, arguments_);
   const values = entered.map(({ variable }) => variable);
@@ -237,7 +249,11 @@ function declareVariable(
   const { name } = parameter.node;
   if (name !== undefined) {
     context.code.pin(register);
-    context.variables.declare(name, { type: concreteType(context, parameter.type) }, register);
+    declareRegister(
+      context,
+      { name, at: { type: concreteType(context, parameter.type) } },
+      register,
+    );
   }
 }
 
@@ -249,7 +265,7 @@ function declareFilled(
   fill: (dst: Register) => WrittenInstruction,
 ): void {
   const register = context.code.borrow(context.tables.types.reference(type));
-  context.variables.declare(name, { type }, register);
+  declareRegister(context, { name, at: { type } }, register);
   context.code.emit(fill(register));
 }
 
@@ -262,4 +278,14 @@ function mayBeLeftOut(parameter: NestedParameter): boolean {
     parameter.passing.kind === 'value' &&
     (parameter.node.defaultValue !== undefined || parameter.rest?.kind === 'array')
   );
+}
+
+/**
+ * What a register a call hands `parameter`, at `position`, in is named by (keep-keys.ts): the
+ * parameter as written, or, for one the parser added, its position, which the signature fixes.
+ */
+function givenAt(parameter: NestedParameter, position: number, part = ''): KeptMeaning {
+  return parameter.node.kind === 'UnwrittenParameter'
+    ? { role: `given${String(position)}${part}` }
+    : { at: parameter.node, role: `given${part}` };
 }

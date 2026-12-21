@@ -25,6 +25,7 @@
 
 import { printer as docPrinter } from 'prettier/doc';
 import type { SyntaxNode, SyntaxTree } from '../compiler/syntax/tree/index.ts';
+import type { NodeOf } from '../compiler/syntax/tree/node.ts';
 import { memo, SequenceMemo } from '../foundation/structures/memo/index.ts';
 import { unreachable } from '../foundation/structures/unreachable.ts';
 import type { Span } from '../foundation/text/span.ts';
@@ -37,7 +38,7 @@ import type { Printer } from './printer.ts';
 export interface NormalizedCode {
   readonly text: string;
   /** `inner`'s span in `text`; `inner` stands under the node the code is of. */
-  readonly spanOf: (inner: SyntaxNode) => Span;
+  readonly spanOf: (inner: NodeOf<string>) => Span;
 }
 
 /** `node`'s normalized code in `tree` (the banner), computed once per node. */
@@ -65,7 +66,7 @@ interface Marks {
   readonly open: string;
   readonly close: string;
   readonly digits: readonly string[];
-  readonly idOf: (node: SyntaxNode) => number;
+  readonly idOf: (node: NodeOf<string>) => number;
 }
 
 const digitCount = 16;
@@ -77,12 +78,15 @@ function markedPrinterOf(tree: SyntaxTree): {
 } {
   return memo(markedPrinters, tree, () => {
     const [open = '', close = '', ...digits] = placeholdersFor(tree.source.text, digitCount + 2);
-    const ids = new Map<SyntaxNode, number>();
-    const idOf = (node: SyntaxNode) => memo(ids, node, () => ids.size);
+    const ids = new Map<NodeOf<string>, number>();
+    const idOf = (node: NodeOf<string>) => memo(ids, node, () => ids.size);
     const marks: Marks = { open, close, digits, idOf };
     const spelled = (id: number) =>
       [...id.toString(digitCount)].map((digit) => digits[Number.parseInt(digit, digitCount)] ?? '');
-    const printer = codePrinter(tree, (node, doc) => [open, ...spelled(idOf(node)), doc, close]);
+    const printer = codePrinter(tree, {
+      opening: (node) => [open, ...spelled(idOf(node))],
+      closing: () => close,
+    });
     return { printer, marks };
   });
 }

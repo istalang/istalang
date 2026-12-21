@@ -44,6 +44,13 @@ export interface Printer {
   readonly facts: FormattingFacts;
   /** `node` printed by its kind's printer, with the comments placed before and after it. */
   readonly print: (node: SyntaxNode) => builders.Doc;
+  /**
+   * What stands before and after `node` printed (`print`), for a printer printing `node`'s parts
+   * where it prints its parent's, as an operator run joins its left operands: nothing in the
+   * canonical text, the marks of where it stands in normalized code (normalized-code.ts).
+   */
+  readonly opening: (node: SyntaxNode) => builders.Doc;
+  readonly closing: (node: SyntaxNode) => builders.Doc;
   /** `doc`, printed in place of `node`'s own printer, with `node`'s comments around it. */
   readonly withComments: (node: SyntaxNode, doc: builders.Doc) => builders.Doc;
   /**

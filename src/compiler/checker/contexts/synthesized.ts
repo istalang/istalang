@@ -15,7 +15,7 @@ import type { Bindings } from '../../binder/bindings.ts';
 import { declaredName } from '../../binder/bindings.ts';
 import type { Entity } from '../../binder/entities/index.ts';
 import type { SyntaxNode } from '../../syntax/tree/index.ts';
-import type { Identifier } from '../../syntax/tree/node.ts';
+import type { Identifier, NodeOf } from '../../syntax/tree/node.ts';
 import type { Sugar } from '../surface/body/sugars.ts';
 
 /** What a node built for a sugar stands for. */
@@ -27,7 +27,7 @@ export interface Origin {
   readonly named?: string;
 }
 
-const origins = new WeakMap<SyntaxNode, Origin>();
+const origins = new WeakMap<NodeOf<string>, Origin>();
 const names = new WeakMap<Identifier, Entity>();
 
 /** `node`, built as `origin` says. */
@@ -37,7 +37,7 @@ export function synthesized<Node extends SyntaxNode>(origin: Origin, node: Node)
 }
 
 /** What `node` was built for; undefined for a written node. */
-export function originOf(node: SyntaxNode): Origin | undefined {
+export function originOf(node: NodeOf<string>): Origin | undefined {
   return origins.get(node);
 }
 

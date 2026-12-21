@@ -18,6 +18,7 @@
  *   runtime calls itself: a test's runner and suites as ista code, the job server as live code. Any
  *   other call is checked by the run, against the mark of code running it.
  * - Ownership (./ownership.ts): every register owning something is let go of once on every path.
+ * - A `park` keeps exactly what its code goes on to need, each by a key of its own (./keeps.ts).
  *
  * Issues name where they are, so a bad Definition is refused with the first thing wrong in it.
  */
@@ -34,6 +35,7 @@ import {
 import { type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
 import { assignmentIssues } from './assignment.ts';
+import { keepIssues } from './keeps.ts';
 import { lendIssues } from './lends.ts';
 import { ownershipIssues } from './ownership.ts';
 import { partIssues } from './parts/index.ts';
@@ -72,6 +74,7 @@ export function validationIssues(definition: Definition): readonly string[] {
         ...ownershipIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
         ...lendIssues(entry, definition.types).map((issue) => `${entry.name}: ${issue}`),
         ...assignmentIssues(entry).map((issue) => `${entry.name}: ${issue}`),
+        ...keepIssues(entry).map((issue) => `${entry.name}: ${issue}`),
       );
     }
   });

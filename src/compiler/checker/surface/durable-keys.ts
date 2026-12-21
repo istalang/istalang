@@ -49,6 +49,15 @@ export interface DurableKeyQueries {
    * whose body holds it, in source order.
    */
   readonly fieldLoop: (module: ModuleId, owner: SyntaxNode, header: FieldLoopHeader) => number;
+  /**
+   * The written node `node` stands for, which a position is spelled from: itself where written, or,
+   * for a node a desugaring built, the written node with its span under its sugar, else the sugar,
+   * and its part in the sugar's core and kind, which tell apart nodes built for one written node.
+   */
+  readonly written: (node: NodeOf<string>) => {
+    readonly at: NodeOf<string>;
+    readonly part: string | undefined;
+  };
   /** A closed type's table key: its structure, each identity spelled by `identities`. */
   readonly type: (type: Type) => string;
   /** How a table key spells each identity, none still open: a declared type by its qualified name. */

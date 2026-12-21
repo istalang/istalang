@@ -113,10 +113,18 @@ refused at load, never midway through an instance. It refuses:
   registers list each register's type and whether it is borrowed; its parameters say which may be
   left out. A parameter whose register owns (`ownsParameters`) is one its call hands over: a `mut`
   or `esc` one no call may leave out (proposal 25B, rule 3).
-- `park {dst, stop, waypoint}` is the one suspension: the position its wait was decided for lands in
-  `dst`; a call stopping as it is disposed goes to `stop`, its stop landing, which lets go of what
-  the frame holds and ends with `stopped`. Lowering emits `_parking(wait)` before it and the cases'
-  landings after it (docs/arch/runtime.md, waits).
+- `park {dst, stop, waypoint, site, keeps}` is the one suspension: the position its wait was
+  decided for lands in `dst`; a call stopping as it is disposed goes to `stop`, its stop landing,
+  which lets go of what the frame holds and ends with `stopped`. Lowering emits `_parking(wait)`
+  before it and the cases' landings after it (docs/arch/runtime.md, waits).
+- **A park says what it stands at and keeps, by meaning** (docs/work/stable-persistence/design.md):
+  `site` is its `await`'s or `select`'s position in the function's normalized code
+  (formatter/normalized-code.ts), and `keeps` lists every register its code goes on to need
+  (analysis/kept.ts), each with its key (lowering/functions/code/keep-keys.ts). Kept registers are
+  reads of the park, so every pass renames them as any operand and none merges two of them; a
+  debug and a release build keep the same keys. A snapshot writes the kept registers alone, and
+  validation holds every Definition to exactly them. A `transient` is shared by its variable's key
+  in the same spelling.
 - `currentCall`, `given`, `transient`, `contextConstant`/`makeContextConstant` and, in test builds,
   `rebound` are the other control instructions a frame needs. `rebound {dst, arguments, landing}`
   stands past the prologue: where a function bound to the entry's slot answers the call with
@@ -230,7 +238,8 @@ Each module carries its id, its canonical path (`/pkg/main`, `/std/prelude`; pro
 ## Snapshot
 
 The snapshot is the run's format, not the Definition's: see docs/arch/runtime.md (snapshots). It
-names its Definition by hash; frames hold function indexes and the labels of the `park`s they stand at.
+names its Definition by hash; frames hold function indexes, the labels of the `park`s they stand at
+and what those parks keep, in their order.
 
 ## How each construct lowers
 

@@ -25,7 +25,7 @@
 import { z } from 'zod';
 import { contentHashText } from '../../../../definition/formats/binary-format.ts';
 import { defineFormat } from '../../../../definition/formats/format.ts';
-import { count, label, register as registerIndex } from '../../../../definition/operands.ts';
+import { count, label } from '../../../../definition/operands.ts';
 import { bindingId, functionId, objectId, typeId } from '../../../../definition/table-ids.ts';
 import { instanceReference } from '../../../../definition/tables/instance-reference.ts';
 import { externPayload, integer, value } from '../../../../definition/values/on-disk.ts';
@@ -84,9 +84,7 @@ const object = z.discriminatedUnion('kind', [
     awaiting: z.array(value),
     /** The transients' cells visible where it started (§7.1), which it keeps. */
     transients: z
-      .array(
-        z.strictObject({ instance: instanceReference, register: registerIndex, cell: objectId }),
-      )
+      .array(z.strictObject({ instance: instanceReference, key: z.string(), cell: objectId }))
       .optional(),
   }),
   /**
@@ -193,6 +191,6 @@ const body = z.strictObject({
 export type Snapshot = z.output<typeof body>;
 
 /** The format's version, bumped with every change to its shape (definition/formats/format.ts). */
-const version = 11;
+const version = 12;
 
 export const snapshotFormat = defineFormat('istalang-snapshot', version, body);

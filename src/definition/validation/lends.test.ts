@@ -80,7 +80,12 @@ describe('the lend verifier', () => {
   });
 
   it('refuses a lend open at a wait, and at the end of the call', () => {
-    const atWait = entryRunning([lend(2), { kind: 'park', dst: 5, stop: 3 }, endLend(2), returned]);
+    const atWait = entryRunning([
+      lend(2),
+      { kind: 'park', dst: 5, stop: 3, site: '', keeps: [] },
+      endLend(2),
+      returned,
+    ]);
     expect(lendIssues(atWait)).toContain('at 1 (park): waits or ends the call with lend 2 open.');
     expect(lendIssues(entryRunning([lend(2), returned]))).toEqual([
       'at 1 (return): waits or ends the call with lend 2 open.',

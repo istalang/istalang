@@ -115,13 +115,14 @@ function memberLink(target: Expression, isOptional: boolean): string {
 /** What an optional call or index writes before the bracket its printer writes: `?.(`, `?.[`. */
 const optionalPrefix = optionalOperatorOf('.');
 
-/** An operator and the operand after it. */
-type Operation = readonly [string, Expression];
+/** An operator and the operand after it, and the operation joined into a run ending there. */
+type Operation = readonly [string, Expression, Binary | undefined];
 
 /**
  * `a + b - c` as its first operand and the operations after it, so the whole run breaks as one: a
  * left operand that is itself an operation joins the run, unless a comment is placed on it, which
- * must print around it, or it takes clarifying parentheses.
+ * must print around it, or it takes clarifying parentheses. Each operation joined is printed
+ * between the first operand's opening and its own right operand's closing (`Printer.opening`).
  */
 function operationChain(printer: Printer, node: Binary): readonly [Expression, ...Operation[]] {
   const operations: Operation[] = [];
@@ -129,7 +130,7 @@ function operationChain(printer: Printer, node: Binary): readonly [Expression, .
   const joins = (operand: Binary) =>
     !(hasComments(printer, operand) || isClarified(printer.tree, operand));
   while (current.kind === 'Binary' && (current === node || joins(current))) {
-    operations.unshift([current.operator, current.right]);
+    operations.unshift([current.operator, current.right, current === node ? undefined : current]);
     current = current.left;
   }
   return [current, ...operations];
@@ -181,12 +182,20 @@ function operatorRun(
   operations: readonly Operation[],
 ): builders.Doc {
   const operands = [first, ...operations.map(([, operand]) => operand)];
+  const joined = operations.flatMap(([, , operation]) =>
+    operation === undefined ? [] : [operation],
+  );
   const [firstDoc, ...rest] = operands.map((operand, index) => {
     const doc = printer.print(operand);
     // Joining lines can otherwise turn two divisions after a type application into one regex (§8.1).
-    return operations[index]?.[0] === '/' && lastCodeText(doc)?.endsWith('>')
-      ? parenthesized(doc)
-      : doc;
+    const printed =
+      operations[index]?.[0] === '/' && lastCodeText(doc)?.endsWith('>') ? parenthesized(doc) : doc;
+    const ending = operations[index - 1]?.[2];
+    return [
+      index === 0 ? joined.toReversed().map((operation) => printer.opening(operation)) : '',
+      printed,
+      ending === undefined ? '' : printer.closing(ending),
+    ];
   });
   if (printer.inBrackets(node)) {
     return group([
@@ -331,7 +340,7 @@ export const expressionPrinters: Printers<ExpressionKind> = {
   ChainedComparison: (printer, node) => {
     const [first, ...rest] = node.operands;
     const operations = rest.map(
-      (operand, index): Operation => [node.operators[index] ?? '', operand],
+      (operand, index): Operation => [node.operators[index] ?? '', operand, undefined],
     );
     return clarified(printer, node, operatorRun(printer, node, first ?? node, operations));
   },

@@ -170,7 +170,7 @@ function judged(
   const { tracked } = registers;
   const taken =
     effect.taken === undefined ? undefined : { after: [...before], to: effect.taken.to };
-  const { read } = operandsOf(subject);
+  const read = operandsOf(subject).read.filter((r) => !effect.kept.includes(r));
   const found = [
     ...read
       .filter((r) => tracked(r) && !effect.letGo.includes(r))

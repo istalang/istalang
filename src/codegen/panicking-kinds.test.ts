@@ -126,8 +126,8 @@ describe('an instruction that may panic, panicking', () => {
     const entry = codeEntry(registers, []);
     const panicking = instruction.options
       .map((option) => option.shape.kind.value)
-      // A row reads only its own fields, which a kind alone leaves absent.
-      .filter((kind) => mayPanic(entry, { kind } as Instruction));
+      // A row reads only its own fields, which a kind alone leaves absent, but for a park's keeps.
+      .filter((kind) => mayPanic(entry, { kind, keeps: [] } as unknown as Instruction));
     expect(new Set(kinds.map(([kind]) => kind.kind))).toEqual(new Set(panicking));
   });
 

@@ -209,9 +209,12 @@ export class FlowBuilder {
     return this.temporary(node, this.#body.chainOf(node)?.carried ?? this.#body.typeOf(node));
   }
 
-  /** A temporary computed at `site`, of `type`, undefined where checking recorded none. */
-  temporary(site: NodeOf<string>, type: Type | undefined): ValueId {
-    return this.#value({ kind: 'temporary', site, type });
+  /**
+   * A temporary computed at `site`, of `type`, undefined where checking recorded none; `role` tells
+   * it apart where `site` makes several, never the order they were made in.
+   */
+  temporary(site: NodeOf<string>, type: Type | undefined, role?: string): ValueId {
+    return this.#value({ kind: 'temporary', site, type, ...(role === undefined ? {} : { role }) });
   }
 
   /** `computation` of `operands`, computed at `site` into `into`, which it gives. */

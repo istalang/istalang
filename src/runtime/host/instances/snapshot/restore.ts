@@ -14,7 +14,7 @@
  *   holds, which the snapshot wrote once for both (write.ts).
  */
 
-import { parkAt, transientRegistersOf } from '../../../../definition/tables/functions.ts';
+import { parkAt, transientKeysOf } from '../../../../definition/tables/functions.ts';
 import { instanceRunning } from '../../../../definition/tables/instance-reference.ts';
 import { frameOf, type RunFrame } from '../../../../definition/tables/run-tables.ts';
 import { closureOf } from '../../../../definition/values/kinds.ts';
@@ -261,7 +261,7 @@ function filledExecution(
   execution.frame = {
     function: persisted.function,
     parkedAt: persisted.parkedAt,
-    registers: persisted.registers.map((register) => registerOf(register, reading)),
+    registers: registersOf(entry, persisted, reading),
     closure: persisted.closure === undefined ? undefined : restored(persisted.closure),
     decision: undefined,
     execution,
@@ -292,10 +292,23 @@ function fittingFrame(
   if (parkAt(frame, parkedAt) === undefined) {
     throw refused(`stands at ${parkedAt}, where no call of ${named} waits`);
   }
-  if (registers.length !== frame.registers.length) {
-    throw refused(
-      `has ${registers.length} registers, where ${named} has ${frame.registers.length}`,
-    );
+  const keeps = parkAt(frame, parkedAt)?.keeps.length;
+  if (registers.length !== keeps) {
+    throw refused(`keeps ${registers.length} registers, where ${named} keeps ${String(keeps)}`);
+  }
+  return frame;
+}
+
+/** A persisted frame's registers: what its `park` keeps, in its order; every other empty. */
+function registersOf(
+  entry: RunFrame,
+  { parkedAt, registers }: Extract<PersistedObject, { readonly kind: 'execution' }>,
+  reading: Reading,
+): (Value | undefined)[] {
+  const frame: (Value | undefined)[] = entry.registers.map(() => undefined);
+  for (const [at, { register }] of (parkAt(entry, parkedAt)?.keeps ?? []).entries()) {
+    const kept = registers[at];
+    frame[register] = kept === undefined ? undefined : registerOf(kept, reading);
   }
   return frame;
 }
@@ -316,10 +329,10 @@ function transientsOf(
   }));
   const scope = new TransientScope(kept);
   const instance = instanceRunning(frame.function, closureOf(frame.closure)?.dictionary);
-  for (const register of transientRegistersOf(entry)) {
+  for (const [register, key] of transientKeysOf(entry)) {
     const cell = frame.registers[register];
     if (cell instanceof Cell) {
-      scope.share({ instance, register }, cell);
+      scope.share({ instance, key }, cell);
     }
   }
   return scope;

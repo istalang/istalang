@@ -91,18 +91,20 @@ interface TreeLayout {
   readonly width: number;
   readonly facts: FormattingFacts;
   readonly keepsWrittenLines: boolean;
-  /** `node`'s doc, its comments around it, as the text printed holds it. */
-  readonly marked: (node: SyntaxNode, doc: builders.Doc) => builders.Doc;
+  /** What stands before and after each node printed (`Printer.opening`, `Printer.closing`). */
+  readonly opening: (node: SyntaxNode) => builders.Doc;
+  readonly closing: (node: SyntaxNode) => builders.Doc;
 }
 
-const unmarked = (_node: SyntaxNode, doc: builders.Doc): builders.Doc => doc;
+const nothing = (): builders.Doc => '';
 
 class TreePrinter implements Printer {
   readonly tree: SyntaxTree;
   readonly width: number;
   readonly facts: FormattingFacts;
   readonly keepsWrittenLines: boolean;
-  readonly #marked: TreeLayout['marked'];
+  readonly opening: TreeLayout['opening'];
+  readonly closing: TreeLayout['closing'];
   readonly #placement: ReadonlyMap<SyntaxNode, CommentsOf>;
   /** Every placed comment in text order, which `commentsIn` bisects: comments never overlap. */
   readonly #ordered: readonly PlacedComment[];
@@ -119,7 +121,8 @@ class TreePrinter implements Printer {
     this.width = layout.width;
     this.facts = layout.facts;
     this.keepsWrittenLines = layout.keepsWrittenLines;
-    this.#marked = layout.marked;
+    this.opening = layout.opening;
+    this.closing = layout.closing;
     this.#placement = placement;
     this.#ordered = [...placement.values()]
       .flatMap(({ leading, trailing, dangling }) => [...leading, ...trailing, ...dangling])
@@ -137,7 +140,13 @@ class TreePrinter implements Printer {
   }
 
   withComments(node: SyntaxNode, doc: builders.Doc): builders.Doc {
-    return this.#marked(node, [this.leadingOf(node), doc, this.trailingOf(node, doc)]);
+    return [
+      this.opening(node),
+      this.leadingOf(node),
+      doc,
+      this.trailingOf(node, doc),
+      this.closing(node),
+    ];
   }
 
   leadingOf(node: SyntaxNode): builders.Doc {
@@ -251,7 +260,8 @@ function formattedWithin(
     width,
     facts,
     keepsWrittenLines: true,
-    marked: unmarked,
+    opening: nothing,
+    closing: nothing,
   });
   const doc = printer.print(tree.root);
   const [missed] = printer.unprinted();
@@ -269,17 +279,17 @@ function formattedWithin(
 
 /**
  * `tree`'s printer for its normalized code (normalized-code.ts): no comments, no line kept as
- * written, any tree, broken or not, each node's doc passed through `marked`.
+ * written, any tree, broken or not, each node printed between its `opening` and `closing` marks.
  */
 export function codePrinter(
   tree: SyntaxTree,
-  marked: (node: SyntaxNode, doc: builders.Doc) => builders.Doc,
+  marks: Pick<TreeLayout, 'opening' | 'closing'>,
 ): Printer {
   return new TreePrinter(tree, new Map(), {
     width: Number.POSITIVE_INFINITY,
     facts: uncheckedFacts,
     keepsWrittenLines: false,
-    marked,
+    ...marks,
   });
 }
 

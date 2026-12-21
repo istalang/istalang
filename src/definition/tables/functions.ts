@@ -164,8 +164,22 @@ const transientRegisters = new WeakMap<FrameCode, readonly Register[]>();
  * Memoized, the entry being immutable.
  */
 export function transientRegistersOf(entry: FrameCode): readonly Register[] {
-  return memo(transientRegisters, entry, () =>
-    entry.instructions.flatMap((each) => (each.kind === 'transient' ? [each.dst] : [])),
+  return memo(transientRegisters, entry, () => [...transientKeysOf(entry).keys()]);
+}
+
+const transientKeys = new WeakMap<FrameCode, ReadonlyMap<Register, string>>();
+
+/** The key each of `entry`'s transients is shared by, by its register. Memoized. */
+export function transientKeysOf(entry: FrameCode): ReadonlyMap<Register, string> {
+  return memo(
+    transientKeys,
+    entry,
+    () =>
+      new Map(
+        entry.instructions.flatMap((each) =>
+          each.kind === 'transient' ? [[each.dst, each.key] as const] : [],
+        ),
+      ),
   );
 }
 

@@ -45,8 +45,14 @@ import type { FieldLoopHeader } from '../../../syntax/expressions/collections.ts
 import type { Annotation } from '../../../syntax/items.ts';
 import { isNode, type SyntaxNode, type SyntaxTree } from '../../../syntax/tree/index.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
-import { childrenOf, nestsFunction, nodesUnder } from '../../../syntax/tree/traversal.ts';
+import {
+  childrenOf,
+  fieldChildrenOf,
+  nestsFunction,
+  nodesUnder,
+} from '../../../syntax/tree/traversal.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
+import { originOf } from '../../contexts/synthesized.ts';
 import type { DurableKeyQueries, KeyedDeclaration } from '../../surface/durable-keys.ts';
 import {
   declaredKeyOf,
@@ -99,6 +105,8 @@ export class DurableKeys implements DurableKeyQueries {
   readonly #fieldLoops = new WeakMap<SyntaxNode, readonly FieldLoopHeader[]>();
   readonly #tableKeys = new Map<string, string>();
   readonly identities: IdentitySpelling;
+
+  readonly written = writtenFor;
   readonly #open: IdentitySpelling;
 
   constructor(checker: KeyingChecker) {
@@ -336,4 +344,23 @@ export class DurableKeys implements DurableKeyQueries {
   #tree(module: ModuleId): SyntaxTree {
     return this.#checker.inputs.treeOf(module);
   }
+}
+
+/** The written node `node` stands for, and its part in its sugar (`DurableKeyQueries.written`). */
+function writtenFor(node: NodeOf<string>): ReturnType<DurableKeyQueries['written']> {
+  const origin = originOf(node);
+  if (origin === undefined) {
+    return { at: node, part: undefined };
+  }
+  const { sugar } = origin;
+  const same = (each: SyntaxNode) =>
+    each.span.segment === node.span.segment &&
+    each.span.from === node.span.from &&
+    each.span.to === node.span.to;
+  const under = (each: SyntaxNode): readonly SyntaxNode[] => [
+    each,
+    ...fieldChildrenOf(each).flatMap(under),
+  ];
+  const at = under(sugar).find((each) => originOf(each) === undefined && same(each)) ?? sugar;
+  return { at, part: `${origin.role}.${node.kind}` };
 }

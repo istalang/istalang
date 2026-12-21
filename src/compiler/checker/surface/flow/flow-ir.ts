@@ -88,7 +88,13 @@ export type FlowValue =
       readonly inCell: boolean;
     }
   | { readonly kind: 'global'; readonly entity: VariableEntity; readonly type: Type | undefined }
-  | { readonly kind: 'temporary'; readonly site: NodeOf<string>; readonly type: Type | undefined };
+  | {
+      readonly kind: 'temporary';
+      readonly site: NodeOf<string>;
+      readonly type: Type | undefined;
+      /** What it is among the temporaries one site makes several of: `step`, `key`, `value`, `field`. */
+      readonly role?: string;
+    };
 
 /**
  * A part of a value an operation reads or a place reaches: a part a pattern or a target reads
