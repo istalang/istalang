@@ -2,7 +2,7 @@
 # literal, an index, a parenthesized expression, a tuple element, an unwrap and a `?` call the value
 # they give, as a call's `()` before the lambda would.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Box { n: Int }
 fn op_call(self: Box, f: fn() -> Int) -> Int: self.n + f()

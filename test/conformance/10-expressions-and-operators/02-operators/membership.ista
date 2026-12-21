@@ -2,7 +2,7 @@
 # `item in c` calls `includes(c, item)` (§10.2): an array's element, a map's key, a substring, an
 # int a range reaches, and a program's own type through `Container`.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Evens { below: Int }
 

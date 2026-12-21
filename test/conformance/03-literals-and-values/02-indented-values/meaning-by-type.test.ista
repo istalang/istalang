@@ -6,7 +6,7 @@
 # union it fits; and, untyped, an anonymous struct, a map or an array. Fields are evaluated in
 # written order, and top-level ones at compile time (spec §3.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Retry { times: Int = 3, backoffMs: Int = 200 }
 

@@ -1,12 +1,12 @@
 # A request's fields and its Send (request-card.ista), and the leave rules the Leave page shows.
 
-import (
+from '/lib/uikit/uikit' import (
   actions, button, ButtonVariant, calls, datePicker, Node
   numberInput, stack, State, text, textArea
-) from '/lib/uikit/uikit'
-import resetsOn from '../balances/balances'
-import sendRequest from './process'
-import Request from './request'
+)
+from '../balances/balances' import resetsOn
+from './process' import sendRequest
+from './request' import Request
 
 fn requestFields(request: State<Request>, left: Int):
   stack {[

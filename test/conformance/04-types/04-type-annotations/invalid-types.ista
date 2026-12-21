@@ -1,7 +1,7 @@
 # A type is a name, its type arguments in closed brackets, a tuple, a function type or fields in
 # braces, each written whole; one cut short or malformed is reported once (spec §4.4, §4.5, §5.2).
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 type Comma = ,
 #~^ 2001 `,` #~^ 2039 `,`

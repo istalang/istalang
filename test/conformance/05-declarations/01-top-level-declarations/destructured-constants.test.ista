@@ -1,7 +1,7 @@
 # A top-level `const` may destructure its value as a local one does (§5.1, §4.5), each name a constant
 # of its own; a lambda in a compile-time value may read other constants.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Point { x: Int, y: Int }
 const (first, second) = (1, "two")

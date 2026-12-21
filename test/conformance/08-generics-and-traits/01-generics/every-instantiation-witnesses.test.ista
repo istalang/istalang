@@ -2,7 +2,7 @@
 # relates into an `any` of that trait as giving nothing there, and the other values give it
 # (§8.1): a tree of components infers its event type from the expected type and from its leaves.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Component<E>:
   fn draw(self: Self) -> Array<E>

@@ -10,11 +10,11 @@
 # - **"New request" opens a dialog bound to a state**, its fields the draft's; saving tells in a
 #   toast, as this example keeps no drafts.
 
-import * as pages from '/lib/appkit/pages/page'
-import call, confirmed, modal from '/lib/appkit/views/handlers'
-import serve from '/lib/appkit/views/show'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/appkit/views/handlers' import call, confirmed, modal
+from '/lib/appkit/views/show' import serve
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   Action, alert, Align, avatar, badge, button, ButtonVariant
   calls, ColumnPriority, ColumnWidth, computed, datePicker, dialog
   emptyState, Fetched, form, grid, Icon, iconButton, menu
@@ -22,13 +22,13 @@ import (
   numberInput, Option, page, query, runs, Setup, singleSelect, Span
   state, table, TableColumn, tableRow, text, textArea, textInput
   toast, Tone
-) from '/lib/uikit/uikit'
-import euros from '../money'
-import ReviewProps, reviewView, statusBadge from './review'
-import (
+)
+from '../money' import euros
+from './review' import ReviewProps, reviewView, statusBadge
+from './request' import (
   archive, decide, findRequests, Found, pageSize, Request
   requestOf, RequestOrder, Shown, Status, statuses
-) from './request'
+)
 
 # The page's process: it loads nothing up front, every row comes through the query.
 ista async fn requestsPage(viewer: Viewer):

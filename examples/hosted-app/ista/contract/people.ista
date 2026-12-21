@@ -1,7 +1,7 @@
 # Who acts. A person arrives as a value the platform supplies, never as authority: app code checks
 # what a person may do itself, through `holds`.
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 type PersonId = String
 

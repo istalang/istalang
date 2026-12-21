@@ -8,7 +8,7 @@
 # destructuring follows the rule, `..._` too; a parameter or loop pattern may ignore a part its
 # caller or iterable owns. A type guaranteeing no disposable storage may be discarded.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Pending { job: Future<Int, Ista> }
 

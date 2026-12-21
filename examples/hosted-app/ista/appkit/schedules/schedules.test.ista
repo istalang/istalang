@@ -1,8 +1,8 @@
 # When a schedule falls due: its next occurrence on the installation's wall clock.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import Time, Zone from '/std/time'
-import At, Month, occursAfter, Weekday, When from './schedules'
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/time' import Time, Zone
+from './schedules' import At, Month, occursAfter, Weekday, When
 
 # The occurrence of `when` after `after` (in Tehran), as Tehran's wall clock writes it.
 fn _next(when: When, after: String) -> String?:

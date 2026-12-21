@@ -1,8 +1,8 @@
 # A number finds math's functions as methods in its home module (§19.2 `math`, §13.1), with no
 # import of the names; math.test.ista imports them, so this file shows the home lookup alone.
 
-import * as math from '/std/math'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/math' import * as math
+from '/std/testing' import assertEq, Suite, Test, test
 
 @Suite{"math › methods from the home module"}
 fn suite() -> Array<Test>: [

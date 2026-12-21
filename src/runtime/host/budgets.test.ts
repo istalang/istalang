@@ -45,9 +45,9 @@ const spinning = compiledEncoded(
  */
 const working = compiledEncoded(
   lines(
-    "import * as strings from '/std/strings'",
-    "import * as log from '/std/log'",
-    "import Json from '/std/json'",
+    "from '/std/strings' import * as strings",
+    "from '/std/log' import * as log",
+    "from '/std/json' import Json",
     'fn sum(n: Int) -> Int:',
     '  if n == 0: 0 else: n + sum(n - 1)',
     'live async fn work(loops: Int, depth: Int, text: String) -> Int:',

@@ -60,11 +60,11 @@ describe('a workspace', () => {
 
   it('hands each load the program before it, whose unchanged trees it reuses', () => {
     const { workspace, loads } = workspaceOver({
-      main: "import f from '/pkg/lib'\n",
+      main: "from '/pkg/lib' import f\n",
       lib: 'fn f(): 1\n',
     });
     const first = workspace.program;
-    workspace.write(idOf('main'), "import f from '/pkg/lib'\n\nfn g(): f()\n");
+    workspace.write(idOf('main'), "from '/pkg/lib' import f\n\nfn g(): f()\n");
     const second = workspace.program;
     expect(loads.at(-1)?.previous).toBe(first);
     expect(second.modules.get(idOf('lib'))?.tree).toBe(first.modules.get(idOf('lib'))?.tree);
@@ -146,14 +146,14 @@ describe('a workspace', () => {
 
 it('rechecks the importer after a re-export changes origin or disappears', () => {
   const files = {
-    main: "import n from '/pkg/api'\nfn result() -> Int: n()\n",
-    api: "export n from '/pkg/numbers'",
+    main: "from '/pkg/api' import n\nfn result() -> Int: n()\n",
+    api: "from '/pkg/numbers' export n",
     numbers: 'fn n() -> Int: 1',
     words: 'fn n() -> String: "one"',
   };
   const { workspace } = workspaceOver(files);
   expect(workspace.diagnosticsOf(idOf('main'))?.diagnostics).toEqual([]);
-  for (const api of ["export n from '/pkg/words'", '', files.api]) {
+  for (const api of ["from '/pkg/words' export n", '', files.api]) {
     workspace.write(idOf('api'), api);
     const fresh = workspaceOver({ ...files, api }).workspace;
     expect(workspace.diagnosticsOf(idOf('main'))?.diagnostics).toEqual(

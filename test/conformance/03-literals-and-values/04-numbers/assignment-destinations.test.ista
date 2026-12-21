@@ -4,8 +4,8 @@
 # value keeps the representation its producer chose, and the value is evaluated before the key
 # it is written under (spec §3.4, §4.5, §10.2).
 
-import Decimal from '/std/decimal'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/decimal' import Decimal
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Row { price: Decimal }
 

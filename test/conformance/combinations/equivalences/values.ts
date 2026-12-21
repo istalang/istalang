@@ -109,7 +109,7 @@ export const runSets: readonly RunEquivalence[] = [
     name: 'durationLiterals',
     type: 'Bool',
     outcome: 'true',
-    declarations: ["import Duration from '/std/time'"],
+    declarations: ["from '/std/time' import Duration"],
     members: {
       milliseconds: '5000ms == Duration{value: 5000}',
       seconds: '5s == Duration{value: 5000}',
@@ -147,7 +147,7 @@ export const runSets: readonly RunEquivalence[] = [
     type: 'String',
     outcome: '"{\\"user_id\\":1}"',
     declarations: [
-      "import * as json from '/std/json'",
+      "from '/std/json' import * as json",
       'struct ShortNamed { userId: Int @json.JsonName{"user_id"} }',
       'struct LongNamed { userId: Int @json.JsonName{name: "user_id"} }',
     ],

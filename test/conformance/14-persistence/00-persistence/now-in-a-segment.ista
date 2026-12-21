@@ -3,8 +3,8 @@
 # same time however long the segment runs (§14). A whole program, so the real-time sweep runs it on
 # a clock that moves while the segment spins.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 live async fn main() -> Bool: await runtime.run(runtime.id()) _main()
 

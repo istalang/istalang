@@ -2,8 +2,8 @@
 # full slot or an inbox holding a message, consumes nothing, so the value is still there for the next
 # take; nor does a put a later case's expression makes serve it, nor a `select` that doesn't wait.
 
-import Inbox from '/std/inbox'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/inbox' import Inbox
+from '/std/testing' import assertEq, Suite, Test, test
 
 ista async fn loserInbox() -> (Int, Int):
   const full = Slot.create<Int>()

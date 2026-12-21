@@ -19,7 +19,7 @@ function liveProgram(): EncodedDefinition {
     programRunning(
       undefined,
       '0',
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       'extern live fn fetch(name: String) -> Future<Int, Live>',
       'live async fn fetched() -> Int:',
       '  1 + await fetch("a")',

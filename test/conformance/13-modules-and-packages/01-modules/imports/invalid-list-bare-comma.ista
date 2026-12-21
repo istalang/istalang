@@ -1,6 +1,7 @@
 # A bare import keeps its items on the import's line (§13.1): broken after a comma, it is refused.
 
-import approve,
-#~^ 2001 ``  `` #~^ 2001 ``  ``
-  Verdict from 'purchase/approve'
-  #~^ 2008 `Verdict` #~^ 2013 `Verdict`
+from './lib' import a,
+#~^ 2001 ``  ``
+  b
+  #~^ 2008 `b`
+  #~^^ 2013 `b`

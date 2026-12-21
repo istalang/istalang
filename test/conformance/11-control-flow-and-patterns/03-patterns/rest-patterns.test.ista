@@ -1,8 +1,8 @@
 # A rest over a struct whose fields are known; a rest over a type parameter with a struct
 # constraint; where a rest stands.
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Page { views: Int, title: String, draft: Bool }
 

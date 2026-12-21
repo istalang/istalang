@@ -2,7 +2,7 @@
 # `return` in a lambda returns from the lambda (§6.4), never from the function around it, whether the
 # lambda is called at once, passed on, or a local function.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn calledAtOnce() -> Int:
   const f = fn(n: Int) -> Int: {

@@ -1,6 +1,6 @@
 # coinductive struct-constraint and union-member conformance
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # checks and runs recursive CategoryModel through List<Group<CategoryModel>> and
 trait FormNode { type Data, type Seen, fn seen(self: Self) -> Self.Seen, fn read(self: Self) -> Result<Self.Data>, fn load(self: Self, esc v: Self.Seen) }

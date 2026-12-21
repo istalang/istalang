@@ -5,14 +5,14 @@
 #   people outside the platform's profiles carry their own `name`.
 # - Paging is the view's, over what the search matched: the pager's total follows the search.
 
-import * as pages from '/lib/appkit/pages/page'
-import PersonId, Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/contract/people' import PersonId, Viewer
+from '/lib/uikit/uikit' import (
   avatar, badge, card, computed, emptyState, grid, Icon
   iconButton, Justify, Node, page, pagination, row, runs, Setup, Size
   state, text, textInput, toast, Tone, tooltip
-) from '/lib/uikit/uikit'
-import pageOf from '../paging'
+)
+from '../paging' import pageOf
 
 struct Member:
   id: PersonId

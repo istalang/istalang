@@ -147,7 +147,7 @@ export const contexts: readonly Context[] = [
   {
     // §13.1: a value passes through code of another module, generic there, instantiated here.
     name: 'otherModule',
-    declarations: ["import carriedThrough, Carried from './carrying'"],
+    declarations: ["from './carrying' import carriedThrough, Carried"],
     modules: {
       './carrying': [
         'struct Carried<T> { item: T }',

@@ -1,6 +1,6 @@
 # a call on a known struct's field by a key not known yet
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Describe { fn describe(self: Self) -> String }
 fn describe(self: Int) -> String: "int"

@@ -2,7 +2,7 @@
 # `T?`; a value goes into a one-element tuple of its base, a literal's and a struct key's; and a
 # function taking every argument as it is beats one converting it (spec §4.2, §4.3, §4.5, §6.3).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn twice(x: Int) -> Int: x * 2
 

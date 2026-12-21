@@ -25,7 +25,7 @@ import { toolchainFile } from './toolchain-files.ts';
 describe('loadProject', () => {
   it('loads a std path from the std and a project path from the project, though they share a name', () => {
     const root = tempProject({
-      'main.ista': "import * as time from '/std/time'\nimport * as mine from './time'\n",
+      'main.ista': "from '/std/time' import * as time\nfrom './time' import * as mine\n",
       'time.ista': '',
     });
     const { program } = loadProject(root, ['main.ista'], { std: { time: '' } });
@@ -36,7 +36,7 @@ describe('loadProject', () => {
   });
 
   it('loads a std module when no project file claims its name', () => {
-    const root = tempProject({ 'main.ista': "import * as time from '/std/time'\n" });
+    const root = tempProject({ 'main.ista': "from '/std/time' import * as time\n" });
     const { program } = loadProject(root, ['main.ista'], { std: { time: 'fn now(): 1' } });
     expect([...program.modules.values()].map(({ tree }) => tree.source.path)).toEqual([
       'main.ista',
@@ -56,7 +56,7 @@ describe('loadProject', () => {
 
   it('serves open documents in place of their files, and before they are saved', () => {
     const root = tempProject({
-      'main.ista': "import * as lib from '/pkg/lib'\n",
+      'main.ista': "from '/pkg/lib' import * as lib\n",
       'lib.ista': 'fn a(): 1',
     });
     const open = new Map([
@@ -269,7 +269,7 @@ it('keeps standard module dependencies inside std when a project also defines ma
   const { modules } = loadProject(root, ['main.ista']).program;
   expect([...modules.values()].flatMap((m) => m.diagnostics)).toEqual([]);
   expect([...modules.values()].filter((m) => !m.isStd).map((m) => m.id)).toEqual(['/pkg/main']);
-  for (const line of ["import projectOnly from './math'", "import projectOnly from '/pkg/math'"]) {
+  for (const line of ["from './math' import projectOnly", "from '/pkg/math' import projectOnly"]) {
     const files = overlaidFiles(new Map([[join(root, 'main.ista'), line]]));
     const loaded = loadProject(root, ['main.ista'], { files }).program;
     expect(
@@ -282,10 +282,10 @@ it('keeps standard module dependencies inside std when a project also defines ma
 
 it('reports a missing standard dependency even when the project can supply that name', () => {
   const root = tempProject({
-    'main.ista': "import x from '/std/time'",
+    'main.ista': "from '/std/time' import x",
     'other.ista': 'const y = 1',
   });
-  const std = { prelude: '', time: "export y as x from '/pkg/other'" };
+  const std = { prelude: '', time: "from '/pkg/other' export y as x" };
   const { program } = loadProject(root, ['main.ista'], { std });
   const { time } = program.roles;
   expect(time && program.modules.get(time)?.diagnostics.map((d) => d.code)).toEqual([
@@ -295,7 +295,7 @@ it('reports a missing standard dependency even when the project can supply that 
 
 it('compiles one project to one program wherever it lies, naming none of its paths', () => {
   const files = {
-    'main.ista': "import double from './lib/double'\nlive async fn main() -> Int: double(4)\n",
+    'main.ista': "from './lib/double' import double\nlive async fn main() -> Int: double(4)\n",
     'lib/double.ista': 'fn double(n: Int) -> Int: n + n\n',
   };
   const roots = [tempProject(files), tempProject(files)];

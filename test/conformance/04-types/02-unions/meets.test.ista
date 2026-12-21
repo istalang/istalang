@@ -5,7 +5,7 @@
 # require read as the meet of their field types; an item or a field read through the part laid out
 # as a tuple or a shape; and its `any` side read and called through variance (spec §4.2, §8.3).
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 fn apply(f: (fn(Int) -> Int?) & (fn(String) -> Int)) -> Int: f(1) + f("a")
 

@@ -20,7 +20,7 @@ import { checkedMain } from '../../../lookup/lookup.test-kit.ts';
 import { typeText } from '../../text/type-text.ts';
 
 const declarations = [
-  "import Json from '/std/json'",
+  "from '/std/json' import Json",
   'type Status = "draft" | "sent" | "failed"',
   'fn pick<T>(a: T, b: T) -> T: a',
   'fn biggest<T: Comparable>(a: T, b: T) -> T: if a > b: a else: b',

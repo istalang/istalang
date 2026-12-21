@@ -5,7 +5,7 @@
 # matching any value of it, `case Expired()` matching `Expired`, `case List()` matching any `List`,
 # and `Expired()` being `Expired`. Defaults and rests a call leaves: calls.ista.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 enum V { R(by: String, reason: String = "") }
 fn declaredInParentheses() -> String:

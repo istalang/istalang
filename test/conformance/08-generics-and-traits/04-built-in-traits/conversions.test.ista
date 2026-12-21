@@ -3,7 +3,7 @@
 # `"none"`, so `T?` is `Stringable` where `T` is; a type's own `from` converts, never clashing with
 # building it with braces.
 
-import assert, assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assert, assertEq, expectPanic, Suite, Test, test
 
 struct Celsius { degrees: Float }
 struct Fahrenheit { degrees: Float }

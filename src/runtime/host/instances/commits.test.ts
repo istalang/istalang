@@ -20,7 +20,7 @@ describe('a panicked segment', () => {
       programRunning(
         'Int',
         ['log.info("lost")', 'spawn child()', 'panic("stop")'].join('\n'),
-        "import * as log from '/std/log'",
+        "from '/std/log' import * as log",
         'ista async fn child() -> Int: 1',
       ),
     );

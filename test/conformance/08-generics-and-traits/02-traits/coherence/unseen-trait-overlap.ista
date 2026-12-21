@@ -2,8 +2,8 @@
 # a trait their module never names, so two of them covering one member overlap wherever the trait
 # is declared. The error is theirs (unseen-trait-colors.ista); here `Red` has no one witness.
 
-import Red from './unseen-trait-colors'
-import Describe from './imported-trait-lib'
+from './unseen-trait-colors' import Red
+from './imported-trait-lib' import Describe
 
 fn shown(d: any(Describe)) -> Int: 0
 

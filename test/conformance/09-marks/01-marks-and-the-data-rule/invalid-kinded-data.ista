@@ -6,7 +6,7 @@
 # types hold, so a field whose default makes data of a kind, or holds values whose kind the type
 # arguments decide, writes its type.
 
-import Inbox, Revertible from '/std/inbox'
+from '/std/inbox' import Inbox, Revertible
 
 extern live struct Socket
 

@@ -2,8 +2,8 @@
 # digits read exactly at any size, one below a Float's precision reads as 0.0, and the sign of a zero
 # isn't kept (§19.2 `json`).
 
-import * as json, Json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json, Json
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn refusal(text: String) -> String:
   match json.parse<Json>(text):

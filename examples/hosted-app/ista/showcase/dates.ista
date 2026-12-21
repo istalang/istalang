@@ -2,7 +2,7 @@
 # in. A timeline takes the time itself (the kit formats an instant), so only a day said in a
 # sentence or a row comes through here.
 
-import * as time, Time from '/std/time'
+from '/std/time' import * as time, Time
 
 const _months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 

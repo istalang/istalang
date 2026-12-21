@@ -3,10 +3,10 @@
 # loaded again each time they open it, under the title the app registered it with (`Page.title`; a
 # service's, when a service runs it), so a page's title is written once.
 
-import Viewer from '/lib/contract/people'
-import Node, Setup from '/lib/uikit/uikit'
-import Decodable, Encodable from '/std/json'
-import keep, listedTitle, Served, show from '../views/show'
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import Node, Setup
+from '/std/json' import Decodable, Encodable
+from '../views/show' import keep, listedTitle, Served, show
 
 ista async fn page<P: Encodable & Decodable & Sendable, E: Inert & Encodable = Never>(
   viewer: Viewer

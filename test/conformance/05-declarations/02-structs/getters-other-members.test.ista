@@ -1,7 +1,7 @@
 # A getter (§5.2) leaves other types' members of its name alone: a method of another type, and a
 # getter of a function type called as one.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Bag:
   items: Array<Int>

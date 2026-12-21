@@ -26,7 +26,7 @@ import { projectDocuments } from './locations.ts';
 import { projectProgramLoader } from './project-loader.ts';
 
 const mixes =
-  "import made from '/lib/d/api'\nimport Form from '/lib/forms/form'\nfn submit(f: Form) -> String: f.title\nfn g() -> String: submit(made())\n";
+  "from '/lib/d/api' import made\nfrom '/lib/forms/form' import Form\nfn submit(f: Form) -> String: f.title\nfn g() -> String: submit(made())\n";
 
 /** `d` and the root both at `forms` 1.7.0: two copies, one vendored folder. */
 const twins = [
@@ -84,7 +84,7 @@ describe('a vendored file in the editor', () => {
   });
 
   it('is in the program the editor builds, with no diagnostic for a project that is whole', () => {
-    const root = project(app("import both from '/lib/d/api'\nfn f() -> Int: both()\n"), twins);
+    const root = project(app("from '/lib/d/api' import both\nfn f() -> Int: both()\n"), twins);
     const program = projectProgramLoader(root)(new Map(), undefined);
     expect([...program.modules.keys()]).toEqual(
       expect.arrayContaining(['/lib/d/api', '/lib/d:/lib/forms/form']),

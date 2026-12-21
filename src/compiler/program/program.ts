@@ -183,7 +183,7 @@ function resolveImports(
   const diagnostics: Diagnostic[] = [];
   const found: LocatedModule[] = [];
   for (const item of tree.root.items) {
-    if (isModuleDirective(item) && item.path.kind === 'StringLiteral') {
+    if (isModuleDirective(item)) {
       const located = locateImport(item.path, importer, loaders);
       if ('code' in located) {
         diagnostics.push(diagnosticIn(tree, located));

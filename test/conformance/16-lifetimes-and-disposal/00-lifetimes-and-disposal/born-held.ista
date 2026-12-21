@@ -4,7 +4,7 @@
 # neither earlier nor never. Each construction kind holds a disposable, is dropped, and the
 # disposable is disposed once, there.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Lease { name: String, log: Shared<Array<String>> }
 

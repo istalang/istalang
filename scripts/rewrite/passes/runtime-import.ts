@@ -14,11 +14,7 @@ import { type Edit, insertion } from '../../../src/foundation/text/edits.ts';
 export function runtimeImport(items: readonly Declaration[]): ImportedNamespace | undefined {
   return items
     .flatMap((item) =>
-      item.kind === 'ImportDeclaration' &&
-      item.path.kind === 'StringLiteral' &&
-      item.path.value === '/std/runtime'
-        ? item.items
-        : [],
+      item.kind === 'ImportDeclaration' && item.path.value === '/std/runtime' ? item.items : [],
     )
     .find((imported) => imported.kind === 'ImportedNamespace');
 }
@@ -32,7 +28,7 @@ export function importingRuntime(
   items: readonly Declaration[],
   before: number,
 ): Edit {
-  const line = "import * as runtime from '/std/runtime'";
+  const line = "from '/std/runtime' import * as runtime";
   const lastImport = items.findLast((item) => item.kind === 'ImportDeclaration');
   return lastImport === undefined
     ? insertion(before, `${line}\n`)

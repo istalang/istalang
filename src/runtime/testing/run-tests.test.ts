@@ -113,7 +113,7 @@ fn suite() -> Array<Test>: broken()
 
   it('draws the same random values on every run of a test, from a seed its full title makes', async () => {
     const source = testModule(`
-import * as random from '/std/random'
+from '/std/random' import * as random
 
 ista async fn draws() -> Unit:
   panic(random.uuid() + " " + random.integer(0..1000000))

@@ -71,13 +71,13 @@ describe('the diagnostics an open document gets', () => {
   it('follow a change to a module they import', async () => {
     const root = tempProject({
       'lib.ista': 'fn helper() -> Int: 1\n',
-      'main.ista': "import helper from '/pkg/lib'\n\nfn main() -> Int: helper()\n",
+      'main.ista': "from '/pkg/lib' import helper\n\nfn main() -> Int: helper()\n",
     });
     const client = await connectedClient(root);
     const main = fileUriOf(join(root, 'main.ista'));
     const lib = fileUriOf(join(root, 'lib.ista'));
     const clean = client.nextDiagnostics(main);
-    await client.open(main, "import helper from '/pkg/lib'\n\nfn main() -> Int: helper()\n");
+    await client.open(main, "from '/pkg/lib' import helper\n\nfn main() -> Int: helper()\n");
     await client.open(lib, 'fn helper() -> Int: 1\n');
     expect(await clean).toEqual([]);
     const afterRename = client.nextDiagnostics(main);
@@ -139,7 +139,7 @@ describe('the diagnostics an open document gets', () => {
 
   it("report a manifest's values its types can't check, as ista check does", async () => {
     const manifest = [
-      "import Package from '/std/package'",
+      "from '/std/package' import Package",
       'const package = Package:',
       '  name: "acme"',
       '  version: "one"',
@@ -160,7 +160,7 @@ describe('the diagnostics an open document gets', () => {
 
   it('report a program entry naming no module on the manifest, until the module is opened', async () => {
     const manifest = [
-      "import Package from '/std/package'",
+      "from '/std/package' import Package",
       'const package = Package:',
       '  name: "github.com/acme/tools"',
       '  version: "1.0.0"',

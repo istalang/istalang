@@ -1,0 +1,9 @@
+# A bare import keeps its items on the import's line (§13.1): broken after `import`, it is refused.
+
+from './lib' import
+#~^ 2001 ``  ``
+  a, b
+  #~^ 2008 `a`
+  #~^^ 2013 `a`
+  #~^^^ 2039 `,`
+  #~^^^^ 2013 `b`

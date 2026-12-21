@@ -2,10 +2,10 @@
 # had ready still waiting on it (§15.4, §18): a receive losing a `select` with an `else`, its message
 # already posted, leaves that message to the next receive.
 
-import (
+from '/std/testing' import (
   assertEq, FakeQueue, handle, idle, mock, spawnCrashingEveryAwait
   Suite, Test, test
-) from '/std/testing'
+)
 
 extern sendable struct Queue<T: Sendable>
 

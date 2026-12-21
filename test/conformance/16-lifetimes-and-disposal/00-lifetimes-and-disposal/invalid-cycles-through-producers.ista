@@ -5,7 +5,7 @@
 # cycle through a disposable it closes is found at the caller (§16). Results kept across loop
 # iterations that close none, receipts and pending futures among them, are accepted.
 
-import Inbox from '/std/inbox'
+from '/std/inbox' import Inbox
 
 shared struct Node { next: Node? = none }
 

@@ -2,25 +2,25 @@
 # Caption, Link, Code, IconButton, Actions, Tooltip) as the kit encodes it: each part's defaults,
 # and a press reaching each at its path, through Page's slots and below its children.
 
-import * as json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
-import actions from '../actions/actions/actions'
-import button from '../actions/button/button'
-import iconButton from '../actions/icon-button/icon-button'
-import badge from '../content/badge/badge'
-import caption from '../content/caption/caption'
-import code from '../content/code/code'
-import heading from '../content/heading/heading'
-import grid from './grid/grid'
-import page from './page/page'
-import separator from './separator/separator'
-import link from '../navigation/link/link'
-import tooltip from '../overlays/tooltip/tooltip'
-import Icon from '../values/icon/icon'
-import responds from '../kit/action'
-import Node from '../kit/component'
-import nodeAt, responded from '../kit/drawing-nodes.test'
-import mount from '../kit/mount'
+from '/std/json' import * as json
+from '/std/testing' import assertEq, Suite, Test, test
+from '../actions/actions/actions' import actions
+from '../actions/button/button' import button
+from '../actions/icon-button/icon-button' import iconButton
+from '../content/badge/badge' import badge
+from '../content/caption/caption' import caption
+from '../content/code/code' import code
+from '../content/heading/heading' import heading
+from './grid/grid' import grid
+from './page/page' import page
+from './separator/separator' import separator
+from '../navigation/link/link' import link
+from '../overlays/tooltip/tooltip' import tooltip
+from '../values/icon/icon' import Icon
+from '../kit/action' import responds
+from '../kit/component' import Node
+from '../kit/drawing-nodes.test' import nodeAt, responded
+from '../kit/mount' import mount
 
 enum Pressed { Save, Edit, Cancel, Docs }
 

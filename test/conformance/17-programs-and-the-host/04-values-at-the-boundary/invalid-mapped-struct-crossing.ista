@@ -1,7 +1,7 @@
 # A mapped struct type whose keys a type parameter gives is refused as JSON where a field it may
 # have crosses not (§17.4, §5.2), read or written.
 
-import * as json, Json from '/std/json'
+from '/std/json' import * as json, Json
 
 trait Loose:
   type Seen: Inert & Sendable

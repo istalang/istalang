@@ -1,9 +1,9 @@
 # An import names at least one thing, each a name (§13.1): none, a trailing comma or a reserved word
-# where a name stands is malformed, each reported once (2001), its path still read.
+# where a name stands is malformed, each reported once (2001).
 
-import from '/std/time'
-#~^ 2001 `from`
-import slice, from '/std/strings'
-#~^ 2001 `from`
-import in from '/std/json'
+from '/std/time' import
+#~^ 2001 ``  ``
+from '/std/strings' import slice,
+#~^ 2001 ``  ``
+from '/std/json' import in
 #~^ 2001 `in`

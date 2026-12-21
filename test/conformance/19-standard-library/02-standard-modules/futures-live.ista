@@ -5,8 +5,8 @@
 # expect. Their panics: futures-live-panic-*.ista. The retry's exact schedule is the std suite's,
 # on a fake clock (src/stdlib/futures/retry.test.ista); here each wait is at least its backoff,
 # which holds on any clock, the real one under load included.
-import * as futures from '/std/futures'
-import * as time from '/std/time'
+from '/std/futures' import * as futures
+from '/std/time' import * as time
 
 type Outcome = Result<Int, String>
 

@@ -9,9 +9,9 @@ import { stdProgramOf } from '../../../binder/bind.test-kit.ts';
 import { checkedApart, parameterTypesOf } from '../../check.test-kit.ts';
 
 const main = [
-  "import * as json from '/std/json'",
-  "import Decimal from '/std/decimal'",
-  "import Duration from '/std/time'",
+  "from '/std/json' import * as json",
+  "from '/std/decimal' import Decimal",
+  "from '/std/time' import Duration",
   'struct Code { text: String }',
   'fn toString(self: Code) -> String: self.text',
   'fn Code.parse(text: String) -> Result<Code>: Ok(Code{text: text})',

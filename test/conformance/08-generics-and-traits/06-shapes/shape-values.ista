@@ -4,7 +4,7 @@
 # into the entry's wider element type, `==` by the held type, a downcast to the held type, and a
 # held value that is a copy.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Point { x: Int, y: Int }
 struct Point3 { x: Int, y: Int, z: Int }

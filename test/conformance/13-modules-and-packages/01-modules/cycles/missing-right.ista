@@ -1,4 +1,4 @@
 # The other side: a public name must lead to a declaration, so the cycle reports a missing export.
 
-export missing from './missing-left'
+from './missing-left' export missing
 #~^ 4009 `missing`

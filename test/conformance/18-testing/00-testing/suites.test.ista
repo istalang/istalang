@@ -3,7 +3,7 @@
 # never run; and failing(reason, test) marks a test expected to fail, which passes while its body
 # fails. `only` narrows every test of a run, so its rules are src/runtime/testing/run-tests.test.ts's.
 
-import assertEq, failing, group, skip, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, failing, group, skip, Suite, Test, test
 
 ista async fn checkSum(a: Int, b: Int, expected: Int):
   assertEq(a + b, expected)

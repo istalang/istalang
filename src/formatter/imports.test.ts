@@ -13,22 +13,22 @@ import { formatCheckedModule, formatText } from './format.ts';
 describe('the import block', () => {
   it('hoists the imports, sorted by path: root ones, then ../ from the farthest, then ./', () => {
     const text = lines(
-      "import a from './b'",
+      "from './b' import a",
       'fn f(): 1',
-      "import a from './a'",
-      "import x from '../near'",
-      "import y from '../../far'",
-      "import z from '/pkg/zeta'",
-      "import t from '/pkg/Time'",
+      "from './a' import a",
+      "from '../near' import x",
+      "from '../../far' import y",
+      "from '/pkg/zeta' import z",
+      "from '/pkg/Time' import t",
     );
     expect(formatText(text)).toBe(
       lines(
-        "import t from '/pkg/Time'",
-        "import z from '/pkg/zeta'",
-        "import y from '../../far'",
-        "import x from '../near'",
-        "import a from './a'",
-        "import a from './b'",
+        "from '/pkg/Time' import t",
+        "from '/pkg/zeta' import z",
+        "from '../../far' import y",
+        "from '../near' import x",
+        "from './a' import a",
+        "from './b' import a",
         '',
         'fn f(): 1',
       ),
@@ -37,79 +37,79 @@ describe('the import block', () => {
 
   it('simplifies each path, keeping it relative or absolute, then merges and sorts by it', () => {
     const text = lines(
-      'import a from "../billing/tax"',
-      "import b from './tax'",
-      "import c from '/pkg/billing/tax'",
-      "import j from '/pkg/../std/json'",
-      "import m from './../main/'",
+      'from "../billing/tax" import a',
+      "from './tax' import b",
+      "from '/pkg/billing/tax' import c",
+      "from '/pkg/../std/json' import j",
+      "from './../main/' import m",
     );
     const module = '/pkg/billing/invoice';
     expect(formatCheckedModule(parseText(text), () => ({ anyGroupings: new Map(), module }))).toBe(
       lines(
-        "import c from '/pkg/billing/tax'",
-        "import j from '/std/json'",
-        "import m from '../main'",
-        'import a, b from "./tax"',
+        "from '/pkg/billing/tax' import c",
+        "from '/std/json' import j",
+        "from '../main' import m",
+        'from "./tax" import a, b',
       ),
     );
   });
 
   it('merges the imports of a path: *, each * as m by m, then the names, on one line when they fit', () => {
     const text = lines(
-      "import encode, Decoder as D from '/std/json'",
-      "import * as j from '/std/json'",
-      "import * from '/std/json'",
-      "import * as a from '/std/json'",
+      "from '/std/json' import encode, Decoder as D",
+      "from '/std/json' import * as j",
+      "from '/std/json' import *",
+      "from '/std/json' import * as a",
     );
-    expect(formatText(text)).toBe(lines("import *, * as a, * as j, Decoder as D from '/std/json'"));
+    expect(formatText(text)).toBe(lines("from '/std/json' import *, * as a, * as j, Decoder as D"));
   });
 
   it('drops a name a * of its path binds too, keeping renamed, private and commented ones', () => {
     const merged = lines(
-      "import (*, a, b as c, _d, a as a) from '/pkg/lib'",
-      "import e from '/pkg/lib'",
+      "from '/pkg/lib' import (*, a, b as c, _d, a as a)",
+      "from '/pkg/lib' import e",
     );
-    expect(formatText(merged)).toBe(lines("import *, _d, b as c from '/pkg/lib'"));
-    const commented = lines('import (', '  *', '  a # about a', '  b', ") from '/pkg/lib'");
+    expect(formatText(merged)).toBe(lines("from '/pkg/lib' import *, _d, b as c"));
+    const commented = lines("from '/pkg/lib' import (", '  *', '  a # about a', '  b', ')');
     expect(formatText(commented)).toBe(commented.replace('  b\n', ''));
     // A statement's comment may be about its names, unless it holds the `*` too.
     const statementComments = lines(
-      "import e from '/pkg/lib' # about e",
-      "import (*, f) from '/pkg/lib' # about the star",
+      "from '/pkg/lib' import e # about e",
+      "from '/pkg/lib' import (*, f) # about the star",
     );
     expect(formatText(statementComments)).toBe(
-      lines('import (', '  * # about the star', '  e # about e', ") from '/pkg/lib'"),
+      lines("from '/pkg/lib' import (", '  * # about the star', '  e # about e', ')'),
     );
   });
 
   it('puts each star on a line of its own once the import breaks, the names filling the lines after', () => {
     const [first, second] = ['firstNamespaceAlias', 'secondNamespaceAlias'];
     const text = lines(
-      `import (*, * as ${second}, * as ${first}, decodeAll as d, encodeAll as e) from '/pkg/module/path'`,
+      `from '/pkg/module/path' import (*, * as ${second}, * as ${first}, decodeAll as d, encodeAll as e)`,
     );
     expect(formatText(text)).toBe(
       lines(
-        'import (',
+        "from '/pkg/module/path' import (",
         '  *',
         `  * as ${first}`,
         `  * as ${second}`,
         '  decodeAll as d, encodeAll as e',
-        ") from '/pkg/module/path'",
+        ')',
       ),
     );
   });
 
   it('keeps one star alone on one line, and names bare while they fit', () => {
     const text = lines(
-      "import * as json from '/std/json'",
-      "import * from '/std/time'",
-      "import b, a from '/pkg/x'",
+      "from '/std/json' import * as json",
+      "from '/std/time' import *",
+      "from '/pkg/x' import b, a",
     );
     expect(formatText(text)).toBe(
       lines(
-        "import * from '/std/time'",
-        "import * as json from '/std/json'",
-        "import a, b from '/pkg/x'",
+        "from '/std/time' import *",
+        "from '/std/json' import * as json",
+        "from '/pkg/x' import a, b",
       ),
     );
   });
@@ -117,43 +117,43 @@ describe('the import block', () => {
   it('puts statements on one line before broken ones among paths of one kind, stars or not', () => {
     const names = ['firstExportedName', 'secondExportedName', 'thirdExportedName', 'thirdOfThem'];
     const text = lines(
-      `import ${names.join(', ')}, fifthExportedName from '/pkg/a'`,
-      "import * from '/pkg/b'",
-      "import c from '/pkg/c'",
+      `from '/pkg/a' import ${names.join(', ')}, fifthExportedName`,
+      "from '/pkg/b' import *",
+      "from '/pkg/c' import c",
     );
     expect(formatText(text)).toBe(
       lines(
-        "import * from '/pkg/b'",
-        "import c from '/pkg/c'",
-        'import (',
+        "from '/pkg/b' import *",
+        "from '/pkg/c' import c",
+        "from '/pkg/a' import (",
         `  fifthExportedName, ${names.slice(0, 2).join(', ')}`,
         `  ${names.slice(2).join(', ')}`,
-        ") from '/pkg/a'",
+        ')',
       ),
     );
   });
 
   it('puts statements with *, then with * as m, first among paths of one kind', () => {
     const text = lines(
-      "import a from './a'",
-      "import * as m from './m'",
-      "import * from './z'",
-      "import b from '/pkg/b'",
-      "import * as c from '/pkg/c'",
-      "import (*, d as dee) from '/pkg/d'",
-      "import e from '../e'",
-      "import * as f from '../f'",
+      "from './a' import a",
+      "from './m' import * as m",
+      "from './z' import *",
+      "from '/pkg/b' import b",
+      "from '/pkg/c' import * as c",
+      "from '/pkg/d' import (*, d as dee)",
+      "from '../e' import e",
+      "from '../f' import * as f",
     );
     expect(formatText(text)).toBe(
       lines(
-        "import *, d as dee from '/pkg/d'",
-        "import * as c from '/pkg/c'",
-        "import b from '/pkg/b'",
-        "import * as f from '../f'",
-        "import e from '../e'",
-        "import * from './z'",
-        "import * as m from './m'",
-        "import a from './a'",
+        "from '/pkg/d' import *, d as dee",
+        "from '/pkg/c' import * as c",
+        "from '/pkg/b' import b",
+        "from '../f' import * as f",
+        "from '../e' import e",
+        "from './z' import *",
+        "from './m' import * as m",
+        "from './a' import a",
       ),
     );
   });
@@ -161,12 +161,12 @@ describe('the import block', () => {
   it('packs names past the width into lines within 66 columns, alphabetically regardless of case', () => {
     const names = Array.from({ length: 14 }, (_, index) => `name${String(index).padStart(2, '0')}`);
     const formatted =
-      formatText(lines(`import Zed, ${names.join(', ')} from '/pkg/module/path'`)) ?? '';
+      formatText(lines(`from '/pkg/module/path' import Zed, ${names.join(', ')}`)) ?? '';
     expect(formatted.split('\n')).toEqual([
-      'import (',
+      "from '/pkg/module/path' import (",
       `  ${names.slice(0, 8).join(', ')}`,
       `  ${names.slice(8).join(', ')}, Zed`,
-      ") from '/pkg/module/path'",
+      ')',
       '',
     ]);
   });
@@ -175,14 +175,14 @@ describe('the import block', () => {
     const text = lines(
       '# header',
       '',
-      "import b from './x'  # why b",
+      "from './x' import b  # why b",
       '# about a',
-      "import a from '/pkg/lib'",
-      "import c from './x'  # why c",
-      'import (',
+      "from '/pkg/lib' import a",
+      "from './x' import c  # why c",
+      "from '/pkg/lib' import (",
       '  e  # why e',
       '  d',
-      ") from '/pkg/lib'",
+      ')',
     );
     const { actual, expected, formatted } = roundTripOf(text);
     expect(actual).toEqual(expected);
@@ -190,16 +190,16 @@ describe('the import block', () => {
       lines(
         '# header',
         '',
-        'import (',
+        "from '/pkg/lib' import (",
         '  # about a',
         '  a',
         '  d',
         '  e # why e',
-        ") from '/pkg/lib'",
-        'import (',
+        ')',
+        "from './x' import (",
         '  b # why b',
         '  c # why c',
-        ") from './x'",
+        ')',
       ),
     );
   });
@@ -209,23 +209,23 @@ describe('the import block', () => {
       '# outcome: 1',
       '# what it shows',
       'fn f(): 1',
-      "import * as m from '/pkg/m'",
+      "from '/pkg/m' import * as m",
     );
     expect(formatText(text)).toBe(
-      lines('# outcome: 1', '# what it shows', "import * as m from '/pkg/m'", '', 'fn f(): 1'),
+      lines('# outcome: 1', '# what it shows', "from '/pkg/m' import * as m", '', 'fn f(): 1'),
     );
   });
 
   it('leaves an annotated import alone, its annotation on it only', () => {
-    const plain = lines('@foo', "import a from '/pkg/x'", "import b from '/pkg/x'");
+    const plain = lines('@foo', "from '/pkg/x' import a", "from '/pkg/x' import b");
     // The annotated import takes two lines, so it sorts after the one on one line.
     expect(formatText(plain)).toBe(
-      lines("import b from '/pkg/x'", '@foo', "import a from '/pkg/x'"),
+      lines("from '/pkg/x' import b", '@foo', "from '/pkg/x' import a"),
     );
-    const commented = lines('@foo', "import a from '/pkg/x'", "import b from '/pkg/x' # bee");
+    const commented = lines('@foo', "from '/pkg/x' import a", "from '/pkg/x' import b # bee");
     const { actual, expected, formatted } = roundTripOf(commented);
     expect(actual).toEqual(expected);
-    expect(formatted).toContain('@foo\nimport a from');
+    expect(formatted).toContain("@foo\nfrom '/pkg/x' import a");
   });
 
   const paths = ['lib', 'a/b', '../up', '../../far', './near', './Near'];
@@ -254,8 +254,8 @@ describe('the import block', () => {
         trailing,
       }) =>
         parenthesized
-          ? `${leading}${annotation}import (${opening}\n  ${[`${head}${first}`, ...tail].join('\n  ')}\n) from '${path}'${trailing}`
-          : `${leading}${annotation}import ${[head, ...tail].join(', ')} from '${path}'${trailing}`,
+          ? `${leading}${annotation}from '${path}' import (${opening}\n  ${[`${head}${first}`, ...tail].join('\n  ')}\n)${trailing}`
+          : `${leading}${annotation}from '${path}' import ${[head, ...tail].join(', ')}${trailing}`,
     );
 
   it('keeps what generated imports bind, their comments and annotations, one statement per path but for annotated ones, formatting once and for all', () => {
@@ -266,9 +266,7 @@ describe('the import block', () => {
         expect(actual).toEqual(expected);
         // An annotated import stands alone; every other path has one statement.
         const written = reparsed.root.items.flatMap((item) =>
-          item.kind === 'ImportDeclaration' &&
-          item.path.kind === 'StringLiteral' &&
-          (item.annotations ?? []).length === 0
+          item.kind === 'ImportDeclaration' && (item.annotations ?? []).length === 0
             ? [item.path.value]
             : [],
         );

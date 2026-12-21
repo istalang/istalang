@@ -2,7 +2,7 @@
 # once, by its one owner (design 7); a field loop over fields of different types; a union subject;
 # one judge of what a pattern covers (design 7).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Mixed { a: Int, b: String, c: Bool }
 

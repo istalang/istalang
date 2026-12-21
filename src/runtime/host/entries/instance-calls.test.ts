@@ -15,7 +15,7 @@ const pinging = compiledEncoded(
   programRunning(
     'Int',
     ['spawn child()', '0'].join('\n'),
-    "import * as time from '/std/time'",
+    "from '/std/time' import * as time",
     'extern fn ping() -> Int',
     'ista async fn child() -> Int:',
     '  await time.delay(1ms)',

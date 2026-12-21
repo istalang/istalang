@@ -13,7 +13,7 @@ import { tempProject } from './project.test-kit.ts';
 import { loadProject } from './project.ts';
 import { findProjectSources } from './sources.ts';
 
-const manifest = "import Package from '/std/package'\n";
+const manifest = "from '/std/package' import Package\n";
 
 describe('packageRootOf', () => {
   it('is the nearest directory at or above the start that holds a manifest', () => {
@@ -54,7 +54,7 @@ describe("a package's sources", () => {
     const root = tempProject({
       'package.ista': manifest,
       'package-lock.ista': '',
-      'main.ista': "import * as p from '/pkg/package'\nimport * as l from '/pkg/package-lock'\n",
+      'main.ista': "from '/pkg/package' import * as p\nfrom '/pkg/package-lock' import * as l\n",
     });
     const { program } = loadProject(root, ['main.ista']);
     const [main] = [...diagnose(program).values()];
@@ -66,7 +66,7 @@ describe("a package's sources", () => {
   it("never take a nested package's files: no path of the outer package names them", () => {
     const root = tempProject({
       'package.ista': manifest,
-      'main.ista': "import * as b from '/pkg/shared/b'\nimport * as c from './shared/deep/c'\n",
+      'main.ista': "from '/pkg/shared/b' import * as b\nfrom './shared/deep/c' import * as c\n",
       'shared/package.ista': manifest,
       'shared/b.ista': '',
       'shared/deep/c.ista': '',

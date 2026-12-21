@@ -3,7 +3,7 @@
 # terminated was handled, so it fails nothing (§17.3): the run ends with main's outcome, though the
 # instance a context spawned through isolate panicked.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 fn doubled(n: Int) -> Int:
   if n % 2 == 1: panic("refused")

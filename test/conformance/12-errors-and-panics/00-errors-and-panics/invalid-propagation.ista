@@ -4,7 +4,7 @@
 # and `None` needs `match`; a value that is never none and no Result is warned of; a parameter
 # default has no function to return from. A Result must be used.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Failure { reason: String }
 

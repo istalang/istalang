@@ -11,16 +11,16 @@
 # - Releasing a `Shown` retires its views, off their people's lists; one released before it started
 #   is retired once it does.
 
-import * as mailbox, Message, Place from '/lib/contract/mailbox'
-import * as json, Decodable, Encodable, Json from '/std/json'
-import * as time, Time from '/std/time'
-import PersonId, Viewer from '/lib/contract/people'
-import Node, Setup, wireKey from '/lib/uikit/uikit'
-import Inbox from '/std/inbox'
-import * as parent, Child, Children, Opening, Outcome from './parent'
-import Placement from './instance'
-import openChild from './view-instance'
-import Down, Up from './wire'
+from '/lib/contract/mailbox' import * as mailbox, Message, Place
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/std/time' import * as time, Time
+from '/lib/contract/people' import PersonId, Viewer
+from '/lib/uikit/uikit' import Node, Setup, wireKey
+from '/std/inbox' import Inbox
+from './parent' import * as parent, Child, Children, Opening, Outcome
+from './instance' import Placement
+from './view-instance' import openChild
+from './wire' import Down, Up
 
 # What a view's buttons responded: who pressed, when, and the value.
 struct Acted<E> { by: PersonId, at: Time, value: E }

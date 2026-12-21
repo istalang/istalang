@@ -11,8 +11,8 @@ import { longTestTimeout } from '../../../test/timeouts.ts';
 import { lines } from '../../compiler/parser/parse.test-kit.ts';
 
 const jsonImports = lines(
-  "import * as json from '/std/json'",
-  "import Json from '/std/json'",
+  "from '/std/json' import * as json",
+  "from '/std/json' import Json",
   'fn parsed(text: String) -> Json:',
   '  match json.parse<Json>(text):',
   '    case Ok(value): value',

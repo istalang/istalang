@@ -14,10 +14,10 @@
 #   are one context name, `view`, of another type in each, so a misplaced one is a compile error
 #   (§6.1): a computed's evaluation provides a `Reading`, shadowing its setup's `Setup`.
 
-import * as json, Decodable, Encodable from '/std/json'
-import Viewer from '/lib/contract/people'
-import Computed, Graph, Reading, Source, untracked from './computed'
-import wireKey from './wire-key'
+from '/std/json' import * as json, Decodable, Encodable
+from '/lib/contract/people' import Viewer
+from './computed' import Computed, Graph, Reading, Source, untracked
+from './wire-key' import wireKey
 
 # What a query asks its process: the key of the function to run, and its argument.
 struct Ask { run: String, arg: json.Json }

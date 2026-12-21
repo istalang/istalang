@@ -2,8 +2,8 @@
 # its type arguments, through every callee passing them on (§17.4): a codec naming an instance of a
 # bigger value its callees' callees make is reported where it names it, as one naming it itself is.
 
-import * as json, Json from '/std/json'
-import * as runtime from '/std/runtime'
+from '/std/json' import * as json, Json
+from '/std/runtime' import * as runtime
 
 struct Box<T> { v: T }
 

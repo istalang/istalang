@@ -2,8 +2,8 @@
 # may have does, its codecs derived for the anonymous struct each instantiation makes it: written
 # and read at an instantiation, an optional entry included.
 
-import * as json, Decodable, Encodable, Json from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Node:
   type Seen: Inert & Encodable & Decodable

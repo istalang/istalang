@@ -11,7 +11,7 @@ import { checkerDiagnostics } from '../../diagnostics/index.ts';
 describe('a codec declared with another result', () => {
   it('is no codec, and says what it gives', () => {
     const main = [
-      "import Encodable from '/std/json'",
+      "from '/std/json' import Encodable",
       'struct Point { x: Int }',
       'fn toJson(self: Point) -> Point: self',
       'fn writes<T: Encodable>(of: T? = none) -> Int: 1',
@@ -26,7 +26,7 @@ describe('a codec declared with another result', () => {
 describe('a union crossing as JSON', () => {
   it('says which unions cross', () => {
     const main = [
-      "import Encodable from '/std/json'",
+      "from '/std/json' import Encodable",
       'fn writes<T: Encodable>(of: T? = none) -> Int: 1',
       'fn main() -> Int: writes<Int | String>()',
     ].join('\n');

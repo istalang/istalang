@@ -1,12 +1,12 @@
 # A variant's view: a picker writing its tag, and the active case's view, each case declared with
 # its own scope.
 
-import bindDerivation, derivation, fieldErrors, hidden, shownErrors from './_drawing'
-import Thunk from '../computed/computed'
-import Check from './checks'
-import Entry, Field, FormNode, Shown, Variant from './model'
-import Drawn, Expr, Place, toValue, View, ViewNode from './place'
-import FormEvent, Node, Option, ParentUi, VariantWidget from './tree'
+from './_drawing' import bindDerivation, derivation, fieldErrors, hidden, shownErrors
+from '../computed/computed' import Thunk
+from './checks' import Check
+from './model' import Entry, Field, FormNode, Shown, Variant
+from './place' import Drawn, Expr, Place, toValue, View, ViewNode
+from './tree' import FormEvent, Node, Option, ParentUi, VariantWidget
 
 # A variant: a picker writing its tag, and the active case's view.
 struct VariantView<C: { [_]: FormNode & Inert }>:

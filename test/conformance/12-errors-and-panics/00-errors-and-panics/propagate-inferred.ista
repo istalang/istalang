@@ -1,7 +1,7 @@
 # `?` on a Result passes an `Err` on from a function whose result is inferred as a Result, and from
 # an async function awaiting one (§12).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 fn parse(text: String) -> Result<Int>: Result.Ok(1)
 

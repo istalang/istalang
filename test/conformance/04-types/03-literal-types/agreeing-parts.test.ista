@@ -3,7 +3,7 @@
 # `Result<Int, Never>` and `Result<Never, String>` on `Result<Int, String>`, each value converted
 # into the join where its parts need it.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn o() -> Result<Int, Never>: Ok(1)
 fn e() -> Result<Never, String>: Err("x")

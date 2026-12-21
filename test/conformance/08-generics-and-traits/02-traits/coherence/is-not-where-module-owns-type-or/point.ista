@@ -1,6 +1,6 @@
 # is not where its module owns the type or the trait
 struct Point { x: Int }
-import encode from '/std/json'
-import Json from '/std/json'
+from '/std/json' import encode
+from '/std/json' import Json
 fn toJson(self: Point) -> Json: none
 fn sent(p: Point) -> Json: encode(p)

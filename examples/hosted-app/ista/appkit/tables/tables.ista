@@ -1,10 +1,10 @@
 # An app's tables, from ista code: queries and patches built typed by the table's row, and every
 # operation awaited as a job the instance delegates (§14).
 
-import * as store, Change, Cond, Patch, Query, Row, RowId, Table from '/lib/contract/tables'
-import * as json, Decodable, Encodable from '/std/json'
-import * as random from '/std/random'
-import * as runtime from '/std/runtime'
+from '/lib/contract/tables' import * as store, Change, Cond, Patch, Query, Row, RowId, Table
+from '/std/json' import * as json, Decodable, Encodable
+from '/std/random' import * as random
+from '/std/runtime' import * as runtime
 
 fn query<R>(self: Table<R>) -> Query<R>: Query{table: self.key}
 

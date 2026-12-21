@@ -1,6 +1,6 @@
 # never
 
-import * as json from '/std/json'
+from '/std/json' import * as json
 
 trait Marked
 trait Monoid { fn Self.zero() -> Self, fn combine(self: Self, other: Self) -> Self }

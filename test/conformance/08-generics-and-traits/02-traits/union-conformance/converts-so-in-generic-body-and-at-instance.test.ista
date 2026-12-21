@@ -1,6 +1,6 @@
 # a union with its own function
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # converts so in a generic body and at its instance alike
 trait Describe { fn describe(self: Self) -> String }

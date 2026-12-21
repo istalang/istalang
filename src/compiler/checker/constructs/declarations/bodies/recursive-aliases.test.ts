@@ -101,7 +101,7 @@ describe('identity, typeKey, normal forms, substitution and union absorption (§
   it('flattens a recursive union in a union: Tree<Int> | String holds its members and String', () => {
     const { types } = parameterTypesOf(
       lines(
-        "import Json from '/std/json'",
+        "from '/std/json' import Json",
         'type Tree<T> = T | Array<Tree<T>>',
         'fn check(t: Tree<Int>, u: Tree<Int> | String, j: Json | Int, o: Json?, k: Json): ()',
       ),
@@ -154,7 +154,7 @@ describe('a recursive type in a compiled program (docs/arch/definition.md)', () 
   const program = programRunning(
     'Int',
     lines('const f: Forest = [1, [2]]', 'return size(f)'),
-    "import Tree from '/pkg/a'",
+    "from '/pkg/a' import Tree",
     'type Forest = Tree | Array<Forest>',
     'fn size(f: Forest) -> Int:',
     '  match f:',

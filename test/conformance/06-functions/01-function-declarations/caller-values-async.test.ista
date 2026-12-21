@@ -4,7 +4,7 @@
 # one wrap, and the value called through it reads `none` (§6.1). `spawn` takes an async function,
 # so a plain reader is spawned as one.
 
-import assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, spawnCrashingEveryAwait, Suite, Test, test
 
 fn who() -> Caller?: __caller
 

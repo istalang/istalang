@@ -4,7 +4,7 @@
 # a write copies only what a `clone` asked for (proposal 25B, rule 2), runs it: the rest's elements
 # are the array's, so its clone is needed (no 5233) and causes the copy its write pays.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn restAndHead() -> Array<Int>:
   let xs = [[1], [2], [3]]

@@ -13,7 +13,7 @@
 #   unless the work finished, whose value then reaches nobody.
 # - The handler takes its mark from the try call's; it can't await (§12).
 
-import onExit from '/std/lifetimes'
+from '/std/lifetimes' import onExit
 
 struct Cancelled
 

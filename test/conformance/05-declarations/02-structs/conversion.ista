@@ -5,7 +5,7 @@
 # converting it (§6.3), and inference sees the struct's fields where an anonymous struct is expected
 # (§8.1). The wrap into `T?` follows the conversion.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 type Point = { x: Int, y: Int }
 

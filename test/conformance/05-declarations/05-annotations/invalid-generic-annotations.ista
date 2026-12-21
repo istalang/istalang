@@ -3,8 +3,8 @@
 # reached through another; a struct declaration's annotations, which no instance carries, may, held
 # to the annotation's constraints. Holds and Keeps stand only on the std's externs.
 
-import Encodable from '/std/json'
-import Holds, Keeps from '/std/lifetimes'
+from '/std/json' import Encodable
+from '/std/lifetimes' import Holds, Keeps
 
 struct Tag<T>
 struct CheckedTag<T: Encodable>

@@ -5,8 +5,8 @@
 # a waiting receiver would have got. When several wait, the one that waited longest gets the next
 # message, so the work spreads over all of them.
 
-import Inbox from '/std/inbox'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/inbox' import Inbox
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Got { receiver: Int, message: Int }
 

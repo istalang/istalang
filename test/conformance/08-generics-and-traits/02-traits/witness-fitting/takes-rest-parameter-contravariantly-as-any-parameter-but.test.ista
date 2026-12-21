@@ -1,6 +1,6 @@
 # a witness meets a requirement as a function value fits its type (proposal 22, Rule 1)
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # takes a rest parameter contravariantly, as any parameter but a &
 trait Summed:

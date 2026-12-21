@@ -8,7 +8,7 @@
 # unbounded `any`, a type parameter without the condition, or what holds one. A sendable function
 # refers to code, so an extern declaration whose types contain one is a compile error.
 
-import Inbox from '/std/inbox'
+from '/std/inbox' import Inbox
 
 fn sends<T: Sendable>(x: T): ()
 

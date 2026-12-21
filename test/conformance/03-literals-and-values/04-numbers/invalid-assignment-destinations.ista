@@ -2,7 +2,7 @@
 # struct field, constant or generic result doesn't become the Decimal it is assigned to
 # (spec §3.4, §4.5).
 
-import Decimal from '/std/decimal'
+from '/std/decimal' import Decimal
 
 fn storedTuple() -> Decimal: { let d: Decimal = 0; const t = (1.25, 2); d, _ = t; d }
 #~^ 5001 `d`

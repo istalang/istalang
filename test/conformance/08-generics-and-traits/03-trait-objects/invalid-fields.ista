@@ -1,6 +1,6 @@
 # A field read through an `any` value can't change: only the value's own type has it (§8.3).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 trait Sized { size: Int }
 

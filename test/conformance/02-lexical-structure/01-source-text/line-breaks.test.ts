@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vitest';
 import { batchOf } from '../../harness/batch.ts';
 
 const lf = [
-  "import assertEq, Suite, Test, test from '/std/testing'",
+  "from '/std/testing' import assertEq, Suite, Test, test",
   '',
   'fn grade(score: Int) -> String:',
   '  """Words for a score."""',

@@ -1,8 +1,8 @@
 #@ spec: §6.1
 # A mock's replacement may write a handle its target writes too (§18).
 
-import Box from './mock-support-lib'
-import mock, Suite, test, Test from '/std/testing'
+from './mock-support-lib' import Box
+from '/std/testing' import mock, Suite, test, Test
 
 fn fresh(b: Box) -> Int: { b->n = 2; 1 }
 

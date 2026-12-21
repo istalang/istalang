@@ -1,6 +1,6 @@
 # a member with no function of its own
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # is a member of an any part of a meet
 trait Describe { fn describe(self: Self) -> String }

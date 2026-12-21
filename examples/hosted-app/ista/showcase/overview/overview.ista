@@ -5,18 +5,18 @@
 # - **What is still being prepared shows a spinner in its row**, not over the page: the rest stays
 #   readable while one export is built.
 
-import * as pages from '/lib/appkit/pages/page'
-import serve from '/lib/appkit/views/show'
-import PersonId, Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/appkit/views/show' import serve
+from '/lib/contract/people' import PersonId, Viewer
+from '/lib/uikit/uikit' import (
   avatar, avatarGroup, badge, caption, card, Change, computed
   Direction, emptyState, Fetched, grid, Icon, iconButton, list
   listItem, Node, Option, page, progress, query, runs, section
   segmentedControl, Setup, Size, spinner, stat, state, toast, Tone
-) from '/lib/uikit/uikit'
-import dayOf from '../dates'
-import euros from '../money'
-import Recent, recentlyHappened from '../purchase/request'
+)
+from '../dates' import dayOf
+from '../money' import euros
+from '../purchase/request' import Recent, recentlyHappened
 
 # One period's figures; amounts are whole euros.
 struct Figures:

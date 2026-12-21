@@ -2,7 +2,7 @@
 # recursive lambda calls itself by its own name, taking its result from the type it is expected as
 # (spec §4.4).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn retry(times = 3) -> Int: times * 2
 

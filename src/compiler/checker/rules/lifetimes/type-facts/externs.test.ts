@@ -95,7 +95,7 @@ describe('what an extern function keeps', () => {
 function reportedInStd(text: string) {
   const sources = { ...stdModuleSources, extra: text };
   const program = programOf(
-    { 'main.ista': "import * as extra from '/std/extra'\n" },
+    { 'main.ista': "from '/std/extra' import * as extra\n" },
     { roles: stdRoles(sources), loaders: [stdlibLoader(sources)] },
   );
   const id = stdModuleId('extra');
@@ -106,7 +106,7 @@ function reportedInStd(text: string) {
 describe('where @Holds and @Keeps stand', () => {
   it('names only parameters the function has, each reported where it is spelled', () => {
     const text = lines(
-      "import Keeps from '/std/lifetimes'",
+      "from '/std/lifetimes' import Keeps",
       'extern shared struct Box<T>',
       '@Keeps{["self": ["nope"], "value": ["self", "nope"]]}',
       'extern ista fn stash<T>(self: Box<T>, value: T)',
@@ -119,7 +119,7 @@ describe('where @Holds and @Keeps stand', () => {
 
   it("is, for @Holds, only an extern struct, and for @Keeps any of the std's functions", () => {
     const text = lines(
-      "import Holds, Keeps from '/std/lifetimes'",
+      "from '/std/lifetimes' import Holds, Keeps",
       '@Holds<T>',
       'struct Box<T>:',
       '  item: T',
@@ -137,7 +137,7 @@ describe('where @Holds and @Keeps stand', () => {
 });
 
 describe('where @UnboundedSize, @Takes and @Sends stand (proposal 25B, rules 1 and 5; §17.1)', () => {
-  const imports = "import Sends, Takes, UnboundedSize from '/std/lifetimes'";
+  const imports = "from '/std/lifetimes' import Sends, Takes, UnboundedSize";
 
   it("is, for @UnboundedSize, only an extern struct, and for @Takes and @Sends any of the std's functions", () => {
     const text = lines(

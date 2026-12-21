@@ -23,7 +23,7 @@ function typed(spellings: Readonly<Record<string, string>>): Readonly<Record<str
 }
 
 const spot = [
-  "import * as json from '/std/json'",
+  "from '/std/json' import * as json",
   'struct Spot { x: Int, y: Int }',
   'fn place(s: Spot) -> String: "spot"',
   'fn place(s: Int) -> String: "int"',
@@ -119,7 +119,7 @@ export const runSets: readonly RunEquivalence[] = [
     type: 'String',
     name: 'formMapped',
     outcome: '"1,2,11,true,x1y2,{\\"x\\":1,\\"y\\":2}"',
-    declarations: ["import * as json from '/std/json'", 'struct Spot { x: Int, y: Int }'],
+    declarations: ["from '/std/json' import * as json", 'struct Spot { x: Int, y: Int }'],
     spellings: typed({
       plain: 'struct { x: Int, y: Int }',
       mapped: '{ [F in keyof(Spot)]: Spot[F] }',
@@ -233,7 +233,7 @@ export const runSets: readonly RunEquivalence[] = [
     name: 'formDifferenceCodec',
     type: 'String',
     outcome: '"7"',
-    declarations: ["import * as json from '/std/json'", 'struct Coded { n: Int }'],
+    declarations: ["from '/std/json' import * as json", 'struct Coded { n: Int }'],
     spellings: typed({ plain: 'Coded', difference: 'Coded? - None' }),
     head: () => '(text: String) -> String',
     body: ({ subject }) => [

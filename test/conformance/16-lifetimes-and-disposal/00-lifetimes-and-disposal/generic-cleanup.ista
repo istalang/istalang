@@ -4,8 +4,8 @@
 # while it waits in the work releases once, and one disposed at an await outside the guard never
 # reaches the guard, so releases nothing.
 
-import * as runtime from '/std/runtime'
-import Inbox from '/std/inbox'
+from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
 
 ista async fn guarded<T>(work: ista async fn() -> T, release: ista fn()) -> T:
   let finished = false

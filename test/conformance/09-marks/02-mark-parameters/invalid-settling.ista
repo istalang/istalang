@@ -7,7 +7,7 @@
 # sync function given where a `K async fn` is expected gives `K` nothing. A mark fixed above the
 # caller's is an error naming the call.
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 fn logged<...A, R, M: Persistence, S: Captures>(esc f: Fn<A, R, M, S>) -> Fn<A, R, M, S>:
   fn(...args: A) -> R: f(...args)

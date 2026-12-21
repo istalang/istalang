@@ -2,7 +2,7 @@
 # A `Resolver.of` callback runs as a call of its own once the code resolving it waits (§15.2), so a
 # panic in it panics the instance like any bug (§12).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 fn failed(value: Int): panic("callback failed")
 

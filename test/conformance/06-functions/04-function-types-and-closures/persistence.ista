@@ -2,8 +2,8 @@
 # disable-ista-formatter
 # A closure's shared `let` and a collection changed through a closure keep their values across
 # awaits and `runtime.commit` (§6.4, §14), with `?` and `match` over a Result in between.
-import * as time from '/std/time'
-import * as runtime from '/std/runtime'
+from '/std/time' import * as time
+from '/std/runtime' import * as runtime
 
 struct Acc { items: Array<Int>, seen: Map<String, Int> }
 

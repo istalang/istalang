@@ -19,13 +19,13 @@ function rewritten(text: string): string {
 
 describe('import paths', () => {
   it.each([
-    ["import * as json from 'json'", "import * as json from '/std/json'"],
-    ['import resultOfEnding from "endings"', 'import resultOfEnding from "/std/_endings"'],
-    ["import approve from 'purchase/approve'", "import approve from '/pkg/purchase/approve'"],
-    ["export * from 'lib'", "export * from '/pkg/lib'"],
-    ["import a from './a'\nimport b from '../b'", "import a from './a'\nimport b from '../b'"],
-    ["import t from '/std/time'", "import t from '/std/time'"],
-    ["import lib from 'pkg:library@2'", "import lib from 'pkg:library@2'"],
+    ["from 'json' import * as json", "from '/std/json' import * as json"],
+    ['from "endings" import resultOfEnding', 'from "/std/_endings" import resultOfEnding'],
+    ["from 'purchase/approve' import approve", "from '/pkg/purchase/approve' import approve"],
+    ["from 'lib' export *", "from '/pkg/lib' export *"],
+    ["from './a' import a\nfrom '../b' import b", "from './a' import a\nfrom '../b' import b"],
+    ["from '/std/time' import t", "from '/std/time' import t"],
+    ["from 'pkg:library@2' import lib", "from 'pkg:library@2' import lib"],
   ])('rewrites %j as %j', (text, expected) => {
     expect(rewritten(text)).toBe(expected);
   });

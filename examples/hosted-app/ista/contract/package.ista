@@ -1,4 +1,4 @@
-import Package from '/std/package'
+from '/std/package' import Package
 
 const package = Package:
   name: "github.com/istalang/istalang/examples/hosted-app/contract"

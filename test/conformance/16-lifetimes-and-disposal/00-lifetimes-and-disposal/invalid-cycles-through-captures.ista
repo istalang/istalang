@@ -3,7 +3,7 @@
 # gone out of scope, or what a captured cell held before a later write; and an async call keeps what
 # its closure captured as its result after the closure's block ends.
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 fn producerGivesTheHolderItKeeps():
   const keep = holder<Never>()

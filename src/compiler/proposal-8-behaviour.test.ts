@@ -26,7 +26,7 @@ function modesOf({ definition }: KeyedDefinition, name: string): readonly string
     .toSorted();
 }
 
-const timeImport = "import * as time from '/std/time'";
+const timeImport = "from '/std/time' import * as time";
 
 /** `K async fn twice`, generic over its kind, waiting once. */
 const twice = lines(

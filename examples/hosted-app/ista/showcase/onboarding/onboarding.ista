@@ -7,16 +7,16 @@
 # - **Next is refused, not hidden**, while a step misses what it needs: its reason shows as the
 #   step's error, as the kit validates nothing (its rule).
 
-import * as pages from '/lib/appkit/pages/page'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   Action, alert, badge, button, ButtonVariant, card, CardVariant
   checkbox, Computed, computed, emptyState, grid, heading, Icon
   Justify, multiFileUpload, multiSelect, Node, numberInput, Option
   page, PageWidth, row, runs, separator, Setup, singleSelect, stack
   state, steps, text, textInput, toast, Tone, UploadVariant, when
-) from '/lib/uikit/uikit'
-import after, before from '../ordered'
+)
+from '../ordered' import after, before
 
 struct Plan:
   key: String

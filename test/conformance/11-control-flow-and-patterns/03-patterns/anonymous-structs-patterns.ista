@@ -4,7 +4,7 @@
 # struct, while a nominal value inside keeps its own type, so the anonymous struct's pattern doesn't
 # match it.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 type Point = { x: Int, y: Int }
 struct Pixel { x: Int, y: Int }

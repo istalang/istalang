@@ -4,7 +4,7 @@
 # addition over shifts over `&` over `^` over `|` over ranges over `as` over comparisons over `not`
 # over `and` over `or` over `??`.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn arithmetic() -> Array<Int>:
   [2 + 3 * 4, (2 + 3) * 4, 10 - 4 - 3, 2 ** 3 ** 2, (-2) ** 2, -(2 ** 2), 2 * 3 ** 2, 7 - 2 * 3 % 4]

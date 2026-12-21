@@ -2,14 +2,14 @@
 # dates, booleans, and a form laying fields out in columns with its own actions and errors. The kit
 # validates nothing; the `error` shown here is the page's own, as an app's would be.
 
-import * as pages from '/lib/appkit/pages/page'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   button, ButtonVariant, checkbox, computed, DateMode, datePicker
   form, grid, NumberFormat, numberInput, page, Setup, Span, state, switch
   text, textArea, textInput, TextKind, Tone
-) from '/lib/uikit/uikit'
-import echo, shelf, told from './shelf'
+)
+from './shelf' import echo, shelf, told
 
 ista async fn inputsPage(viewer: Viewer):
   await pages.page(viewer, inputsView)

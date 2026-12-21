@@ -4,9 +4,9 @@
 # app and listed by it; its functions stay in its process, and the platform starts a page or a
 # service by a message to that context (`ToApp`).
 
-import Encodable from '/std/json'
-import Zone from '/std/time'
-import Viewer from './people'
+from '/std/json' import Encodable
+from '/std/time' import Zone
+from './people' import Viewer
 
 extern fn setAppMetadata(title: String, summary: String)
 

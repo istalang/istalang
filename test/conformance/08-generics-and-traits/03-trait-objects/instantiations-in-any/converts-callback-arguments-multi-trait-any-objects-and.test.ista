@@ -1,7 +1,7 @@
 # trait variance derivation and composition (§8.3, §8.2)
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * as json from '/std/json'
+from '/std/testing' import assertEq, Suite, Test, test
+from '/std/json' import * as json
 
 # converts callback arguments, multi-trait `any` objects, and unions through `any` at runtime
 trait Source<T>:

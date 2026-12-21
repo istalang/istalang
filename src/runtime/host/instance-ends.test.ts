@@ -21,7 +21,7 @@ describe('a spawned instance', () => {
       programRunning(
         'Int',
         ['_ = spawn worker()', '_ = spawn makesLease()', '0'].join('\n'),
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         ...leases,
         'ista async fn boomAfterDelay() -> Unit:',
         '  await time.delay(5ms)',
@@ -72,7 +72,7 @@ describe('a spawned instance', () => {
           '  case (Ok(value), Err(error)): "" + value + " " + error.code + " " + error.message',
           '  case _: "unexpected"',
         ].join('\n'),
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         'ista async fn child(n: Int) -> Int:',
         '  await time.delay(10ms)',
         '  n * 2',
@@ -95,7 +95,7 @@ describe('a spawned instance', () => {
 function spawnedFrom(...body: readonly string[]): EncodedDefinition {
   return compiledEncoded(
     lines(
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       runtimeImport,
       ...body,
       'ista async fn spawner() -> Int:',
@@ -216,7 +216,7 @@ describe('a terminated instance', () => {
       programRunning(
         'Int',
         ['_ = spawn root()', '0'].join('\n'),
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         'extern shared struct Lease',
         'extern fn makeLease(name: String) -> Lease',
         'extern fn dispose(self: Lease)',

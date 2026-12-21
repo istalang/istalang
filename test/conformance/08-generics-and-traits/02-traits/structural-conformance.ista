@@ -1,6 +1,6 @@
 # structural conformance
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 fn sum<T: Monoid>(a: T, b: T) -> T:
   T.zero() + a + b

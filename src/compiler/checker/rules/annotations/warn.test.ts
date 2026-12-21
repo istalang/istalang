@@ -15,7 +15,7 @@ fn legacy(x: Int) -> Int: x
 fn legacy(x: String) -> String: x`;
 
 it('reports the current annotation message after an edit to the provider alone', () => {
-  const main = "import legacy from '/pkg/lib'\nfn f() -> Int: legacy(1)";
+  const main = "from '/pkg/lib' import legacy\nfn f() -> Int: legacy(1)";
   let program = stdProgramOf({ main, lib: overloads });
   let checker = checkedApart(program);
   const warnings = () =>

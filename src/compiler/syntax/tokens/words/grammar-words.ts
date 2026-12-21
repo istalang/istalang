@@ -16,7 +16,7 @@
  *   that; a list says which words a position may start with at all.
  * - The operator words come from the operator table (../../expressions/operators/index.ts), where
  *   each operator is spelled once.
- * - Clause words a single construct expects at a fixed point (`elif`, `case`, `by`, `from`) are
+ * - Clause words a single construct expects at a fixed point (`elif`, `case`, `by`, `export`) are
  *   that construct's own, not a position's; the contextual ones read after an operand are listed,
  *   since a name there may start a short form's call.
  */
@@ -50,8 +50,7 @@ const functionStarts = [
  * with.
  */
 export const declarationWords = [
-  'import',
-  'export',
+  'from',
   'struct',
   'enum',
   'trait',

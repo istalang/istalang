@@ -9,12 +9,12 @@
 #   only marks the press as one; what a handler does by plain calls is appkit's, which speaks the
 #   views' protocol.
 
-import * as json, Encodable, Json from '/std/json'
-import Viewer from '/lib/contract/people'
-import Handled, nothingThere from './component'
-import Reading, untrackedTask from './computed'
-import Reactive, valueOf from './state'
-import wireKey from './wire-key'
+from '/std/json' import * as json, Encodable, Json
+from '/lib/contract/people' import Viewer
+from './component' import Handled, nothingThere
+from './computed' import Reading, untrackedTask
+from './state' import Reactive, valueOf
+from './wire-key' import wireKey
 
 # What a press asks of the view: respond `value`, have its process run the function keyed `run`
 # with `arg`, or run `handler` as a task of its own.

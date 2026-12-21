@@ -54,7 +54,7 @@ export async function startedGives(
 }
 
 /** A framework's wiring: pages whose `open` draws a view, keying its render through `V`. */
-export const framework = `import * as json, Decodable, Encodable from '/std/json'
+export const framework = `from '/std/json' import * as json, Decodable, Encodable
 ${runtimeImport}
 
 enum Node<E>:

@@ -25,7 +25,7 @@ import { programInterface } from './program-interface.ts';
  * as text, such as a `Duration`, reads only its own text, which a schema of a string doesn't
  * generate; program-interface.test.ts's constant export holds its JSON.
  */
-const boundary = `import JsonBigInt, JsonName from '/std/json'
+const boundary = `from '/std/json' import JsonBigInt, JsonName
 
 enum Shape { Circle(radius: Int), Box(width: Int, height: Int), Empty }
 
@@ -76,10 +76,10 @@ describe("an interface's schemas", () => {
  * One value of every type whose codecs the json module or the std declares (§17.4's table), as JSON a
  * decoder takes: what json-schemas.ts states of each beside its codec is held to the codec here.
  */
-const declared = `import Decimal from '/std/decimal'
-import Regex from '/std/regex'
-import Time, Duration, Zone, DateTime from '/std/time'
-import Json from '/std/json'
+const declared = `from '/std/decimal' import Decimal
+from '/std/regex' import Regex
+from '/std/time' import Time, Duration, Zone, DateTime
+from '/std/json' import Json
 
 struct Declared:
   int: Int
@@ -250,7 +250,7 @@ fn echoUse(cfg: Cfg) -> Float:
 
 describe('the directions of an extern', () => {
   it("writes its parameters' schemas, reads its result's and a constant's", async () => {
-    const { written } = await echoing(`import JsonBigInt from '/std/json'\n${externs}`);
+    const { written } = await echoing(`from '/std/json' import JsonBigInt\n${externs}`);
     const extern = (key: string) => written.externs.find((each) => each.key === `/pkg/main.${key}`);
     const compute = extern('compute(/pkg/main.Cfg, Float)');
     const [cfg, ratio] = compute?.parameters ?? [];

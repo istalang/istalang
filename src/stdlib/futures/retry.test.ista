@@ -2,13 +2,13 @@
 # twice as long before each next one, its attempt a trailing lambda; each scenario runs in the
 # test's own instance and, where it waits, in one re-running every segment (§18).
 
-import * as futures from '/std/futures'
-import * as time from '/std/time'
-import (
+from '/std/futures' import * as futures
+from '/std/time' import * as time
+from '/std/testing' import (
   assertEq, expectPanic, FakeClock, idle
   spawnCrashingEveryAwait, Suite, Test, test, withClock
-) from '/std/testing'
-import runAndReRun from '../testing/re-runs.test'
+)
+from '../testing/re-runs.test' import runAndReRun
 
 type Outcome = Result<Int, String>
 

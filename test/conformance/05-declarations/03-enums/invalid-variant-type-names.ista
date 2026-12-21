@@ -2,7 +2,7 @@
 # says to qualify the variant (5108), for the prelude's type and an imported one alike,
 # and where several enums have the variant; qualified, it is meant.
 
-import Shipped from './variant-type-names-lib'
+from './variant-type-names-lib' import Shipped
 
 struct Cancel { reason: String }
 enum Outcome { Done, Cancelled(cancel: Cancel) }

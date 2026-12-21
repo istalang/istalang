@@ -3,7 +3,7 @@
 # `none`; `Map<K, V?>.get` gives `V?`, a missing key and a stored `none` alike; and a struct may
 # reach itself guarded by a union (spec §4.2, §5.2).
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 fn idOrInt<T>(x: T | Int) -> T | Int: x
 

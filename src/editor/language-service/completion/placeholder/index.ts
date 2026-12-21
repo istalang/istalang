@@ -22,7 +22,10 @@
  */
 
 import { parse, scan } from '../../../../compiler/parser/parse.ts';
-import { isModuleDirective } from '../../../../compiler/syntax/declarations/module-directives.ts';
+import {
+  isModuleDirective,
+  type ModuleDirective,
+} from '../../../../compiler/syntax/declarations/module-directives.ts';
 import type { Is, IsNot } from '../../../../compiler/syntax/expressions/control/match.ts';
 import {
   buildsShared,
@@ -37,6 +40,7 @@ import {
 import type { Token, TokenKind } from '../../../../compiler/syntax/tokens/index.ts';
 import type { SyntaxNode, SyntaxTree } from '../../../../compiler/syntax/tree/index.ts';
 import type { Identifier } from '../../../../compiler/syntax/tree/node.ts';
+import { spanIn } from '../../../../compiler/syntax/tree/positions.ts';
 import { extentIn, nodesAt } from '../../../../compiler/syntax/tree/traversal.ts';
 import { isWrittenType } from '../../../../compiler/syntax/types/readings.ts';
 import { createSourceText } from '../../../../foundation/text/source-text.ts';
@@ -88,6 +92,35 @@ const placeholder = 'completionPlaceholder';
 /** The placeholder cased as a type's name (§4.1). */
 const typePlaceholder = 'CompletionPlaceholder';
 
+/** An import or a re-export the cursor is in, and where it starts. */
+export interface DirectiveAt {
+  readonly directive: ModuleDirective;
+  readonly start: number;
+}
+
+/**
+ * The import or re-export holding the placeholder, or else the one the cursor's line holds up to
+ * the cursor in the module as written: a name after its last item (`from 'p' import * ‸`,
+ * `from 'p' import a as b ‸`) ends
+ * no item, so the placeholder there parses as no directive at all.
+ */
+export function directiveAt(
+  { tree, offset }: Cursor,
+  { tree: parsedTree, chain }: PlaceholderParse,
+): DirectiveAt | undefined {
+  const holding = chain.find(isModuleDirective);
+  if (holding !== undefined) {
+    return { directive: holding, start: spanIn(parsedTree, holding.span).start };
+  }
+  const { text } = tree.source;
+  return tree.root.items
+    .filter(isModuleDirective)
+    .map((directive) => ({ directive, span: spanIn(tree, directive.span) }))
+    .filter(({ span }) => span.start < offset && !text.slice(span.end, offset).includes('\n'))
+    .map(({ directive, span }) => ({ directive, start: span.start }))
+    .at(-1);
+}
+
 /** The place at `cursor`, as the parser reads a name written there. */
 export function parsedPlaceAt(cursor: Cursor): ParsedPlace | NothingPlace {
   const parsed = placeholderParse(cursor);
@@ -97,7 +130,7 @@ export function parsedPlaceAt(cursor: Cursor): ParsedPlace | NothingPlace {
 
 function kindAt(cursor: Cursor, parsed: PlaceholderParse): ParsedPlaceKind | 'nothing' {
   const { chain } = parsed;
-  if (chain.some(isModuleDirective) || lineOpensWith(cursor, 'import')) {
+  if (directiveAt(cursor, parsed) !== undefined) {
     return 'import';
   }
   if (chain.at(-1)?.kind === 'StringLiteral') {
@@ -194,7 +227,7 @@ function touchesNumber({ before, name, offset }: Cursor): boolean {
 }
 
 /**
- * Whether the first token of the cursor's line is `opener`, as a line holding an import is; a
+ * Whether the first token of the cursor's line is `opener`, as a line holding an annotation is; a
  * line with no token before the cursor opens with nothing, whatever the lines above it hold.
  */
 function lineOpensWith({ tree, offset }: Cursor, opener: TokenKind): boolean {

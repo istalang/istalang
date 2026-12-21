@@ -5,8 +5,8 @@
 # released when the last call sharing it ends, disposing what it holds (§16). Its initializer reads
 # what the module gives a name its function's variables hide.
 
-import * as runtime from '/std/runtime'
-import assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assertEq, spawnCrashingEveryAwait, Suite, Test, test
 
 fn paths(n: Int, calls: Shared<Int>) -> Int:
   transient let memo: Map<Int, Int> = [:]

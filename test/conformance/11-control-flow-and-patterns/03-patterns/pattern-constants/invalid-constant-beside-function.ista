@@ -1,8 +1,8 @@
 # A star-imported constant beside a star-imported function of its name is ambiguous in a pattern,
 # in either order (§11.3).
 
-import * from './lib'
-import * from './fn-other'
+from './lib' import *
+from './fn-other' import *
 
 fn f(n: Int) -> Bool: n is limit
 #~^ 4022 `limit`

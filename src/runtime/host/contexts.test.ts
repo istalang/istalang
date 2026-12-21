@@ -32,7 +32,7 @@ import { runUntil } from './world-driving.ts';
 
 const header = [
   runtimeImport,
-  "import * as time from '/std/time'",
+  "from '/std/time' import * as time",
   'struct Order:',
   '  id: String',
   '  amount: Int',
@@ -149,7 +149,7 @@ describe('a context', () => {
     const unawaited = compiledEncoded(
       lines(
         runtimeImport,
-        "import * as log from '/std/log'",
+        "from '/std/log' import * as log",
         'ista fn touch() -> Int:',
         '  log.info("touched")',
         '  1',
@@ -182,8 +182,8 @@ describe('a context', () => {
     const encoded = compiledEncoded(
       lines(
         runtimeImport,
-        "import * as time from '/std/time'",
-        "import * as log from '/std/log'",
+        "from '/std/time' import * as time",
+        "from '/std/log' import * as log",
         'shared struct Lease { name: String }',
         'fn dispose(self: Lease): log.info("disposed " + self->name)',
         'ista const lease = new Lease{name: "constant"}',
@@ -248,7 +248,7 @@ describe('a context', () => {
     const dropped = compiledEncoded(
       lines(
         runtimeImport,
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         'ista async fn bad() -> Int:',
         '  await time.delay(5ms)',
         '  panic("bad")',
@@ -277,7 +277,7 @@ describe("a context's key", () => {
     const program = compiledEncoded(
       lines(
         runtimeImport,
-        "import * as time from '/std/time'",
+        "from '/std/time' import * as time",
         'ista async fn waiting() -> Int:',
         '  await time.delay(1h)',
         '  0',

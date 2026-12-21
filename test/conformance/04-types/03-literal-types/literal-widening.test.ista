@@ -3,7 +3,7 @@
 # widens it to its base, so another value of the base is assigned to it; and literals agreeing in an
 # array or a branch widen to their base (spec §4.3, §7.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn draftOnly(s: "draft") -> String: s
 

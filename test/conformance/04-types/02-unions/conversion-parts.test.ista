@@ -3,7 +3,7 @@
 # collection, an enum's payloads variant by variant, and a function as the closure wrapping it; a
 # top-level constant holds what the same conversion computes when it runs (spec §4.2, §5.1, §8.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 const narrowMap: Map<String, Array<Int>> = ["a": [1, 2], "b": [3]]
 

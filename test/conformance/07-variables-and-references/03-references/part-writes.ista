@@ -3,8 +3,8 @@
 # of the value as it is when the write happens, so whatever changed another part meanwhile stays
 # changed: the right side of a compound assignment, or another execution while an `await` waits.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 shared struct Counter { a: Int, b: Int }
 

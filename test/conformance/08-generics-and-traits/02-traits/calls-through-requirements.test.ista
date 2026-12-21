@@ -3,7 +3,7 @@
 # when called through the trait; and a union meeting a trait through its own function runs the
 # narrower union's for a member that has none.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Greets { fn greet(self: Self, name: String) -> String }
 

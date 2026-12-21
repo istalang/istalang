@@ -1,16 +1,16 @@
 # HR's Team leave page: the yearly days and when they reset, then everyone's days left, searched as HR
 # types, each with a reset.
 
-import * as pages from '/lib/appkit/pages/page'
-import serve from '/lib/appkit/views/show'
-import Viewer from '/lib/contract/people'
-import (
+from '/lib/appkit/pages/page' import * as pages
+from '/lib/appkit/views/show' import serve
+from '/lib/contract/people' import Viewer
+from '/lib/uikit/uikit' import (
   Align, avatar, button, calls, card, CardVariant, computed
   emptyState, grid, page, query, section, Setup, stat, state, table
   TableColumn, tableRow, text, textInput
-) from '/lib/uikit/uikit'
-import settings from '../settings'
-import Balance, findBalances, reset, resetsOn from './balances'
+)
+from '../settings' import settings
+from './balances' import Balance, findBalances, reset, resetsOn
 
 struct TeamProps { yearlyDays: Int }
 

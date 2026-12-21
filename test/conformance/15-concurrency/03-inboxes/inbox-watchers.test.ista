@@ -5,8 +5,8 @@
 # received is still alive; a `WeakRef` to a revertible message's holder has a `disposed()` too,
 # resolving once the holder is released and its message retracted.
 
-import Inbox from '/std/inbox'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/inbox' import Inbox
+from '/std/testing' import assertEq, Suite, Test, test
 
 ista fn sendMany(box: Inbox<Int>, count: Int) -> Unit:
   for n in 0..count:

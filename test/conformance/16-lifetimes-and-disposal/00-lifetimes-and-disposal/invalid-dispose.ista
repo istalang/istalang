@@ -7,7 +7,7 @@
 # runtime's to call: code never calls it nor names it as a value, and it is never a getter, which
 # code reads.
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 struct Plain { n: Int }
 

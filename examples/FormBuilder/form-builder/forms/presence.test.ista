@@ -2,15 +2,15 @@
 # field to fix. Its one home is the field's own read; its view shows "Required" from it, so no
 # check repeats it and no valid tree hides an unanswered field.
 
-import Encodable from '/std/json'
-import assertEq, Suite, Test, test from '/std/testing'
-import Graph from '../computed/computed'
-import * as checks from './checks'
-import Form, Problems from './form'
-import Field, Group from './model'
-import ViewNode from './place'
-import FieldWidget, FormEvent, LayoutWidget, ValueKind from './tree'
-import FieldView, LayoutView from './views'
+from '/std/json' import Encodable
+from '/std/testing' import assertEq, Suite, Test, test
+from '../computed/computed' import Graph
+from './checks' import * as checks
+from './form' import Form, Problems
+from './model' import Field, Group
+from './place' import ViewNode
+from './tree' import FieldWidget, FormEvent, LayoutWidget, ValueKind
+from './views' import FieldView, LayoutView
 
 @Suite{"presence"}
 fn presenceSuite() -> Array<Test>: [

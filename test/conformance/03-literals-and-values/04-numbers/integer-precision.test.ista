@@ -4,7 +4,7 @@
 # pairs keeping `a == q * b + r` for every sign, past 64 bits too; and `/` on `Int`s yields a
 # `Float` (spec §3.4, §10.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn identities(a: Int, b: Int) -> (Bool, Bool):
   (a == div(a, b) * b + a % b, a == floorDiv(a, b) * b + mod(a, b))

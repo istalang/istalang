@@ -1,6 +1,6 @@
 # a `within` bound joins inference (Rule 4)
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 # settles on a struct type a declared struct is given for, converting it (§8.5)
 struct Pixel { x: Int, y: Int }

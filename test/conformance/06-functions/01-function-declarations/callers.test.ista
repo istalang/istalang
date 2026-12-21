@@ -2,8 +2,8 @@
 # function it is written in (§6.1): one key per caller, whatever runs it, apart from every other
 # caller's, and none through a value. Keys are digests, so each test states how keys relate.
 
-import * as runtime from '/std/runtime'
-import assert, assertEq, spawnCrashingEveryAwait, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assert, assertEq, spawnCrashingEveryAwait, Suite, Test, test
 
 fn who() -> Caller?: __caller
 

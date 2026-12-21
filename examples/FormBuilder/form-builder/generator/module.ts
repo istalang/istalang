@@ -28,17 +28,17 @@ export function generate(doc: ValidatedForm, sourceName: string, library: string
 
   const runtime = ({ path, names }: { path: string; names: string[] }) => {
     const used = names.filter((n) => uses.names.has(n));
-    return used.length ? [`import ${used.join(', ')} from '${library}/${path}'`] : [];
+    return used.length ? [`from '${library}/${path}' import ${used.join(', ')}`] : [];
   };
   const [computed, ...forms] = RUNTIME;
   const imports = [
     ...runtime(computed!),
-    ...(uses.checks ? [`import * as checks from '${library}/forms/checks'`] : []),
+    ...(uses.checks ? [`from '${library}/forms/checks' import * as checks`] : []),
     ...forms.flatMap(runtime),
     ...Object.entries(doc.imports ?? {}).map(
-      ([alias, path]) => `import * as ${alias} from '${path}'`,
+      ([alias, path]) => `from '${path}' import * as ${alias}`,
     ),
-    ...[...uses.catalogs].map((r) => `import * as ${catalogAlias(r)} from '${catalogPath(r)}'`),
+    ...[...uses.catalogs].map((r) => `from '${catalogPath(r)}' import * as ${catalogAlias(r)}`),
   ];
 
   const translations = doc.localization

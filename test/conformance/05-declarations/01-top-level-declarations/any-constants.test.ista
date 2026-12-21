@@ -4,7 +4,7 @@
 # part by part so too. A program reads it as one built at run time: calls through it, `==`, a
 # downcast.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Shows { fn show(self: Self) -> String }
 trait Named { fn name(self: Self) -> String }

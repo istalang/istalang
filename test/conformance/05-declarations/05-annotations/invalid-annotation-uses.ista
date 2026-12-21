@@ -1,7 +1,7 @@
 # An annotation is checked at compile time (§5.5): an unknown one, a misspelled field and a wrong
 # value type are errors. The `lifetimes` module's `Takes` and `Sends` are the std's only.
 
-import Takes, Sends from '/std/lifetimes'
+from '/std/lifetimes' import Takes, Sends
 
 struct Tag { label: String }
 

@@ -2,7 +2,7 @@
 # import or below a constant are a statement at the top level, as a plain string is there; and a
 # raw string below a declaration that goes on past its closing quotes documents nothing (spec §2.3).
 
-import * as t from '/std/time'
+from '/std/time' import * as t
 """Late."""
 #~^ 2013 `"""Late."""`
 "Late."

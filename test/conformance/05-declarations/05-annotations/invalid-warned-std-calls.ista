@@ -3,7 +3,7 @@
 # runs them. A map's `set` needs a mutable receiver (5207), and an optional's every arm is formatted
 # in a template, so a member that is not Stringable is refused (5060).
 
-import * as strings from '/std/strings'
+from '/std/strings' import * as strings
 
 fn compatibility() -> (Int, Array<Int>, Array<String>):
   let items: Map<String, Int> = [:]

@@ -1,5 +1,5 @@
 # is not where its signature meets no requirement, or its type is unknown
-import Point from './point'
+from './point' import Point
 fn toString(self: Point) -> Int: 1
 fn show<T: Stringable>(x: T) -> String: x.toString()
 fn shown(p: Point) -> String: show(p)

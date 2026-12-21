@@ -2,7 +2,7 @@
 # branches, items, spreads, maps, returns, generic calls, field loops and generic instantiations
 # (spec §4.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn same<T>(a: T, b: T) -> T: a
 

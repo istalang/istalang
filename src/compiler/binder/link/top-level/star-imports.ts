@@ -1,5 +1,5 @@
 /**
- * `import * from 'path'` (§13.1): every export of the module the path loaded, bound under its own
+ * `from 'path' import *` (§13.1): every export of the module the path loaded, bound under its own
  * name, as if the import listed each. Its names are known only once the program is, so linking
  * binds them, and a free name finds them before the prelude's (../index.ts).
  *

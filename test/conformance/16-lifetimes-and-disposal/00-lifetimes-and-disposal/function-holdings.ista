@@ -4,8 +4,8 @@
 # before its body. Dropping an array releases its elements newest first. A copy out of a `Shared`
 # survives being overwritten there until the copy goes.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
   const cleanup = onExit(fn(): log->value.push("stopped " + String(id)))

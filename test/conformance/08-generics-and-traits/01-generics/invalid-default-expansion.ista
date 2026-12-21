@@ -4,7 +4,7 @@
 # it grows, as one through written calls is. A field whose type grows its own argument is
 # reported too, at the field.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Node<T>:
   depth: Int = 0

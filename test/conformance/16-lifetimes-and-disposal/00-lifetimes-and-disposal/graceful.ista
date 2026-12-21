@@ -4,9 +4,9 @@
 # handler cleans up with what was declared before the `try`. A call waiting on anything else is
 # just stopped.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
-import Inbox from '/std/inbox'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
+from '/std/inbox' import Inbox
 
 ista async fn worker(jobs: Inbox<Int>, acks: Inbox<Int>, log: Shared<Array<String>>) -> Unit:
   let handled = 0

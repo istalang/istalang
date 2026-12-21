@@ -5,7 +5,7 @@
 # frontend draws it with one generic recursive component and sends events by key, knowing nothing
 # of any particular form.
 
-import FormSnapshot from './model'
+from './model' import FormSnapshot
 
 enum LabelStyle { Top, Start, Hidden }
 

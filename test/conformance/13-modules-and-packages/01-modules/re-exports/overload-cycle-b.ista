@@ -1,5 +1,5 @@
 # The other side of `overload-cycle-a.ista`'s cycle.
 
-export * from './overload-cycle-a'
-export * from './right'
+from './overload-cycle-a' export *
+from './right' export *
 #~^ 5105 `*`

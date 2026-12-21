@@ -3,7 +3,7 @@
 # declaration (§9.2): inside live code it calls live code, beside an unmarked async declaration, which
 # takes the calling code's kind, in the same body.
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 live fn liveValue() -> Int: 2
 

@@ -18,7 +18,7 @@ const last: End<Int> = Inclusive(-1)
 struct Label { end: End<Int> }`;
 
 it('persists a defaulted variant in an annotation', () => {
-  const main = `import Label from '/pkg/lib'
+  const main = `from '/pkg/lib' import Label
 @Label{end: Inclusive(-1)}
 live async fn main() -> Int: 1`;
   const encoded = readDefinition(compiledEncoded(main, { lib }).bytes);

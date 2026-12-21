@@ -1,10 +1,10 @@
 # The std modules built on slots, inbox, collections' WeakMap, rpc and fanout, are ista code (§9.1,
 # §19.2), so live code calling them is an error, and what they make is ista data it can't hold.
 
-import WeakMap from '/std/collections'
-import * as fanout from '/std/fanout'
-import Inbox from '/std/inbox'
-import * as rpc from '/std/rpc'
+from '/std/collections' import WeakMap
+from '/std/fanout' import * as fanout
+from '/std/inbox' import Inbox
+from '/std/rpc' import * as rpc
 
 shared struct Key { n: Int }
 

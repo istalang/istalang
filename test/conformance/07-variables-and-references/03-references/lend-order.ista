@@ -3,7 +3,7 @@
 # passed by `&` is found where it stands once the arguments before and after it have run, so a
 # write those make is the element the callee sees and changes.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 fn seen(value: &Int, after: Int) -> Int: value + after
 

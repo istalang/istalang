@@ -3,7 +3,7 @@
 # a closure reading the container during the call sees the change. Elements of two containers
 # swap. A shared struct's value and its elements are places in the same way (§10.2).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 fn swap(first: &Int, second: &Int):
   const kept = first

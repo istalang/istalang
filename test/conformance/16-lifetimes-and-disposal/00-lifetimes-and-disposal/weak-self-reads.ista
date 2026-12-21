@@ -3,7 +3,7 @@
 # future, as both a sync and an async caller see it. One holding the value across an `await` holds
 # it, and keeping its future there is a cycle.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Keeper:
   running: Future<Unit, Ista>? = none

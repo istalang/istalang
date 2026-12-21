@@ -2,7 +2,7 @@
 # is, instantiates per member, and a struct of one is built as the expected union's member it fits
 # (spec §4.2, §8.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 type Status = "draft" | "sent" | "failed"
 

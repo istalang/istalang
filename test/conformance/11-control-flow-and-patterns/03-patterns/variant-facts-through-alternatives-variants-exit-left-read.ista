@@ -15,7 +15,7 @@ fn left(t: Ticket) -> String:
   if t is Closed(...): return "-"
   t.owner
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 live async fn main() -> String: await runtime.run(runtime.id()) _main()
 ista async fn _main() -> String:
   `${ownerOf(Open(owner: "o", since: 1))} ${ownerOf(Held(owner: "h", why: "w"))} ${ownerOf(Closed(since: "s"))} ${left(Held(owner: "x", why: "y"))}`

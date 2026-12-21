@@ -4,8 +4,8 @@
 # its block is released there, before the caller sees the result. A select's loser is disposed
 # before the winner's body runs.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 ista async fn sleeper(id: Int, log: Shared<Array<String>>):
   const cleanup = onExit(fn(): log->value.push("stopped " + String(id)))

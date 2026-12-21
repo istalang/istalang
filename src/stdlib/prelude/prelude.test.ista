@@ -2,9 +2,9 @@
 # spawned instance's end, and callers' keys (spec §19.1, §10.2, §17.1, §6.1). Arrays, maps and ranges have suites of their
 # own beside this one.
 
-import * as json from '/std/json'
-import div from '/std/math'
-import assert, assertEq, expectPanic, group, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/math' import div
+from '/std/testing' import assert, assertEq, expectPanic, group, Suite, Test, test
 
 fn optionalText(number: Int?) -> String: `value=${number}`
 

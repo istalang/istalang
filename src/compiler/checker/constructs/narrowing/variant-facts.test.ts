@@ -17,7 +17,7 @@ const {
 } = checkerDiagnostics;
 
 describe('an edit of an enum another module reads a variant fact of', () => {
-  const header = "import Decision from '/pkg/lib'\n";
+  const header = "from '/pkg/lib' import Decision\n";
   const library = 'enum Decision { Approved, Rejected(by: String) }\n';
   const rows: readonly {
     readonly rule: string;

@@ -28,10 +28,10 @@
 #   once it reaches `delegate`, as its job server (`_jobServer`), so one that never does lowers
 #   none of it.
 
-import * as json, Decodable, Encodable, Json from '/std/json'
-import resultOfEnding from '/std/_endings'
-import Inbox from '/std/inbox'
-import Sends from '/std/lifetimes'
+from '/std/json' import * as json, Decodable, Encodable, Json
+from '/std/_endings' import resultOfEnding
+from '/std/inbox' import Inbox
+from '/std/lifetimes' import Sends
 
 # The instance's name: a context's key, or what its parent's spawn made it; a live run's, as its
 # host started it (§17.3).

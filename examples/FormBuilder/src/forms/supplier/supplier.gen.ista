@@ -5,31 +5,31 @@
 # a group's read field by field, so every read is tracked. forms/ does the rest.
 # Expressions are pasted from the schema verbatim.
 
-import * as checks from '/pkg/form-builder/forms/checks'
-import Graph from '/pkg/form-builder/computed/computed'
-import Form, Problems, User from '/pkg/form-builder/forms/form'
-import List from '/pkg/form-builder/forms/list'
-import ViewNode from '/pkg/form-builder/forms/place'
-import Recompute, RepeatView from '/pkg/form-builder/forms/repeat-views'
-import CaseView, VariantView from '/pkg/form-builder/forms/variant-views'
-import (
+from '/pkg/form-builder/forms/checks' import * as checks
+from '/pkg/form-builder/computed/computed' import Graph
+from '/pkg/form-builder/forms/form' import Form, Problems, User
+from '/pkg/form-builder/forms/list' import List
+from '/pkg/form-builder/forms/place' import ViewNode
+from '/pkg/form-builder/forms/repeat-views' import Recompute, RepeatView
+from '/pkg/form-builder/forms/variant-views' import CaseView, VariantView
+from '/pkg/form-builder/forms/model' import (
   Date, DateTime, Dynamic, Field, FileId, Group, Hidden, Local
   Variant
-) from '/pkg/form-builder/forms/model'
-import (
+)
+from '/pkg/form-builder/forms/tree' import (
   FieldWidget, Gap, LabelStyle, LayoutWidget, Orientation
   ParentUi, RepeatWidget, ValueKind, VariantWidget
-) from '/pkg/form-builder/forms/tree'
-import (
+)
+from '/pkg/form-builder/forms/views' import (
   Choice, DynamicView, FieldView, Item, LayoutView, MountView
   Options
-) from '/pkg/form-builder/forms/views'
-import * as approvals from '../../sources/approvals'
-import * as geo from '../../sources/geo'
-import * as contactCard from './catalog/contact-card-v1'
-import * as crm from './crm'
-import * as formsCatalog from './forms-catalog'
-import * as logic from './supplier'
+)
+from '../../sources/approvals' import * as approvals
+from '../../sources/geo' import * as geo
+from './catalog/contact-card-v1' import * as contactCard
+from './crm' import * as crm
+from './forms-catalog' import * as formsCatalog
+from './supplier' import * as logic
 
 const translations: Map<String, Map<String, String>> = [
   "Company": ["de": "Unternehmen", "fr": "Entreprise"]

@@ -2,8 +2,8 @@
 # conversions on the initializer and its parts, a value put into a union at any depth, and a constant
 # or a struct without fields read through a namespace.
 
-import * as lib from './computed-constants-lib'
-import assertEq, Suite, Test, test from '/std/testing'
+from './computed-constants-lib' import * as lib
+from '/std/testing' import assertEq, Suite, Test, test
 
 const tupled: (Int,) = 3
 const untupled: Int = (4,)

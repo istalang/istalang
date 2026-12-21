@@ -191,7 +191,7 @@ await runtime.delegate charge(id)  # live work, run after the commit, again unti
 panic("bug")                       # freeze the instance for an operator
 fn later() -> Int: todo()          # unwritten: warns, and a release build refuses it
 
-import Inbox from '/std/inbox'          # names starting with _ are private
+from '/std/inbox' import Inbox          # names starting with _ are private
 extern fn chargeCard(id: String) -> Result<String>
 extern purchaseRequests: Queue<Req>
 ```

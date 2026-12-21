@@ -1,8 +1,8 @@
 # Two star imports of functions of one name refuse nothing in a pattern: only ambiguity involving
 # a constant is refused (§11.3).
 
-import * from './fn-lib'
-import * from './fn-other'
+from './fn-lib' import *
+from './fn-other' import *
 
 fn f(n: Int) -> Bool: n is limit
 

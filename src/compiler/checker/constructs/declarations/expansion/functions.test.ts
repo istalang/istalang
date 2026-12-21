@@ -120,7 +120,7 @@ describe('endless instantiation', () => {
 
   it("checks no body a module's own generic functions don't reach", () => {
     const program = stdProgramOf({
-      main: "import helper from '/pkg/lib'\nfn useIt() -> Int: helper()",
+      main: "from '/pkg/lib' import helper\nfn useIt() -> Int: helper()",
       lib: 'fn helper() -> Int: 1\nfn grow<T>(x: T) -> Int:\n  grow([x])',
     });
     const checker = checkProgram(program);

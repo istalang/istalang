@@ -16,7 +16,7 @@ export const runSets: readonly RunEquivalence[] = [
     type: 'String',
     outcome: '"2,3,[1,2]"',
     declarations: [
-      "import * as json from '/std/json'",
+      "from '/std/json' import * as json",
       'fn readLoose(xs: Array<Int?>) -> String:',
       '  `${xs.filter { it is not None }.length()},${xs.reduce(0, fn(acc, x): acc + (x ?? 0))},${json.stringify(xs)}`',
       'fn widenedResult(xs: Array<Int>) -> Array<Int?>: xs',
@@ -66,7 +66,7 @@ export const runSets: readonly RunEquivalence[] = [
     type: 'String',
     outcome: '"2,{\\"items\\":[1,2]}"',
     declarations: [
-      "import * as json from '/std/json'",
+      "from '/std/json' import * as json",
       'struct Bag<T> { items: Array<T> }',
       'fn readBag(b: Bag<Int?>) -> String: `${b.items.length()},${json.stringify(b)}`',
       'fn narrowBag() -> Bag<Int>: Bag{items: [1, 2]}',
@@ -83,7 +83,7 @@ export const runSets: readonly RunEquivalence[] = [
     type: 'String',
     outcome: '"1,2,{\\"x\\":1,\\"y\\":2}"',
     declarations: [
-      "import * as json from '/std/json'",
+      "from '/std/json' import * as json",
       'struct Plot { x: Int, y: Int }',
       'fn plotted(p: struct { x: Int, y: Int }) -> String: `${p.x},${p.y},${json.stringify(p)}`',
     ],

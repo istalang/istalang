@@ -2,8 +2,8 @@
 # static functions are the codecs, never to the union it unfolds to: a value of it, what parse
 # gives and a job's result all decode.
 
-import * as json, Decodable, Json from '/std/json'
-import * as runtime from '/std/runtime'
+from '/std/json' import * as json, Decodable, Json
+from '/std/runtime' import * as runtime
 
 fn need<T: Decodable>(x: T) -> T: x
 

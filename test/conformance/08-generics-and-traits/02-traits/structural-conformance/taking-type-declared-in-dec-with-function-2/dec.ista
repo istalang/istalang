@@ -1,2 +1,2 @@
-import Money from './money'
+from './money' import Money
 struct Dec { units: Int }

@@ -3,13 +3,13 @@
 # serves it for good: each `Open` spawns the person's page process (once per page and person), each
 # `Start` a service's, and each schedule's code is spawned when it falls due. Every function is held by reference here; nothing is run by its key.
 
-import * as json, Encodable from '/std/json'
-import * as time from '/std/time'
-import addPage, addRole, addService, setAppMetadata, ToApp from '/lib/contract/app'
-import Message, Place, receive from '/lib/contract/mailbox'
-import Viewer from '/lib/contract/people'
-import dueAfter, Schedule from '../schedules/schedules'
-import process from '../views/show'
+from '/std/json' import * as json, Encodable
+from '/std/time' import * as time
+from '/lib/contract/app' import addPage, addRole, addService, setAppMetadata, ToApp
+from '/lib/contract/mailbox' import Message, Place, receive
+from '/lib/contract/people' import Viewer
+from '../schedules/schedules' import dueAfter, Schedule
+from '../views/show' import process
 
 # Whom a page or a service is listed to; what a person may do, the code checks itself (`holds`).
 enum Who<R> { Everyone, Roles(roles: Array<R>) }

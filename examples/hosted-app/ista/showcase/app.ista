@@ -7,14 +7,14 @@
 # - purchase/ is the design kit's example screen: a purchase request to review. Its requests are
 #   the app's table, which `init` seeds once, at install.
 
-import App, Page, run from '/lib/appkit/app/app'
-import onboardingPage from './onboarding/onboarding'
-import overviewPage from './overview/overview'
-import peoplePage from './people/people'
-import seedRequests from './purchase/samples'
-import reviewPage from './purchase/review'
-import requestsPage from './purchase/requests-list'
-import settingsPage from './settings/settings-view'
+from '/lib/appkit/app/app' import App, Page, run
+from './onboarding/onboarding' import onboardingPage
+from './overview/overview' import overviewPage
+from './people/people' import peoplePage
+from './purchase/samples' import seedRequests
+from './purchase/review' import reviewPage
+from './purchase/requests-list' import requestsPage
+from './settings/settings-view' import settingsPage
 
 enum Role { Everyone }
 

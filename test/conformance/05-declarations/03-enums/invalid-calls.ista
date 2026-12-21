@@ -17,7 +17,7 @@
 # (5001), a missing one counted (5004), and one by position after a named one is reported only as
 # the parser does (2050).
 
-import JsonName from '/std/json'
+from '/std/json' import JsonName
 
 enum Verdict:
   Approved
@@ -90,7 +90,7 @@ fn unexpected(v: Int, t: String) -> Node:
   Node.Group{t}
   #~^ 5139 `Node.Group{t}`
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 live async fn main(): await runtime.run(runtime.id()) _main()
 ista async fn _main(): 0
 

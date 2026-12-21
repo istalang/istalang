@@ -5,7 +5,7 @@
 # container taken before and after a lend, a clone a callee keeps before it writes another part, an
 # element of an element, and one container's elements lent one at a time.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Item { n: Int, tags: Array<Int> }
 struct Line { n: Int }

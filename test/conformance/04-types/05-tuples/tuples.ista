@@ -3,7 +3,7 @@
 # a value apart by tuple and struct patterns at any depth, and assignments to tuples and structs
 # of places, element assignment among them.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Pair { first: Int, second: Int }
 

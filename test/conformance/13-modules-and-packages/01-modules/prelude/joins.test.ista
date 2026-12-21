@@ -2,9 +2,9 @@
 # name (§13.1), whether a `*` brings it or it is named; one function reached by several paths, a
 # `*`, a re-export and a named import, is one.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import * from './bool-add'
-import * from './bool-add-forwarded'
+from '/std/testing' import assertEq, Suite, Test, test
+from './bool-add' import *
+from './bool-add-forwarded' import *
 
 @Suite{"functions joining the prelude"}
 fn suite() -> Array<Test>: [

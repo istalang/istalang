@@ -2,7 +2,7 @@
 # A field of a function type a trait requires is called as `x.f(…)` through a type parameter or an
 # `any` value, as a struct's own is (§8.3, §6.4).
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 trait Runs { run: fn(Int) -> Int }
 

@@ -2,7 +2,7 @@
 # job must be sendable, so it captures no handle, and its result crosses as JSON, so a function
 # can't be one.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 live fn read(counter: Shared<Int>) -> Int: counter->value
 

@@ -3,7 +3,7 @@
 # type and a call giving `Never` stands where any value is expected; it is never reached
 # (spec §4.1, §12.1).
 
-import assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, expectPanic, Suite, Test, test
 
 fn fail(message: String) -> Never: panic(message)
 

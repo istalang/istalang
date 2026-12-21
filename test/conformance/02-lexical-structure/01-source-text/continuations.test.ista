@@ -1,7 +1,7 @@
 # A leading spaced operator indented deeper than its item's first line continues that item, so
 # each list below holds one item (spec §2.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn minus() -> Array<Int>:
   [

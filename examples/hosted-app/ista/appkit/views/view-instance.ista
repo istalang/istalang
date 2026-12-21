@@ -15,14 +15,14 @@
 #   done (instance.ista).
 # - What the person did that did nothing is told to them as a danger toast (uikit kit/toast.ista).
 
-import * as json, Decodable, Encodable from '/std/json'
-import * as runtime from '/std/runtime'
-import receive, runAt, send from '/lib/contract/mailbox'
-import PersonId from '/lib/contract/people'
-import Act, Input, mount, Mounted, Node, Output, Setup from '/lib/uikit/uikit'
-import * as here, Drawn, Placement from './instance'
-import Child, Children, Opening from './parent'
-import Down, Up from './wire'
+from '/std/json' import * as json, Decodable, Encodable
+from '/std/runtime' import * as runtime
+from '/lib/contract/mailbox' import receive, runAt, send
+from '/lib/contract/people' import PersonId
+from '/lib/uikit/uikit' import Act, Input, mount, Mounted, Node, Output, Setup
+from './instance' import * as here, Drawn, Placement
+from './parent' import Child, Children, Opening
+from './wire' import Down, Up
 
 ista async fn viewInstance<P: Encodable & Decodable, E: Inert & Encodable>(
   parent: String

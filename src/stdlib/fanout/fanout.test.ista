@@ -1,11 +1,11 @@
 # The fanout module (spec §19.2): delivery to every subscriber, order, revertible messages and the
 # end of a subscription. Each subscriber passes what it handles on to an inbox the test reads.
 
-import * as fanout from '/std/fanout'
-import * as runtime from '/std/runtime'
-import Inbox from '/std/inbox'
-import assertEq, Suite, Test, test from '/std/testing'
-import runAndReRun from '../testing/re-runs.test'
+from '/std/fanout' import * as fanout
+from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
+from '/std/testing' import assertEq, Suite, Test, test
+from '../testing/re-runs.test' import runAndReRun
 
 # A subscription to a bus only this call holds, after one message was sent on it.
 ista fn subscribedToALocalBus(seen: Inbox<Int>) -> Future<Unit, Ista>:

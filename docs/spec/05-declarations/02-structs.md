@@ -13,7 +13,7 @@ tags: [language, spec]
 A struct is a named record with typed fields, one per line. Structs are ordinary types: use them for variables, parameters, return values and inbox messages alike.
 
 ```ista
-import Inbox from '/std/inbox'
+from '/std/inbox' import Inbox
 
 struct Verdict { ok: Bool }
 

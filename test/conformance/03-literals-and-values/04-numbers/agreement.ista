@@ -3,7 +3,7 @@
 # nested aggregates, tuples, generic structs and optionals, with an empty array taking its
 # siblings' type; a stored item keeps its own (spec §3.4, §4.2). This module checks clean.
 
-import Decimal from '/std/decimal'
+from '/std/decimal' import Decimal
 
 fn pick<T>(a: T, b: T, c: T) -> T: b
 

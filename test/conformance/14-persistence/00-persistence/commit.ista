@@ -1,7 +1,7 @@
 #@ outcome: 3
 # Commits without waiting, and a function returning a future its caller awaits.
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 ista fn soon() -> Future<Unit, Ista>: time.delay(1ms)
 

@@ -114,9 +114,9 @@ function moduleDirectiveSymbols(declaration: ModuleDirective): OutlineSymbol[] {
         return [];
     }
   });
-  return path.kind === 'StringLiteral' && path.value !== ''
-    ? [{ name: path.value, kind: 'module', node: declaration, nameNode: path, children: names }]
-    : names;
+  return path.value === ''
+    ? names
+    : [{ name: path.value, kind: 'module', node: declaration, nameNode: path, children: names }];
 }
 
 // biome-ignore-start lint/style/useNamingConvention: the keys are the tree's node kinds.

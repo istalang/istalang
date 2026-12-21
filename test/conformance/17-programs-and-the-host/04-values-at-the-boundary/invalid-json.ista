@@ -1,8 +1,8 @@
 # json writes only what is Encodable (§17.4): not an enum with a variant field keyed _type, which
 # the tag uses; and main's outcome is written as JSON for its host, so a function can't be one.
 # Which types cross is crossing-types.ista's.
-import * as json, JsonName from '/std/json'
-import * as runtime from '/std/runtime'
+from '/std/json' import * as json, JsonName
+from '/std/runtime' import * as runtime
 
 enum Event { Typed(kind: String @JsonName{"_type"}) }
 

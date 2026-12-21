@@ -2,7 +2,7 @@
 # An enum's values (§5.3) are values like any other: equal by variant and fields, keys of a map,
 # matched through nesting, and the variants without fields of two enums never equal.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 enum Shape:
   Circle(r: Int)

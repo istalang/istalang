@@ -1,6 +1,6 @@
 # member parameters (§8.1)
 
-import Encodable from '/std/json'
+from '/std/json' import Encodable
 
 type Status = "draft" | "sent" | "failed"
 fn describe<S in Status>(s: S) -> S: s

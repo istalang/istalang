@@ -1,8 +1,8 @@
 # How the showcase says a day (dates.ista): its UTC day, the month by name.
 
-import Time from '/std/time'
-import assertEq, Suite, Test, test from '/std/testing'
-import dayOf from './dates'
+from '/std/time' import Time
+from '/std/testing' import assertEq, Suite, Test, test
+from './dates' import dayOf
 
 @Suite{"days"}
 fn daysSuite() -> Array<Test>: [test("say a time's UTC day, its month by name", says)]

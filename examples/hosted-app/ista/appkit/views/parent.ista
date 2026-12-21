@@ -10,12 +10,12 @@
 #   from a browser (`by` set), or naming a view already named, is another view's claim, taken from
 #   no one.
 
-import * as json, Json from '/std/json'
-import * as mailbox, Message from '/lib/contract/mailbox'
-import PersonId from '/lib/contract/people'
-import * as time, Time from '/std/time'
-import Inbox from '/std/inbox'
-import Down, Up from './wire'
+from '/std/json' import * as json, Json
+from '/lib/contract/mailbox' import * as mailbox, Message
+from '/lib/contract/people' import PersonId
+from '/std/time' import * as time, Time
+from '/std/inbox' import Inbox
+from './wire' import Down, Up
 
 # What a view came to: a response, by whom and when, or closed without one.
 enum Outcome { Did(by: PersonId, at: Time, value: Json), Dismissed }

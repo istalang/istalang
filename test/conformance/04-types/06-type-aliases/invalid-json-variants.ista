@@ -1,6 +1,6 @@
 # Json is a recursive union, not an enum, so it has no variant to take apart (spec §4.6, §19).
 
-import Json from '/std/json'
+from '/std/json' import Json
 
 fn f(j: Json) -> String:
   match j:

@@ -9,10 +9,10 @@
 # double where every instance crashes at every await (§14), so the chapter's other suites keep that
 # mode.
 
-import * as testing, assert, assertEq, FakeClock, FakeQueue, handle, idle, mock, Suite, Test, test from '/std/testing'
-import * as time from '/std/time'
-import Duration, Time from '/std/time'
-import acquire, acquiresAndLets, dispose, posts, postSent, Resource, Sent from './program-under-test'
+from '/std/testing' import * as testing, assert, assertEq, FakeClock, FakeQueue, handle, idle, mock, Suite, Test, test
+from '/std/time' import * as time
+from '/std/time' import Duration, Time
+from './program-under-test' import acquire, acquiresAndLets, dispose, posts, postSent, Resource, Sent
 
 extern fn charge(amount: Int) -> String
 

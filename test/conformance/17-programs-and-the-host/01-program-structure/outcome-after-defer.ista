@@ -2,7 +2,7 @@
 # An instance's outcome is the value its root returned (§17.1): an `onExit` callback changing the returned local as
 # the root exits changes nothing of it.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 ista async fn childWithDefer() -> Array<Int>:
   let xs = [10, 20]

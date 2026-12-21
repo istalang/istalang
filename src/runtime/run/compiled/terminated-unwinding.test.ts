@@ -31,7 +31,7 @@ async function releasedAfter(...dispose: string[]): Promise<readonly unknown[]> 
       ['const pack = new Pack{rows: [[1]]}', 'await time.delay(1s)', 'pack->rows.length()'].join(
         '\n',
       ),
-      "import * as time from '/std/time'",
+      "from '/std/time' import * as time",
       'extern shared struct Lease',
       'extern fn open(name: String) -> Lease',
       'extern fn release(lease: Lease)',

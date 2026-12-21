@@ -17,7 +17,7 @@ it.each([
   ['fn f() -> keyof(Box) | Int: "‸"', '_hidden'],
   ['fn f(b: Box): b["‸"]', '_hidden'],
 ])('filters private field names in %s', (code, affected) => {
-  const text = `import Box, Ref, Pick from '/pkg/lib'\n${code}`;
+  const text = `from '/pkg/lib' import Box, Ref, Pick\n${code}`;
   const offset = text.indexOf('‸');
   const names = (module: string) =>
     completionsAt(
@@ -34,7 +34,7 @@ it.each([
   'fn f(s: { _hidden: Int, visible: Int }): s.‸',
   'fn f(r: Ref): { const copy = *r; copy.‸ }',
 ])('offers structural keys in %s', (code) => {
-  const text = `import Box, Ref from '/pkg/lib'\n${code}`;
+  const text = `from '/pkg/lib' import Box, Ref\n${code}`;
   const program = stdProgramOf({ main: text.replace('‸', ''), lib });
   expect(
     completionsAt(program, idOf('main'), text.indexOf('‸')).items.map((c) => c.name),

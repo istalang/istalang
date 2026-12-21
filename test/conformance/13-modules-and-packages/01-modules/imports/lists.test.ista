@@ -3,7 +3,7 @@
 # at a line's end, comments and blank lines between items, and an item's `as alias` continuing it
 # across a line break; only the alias is in scope, and one export may be bound under two names.
 
-import (
+from './lib' import (
   # functions
   a, b
 
@@ -11,12 +11,12 @@ import (
   Point
     as Spot
   c as see,
-) from './lib'
-import (
+)
+from '/std/time' import (
   Duration as Span
   Duration
-) from '/std/time'
-import assertEq, Suite, Test, test from '/std/testing'
+)
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn makeSpan() -> Span: Span{value: 500}
 

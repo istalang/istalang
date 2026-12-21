@@ -2,20 +2,20 @@
 # its act as the tree stands, and queries are asked as the drawing reads them. How events are
 # routed, a hidden `when` and every refusal: events.test.ista.
 
-import * as json, Json from '/std/json'
-import Viewer from '/lib/contract/people'
-import assertEq, Suite, Test, test from '/std/testing'
-import button from '../actions/button/button'
-import badge from '../content/badge/badge'
-import text from '../content/text/text'
-import numberInput from '../inputs/number-input/number-input'
-import card from '../layout/card/card'
-import when from '../layout/when/when'
-import responds, runs from './action'
-import Node from './component'
-import nodeAt, responded, textNode from './drawing-nodes.test'
-import mount, Mounted from './mount'
-import computed, query, Setup, state, valueOf from './state'
+from '/std/json' import * as json, Json
+from '/lib/contract/people' import Viewer
+from '/std/testing' import assertEq, Suite, Test, test
+from '../actions/button/button' import button
+from '../content/badge/badge' import badge
+from '../content/text/text' import text
+from '../inputs/number-input/number-input' import numberInput
+from '../layout/card/card' import card
+from '../layout/when/when' import when
+from './action' import responds, runs
+from './component' import Node
+from './drawing-nodes.test' import nodeAt, responded, textNode
+from './mount' import mount, Mounted
+from './state' import computed, query, Setup, state, valueOf
 
 enum Picked { Count(n: Int) }
 

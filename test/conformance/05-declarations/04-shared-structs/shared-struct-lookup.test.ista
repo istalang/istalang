@@ -2,8 +2,8 @@
 # A shared struct is a nominal type of its module (§5.4), so argument-dependent lookup finds that
 # module's functions for it (§13.1), called as methods or plainly, with nothing imported but the type.
 
-import Counter from './shared-struct-lookup-lib'
-import assertEq, Suite, Test, test from '/std/testing'
+from './shared-struct-lookup-lib' import Counter
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn counted() -> Int:
   const c = new Counter{}

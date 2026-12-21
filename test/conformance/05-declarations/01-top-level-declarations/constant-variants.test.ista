@@ -5,9 +5,9 @@
 # same payload conversion as equality, a generic union's comparison deferred to its instance, and a
 # generic default building a variant of an earlier field.
 
-import End, Label, last, Span from './constant-variants-lib'
-import * as lib from './constant-variants-lib'
-import assertEq, Suite, Test, test from '/std/testing'
+from './constant-variants-lib' import End, Label, last, Span
+from './constant-variants-lib' import * as lib
+from '/std/testing' import assertEq, Suite, Test, test
 
 const alias = last
 const ends: Array<End<Int>> = [Open, End.Exclusive(-1), End.Inclusive(again: 4, at: 3)]

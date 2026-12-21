@@ -1,6 +1,6 @@
 # A name a namespace does not export.
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 # is reported by the binder alone, read
 fn reportedBinderAloneRead():

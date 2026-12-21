@@ -3,7 +3,7 @@
 # passed by `&`, or changed by a method taking `&self`, the call changes it where it is. A whole `*x`
 # is written alone, assigned on its own or among other targets.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 struct Counter { n: Int, items: Array<String> }
 

@@ -1,7 +1,7 @@
 # A map compares keys with the built-in `==` (§19.3): a NaN key is never found again, so each
 # `m[nan] = v` adds an entry, and a map holding one isn't `==` to itself.
 
-import assert, assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 @Suite{"a map's NaN keys"}
 fn suite() -> Array<Test>: [

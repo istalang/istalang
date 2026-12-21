@@ -86,7 +86,7 @@ Code that copies the future out (`const f = sub->value`) becomes a holder itself
 **Graceful disposal.** A call that must clean up when it is disposed awaits its work in a `try` (§12): disposing the call stops it where it waits, and the handler is called with `Cancelled`.
 
 ```ista
-import Inbox from '/std/inbox'
+from '/std/inbox' import Inbox
 
 struct Job { id: Int }
 
@@ -143,7 +143,7 @@ ista async fn reserveAndShip(item: Item):
 **Example.** `processAll` keeps every job it starts in one holder, and disposes its inbox, and any job still running, as soon as it returns:
 
 ```ista
-import Inbox from '/std/inbox'
+from '/std/inbox' import Inbox
 
 struct Job { id: Int }
 struct Outcome { id: Int }

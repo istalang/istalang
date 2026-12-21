@@ -3,8 +3,8 @@
 # wait, a revertible message a losing case sent is already retracted (§15.4), and so is one a disposed
 # call's work sent by the time its try handler runs (§16).
 
-import * as runtime from '/std/runtime'
-import Inbox from '/std/inbox'
+from '/std/runtime' import * as runtime
+from '/std/inbox' import Inbox
 
 ista async fn worker(a: Slot<Int>, log: Inbox<String>):
   await try { _ = await (log.sendRevertible("other"), a.take()).1 } catch fn e: log.send(

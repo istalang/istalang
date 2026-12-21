@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
 import { mainGives } from '../../../test/main-runs.test-kit.ts';
 import { durationText, readDuration, readTime, timeText } from './iso-oracle.test-kit.ts';
 
-const declarations = `import Time, Duration from '/std/time'
+const declarations = `from '/std/time' import Time, Duration
 fn read<T: Parsable & Stringable>(text: String) -> String:
   match T.parse(text):
     case Ok(value): "ok " + String(value)

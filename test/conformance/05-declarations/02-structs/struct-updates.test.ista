@@ -3,7 +3,7 @@
 # the value spread is untouched, a plain spread is a copy, `struct{...v, f: x}` takes the type from
 # `v`, and a spread gives every field, so it runs no default, which only a field left out runs.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Req { id: String, amount: Int, retries: Int = 3 }
 

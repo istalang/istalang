@@ -4,7 +4,7 @@
 # awaited or wins a `select` (§15.4), called by its name or through a function value: an argument is
 # the call's, never one of the case's holdings.
 
-import * as runtime from '/std/runtime'
+from '/std/runtime' import * as runtime
 
 shared struct Tracked { log: Shared<Int> }
 

@@ -2,8 +2,8 @@
 # A name a `*` brings that something else gives too, here a named import, is an error only where
 # it is used, as ambiguous (§13.1): nothing shadows implicitly.
 
-import * from './lib'
-import c as a from './other'
+from './lib' import *
+from './other' import c as a
 
 fn use() -> Int: a()
 #~^ 4022 `a`

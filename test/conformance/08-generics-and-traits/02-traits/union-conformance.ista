@@ -1,6 +1,6 @@
 # union conformance
 
-import * as json from '/std/json'
+from '/std/json' import * as json
 
 trait Named:
   fn name(self: Self) -> String

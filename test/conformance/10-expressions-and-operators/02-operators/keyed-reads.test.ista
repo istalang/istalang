@@ -1,6 +1,6 @@
 # A keyed read (§10.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Ops:
   greet: fn(String) -> String

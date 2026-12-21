@@ -1,6 +1,6 @@
 # A difference matched and taken apart (Rule 6).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn sum(d: (Int, Int) - (0, 0)) -> Int:
   match d:

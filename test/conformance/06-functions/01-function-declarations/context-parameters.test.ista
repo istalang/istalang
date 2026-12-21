@@ -3,8 +3,8 @@
 # its fields, by name, from the nearest function around the call providing it, a `Using{…} { … }`
 # block or a function whose own clause names it.
 
-import * as runtime from '/std/runtime'
-import assert, assertEq, Suite, Test, test from '/std/testing'
+from '/std/runtime' import * as runtime
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 shape Ctx { g: Int }
 

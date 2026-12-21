@@ -1,6 +1,6 @@
 # A write through a key of several names.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Solo { a: Int? }
 

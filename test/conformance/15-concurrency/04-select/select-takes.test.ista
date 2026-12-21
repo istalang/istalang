@@ -4,8 +4,8 @@
 # alone, in the blocking form and the non-blocking one alike, and a take no one awaits holds
 # nothing.
 
-import Inbox from '/std/inbox'
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/inbox' import Inbox
+from '/std/testing' import assertEq, Suite, Test, test
 
 ista async fn fullSlot(value: Int) -> Slot<Int>:
   const s = Slot.create<Int>()

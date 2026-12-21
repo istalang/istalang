@@ -3,7 +3,7 @@
 # does (5187), and changes an argument only by a word the target's type writes, else it fits no
 # function type the target has (5001).
 
-import mock, Suite, test, Test from '/std/testing'
+from '/std/testing' import mock, Suite, test, Test
 
 fn fresh(xs: Array<Int>) -> Array<Int>: [xs.length()]
 

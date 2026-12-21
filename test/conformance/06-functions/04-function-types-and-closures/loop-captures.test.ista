@@ -2,7 +2,7 @@
 # Closures made in a loop (§6.4): the loop variable and a `let` declared in the body are fresh on each
 # iteration, while a `let` declared outside the loop is shared by every closure made in it.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn freshLoopVariables() -> Array<Int>:
   let fs: Array<fn() -> Int> = []

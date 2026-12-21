@@ -1,9 +1,9 @@
 # What `saveSettings` keeps and refuses (settings.ista), and that the API key stays the process's:
 # a save can't set it, regenerating replaces it.
 
-import Person, Viewer from '/lib/contract/people'
-import assertEq, Suite, Test, test from '/std/testing'
-import regenerateKey, saveSettings, Settings, settingsOf from './settings'
+from '/lib/contract/people' import Person, Viewer
+from '/std/testing' import assertEq, Suite, Test, test
+from './settings' import regenerateKey, saveSettings, Settings, settingsOf
 
 const _ali = Viewer:
   person: Person{id: "ali", name: "Ali"}

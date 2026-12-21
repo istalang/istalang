@@ -2,7 +2,7 @@
 # A decided wait holds the value deciding it until its waiter moves on (§16): the lease its giver let
 # go of is disposed only once `main` resumes past its `await` and drops it, not as the giver goes on.
 
-import * as time from '/std/time'
+from '/std/time' import * as time
 
 shared struct Lease { log: Shared<Array<String>> }
 

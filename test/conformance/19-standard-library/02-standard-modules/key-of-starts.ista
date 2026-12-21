@@ -5,8 +5,8 @@
 # writes too. A function no host can start gives none, and so does one only a run knows: a value
 # passed in.
 
-import * as json from '/std/json'
-import * as runtime from '/std/runtime'
+from '/std/json' import * as json
+from '/std/runtime' import * as runtime
 
 trait View:
   fn Self.render(self: Self) -> String

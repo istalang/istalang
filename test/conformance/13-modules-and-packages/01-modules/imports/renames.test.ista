@@ -1,8 +1,8 @@
 # An import renaming a name (§13.1): `name as alias` binds the export as the alias, so one export
 # may be bound under several names; both forms of a named import bind alike.
 
-import assertEq, Suite, Test, test from '/std/testing'
-import a, a as again, a as first, b as second, Point as P from './lib'
+from '/std/testing' import assertEq, Suite, Test, test
+from './lib' import a, a as again, a as first, b as second, Point as P
 
 fn sum() -> Int: first() + a() + again()
 

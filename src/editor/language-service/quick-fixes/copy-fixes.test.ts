@@ -9,7 +9,7 @@ import { quickFixesAt } from './quick-fixes.ts';
 
 const { extraHolder, uncausedCopy, keptTwice, unneededClone } = checkerDiagnostics;
 
-const prelude = `import Inbox from '/std/inbox'
+const prelude = `from '/std/inbox' import Inbox
 struct Line { n: Int }
 struct Order { id: Int, lines: Array<Line> = [] }
 shared struct State { orders: Array<Order> = [] }

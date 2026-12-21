@@ -3,8 +3,8 @@
 # program uses `each` at all three marks and `twice` at both kinds, its ista use waiting across a
 # commit, and each use computes what its own code would.
 
-import * as runtime from '/std/runtime'
-import * as time from '/std/time'
+from '/std/runtime' import * as runtime
+from '/std/time' import * as time
 
 M fn each<T, M: Persistence = Never>(xs: Array<T>, f: Fn<(T,), Int, M>) -> Int:
   let total = 0

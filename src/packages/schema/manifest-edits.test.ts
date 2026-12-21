@@ -32,7 +32,7 @@ function edited(text: string, change: Partial<LinkChange>): string {
   return formatText(applyEdits(text, result.edits)) ?? 'unparsable';
 }
 
-const header = `import Package from '/std/package'
+const header = `from '/std/package' import Package
 
 # The app.
 const package = Package:
@@ -84,7 +84,7 @@ describe('link edits', () => {
   });
 
   it('leave a manifest written in braces to a hand edit', () => {
-    const text = `import Package from '/std/package'\n\nconst package = Package{name: "github.com/a/b", version: "1.0.0", ista: "^0.1", license: "MIT"}\n`;
+    const text = `from '/std/package' import Package\n\nconst package = Package{name: "github.com/a/b", version: "1.0.0", ista: "^0.1", license: "MIT"}\n`;
     const source = createSourceText('package.ista', text);
     const result = linkEdits(parse(source, scan(source)), {
       remove: new Set(),

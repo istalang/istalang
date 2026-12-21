@@ -31,8 +31,8 @@ const declaredName =
 /** `text`'s imports once, then its other lines `times` over, each copy's declarations suffixed. */
 export function repeated(text: string, times: number): string {
   const lines = text.split('\n');
-  const imports = lines.filter((line) => line.startsWith('import '));
-  const rest = lines.filter((line) => !line.startsWith('import ')).join('\n');
+  const imports = lines.filter((line) => line.startsWith('from '));
+  const rest = lines.filter((line) => !line.startsWith('from ')).join('\n');
   const declared = [...rest.matchAll(declaredName)]
     .map((match) => match.groups?.name ?? '')
     .filter((name, index, all) => all.indexOf(name) === index);
@@ -60,8 +60,8 @@ export function formBuilderEntry(): {
     programRunning(
       'Int',
       'const _f1 = sup.supplierForm\nconst _f2 = ord.orderForm\n0',
-      "import * as sup from './src/forms/supplier/supplier.gen'",
-      "import * as ord from './src/forms/order/order.gen'",
+      "from './src/forms/supplier/supplier.gen' import * as sup",
+      "from './src/forms/order/order.gen' import * as ord",
     ),
     '',
   ];
@@ -110,7 +110,7 @@ export function programOf(
 export function everyStdProgram(): Program {
   const imports = Object.keys(stdModuleSources)
     .filter((name) => name !== languageModules.prelude)
-    .map((name) => `import * as ${name} from '/std/${name}'`);
+    .map((name) => `from '/std/${name}' import * as ${name}`);
   return programOf('main', imports.join('\n'), false);
 }
 

@@ -1,5 +1,5 @@
 # A module using `Mid` and `Costly` meets what they extend without importing it.
-import Mid, Costly from './mid'
+from './mid' import Mid, Costly
 
 struct Thing implements Mid { n: Int, price: Float, qty: Int }
 fn shown(self: Thing) -> String: "thing"

@@ -1,8 +1,8 @@
 # `==` compares two values of one type, and a fresh literal beside a Decimal takes the Decimal's
 # type, as it does for `+` (§19.2 `decimal`, §4.2).
 
-import Decimal from '/std/decimal'
-import assert, Suite, Test, test from '/std/testing'
+from '/std/decimal' import Decimal
+from '/std/testing' import assert, Suite, Test, test
 
 fn isOne(d: Decimal) -> Bool: d == 1
 

@@ -1,8 +1,8 @@
 # Ranges (§19.3): a struct retaining its written bounds, iterated and tested for membership in
 # absolute ints from its start by its step, and the panics of a step of 0 and a missing start.
 
-import * as json from '/std/json'
-import assert, assertEq, expectPanic, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json
+from '/std/testing' import assert, assertEq, expectPanic, Suite, Test, test
 
 fn zeroStep() -> Bool: 1 in 0..5 by 0
 

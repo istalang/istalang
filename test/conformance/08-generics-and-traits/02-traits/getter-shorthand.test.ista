@@ -2,7 +2,7 @@
 # struct's field or a getter meets it, generic code reads it with `.`, and so does a call through
 # an `any` type.
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 trait Valued { value: Int }
 

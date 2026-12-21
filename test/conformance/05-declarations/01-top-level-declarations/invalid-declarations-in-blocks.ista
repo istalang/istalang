@@ -1,9 +1,9 @@
 # Syntax the parser refuses: declarations in blocks.
 
-# are reported once inside a block: import a from "/pkg/m"
+# are reported once inside a block: from "/pkg/m" import a
 fn case1():
-    import a from "/pkg/m"
-    #~^ 2014 `import a from "/pkg/m"`
+    from "/pkg/m" import a
+    #~^ 2014 `from "/pkg/m" import a`
 
 # are reported once inside a block: struct S { a: Int }
 fn case2():

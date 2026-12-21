@@ -1,6 +1,6 @@
 # a generic call or literal passed to a call
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Item<T> { value: T }
 enum Options<T> { Items(items: Array<Item<T>>), One(item: Item<T>), Empty }

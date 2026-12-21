@@ -5,16 +5,16 @@
 #   so no view takes a scope parameter, and a mounted form, a repeat's row or a variant's case is
 #   declared with its own scope by generated code, never moved into by a view of its own.
 
-import * as json, Decodable, Encodable from '/std/json'
-import Source, Thunk from '../computed/computed'
-import Check from './checks'
-import Dynamic, Field, FormSnapshot, Shown from './model'
-import Drawn, Expr, Place, toValue, View, ViewNode from './place'
-import FieldWidget, FormEvent, LayoutWidget, Node, Option, ParentUi, ValueKind from './tree'
-import (
+from '/std/json' import * as json, Decodable, Encodable
+from '../computed/computed' import Source, Thunk
+from './checks' import Check
+from './model' import Dynamic, Field, FormSnapshot, Shown
+from './place' import Drawn, Expr, Place, toValue, View, ViewNode
+from './tree' import FieldWidget, FormEvent, LayoutWidget, Node, Option, ParentUi, ValueKind
+from './_drawing' import (
   bindDerivation, derivation, failing, fieldErrors, hidden, orNone
   shownErrors, unansweredErrors
-) from './_drawing'
+)
 
 struct Item<T>:
   value: T

@@ -6,7 +6,7 @@
 # - A call carries a key its answer comes back under, so several may be in flight at once: a
 #   handler's, a press's, and a modal child's forwarded ones (kit-design.md §3).
 
-import Json from '/std/json'
+from '/std/json' import Json
 
 # From a view to its parent.
 enum Up:

@@ -3,8 +3,8 @@
 # taking its initializer and a missing one its default; a union of literals reads only its
 # literals inside a map's values or an optional too.
 
-import * as json, JsonSkip from '/std/json'
-import assert, assertEq, Suite, Test, test from '/std/testing'
+from '/std/json' import * as json, JsonSkip
+from '/std/testing' import assert, assertEq, Suite, Test, test
 
 enum Shape { Circle(radius: Float), Dot }
 

@@ -1,7 +1,7 @@
 # Choosing among overloads sees a tuple's literals as it sees a scalar literal argument's, generic
 # or not: one a difference takes out goes to the other overload (spec §4.3, §6.3).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 fn pairs(self: (Int, Int) - (0, 0)) -> String: "first"
 

@@ -9,7 +9,7 @@ import type {
   ImportedNamespace,
 } from '../../syntax/declarations/module-directives.ts';
 
-/** `m` after `import * as m from 'path'`; the module is the one its import loaded. */
+/** `m` after `from 'path' import * as m`; the module is the one its import loaded. */
 export interface NamespaceEntity {
   readonly kind: 'namespace';
   /** The module whose bindings made it (module/bind-module.ts). */

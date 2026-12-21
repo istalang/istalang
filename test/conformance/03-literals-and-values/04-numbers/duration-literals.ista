@@ -1,6 +1,6 @@
 # Checking accepts.
 
-import Duration from '/std/time'
+from '/std/time' import Duration
 
 # a duration literal without importing time
 fn durationLiteralWithoutImportingTime() -> Int:

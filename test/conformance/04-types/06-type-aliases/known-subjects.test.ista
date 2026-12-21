@@ -2,7 +2,7 @@
 # a type, an optional array inside a type and a recursive alias's members each bind its variable
 # (spec §4.6).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 type List<T> = { head: T, tail: List<T>? }
 

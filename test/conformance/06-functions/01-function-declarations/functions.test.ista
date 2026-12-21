@@ -2,12 +2,12 @@
 # computed and what it sees, and constants another module computes. Each rule is its own function,
 # and its test asserts what the old lowering's unit test did.
 
-import * as runtime from '/std/runtime'
-import * as strings from '/std/strings'
-import * as time from '/std/time'
-import Decimal from '/std/decimal'
-import assertEq, idle, mock, spawnCrashingEveryAwait, Suite, Test, test, waitingAt from '/std/testing'
-import * as lib from './functions-lib'
+from '/std/runtime' import * as runtime
+from '/std/strings' import * as strings
+from '/std/time' import * as time
+from '/std/decimal' import Decimal
+from '/std/testing' import assertEq, idle, mock, spawnCrashingEveryAwait, Suite, Test, test, waitingAt
+from './functions-lib' import * as lib
 
 fn note(log: Shared<String>, what: String, n: Int) -> Int:
   log->value += what

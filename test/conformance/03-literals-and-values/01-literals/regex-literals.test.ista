@@ -1,7 +1,7 @@
 # A slash literal is the standard module's Regex, in a constant too and whatever other `Regex` is
 # in scope; equal patterns and flags make equal values, its flags in canonical order (spec §3.1).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Regex { unrelated: Int }
 

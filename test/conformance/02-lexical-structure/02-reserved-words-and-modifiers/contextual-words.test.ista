@@ -4,7 +4,7 @@
 # `shared`, `new`, `export`, `gives`, `takes`, `extends`, `transient`, `typeof` and `confined`
 # (spec §2.2).
 
-import assertEq, Suite, Test, test from '/std/testing'
+from '/std/testing' import assertEq, Suite, Test, test
 
 struct Tagged { type: String, esc: Int }
 

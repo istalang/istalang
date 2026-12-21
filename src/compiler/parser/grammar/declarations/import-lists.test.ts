@@ -15,26 +15,26 @@ describe('parenthesized import lists (§13.1, §6, §7)', () => {
   it.each([
     [
       'parenthesized names separated by line breaks without commas',
-      lines('import (', '  approve', '  Verdict', '  chargeCard', ") from '/pkg/purchase/approve'"),
-      "import (approve, Verdict, chargeCard) from '/pkg/purchase/approve'",
+      lines("from '/pkg/purchase/approve' import (", '  approve', '  Verdict', '  chargeCard', ')'),
+      "from '/pkg/purchase/approve' import (approve, Verdict, chargeCard)",
     ],
     [
       'parenthesized names with trailing commas, mixed commas and line breaks, comments and blank lines',
       lines(
-        'import (',
+        "from '/pkg/purchase/approve' import (",
         '  # first group',
         '  approve, Verdict',
         '',
         '  # second group',
         '  chargeCard,',
-        ") from '/pkg/purchase/approve'",
+        ')',
       ),
-      "import (approve, Verdict, chargeCard) from '/pkg/purchase/approve'",
+      "from '/pkg/purchase/approve' import (approve, Verdict, chargeCard)",
     ],
     [
       'single parenthesized name across lines',
-      lines('import (', '  approve', ") from '/pkg/purchase/approve'"),
-      "import (approve) from '/pkg/purchase/approve'",
+      lines("from '/pkg/purchase/approve' import (", '  approve', ')'),
+      "from '/pkg/purchase/approve' import (approve)",
     ],
   ])('parses %s to the same tree as on one line', (_name, multiLine, oneLine) => {
     const dumpMulti = dumpClean('module', multiLine);
@@ -55,12 +55,12 @@ describe('parenthesized import lists (§13.1, §6, §7)', () => {
           maxLength: 5,
         }),
         (names, joins) => {
-          const oneLine = `import (${names.join(', ')}) from '/pkg/pkg/mod'`;
-          const broken = `import (\n  ${names
+          const oneLine = `from '/pkg/pkg/mod' import (${names.join(', ')})`;
+          const broken = `from '/pkg/pkg/mod' import (\n  ${names
             .map((name, index) =>
               index === 0 ? name : `${joins[(index - 1) % joins.length]}${name}`,
             )
-            .join('')}\n) from '/pkg/pkg/mod'`;
+            .join('')}\n)`;
           expect(dumpClean('module', broken)).toBe(dumpClean('module', oneLine));
         },
       ),
@@ -71,19 +71,19 @@ describe('parenthesized import lists (§13.1, §6, §7)', () => {
 
 describe('formatting parenthesized and bare imports (§7)', () => {
   it('prints short imports bare on one line, and breaks a long one into parentheses filling lines', () => {
-    const shortBare = "import approve, Verdict from '/pkg/purchase/approve'\n";
+    const shortBare = "from '/pkg/purchase/approve' import approve, Verdict\n";
     expect(formatText(shortBare)).toBe(shortBare);
-    expect(formatText("import (approve, Verdict) from '/pkg/purchase/approve'\n")).toBe(shortBare);
+    expect(formatText("from '/pkg/purchase/approve' import (approve, Verdict)\n")).toBe(shortBare);
 
     const longBare =
-      "import approvePurchaseRequest, rejectPurchaseRequest, cancelPurchaseRequest, notifyPurchaseReviewers, ChargeVerdict from '/pkg/purchase/approval/workflow'\n";
+      "from '/pkg/purchase/approval/workflow' import approvePurchaseRequest, rejectPurchaseRequest, cancelPurchaseRequest, notifyPurchaseReviewers, ChargeVerdict\n";
     const formatted = formatText(longBare) ?? '';
     expect(formatted).toBe(
       lines(
-        'import (',
+        "from '/pkg/purchase/approval/workflow' import (",
         '  approvePurchaseRequest, cancelPurchaseRequest, ChargeVerdict',
         '  notifyPurchaseReviewers, rejectPurchaseRequest',
-        ") from '/pkg/purchase/approval/workflow'",
+        ')',
         '',
       ),
     );
@@ -93,18 +93,18 @@ describe('formatting parenthesized and bare imports (§7)', () => {
 
 describe('import renames ("c as see") in bare and parenthesized imports (§7)', () => {
   it.each([
-    ['bare one-line import with "as" rename', "import a, b, c as see from './lib'"],
-    ['parenthesized one-line import with "as" rename', "import (a, b, c as see) from './lib'"],
+    ['bare one-line import with "as" rename', "from './lib' import a, b, c as see"],
+    ['parenthesized one-line import with "as" rename', "from './lib' import (a, b, c as see)"],
     [
       'parenthesized multi-line import with "as" rename and no commas',
-      lines('import (', '  a', '  b', '  c as see', ") from './lib'"),
+      lines("from './lib' import (", '  a', '  b', '  c as see', ')'),
     ],
     [
       'parenthesized multi-line import where "as see" continues the item across a line break (§6)',
-      lines('import (', '  a', '  b', '  c', '    as see', ") from './lib'"),
+      lines("from './lib' import (", '  a', '  b', '  c', '    as see', ')'),
     ],
   ])('parses %s without diagnostics and formats it bare on one line', (_name, text) => {
     expect(dumpClean('module', text).startsWith('NOT CLEAN:')).toBe(false);
-    expect(formatText(text)).toBe("import a, b, c as see from './lib'\n");
+    expect(formatText(text)).toBe("from './lib' import a, b, c as see\n");
   });
 });

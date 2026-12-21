@@ -39,7 +39,7 @@ function fixed(main: string, others: Readonly<Record<string, string>> = {}): str
 const todoWarning = 5915;
 
 /** The line importing `Area`, from whatever path names its module. */
-const areaImport = /^import Area from '[^']+'$/mu;
+const areaImport = /^from '[^']+' import Area$/mu;
 
 describe('declaring missing members', () => {
   it.each([
@@ -115,12 +115,12 @@ describe('declaring missing members', () => {
 
   it('imports a type a requirement names that the module does not see', () => {
     const clock =
-      "import Duration from '/std/time'\ntrait Ticks { fn every(self: Self) -> Duration }\n";
-    const main = "import Ticks from './clock'\nstruct Ticker implements Ticks {}\n";
+      "from '/std/time' import Duration\ntrait Ticks { fn every(self: Self) -> Duration }\n";
+    const main = "from './clock' import Ticks\nstruct Ticker implements Ticks {}\n";
     expect(codesIn(main, { clock })).toContain(5101);
     const text = fixed(main, { clock });
     expect(text).toBe(
-      "import Ticks from './clock'\nimport Duration from '/std/time'\nstruct Ticker implements Ticks {}\n\nfn every(self: Ticker) -> Duration: todo()\n",
+      "from './clock' import Ticks\nfrom '/std/time' import Duration\nstruct Ticker implements Ticks {}\n\nfn every(self: Ticker) -> Duration: todo()\n",
     );
     expect(codesIn(text ?? '', { clock }).filter((code) => code !== todoWarning)).toEqual([]);
   });
@@ -137,8 +137,8 @@ describe('declaring missing members', () => {
   it("imports a trait naming a requirement's own type parameter's condition, which the module does not see", () => {
     const shapes = 'trait Area { fn area(self: Self) -> Int }\n';
     const clock =
-      "import Area from './shapes'\ntrait Ticks { fn every<D: Area>(self: Self, d: D) -> Int }\n";
-    const main = "import Ticks from './clock'\nstruct T implements Ticks {}\n";
+      "from './shapes' import Area\ntrait Ticks { fn every<D: Area>(self: Self, d: D) -> Int }\n";
+    const main = "from './clock' import Ticks\nstruct T implements Ticks {}\n";
     const text = fixed(main, { clock, shapes });
     expect(text).toMatch(areaImport);
     expect(text).toContain('fn every<D: Area>(self: T, d: D) -> Int: todo()');
@@ -158,10 +158,10 @@ describe('declaring missing members', () => {
   it('imports what a stub names through an alias or in a bound, and nothing it does not name', () => {
     const clock =
       'trait Shows { fn show(self: Self) -> String }\nstruct Pt { x: Int }\ntype Pts = Array<Pt>\ntrait Applies:\n  fn apply<U: Shows>(self: Self, u: U) -> Int\n  fn items(self: Self) -> Pts\n';
-    const main = "import Applies from './clock'\nstruct A implements Applies {}\n";
+    const main = "from './clock' import Applies\nstruct A implements Applies {}\n";
     const text = fixed(main, { clock });
     expect(text).toBe(
-      "import Applies, Shows, Pts from './clock'\nstruct A implements Applies {}\n\nfn apply<U: Shows>(self: A, u: U) -> Int: todo()\nfn items(self: A) -> Pts: todo()\n",
+      "from './clock' import Applies, Shows, Pts\nstruct A implements Applies {}\n\nfn apply<U: Shows>(self: A, u: U) -> Int: todo()\nfn items(self: A) -> Pts: todo()\n",
     );
     expect(codesIn(text ?? '', { clock }).filter((code) => code !== todoWarning)).toEqual([]);
   });
@@ -251,9 +251,9 @@ describe('declaring missing members leaves alone', () => {
 
   it('is refused where a type a stub names means something else in the module', () => {
     const clock =
-      "import Duration from '/std/time'\ntrait Ticks { fn every(self: Self) -> Duration }\n";
+      "from '/std/time' import Duration\ntrait Ticks { fn every(self: Self) -> Duration }\n";
     const main =
-      "import Ticks from './clock'\nstruct Duration { n: Int }\nstruct T implements Ticks {}\n";
+      "from './clock' import Ticks\nstruct Duration { n: Int }\nstruct T implements Ticks {}\n";
     const fixes = quickFixesAt(programOf(main, { clock }), idOf('main'), {
       start: 0,
       end: main.length,
