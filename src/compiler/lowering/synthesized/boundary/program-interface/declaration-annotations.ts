@@ -13,8 +13,13 @@
  *   one `@JsonSkip` leaves out, having no key, by its name, apart, so the two never collide.
  */
 
+import type { DeclarationAnnotations } from '../../../../../definition/formats/interface.ts';
 import type { CheckedAnnotation } from '../../../../checker/surface/declared/checked-annotation.ts';
-import type { DerivedForm, JsonField } from '../../../../checker/surface/declared/json-form.ts';
+import type {
+  DerivedForm,
+  JsonDirection,
+  JsonField,
+} from '../../../../checker/surface/declared/json-form.ts';
 import { qualifiedNameOf } from '../../../../checker/surface/qualified-names.ts';
 import type { NominalType, Type } from '../../../../checker/types/type/index.ts';
 import type { Lowering } from '../../../context.ts';
@@ -27,22 +32,11 @@ import {
 import type { JsonSchemas } from './json-schemas.ts';
 import type { DescribedProblem } from './locations.ts';
 
-/*
- * Arrays here are mutable in type only, so a filled declaration is the format's own type
- * (definition/formats/interface.ts); none is changed once built.
- */
-
-/** A declaration's fields' annotations, as `Value` has each: by JSON key, and the skipped by name. */
-interface FieldAnnotations<Value> {
-  readonly fields: Readonly<Record<string, Value[]>>;
-  readonly skipped: Readonly<Record<string, Value[]>>;
-}
-
-/** A struct's or an enum's annotations, as `Value` has each. */
-export type DeclarationAnnotations<Value> = { readonly declaration: Value[] } & (
-  | FieldAnnotations<Value>
-  | { readonly variants: Readonly<Record<string, FieldAnnotations<Value>>> }
-);
+/** A declaration's fields' annotations, by JSON key and, skipped, by name. */
+type FieldAnnotations<Value> = Pick<
+  Extract<DeclarationAnnotations<Value>, { readonly skipped: unknown }>,
+  'fields' | 'skipped'
+>;
 
 /** `declaration` with each of its annotations as `map` gives it. */
 export function mappedDeclaration<From, To>(
@@ -92,43 +86,36 @@ export interface DescribedDeclarations {
   readonly problems: readonly DescribedProblem[];
 }
 
-/** The annotations of every declaration `schemas` write a named type of, to a fixpoint. */
+/**
+ * The annotations of every declaration `schemas` write a named type of, to a fixpoint: each
+ * direction's named types are read live, so a type describing an annotation writes is reached
+ * too. Annotations are described as written, so only `write` grows meanwhile, and it is read last.
+ */
 export function describedDeclarations(
   lowering: Lowering,
-  schemas: readonly JsonSchemas[],
+  schemas: Readonly<Record<JsonDirection, JsonSchemas>>,
   typed: Typed,
 ): DescribedDeclarations {
   const annotations: Record<string, DeclarationAnnotations<DescribedValue>> = {};
   const functions: AnnotatedFunction[] = [];
   const problems: DescribedProblem[] = [];
-  const described = (type: NominalType, checked: readonly CheckedAnnotation[]) => {
+  const describe = (type: NominalType) => (checked: readonly CheckedAnnotation[]) => {
     const module = lowering.checker.moduleOf(type.entity.declaration);
     const set = describedAnnotations(lowering, module, checked, typed);
     functions.push(...set.functions);
     problems.push(...set.problems);
     return [...set.annotations];
   };
-  // A worklist over the named types the schemas write, which describing an annotation adds to.
   const seen = new Set<string>();
-  const taken = schemas.map(() => 0);
-  const next = (): Type | undefined => {
-    for (const [index, each] of schemas.entries()) {
-      const type = each.named[taken[index] ?? 0];
-      if (type !== undefined) {
-        taken[index] = (taken[index] ?? 0) + 1;
-        return type;
-      }
-    }
-    return undefined;
-  };
-  for (let type = next(); type !== undefined; type = next()) {
-    const found = annotatedFormOf(lowering, type);
-    if (found !== undefined && !seen.has(found.name)) {
-      seen.add(found.name);
-      const { form } = found;
-      const read = readDeclaration(lowering, form, (checked) => described(form.type, checked));
-      if (read !== undefined) {
-        annotations[found.name] = read;
+  for (const direction of ['read', 'write'] as const) {
+    for (const type of schemas[direction].named()) {
+      const found = annotatedFormOf(lowering, type);
+      if (found !== undefined && !seen.has(found.name)) {
+        seen.add(found.name);
+        const read = readDeclaration(lowering, found.form, describe(found.form.type));
+        if (read !== undefined) {
+          annotations[found.name] = read;
+        }
       }
     }
   }

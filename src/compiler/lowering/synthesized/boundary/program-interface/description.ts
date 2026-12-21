@@ -198,7 +198,7 @@ export function describedInterface(
     hostExternOf(lowering, item, held, typed),
   );
   // After every schema above, whose named types' annotations it reads, writing more of them.
-  const declarations = describedDeclarations(lowering, [schemas.read, schemas.write], typed);
+  const declarations = describedDeclarations(lowering, schemas, typed);
   const unlisted = unlistedFunctions(
     lowering,
     [...externs.flatMap(({ functions }) => functions), ...declarations.functions],

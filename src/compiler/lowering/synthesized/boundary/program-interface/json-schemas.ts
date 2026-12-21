@@ -77,9 +77,14 @@ export class JsonSchemas {
     return Object.fromEntries([...this.#types].map(([key, { schema }]) => [key, schema]));
   }
 
-  /** Every named type a schema given so far refers to. */
-  get named(): readonly Type[] {
-    return [...this.#types.values()].map(({ type }) => type);
+  /**
+   * Every named type a schema refers to, read live: one a later schema names while this is iterated
+   * is reached too, as a `Map` iterates what is set while it does.
+   */
+  *named(): Iterable<Type> {
+    for (const { type } of this.#types.values()) {
+      yield type;
+    }
   }
 
   /**

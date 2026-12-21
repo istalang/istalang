@@ -92,23 +92,29 @@ const annotation = typed.extend({ value: jsonValue });
 const annotations = z.array(annotation);
 
 /**
- * A declaration's fields' annotations: a field crossing by its JSON key, lining up with its
- * schema's `properties`; a field `@JsonSkip` leaves out of its JSON, having no key, by its name.
+ * A struct's or an enum's annotations (§5.5), each a `value`: its declaration's, as written, a type
+ * parameter named there a `parameter` type, and its fields', an enum's by variant; a field crossing
+ * by its JSON key, lining up with its schema's `properties`, one `@JsonSkip` leaves out, having no
+ * key, by its name, apart. One per declaration, whatever its instances, since a field's annotations
+ * name none of its type parameters. Generic over the value so lowering describes one in this shape
+ * before its JSON is filled (`DeclarationAnnotations`).
  */
-const fieldAnnotations = z.strictObject({
-  fields: z.record(z.string(), annotations),
-  skipped: z.record(z.string(), annotations),
-});
+function declarationAnnotationsOf<Value extends z.ZodType>(value: Value) {
+  const values = z.array(value);
+  const fieldAnnotations = z.strictObject({
+    fields: z.record(z.string(), values),
+    skipped: z.record(z.string(), values),
+  });
+  return z.union([
+    z.strictObject({ declaration: values, ...fieldAnnotations.shape }),
+    z.strictObject({ declaration: values, variants: z.record(z.string(), fieldAnnotations) }),
+  ]);
+}
 
-/**
- * A struct's or an enum's annotations (§5.5): its declaration's, as written, a type parameter named
- * there a `parameter` type, and its fields', an enum's by variant. One per declaration, whatever its
- * instances, since a field's annotations name none of its type parameters.
- */
-const declarationAnnotations = z.union([
-  z.strictObject({ declaration: annotations, ...fieldAnnotations.shape }),
-  z.strictObject({ declaration: annotations, variants: z.record(z.string(), fieldAnnotations) }),
-]);
+/** A struct's or an enum's annotations, each a `Value`. */
+export type DeclarationAnnotations<Value> = z.output<
+  ReturnType<typeof declarationAnnotationsOf<z.ZodType<Value>>>
+>;
 
 const start = z.strictObject({
   key: z.string(),
@@ -167,7 +173,7 @@ const programInterface = z.strictObject({
    * The annotations of every struct and enum `types` names that has any, by its declaration's key
    * name (no type arguments), so a host-side tool reads a schema's annotations beside it.
    */
-  annotations: z.record(z.string(), declarationAnnotations),
+  annotations: z.record(z.string(), declarationAnnotationsOf(annotation)),
 });
 
 export type ProgramInterface = z.output<typeof programInterface>;
