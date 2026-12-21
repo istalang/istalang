@@ -53,7 +53,7 @@ import {
   type RecursiveType,
   unfoldRecursive,
 } from '../../../checker/types/type/recursive-types.ts';
-import type { LoweringChecker } from '../../declared-types.ts';
+import { LoweredMistake, type LoweringChecker } from '../../declared-types.ts';
 import { entryParametersOf } from '../entry-parameters.ts';
 import type { TableRequests } from '../requests.ts';
 import { type AnyEntry, anyEnum } from './any-entries.ts';
@@ -91,6 +91,11 @@ export interface HeldVariant {
 /** A type no instantiation leaves for lowering to refer to. */
 const unreachableInLowering = (_: undefined, type: Type): never =>
   unreachable(`A ${type.kind} type can't reach lowering.`);
+
+/** The error type, which only a mistake checking reported leaves (`LoweredMistake`). */
+const mistakenInLowering = (): never => {
+  throw new LoweredMistake('An error type reaches lowering.');
+};
 
 export class TypeTable {
   readonly #checker: LoweringChecker;
@@ -164,7 +169,7 @@ export class TypeTable {
     keys: unreachableInLowering,
     mapped: unreachableInLowering,
     match: unreachableInLowering,
-    error: unreachableInLowering,
+    error: mistakenInLowering,
     // A concrete meet reduces, and lowering's types are stripped of differences (design 8).
     meet: unreachableInLowering,
     difference: unreachableInLowering,

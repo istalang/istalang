@@ -36,7 +36,7 @@ import type {
   ConstantEvaluatorOf,
 } from '../../../checker/surface/declared/constants/constant-evaluator.ts';
 import { type ClosedCall, calledParameters, resultOfCall } from '../../calls/closed-calls.ts';
-import { LoweredMistake } from '../../lower.ts';
+import { LoweredMistake } from '../../declared-types.ts';
 import { resultForm } from './result-forms.ts';
 import { type LoweredSide, lowerSideProgram } from './side-lowering.ts';
 

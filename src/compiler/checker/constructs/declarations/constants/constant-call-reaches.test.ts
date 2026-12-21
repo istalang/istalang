@@ -3,7 +3,10 @@
  * state: checking never throws whatever a call reaches, and an edit elsewhere runs nothing again.
  */
 
+import { readFileSync } from 'node:fs';
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
+import { brokenText } from '../../../../../../test/broken.ts';
 import type { SideProgramRunner } from '../../../../../definition/runs/side-programs.ts';
 import { testSideRunner } from '../../../../../runtime/host/side-program.test-kit.ts';
 import { stdProgramOf } from '../../../../binder/bind.test-kit.ts';
@@ -69,6 +72,18 @@ const mistypedValues: Record<string, Record<string, string>> = {
   },
 };
 
+/** A type declared with a mistake in another module, laid out by lowering the call. */
+const mistypedTypes: Record<string, Record<string, string>> = {
+  "a struct the callee's signature reads": {
+    main: "from './lib' import Q\nfn size(q: Q?) -> Int: 1\nconst y = size(none)\n",
+    lib: 'struct Q { a: Int, b: Nope }\n',
+  },
+  'an enum only its result reads': {
+    main: "from './lib' import E\nfn made() -> E?: none\nconst y = made()\n",
+    lib: 'enum E { A(b: Nope) }\n',
+  },
+};
+
 /** An annotation on code the call reaches, reading the constant the call computes. */
 const annotationsReadingBack: Record<string, string> = {
   'on the callee': [
@@ -92,6 +107,13 @@ describe("a constant's call", () => {
     (_, files) => {
       // 4000: an undeclared name. The constant calling into it reports nothing more.
       expect(codesOf(files)).toEqual([expect.any(Number)]);
+    },
+  );
+
+  it.each(Object.entries(mistypedTypes))(
+    'reports only the mistake of %s, declared in another module',
+    (_, files) => {
+      expect(codesOf(files)).toEqual([4000]);
     },
   );
 
@@ -125,5 +147,21 @@ describe("a constant's call", () => {
     const appended = { main: `${main}fn unrelated() -> Int: 2\n` };
     diagnose(stdProgramOf(appended, before, ['main'], counting));
     expect(runs).toBe(1);
+  });
+
+  it('never throws, however a module holding constant calls and what they reach is broken', () => {
+    const folder = 'test/conformance/05-declarations/01-top-level-declarations';
+    const texts = ['called-constants.test.ista', 'called-constant-functions.test.ista'].map(
+      (name) => readFileSync(`${folder}/${name}`, 'utf8'),
+    );
+    const lib = `${apply}\nstruct Q { a: Int }\nfn sized(q: Q?) -> Int: 1\n`;
+    const caller =
+      "from './lib' import apply, Q, sized\nfn one() -> Int: 1\nconst x = apply(one)\nconst y = sized(none)\n";
+    fc.assert(
+      fc.property(brokenText([...texts, caller]), brokenText([lib]), (main, broken) => {
+        codesOf({ main, lib: broken });
+      }),
+      { numRuns: 60 },
+    );
   });
 });

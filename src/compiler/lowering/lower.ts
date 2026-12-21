@@ -28,7 +28,7 @@ import { qualifiedNameOf } from '../checker/surface/qualified-names.ts';
 import type { FunctionDeclaration } from '../syntax/declarations/functions.ts';
 import { runtimeFunctionsOf } from './calls/runtime-functions.ts';
 import type { Lowering } from './context.ts';
-import { type DeclaredTypes, declaredTypesOf } from './declared-types.ts';
+import { type DeclaredTypes, declaredTypesOf, LoweredMistake } from './declared-types.ts';
 import { entryKinds, loweredEntry } from './entry-kinds.ts';
 import {
   type StartClash,
@@ -84,16 +84,6 @@ export function tablesOf(
       ? {}
       : { declared: cleanBodiesOnly(checker, declaredTypesOf(checker), checkedClean) }),
   });
-}
-
-/**
- * Lowering stopped at a body checking found a mistake in (`LoweringOptions.checkedClean`): a
- * constant's call, lowered while the program is checked, may reach a function only its arguments'
- * values hold (§5.1), whose mistake is reported where it is, so the call doesn't run
- * (synthesized/side-programs/constant-evaluator.ts).
- */
-export class LoweredMistake extends Error {
-  override readonly name = 'LoweredMistake';
 }
 
 /**
