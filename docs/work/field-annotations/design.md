@@ -61,20 +61,23 @@ struct the compiler attaches:
 
 ```ista
 fn annotation<A: { [_]: _ }, S: { [_]: _ }, K in keyof(S)>() -> A?: annotation<A, S, K>()
-fn annotation<A: { [_]: _ }, S: { [_]: _ }>() -> A?: annotation<A, S>()
+fn annotation<A: { [_]: _ }, S>() -> A?: annotation<A, S>()
 struct TypeName { name: String }
 ```
 
-- **`A`** is a struct type, the annotation asked for. **`S`** is a struct type (declared or
-  anonymous) or a type parameter with a shape condition; in the two-parameter form also an enum
-  (built in P4), so `annotation<Table, Status>()` and `annotation<TypeName, Status>()` answer an
-  enum's declaration. **`K`** is a key of `S`, typically a field loop's `for K in keyof S`.
-  Anything else is an error of the call; where the bounds can say it (5134, 5131), they do.
+- **`A`** is a struct type, the annotation asked for. In the three-parameter form **`S`** is a
+  struct type (declared or anonymous) or a type parameter with a shape condition, and **`K`** a key
+  of `S`, typically a field loop's `for K in keyof S`; anything else is an unmet condition of the
+  call (5134, 5131). In the two-parameter form `S` is any type (P4): a struct's or an enum's
+  declaration answers, so `annotation<Table, Status>()` and `annotation<TypeName, Status>()` read
+  an enum's; a type no declaration makes answers `none`, so generic code asks of any `T`.
 - **The result** is the annotation of type `A` on the field `K` of `S` (three parameters) or on the
   declaration of `S` (two), or `none` where it has none. A match is type identity after the
   declaration's own type arguments are substituted: `@Tag<T>` on `Box<T>` answers
   `annotation<Tag<Int>, Box<Int>>()`. Anonymous and mapped struct types carry no annotations:
   every query on one is `none`.
+- **Decided in one place,** `annotationForm` (`checker/surface/declared/annotations/annotation-answers.ts`),
+  once the types are concrete: by lowering for code, and by the constant walk for a `const`.
 - **Checked, then decided once, in lowering.** The checker validates `A`, `S`, `K` and types the
   call `A?` in every pass, deciding nothing about the value. It emits one `compute` with a new
   `Computation` kind beside `typeValue` (`checker/surface/flow/flow-ir.ts`), carrying `A`, `S` and

@@ -77,7 +77,7 @@ Req{...req, value: "new"}          # updated copy
 @JsonName{"user_id"} userId: Int   # annotation before its field (ista fmt: on a line above)
 @AliasFor{"next"} fn advance(n: Int) -> Int   # next must name one original function
 annotation<JsonName, S, K>()?.name   # a field's annotation, or none; annotation<A, S>() a declaration's
-annotation<TypeName, User>()         # TypeName{"User"}: every declared struct's name
+annotation<TypeName, User>()         # TypeName{"User"}: every declared struct's and enum's name
 ```
 
 **Functions, traits and generics**

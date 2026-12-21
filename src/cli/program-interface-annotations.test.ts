@@ -101,7 +101,7 @@ fn row() -> Row: Row{id: 1}
     });
   });
 
-  it("writes a variant's fields' annotations, and a generic declaration's naming its parameter", async () => {
+  it("writes an enum declaration's and its variants' fields' annotations, and a generic declaration's naming its parameter", async () => {
     const files = {
       'main.ista': `struct Note { text: String }
 
@@ -111,6 +111,7 @@ struct Tag<T>
 struct Box<T>:
   value: T
 
+@Note{"decision"}
 enum Decision:
   Approved
   Rejected(
@@ -126,7 +127,7 @@ fn boxed() -> Box<Int>: Box{value: 1}
     expect(written).toMatchObject({
       annotations: {
         '/pkg/main.Decision': {
-          declaration: [],
+          declaration: [{ type: named('Note'), value: { text: 'decision' } }],
           // biome-ignore lint/style/useNamingConvention: a variant's name, as declared.
           variants: { Rejected: { fields: { by: [{ value: { text: 'who' } }] }, skipped: {} } },
         },

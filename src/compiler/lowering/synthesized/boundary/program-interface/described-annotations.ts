@@ -11,7 +11,7 @@
  */
 
 import type { KeyType } from '../../../../../definition/keys/extern-key.ts';
-import type { CheckedAnnotation } from '../../../../checker/surface/declared/checked-annotation.ts';
+import type { CheckedAnnotation } from '../../../../checker/surface/declared/annotations/checked-annotation.ts';
 import type { JsonDirection } from '../../../../checker/surface/declared/json-form.ts';
 import type { Type } from '../../../../checker/types/type/index.ts';
 import type { ModuleId } from '../../../../program/module-ids.ts';

@@ -53,7 +53,7 @@ import {
   type ResolvedCall,
   witnessCallAt,
 } from '../../surface/calls/resolved-call.ts';
-import type { Known } from '../../surface/declared/checked-annotation.ts';
+import type { Known } from '../../surface/declared/annotations/checked-annotation.ts';
 import { isHostType } from '../../surface/declared/host-externs.ts';
 import {
   type CodecSearch,

@@ -24,8 +24,8 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import {
   constantPlace,
   functionPlace,
-} from '../../../../checker/surface/declared/checked-annotation.ts';
-import { lambdaRunBy } from '../../../../checker/surface/declared/constant-form.ts';
+} from '../../../../checker/surface/declared/annotations/checked-annotation.ts';
+import { lambdaRunBy } from '../../../../checker/surface/declared/constants/constant-form.ts';
 import { isHostExtern } from '../../../../checker/surface/declared/host-externs.ts';
 import type { JsonDirection } from '../../../../checker/surface/declared/json-form.ts';
 import { namesDeclaration, qualifiedNameOf } from '../../../../checker/surface/qualified-names.ts';

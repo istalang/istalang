@@ -1,0 +1,55 @@
+# A call of `annotation` with concrete type arguments is a value compile time computes (§5.1,
+# §5.5): a constant holds its answer, `none` included. An enum's declaration takes annotations as a
+# struct's does, read through the two-parameter form, its `TypeName` its own name; a type no
+# declaration makes answers `none`.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Table { name: String }
+struct Tag<T> { note: String }
+
+@Table{"users"}
+struct User { id: Int }
+
+@Table{"status"}
+enum Status { Active, Banned }
+
+enum Plain { One }
+
+@Tag<T>{"box"}
+struct Box<T> { value: T }
+
+const userTable = annotation<Table, User>()
+const boxTag = annotation<Tag<Int>, Box<Int>>()
+const otherTag = annotation<Tag<String>, Box<Int>>()
+const statusName = annotation<TypeName, Status>()
+const declared: Table? = annotation<Table, Status>()
+const absent = annotation<Table, Plain>()
+
+fn tableOf<S>() -> String:
+  annotation<Table, S>()?.name ?? annotation<TypeName, S>()?.name ?? "-"
+
+@Suite{"annotation constants"}
+fn suite() -> Array<Test>: [
+  test(
+    "a constant holds a declaration's annotation"
+    fn(): assertEq(userTable?.name ?? "-", "users")
+  )
+  test(
+    "a constant holds one naming the declaration's type parameter at its instance"
+    fn(): assertEq([boxTag?.note ?? "-", otherTag?.note ?? "-"], ["box", "-"])
+  )
+  test(
+    "a constant holds an enum's annotation and its TypeName"
+    fn(): assertEq([declared?.name ?? "-", statusName?.name ?? "-"], ["status", "Status"])
+  )
+  test("a constant holds none where there is no annotation", fn(): assertEq(absent, none))
+  test(
+    "code reads an enum's declaration as a struct's"
+    fn(): assertEq([tableOf<Status>(), tableOf<Plain>(), tableOf<User>()], ["status", "Plain", "users"])
+  )
+  test(
+    "a type no declaration makes answers none"
+    fn(): assertEq([tableOf<Int>(), tableOf<Int?>(), tableOf<{ x: Int }>()], ["-", "-", "-"])
+  )
+]

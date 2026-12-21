@@ -14,7 +14,7 @@
  */
 
 import type { DeclarationAnnotations } from '../../../../../definition/formats/interface.ts';
-import type { CheckedAnnotation } from '../../../../checker/surface/declared/checked-annotation.ts';
+import type { CheckedAnnotation } from '../../../../checker/surface/declared/annotations/checked-annotation.ts';
 import type {
   DerivedForm,
   JsonDirection,

@@ -7,24 +7,24 @@
 import {
   type WellKnownDeclaration,
   wellKnown,
-} from '../../../../foundation/language/well-known/index.ts';
-import type { TypeEntity } from '../../../binder/entities/types.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { GenericDeclaration } from '../../../syntax/declarations/binders.ts';
-import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';
+} from '../../../../../foundation/language/well-known/index.ts';
+import type { TypeEntity } from '../../../../binder/entities/types.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { GenericDeclaration } from '../../../../syntax/declarations/binders.ts';
+import type { FunctionDeclaration } from '../../../../syntax/declarations/functions.ts';
 import type {
   ConstantDeclaration,
   ContextConstantDeclaration,
   ExternConstantDeclaration,
-} from '../../../syntax/declarations/index.ts';
-import type { Annotatable, Annotation } from '../../../syntax/items.ts';
-import type { Statement } from '../../../syntax/statements/index.ts';
-import type { SyntaxNode } from '../../../syntax/tree/index.ts';
-import type { NodeOf } from '../../../syntax/tree/node.ts';
-import { bodyChildrenOf } from '../../../syntax/tree/traversal.ts';
-import type { FieldMember, NominalType } from '../../types/type/index.ts';
-import type { CheckedBody } from '../body/checked-body.ts';
-import type { ConstantForm } from './constant-form.ts';
+} from '../../../../syntax/declarations/index.ts';
+import type { Annotatable, Annotation } from '../../../../syntax/items.ts';
+import type { Statement } from '../../../../syntax/statements/index.ts';
+import type { SyntaxNode } from '../../../../syntax/tree/index.ts';
+import type { NodeOf } from '../../../../syntax/tree/node.ts';
+import { bodyChildrenOf } from '../../../../syntax/tree/traversal.ts';
+import type { FieldMember, NominalType } from '../../../types/type/index.ts';
+import type { CheckedBody } from '../../body/checked-body.ts';
+import type { ConstantForm } from '../constants/constant-form.ts';
 
 /** Where an annotated item stands, which decides which annotations mean anything on it (§5.5). */
 export type AnnotationPlace =

@@ -14,7 +14,7 @@ import { unreachable } from '../../../../../foundation/structures/unreachable.ts
 import type { Checker } from '../../../check.ts';
 import type { FitStep } from '../../../surface/body/checked-fit.ts';
 import { instantiatedPairs } from '../../../surface/body/instantiated-conversions.ts';
-import { numericType } from '../../../surface/declared/literal-forms.ts';
+import { numericType } from '../../../surface/declared/constants/literal-forms.ts';
 import type { PartPair } from '../../../types/fitting/conversion-parts.ts';
 import { isExact } from '../../../types/fitting/fit/index.ts';
 import { typeText } from '../../../types/text/type-text.ts';

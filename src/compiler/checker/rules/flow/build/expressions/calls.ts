@@ -10,8 +10,6 @@
  * Its body is a call of itself, so a function value of it gives that value too.
  */
 
-import { wellKnown } from '../../../../../../foundation/language/well-known/index.ts';
-import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import { argumentValue } from '../../../../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../../../../syntax/expressions/calls/index.ts';
 import {
@@ -26,9 +24,9 @@ import {
   parameterOfArgument,
 } from '../../../../surface/calls/call-bindings.ts';
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
-import { isLanguageFunction } from '../../../../surface/declared/language-functions.ts';
+import { annotationQueryOf } from '../../../../surface/declared/annotations/annotation-answers.ts';
 import { variantOfName } from '../../../../surface/fields/named-variants.ts';
-import type { Argument, Computation, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { callsAsyncValue, contextFill, resolvedCall, valueAt } from '../implicit-calls.ts';
 import { enterPlace } from '../places.ts';
@@ -64,7 +62,7 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
   if (call === undefined) {
     return unresolved(builder, node, into);
   }
-  const annotation = annotationComputation(builder, call);
+  const annotation = annotationQueryOf(builder.inputs.checker, call);
   if (annotation !== undefined) {
     return builder.compute(into, node, annotation);
   }
@@ -159,26 +157,4 @@ function parametersOf(
     const parameter = parameterOf.get(index);
     return parameter === undefined ? undefined : parameters[parameter];
   };
-}
-
-/** What a call of the prelude's `annotation` computes, of its type arguments `A`, `S` and `K`. */
-function annotationComputation(
-  builder: FlowBuilder,
-  call: ResolvedCall,
-): Extract<Computation, { readonly kind: 'annotation' }> | undefined {
-  if (
-    call.kind !== 'function' ||
-    !isLanguageFunction(builder.inputs.checker, wellKnown.annotation, call.function)
-  ) {
-    return undefined;
-  }
-  const [annotation, subject, key] = call.typeArguments;
-  return annotation === undefined || subject === undefined
-    ? unreachable('A call of `annotation` resolves with its type arguments.')
-    : {
-        kind: 'annotation',
-        annotation,
-        subject,
-        target: key === undefined ? { kind: 'declaration' } : { kind: 'field', key },
-      };
 }

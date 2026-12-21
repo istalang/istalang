@@ -5,18 +5,18 @@
  * check.ts, which the checker's own modules import.
  */
 
-import { decimalKey, sameDecimal } from '../../../../foundation/language/values/decimal.ts';
-import { type MapOf, ValueSemantics } from '../../../../foundation/language/values/index.ts';
-import { sameEntries, sameItems } from '../../../../foundation/structures/equality.ts';
-import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import type { ModuleId } from '../../../program/module-ids.ts';
-import type { Lambda } from '../../../syntax/expressions/closures/lambdas.ts';
-import type { Annotation } from '../../../syntax/items.ts';
-import type { VariableDeclaration } from '../../../syntax/statements/index.ts';
-import type { NumericValue } from '../../types/fitting/fit/numeric/index.ts';
-import { sameNormalForm } from '../../types/identity/identity.ts';
-import { sameNormalFormSpelled } from '../../types/parts/spellings.ts';
-import { laidOut, namedValues } from '../../types/type/fields/field-order.ts';
+import { decimalKey, sameDecimal } from '../../../../../foundation/language/values/decimal.ts';
+import { type MapOf, ValueSemantics } from '../../../../../foundation/language/values/index.ts';
+import { sameEntries, sameItems } from '../../../../../foundation/structures/equality.ts';
+import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
+import type { ModuleId } from '../../../../program/module-ids.ts';
+import type { Lambda } from '../../../../syntax/expressions/closures/lambdas.ts';
+import type { Annotation } from '../../../../syntax/items.ts';
+import type { VariableDeclaration } from '../../../../syntax/statements/index.ts';
+import type { NumericValue } from '../../../types/fitting/fit/numeric/index.ts';
+import { sameNormalForm } from '../../../types/identity/identity.ts';
+import { sameNormalFormSpelled } from '../../../types/parts/spellings.ts';
+import { laidOut, namedValues } from '../../../types/type/fields/field-order.ts';
 import type {
   AnyType,
   FieldMember,
@@ -25,10 +25,10 @@ import type {
   StructValueType,
   Type,
   UnionType,
-} from '../../types/type/index.ts';
-import { type FunctionCall, sameWitness } from '../calls/resolved-call.ts';
-import type { FunctionInstance } from '../calls/witness-closing/index.ts';
-import type { TargetStep } from '../patterns/checked-steps.ts';
+} from '../../../types/type/index.ts';
+import { type FunctionCall, sameWitness } from '../../calls/resolved-call.ts';
+import type { FunctionInstance } from '../../calls/witness-closing/index.ts';
+import type { TargetStep } from '../../patterns/checked-steps.ts';
 
 /** The checked body supplying a constant closure's code and specialization. */
 export type ConstantClosureOwner =
@@ -95,39 +95,6 @@ export type ConstantForm =
 export type FunctionForm = Extract<ConstantForm, { kind: 'function' }>;
 
 /**
- * The types `form`'s value is built of, each a type lowering gives an entry (lowering/tables/
- * constants.ts): a struct's or enum's type, a union or `any` type and its member, and a closure's
- * specialization. The type of a field or function annotation is fixed across instances (§5.5).
- */
-export function typesIn(form: ConstantForm): readonly Type[] {
-  return [...formsIn(form)].flatMap(ownTypesOf);
-}
-
-/** The types `form` names itself, its parts' left to `formsIn`. */
-function ownTypesOf(form: ConstantForm): readonly Type[] {
-  switch (form.kind) {
-    case 'decimal':
-    case 'struct':
-    case 'variant':
-      return [form.type];
-    case 'member':
-    case 'any':
-      return [form.holder, form.member];
-    case 'function':
-      return codeTypesIn(form.code);
-    case 'tuple':
-    case 'array':
-    case 'map':
-    case 'primitive':
-      return [];
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
-  }
-}
-
-/**
  * The lambda a function value runs, through every conversion taking it as a wider function type;
  * undefined for a named function's value, which runs that function.
  */
@@ -142,25 +109,6 @@ export function lambdaRunBy(
     return lambdaRunBy(code.value);
   }
   return code.kind === 'lambda' ? code : undefined;
-}
-
-/**
- * The types a function value's code names: its instance's, and a conversion's pair, whose value
- * is a part of its own (`partsOf`).
- */
-function codeTypesIn(code: ConstantCode): readonly Type[] {
-  switch (code.kind) {
-    case 'lambda':
-      return code.owner.kind === 'defaults' ? code.owner.instance.typeArguments : [];
-    case 'named':
-      return code.call.typeArguments;
-    case 'converted':
-      return [code.from, code.to];
-    default: {
-      const unhandled: never = code;
-      return unhandled;
-    }
-  }
 }
 
 /**
