@@ -135,10 +135,18 @@ describe('block expressions', () => {
 });
 
 describe('annotations', () => {
-  it('apply to the next item from a line of their own, and to their own line before or after', () => {
-    const text = lines('struct S:', '    @A', '    @B x: Int @C', '    y: Int');
+  it('apply to the next item from a line of their own, and to the item after them on their line', () => {
+    const text = lines('struct S:', '    @A', '    @B x: Int', '    y: Int');
     expect(dumpClean('module', text)).toBe(
-      '(Module [(StructDeclaration S [] [(DeclaredField x (NamedType [Int] []) _ [(Annotation A) (Annotation B) (Annotation C)]) (DeclaredField y (NamedType [Int] []) _)] [])])',
+      '(Module [(StructDeclaration S [] [(DeclaredField x (NamedType [Int] []) _ [(Annotation A) (Annotation B)]) (DeclaredField y (NamedType [Int] []) _)] [])])',
+    );
+  });
+
+  it('after their item on its line are reported once and kept in an Invalid node, not on the item', () => {
+    const parsed = parseAs('module', lines('struct S:', '    @A x: Int @B @C', '    y: Int'));
+    expect(parsed.diagnostics.map(({ code }) => code)).toEqual([2147]);
+    expect(dump(parsed, parsed.node)).toBe(
+      '(Module [(StructDeclaration S [] [(DeclaredField x (NamedType [Int] []) _ [(Annotation A)]) ! (DeclaredField y (NamedType [Int] []) _)] [])])',
     );
   });
 

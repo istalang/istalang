@@ -167,11 +167,15 @@ describe("a constant's value is its codecs' JSON, to the last digit and tag", ()
 
 struct Plain:
   count: Int
-  big: Int @JsonBigInt
+
+  @JsonBigInt
+  big: Int
 
 struct Wired:
   count: Int
-  big: Int @JsonBigInt
+
+  @JsonBigInt
+  big: Int
   run: fn(Int) -> Int
 
 fn other() -> Int: 0
@@ -272,8 +276,11 @@ from '/std/json' import JsonBigInt, JsonName
 enum Shape { Circle(radius: Int), Box(width: Int, height: Int), Empty }
 
 struct Inner:
-  label: String @JsonName{"name"}
-  big: Int @JsonBigInt
+  @JsonName{"name"}
+  label: String
+
+  @JsonBigInt
+  big: Int
 
 struct Rich:
   count: Int

@@ -16,9 +16,11 @@ import { needsLeadingComma } from '../../compiler/parser/parse.ts';
 import type { SyntaxNode } from '../../compiler/syntax/tree/index.ts';
 import { extentIn } from '../../compiler/syntax/tree/traversal.ts';
 import type { Printer } from '../printer.ts';
+import { isAnnotatedField } from './item-lines.ts';
 import { firstCodeText } from './printed-text.ts';
 
-const { breakParent, conditionalGroup, group, ifBreak, indent, join, line, softline } = builders;
+const { breakParent, conditionalGroup, group, hardline, ifBreak, indent, join, line, softline } =
+  builders;
 
 /**
  * `items` between `open` and `close`, comma-separated. The comments `owner` holds inside it, which
@@ -57,7 +59,8 @@ function commaItems(printer: Printer, items: readonly SyntaxNode[]): builders.Do
     }
     const first = firstCodeText(doc);
     const comma = first !== undefined && needsLeadingComma(first) ? ',' : ifBreak('', ',');
-    return [comma, line, doc];
+    // An annotated field's annotations break the list and stand above it, a blank line before them.
+    return [comma, line, isAnnotatedField(item) ? hardline : '', doc];
   });
 }
 

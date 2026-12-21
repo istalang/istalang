@@ -4,7 +4,7 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-16
+last_updated: 2026-12-21
 tags: [language, spec]
 ---
 
@@ -74,7 +74,7 @@ Ok(42)    Rejected(by: "legal")    # a variant with fields is called: its enum's
 vs.map(Result.Ok)                  # and named as a value, as any function is
 vs.map(Result.Ok<Int, String>)     # given type arguments, as a call is
 Req{...req, value: "new"}          # updated copy
-userId: Int @JsonName{"user_id"}   # annotation on a field
+@JsonName{"user_id"} userId: Int   # annotation before its field (ista fmt: on a line above)
 @AliasFor{"next"} fn advance(n: Int) -> Int   # next must name one original function
 ```
 

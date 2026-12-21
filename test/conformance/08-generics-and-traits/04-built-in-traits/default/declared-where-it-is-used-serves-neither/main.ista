@@ -2,7 +2,7 @@
 from '/std/json' import JsonSkip
 from './bag' import Bag
 fn Bag.default() -> Bag: Bag{n: 0}
-struct Shelf { bag: Bag @JsonSkip }
+struct Shelf { @JsonSkip bag: Bag }
 #~^ 5905 `@JsonSkip`
 fn filled() -> Bag: [1: 1]
 #~^ 5304 `[1: 1]`

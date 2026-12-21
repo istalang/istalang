@@ -9,7 +9,7 @@ from '/std/testing' import assert, assertEq, Suite, Test, test
 
 struct Nothing { unit: Unit }
 
-struct Declared { zeta: Int, alpha: Int, mid: Int @JsonName{"Mid"} }
+struct Declared { zeta: Int, alpha: Int, @JsonName{"Mid"} mid: Int }
 
 enum Rest { Many(z: Int, ...tail: Array<Int>) }
 

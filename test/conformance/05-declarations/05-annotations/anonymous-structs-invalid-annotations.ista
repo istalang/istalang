@@ -7,14 +7,14 @@ from '/std/json' import JsonName
 
 struct Note { reason: String }
 
-struct Kept { id: Int @JsonName{"ID"} }
+struct Kept { @JsonName{"ID"} id: Int }
 
-fn f(p: { id: Int @Note{"x"} }) -> Int: p.id
+fn f(p: { @Note{"x"} id: Int }) -> Int: p.id
 #~^ 5912 `@Note{"x"}`
 
-struct Wrapper { data: { value: Int @JsonName{"v"} } }
+struct Wrapper { data: { @JsonName{"v"} value: Int } }
 #~^ 5912 `@JsonName{"v"}`
 
 struct Payload:
-  data: { value: Int @Payload{data: struct{value: 1}} }
+  data: { @Payload{data: struct{value: 1}} value: Int }
   #~^ 5912 `@Payload{data: struct{value: 1}}`

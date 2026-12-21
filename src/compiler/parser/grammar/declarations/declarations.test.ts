@@ -146,8 +146,8 @@ describe('type declarations', () => {
 
   it.each([
     [
-      'enum E { V { a: Int, b: String = "x" @JsonName{"bee"} } }',
-      'V(a: Int, b: String = "x" @JsonName{"bee"})',
+      'enum E { V { a: Int, @JsonName{"bee"} b: String = "x" } }',
+      'V(a: Int, @JsonName{"bee"} b: String = "x")',
     ],
     ['enum E { V { a: Int, ...b: Array<Int> } }', 'V(a: Int, ...b: Array<Int>)'],
     ['enum E { V {} }', 'write V '],

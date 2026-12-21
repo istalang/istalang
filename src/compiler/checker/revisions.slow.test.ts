@@ -187,7 +187,7 @@ describe('a checker made after an earlier one', () => {
   it.each([
     {
       name: "a field's annotation, whose field's type an alias elsewhere changes",
-      main: "from '/std/json' import JsonBigInt\nfrom '/pkg/lib' import Id\nstruct Order:\n  id: Id @JsonBigInt\n",
+      main: "from '/std/json' import JsonBigInt\nfrom '/pkg/lib' import Id\nstruct Order:\n  @JsonBigInt\n  id: Id\n",
       before: 'type Id = Int\n',
       after: 'type Id = String\n',
     },

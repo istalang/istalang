@@ -18,23 +18,35 @@ fn named() -> String: "x"
 fn misplaced() -> Int: 1
 
 struct Bad:
-  a: Int @limit
+  @limit
   #~^ 5902 `limit`
-  b: Int @JsonSkip
+  a: Int
+
+  @JsonSkip
   #~^ 5905 `@JsonSkip`
-  c: String @JsonBigInt
+  b: Int
+
+  @JsonBigInt
   #~^ 5906 `@JsonBigInt`
-  d: Int @JsonName{"x"} @JsonName{
+  c: String
+
+  @JsonName{"x"}
+  @JsonName{
   #~^ 5904 `@JsonName{`
     "y"
   }
-  e: Int @JsonName{"x"}
+  d: Int
+
+  @JsonName{"x"}
+  e: Int
   #~^ 5907 `e`
-  f: Int @JsonName{named()}
+
+  @JsonName{named()}
   #~^ 5909 `named()`
+  f: Int
 
 @Note{"a struct"}
-struct Annotated { g: Int @Note{"kept for tools"} }
+struct Annotated { @Note{"kept for tools"} g: Int }
 
 live async fn main(): await rt.run(rt.id()) _main()
 ista async fn _main():

@@ -4,13 +4,13 @@ owner: tech-lead
 status: active
 applies_to: istalang
 last_verified: 2026-11-19
-last_updated: 2026-12-15
+last_updated: 2026-12-21
 tags: [language, spec]
 ---
 
 # 5.5 Annotations
 
-An annotation attaches a compile-time value to a declaration. It is a struct value written with `@` before it, a struct's name, given its type arguments or not, bare or followed by its fields in braces (`@JsonName{"user_id"}`, `@Holds<T>`), and it applies to the declaration on the same line or, standing on its own line, to the next declaration:
+An annotation attaches a compile-time value to a declaration. It is a struct value written with `@` before it, a struct's name, given its type arguments or not, bare or followed by its fields in braces (`@JsonName{"user_id"}`, `@Holds<T>`), and it stands before what it annotates: before the declaration on its line, or on a line of its own above the next declaration. One written after a declaration on its line is a compile error (2147). `ista fmt` writes each annotation of a field on a line of its own above the field, and an empty line between an annotated field and the field before it:
 
 ```ista
 from '/std/json' import JsonName, JsonSkip
@@ -20,11 +20,16 @@ struct Deprecated:
 
 struct GithubUser:
     login: String
-    userId: Int @JsonName{"user_id"}
+
+    @JsonName{"user_id"}
+    userId: Int
+
     @JsonName{"avatar_url"}
     @Deprecated{"use avatar instead"}
     avatarUrl: String?
-    cache: Map<String, Int> @JsonSkip
+
+    @JsonSkip
+    cache: Map<String, Int>
 ```
 
 - **Annotations are ordinary structs.** Any struct can be used as one, so libraries and tools declare their own. The `json` module declares `JsonName` (a single `String` field), `JsonSkip` and `JsonBigInt` (no fields), and the prelude declares `Waypoint` (a single `String` field) and the hints below.

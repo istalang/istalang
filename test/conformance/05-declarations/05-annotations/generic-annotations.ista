@@ -12,7 +12,7 @@ struct Note { text: String }
 
 @Tag<T>
 @Note{"kept for tools"}
-struct Box<T> { item: T @Tag<Box<Int>> }
+struct Box<T> { @Tag<Box<Int>> item: T }
 
 @Tag<(Int, String)>
 fn unboxed<U>(box: Box<U>, _tag: Tag<U>) -> U: box.item
