@@ -8,7 +8,8 @@ tags: [orm, interface, mapped-types, constants]
 # orm-foundations: design
 
 Two independent features a typed ORM for hosted-app needs. Evidence: `research/*.md`.
-Decisions marked **(D#)** are the human's (2026-12-21), listed at the end; plan review r1 (zira) folded in. Field annotations in the program interface went to veto's annotations work.
+Decisions marked **(D#)** are the human's (2026-12-21), listed at the end; plan reviews r1 (zira)
+and r2 (dimu) folded in. Field annotations in the program interface went to veto's annotations work.
 
 ## 1. Key-set type parameters: Pick, Omit, projection (§8.1, §5.2, §4.2, §10.5)
 
@@ -50,22 +51,32 @@ A top-level constant may call an unmarked function, generic ones included:
   into a `ConstantForm`. A constant is therefore a real form everywhere the checker reads one:
   bodies reading it (`flow-builder` `constant(site, type, form)`), other constants embedding it,
   map-key dedup (`formSemantics`), `dataOf`, hover, `--const`. No pending form exists.
-- **The evaluator is a seam owned by the checker** (`ConstantEvaluator`: closed instance and
-  arguments' forms → form or failure), implemented in lowering + the side-program runner, wired at
+- **The evaluator is a seam owned by the checker**, typed in §4 (`ConstantEvaluator`: closed
+  instance and arguments' forms → `{ form } | { failure: ConstantFailure }`), implemented in lowering + the side-program runner, wired at
   composition roots: cli (`build`, `run`, `check`), `ista lsp` (so the editor shows a constant's
   panics and refusals), test kits, hosted-app's build. `package.ista` reading has none: a call in a
   manifest is an error. A compilation without an evaluator reports a call in a constant as needing
   one, never a partial value. **(D4, revised)**
-- **Called code must be checked first:** evaluation needs the callee's instance lowered, so the
-  checker finishes checking the callee's module before evaluating; a callee whose checking reached
-  back into this constant is 5027.
-- **Failures are diagnostics at the call:** a panic (`todo()` included) with its message and
-  trace; a refused capability ("a constant's call can't read the clock"); running out of fuel. A
-  constant reading a failed one reports nothing more.
+- **Called code must be checked first, at the grain of its reach:** evaluation needs the callee's
+  closed instance lowered, so the checker first checks the bodies that instance reaches (functions,
+  and the constants those bodies read), never whole modules: `const rules = rules<Leave>()` with
+  `rules` declared beside it in one module is no cycle. A reach that reads this constant back is
+  5027. Lowering a closed instance while checking is still in progress is the design's riskiest
+  assumption; P3a proves it first.
+- **Memoized by request:** an evaluation's result is derived from its side request (closed
+  instance plus argument forms), so the evaluator memoizes by the lowered side Definition's hash
+  and the arguments' forms; an `ista lsp` re-check reuses every result whose request did not
+  change, never re-compiling it.
+- **Failures are diagnostics at the call**, one per `ConstantFailure` variant (§4): a panic
+  (`todo()` included) with its message and trace; a refused capability ("a constant's call can't
+  read the clock"); running out of fuel; a result no form can hold. A constant reading a failed one
+  reports nothing more.
 - **Purity by binding, not by marking** **(D2, D10)**: the side program runs with the
   capabilities natives already declare (`runtime/natives`, run-/instance-capabilities) bound to
   refusing ones: the clock (`now`), the random source, the log. A future native reading them is
-  covered without a table edit. Host externs have no host at build time and refuse. Determinism
+  covered without a table edit. A refusal ends the run as the `refused` outcome (§4), never as a
+  panic nor a JavaScript throw escaping the run; the log refuses inside `startLive`, which owns the
+  run's log records today. Host externs have no host at build time and refuse. Determinism
   holds across consecutive builds in one environment: zone data and `runtime.version` are allowed.
 - **Non-termination is §14 fuel** **(D9)**: the side program runs under a `Budget` (host/binding.ts),
   the counter hosts already set per step at run time. One default per evaluation, a build option
@@ -92,15 +103,51 @@ later compile-time features (macros) its next. No second way to run code at buil
     arguments as forms) and its lowering into one side Definition beside the program, never into
     it. Listed in `dependency-layers.mjs`.
   - `SideProgramRunner` (interface, same folder): runs a side Definition's entries, returning per
-    entry `{ value: Value } | { failure: Panic | Refusal | OutOfFuel }` with message and trace.
+    entry the run's end (§4) unchanged, no second failure shape.
   - Its one implementation: `runtime/side-program.ts`, beside `program.ts`, over `startLive` and
-    the in-process backend, with the refusing binding (§2) and a `Budget`.
+    the in-process backend, with the refusing binding (§2) and a `Budget`. No second start path:
+    `startLive` itself ends with the finished `Value` and a typed failure (§4).
 - **One policy for every side program:** the leaves program only runs codecs over compile-time
   values and calls no extern, so it runs under the same refusing binding. No per-request policy.
 - **Enforced by lint:** only `runtime/side-program.ts`, the runtime and the test runner
   (`runtime/testing/run-tests.ts`) import `run/compiled/in-process.ts` (dependency-cruiser rule).
 - `docs/arch/architecture.md` states build-time execution (side programs, the runner seam, its
   composition roots) and "constants have no run-time initialization; calls run while checking".
+
+## 4. Seam types
+
+Both seams are typed here so P2 and P3a, built in parallel, meet without a converter.
+
+```ts
+// foundation/language/run-failure.ts: how a run fails, the one shape every layer reads
+// (beneath every layer, so the checker's seam and the runtime share it without importing each other).
+type RunFailure =
+  | { kind: 'panicked'; message: string; trace: string }
+  | { kind: 'refused'; capability: 'clock' | 'random' | 'log' | 'host'; trace: string }
+  | { kind: 'outOfFuel'; trace: string };
+
+// runtime/program.ts: LiveEnd, extended in its owner (P2). `finished` keeps `outcome`/`text` for
+// the JSON readers (live/program.ts, goldens) and adds the run's `value`; fuel and refusal are no
+// longer panic messages.
+type LiveEnd =
+  | { kind: 'finished'; value: Value; outcome: unknown; text: string }
+  | { kind: 'failed'; failure: RunFailure }
+  | { kind: 'unsettled' };
+
+// compiler/checker (P3a): the evaluator seam.
+type ConstantFailure = RunFailure | { kind: 'unconvertible'; what: string /* "a lambda the call made" */ };
+interface ConstantEvaluator {
+  evaluate(instance: ClosedInstance, args: readonly ConstantForm[]):
+    { form: ConstantForm } | { failure: ConstantFailure };
+}
+```
+
+- `unconvertible` is the evaluator's own (Value → form, §2), not a run's: a run never produces it.
+- Readers of `LiveEnd` (`live/program.ts`, `cli/program-interface.ts`, goldens, the runner) all
+  move to this shape in P2; no reader matches message text (`fuel.ts`'s `overBudget` becomes the
+  `outOfFuel` variant's rendering, one home).
+- `ClosedInstance` is the checker's existing closed function instance; the implementer names the
+  exact type, the contract is "closed instance in, form or failure out".
 
 ## Decisions (human, 2026-12-21)
 - D1 build-time evaluation · D2 purity enforced at evaluation · D3 annotations call-free ·
