@@ -123,7 +123,7 @@ export type Witness =
 export type Witnesses = ReadonlyMap<TypeBinder, readonly (readonly Witness[])[]>;
 
 /** The calls among `witnesses`, in their order: what meeting a constraint makes code call. */
-export function witnessCalls(witnesses: readonly Witness[]): readonly ResolvedCall[] {
+function witnessCalls(witnesses: readonly Witness[]): readonly ResolvedCall[] {
   return witnesses.flatMap((witness) => (witness.kind === 'call' ? [witness.call] : []));
 }
 
