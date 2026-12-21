@@ -7,6 +7,22 @@
 
 import { spelledParameter } from './calls.ts';
 
+/**
+ * A context as a report names it: by the shape its clause was written as (`Setup`), else by the
+ * field the report is about and its type. A shape's fields are its author's to name: a call's
+ * user may not see their types.
+ */
+export type ContextNaming =
+  | { readonly kind: 'shape'; readonly shape: string }
+  | { readonly kind: 'field'; readonly type: string };
+
+/** What `callee` takes from its context, as `naming` names it, `field` the one reported. */
+function takesText(callee: string, field: string, naming: ContextNaming): string {
+  return naming.kind === 'shape'
+    ? `${callee} needs a '${naming.shape}' context`
+    : `${callee} takes '${field}: ${naming.type}' from its context`;
+}
+
 export const closureTemplates = {
   nestedFunctionForm: {
     code: 5500,
@@ -75,13 +91,19 @@ export const closureTemplates = {
   contextUnprovided: {
     code: 5553,
     /** `callee` as reports name it, quoted where a name. */
-    message: (callee: string, field: string, type: string) =>
-      `${callee} takes '${field}: ${type}' from its context, and nothing here provides '${field}': call it inside 'Using{${field}: …}', or in a function whose 'using' clause names it (§6.1).`,
+    message: (callee: string, field: string, needed: ContextNaming) =>
+      `${takesText(callee, field, needed)}, and nothing here provides '${field}': ${
+        needed.kind === 'shape'
+          ? `call it in a function whose 'using' clause is '${needed.shape}'`
+          : `call it inside 'Using{${field}: …}', or in a function whose 'using' clause names it`
+      } (§6.1).`,
   },
   contextMistyped: {
     code: 5554,
-    message: (callee: string, field: string, expected: string, found: string) =>
-      `${callee} takes '${field}: ${expected}' from its context, and the nearest '${field}' provided here is ${found} (§6.1).`,
+    message: (callee: string, field: string, needed: ContextNaming, found: ContextNaming) =>
+      `${takesText(callee, field, needed)}, and the nearest '${field}' provided here is ${
+        found.kind === 'shape' ? `a '${found.shape}' context's` : found.type
+      } (§6.1).`,
   },
   callerBesideOpenContext: {
     code: 5555,

@@ -1,6 +1,6 @@
 /**
- * A spelling accompanies the value type an expression denotes. A declared alias, an associated
- * type and keyof have names tools can show. Written operators keep their operands when reduction
+ * A spelling accompanies the value type an expression denotes. A declared alias, a shape named as a
+ * context, an associated type and keyof have names tools can show. Written operators keep their operands when reduction
  * can erase the names a literal denotes. Their text uses the reduced type's ordinary precedence.
  * Folding and display use named spellings. Exact relations and layout read the value alone.
  *
@@ -13,13 +13,26 @@
 
 import { mappedItems } from '../../../../foundation/structures/equality.ts';
 import type { SharedStructDeclaration } from '../../../syntax/declarations/structs.ts';
-import type { TypeAliasDeclaration } from '../../../syntax/declarations/type-declarations.ts';
+import type {
+  ShapeDeclaration,
+  TypeAliasDeclaration,
+} from '../../../syntax/declarations/type-declarations.ts';
 import type { Type } from './index.ts';
 
 /** The alias a type was written through, with the arguments it was given there (§4.6). */
 export interface DeclaredAliasUse {
   readonly kind: 'alias';
   readonly declaration: TypeAliasDeclaration;
+  readonly arguments: readonly Type[];
+}
+
+/**
+ * The shape a function's context was written as, `using Setup` (§6.1): the struct of its entries,
+ * which reports name by the shape, as the clause does.
+ */
+export interface ShapeUse {
+  readonly kind: 'shape';
+  readonly declaration: ShapeDeclaration;
   readonly arguments: readonly Type[];
 }
 
@@ -54,7 +67,7 @@ export interface OperatorUse {
   readonly operands: readonly Type[];
 }
 
-export type AliasUse = DeclaredAliasUse | AssociatedUse | KeysUse | OperatorUse;
+export type AliasUse = DeclaredAliasUse | ShapeUse | AssociatedUse | KeysUse | OperatorUse;
 
 /**
  * Operators carry context for written keys, and a meet's operands where it collapsed to `Never`,
@@ -101,7 +114,7 @@ export function mapAliasUse(use: AliasUse, map: (type: Type) => Type): AliasUse 
     const operands = mappedItems(use.operands, map);
     return operands === use.operands ? use : { ...use, operands };
   }
-  if (use.kind === 'alias') {
+  if (use.kind === 'alias' || use.kind === 'shape') {
     const given = mappedItems(use.arguments, map);
     return given === use.arguments ? use : { ...use, arguments: given };
   }

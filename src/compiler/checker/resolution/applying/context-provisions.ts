@@ -24,12 +24,15 @@
 
 import { callerParameter } from '../../../../foundation/language/well-known/index.ts';
 import type { VariableEntity } from '../../../binder/entities/variables.ts';
+import { calleeNameOf } from '../../../syntax/expressions/calls/readings.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { AnchoredSpan } from '../../../syntax/tree/positions.ts';
 import type { BodyContext } from '../../contexts/body/body-context.ts';
 import { nearestFrame, type ProvidedContext } from '../../contexts/body/function-frames.ts';
+import type { ContextNaming } from '../../diagnostics/closures.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { type Binding, contextSpreadOf } from '../../surface/calls/call-bindings.ts';
+import { isCalling } from '../../surface/calls/call-sites.ts';
 import { contextFieldsOf, unfilledFields } from '../../types/fitting/fit/conversions/contexts.ts';
 import { sameNormalForm } from '../../types/identity/identity.ts';
 import { substitute } from '../../types/parts/substitution.ts';
@@ -48,10 +51,12 @@ interface CalleeCall extends Pick<ContextCall, 'site' | 'span'> {
 /** Fills the context of the function `call` chose, as its instantiation reads it (the banner). */
 export function fillCalleeContext(context: BodyContext, call: CalleeCall): void {
   const { signature, binding } = call.application;
+  // A call names its function as written: `s()` calls `op_call`, but reads as `s`.
+  const written = isCalling(call.site) ? calleeNameOf(call.site)?.text : undefined;
   fillContext(context, {
     site: call.site,
     span: call.span,
-    callee: `'${signature.declaration.name.text}'`,
+    callee: `'${written ?? signature.declaration.name.text}'`,
     needed: calleeContextOf(context, call),
     binding,
     argumentOf: call.argumentOf,
@@ -199,13 +204,13 @@ function provideSolved(
   if (settled?.kind !== 'anonymous') {
     return;
   }
-  const provided = new Map<string, { readonly holder: VariableEntity; readonly type: Type }>();
+  const provided = new Map<string, Provision>();
   for (const field of settled.fields) {
     const nearest = nearestFrame(context.functions.frames, ({ provides }) => {
       const type = provides === undefined ? undefined : fieldOf(provides, field.name, solved);
       return provides === undefined || type === undefined
         ? undefined
-        : { holder: provides.holder, type };
+        : { holder: provides.holder, type, whole: solved(provides.type) };
     });
     if (nearest !== undefined) {
       provided.set(field.name, nearest.found);
@@ -217,16 +222,17 @@ function provideSolved(
     (type, wanted) => fitsWithin(context, type, wanted),
   );
   for (const field of unfilled) {
-    const found = provided.get(field.name)?.type;
+    const found = provided.get(field.name);
+    const naming = contextNaming(settled, field.type);
     context.report(
       found === undefined
-        ? checkerDiagnostics.contextUnprovided(span, callee, field.name, typeText(field.type))
+        ? checkerDiagnostics.contextUnprovided(span, callee, field.name, naming)
         : checkerDiagnostics.contextMistyped(
             span,
             callee,
             field.name,
-            typeText(field.type),
-            typeText(found),
+            naming,
+            contextNaming(found.whole, found.type),
           ),
     );
   }
@@ -234,6 +240,23 @@ function provideSolved(
     site,
     new Map([...provided].map(([name, { holder }]) => [name, holder] as const)),
   );
+}
+
+/** A field provided to a call: its holder, its type, and the whole context it is a field of. */
+interface Provision {
+  readonly holder: VariableEntity;
+  readonly type: Type;
+  readonly whole: Type;
+}
+
+/**
+ * How a report names the context `whole` where it reads a field of type `field`: by the shape its
+ * clause was written as, else by that field's type.
+ */
+function contextNaming(whole: Type, field: Type): ContextNaming {
+  return whole.alias?.kind === 'shape'
+    ? { kind: 'shape', shape: typeText(whole) }
+    : { kind: 'field', type: typeText(field) };
 }
 
 /**

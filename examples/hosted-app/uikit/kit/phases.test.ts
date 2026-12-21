@@ -23,18 +23,26 @@ import card from '../layout/card/card'
 import runs from './action'
 `;
 
-/** Each case's module: a view written as an app writes one, and the codes checking it reports. */
+/**
+ * Each case's module: a view written as an app writes one, the codes checking it reports, and, where
+ * stated, the message of its one error: a context is named by its shape, never by the kit's
+ * private types, and a read by what was written, never `op_call`.
+ */
 const cases = {
   'a state made inside a computed': {
     body: `fn v() using Setup -> Node<Never>:
   computed { const s = state(1); text("x") }`,
     codes: [5554],
+    message:
+      "'state' needs a 'Setup' context, and the nearest 'view' provided here is a 'Reading' context's (§6.1).",
   },
   'a state read in its setup': {
     body: `fn v() using Setup -> Node<Never>:
   const s = state(1)
   text(\`\${s()}\`)`,
     codes: [5554],
+    message:
+      "'s' needs a 'Reading' context, and the nearest 'view' provided here is a 'Setup' context's (§6.1).",
   },
   'a computed read in its setup': {
     body: `fn v() using Setup -> Node<Never>:
@@ -52,6 +60,8 @@ const cases = {
   const s = state(1)
   text("x")`,
     codes: [5553],
+    message:
+      "'state' needs a 'Setup' context, and nothing here provides 'view': call it in a function whose 'using' clause is 'Setup' (§6.1).",
   },
   'a query made inside a computed': {
     body: `ista async fn answer(viewer: Viewer, n: Int) -> Int: n
@@ -93,12 +103,23 @@ const texts = new Map(
 
 const { program } = loadProject(uikit, [...texts.keys()], { files: overlaidFiles(texts) });
 
+/** The errors checking case `name`'s module reports. */
+function errorsOf(name: string) {
+  const { diagnostics } = diagnoseModule(program, moduleIdIn(fileOf(name), uikit));
+  return diagnostics.filter(({ severity }) => severity === 'error');
+}
+
 describe('making and reading states and computeds, checked', () => {
   for (const [name, { codes }] of Object.entries(cases)) {
     it(`reports ${codes.length === 0 ? 'nothing for' : codes.join(', ')} ${name}`, () => {
-      const { diagnostics } = diagnoseModule(program, moduleIdIn(fileOf(name), uikit));
-      const errors = diagnostics.filter(({ severity }) => severity === 'error');
-      expect(errors.map(({ code }) => code)).toEqual(codes);
+      expect(errorsOf(name).map(({ code }) => code)).toEqual(codes);
     });
+  }
+  for (const [name, checked] of Object.entries(cases)) {
+    if ('message' in checked) {
+      it(`names the context by its shape for ${name}`, () => {
+        expect(errorsOf(name).map(({ message }) => message)).toEqual([checked.message]);
+      });
+    }
   }
 });

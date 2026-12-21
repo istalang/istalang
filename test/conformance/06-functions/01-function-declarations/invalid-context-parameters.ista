@@ -72,6 +72,20 @@ fn openWithCaller<S: {}>() using S -> Caller?: __caller
 fn named(f: fn() using{g: Int} as c -> Int) -> Int: 1
 #~^ 2146 `c`
 
+# A clause written as a shape is what either report names (5553, 5554), never its fields' types,
+# which may be its author's own; a callable struct's call by what it writes, `r()`.
+shape Making { view: Int }
+shape Reading { view: String }
+fn made() using Making as c -> Int: c.view
+struct Reader {}
+fn op_call(self: Reader) using Reading as c -> Int: c.view.length()
+fn madeUnprovided() -> Int: made()
+#~^ 5553 `made()`
+fn readWhereMade() using Making -> Int:
+  const r = Reader
+  r()
+  #~^ 5554 `r()`
+
 # A call out of any function providing nothing: a value call.
 fn valueCall(f: fn() using{g: Int} -> Int) -> Int: f()
 #~^ 5553 `f()`

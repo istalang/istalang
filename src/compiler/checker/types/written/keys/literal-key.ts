@@ -81,6 +81,9 @@ export function literalKey(
         return field(alias);
       case 'operator':
         return fits(type) ? operatorKey(alias, fits, read) : undefined;
+      case 'shape':
+        // A context's struct, which names no keys.
+        return undefined;
       default:
         if (type.kind === 'keys' && alias === undefined) {
           return field(type);

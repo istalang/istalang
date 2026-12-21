@@ -117,8 +117,8 @@ export function sourceKey(source: FieldSource | undefined): string {
 }
 
 /**
- * What a type is written through, spelled, its types spelled by `key`: an alias with its
- * arguments, an owner, or keys.
+ * What a type is written through, spelled, its types spelled by `key`: an alias or a shape with
+ * its arguments, an owner, or keys.
  */
 function aliasKeyOf(alias: AliasUse | undefined, key: (part: Type) => string): string {
   if (alias === undefined) {
@@ -126,6 +126,7 @@ function aliasKeyOf(alias: AliasUse | undefined, key: (part: Type) => string): s
   }
   switch (alias.kind) {
     case 'alias':
+    case 'shape':
       return ` as ${identityOf(alias.declaration)}<${alias.arguments.map(key).join(',')}>`;
     case 'associated':
       return ` as ${key(alias.of)}.${alias.name}`;

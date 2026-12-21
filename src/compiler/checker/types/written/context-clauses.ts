@@ -2,7 +2,8 @@
  * A shape named as a function's context, `using Ctx` (§6.1, proposal 24): the struct of its entries,
  * one field per entry, whose type is the type the entry names. A context is a value the function
  * reads, a struct a call builds by name, so an entry asking more than a type (a trait, a nested
- * shape, `[_]`) names no field's type, and is reported.
+ * shape, `[_]`) names no field's type, and is reported. The struct is spelled through the shape, so
+ * reports name the context as the clause does.
  *
  * Braces and a type parameter need nothing of their own: a `using` clause is a type site, so braces
  * there are the struct type they write, and a type parameter the type it is (resolve-type.ts).
@@ -14,6 +15,7 @@ import type { UsingClause } from '../../../syntax/types/signatures.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import { substitute, substitutionFor } from '../parts/substitution.ts';
 import { typeText } from '../text/type-text.ts';
+import { aliasedAs, type ShapeUse } from '../type/alias-uses.ts';
 import type { Condition } from '../type/conditions/conditions.ts';
 import { anonymousStructType } from '../type/fields/anonymous-structs.ts';
 import type { FieldMember, Type } from '../type/index.ts';
@@ -68,7 +70,8 @@ export function shapeContext(
       type === undefined ? errorType : substitute(type, substitution, checker.typeRules);
     return { name: entry.field, type: placed };
   });
-  return anonymousStructType(declaration.fields, fields);
+  const shapeUse: ShapeUse = { kind: 'shape', declaration, arguments: typeArguments };
+  return aliasedAs(anonymousStructType(declaration.fields, fields), shapeUse);
 }
 
 /** The type an entry's `condition` names, `g: Graph` or `g: exactly Graph`; undefined for more. */

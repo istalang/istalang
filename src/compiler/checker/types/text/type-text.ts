@@ -437,7 +437,10 @@ function boundName(declaration: MappedParts['parameter'] | TypeAliasDeclaration)
     : declaration.name.text;
 }
 
-/** A spelling as source writes it: an alias with its arguments, an associated type, or keys. */
+/**
+ * A spelling as source writes it: an alias or a shape with its arguments, an associated type, or
+ * keys.
+ */
 export function spellingText(alias: WrittenSpelling): string {
   return spellingTextIn(alone, alias);
 }
@@ -447,6 +450,7 @@ type WrittenSpelling = Exclude<AliasUse, { kind: 'operator' }>;
 function spellingTextIn(printing: Printing, alias: WrittenSpelling): string {
   switch (alias.kind) {
     case 'alias':
+    case 'shape':
       return parameterizedText(printing, namedText(printing, alias.declaration), alias.arguments);
     case 'associated':
       return associatedText(printing, alias.of, alias.name);
