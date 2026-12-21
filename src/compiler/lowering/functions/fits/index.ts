@@ -17,7 +17,10 @@ import type { FunctionId } from '../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../definition/tables/functions.ts';
 import type { TypeReference } from '../../../../definition/tables/types.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
-import { numericForm, numericType } from '../../../checker/surface/declared/literal-forms.ts';
+import {
+  numericForm,
+  numericType,
+} from '../../../checker/surface/declared/constants/literal-forms.ts';
 import { resultConversion } from '../../../checker/types/fitting/conversion-parts.ts';
 import type { Fit } from '../../../checker/types/fitting/fit/index.ts';
 import type { FunctionType, StructValueType, Type } from '../../../checker/types/type/index.ts';

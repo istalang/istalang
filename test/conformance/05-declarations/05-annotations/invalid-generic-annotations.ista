@@ -10,10 +10,10 @@ struct Tag<T>
 struct CheckedTag<T: Encodable>
 
 @Tag<T>
-struct Box<T> { size: Int @Tag<Int>, item: T @Tag<T> }
+struct Box<T> { @Tag<Int> size: Int, @Tag<T> item: T }
 #~^ 5914 `@Tag<T>`
 
-enum Opt<U> { Some(value: U @Tag<Array<U>>), Empty }
+enum Opt<U> { Some(@Tag<Array<U>> value: U), Empty }
 #~^ 5914 `@Tag<Array<U>>`
 
 @Tag<(U, Int)>

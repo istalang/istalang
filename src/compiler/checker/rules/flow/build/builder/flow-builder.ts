@@ -20,7 +20,7 @@ import type { CheckedBody } from '../../../../surface/body/checked-body.ts';
 import type { FitStep, ValueSite, WrittenFit } from '../../../../surface/body/checked-fit.ts';
 import { entityInBody } from '../../../../surface/body/chosen-names.ts';
 import type { DecidedNode } from '../../../../surface/body/decisions.ts';
-import type { ConstantForm } from '../../../../surface/declared/constant-form.ts';
+import type { ConstantForm } from '../../../../surface/declared/constants/constant-form.ts';
 import type {
   BlockId,
   BranchTest,

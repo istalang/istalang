@@ -26,7 +26,7 @@ import {
   instanceOf,
   instanceWitness,
 } from '../../surface/calls/witness-closing/index.ts';
-import { isCloneFunction } from '../../surface/declared/clone-function.ts';
+import { isCloneFunction } from '../../surface/declared/language-functions.ts';
 import { givesFuture, keptParameters, referenceParameters } from '../../surface/flow/flow-graph.ts';
 import { boundKeyOf } from '../../types/identity/type-keys/structure.ts';
 import { substitute } from '../../types/parts/substitution.ts';

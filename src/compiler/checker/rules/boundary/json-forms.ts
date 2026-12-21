@@ -53,7 +53,7 @@ import {
   type ResolvedCall,
   witnessCallAt,
 } from '../../surface/calls/resolved-call.ts';
-import type { Known } from '../../surface/declared/checked-annotation.ts';
+import type { Known } from '../../surface/declared/annotations/checked-annotation.ts';
 import { isHostType } from '../../surface/declared/host-externs.ts';
 import {
   type CodecSearch,
@@ -329,20 +329,18 @@ export class JsonForms implements JsonCodecs {
 
   #field(field: FieldMember): JsonField {
     const { annotations } = this.#seams;
-    const { name, type } = field;
     const key = annotations.jsonNameOf(field);
     if (annotations.fieldHas(field, 'jsonSkip')) {
       const missing = this.skippedValueOf(field);
       if (missing !== undefined) {
-        return { kind: 'skipped', name, type, key, missing };
+        return { ...field, kind: 'skipped', key, missing };
       }
     }
     return {
+      ...field,
       kind: 'key',
-      name,
-      type,
       key,
-      missing: { kind: declaresDefault(field) ? 'initializer' : this.#missing(type) },
+      missing: { kind: declaresDefault(field) ? 'initializer' : this.#missing(field.type) },
       codec: annotations.fieldHas(field, 'jsonBigInt')
         ? {
             kind: 'bigInt',

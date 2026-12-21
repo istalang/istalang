@@ -6,7 +6,7 @@
 
 import { resultVariants } from '../../../../../../foundation/language/well-known/variants.ts';
 import type { Propagate } from '../../../../../syntax/expressions/control/index.ts';
-import { unitForm } from '../../../../surface/declared/literal-forms.ts';
+import { unitForm } from '../../../../surface/declared/constants/literal-forms.ts';
 import type { BlockId, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { heldResult } from '../../../../types/fitting/unwrapped.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';

@@ -117,7 +117,7 @@ fn union() -> Array<Test>: [
   })
 ]
 
-struct Renamed { id: String @JsonName{"order_id"} }
+struct Renamed { @JsonName{"order_id"} id: String }
 
 struct Waited { due: time.Duration }
 

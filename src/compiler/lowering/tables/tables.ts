@@ -29,7 +29,10 @@ import { lineMapOf } from '../../../foundation/text/line-map.ts';
 import type { Checker } from '../../checker/check.ts';
 import { passesAll } from '../../checker/surface/calls/call-bindings.ts';
 import type { FunctionInstance } from '../../checker/surface/calls/witness-closing/index.ts';
-import { constantPlace, functionPlace } from '../../checker/surface/declared/checked-annotation.ts';
+import {
+  constantPlace,
+  functionPlace,
+} from '../../checker/surface/declared/annotations/checked-annotation.ts';
 import { qualifiedNameOf } from '../../checker/surface/qualified-names.ts';
 import type { ModuleId } from '../../program/module-ids.ts';
 import { programModule } from '../../program/modules.ts';

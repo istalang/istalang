@@ -14,7 +14,9 @@ struct Note { text: String }
 
 struct Pair<A, B>:
   first: A
-  second: B @Note{"kept for the formatter"}
+
+  @Note{"kept for the formatter"}
+  second: B
   meta: { tag: String }
 
 struct Money { cents: Int }

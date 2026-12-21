@@ -26,7 +26,7 @@ import {
   subjectOf,
 } from '../../../contexts/diagnostic-about.ts';
 import { checkerDiagnostics } from '../../../diagnostics/index.ts';
-import { known } from '../../../surface/declared/checked-annotation.ts';
+import { known } from '../../../surface/declared/annotations/checked-annotation.ts';
 import { substitutionFor } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
 import type { Type } from '../../../types/type/index.ts';

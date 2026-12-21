@@ -19,7 +19,10 @@ import { keyedTablesOf } from '../../../../../definition/tables/run-tables.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import type { PackageIdentity } from '../../../../program/program.ts';
 import type { ConstantLeaf, ExportedJson } from './constant-export.ts';
-import type { DescribedInterface, DescribedProblem, DescribedValue } from './description.ts';
+import { mappedDeclaration } from './declaration-annotations.ts';
+import type { DescribedValue } from './described-annotations.ts';
+import type { DescribedInterface } from './description.ts';
+import type { DescribedProblem } from './locations.ts';
 
 /** A program's interface, or the problems that keep the build from writing one. */
 export type InterfaceOutcome =
@@ -68,6 +71,12 @@ export function assembledInterface(
         described.constants.map(({ key, value, annotations, locations, held }) => [
           key,
           { ...filledValue(value), annotations: annotations.map(filledValue), locations, held },
+        ]),
+      ),
+      annotations: Object.fromEntries(
+        Object.entries(described.annotations).map(([name, declaration]) => [
+          name,
+          mappedDeclaration(declaration, filledValue),
         ]),
       ),
     },

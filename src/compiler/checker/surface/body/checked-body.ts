@@ -301,6 +301,7 @@ export type FlowChecker = Pick<
   | 'fitOf'
   | 'typeRules'
   | 'wellKnownType'
+  | 'languageFunctions'
   | 'blockOf'
 >;
 

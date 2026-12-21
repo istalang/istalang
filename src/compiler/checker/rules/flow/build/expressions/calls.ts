@@ -5,7 +5,9 @@
  * stands when the call runs (proposal 25B, rule 7). A call of a function value calls its callee's
  * value with its arguments in its parameters' order, as checking bound them; only one written `&x`
  * passes a place. A call naming a variant with no fields is that variant's value (§5.3). A
- * call's trailing lambda (`Call.trailing`, §6.5) is its last argument.
+ * call's trailing lambda (`Call.trailing`, §6.5) is its last argument. A call of the prelude's
+ * `annotation` calls nothing: its value is one the compiler decides from its type arguments (§5.5).
+ * Its body is a call of itself, so a function value of it gives that value too.
  */
 
 import { argumentValue } from '../../../../../syntax/expressions/calls/arguments.ts';
@@ -22,6 +24,7 @@ import {
   parameterOfArgument,
 } from '../../../../surface/calls/call-bindings.ts';
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
+import { annotationQueryOf } from '../../../../surface/declared/annotations/annotation-answers.ts';
 import { variantOfName } from '../../../../surface/fields/named-variants.ts';
 import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
@@ -58,6 +61,10 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
   const call = builder.body.resolved.get(node);
   if (call === undefined) {
     return unresolved(builder, node, into);
+  }
+  const annotation = annotationQueryOf(builder.inputs.checker, call);
+  if (annotation !== undefined) {
+    return builder.compute(into, node, annotation);
   }
   resolvedCall(builder, call, { site: node, passed: prepared(builder, node, call), into });
   return into;

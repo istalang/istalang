@@ -10,8 +10,11 @@ import type { Annotation } from '../../../syntax/items.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { checkerDiagnostics } from '../../diagnostics/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
-import { type CheckedAnnotation, canAnnotate } from '../../surface/declared/checked-annotation.ts';
-import { formsIn } from '../../surface/declared/constant-form.ts';
+import {
+  type CheckedAnnotation,
+  canAnnotate,
+} from '../../surface/declared/annotations/checked-annotation.ts';
+import { formsIn } from '../../surface/declared/constants/constant-form.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import { computeConstant, computedValues } from '../computation/index.ts';
 

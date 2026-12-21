@@ -9,7 +9,7 @@ fn value<V>() -> Int: { const v: V? = none; 3 }
 #~^ 5914 `@Tag{cb: fn(): value<T>()}`
 fn onAFunction<T>(): ()
 
-struct OnAField<T> { field: Int @Tag{cb: fn(): value<T>()} }
+struct OnAField<T> { @Tag{cb: fn(): value<T>()} field: Int }
 #~^ 5914 `@Tag{cb: fn(): value<T>()}`
 
 struct Flag { test: fn() -> Bool }

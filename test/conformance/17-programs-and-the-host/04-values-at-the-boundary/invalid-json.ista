@@ -4,7 +4,7 @@
 from '/std/json' import * as json, JsonName
 from '/std/runtime' import * as runtime
 
-enum Event { Typed(kind: String @JsonName{"_type"}) }
+enum Event { Typed(@JsonName{"_type"} kind: String) }
 
 fn uses():
   const event: Event = Typed("t")

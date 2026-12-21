@@ -23,7 +23,7 @@ import type { Block, Return } from '../../../../../syntax/statements/index.ts';
 import type { Identifier } from '../../../../../syntax/tree/node.ts';
 import { entityInBody } from '../../../../surface/body/chosen-names.ts';
 import type { CoreExpression, Sugar } from '../../../../surface/body/sugars.ts';
-import { literalForm, unitForm } from '../../../../surface/declared/literal-forms.ts';
+import { literalForm, unitForm } from '../../../../surface/declared/constants/literal-forms.ts';
 import type { Part, ValueId } from '../../../../surface/flow/flow-ir.ts';
 import { unitType } from '../../../../types/type/primitives.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';

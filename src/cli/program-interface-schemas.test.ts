@@ -31,8 +31,12 @@ enum Shape { Circle(radius: Int), Box(width: Int, height: Int), Empty }
 
 struct Person:
   name: String
-  age: Int? @JsonName{"years"}
-  id: Int @JsonBigInt
+
+  @JsonName{"years"}
+  age: Int?
+
+  @JsonBigInt
+  id: Int
   tags: Array<String>
   scores: Map<String, Int>
   pair: (Int, Bool)
@@ -228,12 +232,16 @@ function otherThan(value: unknown): unknown {
 /** Host externs of both kinds, each reached by a start, over types crossing in one direction only. */
 const externs = `struct Cfg:
   limit: Float
-  seed: Int @JsonBigInt
+
+  @JsonBigInt
+  seed: Int
   note: String = "none"
 
 struct Out:
   ratio: Float
-  big: Int @JsonBigInt
+
+  @JsonBigInt
+  big: Int
   tag: String = "x"
 
 struct OnlyRead { a: Int }

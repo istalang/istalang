@@ -2,5 +2,5 @@
 from '/std/json' import JsonSkip
 from './bag' import Bag
 
-struct Shelf { bag: Bag @JsonSkip }
+struct Shelf { @JsonSkip bag: Bag }
 fn filled() -> Bag: [1: 1]

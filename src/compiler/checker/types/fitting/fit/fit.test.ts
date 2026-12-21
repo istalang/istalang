@@ -306,7 +306,7 @@ describe("a struct's value where its anonymous struct is expected (§5.2)", () =
         const declared = `struct S { ${listed(written)} }`;
         const shape = `{ ${listed(written)} }`;
         const [first, ...rest] = written;
-        const annotated = `struct A { ${[`${first?.[0]}: ${first?.[1]} @Tag`, ...rest.map(([name, type]) => `${name}: ${type}`)].join(', ')} }`;
+        const annotated = `struct A { ${[`@Tag ${first?.[0]}: ${first?.[1]}`, ...rest.map(([name, type]) => `${name}: ${type}`)].join(', ')} }`;
         const text = [
           'struct Tag',
           declared,
