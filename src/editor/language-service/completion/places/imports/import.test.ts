@@ -50,7 +50,10 @@ describe('completion in an import', () => {
   });
 
   it('offers nothing where the path names no module', () => {
-    expect(names("from '/std/nowhere' import ‸")).toEqual(['* as']);
+    expect(names("from '/std/nowhere' import ‸")).toEqual([]);
+    expect(names("from '/std/nowhere' export ‸")).toEqual([]);
+    expect(names("from '/std/nowhere' import (‸)")).toEqual([]);
+    expect(names("from '/std/nowhere' import (Duration, ‸)")).toEqual([]);
   });
 
   it('offers the exports in parentheses, on a line of their own too, by export name', () => {

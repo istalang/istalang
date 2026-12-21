@@ -45,7 +45,7 @@ export function offerImport(cursor: Cursor, place: ImportPlace): readonly Candid
   const { directive: statement, start } = at;
   const { before } = cursor;
   if (startsName(cursor, statement, before)) {
-    return [star(statement.kind), ...importable(cursor, start, statement.kind)];
+    return importable(cursor, start, statement.kind);
   }
   switch (before?.kind) {
     case 'string':
@@ -55,11 +55,6 @@ export function offerImport(cursor: Cursor, place: ImportPlace): readonly Candid
     default:
       return [];
   }
-}
-
-/** The star a name's place offers beside the exports: a namespace, or every export re-exported. */
-function star(kind: ModuleDirective['kind']): Candidate {
-  return word(kind === 'ImportDeclaration' ? '* as' : '*');
 }
 
 /**
@@ -121,8 +116,9 @@ function word(name: 'as' | 'import' | 'export' | '*' | '* as'): Candidate {
 
 /**
  * What the module of the import starting at `start` exports and the file doesn't import by name
- * yet, the name being written aside. The module is the one the program loaded for the checked
- * tree's import there, which starts where the placeholder's does.
+ * yet, the name being written aside, after the star its direction takes; nothing where the path
+ * names no module. The module is the one the program loaded for the checked tree's import there,
+ * which starts where the placeholder's does.
  */
 function importable(
   { checker, module, tree, name }: Cursor,
@@ -134,6 +130,7 @@ function importable(
   if (imported === undefined) {
     return [];
   }
+  const star = word(kind === 'ImportDeclaration' ? '* as' : '*');
   const isWritten = (identifier: Identifier) =>
     spanIn(tree, identifier.span).start === name?.span.start;
   const taken = new Set(
@@ -146,9 +143,10 @@ function importable(
         : [],
     ),
   );
-  return [...checker.bindings.exportsOf(imported)]
+  const exports = [...checker.bindings.exportsOf(imported)]
     .filter(([exported]) => !taken.has(exported))
     .map(
       ([exported, entity]): Candidate => ({ name: exported, subject: { kind: 'entity', entity } }),
     );
+  return [star, ...exports];
 }

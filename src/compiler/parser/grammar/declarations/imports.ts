@@ -31,8 +31,9 @@ export function parseModuleDirective(parser: Parser): ModuleDirective {
   const kind = parser.atWord('export') ? 'ExportDeclaration' : 'ImportDeclaration';
   if (kind === 'ExportDeclaration') {
     cursor.advance();
-  } else {
-    parser.expect('import');
+  } else if (parser.expect('import') === undefined) {
+    // With no direction the items are no directive's: the line's recovery skips them, unreported.
+    return { kind, span: parser.spanFrom(start), items: [], isParenthesized: false, path };
   }
   const { items, isParenthesized } = parseItems(parser);
   return { kind, span: parser.spanFrom(start), items, isParenthesized, path };

@@ -1,0 +1,14 @@
+# The path comes first (§13.1): every form of the old order, with the names before the path, is an
+# ordinary syntax error, an import and a re-export alike.
+
+import * as t from '/std/time'
+#~^ 2001 `import`
+
+import (Duration) from '/std/time'
+#~^ 2001 `import`
+
+export Duration from '/std/time'
+#~^ 2013 `export`
+
+export * from '/std/time'
+#~^ 2013 `export * from`
