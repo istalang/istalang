@@ -159,7 +159,7 @@ describe("a constant's call", () => {
       "from './lib' import apply, Q, sized\nfn one() -> Int: 1\nconst x = apply(one)\nconst y = sized(none)\n";
     fc.assert(
       fc.property(brokenText([...texts, caller]), brokenText([lib]), (main, broken) => {
-        codesOf({ main, lib: broken });
+        expect(() => codesOf({ main, lib: broken })).not.toThrow();
       }),
       { numRuns: 60 },
     );
