@@ -72,6 +72,10 @@ import { externHeldOf, keepsOf } from '../../rules/lifetimes/type-facts/externs.
 import { reachedCallsQuery } from '../../rules/reach/index.ts';
 import type { CheckedBody } from '../../surface/body/checked-body.ts';
 import type { StartInstance, StartName } from '../../surface/calls/start-names.ts';
+import type {
+  ConstantEvaluator,
+  ConstantEvaluatorOf,
+} from '../../surface/declared/constants/constant-evaluator.ts';
 import { type Fit, type Fitting, fitOf, matchConversion } from '../../types/fitting/fit/index.ts';
 import type { TypedProducer } from '../../types/fitting/producer.ts';
 import { typeKeys } from '../../types/identity/type-keys/index.ts';
@@ -108,6 +112,8 @@ export interface CheckerOptions {
   readonly tentative?: boolean | undefined;
   /** Called each time an entry is computed rather than taken over: a seam for tests to count. */
   readonly observe?: ((table: string, key: unknown) => void) | undefined;
+  /** How the app computes constants' calls (constant-evaluator.ts); none reports each as needing it. */
+  readonly evaluatorOf?: ConstantEvaluatorOf | undefined;
 }
 
 export class ProgramChecker implements CheckerContext {
@@ -187,6 +193,7 @@ export class ProgramChecker implements CheckerContext {
   readonly rootGoals: RootGoals;
   readonly lookup: Lookup;
   readonly lifetimes: Lifetimes;
+  readonly constantEvaluator: ConstantEvaluator | undefined;
 
   constructor(program: Program, options: CheckerOptions = {}) {
     this.program = program;
@@ -242,6 +249,7 @@ export class ProgramChecker implements CheckerContext {
     this.rootGoals = programRootGoals(this, rootSearch);
     this.lookup = new Lookup(this);
     this.reachedCalls = reachedCallsQuery(this);
+    this.constantEvaluator = options.evaluatorOf?.(this);
   }
 
   readonly reachesDisposable = (type: Type): boolean => this.lifetimes.reachesDisposable(type);
@@ -338,6 +346,10 @@ export class ProgramChecker implements CheckerContext {
 
   constantBodyOf(declaration: VariableDeclaration): CheckedBody | undefined {
     return this.#constants.bodyOf(declaration);
+  }
+
+  constantTypeNamed(module: ModuleId, name: Identifier): Type | undefined {
+    return this.#constants.constantTypeNamed(module, name);
   }
 
   constantNamed(module: ModuleId, name: Identifier): CheckedConstant | undefined {

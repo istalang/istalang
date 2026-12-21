@@ -40,7 +40,7 @@ export function declaredOutsideBodies(
   }
   const module = checker.bindings.moduleOf(variable);
   return owner.kind === 'VariableDeclaration' && module !== undefined
-    ? checker.constantNamed(module, variable.name)?.type
+    ? checker.constantTypeNamed(module, variable.name)
     : undefined;
 }
 

@@ -1,6 +1,6 @@
 /**
  * What compile time computes values as (constant-form.ts), and how the walk (index.ts) reports a
- * part of an initializer: computed, refused, or already in error. The implicit conversions compile
+ * part of an initializer: computed, refused, failed in a call it makes, or already in error. The implicit conversions compile
  * time makes are here too (§4.1): taken into or out of a one-element tuple (§4.5), a struct's value
  * rebuilt as its anonymous struct, its fields in the anonymous struct's name order (§5.2), a value
  * put into a union as one of its members, as a `Json` literal is at any depth, and a value
@@ -17,6 +17,7 @@ import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 import type { NodeOf } from '../../../syntax/tree/node.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { FitStep } from '../../surface/body/checked-fit.ts';
+import type { ConstantFailure } from '../../surface/declared/constants/constant-evaluator.ts';
 import {
   type ConstantForm,
   formSemantics,
@@ -36,10 +37,25 @@ import { baseOf } from '../../types/type/literals.ts';
 import { unfolded } from '../../types/type/recursive-types.ts';
 import { tupleType } from '../../types/type/tuples.ts';
 
-/** How computing a part of an initializer went: computed, refused, or already in error. */
+/**
+ * Why a call of a function computes no form (calls.ts): its run failed or gave what no form holds
+ * (the evaluator's `ConstantFailure`), or the call is not run: no evaluator was given, its module
+ * is read as data, or its result is a value only an instance holds.
+ */
+export type CallFailure =
+  | ConstantFailure
+  | { readonly kind: 'unevaluated' }
+  | { readonly kind: 'dataModule' }
+  | { readonly kind: 'instanceResult'; readonly type: Type };
+
+/**
+ * How computing a part of an initializer went: computed, refused (it isn't a value compile time
+ * computes), failed (a call it makes computes none, `CallFailure`), or already in error.
+ */
 export type Outcome =
   | { readonly kind: 'computed'; readonly form: ConstantForm }
   | { readonly kind: 'refused'; readonly part: NodeOf<string> }
+  | { readonly kind: 'failed'; readonly part: NodeOf<string>; readonly failure: CallFailure }
   | { readonly kind: 'unknown' };
 
 export const unknown: Outcome = { kind: 'unknown' };
@@ -48,8 +64,12 @@ export function computed(form: ConstantForm): Outcome {
   return { kind: 'computed', form };
 }
 
-export function refused(part: NodeOf<string>): Outcome {
+export function refused(part: NodeOf<string>): Extract<Outcome, { readonly kind: 'refused' }> {
   return { kind: 'refused', part };
+}
+
+export function failed(part: NodeOf<string>, failure: CallFailure): Outcome {
+  return { kind: 'failed', part, failure };
 }
 
 /** What converting a form reads of the checker. */

@@ -308,16 +308,21 @@ interface CheckProgramOptions {
   readonly previous?: Program | undefined;
   readonly tentative?: CheckerOptions['tentative'];
   readonly observe?: CheckerOptions['observe'];
+  /**
+   * How the app computes constants' calls (constant-evaluator.ts). The first checker of a program
+   * keeps the one it was made with, so the app hands it in where it first checks the program.
+   */
+  readonly evaluatorOf?: CheckerOptions['evaluatorOf'];
 }
 
 /** The checker of `program`, made once: every checker of one program answers alike. */
 export function checkProgram(
   program: Program,
-  { previous, tentative, observe }: CheckProgramOptions = {},
+  { previous, tentative, observe, evaluatorOf }: CheckProgramOptions = {},
 ): Checker {
   return memo(checkers, program, () => {
     const before = previous === undefined ? undefined : checkers.get(previous);
-    return new ProgramChecker(program, { previous: before, tentative, observe });
+    return new ProgramChecker(program, { previous: before, tentative, observe, evaluatorOf });
   });
 }
 
