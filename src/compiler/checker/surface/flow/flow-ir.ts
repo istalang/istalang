@@ -178,7 +178,7 @@ export type Computation =
     };
 
 /** What of its struct an `annotation` call asks of: the field its key names, or the declaration. */
-export type AnnotationTarget =
+type AnnotationTarget =
   | { readonly kind: 'field'; readonly key: Type }
   | { readonly kind: 'declaration' };
 
