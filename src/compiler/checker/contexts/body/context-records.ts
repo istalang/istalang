@@ -2,8 +2,8 @@
  * What a function's provisional pass records of the contexts it can't read yet (§6.1,
  * docs/work/inferred-contexts/design.md, "Two passes over a body"): what its open frame was asked
  * for, and the calls to functions whose contexts are still inferred. Solving reads them
- * (surface/declared/context-solving.ts); the final pass, which reads every context solved, records
- * none.
+ * (constructs/declarations/functions/contexts/context-needs.ts); the final pass, which reads every
+ * context solved, records none.
  */
 
 import type { FunctionDeclaration } from '../../../syntax/declarations/functions.ts';

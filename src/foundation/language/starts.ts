@@ -13,7 +13,12 @@
  *   `ista fn`'s entry is simple code as an unmarked one's is.
  * - `main` is one that is async and takes nothing, so a host starts it with nothing to give: live
  *   code, which opens what persists.
+ * - A host gives a start's context `none` for each field (§6.1), and `__caller` its own key, so a
+ *   start may take only fields `none` stands for (`hostGives`): the checker solves the context of a
+ *   function a host enters by it, and lowering starts no function needing more.
  */
+
+import { callerParameter } from './well-known/index.ts';
 
 /** What the rule reads of a function. */
 export interface StartShape {
@@ -24,27 +29,32 @@ export interface StartShape {
   readonly awaits: boolean;
   /** Whether it is ista code, which runs only in an instance. */
   readonly isIsta: boolean;
-  /**
-   * Whether it takes a context with a field no host gives: one `none` can't stand for (§6.1), a
-   * host giving `none` for every field.
-   */
-  readonly usesContext: boolean;
+  /** Whether it takes a context with a field no host gives (`hostGives`). */
+  readonly needsUngivenContext: boolean;
 }
 
 /** Whether a host may start a function, or an instance of one, of `shape`. */
 export function isStartable(shape: StartShape): boolean {
-  return callable(shape) && !shape.usesContext;
+  return callable(shape) && !shape.needsUngivenContext;
+}
+
+/** Whether a host gives a start's context field `field`, `fitsNone` saying what `none` fits. */
+export function hostGives<Type>(
+  field: { readonly name: string; readonly type: Type },
+  fitsNone: (type: Type) => boolean,
+): boolean {
+  return field.name === callerParameter || fitsNone(field.type);
 }
 
 /**
- * Whether a function of `shape` is the program's `main`, shaped as one: a `main` writing a
- * context is still `main`, which checking refuses its clause (§6.1), never another function.
+ * Whether a function of `shape` is the program's `main`, shaped as one, whatever its context: a
+ * `main` needing one is still `main`, which checking refuses the need (§6.1), never another one.
  */
-export function isMainShaped(shape: StartShape): boolean {
+export function isMainShaped(shape: Omit<StartShape, 'needsUngivenContext'>): boolean {
   return callable(shape) && !shape.isIsta && shape.awaits && shape.parameters.length === 0;
 }
 
 /** Whether a host can call a function of `shape` but for its context: a body, no `&` parameter. */
-function callable(shape: StartShape): boolean {
+function callable(shape: Omit<StartShape, 'needsUngivenContext'>): boolean {
   return shape.hasBody && shape.parameters.every(({ reference }) => !reference);
 }

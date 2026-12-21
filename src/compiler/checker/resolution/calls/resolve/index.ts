@@ -279,7 +279,7 @@ export function abandonUnmade(context: BodyContext, types: readonly (Type | unde
  * The context whose fields a candidate's `declaration` may read of the frames around its call, its
  * own parameters open, as the body's pass reads it (choosing/binding/signature-contexts.ts).
  */
-function providedNeedOf(context: BodyContext, { declaration }: Candidate): ReadContext {
+function providedNeedOf(context: BodyContext, { declaration }: Candidate): ReadContext | undefined {
   const taken = signatureContext(context.checker, declaration, noSubstitution);
   return readContext(taken, readingOf(context.provisional));
 }

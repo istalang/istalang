@@ -17,13 +17,16 @@
  */
 
 import { wellKnown } from '../../../../foundation/language/well-known/index.ts';
+import type { ModuleId } from '../../../program/module-ids.ts';
 import type { UnwrittenParameter } from '../../../syntax/expressions/closures/unwritten-parameters.ts';
+import type { UsingClause } from '../../../syntax/types/signatures.ts';
 import type { NestedParameter, SignatureParameter } from '../../check.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import { optionalOf } from '../../types/algebra/index.ts';
-import type { Passing } from '../../types/type/functions/passing.ts';
+import { type Passing, plainValue } from '../../types/type/functions/passing.ts';
 import type { Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
+import { clauseContext } from '../../types/written/context-clauses.ts';
 
 /** Whether a call passing `passing` hands its argument over (the banner). */
 export function handsOver(passing: Passing): boolean {
@@ -58,3 +61,17 @@ export function callerType(checker: Pick<CheckerContext, 'wellKnownType' | 'type
 
 /** A function's or a lambda's `__context`, held by the parameter binding makes for it. */
 export type ContextParameter = SignatureParameter<UnwrittenParameter>;
+
+/** A `__context` held by `holder`, of `type`. */
+export function contextParameter(holder: UnwrittenParameter, type: Type): ContextParameter {
+  return { node: holder, type, passing: plainValue, rest: undefined };
+}
+
+/** The context `clause`, a `using` clause in `module`, writes (types/written/context-clauses.ts). */
+export function writtenClauseContext(
+  checker: CheckerContext,
+  module: ModuleId,
+  clause: UsingClause,
+): Type {
+  return clauseContext({ checker, module }, clause, (shape) => checker.resolveType(module, shape));
+}

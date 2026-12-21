@@ -47,10 +47,9 @@ export function declaresTypeParameters(declaration: FunctionDeclaration): boolea
 function startShapeOf(
   declaration: FunctionDeclaration,
   bodyOf: (declaration: FunctionDeclaration) => Block | undefined,
-): StartShape {
+): Omit<StartShape, 'needsUngivenContext'> {
   return {
     ...declaredStartShapeOf(declaration, bodyOf),
-    usesContext: declaration.using !== undefined,
     parameters: declaration.parameters.map((parameter) => ({
       reference: parameter.kind === 'Parameter' && writtenByReference(parameter),
     })),

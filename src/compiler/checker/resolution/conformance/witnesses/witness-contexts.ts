@@ -22,6 +22,7 @@ import { type MetRequirement, metRequirements } from '../../../types/traits/met-
 import type { FieldMember, Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { traitNameOf } from '../../../types/type/traits/trait.ts';
+import { knownTypeOf } from '../../choosing/binding/signature-contexts.ts';
 import { type Signature, signatureOf } from '../../choosing/choice.ts';
 import { shortfallText, shortfallWording } from '../shortfalls/wording.ts';
 
@@ -94,5 +95,5 @@ export function unfilledByRequirement(
 ): readonly FieldMember[] {
   const needed = own && substitute(own, callSubstitution(call), checker.typeRules);
   const fits = (found: Type, wanted: Type) => checker.fitOf(found, wanted) !== undefined;
-  return contextUnfilled(needed, required.context?.written, fits) ?? [];
+  return contextUnfilled(needed, knownTypeOf(required.context?.declared), fits) ?? [];
 }

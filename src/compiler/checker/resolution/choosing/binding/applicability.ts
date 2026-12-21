@@ -125,7 +125,7 @@ export function takenBy(
   // other call binds alike whatever it solves to, so a provisional pass binds as a final one would
   // where it solves to none (constructs/declarations/functions/functions.ts).
   const takesContext =
-    taken === 'inferred'
+    taken?.kind === 'inferred'
       ? callArguments.some(({ spreadsStruct }) => spreadsStruct === true)
       : taken !== undefined;
   const bound = boundArguments(takes, binder, callArguments, { endsInTrailing, takesContext });

@@ -29,8 +29,12 @@
 import type { Register } from '../../../../../definition/operands.ts';
 import type { FunctionId } from '../../../../../definition/table-ids.ts';
 import type { CodeFunction } from '../../../../../definition/tables/functions.ts';
-import { isStartable, type StartShape } from '../../../../../foundation/language/starts.ts';
-import { callerParameter, wellKnown } from '../../../../../foundation/language/well-known/index.ts';
+import {
+  hostGives,
+  isStartable,
+  type StartShape,
+} from '../../../../../foundation/language/starts.ts';
+import { wellKnown } from '../../../../../foundation/language/well-known/index.ts';
 import type { Persistence } from '../../../../../foundation/language/well-known/marks.ts';
 import { unreachable } from '../../../../../foundation/structures/unreachable.ts';
 import { substitutionOf } from '../../../../checker/surface/calls/witness-closing/index.ts';
@@ -153,7 +157,7 @@ function functionStartable(lowering: Lowering, target: InstanceEntry): Startable
   const context = tables.declared.contextParameterOf(declaration, substitution)?.type;
   const declared = {
     ...declaredStartShapeOf(declaration, (each) => bodyOf(tree, each)),
-    usesContext: hostLacks(lowering, context),
+    needsUngivenContext: needsUngiven(lowering, context),
   };
   if (!isStartable(shapeOf(declared, parameters, code))) {
     return undefined;
@@ -173,7 +177,10 @@ function lambdaStartable(lowering: Lowering, held: HeldLambda): Startable | unde
   // A constant's lambda captures nothing, so it is sendable whatever function type holds it (§6.4).
   const signature = held.type;
   const code = codeOf(checker, signature.mark, signature.result);
-  const declared = { hasBody: true, usesContext: hostLacks(lowering, signature.context) };
+  const declared = {
+    hasBody: true,
+    needsUngivenContext: needsUngiven(lowering, signature.context),
+  };
   if (!isStartable(shapeOf(declared, signature.parameters, code))) {
     return undefined;
   }
@@ -191,7 +198,7 @@ function lambdaStartable(lowering: Lowering, held: HeldLambda): Startable | unde
  * declaration is, `declared`, and how its type takes `parameters` and what `code` it is.
  */
 function shapeOf(
-  declared: Pick<StartShape, 'hasBody' | 'usesContext'>,
+  declared: Pick<StartShape, 'hasBody' | 'needsUngivenContext'>,
   parameters: readonly { readonly passing: { readonly kind: string } }[],
   code: Pick<Startable, 'mark' | 'awaits'>,
 ): StartShape {
@@ -203,19 +210,15 @@ function shapeOf(
   };
 }
 
-/** Whether `context`, a start's, holds a field no host gives, `none` not standing for it (§6.1). */
-function hostLacks({ checker, tables }: Lowering, context: Type | undefined): boolean {
+/** Whether `context`, a start's, holds a field no host gives (foundation/language/starts.ts). */
+function needsUngiven({ checker, tables }: Lowering, context: Type | undefined): boolean {
   if (context === undefined) {
     return false;
   }
   // A context an instantiation decides names fields no host knows.
   const fields = tables.declared.fieldsOf(context);
-  return (
-    fields === undefined ||
-    fields.some(
-      ({ name, type }) => name !== callerParameter && checker.fitOf(noneType, type) === undefined,
-    )
-  );
+  const fitsNone = (type: Type) => checker.fitOf(noneType, type) !== undefined;
+  return fields === undefined || fields.some((field) => !hostGives(field, fitsNone));
 }
 
 /** A start's mark (§9.1), from the mark its type gives its code, and whether it gives a future. */

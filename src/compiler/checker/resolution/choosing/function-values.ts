@@ -16,6 +16,7 @@ import {
 import { substitute } from '../../types/parts/substitution.ts';
 import { namedFunctionType } from '../../types/type/functions/function-types.ts';
 import type { FunctionType, Type } from '../../types/type/index.ts';
+import { knownTypeOf, readContext } from './binding/signature-contexts.ts';
 import { type Application, type Signature, type SignatureReader, signatureOf } from './choice.ts';
 
 /**
@@ -61,7 +62,7 @@ function valueContextOf(
   placed: (declared: Type) => Type,
   reading: ContextReading,
 ): Type | undefined {
-  const taken = reading === 'solved' ? signature.context?.solved() : signature.context?.written;
+  const taken = knownTypeOf(readContext(signature.context, reading));
   return taken && placed(taken);
 }
 

@@ -25,10 +25,12 @@ import type { ContextReading } from '../../contexts/body/context-records.ts';
 import type { ProvidedContext } from '../../contexts/body/function-frames.ts';
 import type { CheckerContext } from '../../contexts/context.ts';
 import type { ContextParameter } from '../../surface/declared/parameters.ts';
-import { callerType } from '../../surface/declared/parameters.ts';
+import {
+  callerType,
+  contextParameter,
+  writtenClauseContext,
+} from '../../surface/declared/parameters.ts';
 import { contextFieldsOf } from '../../types/fitting/fit/conversions/contexts.ts';
-import { plainValue } from '../../types/type/functions/passing.ts';
-import { clauseContext } from '../../types/written/context-clauses.ts';
 import { declareTargetsOf } from '../patterns/targets.ts';
 
 /** What a function in `module` taking the context parameter `hidden` provides, if any. */
@@ -70,12 +72,7 @@ export function ownContextParameter(
   }
   const declared = checker.declaredContextOf(declaration);
   return declared?.kind === 'written'
-    ? {
-        node: contextEntity(module, declaration).owner,
-        type: declared.type,
-        passing: plainValue,
-        rest: undefined,
-      }
+    ? contextParameter(contextEntity(module, declaration).owner, declared.type)
     : undefined;
 }
 
@@ -139,7 +136,7 @@ export function noteCallerRead(
  * one; none where none does, which leaves a lambda's to the type it is expected as, and a local
  * function's calls to what encloses it.
  */
-export function writtenContextOf(
+export function clauseParameterOf(
   checker: CheckerContext,
   module: ModuleId,
   taker: ContextTaker,
@@ -147,12 +144,8 @@ export function writtenContextOf(
   const { using } = taker;
   return using === undefined
     ? undefined
-    : {
-        node: contextEntity(module, taker).owner,
-        type: clauseContext({ checker, module }, using, (shape) =>
-          checker.resolveType(module, shape),
-        ),
-        passing: plainValue,
-        rest: undefined,
-      };
+    : contextParameter(
+        contextEntity(module, taker).owner,
+        writtenClauseContext(checker, module, using),
+      );
 }

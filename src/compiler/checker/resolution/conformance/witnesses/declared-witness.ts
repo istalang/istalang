@@ -318,9 +318,9 @@ export function witnessMisfit(
  * where it is spread, never here.
  *
  * Conformance reads the witness's context as declared: an inferred one, which solving its body
- * decides, is judged by the final pass of the body choosing it (`inferredWitnessMisfits`), since a
- * witness whose body needs its own conformance, as a recursive type's, would read its body while
- * checking it.
+ * decides, is judged by the final pass of the body choosing it (witness-contexts.ts
+ * `checkInferredWitnesses`), since a witness whose body needs its own conformance, as a recursive
+ * type's, would read its body while checking it.
  */
 function unprovidedContextOf(
   checker: CheckerContext,

@@ -52,7 +52,11 @@ import { substitute } from '../../types/parts/substitution.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember, Type } from '../../types/type/index.ts';
 import { errorType } from '../../types/type/primitives.ts';
-import { type ReadContext, readContext } from '../choosing/binding/signature-contexts.ts';
+import {
+  knownTypeOf,
+  type ReadContext,
+  readContext,
+} from '../choosing/binding/signature-contexts.ts';
 import type { Application } from '../choosing/choice.ts';
 import type { ChosenInstantiation } from '../chosen-instantiation.ts';
 
@@ -86,11 +90,14 @@ export function fillCalleeContext(context: BodyContext, call: CalleeCall): void 
 export function calleeContextOf(
   context: BodyContext,
   { application, instantiation }: Pick<CalleeCall, 'application' | 'instantiation'>,
-): ReadContext {
+): ReadContext | undefined {
   const needed = readContext(application.signature.context, readingOf(context.provisional));
-  return typeof needed === 'string' || needed === undefined
+  return needed?.kind === 'inferred' || needed === undefined
     ? needed
-    : substitute(needed, instantiation.substitution, context.checker.typeRules);
+    : {
+        ...needed,
+        type: substitute(needed.type, instantiation.substitution, context.checker.typeRules),
+      };
 }
 
 /**
@@ -102,7 +109,7 @@ interface ContextCall {
   readonly site: NodeOf<string>;
   readonly span: AnchoredSpan;
   readonly callee: string;
-  readonly needed: ReadContext;
+  readonly needed: ReadContext | undefined;
   readonly inferred?: Pick<ContextEdge, 'callee' | 'substitution'> | undefined;
 }
 
@@ -122,10 +129,10 @@ export function fillContext(
   const argument = spread === undefined ? undefined : call.argumentOf(spread);
   if (argument?.type === undefined) {
     provideContext(context, call);
-  } else if (call.needed === 'inferred') {
+  } else if (call.needed?.kind === 'inferred') {
     recordEdge(context, call, { provided: new Set(), spreads: true });
   } else if (call.needed !== undefined) {
-    checkContextSpread(context, { site: argument.node, given: argument.type }, call.needed);
+    checkContextSpread(context, { site: argument.node, given: argument.type }, call.needed.type);
   }
 }
 
@@ -139,11 +146,12 @@ interface ContextArgument {
  * Captures, in the functions being checked, each context around a call that provides a field the
  * `contexts` of the call's candidates read (the banner).
  */
-export function captureProviders(context: BodyContext, contexts: readonly ReadContext[]): void {
+export function captureProviders(
+  context: BodyContext,
+  contexts: readonly (ReadContext | undefined)[],
+): void {
   const names = new Set(
-    contexts.flatMap((each) =>
-      typeof each === 'string' ? [] : (contextFieldsOf(each)?.map(({ name }) => name) ?? []),
-    ),
+    contexts.flatMap((each) => contextFieldsOf(knownTypeOf(each))?.map(({ name }) => name) ?? []),
   );
   for (const holder of [...names].flatMap((name) => mayProvide(context, name))) {
     context.functions.noteUse(context, holder.name, holder);
@@ -226,7 +234,7 @@ function provideSolved(
   solved: (type: Type) => Type,
 ): void {
   const { site, span, callee, needed } = call;
-  if (needed === 'inferred') {
+  if (needed?.kind === 'inferred') {
     const provided = context.functions.frames.flatMap(({ provides }) =>
       provides?.kind === 'known' ? (contextFieldsOf(solved(provides.type)) ?? []) : [],
     );
@@ -236,7 +244,7 @@ function provideSolved(
     });
     return;
   }
-  const settled = needed === undefined ? undefined : solved(needed);
+  const settled = needed === undefined ? undefined : solved(needed.type);
   if (settled?.kind === 'parameter') {
     context.report(checkerDiagnostics.contextOnlySpread(span, callee, typeText(settled)));
   }

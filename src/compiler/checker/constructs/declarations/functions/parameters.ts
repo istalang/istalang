@@ -49,7 +49,6 @@ import type { RestSlot } from '../../../types/type/functions/function-types.ts';
 import type { Type } from '../../../types/type/index.ts';
 import { errorType } from '../../../types/type/primitives.ts';
 import { BodyPasses, type ReadBody } from '../body-passes.ts';
-import { type ContextRecordsOf, FunctionContexts } from './contexts/contexts.ts';
 import {
   type DefaultValues,
   declaredParameters,
@@ -110,8 +109,6 @@ interface ParameterUnit {
     reading: ContextReading,
     check: (body: DefaultsBody, records: () => ContextRecords | undefined) => Result,
   ) => Result;
-  /** What a function's provisional pass recorded, which solving its context reads. */
-  readonly contextRecordsOf: ContextRecordsOf;
 }
 
 /** Whether two lists of parameters are the same nodes, each typed and passed alike. */
@@ -131,8 +128,6 @@ function sameRest(first: RestSlot | undefined, second: RestSlot | undefined): bo
 }
 
 export class Parameters {
-  /** Each function's context, declared and solved, held apart from its written parameters. */
-  readonly contexts: FunctionContexts;
   readonly #unit: ParameterUnit;
   /** Each function's parameters; a function's whose defaults reach them stand as written. */
   readonly #types: EntryTable<CheckerNote, FunctionDeclaration, readonly SignatureParameter[]>;
@@ -145,7 +140,6 @@ export class Parameters {
 
   constructor(unit: ParameterUnit) {
     this.#unit = unit;
-    this.contexts = new FunctionContexts(unit.checker, unit.contextRecordsOf);
     const { checker } = unit;
     // A cycle running through a parameter its default types is that parameter's, which
     // `#defaulted` reports naming it, before or after this member: one cycle, one report.

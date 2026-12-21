@@ -22,6 +22,7 @@
  * calls, has no answer: reported, it is the error type.
  */
 
+import { hostGives } from '../../../../../../foundation/language/starts.ts';
 import { callerParameter } from '../../../../../../foundation/language/well-known/index.ts';
 import type { EntryTable } from '../../../../../../foundation/structures/memo/entries/index.ts';
 import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
@@ -29,24 +30,26 @@ import { contextEntity } from '../../../../../binder/entities/implicit-parameter
 import type { ModuleId } from '../../../../../program/module-ids.ts';
 import { isMain } from '../../../../../syntax/declarations/function-roles.ts';
 import type { FunctionDeclaration } from '../../../../../syntax/declarations/functions.ts';
-import type { ContextTaker } from '../../../../../syntax/expressions/closures/unwritten-parameters.ts';
 import type { ContextNeed, ContextRecords } from '../../../../contexts/body/context-records.ts';
 import type { CheckerContext, CheckerNote } from '../../../../contexts/context.ts';
 import { checkerDiagnostics } from '../../../../diagnostics/index.ts';
 import type { ContextParameter } from '../../../../surface/declared/parameters.ts';
-import { callerType, type DeclaredContext } from '../../../../surface/declared/parameters.ts';
+import {
+  callerType,
+  contextParameter,
+  type DeclaredContext,
+  writtenClauseContext,
+} from '../../../../surface/declared/parameters.ts';
 import { sameNormalFormSpelled } from '../../../../types/parts/spellings.ts';
 import { typeText } from '../../../../types/text/type-text.ts';
 import { aliasedAs } from '../../../../types/type/alias-uses.ts';
 import { anonymousStructType } from '../../../../types/type/fields/anonymous-structs.ts';
-import { plainValue } from '../../../../types/type/functions/passing.ts';
 import type { FieldMember, Type } from '../../../../types/type/index.ts';
 import { errorType, noneType } from '../../../../types/type/primitives.ts';
-import { clauseContext } from '../../../../types/written/context-clauses.ts';
 import { contextNeeds } from './context-needs.ts';
 
 /** What solving reads of bodies: the records of a function's provisional pass, if it has a body. */
-export type ContextRecordsOf = (declaration: FunctionDeclaration) => ContextRecords | undefined;
+type ContextRecordsOf = (declaration: FunctionDeclaration) => ContextRecords | undefined;
 
 /** Each function's two readings of its context, each kept per declaration (the banner). */
 export class FunctionContexts {
@@ -78,7 +81,7 @@ export class FunctionContexts {
       equal: sameSolved,
       cyclic: {
         standIn: (declaration) =>
-          parameterOf(contextEntity(moduleOf(declaration), declaration).owner, errorType),
+          contextParameter(contextEntity(moduleOf(declaration), declaration).owner, errorType),
         reportMember: (declaration) =>
           checker.report(
             moduleOf(declaration),
@@ -106,17 +109,11 @@ function declaredOf(
   declaration: FunctionDeclaration,
 ): DeclaredContext | undefined {
   if (declaration.using !== undefined) {
-    return { kind: 'written', type: writtenContext(checker, module, declaration) };
+    return { kind: 'written', type: writtenClauseContext(checker, module, declaration.using) };
   }
   // A local function's body is its enclosing one's, whose context its calls read (`contextOf`).
   const ownBody = !declaration.isLocal && checker.inputs.bodyOf(module, declaration) !== undefined;
   return declaration.isExtern || !ownBody ? undefined : { kind: 'inferred' };
-}
-
-/** The struct `taker`'s written clause names, in `module`. */
-function writtenContext(checker: CheckerContext, module: ModuleId, taker: ContextTaker): Type {
-  const using = taker.using ?? unreachable('A context taker writing no clause has none written.');
-  return clauseContext({ checker, module }, using, (shape) => checker.resolveType(module, shape));
 }
 
 /** What solving `declaration`'s context reads: its body's own needs, and them closed over calls. */
@@ -141,16 +138,16 @@ function solvedOf(
     const entered = enteredByHost(checker, module, declaration);
     const closed = entered ? hostGiven(checker, module, needs.closed()) : needs.closed();
     if (closed === undefined) {
-      return parameterOf(holder, errorType);
+      return contextParameter(holder, errorType);
     }
     const fields = inferredFields(checker, declaration, closed);
     return fields.length === 0
       ? undefined
-      : parameterOf(holder, anonymousStructType(holder, fields));
+      : contextParameter(holder, anonymousStructType(holder, fields));
   }
   const written = declared.type;
   if (!needs.own.some(({ name }) => name === callerParameter) || written.kind === 'error') {
-    return parameterOf(holder, written);
+    return contextParameter(holder, written);
   }
   if (written.kind !== 'anonymous') {
     // Reported once, the error type its `__caller` then reads.
@@ -158,12 +155,12 @@ function solvedOf(
       module,
       checkerDiagnostics.callerBesideOpenContext(declaration.using?.span ?? holder.span),
     );
-    return parameterOf(holder, errorType);
+    return contextParameter(holder, errorType);
   }
   const caller = { name: callerParameter, type: callerType(checker) };
   // A clause written as a shape stays spelled by it: `__caller` is a hidden entry no text writes.
   const withCaller = anonymousStructType(holder, [...written.fields, caller]);
-  return parameterOf(holder, aliasedAs(withCaller, written.alias));
+  return contextParameter(holder, aliasedAs(withCaller, written.alias));
 }
 
 /**
@@ -231,18 +228,13 @@ function hostGiven(
   module: ModuleId,
   needs: readonly ContextNeed[],
 ): readonly ContextNeed[] | undefined {
-  const isNone = (type: Type) => checker.fitOf(noneType, type) !== undefined;
-  const required = needs.find(({ name, type }) => name !== callerParameter && !isNone(type));
+  const fitsNone = (type: Type) => checker.fitOf(noneType, type) !== undefined;
+  const required = needs.find((need) => !hostGives(need, fitsNone));
   if (required !== undefined) {
     checker.report(module, checkerDiagnostics.contextOnBoundary(required.origin.span, 'start'));
     return undefined;
   }
   return needs.filter(({ name }) => name === callerParameter);
-}
-
-/** A `__context` held by `holder`, of `type`. */
-function parameterOf(holder: ContextParameter['node'], type: Type): ContextParameter {
-  return { node: holder, type, passing: plainValue, rest: undefined };
 }
 
 /** Whether two declared contexts say alike: both inferred, or written as alike types. */

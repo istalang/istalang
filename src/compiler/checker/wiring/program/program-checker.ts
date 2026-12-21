@@ -40,6 +40,7 @@ import { resolveAnyType } from '../../constructs/declarations/conditions/any-typ
 import { Conditions } from '../../constructs/declarations/conditions/index.ts';
 import { ConstantChecks } from '../../constructs/declarations/constants/constants.ts';
 import { ContextConstantChecks } from '../../constructs/declarations/constants/context-constants.ts';
+import { FunctionContexts } from '../../constructs/declarations/functions/contexts/contexts.ts';
 import { DeclaredOverloads } from '../../constructs/declarations/functions/declared-overloads.ts';
 import { FunctionChecks } from '../../constructs/declarations/functions/functions.ts';
 import { Parameters } from '../../constructs/declarations/functions/parameters.ts';
@@ -166,6 +167,8 @@ export class ProgramChecker implements CheckerContext {
   readonly contextConstants: ContextConstantChecks;
   readonly #layouts: Layouts;
   readonly #parameters: Parameters;
+  /** Each function's context, declared and solved. */
+  readonly #contexts: FunctionContexts;
   readonly aliasedType: CheckerContext['aliasedType'] = (alias) => this.#bodies.aliasedType(alias);
   readonly defaultTypeOf: CheckerContext['defaultTypeOf'] = (parameter) =>
     this.#bodies.defaultTypeOf(parameter);
@@ -222,8 +225,8 @@ export class ProgramChecker implements CheckerContext {
     this.#parameters = new Parameters({
       checker: this,
       withDefaults: (...read) => this.#bodyChecks.withDefaults(...read),
-      contextRecordsOf: (declaration) => this.#functions.contextRecordsOf(declaration),
     });
+    this.#contexts = new FunctionContexts(this, (each) => this.#functions.contextRecordsOf(each));
     this.#overloads = new DeclaredOverloads(this);
     this.#conditions = new Conditions(this, this.bindings.declarationModuleOf);
     this.#notedChecks = new NotedChecks(this);
@@ -276,9 +279,9 @@ export class ProgramChecker implements CheckerContext {
   readonly parametersOf: CheckerContext['parametersOf'] = (declaration) =>
     this.#parameters.parametersOf(declaration);
   readonly declaredContextOf: CheckerContext['declaredContextOf'] = (declaration) =>
-    this.#parameters.contexts.declaredContextOf(declaration);
+    this.#contexts.declaredContextOf(declaration);
   readonly contextParameterOf: CheckerContext['contextParameterOf'] = (declaration) =>
-    this.#parameters.contexts.contextParameterOf(declaration);
+    this.#contexts.contextParameterOf(declaration);
 
   readonly typingDefaults = (): boolean => this.#parameters.typingDefaults();
   readonly typingDefaultOf: CheckerContext['typingDefaultOf'] = (parameter) =>

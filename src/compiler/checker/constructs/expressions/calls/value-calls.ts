@@ -55,6 +55,7 @@ import type {
 import type { SignatureContext } from '../../../resolution/choosing/binding/signature-contexts.ts';
 import type { Binding } from '../../../surface/calls/call-bindings.ts';
 import type { ValueCallMade } from '../../../surface/calls/call-walks.ts';
+import type { DeclaredContext } from '../../../surface/declared/parameters.ts';
 import type { Inference } from '../../../types/inference/infer.ts';
 import { noSubstitution } from '../../../types/parts/substitution.ts';
 import { typeText } from '../../../types/text/type-text.ts';
@@ -173,7 +174,7 @@ export function checkValueCall(
       calleeMark: calleeType.mark,
       callee: valueNamed(callee),
     });
-    captureProviders(context, [calleeType.context]);
+    captureProviders(context, [valueContextOf(calleeType.context)]);
   } else {
     context.report(
       insideOptional(callee.span, calleeType, '(') ??
@@ -311,7 +312,7 @@ function completeValueCall(
     site: node,
     span: node.span,
     callee: valueNamed(calledName(node)),
-    needed: call.callee.context,
+    needed: valueContextOf(call.callee.context),
     binding: taken.binding,
     argumentOf: (argument) => given[argument],
   });
@@ -342,7 +343,13 @@ function valueSlotsOf({ parameters, pack }: FunctionType) {
   return [...fixed, ...packed];
 }
 
+/** The context `type`, one a function value's type takes, written in that type. */
+function valueContextOf(type: Type | undefined): DeclaredContext | undefined {
+  return type && { kind: 'written', type };
+}
+
 /** A context known whole, `type`, one a function value's type takes: either reading is it. */
 function knownContext(type: Type | undefined): SignatureContext | undefined {
-  return type && { written: type, solved: () => type };
+  const declared = valueContextOf(type);
+  return declared && { declared, solved: () => type };
 }
