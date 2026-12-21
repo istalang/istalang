@@ -6,3 +6,13 @@
 - Why: plan review found that picking editability by the runtime member made any State passed to a display prop client-editable; a static type is the only safe rule.
 - Alternatives: `current: Editable<V>` with read-only callers wrapping a value in a state (review.ista's stage comes from a query: awkward); two separate components.
 - Shows in: `uikit/navigation/steps/*`, `ista/kitchen/navigation.ista` (p2).
+
+## Pre-existing debts found by the task: tracker, not paid here
+- Question: two debts the phases found already fail on main (never.ista:111's missing 5101; hosted-app slow tests near their hook limits). Pay them in this task or not?
+- Decided: filed in the project tracker as B916 and B917, ticked in debts.md as moved.
+- Why: neither comes from this task's diff nor touches its subject (context params / the kit's phases); fixing a checker trait bug and the slow-test build time would widen scope into unrelated subsystems.
+- Alternatives: an expert pays both now (scope creep, longer task); leave them unticked (blocks task done).
+- Shows in: docs/work/tracker.md B916, B917.
+
+## Task debts paid in the task
+- The `Handled.Edit` empty-path pun and the provisions-vs-fit split (`isBelow` vs `fitOf`) were made or touched by this task, so an expert (gonazo) pays both before the merge review.
