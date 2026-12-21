@@ -95,39 +95,6 @@ export type ConstantForm =
 export type FunctionForm = Extract<ConstantForm, { kind: 'function' }>;
 
 /**
- * The types `form`'s value is built of, each a type lowering gives an entry (lowering/tables/
- * constants.ts): a struct's or enum's type, a union or `any` type and its member, and a closure's
- * specialization. The type of a field or function annotation is fixed across instances (§5.5).
- */
-export function typesIn(form: ConstantForm): readonly Type[] {
-  return [...formsIn(form)].flatMap(ownTypesOf);
-}
-
-/** The types `form` names itself, its parts' left to `formsIn`. */
-function ownTypesOf(form: ConstantForm): readonly Type[] {
-  switch (form.kind) {
-    case 'decimal':
-    case 'struct':
-    case 'variant':
-      return [form.type];
-    case 'member':
-    case 'any':
-      return [form.holder, form.member];
-    case 'function':
-      return codeTypesIn(form.code);
-    case 'tuple':
-    case 'array':
-    case 'map':
-    case 'primitive':
-      return [];
-    default: {
-      const unhandled: never = form;
-      return unhandled;
-    }
-  }
-}
-
-/**
  * The lambda a function value runs, through every conversion taking it as a wider function type;
  * undefined for a named function's value, which runs that function.
  */
@@ -142,25 +109,6 @@ export function lambdaRunBy(
     return lambdaRunBy(code.value);
   }
   return code.kind === 'lambda' ? code : undefined;
-}
-
-/**
- * The types a function value's code names: its instance's, and a conversion's pair, whose value
- * is a part of its own (`partsOf`).
- */
-function codeTypesIn(code: ConstantCode): readonly Type[] {
-  switch (code.kind) {
-    case 'lambda':
-      return code.owner.kind === 'defaults' ? code.owner.instance.typeArguments : [];
-    case 'named':
-      return code.call.typeArguments;
-    case 'converted':
-      return [code.from, code.to];
-    default: {
-      const unhandled: never = code;
-      return unhandled;
-    }
-  }
 }
 
 /**

@@ -170,12 +170,15 @@ export type Computation =
   | { readonly kind: 'not' }
   | { readonly kind: 'order'; readonly relation: Relation }
   | { readonly kind: 'typeValue' }
-  | {
-      readonly kind: 'annotation';
-      readonly annotation: Type;
-      readonly subject: Type;
-      readonly target: AnnotationTarget;
-    };
+  | AnnotationQuery;
+
+/** A call of the prelude's `annotation`: the annotation `annotation` asked of `subject`'s `target`. */
+export interface AnnotationQuery {
+  readonly kind: 'annotation';
+  readonly annotation: Type;
+  readonly subject: Type;
+  readonly target: AnnotationTarget;
+}
 
 /** What of its struct an `annotation` call asks of: the field its key names, or the declaration. */
 type AnnotationTarget =

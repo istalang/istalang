@@ -15,7 +15,7 @@ import type {
   CheckedAnnotation,
   Known,
 } from '../../surface/declared/checked-annotation.ts';
-import { typesIn } from '../../surface/declared/constant-form.ts';
+import { typesIn } from '../../surface/declared/form-types.ts';
 import { openKeysIn } from '../../types/parts/type-parts.ts';
 import { typeText } from '../../types/text/type-text.ts';
 import type { FieldMember } from '../../types/type/index.ts';
