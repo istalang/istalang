@@ -16,10 +16,11 @@
  *   annotations.
  * - Derived from a Definition alone (`runTablesOf`), memoized by it, never stored beside it.
  * - **Embedded as values, keyed by their text.** A built module holds them as a literal of its
- *   code (codegen/build/built-module.ts `embeddedOf`), which a browser receives compressed and its engine parses with the
- *   module, so a start runs no decoder of its own. The program's keys are beside them only where
- *   it makes instances (../analysis/instance-makers.ts): a host's deploy alone reads them. Being
- *   the toolchain's own, they are checked for their format and version alone (`embeddedTables`).
+ *   code (codegen/build/built-module.ts `embeddedOf`), which a browser receives
+ *   compressed and its engine parses with the module, so a start runs no decoder of its own. The
+ *   program's keys are beside them only where it makes instances (../analysis/instance-makers.ts):
+ *   a host's deploy alone reads them. Being the toolchain's own, they are checked for their format
+ *   and version alone (`embeddedTables`).
  * - The program's identity hashes them with its keys (program-identity.ts).
  */
 

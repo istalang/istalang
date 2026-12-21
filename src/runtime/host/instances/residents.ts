@@ -5,7 +5,8 @@
  * - **Reading back.** An instance the world doesn't hold is read from the store with the program
  *   that runs it (../programs/known-programs.ts); one the store lacks is none. One read in
  *   another program than committed it is written so at once where it runs here, so what completing
- *   it did is done once; one read only for its end is left as it was.
+ *   it did is done once, whatever the host's snapshot budget (§14), which its next segment's commit
+ *   is held to; one read only for its end is left as it was, its outcome completed at each read.
  * - **Scope.** A scoped world runs one instance and those it spawns there, and reads any other only
  *   for its end (../durable-world.ts); any other world runs every one it holds.
  * - **Spawned, not yet made.** A spawn makes its child only as its parent's segment commits (§14),
