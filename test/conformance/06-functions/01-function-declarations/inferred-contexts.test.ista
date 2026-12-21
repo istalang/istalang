@@ -29,9 +29,11 @@ fn stored() -> fn() -> Int:
   const f = fn(): reads()
   f
 
-# A generic callee's need, as the call instantiates it.
+# A generic callee's need, as the call instantiates it; a clause a type parameter is, alike.
 fn holding<T>() using{v: T} -> T: v
 fn heldText() -> String: holding<String>()
+fn opened<S: {}>() using S as c -> S: c
+fn openedNamed() -> Int: opened<{g: Int}>().g
 
 # `__caller` stays the function's own: each call gives its caller's key, so no caller needs it.
 fn who() -> Caller?: __caller
@@ -56,6 +58,7 @@ fn tests() -> Array<Test>: [
   test("a lambda's calls need its function's context", fn(): assertEq(Using{g: 1} { insideMap() }, [11, 12]))
   test("a stored lambda reads the context its function took", fn(): assertEq(Using{g: 4} { stored() }(), 40))
   test("a generic callee's need, instantiated", fn(): assertEq(Using{v: "x"} { heldText() }, "x"))
+  test("a clause a type parameter is, instantiated", fn(): assertEq(Using{g: 6} { openedNamed() }, 6))
   test("an imported function's need", fn(): assertEq(Using{scale: 3} { lib.shown(2) }, 7))
   test("__caller stays a function's own", fn(): assert(callsWho() != none))
   test("a witness's inferred context fits its requirement", fn(): assertEq(draw(Dot{x: 1}), 11))
