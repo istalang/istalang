@@ -20,7 +20,7 @@ const scenarios: readonly Scenario[] = [
         'struct',
         'enum',
         'trait',
-        'import',
+        'from',
         'extern',
         'type',
         'shared',

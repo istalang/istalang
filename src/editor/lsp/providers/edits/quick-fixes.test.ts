@@ -111,7 +111,7 @@ it('renames an ordinary declaration, import and call through textDocument/rename
       position: { line, character },
       newName,
     });
-  const result = await rename(0, 8, 'renamed');
+  const result = await rename(0, 21, 'renamed');
   const edits = (document: string) =>
     result?.changes?.[document]?.map((edit) => [edit.range.start.line, edit.newText]);
   expect(edits(library)).toEqual([[0, 'renamed']]);

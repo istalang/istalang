@@ -57,8 +57,8 @@ describe("an accepted item replaces what it completes, not the editor's word", (
   }
 
   it("an import path's segment, `-` and all", async () => {
-    expect(await accepted(["from './panic-af import * as p"], 'panic-after-separators')).toBe(
-      "from './panic-after-separators import * as p",
+    expect(await accepted(["from './panic-af"], 'panic-after-separators')).toBe(
+      "from './panic-after-separators",
     );
   });
 

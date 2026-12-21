@@ -46,7 +46,7 @@ describe('a typed trigger character', () => {
     ['{', '  Pair{‸}'],
     [',', '  Pair{first: 1,‸}'],
     [',', '  plus(1,‸'],
-    [',', 'import a,‸'],
+    [',', "from './a' import a,‸"],
     [' ', '  Pair{ ‸}'],
     [' ', '  Pair{  ‸}'],
     [' ', '  Pair{first: 1, ‸}'],
