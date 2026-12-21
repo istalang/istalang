@@ -153,9 +153,10 @@ function's, a constant's initializer, a context constant's, a function's default
 
 ## hosted-app
 - `Setup` becomes `ReactiveSetup` and `Reading` becomes `ReactiveRunner`.
-- The reactive graph (`Graph`, `Source`, `Computed`, `ReactiveRunner`, `tracked`, `untracked`) is the
-  std module `/std/reactives` (`src/stdlib/reactives/`), no longer a kit file. The kit's `state.ista`
-  keeps `ReactiveSetup`, `Scope` and `State`, built on it.
+- The kit's `computed.ista` and `state.ista` become the std module `/std/reactives`
+  (`src/stdlib/reactives/`): the graph, `State`, `Field`, `Editable`/`Reactive`, `EditTarget`, `Scope`,
+  `ReactiveSetup` and `ReactiveRunner`. The query side (`query`, fetching, `toAsk`, answers, anything
+  needing `Viewer` or `wireKey`) stays in the kit, built on it.
 - User code writes no clauses. View functions, setup helpers and named handlers drop their `using`.
 - The kit keeps written clauses only where a clause is the contract:
   - `state`, `query`, `computed` and `field`;
