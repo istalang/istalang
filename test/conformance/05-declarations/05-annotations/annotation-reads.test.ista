@@ -1,0 +1,104 @@
+# `annotation<A, S, K>()` reads the annotation of type `A` on the field `K` of the struct type `S`,
+# and `annotation<A, S>()` the one on `S`'s declaration, or `none` (§5.5): decided per field loop
+# pass and per instantiation, through a shape-conditioned type parameter too, and through a trait
+# witness, which an `any` value dispatches to at run time. `TypeName` is every declared struct's name.
+
+from '/std/testing' import assertEq, Suite, Test, test
+
+struct Table { name: String }
+struct Column { name: String }
+struct PrimaryKey
+struct Tag<T> { note: String }
+
+@Table{"users"}
+struct User:
+    @PrimaryKey
+    id: Int
+
+    @Column{"email_address"}
+    email: String
+
+    displayName: String
+
+struct Order:
+    @Column{"order_note"}
+    note: String
+
+    @Column{"order_total"}
+    total: Int
+
+@Tag<T>{"box"}
+struct Box<T> { value: T }
+
+fn columns<S: { [_]: _ }>() -> Array<String>:
+    let out: Array<String> = []
+    for K in keyof S:
+        out.push(annotation<Column, S, K>()?.name ?? K)
+    out
+
+fn keys<S: { [_]: _ }>() -> Array<String>:
+    [for K in keyof S: if annotation<PrimaryKey, S, K>() != none: K else: "-"]
+
+fn withTotal<S: { total: Int, [_]: _ }>() -> Array<String>:
+    [for K in keyof S: annotation<Column, S, K>()?.name ?? K]
+
+fn tableOf<S: { [_]: _ }>() -> String:
+    annotation<Table, S>()?.name ?? annotation<TypeName, S>()?.name ?? "?"
+
+trait Model { fn table(self: Self) -> String }
+fn table(self: User) -> String: tableOf<User>()
+fn table(self: Order) -> String: tableOf<Order>()
+
+fn columnOfEmail() -> String:
+    const read: fn() -> Column? = annotation<Column, User, "email">
+    read()?.name ?? "-"
+
+@Suite{"annotation reads"}
+fn suite() -> Array<Test>: [
+  test(
+    "a field loop reads each field's annotation, none where it has none"
+    fn(): assertEq(columns<User>(), ["displayName", "email_address", "id"])
+  )
+  test(
+    "a bare annotation reads as present or none"
+    fn(): assertEq(keys<User>(), ["-", "-", "id"])
+  )
+  test(
+    "each instantiation reads its own struct's annotations"
+    fn(): assertEq(columns<Order>(), ["order_note", "order_total"])
+  )
+  test(
+    "a shape's named field and its other fields read alike"
+    fn(): assertEq(withTotal<Order>(), ["order_note", "order_total"])
+  )
+  test(
+    "a declaration's annotation, else its TypeName"
+    fn(): assertEq([tableOf<User>(), tableOf<Order>()], ["users", "Order"])
+  )
+  test(
+    "a declaration's annotation naming its type parameter answers at each instance"
+    fn(): assertEq(
+      [annotation<Tag<Int>, Box<Int>>()?.note ?? "-", annotation<Tag<String>, Box<Int>>()?.note ?? "-"],
+      ["box", "-"]
+    )
+  )
+  test(
+    "TypeName leaves out type arguments"
+    fn(): assertEq(annotation<TypeName, Box<Int>>()?.name ?? "-", "Box")
+  )
+  test(
+    "an anonymous struct carries no annotation"
+    fn(): assertEq(annotation<TypeName, struct { x: Int }>(), none)
+  )
+  test(
+    "an any value reads its own type's annotations through a witness"
+    fn(): assertEq(
+      [for m in [User{id: 1, email: "", displayName: ""} as any(Model), Order{note: "", total: 1}]: m.table()],
+      ["users", "Order"]
+    )
+  )
+  test(
+    "a function value of it reads the same annotation"
+    fn(): assertEq(columnOfEmail(), "email_address")
+  )
+]

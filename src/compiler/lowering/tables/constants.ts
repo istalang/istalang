@@ -50,10 +50,15 @@ export function emitConstant(
 /**
  * The persisted value of a form the checker computed: the form records what the value means, its
  * types as written (a difference's union, an alias), and lowering lays them all out first, in one
- * step (`laidOutForm`), so no arm below reads a written type.
+ * step (`laidOutForm`, by `concrete`: a declaration's own substitution where its types name its
+ * type parameters), so no arm below reads a written type.
  */
-export function constantValue(lowering: Lowering, form: ConstantForm): Value {
-  return persistedValue(lowering, laidOutForm(form, lowering.tables.declared.concrete));
+export function constantValue(
+  lowering: Lowering,
+  form: ConstantForm,
+  concrete: (type: Type) => Type = lowering.tables.declared.concrete,
+): Value {
+  return persistedValue(lowering, laidOutForm(form, concrete));
 }
 
 /**

@@ -31,14 +31,17 @@ import type { DefinitionTables } from '../tables/tables.ts';
 
 /**
  * The constant a union `holder` is holding `value`, a constant of its member `member`: the variant
- * of the union's enum standing for the member, holding nothing for a literal or `none` (§4.2).
+ * of the union's enum standing for the member, holding nothing for a literal or `none` (§4.2),
+ * whose value is its tag alone and may be left out.
  */
 export function memberConstant(
   tables: DefinitionTables,
   { holder, member }: { readonly holder: UnionType; readonly member: Type },
-  value: Value,
+  value?: Value,
 ): Value {
-  const fields = isLiteralOrNone(member) ? [] : [value];
+  const fields = isLiteralOrNone(member)
+    ? []
+    : [value ?? unreachable(`A constant of the union's member ${member.kind} holds its value.`)];
   return variantValue(
     tables.types.index(holder),
     tables.types.unionVariant(holder, member),

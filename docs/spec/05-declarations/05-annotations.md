@@ -52,7 +52,25 @@ struct GithubUser:
 
   fn takes(x: Strings<Int>): ()        # takes(1): error 5001, "wants a String, given Int"
   ```
-- **Read by the toolchain.** The boundary conversion, the `json` module and the test runner read annotations, and the compiler reads `lifetimes`' (§16). There is no user-facing reflection in v0.1; a field loop (§11.2) is resolved at compile time and reaches only a struct's fields.
+- **Read by the toolchain.** The boundary conversion, the `json` module and the test runner read annotations, and the compiler reads `lifetimes`' (§16).
+- **Read by code.** The prelude's `annotation<A, S, K>()` gives the annotation of type `A` on the field `K` of the struct type `S`, and `annotation<A, S>()` the one on `S`'s declaration, or `none` where it carries none. `A` and `S` are struct types, `S` declared, anonymous or a type parameter with a shape condition (§8.6), and `K` one of `S`'s keys, typically a field loop's (§11.2); anything else is a compile error at the call, as for any unmet condition (§8.1). The value is decided at compile time, per field loop pass and per instantiation, so it costs a constant: the annotation whose type, the declaration's type parameters given `S`'s arguments, is `A`, so `@Tag<T>` on `Box<T>` answers `annotation<Tag<Int>, Box<Int>>()`. An anonymous struct type carries none, every query of it giving `none`. A function value of `annotation` gives what the call would. There is no other reflection: code that dispatches at run time (`any(T)`, §8.3) reads annotations through a trait whose witness, beside each type, calls `annotation` at its own type.
+
+  ```ista
+  struct Table { name: String }
+  struct Column { name: String }
+
+  @Table{"users"}
+  struct User:
+      @Column{"email_address"}
+      email: String
+
+      displayName: String
+
+  fn columns<S: { [_]: _ }>() -> Array<String>:
+      [for K in keyof S: annotation<Column, S, K>()?.name ?? K]   # ["displayName", "email_address"] for User
+  ```
+
+  `TypeName`, a prelude struct of one `String` field, is answered for every declared struct by the compiler, never written: `annotation<TypeName, User>()` is `TypeName{"User"}`, the declaration's own name, with no module and no type arguments (`Box<Int>` gives `"Box"`). Writing `@TypeName` anywhere is a compile error (5903).
 
 ## Function aliases
 

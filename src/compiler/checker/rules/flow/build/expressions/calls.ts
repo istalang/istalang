@@ -5,9 +5,13 @@
  * stands when the call runs (proposal 25B, rule 7). A call of a function value calls its callee's
  * value with its arguments in its parameters' order, as checking bound them; only one written `&x`
  * passes a place. A call naming a variant with no fields is that variant's value (§5.3). A
- * call's trailing lambda (`Call.trailing`, §6.5) is its last argument.
+ * call's trailing lambda (`Call.trailing`, §6.5) is its last argument. A call of the prelude's
+ * `annotation` calls nothing: its value is one the compiler decides from its type arguments (§5.5).
+ * Its body is a call of itself, so a function value of it gives that value too.
  */
 
+import { wellKnown } from '../../../../../../foundation/language/well-known/index.ts';
+import { unreachable } from '../../../../../../foundation/structures/unreachable.ts';
 import { argumentValue } from '../../../../../syntax/expressions/calls/arguments.ts';
 import type { Call } from '../../../../../syntax/expressions/calls/index.ts';
 import {
@@ -24,6 +28,7 @@ import {
 import type { ResolvedCall } from '../../../../surface/calls/resolved-call.ts';
 import { variantOfName } from '../../../../surface/fields/named-variants.ts';
 import type { Argument, ValueId } from '../../../../surface/flow/flow-ir.ts';
+import type { Type } from '../../../../types/type/index.ts';
 import type { FlowBuilder } from '../builder/flow-builder.ts';
 import { callsAsyncValue, contextFill, resolvedCall, valueAt } from '../implicit-calls.ts';
 import { enterPlace } from '../places.ts';
@@ -58,6 +63,13 @@ export function callFlow(builder: FlowBuilder, node: Call): ValueId {
   const call = builder.body.resolved.get(node);
   if (call === undefined) {
     return unresolved(builder, node, into);
+  }
+  const query = annotationQueryOf(builder, call);
+  if (query !== undefined) {
+    const [annotation, subject, key] = query;
+    return annotation === undefined || subject === undefined
+      ? unreachable('A call of `annotation` resolves with its type arguments.')
+      : builder.compute(into, node, { kind: 'annotation', annotation, subject, key });
   }
   resolvedCall(builder, call, { site: node, passed: prepared(builder, node, call), into });
   return into;
@@ -150,4 +162,13 @@ function parametersOf(
     const parameter = parameterOf.get(index);
     return parameter === undefined ? undefined : parameters[parameter];
   };
+}
+
+/** The type arguments of `call` where it calls the prelude's `annotation`: `A`, `S` and `K`. */
+function annotationQueryOf(builder: FlowBuilder, call: ResolvedCall): readonly Type[] | undefined {
+  const { role, name } = wellKnown.annotation;
+  return call.kind === 'function' &&
+    builder.inputs.checker.languageFunctions(role, name).includes(call.function)
+    ? call.typeArguments
+    : undefined;
 }

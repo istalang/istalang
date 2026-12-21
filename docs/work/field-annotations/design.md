@@ -60,15 +60,16 @@ The prelude declares two overloads, told apart by their number of type parameter
 struct the compiler attaches:
 
 ```ista
-fn annotation<A, S, K>() -> A?     # K: a key of S (keyof S), spelled as §8.1 spells a key bound
-fn annotation<A, S>() -> A?
+fn annotation<A: { [_]: _ }, S: { [_]: _ }, K in keyof(S)>() -> A?: annotation<A, S, K>()
+fn annotation<A: { [_]: _ }, S: { [_]: _ }>() -> A?: annotation<A, S>()
 struct TypeName { name: String }
 ```
 
 - **`A`** is a struct type, the annotation asked for. **`S`** is a struct type (declared or
-  anonymous) or a type parameter with a shape condition; the two-parameter form also takes an enum
-  type. **`K`** is a key of `S`, typically a field loop's `for K in keyof S`. Anything else is a
-  compile error at the call (annotations catalog).
+  anonymous) or a type parameter with a shape condition; enums are left out, no condition saying
+  "a struct or an enum", so an enum has no `TypeName`. **`K`** is a key of `S`, typically a field
+  loop's `for K in keyof S`. Anything else is an unmet condition of the call (5134, 5131): the
+  bounds do the checking, no diagnostic of its own.
 - **The result** is the annotation of type `A` on the field `K` of `S` (three parameters) or on the
   declaration of `S` (two), or `none` where it has none. A match is type identity after the
   declaration's own type arguments are substituted: `@Tag<T>` on `Box<T>` answers
@@ -83,9 +84,12 @@ struct TypeName { name: String }
   constant, or `none`. No native, no run-time lookup, no Definition format change; a re-rolled field
   loop and a folded instance read a per-pass or per-instance constant as they read any operand they
   differ in.
-- **Declared as `clone` is:** `fn annotation<…>() -> A?: none` in the prelude, a body the flow
-  builder never reaches, recognised through a `wellKnown` entry as `isCloneCall` is. No extern, so
-  no native key.
+- **Recognised as `clone` is,** through a `wellKnown` entry. Its body is a call of itself, which
+  the flow builder turns into the computation at its own type parameters, so a function value of
+  `annotation` gives what a call would, and its type parameters are named in its body (no 5144).
+  No extern, so no native key.
+- **`none` is a constant too,** a union member constant like the answer's, so passes and
+  instances reading `none` fold with those reading an annotation.
 - **`TypeName`** is the intrinsic's alone, never in `AnnotationQueries`: a two-parameter query for
   `TypeName` is answered from the declaration's name, stored nowhere: `annotation<TypeName, S>()` is
   `TypeName{"User"}`, the declaration's own name, no module, no type arguments (`Box<Int>` gives
