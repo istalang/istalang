@@ -154,12 +154,12 @@ function's, a constant's initializer, a context constant's, a function's default
 ## hosted-app
 - `Setup` becomes `ReactiveSetup` and `Reading` becomes `ReactiveRunner`.
 - The kit's `computed.ista` and `state.ista` become the std module `/std/reactives`
-  (`src/stdlib/reactives/`): the graph, `State`, `Field`, `Editable`/`Reactive`, `EditTarget`, `Scope`,
+  (`src/stdlib/reactives/`): the graph, `State`, `Field`, `Editable`/`Reactive`, `EditTarget`, `ReactiveScope`,
   `ReactiveSetup` and `ReactiveRunner`. The query side stays in the kit, built on it.
-- The query side leaves `Scope`: std's `Scope` holds the graph and the states alone. The kit's
+- The query side leaves `ReactiveScope`: std's `ReactiveScope` holds the graph and the states alone. The kit's
   `queries.ista` holds a mount's `Queries` (answers, what was asked, each query's ask) in the scope's
   graph, made beside it (`queries(scope)`, `next(scope)` on a remount). A view's setup provides both
-  as two context names, `view` and `asking`: the kit's shape `ViewSetup { view: Scope, asking:
+  as two context names, `view` and `asking`: the kit's shape `ViewSetup { view: ReactiveScope, asking:
   Queries }`, which `mount` provides and every view-taking type writes. `query` takes `ViewSetup`;
   `state` and `computed` take `ReactiveSetup`, which a `ViewSetup` provides. A view function writing
   no clause takes `asking` from its `query` calls only.

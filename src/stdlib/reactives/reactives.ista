@@ -180,21 +180,22 @@ shared struct _Held:
   value: inert fn() using ReactiveRunner -> json.Json
 
 # A mount's states, in its graph.
-shared struct Scope:
+shared struct ReactiveScope:
   graph: Graph
   # The states of the mount before, by key: each taken on by the state its setup makes again.
   kept: Map<String, _Held>
   states: Map<String, _Held> = [:]
 
 # Where states and computeds are made: a setup, in its mount's scope.
-shape ReactiveSetup { view: Scope }
+shape ReactiveSetup { view: ReactiveScope }
 
 # A first mount's scope.
-fn scope() -> Scope: new Scope{graph: new Graph{}, kept: [:]}
+fn scope() -> ReactiveScope:
+  new ReactiveScope{graph: new Graph{}, kept: [:]}
 
 # The scope of a remount after `self`'s: each of its states kept.
-fn next(self: Scope) -> Scope:
-  new Scope{graph: new Graph{}, kept: clone(self->states)}
+fn next(self: ReactiveScope) -> ReactiveScope:
+  new ReactiveScope{graph: new Graph{}, kept: clone(self->states)}
 
 struct State<T: Inert>:
   key: String
@@ -288,7 +289,7 @@ fn _field<T: Decodable>(whole: json.Json, name: String) -> T:
     case Err(e): panic(e.message)
 
 # Sets a state, or a field of it; false when the value doesn't fit the state's type.
-fn edit(self: Scope, key: String, target: EditTarget, value: json.Json) -> Bool:
+fn edit(self: ReactiveScope, key: String, target: EditTarget, value: json.Json) -> Bool:
   match self->states.get(key):
     case None: false
     case held: (held->set)(target, value)

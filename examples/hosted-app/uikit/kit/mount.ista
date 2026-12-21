@@ -9,13 +9,13 @@
 #   evaluate again.
 
 from '/std/json' import * as json
-from '/std/reactives' import * as reactives, Scope
+from '/std/reactives' import * as reactives, ReactiveScope
 from './queries' import * as queries, Queries, ViewSetup
 from './action' import Act
 from './component' import Node
 
 struct Mounted<E: Inert>:
-  scope: Scope
+  scope: ReactiveScope
   queries: Queries
   # The tree its setup gave.
   _root: Node<E>
@@ -38,7 +38,7 @@ fn remount<P, E: Inert>(
 fn _mounted<P, E: Inert>(
   view: fn(P) using ViewSetup -> Node<E>
   props: P
-  scope: Scope
+  scope: ReactiveScope
   queries: Queries
 ) -> Mounted<E>:
   Mounted{
