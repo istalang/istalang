@@ -37,11 +37,7 @@ function programNamed(names: readonly string[]): UnnumberedDefinition {
     purpose,
     functions: names.map(named),
     types: names.map(typeNamed),
-    dictionaries: names.map((_, function_) => ({
-      function: function_,
-      items: [],
-      fingerprint: 0n,
-    })),
+    dictionaries: names.map((_, function_) => ({ function: function_, items: [] })),
   };
 }
 

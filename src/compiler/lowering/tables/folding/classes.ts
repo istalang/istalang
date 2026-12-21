@@ -96,7 +96,7 @@ function classOf(tables: FoldTables, entry: UnfoldedFunction, index: FunctionId)
 }
 
 function externShapeOf(entry: ExternFunction): string {
-  const { name: _, body: __, fingerprint: ___, parameters, result: ____, ...rest } = entry;
+  const { name: _, body: __, parameters, result: ___, ...rest } = entry;
   return encodeJson([rest, parameters.length]);
 }
 

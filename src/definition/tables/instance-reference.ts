@@ -1,6 +1,6 @@
 /**
  * The instance reference (docs/arch/definition.md, "Generics"): what every table, runtime state and
- * snapshot holds for an instance; and an instance's fingerprint, what another build knows it by. A module of its own, beneath both the type table, whose entries
+ * snapshot holds for an instance; and an ista instance's fingerprint, by which another build resumes it. A module of its own, beneath both the type table, whose entries
  * name instances, and the dictionaries, whose items name types, so neither imports the other.
  *
  * - **One field per meaning:** an entry no instances share, or a dictionary, which already names the
@@ -22,9 +22,10 @@ export const instanceReference = z.discriminatedUnion('kind', [
 export type InstanceReference = z.output<typeof instanceReference>;
 
 /**
- * An instance's fingerprint (docs/arch/definition.md, "Fingerprints"), digested as a key's number is
- * (../keys/key-numbers.ts): two builds' instances of one key and one fingerprint run unchanged
- * code, so a frame one persisted may resume in the other; any other pair may not.
+ * An ista instance's fingerprint (docs/arch/definition.md, "Fingerprints"), digested as a key's
+ * number is (../keys/key-numbers.ts): two builds' instances of one key and one fingerprint run
+ * unchanged code, so a frame one persisted may resume in the other; any other pair may not. No
+ * other instance has one: simple code and an extern have no frame, and a live run persists none.
  */
 export const fingerprint = z.bigint();
 

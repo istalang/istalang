@@ -227,6 +227,7 @@ export class SynthesizedCode implements CodeContext {
         parameters: this.parameters.map(() => ({ hasDefault: false })),
         captures: this.captures.length,
         span: this.span,
+        built: true,
       },
       this.tables,
     );

@@ -65,11 +65,7 @@ const holders: readonly [string, (instance: unknown) => boolean][] = [
   [
     "a dictionary's instance item",
     (instance) =>
-      dictionary.safeParse({
-        function: 0,
-        items: [{ kind: 'instance', instance }],
-        fingerprint: 0n,
-      }).success,
+      dictionary.safeParse({ function: 0, items: [{ kind: 'instance', instance }] }).success,
   ],
   [
     'a call',

@@ -362,8 +362,8 @@ class FunctionLowering implements EntryContext {
   }
 
   /**
-   * The finished entry, taking `parameters`, its fingerprint that of `written`, the bodies its code
-   * was written from; none for code lowering built.
+   * The finished entry, taking `parameters`, its code written from the bodies `written`, or built
+   * by lowering with none.
    */
   #entry(parameters: readonly EntryParameter[], written?: readonly CheckedBody[]): UnfoldedCode {
     const { header, mode, captures } = this.frame;
@@ -375,22 +375,25 @@ class FunctionLowering implements EntryContext {
         parameters,
         captures: captures.length,
         span: this.frame.function.span,
-        ...(written === undefined ? {} : { fingerprint: this.#fingerprint(written) }),
+        ...(written === undefined ? { built: true } : this.#fingerprint(written)),
       },
       this.tables,
     );
   }
 
-  /** The fingerprint of the entry's code, checked in `bodies`. */
-  #fingerprint(bodies: readonly CheckedBody[]): bigint {
+  /** The fingerprint of the entry's code, checked in `bodies`; none but an ista entry's. */
+  #fingerprint(bodies: readonly CheckedBody[]): { readonly fingerprint?: bigint } {
     const { module, owner } = this;
+    if (this.frame.mode !== 'ista') {
+      return {};
+    }
     const parts = this.checker.keys.fingerprinted({
       module,
       node: this.frame.function,
       bodies,
       typeArguments: ownerInstance(owner)?.typeArguments ?? [],
     });
-    return keyNumberOf(JSON.stringify(parts));
+    return { fingerprint: keyNumberOf(JSON.stringify(parts)) };
   }
 
   constant(value: Value, type: Type, span: AnchoredSpan): Register {

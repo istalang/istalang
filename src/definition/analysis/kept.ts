@@ -14,22 +14,11 @@
 import { memo } from '../../foundation/structures/memo/index.ts';
 import { effectOf, writtenGoingOn } from '../instructions/effects.ts';
 import { operandsOf } from '../instructions/instruction.ts';
-import type { Label, Register } from '../operands.ts';
-import { type CodeFunction, parkAt } from '../tables/functions.ts';
+import type { Register } from '../operands.ts';
+import type { CodeFunction } from '../tables/functions.ts';
 import { mayOwning } from './empty-registers.ts';
 import { liveBefore } from './liveness.ts';
 import { liveAfterIn } from './register-facts.ts';
-
-/**
- * The registers a frame standing at `label` of `entry` keeps, its `park`'s `keeps` in their order,
- * which a snapshot writes and reads back; undefined where no `park` stands there.
- */
-export function keepsAt(
-  entry: Pick<CodeFunction, 'instructions'>,
-  label: Label,
-): readonly Register[] | undefined {
-  return parkAt(entry, label)?.keeps.map(({ register }) => register);
-}
 
 const keptOf = new WeakMap<CodeFunction, (at: number) => readonly Register[]>();
 

@@ -71,16 +71,24 @@ Rejected: flat source text with whitespace collapsed (it makes different code al
 fingerprint would miss a real change), and a second canonical rendering from the tree (a second
 home of layout rules, tied to the tree's shape).
 
-- A function's **fingerprint** (a `fingerprint` field on each function entry) hashes:
+- An ista instance's **fingerprint** (a `fingerprint` on its entry, or on its dictionary where
+  instances share the entry) covers its text and what each place in that text resolves to. No other
+  instance has one: simple code and externs have no frame, and a live run persists none. It hashes:
   - its declaration's normalized code (nested functions included);
-  - the types it mentions, **transitively** through field and variant types, each as its durable
-    key (§1) and its declaration's normalized code;
-  - the functions it calls statically, each as its durable key (§1) and the normalized code of its
-    signature (the declaration without its body). A call through a closure or a trait's
+  - each place's type, by its position, never the set of types mentioned: two inferred results
+    swapping their types leave that set, and the text, alone;
+  - the types so reached and its type arguments, **transitively** through field and variant types,
+    each as its durable key (§1), its declaration's normalized code and its parts' keys in order;
+  - for a nested function, each capture's type and whether it is a cell, which its outer function
+    decides;
+  - each function it calls statically, at its place, as its durable key (§1) and the normalized
+    code of its signature (the declaration without its body). A call through a closure or a trait's
     dictionary covers only the static signature it calls through (the function type, the trait
     method); the callee is code of its own, judged by its own fingerprint where it is paused, and
     simply runs as the newer program's where it is called later.
 - Identity is never spelled a second way: keys come from §1's module, code from normalized code.
+- Code lowering builds with no body (a conversion's wrapper, a host extern's) has no text: its
+  fingerprint is of its lowered code, every reference by key.
 - Equal fingerprints mean an unchanged function, so a frame of it can move to another program. A
   toolchain upgrade changes a fingerprint only where std's source or the formatter's canonical
   output changed; either refuses a restore, never misleads one.
@@ -120,7 +128,7 @@ A program's **legend** says what each of its persisted indexes means. It derives
 tables (memoized by their hash) and is written in its own small format, `istalang-legend`, through
 `formats/format.ts`:
 
-- functions: key, fingerprint, capture names (lowering keeps them in function entries, in capture
+- functions: key, an ista instance's fingerprint (any other is mapped by its key alone), capture names (lowering keeps them in function entries, in capture
   order), and per park its label, site and keep keys;
 - dictionaries: member keys;
 - types: key, kind, and fields and variants by name, each field's type by key;

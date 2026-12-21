@@ -3,31 +3,41 @@
 import type { Definition } from '../../../../definition/tables/index.ts';
 import { unreachable } from '../../../../foundation/structures/unreachable.ts';
 
-/**
- * The fingerprint of each instance a program persists, by its key: each entry's own, but a shared
- * one's, whose instances are their dictionaries' members, keyed by theirs (design §1).
- */
-export function persistedFingerprints({
+/** Each instance a program persists by key: an entry, or a shared entry's dictionaries' members. */
+function persistedInstances({
   functions,
   functionKeys,
   dictionaries,
   dictionaryKeys,
-}: Definition): ReadonlyMap<bigint, bigint> {
-  const keyed = (key: bigint | undefined, fingerprint: bigint | undefined) =>
-    [
-      key ?? unreachable('Every instance has a key.'),
-      fingerprint ?? unreachable('Every instance has a fingerprint.'),
-    ] as const;
+}: Definition): readonly (readonly [key: bigint, fingerprint: bigint | undefined])[] {
+  const keyOf = (keys: readonly bigint[], at: number) =>
+    keys[at] ?? unreachable('Every instance has a key.');
   const shared = new Set(dictionaries.map((dictionary) => dictionary.function));
-  return new Map([
+  return [
     ...functions.flatMap((entry, at) =>
-      shared.has(at) ? [] : [keyed(functionKeys[at], entry.fingerprint)],
+      shared.has(at)
+        ? []
+        : [
+            [
+              keyOf(functionKeys, at),
+              entry.kind === 'code' ? entry.fingerprint : undefined,
+            ] as const,
+          ],
     ),
-    ...dictionaries.map((each, at) => keyed(dictionaryKeys[at], each.fingerprint)),
-  ]);
+    ...dictionaries.map(({ fingerprint }, at) => [keyOf(dictionaryKeys, at), fingerprint] as const),
+  ];
 }
 
 /** The keys a program persists instances by. */
 export function persistedKeys(definition: Definition): ReadonlySet<bigint> {
-  return new Set(persistedFingerprints(definition).keys());
+  return new Set(persistedInstances(definition).map(([key]) => key));
+}
+
+/** The fingerprint of each ista instance, by its key. */
+export function persistedFingerprints(definition: Definition): ReadonlyMap<bigint, bigint> {
+  return new Map(
+    persistedInstances(definition).flatMap(([key, fingerprint]) =>
+      fingerprint === undefined ? [] : [[key, fingerprint] as const],
+    ),
+  );
 }

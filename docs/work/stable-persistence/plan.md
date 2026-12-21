@@ -74,13 +74,16 @@ Acceptance:
 
 ## P3 · Fingerprints
 
-Scope: design §2's fingerprints: a `fingerprint` on each function entry, spelled from normalized
-code and P1's keys only.
+Scope: design §2's fingerprints: a `fingerprint` on each ista instance (its entry, or its
+dictionary where instances share the entry), spelled from normalized code and P1's keys only, or, for
+code lowering built with no body, from its lowered code.
 
 Acceptance:
 - Reformatting, comments, and optimization on and off leave every fingerprint unchanged.
 - Editing a body, a type it reaches (through fields and variants too), or a static callee's
   signature changes the fingerprint; editing a callee's body does not.
+- While a key and its fingerprint hold across an edit, every park keeps the same keys, of the same
+  types.
 
 ## P4 · Legend and translation
 

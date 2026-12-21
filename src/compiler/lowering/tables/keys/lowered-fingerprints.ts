@@ -1,7 +1,7 @@
 /**
- * The fingerprints (docs/work/stable-persistence/design.md §2) of the entries no source was written
- * for: code lowering built with no body behind it (functions/code/code-entry.ts) and externs. Such
- * an entry is what lowering wrote: its instructions, its registers and what they name, every
+ * The fingerprints (docs/work/stable-persistence/design.md §2) of the ista entries no source was
+ * written for: code lowering built with no body behind it (functions/code/code-entry.ts). Such an
+ * entry is what lowering wrote: its instructions, its registers and what they name, every
  * reference by its key, and each type it reaches as laid out.
  *
  * - **Not by the toolchain's version,** which would refuse such a frame on every upgrade: only a
@@ -42,8 +42,11 @@ interface Spelled {
   readonly types: readonly TypeId[];
 }
 
-/** Each of `tables`' functions' fingerprint: its source's where it has one, else as lowered. */
-export function fingerprintsOf(tables: Unfolded, keys: TableKeys): readonly bigint[] {
+/**
+ * The fingerprint of each of `tables`' functions running as ista code: its source's where it has
+ * one, else as lowered; undefined for any other.
+ */
+export function fingerprintsOf(tables: Unfolded, keys: TableKeys): readonly (bigint | undefined)[] {
   const types = new Map<TypeId, Spelled>();
   const typeOf = (index: TypeId) =>
     memo(types, index, () => {
@@ -54,18 +57,17 @@ export function fingerprintsOf(tables: Unfolded, keys: TableKeys): readonly bigi
       const laidOut = spelled(typeDefinition, at(tables.types, index), { tables, keys });
       return { ...laidOut, text: `${key} ${laidOut.text}` };
     });
-  return tables.functions.map((entry) => {
-    if (entry.fingerprint !== undefined) {
-      return entry.fingerprint;
-    }
-    const { spans, ...unplaced } = placed;
-    const blanked =
-      entry.kind === 'code' ? { ...entry, ...unplaced, spans } : { ...entry, ...unplaced };
-    const own = spelled(unfoldedFunction, blanked, { tables, keys });
+  const asLowered = (entry: UnfoldedCode) => {
+    const own = spelled(unfoldedFunction, { ...entry, ...placed }, { tables, keys });
     const reached = [...nodesReachedFrom(own.types, (index) => typeOf(index).types)];
     const texts = reached.map((index) => typeOf(index).text).sort(compareOrdered);
     return keyNumberOf(JSON.stringify([own.text, ...texts]));
-  });
+  };
+  return tables.functions.map((entry) =>
+    entry.kind === 'code' && entry.mode === 'ista'
+      ? (entry.fingerprint ?? asLowered(entry))
+      : undefined,
+  );
 }
 
 /** What labels and places an entry, blanked: no part of what its code does. */

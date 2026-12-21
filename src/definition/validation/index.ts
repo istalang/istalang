@@ -33,6 +33,7 @@ import {
   type SlotUse,
 } from '../instructions/instruction.ts';
 import { type DictionaryItem, isSlot } from '../tables/dictionaries.ts';
+import type { FunctionDefinition } from '../tables/functions.ts';
 import type { Definition, Purpose } from '../tables/index.ts';
 import { assignmentIssues } from './assignment.ts';
 import { keepIssues } from './keeps.ts';
@@ -218,21 +219,27 @@ function keyIssues(definition: Definition): readonly string[] {
   ];
 }
 
-/**
- * Whether each instance has one fingerprint: an entry its own, or, where instances share it, its
- * dictionaries' alone.
- */
+/** Whether each ista instance, and no other, has a fingerprint: its entry's, or its dictionary's. */
 function fingerprintIssues(
-  { functions }: Definition,
+  { functions, dictionaries }: Definition,
   shared: ReadonlySet<number>,
 ): readonly string[] {
-  return functions.flatMap((entry, index) => {
-    const own = entry.fingerprint !== undefined;
-    if (own !== shared.has(index)) {
-      return [];
-    }
-    return [`${entry.name}: ${own ? 'a fingerprint beside its dictionaries' : 'no fingerprint'}.`];
-  });
+  const isIsta = (entry: FunctionDefinition | undefined) =>
+    entry?.kind === 'code' && entry.mode === 'ista';
+  const issue = (where: string, expected: boolean, held: boolean) =>
+    held === expected ? [] : [`${where}: ${held ? 'a' : 'no'} fingerprint, against its mode.`];
+  return [
+    ...functions.flatMap((entry, index) =>
+      issue(
+        entry.name,
+        isIsta(entry) && !shared.has(index),
+        entry.kind === 'code' && entry.fingerprint !== undefined,
+      ),
+    ),
+    ...dictionaries.flatMap(({ function: of, fingerprint }, at) =>
+      issue(`dictionary ${String(at)}`, isIsta(functions[of]), fingerprint !== undefined),
+    ),
+  ];
 }
 
 function keyedIssues(
