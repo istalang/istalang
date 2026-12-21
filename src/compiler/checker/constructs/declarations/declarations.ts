@@ -64,6 +64,7 @@ import { requirementsOf } from '../../types/traits/trait-record.ts';
 import { outcomeOf } from '../../types/type/functions/futures.ts';
 import { checkTypeCases } from './conditions/checks/case-checks.ts';
 import { checkImplementsClause } from './conditions/head-clauses/implements-clauses.ts';
+import { enteredByHost } from './functions/contexts/contexts.ts';
 import { checkFunctionHeader } from './functions/function-aliases.ts';
 import { checkGetter } from './functions/members/getters.ts';
 import { checkMemberName } from './functions/members/member-names.ts';
@@ -131,16 +132,34 @@ function checkFunction(
   if (node.isExtern) {
     checkHostBoundary(checker, module, node);
     refusePatterns(checker, module, node, 'an extern function');
-    if (node.using !== undefined) {
-      checker.report(module, checkerDiagnostics.contextOnBoundary(node.using.span, 'extern'));
-    }
   }
+  checkHostCalledClause(checker, module, node);
   checkKeeps(checker, node);
   if (checker.annotations.suiteTitleOf(module, node) !== undefined) {
     checkSuite(checker, module, node);
   }
   if (node.isGetter) {
     checkGetter(checker, module, node);
+  }
+}
+
+/**
+ * A function the host calls, an extern, `main` or a suite, gets no context from it, so it writes
+ * no `using` clause (§6.1); one it infers is refused where solving it meets a field `none` can't
+ * stand for (functions/contexts/contexts.ts).
+ */
+function checkHostCalledClause(
+  checker: CheckerContext,
+  module: ModuleId,
+  node: FunctionDeclaration,
+): void {
+  if (node.using === undefined) {
+    return;
+  }
+  if (node.isExtern) {
+    checker.report(module, checkerDiagnostics.contextOnBoundary(node.using.span, 'extern'));
+  } else if (enteredByHost(checker, module, node)) {
+    checker.report(module, checkerDiagnostics.contextOnBoundary(node.using.span, 'start'));
   }
 }
 
@@ -157,17 +176,11 @@ function checkFieldDefaults(
   }
 }
 
-/**
- * `main` gives its host an outcome as JSON (§17.4), so what it gives must be `Encodable`; and the
- * host provides no context, so it writes no `using` clause (§6.1).
- */
+/** `main` gives its host an outcome as JSON (§17.4), so what it gives must be `Encodable`. */
 function checkOutcome(checker: CheckerContext, node: FunctionDeclaration, module: ModuleId): void {
   const bodyOf = (declaration: FunctionDeclaration) => checker.inputs.bodyOf(module, declaration);
   if (checker.isStd(module) || !isMain(node, bodyOf)) {
     return;
-  }
-  if (node.using !== undefined) {
-    checker.report(module, checkerDiagnostics.contextOnBoundary(node.using.span, 'start'));
   }
   const outcome = outcomeOf(checker, checker.resultOf(node));
   crossesToHost(checker, { module, at: node.returnType ?? node.name }, outcome, 'write');

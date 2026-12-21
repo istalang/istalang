@@ -206,7 +206,7 @@ function inferredFields(
  * Whether a host calls `declaration`, giving no context (§6.1): a program's `main`, or a test
  * module's suite (§18).
  */
-function enteredByHost(
+export function enteredByHost(
   checker: CheckerContext,
   module: ModuleId,
   declaration: FunctionDeclaration,
