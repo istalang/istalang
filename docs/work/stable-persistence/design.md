@@ -24,8 +24,13 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
 
 ## 1. One durable key per persisted thing
 
-- **Functions.** One spelling module serves entry keys and the checker's caller keys. Its rule is
-  §6.1's callers' keys, which already exists and is stated in the spec:
+- **One spelling, checker-owned.** One module spells durable keys for functions and types, and
+  serves the checker's caller keys, lowering's entry keys and table keys alike. It lives
+  checker-side (lowering imports the checker, never the reverse); lowering reads it through the
+  checker's surface (`CallerKeyQueries`, widened). Today's two type walks (caller keys'
+  `#typeKey` and lowering's `tableKey`, both `typeKeys.keyWith` over qualified identities) become
+  one, the identity spelling a parameter where the two uses genuinely differ.
+- **Functions.** Its rule is §6.1's callers' keys, which already exists and is stated in the spec:
   - a declaration: its module's canonical name and its own name, kept apart (`Approval.render` of
     `/pkg/main` and `render` of `/pkg/main.Approval` stay two keys), and its parameters' types,
     spelled by the structural walk table keys use. Never its place among the overloads.
@@ -36,10 +41,11 @@ Research, raw: `research/stable-references.md`, `research/stable-frames.md`,
     the only place the two uses differ.
   - a field-loop pass: its owner's key, its ordinal among the owner's field loops and the field's
     name (never a block id or an offset).
-  - The offset spelling (`id@offset`) and the overload position go. `entry-keys.ts` keyed overloads
-    by position because "a signature can hold types only an instantiation reduces"; P1 confirms
-    that two overloads never spell one key from their declared parameter types (they would be
-    ambiguous to call), or reports the case.
+  - The offset spelling (`id@offset`, `EntryKeys.node`) and the overload position go.
+    `entry-keys.ts` keyed overloads by position because "a signature can hold types only an
+    instantiation reduces". Should two top-level overloads still spell one key from their declared
+    parameter types, they are a tie like any other: the ordinal among the tied, and the case is
+    named in P1's report.
   - Caller keys change with this spelling (module and name apart) and their golden is regenerated:
     no program or persisted state relies on any key yet.
 - **Instances.** A folded or unfolded generic instance is named by its member key: its entry key
@@ -62,13 +68,16 @@ in that text). The compiler's syntax tree is never
 part of either: its node kinds and child order may change between toolchains (caller-keys.ts
 rejects it for that reason).
 
-- A function's **fingerprint** hashes:
+- A function's **fingerprint** (a `fingerprint` field on each function entry) hashes:
   - its declaration's normalized code (nested functions included);
-  - the definitions of the types it mentions, **transitively** through field and variant types;
-  - the signatures of the functions it calls statically. A call through a closure or a trait's
+  - the types it mentions, **transitively** through field and variant types, each as its durable
+    key (§1) and its declaration's normalized code;
+  - the functions it calls statically, each as its durable key (§1) and the normalized code of its
+    signature (the declaration without its body). A call through a closure or a trait's
     dictionary covers only the static signature it calls through (the function type, the trait
     method); the callee is code of its own, judged by its own fingerprint where it is paused, and
     simply runs as the newer program's where it is called later.
+- Identity is never spelled a second way: keys come from §1's module, code from normalized code.
 - Equal fingerprints mean an unchanged function, so a frame of it can move to another program. A
   toolchain upgrade changes no fingerprint unless std's source changed.
 - A **position** within a function is a span (start and end) in the function's normalized code,
@@ -89,6 +98,10 @@ rejects it for that reason).
       several temporaries;
     - a wait's internals: the site and `#wait`, `#case<i>`, `#future<i>`;
     - a run-time field loop's counter, count and struct.
+- **`keeps`' registers are reads of the park** (`operandsOf` returns them), so liveness keeps them
+  alive across it and live-after-but-`dst` equals `keeps` exactly. This is what makes the snapshot
+  carry no dead register, keeps the optimizer from coalescing two keeps, and gives debug and
+  release builds the same keep set.
 - `keeps`' registers are schema registers, so every optimizer pass renames them as it renames any
   operand: no optimizer or codegen change.
 - **A validator** checks, per park, that what is live after it (but its `dst`) is within `keeps`,
@@ -119,22 +132,22 @@ name: their program's hash.
 
 ## 5. Translation at restore
 
-- **A snapshot of the running program** restores as today, with no translation.
-- **A snapshot of another program** is translated when the store can't run its own program: no
-  Definition is stored for it, its format is no longer readable, or it was a built module no longer
-  deployed. `translated(snapshot, from: Legend, to: Legend)` builds one plan per pair of legends
-  (memoized) and walks the snapshot once:
+- **One path.** Every restore is `translated(snapshot, from: legendOf(its program), to:
+  legendOf(running))`. Equal legends make an identity plan, so the running program's own
+  snapshots take the same path and every restore test exercises it. `translated` builds one plan
+  per pair of legends (memoized) and walks the snapshot once:
   - functions, dictionaries and types by key, through `definition/references.ts` `renumbered`;
   - a frame: its function by key with an equal fingerprint, its park by site, its registers by keep
     key;
   - a closure's captures by name;
   - variants by name;
-  - a struct or variant whose key matches but whose shape differs, by code-free rules: a field in
-    both recurses, a removed field is released (§16), an added field takes its declared default,
-    else `none` where its type admits it.
+  - a struct or variant whose key matches but whose shape differs: a field in both recurses, a
+    removed field is released (§16), an added field takes its declared default by running the
+    struct's fields entry with that field omitted (user code: its failure refuses the load), else
+    `none` where its type admits it.
   - Objects keep their ids, so sharing, cells and handles keep their identity.
 - **Refusal.** Anything without a counterpart (a key, a changed fingerprint, a site, a keep key, a
-  field without a default, a removed variant) refuses the instance's load, with one diagnostic
+  field without a default, a removed variant) refuses the instance's load (a failing default too), with one diagnostic
   naming each unmapped item by its key. Nothing is half-translated.
 - **A key-rewrite seam.** `translated` reads the target's keys through a lookup it is given,
   identity by default. Proposal 10 passes its release-mount rewrite (`/pkg/…` of release X to

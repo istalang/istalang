@@ -2,8 +2,11 @@ phases:
   - id: p1
     title: Durable keys
   - id: p2
-    title: Source identity and keyed parks
-    worktree: own
+    title: Keyed parks
+    needs: [p1]
   - id: p3
+    title: Fingerprints
+    needs: [p2]
+  - id: p4
     title: Legend and translation
-    needs: [p1, p2]
+    needs: [p3]

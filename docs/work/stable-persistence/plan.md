@@ -1,5 +1,5 @@
 ---
-description: plan for stable persistence — process and three phases (durable keys, source identity and keyed parks, legend and translation) with acceptance criteria; read before forking or examining a stable-persistence phase
+description: plan for stable persistence — process and four serial phases (durable keys, keyed parks, fingerprints, legend and translation) with acceptance criteria; read before forking or examining a stable-persistence phase
 owner: tech-lead
 status: active
 applies_to: istalang
@@ -14,28 +14,30 @@ Final state: `design.md`. Raw research: `research/`. Internal only: no spec chan
 
 ## Process
 
-**Three phases: P1 and P2 in parallel, then P3. Reviewer and QA on each; a merge review.**
-*Why:* keys and source identity touch disjoint code (key spelling and table order vs. normalized
-code, waits, `park` and the snapshot frame; the normalized-code module they share lands before
-the split), and
-translation needs both; persistence is sensitive, so every phase is examined.
+**Four phases in series, all in the task's worktree. Reviewer and QA on each; a merge review.**
+*Why:* the phases share data contracts, not just files: P3's fingerprints spell identity with
+P1's key module, P2 and P3 both spell positions from normalized code and both extend function
+entries, and P4 reads all three. Running them in parallel would mean two spellings or a stub
+of one; in series each phase builds on the last one's merged shape. Keyed parks come before
+fingerprints because "the keeps cover every live register on every corpus entry" is the claim
+most likely to overturn the design. Persistence is sensitive, so every phase is examined.
 
-- **Before the split,** the lead commits the lift of `#codeOf` into
-  `src/compiler/syntax/tree/normalized-code.ts`: `normalizedCode(tree, node): NormalizedCode`
-  (`text`, and `spanOf(inner)`, an inner node's span in that text), a move plus `spanOf`, no change
-  in behaviour. Both phases import it; neither edits it.
-- P1 works in the task's worktree, P2 in its own. Each bumps the Definition or IR version it
-  changes; the second to merge rebases its bump.
-- Shared decisions for `docs/arch/architecture.md` before any phase: "persisted indexes have keys,
-  and a program's legend gives them meaning; snapshots stay positional"; "one module spells durable
-  function keys, for entries and callers, with ties a parameter"; "source identity (fingerprints,
-  positions) is spelled from normalized code, never the compiler's tree".
+- Shared decisions for `docs/arch/architecture.md` before P1:
+  - persisted indexes have keys, and a program's legend gives them meaning; snapshots stay positional;
+  - one checker-owned module spells durable keys for functions and types (entry, caller and table
+    keys), ties a parameter; lowering reads it through the checker's surface;
+  - source identity (fingerprints, positions) is spelled from normalized code and durable keys,
+    never the compiler's tree;
+  - every restore goes through translation; the same program is the identity plan.
 - Verify per phase: what its diff can affect, plus the snapshot and restore suites.
 
 ## P1 · Durable keys
 
-Scope: design §1. One key-spelling module for entries and callers (§6.1's rule; ties a parameter:
-callers none, entries ordinal); types and dictionaries numbered by key digest; `typeKeys` and
+Scope: design §1. Lift `#codeOf` into `src/compiler/syntax/tree/normalized-code.ts`
+(`normalizedCode(tree, node): NormalizedCode`: `text`, `spanOf(inner)`). The one checker-owned
+key-spelling module (§6.1's rule, ties a parameter: callers none, entries ordinal), merging
+`CallerKeys.#typeKey` and `tableKey` into one type walk; lowering reads it through a widened
+`CallerKeyQueries`. Types and dictionaries numbered by key digest; `typeKeys` and
 `dictionaryKeys` beside `functionKeys` in the Definition and run tables; variant fields in name
 order.
 
@@ -43,36 +45,50 @@ Acceptance:
 - Inserting code (a function, a comment, an overload, a lambda of another type) above a function,
   overload or lambda leaves its entry key unchanged (property test over generated edits).
 - `test/golden/caller-keys.test.ts` is regenerated, and its only changes are module and name kept
-  apart (no old key is kept for compatibility: nothing relies on them).
+  apart.
 - Every persisted function, type and dictionary index equals the rank of its key's digest; the
   validator refuses otherwise.
-- `entry-keys.ts` spells no offset and no overload position; one module spells durable keys for
-  both entries and callers.
+- No offset (`EntryKeys.node`) and no overload position spelled anywhere; one type walk serves
+  caller and table keys. Top-level overloads tied on declared parameter types take the tie
+  ordinal, and the report names each such case found.
 
-## P2 · Source identity and keyed parks
+## P2 · Keyed parks
 
-Scope: design §2 and §3. Function fingerprints; positions; `park` `site` and `keeps`; roles on the flow IR's shared-site
-temporaries; the validator; snapshot format 12 writes kept registers only, transients by keep.
+Scope: design §3 and §2's positions. Positions as spans in normalized code; `park` `site` and
+`keeps`, the keeps being reads of the park; roles on the flow IR's shared-site temporaries; the
+validator; snapshot format 12 writes kept registers only, transients by keep.
 
 Acceptance:
-- Reformatting a module, adding comments, or building it with optimization on and off, leaves
-  every fingerprint, site and keep key unchanged; editing a body, a type it reaches (through
-  fields too) or a callee's signature changes the fingerprint.
-- The validator passes on every optimized corpus, std and example entry.
+- Per park, live-after minus `dst` equals `keeps` exactly; the validator passes on every
+  optimized corpus, std and example entry.
+- Reformatting a module, adding comments, or building it with optimization on and off leaves
+  every site and keep key unchanged, and every park keeps the same keys.
 - Snapshots carry no dead register; every existing snapshot and restore test passes.
 
-## P3 · Legend and translation
+## P3 · Fingerprints
 
-Needs P1 and P2. Scope: design §4 and §5. Capture names in function entries; the
-`istalang-legend` format; the store keeps a legend
-per program hash at every deploy, both kinds; `translated` at restore with refusals and the
-key-rewrite seam; `docs/arch/runtime.md` and `definition.md` updated.
+Scope: design §2's fingerprints: a `fingerprint` on each function entry, spelled from normalized
+code and P1's keys only.
 
 Acceptance:
+- Reformatting, comments, and optimization on and off leave every fingerprint unchanged.
+- Editing a body, a type it reaches (through fields and variants too), or a static callee's
+  signature changes the fingerprint; editing a callee's body does not.
+
+## P4 · Legend and translation
+
+Scope: design §4 and §5. Capture names in function entries; the `istalang-legend` format; the
+store keeps a legend per program hash at every deploy, both kinds; every restore through
+`translated`, with refusals and the key-rewrite seam; `docs/arch/runtime.md` and `definition.md`
+updated.
+
+Acceptance:
+- Every existing restore test passes through `translated` (the identity plan).
 - A snapshot written by a debug build restores in the release build of the same source and ends
   as an uninterrupted run does (property test over the conformance corpus's persistent programs).
-- A snapshot restores across an unrelated edit (an added function, type or field with a default)
-  and ends as an uninterrupted run does; identity of shared objects is kept.
-- Each refusal (changed fingerprint, missing site or keep, field without default, removed variant)
-  refuses the load whole, naming the item.
+- A snapshot restores across an unrelated edit (an added function, type, or field with a
+  default) and ends as an uninterrupted run does; identity of shared objects is kept; an added
+  field's default runs its declared expression.
+- Each refusal (changed fingerprint, missing site or keep, field without a default, a failing
+  default, removed variant) refuses the load whole, naming the item.
 - A built module's redeploy reads its predecessor's snapshots.
